@@ -42,12 +42,15 @@ export function bindCaptionGestures(
   maxButton: HTMLElement | null,
   syncMaxState: () => void,
 ): () => void {
-  let start: [number, number] | null = null;
+  let start: [number, number, number, number] | null = null;
   const cancel = (): void => {
     start = null;
   };
   const onMouseDown = (e: MouseEvent): void => {
-    start = e.button === 0 && !hitControls(e) ? [e.screenX, e.screenY] : null;
+    start =
+      e.button === 0 && !hitControls(e)
+        ? [e.screenX, e.screenY, e.clientX, e.clientY]
+        : null;
   };
   const onMouseMove = (e: MouseEvent): void => {
     if (!start) return;
@@ -55,7 +58,9 @@ export function bindCaptionGestures(
       cancel();
       return;
     }
-    if (Math.hypot(e.screenX - start[0], e.screenY - start[1]) <= DRAG_THRESHOLD) return;
+    const dx = e.screenX - start[0] || e.clientX - start[2];
+    const dy = e.screenY - start[1] || e.clientY - start[3];
+    if (Math.hypot(dx, dy) <= DRAG_THRESHOLD) return;
     cancel(); // 一次性：之后到下次 mousedown 前不再触发
     void shellWindow.startDrag();
   };

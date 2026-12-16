@@ -99,10 +99,10 @@ test.describe('全站 UI 防像素抖动回归', () => {
     const firstQicon = page.locator('.topbar .qicon:visible').first();
     await assertZeroJitterOnHoverAndPress(page, firstQicon, '顶栏快捷图标 .qicon');
 
-    // 2. 设置抽屉内主题按钮切换 & 强调色色块 hover/active 零位移（无壳模式）
+    // 2. 设置页主题按钮切换 & 强调色色块 hover/active 零位移（无壳模式，#toolSettings 已改为独立 /settings 窗口）
     if (!(await hasShellBridge(page))) {
-      await page.locator('#toolSettings').click();
-      await expect(page.locator('#setDrawer.show')).toBeVisible();
+      await gotoBooted(page, '/settings');
+      await expect(page.locator('#setDrawer')).toBeVisible();
       const themeZone = page
         .locator('#setDrawer .set-zone')
         .filter({ has: page.locator('.set-zone-name', { hasText: /^主题$/ }) });

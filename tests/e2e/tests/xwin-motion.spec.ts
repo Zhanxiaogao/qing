@@ -5,7 +5,7 @@
 import { test, expect, type Locator, type Page } from '@playwright/test';
 import { gotoBooted } from '../helpers/uisrv';
 
-const VIEWPORT = { width: 1280, height: 720 };
+const VIEWPORT = { width: 1280, height: 960 };
 
 /** 首屏之下的控件：先滚到视口中部、等滚动事件过帧再点（#20 发现的「滚动即关」时序陷阱） */
 async function settledClick(locator: Locator): Promise<void> {
@@ -14,12 +14,14 @@ async function settledClick(locator: Locator): Promise<void> {
   await locator.click();
 }
 
-/** 展开设置抽屉动效 QSEL 下拉并选择指定档位（纯 ID / ARIA 角色选择器） */
+/** 展开设置抽屉动效 QSEL 下拉并选择指定档位（纯 ID / ARIA 角色选择器；用真实鼠标坐标避免自动滚动触发关闭） */
 async function selectMotion(page: Page, label: string): Promise<void> {
   await settledClick(page.locator('#setMotion-qsel'));
   const opt = page.locator('#qselPop [role="option"]', { hasText: label });
   await expect(opt).toBeVisible();
-  await opt.click();
+  const box = await opt.boundingBox();
+  expect(box, `动效选项「${label}」应有包围盒`).not.toBeNull();
+  await page.mouse.click(box!.x + box!.width / 2, box!.y + box!.height / 2);
 }
 
 interface MotionState {
