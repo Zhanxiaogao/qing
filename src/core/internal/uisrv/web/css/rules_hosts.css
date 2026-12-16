@@ -1,0 +1,119 @@
+/* ==================== Hosts 管理（/hostswin 及页内视图）====================
+   严格复用全局 .bpbar / .bpbody / .qlist-* / .qseg / .thdev / .rpd / .sslrules / .btn 体系；
+   不自制列表或顶栏样式，仅保留页面显隐、全局设备浮层与编辑弹窗专属布局。 */
+
+body.hostswin{overflow:hidden;background:var(--bg)}
+body.hostswin #hostsPage{display:flex}
+body.hostswin .menubar,
+body.hostswin .topbar,
+body.hostswin .filterbar,
+body.hostswin .main,
+body.hostswin .statusbar,
+body.hostswin #overlay,
+body.hostswin #setOverlay,
+body.hostswin .bodyrow{
+  display:none !important;
+}
+
+#hostsPage .bpbar{position:relative}
+#hostsEmpty[hidden]{display:none}
+
+/* 全局设备范围触发器与浮层（复用 .qsel-btn.thdev-trigger 与 .thdev-pop） */
+#hostsDevBtn.thdev-trigger{min-width:142px;max-width:240px}
+#hostsDevPop.thdev-pop{width:368px;max-width:calc(100vw - 32px)}
+.hosts-devpop-hd{
+  padding:10px 10px 8px;
+  border-bottom:1px solid var(--qm-div);
+  background:transparent;
+  display:flex;
+  flex-direction:column;
+  gap:6px;
+}
+.hosts-devpop-hd .qseg{width:100%}
+.hosts-devpop-hd .qseg-btn{flex:1 1 0;text-align:center}
+.hosts-devpop-desc{
+  font-size:var(--fs-0);
+  color:var(--fg3);
+  line-height:1.45;
+  padding:0 2px;
+}
+#hostsDevBox[hidden]{display:none}
+#hostsDevBox .thdev-bar{background:transparent;border-bottom:1px solid var(--qm-div)}
+#hostsDevBox .thdev-list{max-height:220px}
+#hostsDevBox .thdev-foot{display:none}
+.hosts-devpop-ft{
+  display:flex;
+  align-items:center;
+  gap:8px;
+  padding:8px 10px;
+  border-top:1px solid var(--qm-div);
+  background:transparent;
+}
+.hosts-devpop-ft .sp{flex:1}
+
+/* 方案编辑弹窗（唯一外壳 .overlay + .rpd，不自绘视觉属性） */
+#hostsOverlay{z-index:calc(var(--z-modal-top) + 4)}
+#hostsDlg{
+  z-index:calc(var(--z-modal-top) + 5);
+  width:min(680px, calc(100vw - 40px));
+}
+#hostsDlg .rpd-head .x{
+  margin-left:auto;
+  cursor:pointer;
+  color:var(--fg3);
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  width:24px;
+  height:24px;
+  border-radius:var(--r-sm);
+  transition:background-color var(--m-micro) var(--ease-enter),color var(--m-micro) var(--ease-enter);
+}
+#hostsDlg .rpd-head .x:hover{background:var(--qm-hover);color:var(--fg)}
+#hostsDlg .rpd-head .x svg{width:13px;height:13px;display:block}
+#hostsDlg .rpd-body{gap:12px}
+#hostsDlg .rpd-foot{display:flex;align-items:center;gap:8px}
+#hostsDlg .rpd-foot .spacer{margin-left:auto}
+
+.hosts-field{
+  display:flex;
+  flex-direction:column;
+  gap:6px;
+  min-width:0;
+}
+.hosts-field-lbl{
+  font-size:var(--fs-1);
+  color:var(--fg2);
+  font-weight:500;
+}
+.hosts-field-hd{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:10px;
+}
+.hosts-rule-cnt{
+  font-size:var(--fs-0);
+  color:var(--fg3);
+  font-variant-numeric:tabular-nums;
+  white-space:nowrap;
+}
+#hostsDlgDevSeg{width:100%}
+#hostsDlgDevSeg .qseg-btn{flex:1 1 0;text-align:center}
+#hostsDlgDevBox{
+  border:1px solid var(--glass-div, var(--line));
+  border-radius:var(--r-md);
+  overflow:hidden;
+  background:var(--glass-card-bg, var(--bg2));
+}
+#hostsDlgDevBox[hidden]{display:none}
+#hostsDlgDevBox .thdev-bar,
+#hostsDlgDevBox .thdev-foot{background:transparent;border-color:var(--glass-div, var(--line))}
+#hostsDlgDevBox .thdev-list{max-height:190px}
+#hostsDlgRulesWrap.sslrules{height:240px;margin-top:0}
+
+/* 减弱档与系统减弱降级 */
+@media (prefers-reduced-motion: reduce){
+  body[data-motion="system"] #hostsDlg .rpd-head .x{transition:none !important}
+}
+body.motion-reduced #hostsDlg .rpd-head .x{transition:none !important}

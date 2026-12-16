@@ -1,0 +1,143 @@
+/* ============================================================
+   共享 UI 原语样式（工单 #28）：子窗标题栏外壳、悬停抑制、悬停提示、Toast。
+   开合动效关键帧（qmIn/qmMenuOut/qmFadeIn/qmFadeOut）随动效原语落地——
+   令牌（--m-* / --ease-* / --z-* / --qm-*）全部来自 tokens.css。
+   取值逐字对齐旧前端：controls_polish.css / windows_views.css /
+   rules_throttle_mcp.css / dialogs_extra.css（来源行见各段注释）。
+   ============================================================ */
+
+/* ---------- 子窗标题栏外壳（controls_polish.css:43-75 + windows_views.css:201） ----------
+   旧前端按 body.<win> 类门控显示（25 个子窗共用一份骨架）；新前端入口粒度下
+   /qr 入口本身就是二维码子窗 ⇒ 常驻显示（display:flex 直接落）。 */
+#childTitleBar{
+  position:relative;z-index:calc(var(--z-popover) + 20);
+  display:flex;align-items:stretch;height:36px;flex:0 0 auto;
+  background:var(--bg3);border-bottom:1px solid var(--line);
+  user-select:none;-webkit-user-select:none;cursor:default;
+}
+#childTitleBar .ctb-nm{
+  display:flex;align-items:center;gap:8px;flex:1;min-width:0;
+  margin-left:10px;font-size:13.5px;font-weight:600;letter-spacing:.2px;
+  color:var(--fg);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+#childTitleBar .ctb-nm .ctb-ico{
+  width:18px;height:18px;border-radius:var(--r-xs);flex:0 0 auto;display:block;object-fit:contain;pointer-events:none;
+}
+#childTitleBar .ctb-win{display:flex;align-items:stretch;margin-left:auto;flex:0 0 auto}
+#childTitleBar .ctb-btn{
+  width:46px;height:36px;box-sizing:border-box;
+  padding:0;border:0;background:transparent;
+  color:var(--fg2);display:inline-flex;align-items:center;justify-content:center;
+  cursor:default;border-radius:0;
+  transition:background var(--dur-fast,130ms) ease,color var(--dur-fast,130ms) ease;
+}
+#childTitleBar .ctb-btn:hover,#childTitleBar .ctb-btn.snap-hover{background:var(--bar-hover);color:var(--fg)}
+#childTitleBar .ctb-btn:active{background:var(--bar-active)}
+#childTitleBar .ctb-btn.ctb-close:hover{background:var(--win-close-hover-bg);color:var(--win-close-hover-fg)}
+#childTitleBar .ctb-btn.ctb-close:active{background:var(--win-close-active-bg);color:var(--win-close-active-fg)}
+#childTitleBar .ctb-btn svg{display:block}
+/* rules_throttle_mcp.css:166：svg[hidden] 的 display:none 会被上一条 svg{display:block}
+   压过（特异性同、后写胜）⇒ 最大化与还原因标同时画出来。显式压回。 */
+#childTitleBar .ctb-btn svg[hidden]{display:none !important}
+
+/* ---------- 悬停抑制（controls_polish.css:76-81 的子窗部分） ----------
+   Windows/WebView2 在窗口隐藏再显示后保留上次的 CSS :hover ⇒ 关闭钮一直红。
+   html.stale-hover 期间压掉标题栏按钮的 hover/active；真实鼠标移动清除（lib/ui/stale-hover.ts）。
+   主窗 .win-btn 的对应规则随主窗迁移工单（Phase 4）走，这里只保子窗义务。 */
+html.stale-hover #childTitleBar .ctb-btn{transition:none}
+html.stale-hover #childTitleBar .ctb-btn:hover,
+html.stale-hover #childTitleBar .ctb-btn:active{background:transparent;color:var(--fg2)}
+html.stale-hover #childTitleBar .ctb-btn.ctb-close:hover,
+html.stale-hover #childTitleBar .ctb-btn.ctb-close:active{background:transparent;color:var(--fg2)}
+
+/* ---------- 悬停提示（windows_views.css:628-642，深色 tooltip） ----------
+   z-index = --z-max，高于全部弹窗（含 #bootMask）；过渡走 --m-micro / --ease-enter。 */
+#rcTip{
+  position:fixed;z-index:var(--z-max);width:max-content;max-width:min(560px,calc(100vw - 16px));max-height:min(calc(18em + 14px),calc(100vh - 16px));padding:6px 10px;border:1px solid var(--tip-bd);border-radius:var(--r-md);
+  background:var(--tip-bg);color:var(--tip-fg);font-size:var(--fs-2);line-height:1.5;
+  white-space:pre-wrap;overflow-x:hidden;overflow-y:auto;box-sizing:border-box;box-shadow:var(--tip-sh);
+  display:flex;align-items:baseline;
+  pointer-events:none;opacity:0;transform:translate3d(0,3px,0);transition:opacity var(--m-micro) var(--ease-enter),transform var(--m-micro) var(--ease-enter);font-weight:400;
+}
+/* ID 选择器的 display 会压过 UA 的 [hidden]{display:none}，补一条兜住（旧前端同款） */
+#rcTip[hidden]{display:none}
+#rcTip.show{opacity:1;transform:none}
+#rcTip .tt-txt{flex:0 1 auto;min-width:0;overflow-wrap:anywhere}
+#rcTip .tt-k{flex:0 0 auto;min-width:0;max-width:min(360px,max(0px,calc(60vw - 20px)));overflow-wrap:anywhere;color:var(--tip-key);margin-left:8px;font-family:var(--font-mono);font-size:var(--fs-1)}
+#rcTip.scrollable{pointer-events:auto}
+#rcTip::-webkit-scrollbar{width:8px}
+#rcTip::-webkit-scrollbar-thumb{background:color-mix(in srgb,currentColor 45%,transparent);border-radius:var(--r-md)}
+/* 减弱档无过渡（dialogs_extra.css:510,515） */
+body.motion-reduced #rcTip{transition:none;transform:none}
+
+/* ---------- Toast（windows_views.css:383-390，全局轻提示） ----------
+   pointer-events:none ⇒ 普通 toast 不阻挡下层操作；z = --z-popover - 1（低于
+   弹窗、高于内容）；显隐只有 .show 类 + opacity/transform 过渡（--m-* 令牌）。 */
+.toast{
+  position:fixed;bottom:44px;left:50%;transform:translateX(-50%) translateY(20px);
+  background:var(--chipbg);border:1px solid var(--chipbd);color:var(--chipfg);padding:8px 18px;border-radius:var(--r-lg);
+  font-size:var(--fs-2);opacity:0;transition:opacity var(--m-fast) var(--ease-enter),transform var(--m-base) var(--ease-spring);pointer-events:none;z-index:calc(var(--z-popover) - 1);
+  display:flex;align-items:center;gap:12px;max-width:min(620px,90vw);
+}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.toast .t-act{flex:0 0 auto;height:24px;padding:0 10px;border-radius:var(--r-sm);border:1px solid var(--accent);
+  background:transparent;color:var(--accent-text);font:12px/1 var(--font-ui);cursor:pointer;pointer-events:auto}
+.toast.show .t-act{pointer-events:auto}
+.toast .t-act:hover{background:var(--accent);color:var(--accent-ink)}
+
+/* ---------- 开合动效共享关键帧（qmenu_tokens.css:108-110 + dialogs_extra.css） ----------
+   入场只动 opacity 与 transform、不碰尺寸与布局；退场是入场镜像。
+   组件把入场绑在自己的可见态（如 .on{animation:qmIn var(--m-fast) var(--ease-enter) both}）、
+   退场绑在 .qm-leaving（qmMenuOut var(--m-exit-<kind>) var(--ease-exit) forwards），
+   引擎见 lib/ui/motion.ts。减弱档把入场/退场换绑到 qmFadeIn/qmFadeOut（linear）——
+   关键帧同名复用，不复制第二套（首个使用方：#30 的 QSEL 下拉）。
+   --qm-*（菜单浮层材质令牌）已随 #30 QSEL 下拉原语移植，见下节。 */
+@keyframes qmIn{from{opacity:0;transform:translate3d(0,4px,0) scale(.97)}to{opacity:1;transform:none}}
+@keyframes qmMenuOut{from{opacity:1;transform:none}to{opacity:0;transform:translate3d(0,3px,0) scale(.975)}}
+@keyframes qmFadeIn{from{opacity:0}to{opacity:1}}
+@keyframes qmFadeOut{from{opacity:1}to{opacity:0}}
+
+/* --qm-* 菜单浮层材质令牌已收口至 tokens.css 唯一真源，不再在此重复声明 */
+
+/* ---------- 下拉单选原语 QSEL（工单 #30；qsel.css 全文搬移，外观逐字一致） ----------
+   原生 <select> 留 DOM 当真源（.qsel-hidden 隐藏），触发器 + 浮层自绘；
+   浮层吃 --qm-* 令牌，与右键菜单同一套观感。
+   ⚠ 触发器的规则一律写成 .qsel-btn.qsel-btn（双类 = 0,2,0），否则会被原 class
+   （语义类镜像）压过去（qsel.css:5-6 注释同款）。 */
+select.qsel-hidden{display:none !important}
+.qsel-btn.qsel-btn{display:inline-flex;align-items:center;gap:8px;height:28px;padding:0 8px;min-width:92px;max-width:100%;
+  background:var(--bg);border:1px solid var(--line);border-radius:var(--r-md);color:var(--fg);
+  font:13px/1 var(--font-ui);cursor:pointer;box-sizing:border-box;text-align:left;
+  transition:border-color var(--m-micro) var(--ease-enter),background-color var(--m-micro) var(--ease-enter),color var(--m-micro) var(--ease-enter),box-shadow var(--m-micro) var(--ease-enter)}
+.qsel-btn.qsel-btn:hover:not(.is-dis){border-color:var(--hb);background-color:var(--hover)}
+.qsel-btn.qsel-btn:active:not(.is-dis){background-color:var(--btn-press)}
+.qsel-btn.qsel-btn.on,.qsel-btn.qsel-btn:focus-visible{border-color:var(--accent);box-shadow:var(--ring);outline:none}
+/* 紧凑变体：统计工具条 / AI 控件行等高密度区域（24 高，qsel.css:17） */
+.qsel-btn.qsel-btn.qsel-sm{height:24px;font-size:var(--fs-1);padding:0 6px;min-width:0}
+.qsel-btn.qsel-btn.is-dis{opacity:.45;cursor:not-allowed}
+.qsel-btn.qsel-btn.is-dis:hover{border-color:var(--line)}
+.qsel-lbl{flex:1 1 auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left}
+.qsel-btn.is-ph .qsel-lbl{color:var(--fg3)}
+.qsel-car{flex:0 0 auto;width:10px;height:10px;color:var(--fg3);transition:transform var(--m-fast) var(--ease-enter),color var(--m-micro) var(--ease-enter)}
+.qsel-btn.on .qsel-car{transform:rotate(180deg);color:var(--accent)}
+/* 浮层（qsel.css:29-35） */
+.qsel-pop{position:fixed;z-index:calc(var(--z-modal-top) + 10);display:none;min-width:120px;max-width:420px;
+  background-color:var(--glass-bg);background-image:var(--glass-sheen);
+  -webkit-backdrop-filter:var(--glass-blur);backdrop-filter:var(--glass-blur);
+  border:1px solid var(--glass-bd);border-radius:var(--qm-r);
+  box-shadow:var(--glass-sh-float);isolation:isolate;padding:4px}
+.qsel-pop.on{display:block;animation:qmIn var(--m-fast) var(--ease-enter) both}
+.qsel-pop.qm-leaving{display:block !important;pointer-events:none !important;animation:qmMenuOut var(--m-exit-menu) var(--ease-exit) forwards}
+body.motion-reduced .qsel-pop.on{animation:qmFadeIn var(--m-fast) linear both}
+body.motion-reduced .qsel-pop.qm-leaving{animation:qmFadeOut var(--m-exit-menu) linear forwards}
+.qsel-scroll{max-height:238px;overflow:auto}
+.qsel-scroll::-webkit-scrollbar{width:10px}
+.qsel-scroll::-webkit-scrollbar-thumb{background:var(--sb-thumb,transparent);border-radius:var(--r-xs)}
+.qsel-item{display:flex;align-items:center;gap:8px;height:28px;padding:0 10px;border-radius:var(--r-sm);
+  font:13px/1 var(--font-ui);color:var(--fg2);cursor:default;white-space:nowrap;
+  transition:background-color var(--m-micro) var(--ease-enter),color var(--m-micro) var(--ease-enter)}
+.qsel-item .ck{flex:0 0 16px;width:16px;text-align:center;color:var(--qm-check);font-size:var(--fs-2)}
+.qsel-item .tx{overflow:hidden;text-overflow:ellipsis}
+.qsel-item:hover,.qsel-item.hi{background:var(--qm-hover);color:var(--fg)}
+.qsel-item.sel{color:var(--fg);font-weight:500}
+.qsel-item.dis{color:var(--fg3);opacity:.5;pointer-events:none}

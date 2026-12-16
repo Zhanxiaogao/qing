@@ -1,0 +1,30 @@
+name: Feature Request / 功能建议
+description: Propose a new feature or enhancement for qing
+labels: ["enhancement"]
+body:
+  - type: dropdown
+    id: scope
+    attributes:
+      label: Scope / 影响范围
+      options:
+        - Core / Proxy Engine
+        - Desktop UI (Windows / macOS)
+        - Android App
+        - REST Client / Scripting / MCP
+        - Build / Packaging / CI
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: Motivation / 使用场景与痛点
+      description: What problem does this feature solve?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed Solution / 建议方案
+      description: Describe your preferred behavior or UI/API design.
+    validations:
+      required: true

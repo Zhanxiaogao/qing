@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f7f8fa" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1e1f22" media="(prefers-color-scheme: dark)">
+<title>证书安装 · qing</title>
+<style>
+  :root{
+    --bg:#f7f8fa;--panel:#ffffff;--bg2:#f1f3f5;--line:#e3e5e9;--hb:#c6cbd3;
+    --fg:#181a1f;--fg2:#454b54;--fg3:#6c727d;
+    --accent:#fcb334;--accent-hover:#eca324;--accent-ink:#1c1c1c;--accent-ring:rgba(252,179,52,.35);
+    --r-lg:10px;--r-md:8px;--r-sm:5px;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#1e1f22;--panel:#25272b;--bg2:#2d3036;--line:#363941;--hb:#545966;
+      --fg:#eceef1;--fg2:#c4c9d2;--fg3:#8d94a1;
+      --accent:#fcb334;--accent-hover:#fcbd4a;--accent-ink:#1c1c1c;--accent-ring:rgba(252,179,52,.38);
+    }
+  }
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+    background:var(--bg);color:var(--fg);font-size:14px;line-height:1.6;
+    padding:18px 14px calc(32px + env(safe-area-inset-bottom));
+    -webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:540px;margin:0 auto}
+
+  /* 顶部页头：克制单行排版 */
+  .hd{display:flex;align-items:center;gap:12px;padding:4px 2px 16px}
+  .hd .logo{
+    width:36px;height:36px;border-radius:var(--r-md);
+    background:var(--panel);border:1px solid var(--line);color:var(--fg);
+    display:flex;align-items:center;justify-content:center;flex:0 0 auto;
+  }
+  .hd h1{font-size:17px;font-weight:600;letter-spacing:-.01em;color:var(--fg);line-height:1.3}
+  .hd p{font-size:13px;color:var(--fg3);margin-top:2px}
+
+  /* 设备识别状态条：平铺单行，不加多余色块噪音 */
+  .detect{
+    display:flex;align-items:center;gap:8px;
+    background:var(--panel);border:1px solid var(--line);color:var(--fg2);
+    border-radius:var(--r-md);padding:10px 12px;font-size:13px;margin-bottom:14px;
+  }
+  .detect svg{flex:0 0 auto;color:var(--fg2)}
+  .detect b{font-weight:600;color:var(--fg)}
+
+  /* 分组内容区：1px 细描边实体卡片 */
+  .card{
+    background:var(--panel);border:1px solid var(--line);border-radius:var(--r-lg);
+    padding:16px;margin-bottom:12px;
+  }
+  .card h2{
+    font-size:15px;font-weight:600;margin-bottom:6px;
+    display:flex;align-items:center;gap:8px;color:var(--fg);line-height:1.35;
+  }
+  .card h2 .os{display:inline-flex;align-items:center;color:var(--fg2);flex:0 0 auto}
+  .sub{font-size:13px;color:var(--fg3);margin-bottom:14px;line-height:1.55}
+  .sub b{color:var(--fg2);font-weight:600}
+  .sub-secondary{margin-top:8px;margin-bottom:10px}
+
+  /* 移动端触控按钮（>= 44px） */
+  .btn{
+    display:flex;align-items:center;justify-content:center;gap:8px;
+    width:100%;min-height:44px;border:1px solid transparent;border-radius:var(--r-md);
+    padding:10px 14px;font-size:14px;font-weight:600;cursor:pointer;text-decoration:none;
+    transition:background-color .14s ease,border-color .14s ease;
+  }
+  .btn:focus-visible{outline:none;box-shadow:0 0 0 2px var(--accent-ring)}
+  .btn-primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  .btn-primary:active{background:var(--accent-hover);border-color:var(--accent-hover)}
+  .btn-ghost{background:var(--bg2);color:var(--fg);border-color:var(--line)}
+  .btn-ghost:active{border-color:var(--hb)}
+  .btn-secondary-gap{margin-top:16px}
+
+  /* 步骤列表：清晰等宽数字 */
+  ol{
+    padding-left:20px;font-size:13.5px;color:var(--fg2);margin-top:12px;
+    font-variant-numeric:tabular-nums;
+  }
+  ol li{margin:6px 0}
+  ol li b{color:var(--fg);font-weight:600}
+
+  /* 冷静左竖线提示（取代厚重橙底告警框） */
+  .note{
+    margin-top:12px;border-left:2px solid var(--hb);
+    padding:2px 0 2px 10px;color:var(--fg3);font-size:12.5px;line-height:1.6;
+  }
+  .note b{color:var(--fg2);font-weight:600}
+
+  /* Wi-Fi 代理信息区 */
+  .proxybox{
+    background:var(--bg2);border:1px solid var(--line);border-radius:var(--r-md);
+    padding:4px 12px;margin:10px 0 12px;font-variant-numeric:tabular-nums;
+  }
+  .proxy-row{
+    display:flex;align-items:center;justify-content:space-between;gap:12px;
+    padding:8px 0;border-bottom:1px solid var(--line);font-size:13px;
+  }
+  .proxy-row:last-child{border-bottom:0}
+  .proxy-k{color:var(--fg3);flex:none}
+  .proxy-v{
+    font-family:ui-monospace,Menlo,Consolas,monospace;color:var(--fg);font-weight:500;
+    text-align:right;word-break:break-all;user-select:text;-webkit-user-select:text;
+  }
+  .copy-row{display:flex;align-items:center;gap:10px}
+  .btn-sm{
+    width:auto;min-height:36px;padding:0 14px;font-size:13px;font-weight:500;flex:0 0 auto;
+  }
+  .copy-hint{font-size:12.5px;color:var(--fg3)}
+
+  .foot{text-align:center;font-size:12.5px;color:var(--fg3);padding:8px 4px 0;line-height:1.8}
+  .foot b{color:var(--fg2);font-weight:600}
+  .hidden{display:none!important}
+  code{
+    font-family:ui-monospace,Menlo,Consolas,monospace;
+    background:var(--bg2);border:1px solid var(--line);border-radius:4px;
+    padding:1px 5px;font-size:12.5px;color:var(--fg);
+  }
+  @media (prefers-reduced-motion: reduce){
+    .btn{transition:none}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="hd">
+    <div class="logo" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" width="18" height="18"><path d="M12 3l7.5 3v5.5c0 4.6-3.2 8.4-7.5 9.5-4.3-1.1-7.5-4.9-7.5-9.5V6L12 3z"/><path d="M9 12l2 2 4-4"/></svg>
+    </div>
+    <div>
+      <h1>qing 根证书安装</h1>
+      <p>安装并信任根证书后，手机即可解密 HTTPS 流量</p>
+    </div>
+  </div>
+
+  <div class="detect" id="detectBar" role="status" aria-live="polite">
+    <span id="detectIcon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" width="16" height="16"><rect x="6.5" y="3" width="11" height="18" rx="2.2"/><path d="M10.5 6h3M11.5 18h1"/></svg></span>
+    <span>已识别设备：<b id="detectName">未知设备</b></span>
+  </div>
+
+  <!-- ============ iOS ============ -->
+  <div class="card" id="cardIOS">
+    <h2><span class="os" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" width="18" height="18"><rect x="6.5" y="3" width="11" height="18" rx="2.2"/><path d="M10.5 6h3M11 18h2"/></svg></span> iPhone / iPad（iOS）</h2>
+    <div class="sub">需下载描述文件并在系统设置中开启完全信任，<b>请使用 Safari 浏览器操作</b>。</div>
+    <a class="btn btn-primary" href="/api/cert/download?format=der">
+      下载描述文件（.crt）
+    </a>
+    <ol>
+      <li>点击上方按钮，在系统弹窗中选择「<b>允许</b>」下载描述文件</li>
+      <li>打开「设置」→「通用」→「<b>VPN与设备管理</b>」→ 点击已下载的证书并「安装」</li>
+      <li>打开「设置」→「通用」→「关于本机」→「<b>证书信任设置</b>」→ 开启对 <code>qing Root CA</code> 的完全信任</li>
+    </ol>
+    <div class="note" role="note">必须完成第 3 步「证书信任设置」，否则 HTTPS 抓包会提示证书不受信任；若曾安装过旧版证书，请先删除后再重装。</div>
+  </div>
+
+  <!-- ============ Android ============ -->
+  <div class="card" id="cardAndroid">
+    <h2><span class="os" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" width="18" height="18"><rect x="6.5" y="3" width="11" height="18" rx="2.2"/><circle cx="12" cy="18" r=".75" fill="currentColor" stroke="none"/></svg></span> Android（安卓）</h2>
+    <div class="sub">日常调试推荐使用「用户证书」（免 Root）；抓取全部应用流量可使用「系统证书」。</div>
+
+    <a class="btn btn-primary" href="/api/cert/download?format=crt">
+      下载用户证书（.crt，免 Root）
+    </a>
+    <ol>
+      <li>点击上方按钮下载证书文件</li>
+      <li>「设置」→「安全」→「加密与凭据」→「<b>安装证书</b>」→「CA 证书」→ 选择刚下载的 .crt</li>
+      <li>部分机型路径为「密码与安全 → 系统安全 → 从存储设备安装」</li>
+    </ol>
+    <div class="note" role="note">
+      <b>提示：</b>Android 7+ 的应用默认不信任用户证书（浏览器与部分应用可用）；若目标应用无法抓包，请使用下方的系统证书。
+    </div>
+
+    <a class="btn btn-ghost btn-secondary-gap" href="/api/cert/system">
+      下载系统证书（需 Root）
+    </a>
+    <div class="sub sub-secondary">文件名：<code id="sysName">xxxxxxxx.0</code>（用于系统 cacerts 目录或 Magisk 模块）</div>
+    <ol>
+      <li>下载得到 <code id="sysName2">xxxxxxxx.0</code> 文件</li>
+      <li>Root 设备：复制到 <code>/system/etc/security/cacerts/</code>，设置权限为 644 后重启</li>
+      <li>Magisk：配合「<b>MoveCertificates / Magisk Trust User Certs</b>」模块导入后重启</li>
+      <li>Android 14+ 新路径：<code>/apex/com.android.conscrypt/cacerts/</code></li>
+    </ol>
+  </div>
+
+  <!-- ============ 代理设置 ============ -->
+  <div class="card">
+    <h2><span class="os" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" width="18" height="18"><path d="M5 12.8a10 10 0 0 1 14 0M8.5 16a5.5 5.5 0 0 1 7 0M2 9.5a14.5 14.5 0 0 1 20 0"/><circle cx="12" cy="19" r="1.1" fill="currentColor" stroke="none"/></svg></span> 配置手机 Wi-Fi 代理</h2>
+    <div class="sub">确保手机和电脑连到<b>同一局域网</b>，在手机当前 Wi-Fi 代理设置中选择「手动」：</div>
+    <div class="proxybox">
+      <div class="proxy-row"><span class="proxy-k">主机 / 服务器</span><span class="proxy-v" id="proxyHostVal">__PROXY_HOST__</span></div>
+      <div class="proxy-row"><span class="proxy-k">端口</span><span class="proxy-v" id="proxyPortVal">__PROXY_PORT__</span></div>
+      <div class="proxy-row"><span class="proxy-k">类型</span><span class="proxy-v">__PROXY_TYPE__</span></div>
+    </div>
+    <div class="copy-row">
+      <button class="btn btn-ghost btn-sm" id="copyProxyBtn" type="button">复制代理地址</button>
+      <span class="copy-hint" id="copyProxyHint" role="status" aria-live="polite"></span>
+    </div>
+    <div class="note" role="note">主机地址需与电脑局域网 IP 一致，且电脑防火墙允许该端口入站。</div>
+  </div>
+
+  <div class="foot">
+    下载文件仅包含根 CA <b>公钥证书</b>，不含私钥，可安全分发。<br>
+    qing · 仅限当前局域网访问
+  </div>
+</div>
+
+<script>
+(function(){
+  var ua = navigator.userAgent || '';
+  var isIOS = /iphone|ipad|ipod/i.test(ua) ||
+    // iPadOS 13+ 桌面 UA 伪装：Mac + 触屏
+    (/macintosh/i.test(ua) && navigator.maxTouchPoints && navigator.maxTouchPoints > 1);
+  var isAndroid = /android/i.test(ua);
+  var m = ua.match(/android\s([0-9.]+)/i);
+  var ver = m ? m[1] : '';
+
+  var ios = document.getElementById('cardIOS');
+  var and = document.getElementById('cardAndroid');
+  var name = document.getElementById('detectName');
+  var icon = document.getElementById('detectIcon');
+
+  if(isIOS){
+    icon.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" width="16" height="16"><rect x="6.5" y="3" width="11" height="18" rx="2.2"/><path d="M10.5 6h3M11 18h2"/></svg>';
+    name.textContent = 'iPhone / iPad（iOS）';
+    and.classList.add('hidden');
+  } else if(isAndroid){
+    icon.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" width="16" height="16"><rect x="6.5" y="3" width="11" height="18" rx="2.2"/><circle cx="12" cy="18" r=".75" fill="currentColor" stroke="none"/></svg>';
+    name.textContent = 'Android' + (ver ? (' ' + ver) : '') + ' 设备';
+    ios.classList.add('hidden');
+  } else {
+    icon.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" width="16" height="16"><rect x="3" y="4.5" width="18" height="12" rx="2"/><path d="M8.5 20h7M12 16.5V20"/></svg>';
+    name.textContent = '电脑或未知设备';
+  }
+
+  // 一键复制代理地址（兼容非 HTTPS 局域网环境的剪贴板回退）
+  var copyBtn = document.getElementById('copyProxyBtn');
+  var copyHint = document.getElementById('copyProxyHint');
+  var copyTimer = null;
+  function showCopyMsg(msg){
+    if(!copyHint) return;
+    copyHint.textContent = msg;
+    if(copyTimer) clearTimeout(copyTimer);
+    copyTimer = setTimeout(function(){ copyHint.textContent = ''; }, 2000);
+  }
+  function fallbackCopy(text){
+    var ta = document.createElement('textarea');
+    ta.value = text;
+    ta.setAttribute('readonly', '');
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    var ok = false;
+    try{ ok = document.execCommand('copy'); }catch(e){}
+    document.body.removeChild(ta);
+    return ok;
+  }
+  if(copyBtn){
+    copyBtn.addEventListener('click', function(){
+      var h = (document.getElementById('proxyHostVal') || {}).textContent || '';
+      var p = (document.getElementById('proxyPortVal') || {}).textContent || '';
+      var text = (h && p) ? (h.trim() + ':' + p.trim()) : h.trim();
+      if(!text) return;
+      if(navigator.clipboard && navigator.clipboard.writeText){
+        navigator.clipboard.writeText(text).then(function(){
+          showCopyMsg('已复制 ' + text);
+        }).catch(function(){
+          showCopyMsg(fallbackCopy(text) ? ('已复制 ' + text) : '复制失败，请长按手动复制');
+        });
+      } else {
+        showCopyMsg(fallbackCopy(text) ? ('已复制 ' + text) : '复制失败，请长按手动复制');
+      }
+    });
+  }
+
+  // 回填真实系统证书哈希文件名（OpenSSL subject_hash_old，如 c2e12e5a.0）
+  try{
+    fetch('/api/cert/system', {method:'HEAD'}).then(function(r){
+      var mm = /filename="?([0-9a-fA-F]+\.0)"?/.exec(r.headers.get('Content-Disposition') || '');
+      if(mm){
+        var s1 = document.getElementById('sysName');
+        var s2 = document.getElementById('sysName2');
+        if(s1) s1.textContent = mm[1];
+        if(s2) s2.textContent = mm[1];
+      }
+    }).catch(function(){});
+  }catch(e){}
+})();
+</script>
+</body>
+</html>

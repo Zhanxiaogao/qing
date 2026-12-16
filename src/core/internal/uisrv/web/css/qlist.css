@@ -1,0 +1,212 @@
+/* ---------- 6. 列表共享层 QLIST
+   任何列表**不许**再自己写列宽/溢出/选中/空态，一律用这里的类。 */
+.qlist{display:flex;flex-direction:column;flex:1;min-height:0}
+.qlist-wrap{flex:1;min-height:0;overflow:auto;background:var(--bg)}
+table.qlist-table{width:auto;border-collapse:separate;border-spacing:0;table-layout:fixed;font-size:var(--fs-2)}
+table.qlist-table thead th{
+  position:sticky;top:0;z-index:1;background-color:var(--bg);border-bottom:1px solid var(--line);
+  text-align:left;font-weight:400;color:var(--fg-row);font-size:var(--fs-2);padding:0 12px;height:34px;
+  white-space:nowrap;overflow:hidden;text-overflow:clip;
+}
+table.qlist-table thead th:not(:last-child):not(.qlist-pin-right):not(.qlist-filler){
+  background-image:linear-gradient(var(--hairline),var(--hairline));
+  background-size:1px 14px;
+  background-position:right center;
+  background-repeat:no-repeat;
+}
+/* 尾随填充列：可见列总宽小于容器时补一列吃掉剩余宽度，让选中条 / 悬停底色
+   铺满整行（否则表格窄于容器时右侧留白，选中条只到最后一列）。只占位，不参与拖拽与排序。 */
+table:not(.qlist-has-filler) .qlist-filler{display:none !important}
+#flowTable thead th.qlist-filler,table.qlist-table thead th.qlist-filler{padding:0 !important;border-left:0 !important;border-right:0 !important;border-bottom:1px solid var(--line);background:var(--bg);pointer-events:none;cursor:default}
+#flowTable thead th.qlist-filler:hover,table.qlist-table thead th.qlist-filler:hover{background:var(--bg)}
+#flowTable tbody tr:not(.vpad) td.qlist-filler,table.qlist-table tbody td.qlist-filler{padding:0 !important;max-width:none !important}
+
+table.qlist-table thead th:hover{background-color:var(--th-hover)}
+table.qlist-table thead th.qlist-sortable{cursor:pointer;user-select:none}
+table.qlist-table thead th[draggable="true"]{user-select:none}
+table.qlist-table tbody td{
+  box-sizing:border-box;border-bottom:1px solid var(--divider);padding:0 12px;height:30px;font-weight:350;
+  color:var(--fg-row);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;vertical-align:middle;
+  font-variant-numeric:tabular-nums;
+}
+table.qlist-table tbody tr{cursor:default;transition:background-color var(--m-micro) var(--ease-enter)}
+table.qlist-table tbody tr:hover,table.qlist-table tbody tr.row-hover{background-color:transparent}
+table.qlist-table tbody tr.off,table.qlist-table tbody tr.off:hover{background-color:var(--bg-dis)}
+table.qlist-table tbody tr.off td:not(.qlist-pin-right){color:var(--fg-dis);background-color:transparent}
+/* 全站表格失焦态：
+   tbody 挂 .sel-dimmed 时，--tbl-sel-* 统一切换为「强调色+淡化」与左侧 3px 指示条 */
+table.qlist-table tbody.sel-dimmed,
+.bptable tbody.sel-dimmed,
+.rwtable tbody.sel-dimmed,
+#qsRoot tbody.sel-dimmed{
+  --tbl-sel-bg:var(--list-sel);
+  --tbl-sel-press:var(--list-sel-press);
+  --tbl-sel-ink:var(--list-sel-ink);
+  --tbl-sel-ink-muted:var(--list-sel-ink-muted);
+  --tbl-sel-line:var(--list-sel-line);
+  --tbl-sel-bar:inset 3px 0 0 var(--accent);
+}
+table.qlist-table tbody tr.sel,table.qlist-table tbody tr.multi,
+table.qlist-table tbody tr.sel:hover,table.qlist-table tbody tr.multi:hover,
+table.qlist-table tbody tr.sel.off,table.qlist-table tbody tr.multi.off,
+table.qlist-table tbody tr.sel.off:hover,table.qlist-table tbody tr.multi.off:hover{background-color:var(--tbl-sel-bg)}
+table.qlist-table tbody tr.sel td:not(.qlist-pin-right),table.qlist-table tbody tr.multi td:not(.qlist-pin-right){background-color:transparent;color:var(--tbl-sel-ink);border-bottom-color:var(--tbl-sel-line);transition:color var(--m-micro) var(--ease-enter),border-bottom-color var(--m-micro) var(--ease-enter)}
+table.qlist-table tbody tr.sel .rwname,table.qlist-table tbody tr.multi .rwname,
+table.qlist-table tbody tr.sel .pat,table.qlist-table tbody tr.multi .pat,
+table.qlist-table tbody tr.sel td.bhv,table.qlist-table tbody tr.multi td.bhv,
+table.qlist-table tbody tr.sel .fi,table.qlist-table tbody tr.multi .fi{color:var(--tbl-sel-ink)}
+table.qlist-table tbody tr.sel.off td:not(.qlist-pin-right),table.qlist-table tbody tr.multi.off td:not(.qlist-pin-right){background-color:transparent;color:var(--tbl-sel-ink-muted);border-bottom-color:var(--tbl-sel-line)}
+table.qlist-table tbody tr.sel.off .rwname,table.qlist-table tbody tr.multi.off .rwname,
+table.qlist-table tbody tr.sel.off .pat,table.qlist-table tbody tr.multi.off .pat,
+table.qlist-table tbody tr.sel.off td.bhv,table.qlist-table tbody tr.multi.off td.bhv{color:var(--tbl-sel-ink-muted)}
+table.qlist-table tbody tr.sel td:first-child,table.qlist-table tbody tr.multi td:first-child{box-shadow:var(--tbl-sel-bar)}
+/* 聚焦实心高亮行内复选框自动反色高对比，避免与实心强调色行底撞色；失焦淡化态恢复常规配色 */
+table.qlist-table tbody:not(.sel-dimmed) tr.sel input[type="checkbox"],
+table.qlist-table tbody:not(.sel-dimmed) tr.multi input[type="checkbox"],
+.bptable tbody:not(.sel-dimmed) tr.sel input[type="checkbox"],
+.bptable tbody:not(.sel-dimmed) tr.multi input[type="checkbox"],
+.rwtable tbody:not(.sel-dimmed) tr.sel input[type="checkbox"],
+.rwtable tbody:not(.sel-dimmed) tr.multi input[type="checkbox"]{
+  border-color:color-mix(in srgb, var(--accent-ink) 68%, transparent);
+}
+table.qlist-table tbody:not(.sel-dimmed) tr.sel input[type="checkbox"]:checked,
+table.qlist-table tbody:not(.sel-dimmed) tr.sel input[type="checkbox"]:indeterminate,
+table.qlist-table tbody:not(.sel-dimmed) tr.multi input[type="checkbox"]:checked,
+table.qlist-table tbody:not(.sel-dimmed) tr.multi input[type="checkbox"]:indeterminate,
+.bptable tbody:not(.sel-dimmed) tr.sel input[type="checkbox"]:checked,
+.bptable tbody:not(.sel-dimmed) tr.sel input[type="checkbox"]:indeterminate,
+.bptable tbody:not(.sel-dimmed) tr.multi input[type="checkbox"]:checked,
+.bptable tbody:not(.sel-dimmed) tr.multi input[type="checkbox"]:indeterminate,
+.rwtable tbody:not(.sel-dimmed) tr.sel input[type="checkbox"]:checked,
+.rwtable tbody:not(.sel-dimmed) tr.sel input[type="checkbox"]:indeterminate,
+.rwtable tbody:not(.sel-dimmed) tr.multi input[type="checkbox"]:checked,
+.rwtable tbody:not(.sel-dimmed) tr.multi input[type="checkbox"]:indeterminate{
+  background:var(--accent-ink);border-color:var(--accent-ink);
+}
+table.qlist-table tbody:not(.sel-dimmed) tr.sel input[type="checkbox"]:checked::after,
+table.qlist-table tbody:not(.sel-dimmed) tr.sel input[type="checkbox"]:indeterminate::after,
+table.qlist-table tbody:not(.sel-dimmed) tr.multi input[type="checkbox"]:checked::after,
+table.qlist-table tbody:not(.sel-dimmed) tr.multi input[type="checkbox"]:indeterminate::after,
+.bptable tbody:not(.sel-dimmed) tr.sel input[type="checkbox"]:checked::after,
+.bptable tbody:not(.sel-dimmed) tr.sel input[type="checkbox"]:indeterminate::after,
+.bptable tbody:not(.sel-dimmed) tr.multi input[type="checkbox"]:checked::after,
+.bptable tbody:not(.sel-dimmed) tr.multi input[type="checkbox"]:indeterminate::after,
+.rwtable tbody:not(.sel-dimmed) tr.sel input[type="checkbox"]:checked::after,
+.rwtable tbody:not(.sel-dimmed) tr.sel input[type="checkbox"]:indeterminate::after,
+.rwtable tbody:not(.sel-dimmed) tr.multi input[type="checkbox"]:checked::after,
+.rwtable tbody:not(.sel-dimmed) tr.multi input[type="checkbox"]:indeterminate::after{
+  background-color:var(--accent);
+}
+/* 右侧锁定操作列：sticky right:0 常驻可视 + 紧凑内边距防按钮裁切 + 溢滚左阴影 */
+table.qlist-table thead th.qlist-pin-right{
+  position:sticky;right:0;z-index:calc(var(--z-local) - 1);background-color:var(--bg);
+  padding:0 8px;text-overflow:clip;
+  box-shadow:-1px 0 0 var(--line);
+}
+table.qlist-table thead th.qlist-pin-right:hover{background-color:var(--th-hover)}
+table.qlist-table tbody td.qlist-pin-right{
+  position:sticky;right:0;z-index:2;background-color:var(--bg);
+  padding:0 8px;text-overflow:clip;white-space:nowrap;
+  box-shadow:none;transition:background-color var(--m-base) var(--ease-enter),color var(--m-micro) var(--ease-enter);
+}
+body.motion-reduced #flowBody tr:not(.vpad),body.motion-reduced table.qlist-table tbody tr,body.motion-reduced table.qlist-table tbody td.qlist-pin-right,body.motion-reduced .rwtable tr.frow,body.motion-reduced .bptable tbody tr,body.motion-reduced .work-item,body.motion-reduced .hist-batch,body.motion-reduced .ai-hist-item{transition:none !important}
+table.qlist-table tbody td.qlist-pin-right button{white-space:nowrap;flex-shrink:0}
+/* 列表行内轻量操作按钮：统一适配 30px 标准行高，无厚重边框与灰底，选中行自动反白 */
+table.qlist-table tbody td.qlist-pin-right .qlist-act-btn,
+table.qlist-table tbody td.qlist-pin-right .btn.sm{
+  display:inline-flex;align-items:center;justify-content:center;gap:4px;
+  height:22px;padding:0 7px;border:1px solid transparent;border-radius:var(--r-sm);
+  background:transparent;color:var(--accent-text);font:inherit;font-size:var(--fs-1);font-weight:400;line-height:1.35;
+  cursor:pointer;white-space:nowrap;vertical-align:middle;
+  transition:background-color var(--m-micro) var(--ease-enter),color var(--m-micro) var(--ease-enter);
+}
+table.qlist-table tbody td.qlist-pin-right .qlist-act-btn:not(:disabled):hover,
+table.qlist-table tbody td.qlist-pin-right .btn.sm:not(:disabled):hover{
+  background:var(--hover);border-color:transparent;color:var(--accent2);
+}
+table.qlist-table tbody td.qlist-pin-right .qlist-act-btn:not(:disabled):active,
+table.qlist-table tbody td.qlist-pin-right .btn.sm:not(:disabled):active{
+  background:var(--btn-press);border-color:transparent;box-shadow:none;
+}
+table.qlist-table tbody td.qlist-pin-right .qlist-act-btn.danger,
+table.qlist-table tbody td.qlist-pin-right .btn.sm.danger{color:var(--del-red)}
+table.qlist-table tbody td.qlist-pin-right .qlist-act-btn.danger:not(:disabled):hover,
+table.qlist-table tbody td.qlist-pin-right .btn.sm.danger:not(:disabled):hover{color:var(--del-red2)}
+table.qlist-table tbody:not(.sel-dimmed) tr.sel td.qlist-pin-right .qlist-act-btn,
+table.qlist-table tbody:not(.sel-dimmed) tr.multi td.qlist-pin-right .qlist-act-btn,
+table.qlist-table tbody:not(.sel-dimmed) tr.focus td.qlist-pin-right .qlist-act-btn,
+table.qlist-table tbody:not(.sel-dimmed) tr.sel td.qlist-pin-right .btn.sm,
+table.qlist-table tbody:not(.sel-dimmed) tr.multi td.qlist-pin-right .btn.sm,
+table.qlist-table tbody:not(.sel-dimmed) tr.focus td.qlist-pin-right .btn.sm{
+  color:var(--accent-ink);
+}
+table.qlist-table tbody tr.sel td.qlist-pin-right .qlist-act-btn:not(:disabled):hover,
+table.qlist-table tbody tr.multi td.qlist-pin-right .qlist-act-btn:not(:disabled):hover,
+table.qlist-table tbody tr.focus td.qlist-pin-right .qlist-act-btn:not(:disabled):hover,
+table.qlist-table tbody tr.sel td.qlist-pin-right .btn.sm:not(:disabled):hover,
+table.qlist-table tbody tr.multi td.qlist-pin-right .btn.sm:not(:disabled):hover,
+table.qlist-table tbody tr.focus td.qlist-pin-right .btn.sm:not(:disabled):hover{
+  background:color-mix(in srgb, currentColor 16%, transparent);color:var(--tbl-sel-ink);
+}
+table.qlist-table tbody:not(.sel-dimmed) tr.sel td.qlist-pin-right .qlist-act-btn.danger:not(:disabled):hover,
+table.qlist-table tbody:not(.sel-dimmed) tr.multi td.qlist-pin-right .qlist-act-btn.danger:not(:disabled):hover,
+table.qlist-table tbody:not(.sel-dimmed) tr.focus td.qlist-pin-right .qlist-act-btn.danger:not(:disabled):hover,
+table.qlist-table tbody:not(.sel-dimmed) tr.sel td.qlist-pin-right .btn.sm.danger:not(:disabled):hover,
+table.qlist-table tbody:not(.sel-dimmed) tr.multi td.qlist-pin-right .btn.sm.danger:not(:disabled):hover,
+table.qlist-table tbody:not(.sel-dimmed) tr.focus td.qlist-pin-right .btn.sm.danger:not(:disabled):hover{
+  background:var(--del-red);color:var(--win-close-hover-fg);
+}
+table.qlist-table tbody tr.sel td.qlist-pin-right .qlist-act-btn:active,
+table.qlist-table tbody tr.multi td.qlist-pin-right .qlist-act-btn:active,
+table.qlist-table tbody tr.focus td.qlist-pin-right .qlist-act-btn:active,
+table.qlist-table tbody tr.sel td.qlist-pin-right .btn.sm:active,
+table.qlist-table tbody tr.multi td.qlist-pin-right .btn.sm:active,
+table.qlist-table tbody tr.focus td.qlist-pin-right .btn.sm:active{
+  background:color-mix(in srgb, currentColor 24%, transparent);color:var(--tbl-sel-ink);box-shadow:none;
+}
+table.qlist-table tbody tr.off td.qlist-pin-right{background-color:var(--bg-dis)}
+table.qlist-table tbody tr.sel td.qlist-pin-right,
+table.qlist-table tbody tr.multi td.qlist-pin-right,
+table.qlist-table tbody tr.sel.off td.qlist-pin-right,
+table.qlist-table tbody tr.multi.off td.qlist-pin-right{background-color:var(--tbl-sel-bg)}
+table.qlist-table tbody tr:not(.sel):not(.multi):not(.focus):active:hover:not(:has(input:active,button:active)){background-color:var(--btn-press) !important}
+table.qlist-table tbody tr:not(.sel):not(.multi):not(.focus):active:hover:not(:has(input:active,button:active)) td.qlist-pin-right{background-color:var(--btn-press) !important}
+table.qlist-table tbody tr.sel:active:hover:not(:has(input:active,button:active)),
+table.qlist-table tbody tr.multi:active:hover:not(:has(input:active,button:active)){background-color:var(--tbl-sel-press) !important}
+table.qlist-table tbody tr.sel:active:hover:not(:has(input:active,button:active)) td.qlist-pin-right,
+table.qlist-table tbody tr.multi:active:hover:not(:has(input:active,button:active)) td.qlist-pin-right{background-color:var(--tbl-sel-press) !important}
+table.qlist-table.qlist-rshadow thead th.qlist-pin-right{
+  box-shadow:var(--pin-rshadow),-1px 0 0 var(--th-line);
+}
+table.qlist-table.qlist-rshadow tbody td.qlist-pin-right{
+  box-shadow:var(--pin-rshadow),-1px 0 0 var(--divider);
+}
+.qlist-dlg-wrap{border:1px solid var(--line);border-radius:var(--r-md);overflow:auto;background:var(--bg)}
+/* 标记列（勾选/状态点/图标）：内边距必须为 0，否则内容盒装不下圆点 → 溢出 + 省略号
+    */
+table.qlist-table th.mark,table.qlist-table td.mark,
+table.qlist-table th.qlist-chk,table.qlist-table td.qlist-chk,
+table.qlist-table.qlist-table th.c-chk,table.qlist-table.qlist-table td.c-chk,
+table.qlist-table.qlist-table th.c-mt,table.qlist-table.qlist-table td.c-mt{
+  padding:0;text-align:center;text-overflow:clip;
+}
+.qlist-chk input{accent-color:var(--accent);cursor:pointer;vertical-align:middle;margin:0}
+.qlist-resizer{
+  position:absolute;top:0;right:0;width:6px;height:100%;
+  cursor:col-resize;z-index:3;background:transparent;user-select:none;
+}
+.qlist-resizer:hover,.qlist-resizer.drag{background:transparent}
+.qlist-empty{display:none;padding:20px;text-align:center;color:var(--fg3);font-size:var(--fs-2)}
+.qlist-empty.show{display:block}
+.qlist-foot{
+  display:flex;align-items:center;gap:8px;padding:8px 12px;border-top:1px solid var(--line);
+  background:var(--bg2);flex:none;font-size:var(--fs-1);color:var(--fg3);font-variant-numeric:tabular-nums;
+}
+.qlist-foot .sp{flex:1}
+.qlist-badge{
+  display:inline-block;margin-left:8px;padding:0 6px;height:18px;line-height:18px;border-radius:9px;
+  background:var(--accent-a15);color:var(--accent-text);font-size:var(--fs-0);vertical-align:1px;
+}
+table.qlist-table tbody tr.sel .qlist-badge,table.qlist-table tbody tr.multi .qlist-badge{
+  background:transparent;color:var(--tbl-sel-ink);box-shadow:inset 0 0 0 1px currentColor;
+}

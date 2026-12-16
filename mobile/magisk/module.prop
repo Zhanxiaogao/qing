@@ -1,0 +1,6 @@
+id=qing-cert-magisk
+name=Qing Cert Installer
+version=v1.0.0
+versionCode=10000
+author=qing
+description=Android 14–17 采用槽位错位双路径在 post-fs-data 阶段一次性无痕挂载（/apex 放 .0 占位 + .1 真证书，/system 放 .0 真证书），同时兼容 WebView/浏览器与新老 Flutter 抓包、零后台能耗；Android 8–13 自动回退 /system。

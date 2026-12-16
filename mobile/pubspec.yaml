@@ -1,0 +1,21 @@
+name: qing_mobile
+description: "Qing 抓包工具安卓端 — 支持单体 MITM 抓包、状态栏磁贴一键开关与桌面端 qing 协同"
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.13.4
+
+dependencies:
+  flutter:
+    sdk: flutter
+  shared_preferences: ^2.3.5
+  mobile_scanner: ^6.0.6
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+flutter:
+  uses-material-design: true

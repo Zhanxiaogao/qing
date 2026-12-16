@@ -1,0 +1,112 @@
+
+/* ---- 命令面板----
+   外壳视觉由 qdlg.css 统一承接（液态玻璃 / 简约实体）；内部条目复用 --qm-* 令牌。 */
+.cp-overlay{position:fixed;inset:0;z-index:calc(var(--z-modal-top) + 10);background:var(--mask-light);
+  display:flex;align-items:flex-start;justify-content:center;padding-top:12vh}
+.cp-overlay[hidden]{display:none}
+.cp-box{width:min(560px,calc(100vw - 32px));max-height:60vh;display:flex;flex-direction:column;overflow:hidden}
+.cp-input{flex:none;height:38px;padding:0 12px;border:0;border-bottom:1px solid var(--qm-div);
+  background:transparent;color:var(--fg);font:14px var(--font-ui);outline:none}
+.cp-list{flex:1;overflow-y:auto;padding:4px}
+.cp-item{display:flex;align-items:center;gap:8px;width:100%;height:var(--qm-h);padding:0 10px;
+  border:0;border-radius:var(--r-sm);background:transparent;color:var(--fg);font:inherit;font-size:var(--fs-2);
+  text-align:left;white-space:nowrap;cursor:default}
+.cp-item:hover,.cp-item.on{background:var(--qm-hover)}
+.cp-item.dis{color:var(--fg3);opacity:.55}
+.cp-item.dis:hover,.cp-item.dis.on{background:transparent}
+.cp-label{flex:1;overflow:hidden;text-overflow:ellipsis}
+.cp-key{margin-left:auto;flex:0 0 auto;color:var(--fg3);font-size:11.5px;font-family:var(--font-mono)}
+.cp-empty{padding:14px 12px;color:var(--fg3);font-size:var(--fs-2);text-align:center}
+
+/* ============================================================
+   工具窗口样式
+   六个独立窗口共用：body.<kind>win 时只显示自己的面板。
+   与既有 /ssl、/gateway 等窗口同一套约定（隐藏主界面，只留子页面）。
+   ============================================================ */
+body.terminalwin,body.codecwin,body.devtoolswin,body.ipquerywin,body.curloptwin,body.reverseproxywin,body.shortcutswin{
+  overflow:hidden;
+}
+/* （用户验收 #4）：工具窗用自绘标题栏（#childTitleBar 由 Go 侧
+   setupChildWindowControls 去系统标题栏后挂上）。这里只需保证它不被上面那串
+   display:none 误伤 —— 它不在隐藏列表里，但显式写一行防止以后有人往列表里加 .menubar 时连带。 */
+body.terminalwin #childTitleBar,body.codecwin #childTitleBar,body.devtoolswin #childTitleBar,
+body.ipquerywin #childTitleBar,body.curloptwin #childTitleBar,body.reverseproxywin #childTitleBar,
+body.shortcutswin #childTitleBar{
+  display:flex;
+}
+body.terminalwin .menubar,body.terminalwin .topbar,body.terminalwin .filterbar,body.terminalwin .main,
+body.terminalwin .statusbar,body.terminalwin #overlay,body.terminalwin #setOverlay,body.terminalwin .bodyrow,
+body.codecwin .menubar,body.codecwin .topbar,body.codecwin .filterbar,body.codecwin .main,
+body.codecwin .statusbar,body.codecwin #overlay,body.codecwin #setOverlay,body.codecwin .bodyrow,
+body.devtoolswin .menubar,body.devtoolswin .topbar,body.devtoolswin .filterbar,body.devtoolswin .main,
+body.devtoolswin .statusbar,body.devtoolswin #overlay,body.devtoolswin #setOverlay,body.devtoolswin .bodyrow,
+body.ipquerywin .menubar,body.ipquerywin .topbar,body.ipquerywin .filterbar,body.ipquerywin .main,
+body.ipquerywin .statusbar,body.ipquerywin #overlay,body.ipquerywin #setOverlay,body.ipquerywin .bodyrow,
+body.curloptwin .menubar,body.curloptwin .topbar,body.curloptwin .filterbar,body.curloptwin .main,
+body.curloptwin .statusbar,body.curloptwin #overlay,body.curloptwin #setOverlay,body.curloptwin .bodyrow,
+body.reverseproxywin .menubar,body.reverseproxywin .topbar,body.reverseproxywin .filterbar,body.reverseproxywin .main,
+body.reverseproxywin .statusbar,body.reverseproxywin #overlay,body.reverseproxywin #setOverlay,body.reverseproxywin .bodyrow,
+body.shortcutswin .menubar,body.shortcutswin .topbar,body.shortcutswin .filterbar,body.shortcutswin .main,
+body.shortcutswin .statusbar,body.shortcutswin #overlay,body.shortcutswin #setOverlay,body.shortcutswin .bodyrow{
+  display:none !important;
+}
+body.terminalwin #termPage,body.codecwin #codecPage,body.devtoolswin #dtPage,
+body.ipquerywin #ipqPage,body.curloptwin #coPage{
+  display:flex;flex-direction:column;height:100vh;padding:14px 16px;gap:10px;box-sizing:border-box;
+}
+body.reverseproxywin #rpPage,body.shortcutswin #scPage{
+  display:flex;flex-direction:column;height:100vh;padding:0;gap:0;box-sizing:border-box;background:var(--bg);
+}
+
+/* ---- 通用：页头 ---- */
+.tw-head{display:flex;align-items:center;gap:10px;flex:none}
+.tw-title{font-size:var(--fs-3);font-weight:600;color:var(--fg)}
+.tw-sub{font-size:var(--fs-1);color:var(--fg3)}
+.tw-spacer{flex:1}
+
+/* ---- 代理终端 ---- */
+#termCmd{width:100%;height:70px;resize:vertical;font-family:var(--font-mono);font-size:12.5px;
+  padding:8px 10px;background:var(--bg3);border:1px solid var(--line);border-radius:var(--r-md);color:var(--fg);box-sizing:border-box}
+#termCmd:focus{outline:none;border-color:var(--accent)}
+#termOut{flex:1;overflow:auto;margin:0;padding:10px 12px;background:var(--bg3);border:1px solid var(--line);
+  border-radius:var(--r-md);font-family:var(--font-mono);font-size:12.5px;color:var(--fg);white-space:pre-wrap;word-break:break-all}
+
+/* ---- 编解码 ---- */
+.codec-grid{flex:1;display:flex;gap:12px;min-height:0}
+.codec-col{flex:1;display:flex;flex-direction:column;gap:6px;min-width:0}
+.codec-col>label{font-size:var(--fs-1);color:var(--fg3)}
+#codecIn,#codecOut{flex:1;resize:none;padding:8px 10px;background:var(--bg3);border:1px solid var(--line);
+  border-radius:var(--r-md);color:var(--fg);font-family:var(--font-mono);font-size:12.5px;box-sizing:border-box;min-height:120px}
+#codecIn:focus,#codecOut:focus{outline:none;border-color:var(--accent)}
+.codec-params{flex:none;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}
+.codec-params .row{display:flex;align-items:center;gap:6px}
+.codec-params label{font-size:var(--fs-1);color:var(--fg3);white-space:nowrap}
+.codec-params input[type=text]{width:150px}
+#codecHint{font-size:11.5px;color:var(--fg3)}
+#codecRsaNote{font-size:var(--fs-1);color:var(--yellow)}
+
+/* ---- 开发小工具 ---- */
+.dt-tabs{flex:none;display:flex;gap:2px;border-bottom:1px solid var(--line)}
+.dt-tab{padding:6px 14px;border:0;background:transparent;color:var(--fg3);font:inherit;font-size:var(--fs-2);
+  cursor:default;border-bottom:2px solid transparent}
+.dt-tab.on{color:var(--fg);border-bottom-color:var(--accent)}
+.dt-pane{flex:1;display:flex;flex-direction:column;gap:8px;min-height:0;padding-top:8px}
+.dt-pane[hidden]{display:none}
+.dt-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.dt-ta{flex:1;resize:none;padding:8px 10px;background:var(--bg3);border:1px solid var(--line);border-radius:var(--r-md);
+  color:var(--fg);font-family:var(--font-mono);font-size:12.5px;box-sizing:border-box;min-height:90px}
+.dt-ta:focus{outline:none;border-color:var(--accent)}
+
+/* ---- IP 查询 ---- */
+#ipqOut{flex:1;overflow:auto;margin:0;padding:10px 12px;background:var(--bg3);border:1px solid var(--line);
+  border-radius:var(--r-md);font-family:var(--font-mono);font-size:12.5px;color:var(--fg);white-space:pre-wrap}
+
+/* ---- cURL 选项 ---- */
+#coBody{flex:1;display:flex;flex-direction:column;gap:10px;overflow:auto}
+#coBody label{display:flex;align-items:center;gap:7px;font-size:var(--fs-2);color:var(--fg);cursor:default}
+#coBody .co-desc{font-size:11.5px;color:var(--fg3);margin-left:2px}
+
+/* ---- 反向代理 ---- */
+.rp-act{white-space:nowrap}
+.rp-err{display:inline-block;margin-left:6px;padding:0 6px;border-radius:var(--r-xs);font-size:var(--fs-0);
+  color:var(--red);border:1px solid var(--red)}

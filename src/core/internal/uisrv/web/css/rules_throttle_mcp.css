@@ -1,0 +1,368 @@
+
+/* 重写窗「重写列表」标题隐藏规则已合并至 controls_polish.css */
+
+/* ---------- 6. 栏内元素一律不换行 ----------
+   「重写列表」折行的同类风险：栏是 44px 定高，任何子元素换行都会溢出压按钮。 */
+body.bpwin .bpbar > *,
+body.gatewaywin .bpbar > *,
+body.interceptwin .bpbar > *,
+body.sslwin .bpbar > *,
+body.hostswin .bpbar > *,
+body.rewritewin #drawer .bpbar > *{
+  flex-shrink:0;
+}
+body.bpwin .bpbar .sp,
+body.gatewaywin .bpbar .sp,
+body.interceptwin .bpbar .sp,
+body.sslwin .bpbar .sp,
+body.hostswin .bpbar .sp,
+body.rewritewin #drawer .bpbar .sp{
+  flex:1 1 auto;min-width:0;
+}
+
+/* cbar-align-proto：外壳栏完全对齐原型方案 A。
+   
+   实测差异（原型 vs 产品）：
+     分隔线  发丝线 --hairline + 内嵌高光   vs  实线 --line
+     搜索框  28px                          vs  40px
+     顺序    勾选 → 搜索 → 空隙 → 操作      vs  勾选 → 空隙 → 操作 → 搜索
+     勾选    与文字同高                     vs  20px（被原生 checkbox 挤）
+   
+   为什么用 order 重排而不是搬 DOM：
+     搬 DOM 会动 id 的父级与顺序，写错就丢元素（上一轮因此丢过 11 个 id）。
+     order 只改视觉顺序，DOM 结构与全部 JS 绑定完全不动。 */
+
+/* ① 分隔线改发丝线 + 内嵌高光（与原型 .sh.btm 一致） */
+body.bpwin .bpbar,
+body.gatewaywin .bpbar,
+body.interceptwin .bpbar,
+body.sslwin .bpbar,
+body.upstreamwin .bpbar,
+body.up-modal-open #upPage .bpbar,
+body.reverseproxywin .bpbar,
+body.shortcutswin .bpbar,
+body.hostswin .bpbar,
+body.rewritewin #drawer .bpbar{
+  border-bottom:1px solid var(--hairline);
+  box-shadow:var(--hl-inset);
+}
+
+/* ③ 排列顺序：勾选(0) → 搜索(1) → 空隙(2) → 操作(3,4)） */
+body.bpwin .bpbar .bpchklab,
+body.gatewaywin .bpbar .bpchklab,
+body.interceptwin .bpbar .bpchklab,
+body.rewritewin #drawer .bpbar .bpchklab{ order:0 }
+body.bpwin .bpbar .bpsearchwrap,
+body.bpwin .bpbar .bpsearch,
+body.gatewaywin .bpbar .bpsearchwrap,
+body.gatewaywin .bpbar .bpsearch,
+body.interceptwin .bpbar .bpsearch,
+body.rewritewin #drawer .bpbar .bpsearch{ order:1 }
+body.bpwin .bpbar .sp,
+body.gatewaywin .bpbar .sp,
+body.interceptwin .bpbar .sp,
+body.rewritewin #drawer .bpbar .sp{ order:2 }
+body.bpwin .bpbar .bpbtn,
+body.gatewaywin .bpbar .bpbtn,
+body.interceptwin .bpbar .bpbtn,
+body.rewritewin #drawer .bpbar .bpbtn{ order:3 }
+/* 标题仍隐藏（页面名已在 36px 标题栏），order 给个靠后的值避免占位 */
+body.bpwin .bpbar .ttl,
+body.gatewaywin .bpbar .ttl,
+body.interceptwin .bpbar .ttl,
+body.rewritewin #drawer .bpbar .ttl{ order:9 }
+
+/* ② 搜索框压到 28px（原型值）。
+   旧 .bpsearchwrap 有 padding:4px 9px + min-width:210px，把整体撑到 40px；
+   断点列表那个是绝对定位，已在前面改成 static，这里统一压平。 */
+body.bpwin .bpbar .bpsearchwrap,
+body.gatewaywin .bpbar .bpsearchwrap,
+body.interceptwin .bpbar .bpsearchwrap,
+body.sslwin .bpbar .bpsearchwrap,
+body.upstreamwin .bpbar .bpsearchwrap,
+body.up-modal-open #upPage .bpbar .bpsearchwrap,
+body.reverseproxywin .bpbar .bpsearchwrap,
+body.shortcutswin .bpbar .bpsearchwrap,
+body.hostswin .bpbar .bpsearchwrap{
+  display:inline-flex;align-items:center;gap:6px;
+  height:28px;padding:0 9px;min-width:0;flex:0 1 200px;
+  background:var(--bg2);border:1px solid var(--line);
+  border-radius:7px;
+}
+body.bpwin .bpbar .bpsearchwrap:focus-within,
+body.gatewaywin .bpbar .bpsearchwrap:focus-within,
+body.interceptwin .bpbar .bpsearchwrap:focus-within,
+body.sslwin .bpbar .bpsearchwrap:focus-within,
+body.upstreamwin .bpbar .bpsearchwrap:focus-within,
+body.up-modal-open #upPage .bpbar .bpsearchwrap:focus-within,
+body.reverseproxywin .bpbar .bpsearchwrap:focus-within,
+body.shortcutswin .bpbar .bpsearchwrap:focus-within,
+body.hostswin .bpbar .bpsearchwrap:focus-within{
+  border-color:var(--accent);
+}
+/* 包裹层内的输入框统一无边框透明 */
+body.bpwin .bpbar .bpsearch,
+body.gatewaywin .bpbar .bpsearch,
+body.interceptwin .bpbar .bpsearch,
+body.sslwin .bpbar .bpsearch,
+body.upstreamwin .bpbar .bpsearch,
+body.up-modal-open #upPage .bpbar .bpsearch,
+body.reverseproxywin .bpbar .bpsearch,
+body.shortcutswin .bpbar .bpsearch,
+body.hostswin .bpbar .bpsearch,
+body.rewritewin #drawer .bpbar .bpsearch{
+  height:26px;padding:0;min-width:0;width:100%;
+  background:transparent;border:0;border-radius:0;
+  font-size:12.5px;
+}
+body.bpwin .bpbar .bpsearch:focus,
+body.gatewaywin .bpbar .bpsearch:focus,
+body.interceptwin .bpbar .bpsearch:focus,
+body.sslwin .bpbar .bpsearch:focus,
+body.upstreamwin .bpbar .bpsearch:focus,
+body.up-modal-open #upPage .bpbar .bpsearch:focus,
+body.reverseproxywin .bpbar .bpsearch:focus,
+body.shortcutswin .bpbar .bpsearch:focus,
+body.hostswin .bpbar .bpsearch:focus,
+body.rewritewin #drawer .bpbar .bpsearch:focus{
+  border-color:transparent;
+}
+/* 搜索图标 */
+body.bpwin .bpbar .bpsearchico,
+body.gatewaywin .bpbar .bpsearchico,
+body.sslwin .bpbar .bpsearchico,
+body.upstreamwin .bpbar .bpsearchico,
+body.up-modal-open #upPage .bpbar .bpsearchico,
+body.reverseproxywin .bpbar .bpsearchico,
+body.shortcutswin .bpbar .bpsearchico,
+body.hostswin .bpbar .bpsearchico{
+  display:inline-flex;align-items:center;justify-content:center;
+  width:14px;height:14px;padding:0;border:0;background:transparent;
+  color:var(--fg3);flex:0 0 auto;cursor:pointer;
+}
+
+/* ④ 勾选与文字同高（原型里 chk 是 inline-flex + 15px 方框，不撑高） */
+body.bpwin .bpbar .bpchklab,
+body.gatewaywin .bpbar .bpchklab,
+body.interceptwin .bpbar .bpchklab,
+body.sslwin .bpbar .bpchklab,
+body.upstreamwin .bpbar .bpchklab,
+body.up-modal-open #upPage .bpbar .bpchklab,
+body.hostswin .bpbar .bpchklab,
+body.rewritewin #drawer .bpbar .bpchklab{
+  display:inline-flex;align-items:center;gap:7px;
+  height:20px;line-height:20px;flex:0 0 auto;
+}
+body.bpwin .bpbar .bpchklab .rwchk,
+body.gatewaywin .bpbar .bpchklab .rwchk,
+body.interceptwin .bpbar .bpchklab .bpchk,
+body.sslwin .bpbar .bpchklab .rwchk,
+body.upstreamwin .bpbar .bpchklab .rwchk,
+body.up-modal-open #upPage .bpbar .bpchklab .rwchk,
+body.hostswin .bpbar .bpchklab .rwchk,
+body.rewritewin #drawer .bpbar .bpchklab .rwchk{
+  width:15px;height:15px;flex:0 0 auto;margin:0;
+}
+
+/* 重写窗的「关闭」按钮：贴最右，与「更多」分开 */
+body.rewritewin #drawer .bpbar #btnCloseDrawer{
+  order:4;margin-left:4px;
+}
+
+/* childTitleBar 图标显隐修正
+   
+   实测证据：ctbMax 里的第二个 svg（还原图标）带 hidden 属性，
+   计算样式却是 display:block ⇒ 最大化与还原两个图标**同时画出来**，
+   视觉上就是「两个方框挨在一起」，像多了一个按钮。
+   
+   根因：上面那条 `#childTitleBar .ctb-btn svg{display:block}` 与
+   `[hidden]` 的默认 display:none **特异性相同**，后写者胜 ⇒ 我的 block 赢了。
+   主窗口 `.win-btn` 没写 svg{display:block}，所以没踩到。
+   
+   修法：显式压住 svg[hidden]，特异性高于上面那条。 */
+#childTitleBar .ctb-btn svg[hidden]{
+  display:none !important;
+}
+/* #childTitleBar .ctb-win/.ctb-btn/.ctb-btn svg 统一归口 controls_polish.css */
+  /* （需求4）：详情里的键值表不再有行悬停底色（只有选中格的强调色高亮）。
+     总览例外 —— 它的行代表一条会话，保留悬停但改成**淡灰**。
+     ⚠ 必须放在样式表**末尾**：它要盖住后面的 .kv-table tr:hover{--bg2} / .hdr-table tr:hover（同特异性），
+     以及全局 tbody tr:hover{--accent-a15}。 */
+  .hdr-table tbody tr:hover,
+  .kv-table tbody tr:hover,
+  .reqhdr-table tbody tr:hover,
+  .multipart-table tbody tr:hover{background:transparent}
+  .ov-table tbody tr:hover{background:transparent}
+
+/* ==================== 网速限制（网络环境模拟） 需求5 ==================== */
+  #throttlePage{display:none}
+  body.throttlewin{overflow:hidden;background:var(--bg)}
+  body.throttlewin #throttlePage{display:flex}
+  body.throttlewin .menubar,body.throttlewin .topbar,body.throttlewin .filterbar,
+  body.throttlewin .main,body.throttlewin .statusbar,body.throttlewin #overlay,
+  body.throttlewin #setOverlay,body.throttlewin .bodyrow{display:none !important}
+  #throttlePage{flex-direction:column;height:calc(100vh - 36px);min-height:0}
+  .thbar{display:flex;align-items:center;gap:10px;min-height:44px;padding:0 14px;border-bottom:1px solid var(--hairline);box-shadow:var(--hl-inset);background:var(--bg);flex:none}
+  .thbar label{display:inline-flex;align-items:center;gap:7px;font-size:var(--fs-2);color:var(--fg2);cursor:pointer;user-select:none;white-space:nowrap}
+  .thbar label input{accent-color:var(--accent);cursor:pointer}
+  .thbar-sep{width:1px;height:16px;background:var(--line);flex:0 0 auto}
+  .thbar .sp{flex:1}
+  .thfoot{display:flex;align-items:center;gap:8px;padding:8px 12px;border-top:1px solid var(--line);background:var(--bg2);flex:none;font-size:var(--fs-1);color:var(--fg3)}
+  .thfoot .sp{flex:1}
+  /* ：必须高于 .bpmenu（10050，行/顶栏菜单）、低于 .qsel-pop（10060，下拉浮层），
+     否则菜单会压在模态遮罩上继续可点（复核 GAP-2）。 */
+  .thdlgmask{position:fixed;inset:0;background:var(--mask-modal);display:none;align-items:center;justify-content:center;z-index:calc(var(--z-modal-top) + 5)}
+  .thdlgmask.show{display:flex}
+  .thdlg{width:660px;max-width:calc(100vw - 40px);display:flex;flex-direction:column;max-height:calc(100vh - 60px)}
+  .thdlg-h{display:flex;align-items:center;padding:10px 14px;font-size:var(--fs-2);font-weight:600;color:var(--fg)}
+  .thdlg-h .x{margin-left:auto;cursor:pointer;color:var(--fg3);font-size:var(--fs-2)}
+  .thdlg-h .x:hover{color:var(--fg)}
+  .thdlg-b{padding:14px;display:flex;flex-direction:column;gap:12px;overflow:auto}
+  .thlab{display:flex;flex-direction:column;gap:5px;font-size:var(--fs-1);color:var(--fg3)}
+  .thinput{
+    background:var(--bg);border:1px solid var(--line);border-radius:var(--r-xs);color:var(--fg);
+    font-size:var(--fs-1);padding:6px 8px;outline:none;width:100%;box-sizing:border-box;
+  }
+  .thinput:focus{border-color:var(--accent)}
+  .thcards{display:flex;gap:12px}
+  .thcard{flex:1;border:1px solid var(--glass-div, var(--line));border-radius:var(--r-md);padding:10px 12px;background:var(--glass-card-bg, var(--bg2));font-size:var(--fs-1);color:var(--fg2)}
+  .thcard-h{font-size:var(--fs-1);color:var(--fg3);margin-bottom:8px;display:flex;align-items:center;gap:6px}
+  .throw{display:flex;align-items:center;gap:6px;margin:4px 0;color:var(--fg2)}
+  .throw span{color:var(--fg3);font-size:var(--fs-1);white-space:nowrap}
+  .throw b{color:var(--fg);font-weight:600}
+  .thnum{width:74px;background:var(--bg);border:1px solid var(--line);border-radius:var(--r-xs);color:var(--fg);font-size:var(--fs-1);padding:3px 6px;outline:none}
+  .thnum:focus{border-color:var(--accent)}
+  .thtip{font-size:var(--fs-0);color:var(--fg3);line-height:1.6}
+  .thloss{display:none;align-items:center;gap:6px;font-size:var(--fs-1);color:var(--fg3)}
+  .thloss .thloss-tip{font-size:var(--fs-0);color:var(--fg3);margin-left:2px}
+  /* 弱网预设芯片选中态统一收编至 --btn-sel-* */
+  .thchips{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap}
+  .thchip{
+    font:inherit;font-size:var(--fs-0);color:var(--fg2);background:transparent;border:1px solid var(--line);
+    border-radius:var(--r-xs);padding:1px 7px;cursor:pointer;
+    transition:background-color var(--m-micro) var(--ease-enter),border-color var(--m-micro) var(--ease-enter),color var(--m-micro) var(--ease-enter);
+  }
+  .thchip:hover{color:var(--fg);border-color:var(--hb);background:var(--hover)}
+  .thchip.on{background:var(--btn-sel-bg);color:var(--btn-sel-fg);border-color:var(--btn-sel-bd)}
+  .thchip.on:hover{background:var(--btn-sel-bg-hover);color:var(--btn-sel-fg);border-color:var(--btn-sel-bd)}
+  .thnum.wsm{width:62px}
+  .thdlg-f{display:flex;align-items:center;gap:8px;padding:10px 14px}
+  .thdlg-f .sp{flex:1}
+
+  /* ==================== MCP 服务器 ==================== */
+#mcpPage{display:none}
+body.mcpwin{overflow:hidden;background:var(--bg)}
+body.mcpwin #mcpPage{display:flex}
+body.mcpwin .menubar,body.mcpwin .topbar,body.mcpwin .filterbar,
+body.mcpwin .main,body.mcpwin .statusbar,body.mcpwin #overlay,
+body.mcpwin #setOverlay,body.mcpwin .bodyrow{display:none !important}
+.mcp-wrap{display:flex;flex-direction:column;flex:1;min-width:0;padding:18px 20px;gap:12px;overflow:auto}
+.mcp-head{display:flex;align-items:center;gap:10px}
+.mcp-head .mcp-logo{width:26px;height:26px;border-radius:7px;background:var(--bg3);display:flex;align-items:center;justify-content:center;color:var(--accent-text)}
+.mcp-head .mcp-logo svg{width:var(--ico-md);height:var(--ico-md);display:block}
+.mcp-title{font-size:15px;font-weight:700;color:var(--fg)}
+.mcp-clients{font-size:var(--fs-1);color:var(--fg3)}
+.mcp-tabs{display:flex;gap:2px;border-bottom:1px solid var(--line)}
+.mcp-tab{padding:7px 14px;border:0;background:transparent;color:var(--fg2);font:inherit;font-size:var(--fs-2);cursor:pointer;border-bottom:2px solid transparent}
+.mcp-tab:hover{color:var(--fg)}
+.mcp-tab.on{color:var(--accent-text);border-bottom-color:var(--accent)}
+.mcp-pane{display:none;flex-direction:column;gap:10px;padding-top:4px}
+.mcp-pane.on{display:flex}
+.mcp-tip{font-size:12.5px;color:var(--fg2);line-height:1.8;margin:0}
+.mcp-code{margin:0;padding:12px 14px;background:var(--bg2);border:1px solid var(--line);border-radius:var(--r-lg);
+  font-family:var(--font-mono);font-size:12.5px;line-height:1.65;color:var(--codefg);
+  white-space:pre-wrap;word-break:break-all;max-height:240px;overflow:auto}
+.mcp-tools{display:flex;flex-wrap:wrap;gap:6px}
+.mcp-tool{font-size:11.5px;color:var(--fg2);background:var(--bg3);border-radius:var(--r-sm);padding:2px 7px;font-family:var(--font-mono)}
+.mcp-audit{display:flex;flex-direction:column;gap:4px;max-height:200px;overflow:auto}
+.mcp-audit-row{display:flex;gap:10px;font-size:11.5px;color:var(--fg2);font-family:var(--font-mono)}
+.mcp-audit-row .r-ok{color:var(--green)}
+.mcp-audit-row .r-denied{color:var(--orange)}
+.mcp-audit-row .r-error{color:var(--red)}
+.mcp-empty{font-size:var(--fs-1);color:var(--fg3);padding:6px 0}
+.mcp-ai{margin-top:4px;border:1px solid var(--line);border-radius:var(--r-lg);background:var(--bg2);padding:12px 14px;display:flex;flex-direction:column;gap:10px}
+.mcp-ai-h{display:flex;align-items:center;gap:10px}
+.mcp-ai-h .t{font-size:var(--fs-2);font-weight:600;color:var(--fg)}
+.mcp-ai-h .sp{flex:1}
+.mcp-ai-tip{font-size:var(--fs-1);color:var(--fg2);line-height:1.7;margin:0}
+.mcp-ai-bind{font-size:var(--fs-1);color:var(--fg2);display:flex;flex-direction:column;gap:4px}
+.mcp-ai-bind .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.mcp-ai-bind .n{color:var(--fg3)}
+.mcp-ai-list{border-top:1px solid var(--line);padding-top:8px;display:flex;flex-direction:column;gap:2px}
+.mcp-ai-row{display:flex;align-items:center;gap:10px;height:32px;padding:0 6px;border-radius:var(--r-sm);cursor:pointer}
+.mcp-ai-row:hover{background:transparent}
+.mcp-ai-row.on{background:var(--bg3)}
+.mcp-ai-row input{margin:0;cursor:pointer}
+.mcp-ai-row .cn{font-size:var(--fs-2);color:var(--fg);min-width:44px}
+.mcp-ai-row .en{font-size:var(--fs-1);color:var(--fg3);font-family:var(--font-mono);flex:1}
+.mcp-ai-row .ct{font-size:var(--fs-1);color:var(--fg2);font-family:var(--font-mono)}
+.mcp-ai-foot{display:flex;align-items:center;gap:8px;border-top:1px solid var(--line);padding-top:8px}
+.mcp-ai-foot .sp{flex:1}
+.mcp-ai-btn{display:inline-flex;align-items:center;justify-content:center;height:24px;box-sizing:border-box;font:inherit;font-size:var(--fs-1);line-height:1;color:var(--fg);background:var(--btn-bg);border:1px solid var(--btn-bd);box-shadow:var(--btn-sh);border-radius:var(--r-md);padding:0 9px;cursor:pointer;white-space:nowrap;transition:background-color var(--m-micro) var(--ease-enter),border-color var(--m-micro) var(--ease-enter),color var(--m-micro) var(--ease-enter),box-shadow var(--m-micro) var(--ease-enter)}
+.mcp-ai-btn:hover{background:var(--btn-bg-hover);border-color:var(--btn-bd-hover);box-shadow:var(--btn-sh-hover);color:var(--fg)}
+.mcp-ai-btn:active{background:var(--btn-bg-active);box-shadow:var(--btn-sh-active)}
+.mcp-ai-btn.danger{color:var(--del-red)}
+.mcp-ai-btn.danger:hover{background:var(--mdel);color:var(--del-red2);border-color:var(--del-red)}
+.mcp-ai-sess{font-size:var(--fs-1);color:var(--fg2);display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.mcp-ai-sess .x{color:var(--red);cursor:pointer}
+.mcp-ai-dev{display:flex;flex-direction:column;gap:2px;max-height:320px;overflow:auto}
+.mcp-ai-devrow{display:flex;align-items:center;gap:10px;height:34px;border-bottom:1px solid var(--line);font-size:var(--fs-1);color:var(--fg2)}
+.mcp-ai-devrow .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mcp-ai-devrow input{flex:0 0 140px;font:inherit;font-size:var(--fs-1);background:var(--bg3);border:1px solid var(--line);border-radius:var(--r-xs);color:var(--fg);padding:3px 6px}
+.mcp-ai-rule{display:flex;align-items:center;gap:8px;font-size:var(--fs-1);color:var(--fg2);padding:5px 0;border-bottom:1px solid var(--line)}
+.mcp-ai-rule .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mcp-ai-rule .del{color:var(--red);cursor:pointer}
+.mcp-ai-devbar{display:flex;align-items:center;gap:8px;font-size:var(--fs-1);color:var(--fg3);margin-bottom:6px}
+.mcp-ai-devbar .sp{flex:1}
+.mcp-dev-pin{display:inline-flex;align-items:center;justify-content:center;border:1px solid transparent;background:transparent;color:var(--fg3);font-size:15px;line-height:1;cursor:pointer;padding:2px 5px;border-radius:var(--r-xs)}
+.mcp-dev-pin:hover{background:var(--bg3);color:var(--fg)}
+.mcp-dev-pin.on{color:var(--accent-text)}
+.mcp-ai-devrow .mac{font-family:var(--font-mono);color:var(--fg3);font-size:11.5px}
+/* .sw 外观与拖动交互已统一收编至 windows_views.css 的全局滑动开关真源 */
+.org-badge{display:inline-block;font-size:var(--fs-0);padding:0 5px;border-radius:var(--r-xs);background:var(--bg3);color:var(--fg2);line-height:16px}
+.org-badge.ai{background:var(--info-bg);color:var(--accent-text)}
+.org-badge.hit{margin-left:4px;background:var(--warn-bg-strong);color:var(--orange)}
+#mcpAiOverlay{z-index:var(--z-dialog2)}
+#mcpAiDlg{z-index:calc(var(--z-dialog2) + 1)}
+#aiIndepStrip{position:fixed;left:0;right:0;bottom:0;height:24px;line-height:24px;padding:0 14px;font-size:var(--fs-1);color:var(--accent-text);z-index:var(--z-panel);cursor:pointer;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* 令牌管理 */
+.tok-list{display:flex;flex-direction:column;gap:8px;min-height:180px;max-height:320px;overflow:auto}
+.tok-item{position:relative;border:1px solid var(--glass-div, var(--line));border-radius:var(--r-lg);padding:9px 11px;background:var(--glass-card-bg, var(--bg2))}
+.tok-item .t-name{font-size:var(--fs-2);color:var(--fg)}
+.tok-item .t-mask{font-size:var(--fs-1);color:var(--fg2);font-family:var(--font-mono);margin-top:3px}
+.tok-item .t-used{font-size:11.5px;color:var(--fg3);margin-top:3px}
+.tok-acts{position:absolute;right:8px;top:8px;display:flex;gap:6px;opacity:0;pointer-events:none;transition:opacity var(--m-micro) var(--ease-enter)}
+.tok-item:hover .tok-acts{opacity:1;pointer-events:auto}
+.tok-enable{display:flex;align-items:center;gap:7px;font-size:var(--fs-2);color:var(--fg2);cursor:pointer}
+.ai-tok-create{display:flex;align-items:center;gap:8px;margin-top:12px}
+.ai-tok-list{margin-top:12px;min-height:120px;max-height:280px}
+.ai-tok-empty{text-align:center;padding:36px 0}
+.set-link{color:var(--accent-text);cursor:pointer;text-decoration:none}
+.set-link:hover{text-decoration:underline}
+
+/* MCP 窗口的标题栏 + 页面高度（与其它子窗口同构） */
+body.mcpwin #mcpPage{height:calc(100vh - 36px) !important}
+/* 代码块 / 端点的复制按钮 */
+.mcp-codewrap{position:relative}
+.mcp-copy{position:absolute;right:8px;top:8px;width:24px;height:24px;display:flex;align-items:center;justify-content:center;cursor:pointer;
+  border:1px solid var(--line);border-radius:var(--r-md);background:var(--panel);color:var(--fg3);padding:0}
+.mcp-copy:hover{color:var(--fg);background:var(--hover)}
+.mcp-copy:active{color:var(--fg);background:var(--btn-press)}
+.mcp-copy.inline{position:static;display:inline-flex;vertical-align:-4px;margin-left:6px;width:22px;height:22px}
+.mcp-copy svg{width:var(--ico-sm);height:var(--ico-sm);display:block}
+.mcp-copy .ic-check{display:none;color:var(--green)}
+.mcp-ai-grp-hd{margin:6px 0 2px;font-size:var(--fs-1);color:var(--fg3)}
+.mcp-ai-chg-hd{margin:10px 0 2px;font-size:var(--fs-1);color:var(--fg3)}
+.mcp-ai-proxy-tip{font-size:var(--fs-1);color:var(--fg2);line-height:1.8;margin-bottom:10px}
+.mcp-ai-proxy-row{display:flex;gap:10px;align-items:center;font-size:var(--fs-2)}
+.mcp-ai-proxy-port{width:90px;font:inherit;font-size:var(--fs-1);background:var(--bg3);border:1px solid var(--line);border-radius:var(--r-xs);color:var(--fg);padding:4px 6px}
+.mcp-copy.ok .ic-copy{display:none}
+.mcp-copy.ok .ic-check{display:block}
+
+/* ============================================================
+   统一菜单样式层
+   7 套旧类名全部保留为别名，DOM/拼串不动：
+   .menu-drop/.md-sub · .colmenu(+.sub) · .bpmenu(+.rwctx/.rwsubmenu)
+   · .cmenu · .ai-plusmenu · .qsmenu（在 JS 里，另行同步）
+   定板：行高 28 / 字号 13 / 圆角 8 / 淡底 hover / 纯淡入 120ms
+   ============================================================ */

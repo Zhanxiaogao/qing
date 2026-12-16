@@ -1,0 +1,1019 @@
+package com.qing.proxy
+
+import android.Manifest
+import android.app.Activity
+import android.app.StatusBarManager
+import android.content.ComponentName
+import android.content.ContentValues
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.graphics.drawable.Icon
+import android.net.Uri
+import android.net.VpnService
+import android.os.Build
+import android.os.Bundle
+import android.os.Environment
+import android.os.Handler
+import android.os.Looper
+import android.os.PowerManager
+import android.provider.MediaStore
+import android.provider.OpenableColumns
+import android.provider.Settings
+import android.util.Base64
+import androidx.core.content.FileProvider
+import io.flutter.embedding.android.FlutterActivity
+import io.flutter.embedding.engine.FlutterEngine
+import io.flutter.plugin.common.EventChannel
+import io.flutter.plugin.common.MethodCall
+import io.flutter.plugin.common.MethodChannel
+import java.io.File
+import java.util.concurrent.Executors
+
+class MainActivity : FlutterActivity() {
+
+    companion object {
+        private const val METHOD_CHANNEL = "com.qing.proxy/native"
+        private const val EVENT_CHANNEL = "com.qing.proxy/events"
+        private const val REQ_VPN_CONSENT = 4001
+        private const val REQ_POST_NOTIF = 4002
+        private const val REQ_PICK_FILE = 4003
+        private const val REQ_PICK_BINARY_FILE = 4004
+
+        const val EXTRA_OPEN_ROUTE = "open_route"
+    }
+
+    private val mainHandler = Handler(Looper.getMainLooper())
+    private val bgExec = Executors.newCachedThreadPool()
+    private var eventSink: EventChannel.EventSink? = null
+    private var pendingStartResult: MethodChannel.Result? = null
+    private var pendingPickFileResult: MethodChannel.Result? = null
+    private var pendingPickBinaryResult: MethodChannel.Result? = null
+    @Volatile
+    private var pendingRoute: String = ""
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        NetworkMonitor.start(applicationContext)
+        if (!QingVpnService.running.get()) {
+            QingPrefs.setCapturing(applicationContext, false)
+        }
+        QingTileService.requestRefresh(applicationContext)
+        captureRouteFromIntent(intent)
+        requestNotificationPermissionIfNeeded()
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        captureRouteFromIntent(intent)
+    }
+
+    private fun captureRouteFromIntent(intent: Intent?) {
+        val r = intent?.getStringExtra(EXTRA_OPEN_ROUTE).orEmpty()
+        if (r.isNotEmpty()) {
+            pendingRoute = r
+            bgExec.execute {
+                val snap = QingVpnService.buildStateSnapshot(applicationContext, r)
+                mainHandler.post { eventSink?.success(snap) }
+            }
+        }
+    }
+
+    override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
+        super.configureFlutterEngine(flutterEngine)
+
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, METHOD_CHANNEL)
+            .setMethodCallHandler { call, result ->
+                handleMethod(call, result)
+            }
+
+        EventChannel(flutterEngine.dartExecutor.binaryMessenger, EVENT_CHANNEL)
+            .setStreamHandler(object : EventChannel.StreamHandler {
+                override fun onListen(arguments: Any?, events: EventChannel.EventSink?) {
+                    eventSink = events
+                    QingVpnService.setStateListener { snapshot ->
+                        mainHandler.post {
+                            eventSink?.success(snapshot)
+                        }
+                    }
+                    bgExec.execute {
+                        val snap = QingVpnService.buildStateSnapshot(applicationContext)
+                        mainHandler.post { eventSink?.success(snap) }
+                    }
+                }
+
+                override fun onCancel(arguments: Any?) {
+                    eventSink = null
+                    QingVpnService.setStateListener(null)
+                }
+            })
+    }
+
+    private fun handleMethod(call: MethodCall, result: MethodChannel.Result) {
+        when (call.method) {
+            "ensureCoreStarted" -> bgExec.execute {
+                try {
+                    QingVpnService.ensureCoreStarted(applicationContext)
+                    val snap = QingVpnService.buildStateSnapshot(applicationContext)
+                    mainHandler.post { result.success(snap) }
+                } catch (e: Exception) {
+                    mainHandler.post { result.error("CORE_ERR", e.message, null) }
+                }
+            }
+
+            "getStatus" -> bgExec.execute {
+                val snap = QingVpnService.buildStateSnapshot(applicationContext)
+                mainHandler.post { result.success(snap) }
+            }
+
+            "getPrefs" -> {
+                result.success(QingPrefs.toMap(applicationContext))
+            }
+
+            "savePrefs" -> {
+                val args = call.arguments as? Map<*, *> ?: emptyMap<String, Any>()
+                (args["mode"] as? String)?.let { QingPrefs.setMode(this, it) }
+                (args["collabAddr"] as? String)?.let { QingPrefs.setCollabAddr(this, it) }
+                (args["collabApiAddr"] as? String)?.let { QingPrefs.setCollabApiAddr(this, it) }
+                (args["collabToken"] as? String)?.let { QingPrefs.setCollabToken(this, it) }
+                (args["collabName"] as? String)?.let { QingPrefs.setCollabName(this, it) }
+                (args["filterMode"] as? String)?.let { QingPrefs.setFilterMode(this, it) }
+                (args["filterPackages"] as? List<*>)?.let { list ->
+                    QingPrefs.setFilterPackages(this, list.filterIsInstance<String>())
+                }
+                (args["blockQuic"] as? Boolean)?.let { QingPrefs.setBlockQuic(this, it) }
+                (args["dnsServer"] as? String)?.let { QingPrefs.setDnsServer(this, it) }
+                (args["upstreamProxy"] as? String)?.let { u ->
+                    QingPrefs.setUpstreamProxy(this, u)
+                    bgExec.execute {
+                        try {
+                            QingCoreJni.nativeSetUpstreamProxy(u)
+                        } catch (_: Exception) {
+                        }
+                    }
+                }
+                if (QingVpnService.running.get()) {
+                    QingVpnService.reloadMode(this)
+                } else {
+                    QingVpnService.refreshRuntimeTargetCache(this)
+                    QingTileService.requestRefresh(this)
+                }
+                result.success(QingPrefs.toMap(applicationContext))
+            }
+
+            "upsertDesktop" -> {
+                val args = call.arguments as? Map<*, *> ?: emptyMap<String, Any>()
+                val proxyAddr = (args["proxyAddr"] as? String).orEmpty()
+                val controlAddr = (args["controlAddr"] as? String).orEmpty()
+                val token = (args["token"] as? String).orEmpty()
+                val defaultName = (args["defaultName"] as? String).orEmpty()
+                val customName = args["customName"] as? String
+                val caSha256 = (args["caSha256"] as? String).orEmpty()
+                val caHashFile = (args["caHashFile"] as? String).orEmpty()
+                val id = args["id"] as? String
+                val setActive = (args["setActive"] as? Boolean) ?: true
+                val switchMode = (args["switchMode"] as? Boolean) ?: true
+                val kind = (args["kind"] as? String) ?: QingPrefs.KIND_QING
+
+                val saved = QingPrefs.upsertDesktop(
+                    ctx = this,
+                    proxyAddr = proxyAddr,
+                    controlAddr = controlAddr,
+                    token = token,
+                    defaultName = defaultName,
+                    caSha256 = caSha256,
+                    caHashFile = caHashFile,
+                    customName = customName,
+                    id = id,
+                    setActive = setActive,
+                    kind = kind,
+                )
+                if (switchMode) {
+                    QingPrefs.setMode(this, QingPrefs.MODE_COLLABORATIVE)
+                }
+                if (QingVpnService.running.get()) {
+                    QingVpnService.reloadMode(this)
+                } else {
+                    QingVpnService.refreshRuntimeTargetCache(this)
+                    QingTileService.requestRefresh(this)
+                    QingVpnService.notifyStateChanged(this)
+                }
+                result.success(
+                    mapOf(
+                        "ok" to true,
+                        "desktop" to saved.toMap(),
+                        "prefs" to QingPrefs.toMap(applicationContext),
+                    )
+                )
+            }
+
+            "selectDesktop" -> {
+                val id = call.argument<String>("id").orEmpty()
+                val switchMode = call.argument<Boolean>("switchMode") ?: true
+                val selected = QingPrefs.selectDesktop(this, id)
+                if (selected == null) {
+                    result.success(mapOf("ok" to false, "error" to "未找到指定桌面端"))
+                } else {
+                    if (switchMode) {
+                        QingPrefs.setMode(this, QingPrefs.MODE_COLLABORATIVE)
+                    }
+                    if (QingVpnService.running.get()) {
+                        QingVpnService.reloadMode(this)
+                    } else {
+                        QingTileService.requestRefresh(this)
+                        QingVpnService.notifyStateChanged(this)
+                    }
+                    result.success(
+                        mapOf(
+                            "ok" to true,
+                            "desktop" to selected.toMap(),
+                            "prefs" to QingPrefs.toMap(applicationContext),
+                        )
+                    )
+                }
+            }
+
+            "renameDesktop" -> {
+                val id = call.argument<String>("id").orEmpty()
+                val customName = call.argument<String>("customName").orEmpty()
+                val updated = QingPrefs.renameDesktop(this, id, customName)
+                if (updated == null) {
+                    result.success(mapOf("ok" to false, "error" to "未找到指定桌面端"))
+                } else {
+                    QingTileService.requestRefresh(this)
+                    QingVpnService.notifyStateChanged(this)
+                    result.success(
+                        mapOf(
+                            "ok" to true,
+                            "desktop" to updated.toMap(),
+                            "prefs" to QingPrefs.toMap(applicationContext),
+                        )
+                    )
+                }
+            }
+
+            "deleteDesktop" -> {
+                val id = call.argument<String>("id").orEmpty()
+                val ok = QingPrefs.deleteDesktop(this, id)
+                if (QingVpnService.running.get()) {
+                    QingVpnService.reloadMode(this)
+                } else {
+                    QingVpnService.refreshRuntimeTargetCache(this)
+                    QingTileService.requestRefresh(this)
+                    QingVpnService.notifyStateChanged(this)
+                }
+                result.success(
+                    mapOf(
+                        "ok" to ok,
+                        "prefs" to QingPrefs.toMap(applicationContext),
+                    )
+                )
+            }
+
+            "startCapture" -> {
+                val prepare = VpnService.prepare(this)
+                if (prepare == null) {
+                    QingVpnService.startService(this)
+                    result.success(mapOf("ok" to true, "started" to true))
+                } else {
+                    pendingStartResult = result
+                    @Suppress("DEPRECATION")
+                    startActivityForResult(prepare, REQ_VPN_CONSENT)
+                }
+            }
+
+            "stopCapture" -> {
+                QingVpnService.stopService(this)
+                result.success(mapOf("ok" to true, "started" to false))
+            }
+
+            "listInstalledApps" -> {
+                val includeSystem = call.argument<Boolean>("includeSystem") ?: false
+                bgExec.execute {
+                    val apps = AppScanner.listInstalledApps(applicationContext, includeSystem)
+                    mainHandler.post { result.success(apps) }
+                }
+            }
+
+            "getAppIcon" -> {
+                val pkg = call.argument<String>("pkg") ?: ""
+                bgExec.execute {
+                    val b64 = if (pkg.isNotEmpty()) AppScanner.getAppIconBase64(applicationContext, pkg, 96) else ""
+                    mainHandler.post { result.success(b64) }
+                }
+            }
+
+            "discoverDesktops" -> {
+                val timeoutMs = call.argument<Int>("timeoutMs") ?: 1200
+                bgExec.execute {
+                    try {
+                        QingVpnService.ensureCoreStarted(applicationContext)
+                        val raw = QingCoreJni.nativeDiscoverDesktops(timeoutMs)
+                        mainHandler.post { result.success(raw) }
+                    } catch (e: Exception) {
+                        mainHandler.post { result.error("DISCOVER_ERR", e.message, null) }
+                    }
+                }
+            }
+
+            "pingDesktop" -> {
+                val addr = call.argument<String>("addr") ?: ""
+                bgExec.execute {
+                    try {
+                        QingVpnService.ensureCoreStarted(applicationContext)
+                        val raw = QingCoreJni.nativePingDesktop(addr)
+                        mainHandler.post { result.success(raw) }
+                    } catch (e: Exception) {
+                        mainHandler.post { result.error("PING_ERR", e.message, null) }
+                    }
+                }
+            }
+
+            "syncAppInfo" -> {
+                val addr = call.argument<String>("addr") ?: ""
+                val force = call.argument<Boolean>("force") ?: false
+                bgExec.execute {
+                    try {
+                        val res = AppSyncManager.syncTarget(applicationContext, addr, forceFull = force)
+                        mainHandler.post { result.success(org.json.JSONObject(res).toString()) }
+                    } catch (e: Exception) {
+                        mainHandler.post { result.error("SYNC_ERR", e.message, null) }
+                    }
+                }
+            }
+
+            "getCertStatus" -> bgExec.execute {
+                try {
+                    QingVpnService.ensureCoreStarted(applicationContext)
+                    val snap = QingVpnService.buildStateSnapshot(applicationContext)
+                    val caPath = snap["caPath"] as? String ?: ""
+                    val caHash = snap["caHash"] as? String ?: ""
+                    val caSource = snap["caSource"] as? String ?: "standalone"
+                    val caDesktopName = snap["caDesktopName"] as? String ?: ""
+                    val caNotAfter = snap["caNotAfter"] as? String ?: ""
+                    val caExpired = snap["caExpired"] as? Boolean ?: false
+                    val desktops = QingPrefs.getDesktops(applicationContext)
+                    val info = CertManager.inspectStatus(
+                        applicationContext,
+                        caPath,
+                        caHash,
+                        caSource,
+                        caDesktopName,
+                        caNotAfter,
+                        caExpired,
+                        desktops,
+                    )
+                    mainHandler.post { result.success(info) }
+                } catch (e: Exception) {
+                    mainHandler.post { result.error("CERT_ERR", e.message, null) }
+                }
+            }
+
+            "installDesktopCert" -> {
+                val desktopId = call.argument<String>("desktopId").orEmpty()
+                val controlAddr = call.argument<String>("controlAddr").orEmpty()
+                val desktopName = call.argument<String>("desktopName").orEmpty()
+                val method = call.argument<String>("method") ?: "auto_module" // auto_module | module | system | user
+                bgExec.execute {
+                    try {
+                        val targetAddr = controlAddr.ifBlank {
+                            QingPrefs.getDesktops(applicationContext)
+                                .firstOrNull { it.id == desktopId }
+                                ?.effectiveControlAddr
+                                .orEmpty()
+                        }
+                        if (targetAddr.isBlank()) {
+                            mainHandler.post { result.success(mapOf("ok" to false, "error" to "桌面端控制地址为空")) }
+                            return@execute
+                        }
+                        val fetched = CertManager.fetchDesktopCertBundle(targetAddr)
+                        QingPrefs.updateDesktopCertMeta(
+                            applicationContext,
+                            desktopId.ifBlank { targetAddr },
+                            fetched.sha256Compact,
+                            fetched.hashFile,
+                        )
+                        val res: Map<String, Any> = when (method) {
+                            "auto_module" -> CertManager.autoAppendCertToActiveModule(applicationContext, fetched)
+                            "module" -> CertManager.performModuleAction(
+                                applicationContext,
+                                fetched.pemBytes,
+                                fetched.hashFile,
+                                action = "add",
+                            )
+                            "system" -> CertManager.installSystemCertRoot(
+                                applicationContext,
+                                fetched.pemBytes,
+                                fetched.hashFile,
+                            )
+                            "user" -> {
+                                val safeName = desktopName.ifBlank { "desktop" }.replace(Regex("[^a-zA-Z0-9._-]"), "_")
+                                var outMap: Map<String, Any> = emptyMap()
+                                val latch = java.util.concurrent.CountDownLatch(1)
+                                mainHandler.post {
+                                    outMap = CertManager.installUserCert(
+                                        this@MainActivity,
+                                        fetched.pemBytes,
+                                        "qing-$safeName-ca.crt",
+                                        "Qing CA (${desktopName.ifBlank { targetAddr }})",
+                                    )
+                                    latch.countDown()
+                                }
+                                latch.await()
+                                outMap
+                            }
+                            else -> mapOf("ok" to false, "error" to "不支持的安装方式: $method")
+                        }
+                        mainHandler.post {
+                            result.success(
+                                res + mapOf(
+                                    "caSha256" to fetched.sha256Compact,
+                                    "caHashFile" to fetched.hashFile,
+                                )
+                            )
+                        }
+                    } catch (e: Exception) {
+                        mainHandler.post {
+                            result.success(mapOf("ok" to false, "error" to (e.message ?: "获取或安装桌面端证书失败")))
+                        }
+                    }
+                }
+            }
+
+            "pairDesktopCert" -> {
+                val controlAddr = call.argument<String>("controlAddr") ?: ""
+                val token = call.argument<String>("token") ?: ""
+                val desktopName = call.argument<String>("desktopName") ?: ""
+                bgExec.execute {
+                    try {
+                        QingVpnService.ensureCoreStarted(applicationContext)
+                        val clean = controlAddr.trim().removePrefix("http://").removePrefix("https://").substringBefore("/")
+                        val url = java.net.URL("http://$clean/qing/collab/pair-cert")
+                        val reqBody = org.json.JSONObject().apply {
+                            put("deviceId", QingPrefs.getDeviceId(applicationContext))
+                            put("deviceName", "${Build.MANUFACTURER} ${Build.MODEL}".trim())
+                        }.toString()
+                        val (code, body) = NetworkMonitor.executeLanAwareHttp(
+                            url,
+                            connectTimeoutMs = 6000,
+                            readTimeoutMs = 8000,
+                        ) { conn ->
+                            conn.requestMethod = "POST"
+                            conn.doOutput = true
+                            conn.setRequestProperty("Content-Type", "application/json")
+                            if (token.isNotEmpty()) conn.setRequestProperty("X-Qing-Collab-Token", token)
+                            conn.outputStream.use { it.write(reqBody.toByteArray(Charsets.UTF_8)) }
+                            val c = conn.responseCode
+                            val b = (if (c in 200..299) conn.inputStream else conn.errorStream)
+                                ?.bufferedReader(Charsets.UTF_8)?.use { it.readText() } ?: ""
+                            c to b
+                        }
+                        if (code !in 200..299) {
+                            mainHandler.post { result.success(mapOf("ok" to false, "error" to "签发协同子 CA 失败: HTTP $code $body")) }
+                            return@execute
+                        }
+                        val j = org.json.JSONObject(body)
+                        if (!j.optBoolean("ok", false)) {
+                            mainHandler.post { result.success(mapOf("ok" to false, "error" to j.optString("error", "桌面端签发子 CA 失败"))) }
+                            return@execute
+                        }
+                        val dName = j.optString("desktopName", desktopName).ifEmpty { desktopName }
+                        val installRaw = QingCoreJni.nativeInstallCollabSubCA(
+                            j.optString("rootPem", ""),
+                            j.optString("subCertPem", ""),
+                            j.optString("subKeyPem", ""),
+                            dName,
+                        )
+                        val ij = org.json.JSONObject(installRaw)
+                        val ok = ij.optBoolean("ok", false)
+                        QingVpnService.notifyStateChanged(applicationContext)
+                        mainHandler.post {
+                            result.success(
+                                mapOf(
+                                    "ok" to ok,
+                                    "rootUpgraded" to j.optBoolean("rootUpgraded", false),
+                                    "rootHashFile" to j.optString("rootHashFile", ""),
+                                    "desktopName" to dName,
+                                    "error" to ij.optString("error", ""),
+                                )
+                            )
+                        }
+                    } catch (e: Exception) {
+                        mainHandler.post { result.success(mapOf("ok" to false, "error" to (e.message ?: "同步协同子 CA 失败"))) }
+                    }
+                }
+            }
+
+            "clearCollabCert" -> {
+                val regenerate = call.argument<Boolean>("regenerate") ?: true
+                bgExec.execute {
+                    try {
+                        QingVpnService.ensureCoreStarted(applicationContext)
+                        val raw = QingCoreJni.nativeClearCollabSubCA(regenerate)
+                        val j = org.json.JSONObject(raw)
+                        QingVpnService.notifyStateChanged(applicationContext)
+                        mainHandler.post {
+                            result.success(mapOf("ok" to j.optBoolean("ok", false), "error" to j.optString("error", "")))
+                        }
+                    } catch (e: Exception) {
+                        mainHandler.post { result.success(mapOf("ok" to false, "error" to (e.message ?: "切换自主证书失败"))) }
+                    }
+                }
+            }
+
+            "requestDesktopStartCapture" -> {
+                val controlAddr = call.argument<String>("controlAddr") ?: ""
+                val token = call.argument<String>("token") ?: ""
+                bgExec.execute {
+                    val res = CollabControlClient.requestDesktopStartCaptureWithRediscover(
+                        applicationContext,
+                        controlAddr,
+                        token,
+                    )
+                    val updatedProxyAddr = res.newProxyAddr.ifBlank { QingPrefs.getCollabAddr(applicationContext) }
+                    val updatedControlAddr = res.newControlAddr.ifBlank { QingPrefs.getCollabApiAddr(applicationContext) }
+                    if (res.ok) {
+                        QingVpnService.clearCollabHealthState(applicationContext, dismissNotif = true)
+                        if (QingVpnService.running.get()) {
+                            QingVpnService.reloadMode(applicationContext)
+                        } else {
+                            QingVpnService.refreshRuntimeTargetCache(applicationContext)
+                            QingVpnService.notifyStateChanged(applicationContext)
+                        }
+                    }
+                    mainHandler.post {
+                        result.success(
+                            mapOf(
+                                "ok" to res.ok,
+                                "capturing" to res.capturing,
+                                "proxyPort" to res.proxyPort,
+                                "proxyAddr" to updatedProxyAddr,
+                                "controlAddr" to updatedControlAddr,
+                                "rediscovered" to res.rediscovered,
+                                "statusCode" to res.statusCode,
+                                "needsRePair" to res.needsRePair,
+                                "error" to res.error,
+                            )
+                        )
+                    }
+                }
+            }
+
+            "getBatteryOptimizationStatus" -> {
+                val ignoring = isIgnoringBatteryOptimizations()
+                result.success(
+                    mapOf(
+                        "ignoring" to ignoring,
+                        "underlyingNetwork" to NetworkMonitor.activeNetworkLabel(),
+                    )
+                )
+            }
+
+            "requestIgnoreBatteryOptimizations" -> {
+                val ok = openBatteryOptimizationSettings()
+                result.success(
+                    mapOf(
+                        "ok" to ok,
+                        "ignoring" to isIgnoringBatteryOptimizations(),
+                    )
+                )
+            }
+
+            "showCollabAlertNotification" -> {
+                val title = call.argument<String>("title") ?: "Qing 协同连接异常"
+                val message = call.argument<String>("message") ?: ""
+                val needsRePair = call.argument<Boolean>("needsRePair") ?: false
+                if (message.isNotBlank()) {
+                    QingVpnService.showCollabAlertNotification(applicationContext, title, message, needsRePair)
+                }
+                result.success(mapOf("ok" to true))
+            }
+
+            "clearCollabAlertNotification" -> {
+                QingVpnService.clearCollabAlertNotification(applicationContext)
+                result.success(mapOf("ok" to true))
+            }
+
+            "certModuleAction" -> {
+                val action = call.argument<String>("action") ?: "install"
+                val deleteNames = (call.argument<List<*>>("deleteNames") ?: emptyList<Any>()).filterIsInstance<String>()
+                val forceReinstall = call.argument<Boolean>("forceReinstall") ?: false
+                bgExec.execute {
+                    try {
+                        QingVpnService.ensureCoreStarted(applicationContext)
+                        val snap = QingVpnService.buildStateSnapshot(applicationContext)
+                        val caPath = snap["caPath"] as? String ?: ""
+                        val caHash = snap["caHash"] as? String ?: ""
+                        val pem = if (caPath.isNotEmpty() && File(caPath).exists()) File(caPath).readBytes() else ByteArray(0)
+                        val knownOwners = HashMap<String, String>()
+                        for (d in QingPrefs.getDesktops(applicationContext)) {
+                            val dSha = d.caSha256.replace(":", "").uppercase()
+                            if (dSha.isNotEmpty()) knownOwners[dSha] = "桌面端 · ${d.displayName}"
+                        }
+                        val res = CertManager.performModuleAction(
+                            applicationContext,
+                            pem,
+                            caHash,
+                            action,
+                            deleteNames,
+                            forceReinstall,
+                            knownOwners,
+                        )
+                        mainHandler.post { result.success(res) }
+                    } catch (e: Exception) {
+                        mainHandler.post { result.success(mapOf("ok" to false, "error" to (e.message ?: "证书模块操作失败"))) }
+                    }
+                }
+            }
+
+            "deleteStaleCerts" -> {
+                val fileNames = (call.argument<List<*>>("fileNames") ?: emptyList<Any>()).filterIsInstance<String>()
+                val force = call.argument<Boolean>("force") ?: false
+                bgExec.execute {
+                    val snap = QingVpnService.buildStateSnapshot(applicationContext)
+                    val caPath = snap["caPath"] as? String ?: ""
+                    val pem = if (caPath.isNotEmpty() && File(caPath).exists()) File(caPath).readBytes() else ByteArray(0)
+                    val knownOwners = HashMap<String, String>()
+                    for (d in QingPrefs.getDesktops(applicationContext)) {
+                        val dSha = d.caSha256.replace(":", "").uppercase()
+                        if (dSha.isNotEmpty()) knownOwners[dSha] = "桌面端 · ${d.displayName}"
+                    }
+                    val res = CertManager.deleteStaleCerts(
+                        applicationContext,
+                        fileNames,
+                        force = force,
+                        currentPemBytes = pem,
+                        knownOwners = knownOwners,
+                    )
+                    mainHandler.post { result.success(res) }
+                }
+            }
+
+            "rebootDevice" -> bgExec.execute {
+                val res = CertManager.rebootDevice()
+                mainHandler.post { result.success(res) }
+            }
+
+            "installUserCert" -> {
+                val collabAddr = call.argument<String>("collabAddr") ?: ""
+                bgExec.execute {
+                    try {
+                        val pem = if (collabAddr.isNotBlank()) {
+                            CertManager.fetchDesktopCert(collabAddr)
+                        } else {
+                            QingVpnService.ensureCoreStarted(applicationContext)
+                            val snap = QingVpnService.buildStateSnapshot(applicationContext)
+                            val caPath = snap["caPath"] as? String ?: ""
+                            File(caPath).readBytes()
+                        }
+                        val fileName = if (collabAddr.isNotBlank()) "qing-desktop-ca.crt" else "qing-mobile-ca.crt"
+                        mainHandler.post {
+                            val res = CertManager.installUserCert(this@MainActivity, pem, fileName)
+                            result.success(res)
+                        }
+                    } catch (e: Exception) {
+                        mainHandler.post { result.success(mapOf("ok" to false, "error" to (e.message ?: "导出证书失败"))) }
+                    }
+                }
+            }
+
+            "installSystemCertRoot" -> {
+                val collabAddr = call.argument<String>("collabAddr") ?: ""
+                bgExec.execute {
+                    try {
+                        QingVpnService.ensureCoreStarted(applicationContext)
+                        val snap = QingVpnService.buildStateSnapshot(applicationContext)
+                        val (pem, hashFile) = if (collabAddr.isNotBlank()) {
+                            val clean = collabAddr.trim().removePrefix("http://").removePrefix("https://").substringBefore("/")
+                            NetworkMonitor.executeLanAwareHttp(
+                                java.net.URL("http://$clean/api/cert/system"),
+                                connectTimeoutMs = 5000,
+                                readTimeoutMs = 5000,
+                            ) { conn ->
+                                var fname = "qing-desktop.0"
+                                val cd = conn.getHeaderField("Content-Disposition") ?: ""
+                                val m = Regex("filename=\"?([0-9a-fA-F]{8}\\.\\d+)\"?").find(cd)
+                                if (m != null) fname = m.groupValues[1]
+                                val sysBytes = conn.inputStream.readBytes()
+                                Pair(sysBytes, fname)
+                            }
+                        } else {
+                            val caPath = snap["caPath"] as? String ?: ""
+                            val caHash = snap["caHash"] as? String ?: ""
+                            Pair(File(caPath).readBytes(), caHash)
+                        }
+                        val res = CertManager.installSystemCertRoot(applicationContext, pem, hashFile)
+                        mainHandler.post { result.success(res) }
+                    } catch (e: Exception) {
+                        mainHandler.post { result.success(mapOf("ok" to false, "error" to (e.message ?: "Root 安装失败"))) }
+                    }
+                }
+            }
+
+            "requestAddTile" -> {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                    val sbm = getSystemService(StatusBarManager::class.java)
+                    sbm.requestAddTileService(
+                        ComponentName(this, QingTileService::class.java),
+                        "Qing 抓包",
+                        Icon.createWithResource(this, R.drawable.ic_qs_qing),
+                        mainExecutor,
+                    ) { status ->
+                        result.success(mapOf("ok" to true, "status" to status, "supported" to true))
+                    }
+                } else {
+                    result.success(mapOf("ok" to true, "supported" to false, "message" to "请下拉系统状态栏，点「编辑」将「Qing 抓包」磁贴拖入快捷面板"))
+                }
+            }
+
+            // ---- M2：悬浮窗（按需授权） ----
+
+            "getOverlayStatus" -> {
+                result.success(
+                    mapOf(
+                        "granted" to QingOverlayService.canDraw(this),
+                        "running" to QingOverlayService.isRunning.get(),
+                    )
+                )
+            }
+
+            "setOverlayEnabled" -> {
+                val enabled = call.argument<Boolean>("enabled") ?: false
+                if (!enabled) {
+                    QingOverlayService.hide(this)
+                    result.success(mapOf("ok" to true, "running" to false, "granted" to QingOverlayService.canDraw(this)))
+                } else if (!QingOverlayService.canDraw(this)) {
+                    openOverlayPermissionPage()
+                    result.success(
+                        mapOf(
+                            "ok" to false,
+                            "needsPermission" to true,
+                            "granted" to false,
+                            "running" to false,
+                            "error" to "请在系统设置中开启「显示在其他应用上层」权限后返回再打开悬浮窗",
+                        )
+                    )
+                } else {
+                    QingOverlayService.show(this)
+                    result.success(mapOf("ok" to true, "running" to true, "granted" to true))
+                }
+            }
+
+            "openOverlayPermissionSettings" -> {
+                openOverlayPermissionPage()
+                result.success(mapOf("ok" to true))
+            }
+
+            "updateOverlayAccent" -> {
+                val col = call.argument<Number>("color")?.toInt()
+                if (col != null) {
+                    QingOverlayService.updateAccent(this, col)
+                }
+                result.success(null)
+            }
+
+            // ---- M2：HAR / 文本文件导出与分享 ----
+
+            "exportAndShareFile" -> {
+                val fileName = (call.argument<String>("fileName") ?: "qing_export.har")
+                    .replace(Regex("[\\\\/:*?\"<>|]"), "_")
+                val content = call.argument<String>("content") ?: ""
+                val share = call.argument<Boolean>("share") ?: true
+
+                bgExec.execute {
+                    try {
+                        val exportDir = File(cacheDir, "exports").apply { mkdirs() }
+                        val cacheFile = File(exportDir, fileName)
+                        cacheFile.writeText(content, Charsets.UTF_8)
+
+                        // 同时保存一份到 Downloads/Qing/，方便用户直接在文件管理器里取用
+                        val savedPath = saveToDownloads(fileName, content)
+
+                        mainHandler.post {
+                            if (share) {
+                                val uri = FileProvider.getUriForFile(
+                                    this@MainActivity,
+                                    "$packageName.fileprovider",
+                                    cacheFile,
+                                )
+                                val sendIntent = Intent(Intent.ACTION_SEND).apply {
+                                    type = "application/json"
+                                    putExtra(Intent.EXTRA_STREAM, uri)
+                                    putExtra(Intent.EXTRA_SUBJECT, fileName)
+                                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                                }
+                                startActivity(Intent.createChooser(sendIntent, "分享 $fileName"))
+                            }
+                            result.success(
+                                mapOf(
+                                    "ok" to true,
+                                    "path" to (savedPath.ifEmpty { cacheFile.absolutePath }),
+                                )
+                            )
+                        }
+                    } catch (e: Exception) {
+                        mainHandler.post {
+                            result.success(mapOf("ok" to false, "error" to (e.message ?: "导出失败")))
+                        }
+                    }
+                }
+            }
+
+            "pickTextFile" -> {
+                pendingPickFileResult = result
+                val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+                    addCategory(Intent.CATEGORY_OPENABLE)
+                    type = "*/*"
+                }
+                @Suppress("DEPRECATION")
+                startActivityForResult(intent, REQ_PICK_FILE)
+            }
+
+            "pickBinaryFile" -> {
+                pendingPickBinaryResult = result
+                val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+                    addCategory(Intent.CATEGORY_OPENABLE)
+                    type = "*/*"
+                }
+                @Suppress("DEPRECATION")
+                startActivityForResult(intent, REQ_PICK_BINARY_FILE)
+            }
+
+            "consumePendingRoute" -> {
+                val r = pendingRoute
+                pendingRoute = ""
+                result.success(r)
+            }
+
+            else -> result.notImplemented()
+        }
+    }
+
+    private fun openOverlayPermissionPage() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            val intent = Intent(
+                Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                Uri.parse("package:$packageName"),
+            )
+            startActivity(intent)
+        }
+    }
+
+    private fun isIgnoringBatteryOptimizations(): Boolean {
+        return try {
+            val pm = getSystemService(PowerManager::class.java)
+            pm?.isIgnoringBatteryOptimizations(packageName) == true
+        } catch (_: Exception) {
+            true
+        }
+    }
+
+    private fun openBatteryOptimizationSettings(): Boolean {
+        return try {
+            val intent = Intent(
+                Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,
+                Uri.parse("package:$packageName"),
+            )
+            startActivity(intent)
+            true
+        } catch (_: Exception) {
+            try {
+                startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
+                true
+            } catch (_: Exception) {
+                false
+            }
+        }
+    }
+
+    private fun saveToDownloads(fileName: String, content: String): String {
+        return try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                val values = ContentValues().apply {
+                    put(MediaStore.Downloads.DISPLAY_NAME, fileName)
+                    put(MediaStore.Downloads.MIME_TYPE, "application/json")
+                    put(MediaStore.Downloads.RELATIVE_PATH, "${Environment.DIRECTORY_DOWNLOADS}/Qing")
+                }
+                val uri = contentResolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
+                if (uri != null) {
+                    contentResolver.openOutputStream(uri)?.use { os ->
+                        os.write(content.toByteArray(Charsets.UTF_8))
+                    }
+                    "Download/Qing/$fileName"
+                } else {
+                    ""
+                }
+            } else {
+                @Suppress("DEPRECATION")
+                val dir = File(
+                    Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS),
+                    "Qing",
+                ).apply { mkdirs() }
+                val out = File(dir, fileName)
+                out.writeText(content, Charsets.UTF_8)
+                out.absolutePath
+            }
+        } catch (_: Exception) {
+            ""
+        }
+    }
+
+    @Deprecated("Deprecated in Java")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        when (requestCode) {
+            REQ_VPN_CONSENT -> {
+                val cb = pendingStartResult
+                pendingStartResult = null
+                if (resultCode == Activity.RESULT_OK) {
+                    QingVpnService.startService(this)
+                    cb?.success(mapOf("ok" to true, "started" to true))
+                } else {
+                    cb?.success(mapOf("ok" to false, "started" to false, "error" to "用户取消了 VPN 抓包授权"))
+                }
+            }
+            REQ_PICK_FILE -> {
+                val cb = pendingPickFileResult
+                pendingPickFileResult = null
+                if (resultCode != Activity.RESULT_OK || data?.data == null) {
+                    cb?.success(mapOf("ok" to false, "cancelled" to true))
+                    return
+                }
+                val uri = data.data!!
+                bgExec.execute {
+                    try {
+                        var displayName = "imported.har"
+                        contentResolver.query(uri, null, null, null, null)?.use { cursor ->
+                            val idx = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
+                            if (idx >= 0 && cursor.moveToFirst()) {
+                                displayName = cursor.getString(idx) ?: displayName
+                            }
+                        }
+                        val content = contentResolver.openInputStream(uri)?.bufferedReader(Charsets.UTF_8)?.use {
+                            it.readText()
+                        } ?: ""
+                        mainHandler.post {
+                            cb?.success(mapOf("ok" to true, "name" to displayName, "content" to content))
+                        }
+                    } catch (e: Exception) {
+                        mainHandler.post {
+                            cb?.success(mapOf("ok" to false, "error" to (e.message ?: "读取文件失败")))
+                        }
+                    }
+                }
+            }
+            REQ_PICK_BINARY_FILE -> {
+                val cb = pendingPickBinaryResult
+                pendingPickBinaryResult = null
+                if (resultCode != Activity.RESULT_OK || data?.data == null) {
+                    cb?.success(mapOf("ok" to false, "cancelled" to true))
+                    return
+                }
+                val uri = data.data!!
+                bgExec.execute {
+                    try {
+                        var displayName = "body.bin"
+                        contentResolver.query(uri, null, null, null, null)?.use { cursor ->
+                            val idx = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
+                            if (idx >= 0 && cursor.moveToFirst()) {
+                                displayName = cursor.getString(idx) ?: displayName
+                            }
+                        }
+                        val mimeType = contentResolver.getType(uri) ?: "application/octet-stream"
+                        val bytes = contentResolver.openInputStream(uri)?.use { it.readBytes() } ?: ByteArray(0)
+                        if (bytes.size > 16 * 1024 * 1024) {
+                            mainHandler.post {
+                                cb?.success(mapOf("ok" to false, "error" to "文件超过 16MB 大小限制"))
+                            }
+                            return@execute
+                        }
+                        val b64 = Base64.encodeToString(bytes, Base64.NO_WRAP)
+                        mainHandler.post {
+                            cb?.success(
+                                mapOf(
+                                    "ok" to true,
+                                    "name" to displayName,
+                                    "mimeType" to mimeType,
+                                    "size" to bytes.size,
+                                    "base64" to b64,
+                                )
+                            )
+                        }
+                    } catch (e: Exception) {
+                        mainHandler.post {
+                            cb?.success(mapOf("ok" to false, "error" to (e.message ?: "读取文件失败")))
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private fun requestNotificationPermissionIfNeeded() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            if (checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+                requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), REQ_POST_NOTIF)
+            }
+        }
+    }
+}

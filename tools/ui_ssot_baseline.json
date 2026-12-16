@@ -1,0 +1,12 @@
+{
+  "css_dup_selectors": 91,
+  "css_important": 153,
+  "css_bare_color_lines": 0,
+  "css_undef_vars": 0,
+  "js_style_tag_inject": 0,
+  "js_raw_clipboard": 0,
+  "js_manual_html_escape": 0,
+  "js_manual_escape_key": 31,
+  "js_inline_style": 0,
+  "html_inline_style": 128
+}

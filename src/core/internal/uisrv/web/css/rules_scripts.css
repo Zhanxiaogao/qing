@@ -1,0 +1,165 @@
+/* ==================== 脚本规则窗口（/script、/scriptedit、/scripttpl）====================
+   由 web/js/rules_scripts_style.js 迁出为静态样式表（M5）：
+   语法高亮复用 codethemes.css 的 --hl-* 令牌，菜单壳层由 qmenu_tokens.css 承接，
+   开合动效由 dialogs_extra.css 承接。 */
+
+body.scriptwin .menubar,body.scriptwin .topbar,body.scriptwin .filterbar,
+body.scriptwin .main,body.scriptwin .statusbar,body.scriptwin #overlay,
+body.scriptwin #setOverlay,body.scriptwin .bodyrow,
+body.scripteditwin .menubar,body.scripteditwin .topbar,body.scripteditwin .filterbar,
+body.scripteditwin .main,body.scripteditwin .statusbar,body.scripteditwin #overlay,
+body.scripteditwin #setOverlay,body.scripteditwin .bodyrow,
+body.scripttplwin .menubar,body.scripttplwin .topbar,body.scripttplwin .filterbar,
+body.scripttplwin .main,body.scripttplwin .statusbar,body.scripttplwin #overlay,
+body.scripttplwin #setOverlay,body.scripttplwin .bodyrow{display:none}
+body.scriptwin,body.scripteditwin,body.scripttplwin{overflow:hidden;background:var(--bg)}
+#qsRoot{position:fixed;inset:0;display:flex;flex-direction:column;background:var(--bg);color:var(--fg);
+  font:13px/1.45 var(--font-ui)}
+/* 三个脚本窗口补自绘标题栏（36px），内容区从标题栏下方开始 */
+body.scriptwin #qsRoot,body.scripteditwin #qsRoot,body.scripttplwin #qsRoot{top:36px}
+body.scriptwin #qsMask,body.scripteditwin #qsMask,body.scripttplwin #qsMask{top:36px}
+body.scriptwin #itcTabs{display:none}
+
+/* 工具条 */
+#qsRoot .qs-toolbar{height:40px;flex:0 0 auto;display:flex;align-items:center;gap:10px;padding:0 12px;
+  border-bottom:1px solid var(--line)}
+#qsRoot .qs-master{display:flex;align-items:center;gap:7px;cursor:pointer;user-select:none;font-size:12.5px}
+#qsRoot .qs-sp{flex:1}
+#qsRoot .qs-search{display:flex;align-items:center;gap:4px;border:1px solid transparent;border-radius:var(--r-md);padding:1px 3px}
+#qsRoot .qs-search.on{border-color:var(--accent);background:var(--bg2)}
+#qsRoot .qs-search input{width:0;padding:0;border:0;outline:0;background:transparent;color:var(--fg);font:inherit}
+#qsRoot .qs-search.on input{width:150px;padding:2px 0}
+
+/* 表 */
+#qsRoot .qs-body{flex:1;min-height:0;overflow:auto}
+#qsRoot table.qs-table{width:100%;border-collapse:separate;border-spacing:0;table-layout:fixed;font-size:var(--fs-2)}
+#qsRoot table.qs-table th{height:34px;padding:0 12px;text-align:left;font-weight:400;font-size:var(--fs-2);
+  color:var(--fg-row);background:var(--bg);border-bottom:1px solid var(--th-line);border-right:1px solid var(--th-line)}
+#qsRoot table.qs-table th:last-child{border-right:0}
+#qsRoot table.qs-table th:first-child{border-left:1px solid var(--th-line)}
+#qsRoot tr.qs-row{transition:background-color var(--m-micro) var(--ease-enter),color var(--m-micro) var(--ease-enter)}
+#qsRoot tr.qs-row td{color:var(--fg-row);font-variant-numeric:tabular-nums;background:transparent}
+#qsRoot tr.qs-row td.qlist-pin-right{background-color:var(--bg);transition:background-color var(--m-base) var(--ease-enter)}
+body.motion-reduced #qsRoot tr.qs-row,body.motion-reduced #qsRoot tr.qs-row td.qlist-pin-right{transition:none}
+#qsRoot tr.qs-row.odd,#qsRoot tr.qs-row.even{background-color:var(--bg)}
+#qsRoot tr.qs-row:hover{background-color:transparent}
+#qsRoot tr.qs-row.focus,#qsRoot tr.qs-row.focus:hover{background-color:var(--tbl-sel-bg)}
+#qsRoot tr.qs-row.focus td:not(.qlist-pin-right){color:var(--tbl-sel-ink);border-bottom-color:var(--tbl-sel-line)}
+#qsRoot tr.qs-row.focus td.qlist-pin-right{background-color:var(--tbl-sel-bg)}
+#qsRoot tr.qs-row.focus td:first-child{box-shadow:var(--tbl-sel-bar)}
+#qsRoot tr.qs-row.off{background-color:var(--bg-dis)}
+#qsRoot tr.qs-row.off td:not(.qlist-pin-right){color:var(--fg-dis)}
+#qsRoot tr.qs-row.off td.qlist-pin-right{background-color:var(--bg-dis)}
+#qsRoot tr.qs-row.off.focus,#qsRoot tr.qs-row.off.focus:hover{background-color:var(--tbl-sel-bg)}
+#qsRoot tr.qs-row.off.focus td:not(.qlist-pin-right){color:var(--tbl-sel-ink-muted);border-bottom-color:var(--tbl-sel-line)}
+#qsRoot tr.qs-row.off.focus td.qlist-pin-right{background-color:var(--tbl-sel-bg)}
+#qsRoot tr.qs-row.off.focus td:first-child{box-shadow:var(--tbl-sel-bar)}
+#qsRoot tr.qs-row:not(.focus):active:hover:not(:has(input:active,button:active)),
+#qsRoot tr.qs-row:not(.focus):active:hover:not(:has(input:active,button:active)) td.qlist-pin-right{background-color:var(--btn-press)}
+#qsRoot tr.qs-row.focus:active:hover:not(:has(input:active,button:active)){background-color:var(--tbl-sel-press)}
+#qsRoot tr.qs-row.focus:active:hover:not(:has(input:active,button:active)) td.qlist-pin-right{background-color:var(--tbl-sel-press)}
+#qsRoot tr.qs-row.folder td{background:var(--bg3)}
+#qsRoot tr.qs-row td.nm{display:flex;align-items:center;gap:8px;min-width:0}
+#qsRoot tr.qs-row td.nm.child{padding-left:34px}
+#qsRoot tr.qs-row td.nm > span.t{overflow:hidden;text-overflow:ellipsis}
+#qsRoot .qs-cnt{color:var(--fg3);font-size:11.5px}
+#qsRoot tr.qs-row.focus .qs-cnt{color:var(--tbl-sel-ink-muted)}
+#qsRoot .qs-ico{width:var(--ico-sm);height:var(--ico-sm);flex:0 0 auto;fill:currentColor}
+#qsRoot tbody:not(.sel-dimmed) tr.qs-row.focus .qs-chk{border-color:color-mix(in srgb, var(--accent-ink) 68%, transparent)}
+#qsRoot tbody:not(.sel-dimmed) tr.qs-row.focus .qs-chk:checked,#qsRoot tbody:not(.sel-dimmed) tr.qs-row.focus .qs-chk:indeterminate{background:var(--accent-ink);border-color:var(--accent-ink)}
+#qsRoot tbody:not(.sel-dimmed) tr.qs-row.focus .qs-chk:checked::after,#qsRoot tbody:not(.sel-dimmed) tr.qs-row.focus .qs-chk:indeterminate::after{background-color:var(--accent)}
+#qsRoot input.qs-rename{width:calc(100% - 6px);height:22px;padding:0 5px;border:1px solid var(--accent);
+  border-radius:3px;background:var(--bg);color:var(--fg);font:inherit;line-height:1.35;outline:0}
+
+/* 底栏 */
+#qsRoot .qs-foot{height:42px;gap:6px;padding:0 12px;
+  border-top:1px solid var(--line);background:var(--bg)}
+#qsRoot .qs-btn,#qsMask .qs-btn{display:inline-flex;align-items:center;justify-content:center;height:26px;padding:0 12px;border:1px solid var(--btn-bd,var(--line));border-radius:var(--r-sm);background:var(--btn-bg,var(--bg2));box-shadow:var(--btn-sh,none);
+  color:var(--fg);font-size:12.5px;line-height:1.35;cursor:pointer;transition:background-color var(--m-micro) var(--ease-enter),border-color var(--m-micro) var(--ease-enter),box-shadow var(--m-micro) var(--ease-enter)}
+#qsRoot .qs-btn:hover,#qsMask .qs-btn:hover{background:var(--btn-bg-hover,var(--bg3));border-color:var(--btn-bd-hover,var(--hb));box-shadow:var(--btn-sh-hover,none)}
+#qsRoot .qs-btn:active,#qsMask .qs-btn:active{background:var(--btn-bg-active,var(--btn-press));box-shadow:var(--btn-sh-active,none)}
+#qsRoot .qs-btn.pri{border-color:var(--accent);color:var(--accent-text)}
+#qsRoot .qs-btn.dis,#qsMask .qs-btn.dis{opacity:.5;cursor:default;box-shadow:none}
+
+/* 菜单（玻璃外壳与菜单项视觉统一由 qmenu_tokens.css 承接，此处仅保留定位与显隐） */
+.qsmenu{position:fixed;z-index:calc(var(--z-popover) + 20);min-width:200px;padding:4px;display:none} /* ssot-allow: 玻璃壳层在 qmenu_tokens.css，此处仅管定位与显隐 */
+.qsmenu.on{display:block}
+.qsmenu .mi .sc{margin-left:auto;color:var(--fg3);font-size:11.5px;font-family:var(--font-mono)}
+.qsmenu .mi:hover .sc{color:var(--fg3);opacity:1}
+
+/* 弹层（开合动效统一写在 web/css/dialogs_extra.css） */
+#qsMask{position:fixed;inset:0;background:var(--mask-modal);z-index:calc(var(--z-popover) + 30);display:none;align-items:center;justify-content:center}
+#qsMask.on{display:flex}
+#qsMask > .box{width:440px}
+#qsMask h3{margin:0;padding:12px 16px;font-size:var(--fs-3);font-weight:600;border-bottom:1px solid var(--glass-div,var(--line))}
+#qsMask .bd{padding:14px 16px;color:var(--fg2);font-size:12.5px}
+#qsMask .ft{display:flex;justify-content:flex-end;gap:8px;padding:12px 16px;border-top:1px solid var(--glass-div,var(--line))}
+#qsMask input{width:100%;height:28px;padding:0 8px;border:1px solid var(--line);border-radius:var(--r-sm);
+  background:var(--bg2);color:var(--fg);font:inherit;outline:0}
+#qsMask input:focus{border-color:var(--accent)}
+#qsMask .qs-btn.pri{background:var(--btn-pri-bg,var(--accent));border-color:var(--accent);box-shadow:var(--btn-pri-sh,none);color:var(--accent-ink);font-weight:500}
+#qsMask .qs-btn.pri:hover{background:var(--btn-pri-bg-hover,var(--accent2));border-color:var(--accent2);box-shadow:var(--btn-pri-sh-hover,none)}
+#qsMask .qs-btn.pri:active{box-shadow:var(--btn-pri-sh-active,none)}
+
+/* 编辑器 */
+#qsRoot .qs-ed{display:flex;flex-direction:column;min-height:0;flex:1}
+#qsRoot .qs-edtop{padding:10px 12px 2px}
+#qsRoot .qs-field{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+#qsRoot .qs-field > label{flex:0 0 auto;color:var(--fg2);font-size:var(--fs-1)}
+#qsRoot .qs-in{height:28px;padding:0 8px;border:1px solid var(--line);border-radius:var(--r-sm);background:var(--bg2);
+  color:var(--fg);font:inherit;outline:0;min-width:0}
+#qsRoot .qs-in:focus{border-color:var(--accent)}
+#qsRoot .qs-in.grow{flex:1}
+#qsRoot .qs-method{width:96px}
+#qsRoot .qs-wild{color:var(--green);font-size:11.5px;flex:0 0 auto}
+#qsRoot .qs-status{display:flex;align-items:center;gap:10px;padding:0 12px 6px;color:var(--fg2);font-size:11.5px}
+#qsRoot .qs-dot{width:7px;height:7px;border-radius:50%;background:var(--green);display:inline-block;margin-right:5px}
+#qsRoot .qs-dot.dirty{background:var(--accent)}
+#qsRoot .qs-tools{margin-left:auto;display:flex;gap:2px}
+#qsRoot .qs-tool{width:26px;height:26px;border:0;background:transparent;border-radius:var(--r-md);color:var(--fg2);cursor:pointer;
+  display:grid;place-items:center}
+#qsRoot .qs-tool:hover{background:var(--bg3);color:var(--fg)}
+#qsRoot .qs-code{flex:1;min-height:0;display:flex;border-top:1px solid var(--line)}
+#qsRoot .qs-gutter{width:48px;flex:0 0 auto;background:var(--bg2);border-right:1px solid var(--line);color:var(--fg3);
+  font:12px/20px var(--font-mono);text-align:right;padding:8px 8px 8px 0;overflow:hidden;
+  user-select:none;white-space:pre}
+#qsRoot .qs-codewrap{position:relative;flex:1;min-width:0}
+#qsRoot .qs-codewrap pre,#qsRoot .qs-codewrap textarea{margin:0;padding:8px 12px;
+  font:12px/20px var(--font-mono);white-space:pre;tab-size:2;border:0;outline:0;scrollbar-gutter:stable}
+#qsRoot .qs-codewrap pre{position:absolute;inset:0;overflow:auto;pointer-events:none;color:var(--fg)}
+#qsRoot .qs-codewrap textarea{position:absolute;inset:0;width:100%;height:100%;resize:none;background:transparent;
+  color:transparent;caret-color:var(--fg);overflow:auto}
+#qsRoot .qs-console{width:270px;flex:0 0 auto;border-left:1px solid var(--line);display:flex;flex-direction:column}
+#qsRoot .qs-console h4{margin:0;padding:9px 12px;font-size:var(--fs-1);font-weight:400;color:var(--fg2);
+  border-bottom:1px solid var(--line)}
+#qsRoot .qs-console .empty{flex:1;display:flex;align-items:center;justify-content:center;color:var(--fg3);
+  font-size:var(--fs-1);text-align:center;padding:16px}
+#qsRoot .qs-edfoot{height:26px;flex:0 0 auto;display:flex;align-items:center;gap:8px;padding:0 10px;
+  border-top:1px solid var(--line);background:var(--bg2);color:var(--fg3);font-size:11.5px}
+.tk-key{color:var(--hl-keyword)}.tk-str{color:var(--hl-string)}.tk-com{color:var(--hl-comment)}.tk-num{color:var(--hl-number,var(--hl-literal,inherit))}.tk-fn{color:var(--hl-title-function,var(--hl-title))}
+
+/* 模板窗 */
+#qsRoot .qs-tpl{display:flex;flex:1;min-height:0}
+#qsRoot .qs-tplleft{width:260px;flex:0 0 auto;border-right:1px solid var(--line);display:flex;flex-direction:column}
+#qsRoot .qs-tabs{display:flex;gap:18px;padding:10px 12px 0;border-bottom:1px solid var(--line)}
+#qsRoot .qs-tab{padding:6px 0 8px;font-size:12.5px;color:var(--fg2);cursor:pointer;border-bottom:2px solid transparent}
+#qsRoot .qs-tab.on{color:var(--accent-text);border-bottom-color:var(--accent)}
+#qsRoot .qs-tpllist{flex:1;min-height:0;overflow:auto;scrollbar-gutter:stable}
+#qsRoot .qs-tplitem{padding:8px 12px;border-bottom:1px solid var(--line);cursor:pointer}
+#qsRoot .qs-tplitem:hover{background:var(--bg3)}
+#qsRoot .qs-tplitem.on{background:var(--bg3);box-shadow:inset 2px 0 0 var(--accent)}
+#qsRoot .qs-tplitem b{display:block;font-weight:400;font-size:12.5px}
+#qsRoot .qs-tplitem small{color:var(--fg3);font-size:var(--fs-0)}
+#qsRoot .qs-tplright{flex:1;min-width:0;display:flex;flex-direction:column}
+/* 脚本/模板弹窗静态样式（从 rules_scripts.js 内联 style 收口） */
+.qs-mask-lbl{display:block;color:var(--fg3);font-size:11.5px;margin-bottom:4px}
+.qs-msg{padding:24px;color:var(--fg3)}
+.qs-msg-sm{padding:20px;color:var(--fg3)}
+.qs-banner{padding:0 12px 8px;color:var(--fg3);font-size:11.5px}
+#qsRoot .qs-foot.qs-tpl-foot{height:40px}
+#qsRoot .qs-status.qs-tpl-status{padding:8px 12px 0}
+#qsRoot .qs-code.qs-tpl-code{border-top:0}
+.qs-tpl-empty{padding:36px 12px;text-align:center;color:var(--fg3);font-size:var(--fs-1)}
+.qs-env-box{width:460px}
+.qs-env-note{color:var(--fg3);font-size:11.5px;margin-top:6px}
+.qs-env-lbl{display:block;margin-top:10px;color:var(--fg3);font-size:11.5px}

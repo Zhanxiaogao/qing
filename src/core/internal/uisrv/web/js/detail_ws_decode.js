@@ -1,0 +1,966 @@
+// ==================== （A17）：WebSocket 挂起 / 改写 / 主动发送 ====================
+// 与 WebSocketMessageInjected（用户注入消息）。这里是它们的界面形态。
+
+// wsApplyState 把后端下发的挂起项与会话压缩状态收进面板状态；有变化就重画列表。
+function wsApplyState(data){
+  if(!wsPanel) return;
+  const holds = data.holds || [];
+  const prev = wsPanel.holds || [];
+  const changed = holds.length !== prev.length ||
+    holds.some((h, k) => !prev[k] || prev[k].id !== h.id || prev[k].seq !== h.seq);
+  wsPanel.holds = holds;
+  wsPanel.state = data.state || wsPanel.state;
+  wsSyncHoldBtn();
+  if(changed) wsRenderList();
+}
+
+// wsSyncHoldBtn 「挂起」按钮的开关态直接反映后端配置（而不是本地点击态），
+// 否则超时/别的窗口改过之后按钮会显示成错的。
+function wsSyncHoldBtn(){
+  const b = document.getElementById('wsHold');
+  if(!b || !wsPanel) return;
+  const h = wsPanel.state && wsPanel.state.hold;
+  b.classList.toggle('on', !!(h && h.on));
+}
+
+// wsSyncPanels 把编辑器/挂起配置两个面板按开关状态画进宿主节点，并绑定其控件。
+// 为什么不整页重渲染：重渲染会丢掉正在输入的正文，也让轮询期间白白重建 DOM。
+function wsSyncPanels(){
+  const host = document.getElementById('wsPanels');
+  if(!host || !wsPanel) return;
+  let html = '';
+  if(wsPanel.editorOpen) html += wsEditorHTML();
+  if(wsPanel.holdOpen) html += wsHoldHTML();
+  host.innerHTML = html;
+  qsEnhance(host);            // 统一下拉：WS 编辑器里的方向/类型下拉
+  wsBindPanelControls();
+  if(typeof EDX === 'object') EDX.autoWs();
+}
+
+function wsEditorHTML(){
+  const dir = wsPanel.editDir === 'down' ? 'down' : 'up';
+  const kind = wsPanel.editKind === 'binary' ? 'binary' : 'text';
+  const title = wsPanel.editMode === 'modify'
+    ? '改写放行（第 ' + (wsPanel.editSeq + 1) + ' 条，原消息未转发）'
+    : (wsPanel.editSeq >= 0 ? '编辑并发送（基于第 ' + (wsPanel.editSeq + 1) + ' 条）' : '发送新消息');
+  return `<div class="ws-editor" id="wsEditor">
+    <div class="ws-ed-head">
+      <span class="ws-ed-title" id="wsEdTitle">${title}</span>
+      <span class="spacer"></span>
+      <span class="edx-acts" id="wsEdActs"></span>
+      <select data-qsel id="wsEDir" title="发送方向"><option value="up"${dir === 'up' ? ' selected' : ''}>客户端 \u2192 服务端</option><option value="down"${dir === 'down' ? ' selected' : ''}>服务端 \u2192 客户端</option></select>
+      <select data-qsel id="wsEKind" title="消息类型"><option value="text"${kind === 'text' ? ' selected' : ''}>文本</option><option value="binary"${kind === 'binary' ? ' selected' : ''}>二进制（Base64）</option></select>
+      <button class="tb" id="wsESend" title="发送">发送</button>
+      <button class="tb" id="wsECancel" title="关闭">关闭</button>
+    </div>
+    <textarea id="wsEText" spellcheck="false" placeholder="${kind === 'binary' ? '消息内容（Base64）…' : '消息内容…'}">${esc(wsPanel.editText || '')}</textarea>
+  </div>`;
+}
+
+function wsHoldHTML(){
+  const h = (wsPanel.state && wsPanel.state.hold) || {};
+  const to = Math.max(1, Math.round((h.timeoutMs || 30000) / 1000));
+  return `<div class="ws-holdbar" id="wsHoldBar">
+    <label><input type="checkbox" id="wsHOn"${h.on ? ' checked' : ''}> 挂起消息</label>
+    <label><input type="checkbox" id="wsHUp"${h.up ? ' checked' : ''}> 客户端\u2192服务端</label>
+    <label><input type="checkbox" id="wsHDown"${h.down ? ' checked' : ''}> 服务端\u2192客户端</label>
+    <input id="wsHPat" class="grow" placeholder="正则条件（留空 = 全部挂起）" value="${esc(h.pattern || '')}">
+    <label>超时 <input class="finput ws-hto-in" type="number" id="wsHTo" min="1" max="600" value="${to}"> 秒后自动放行</label>
+    <button class="tb" id="wsHSave">保存</button>
+    <button class="tb" id="wsHCancel">关闭</button>
+  </div>`;
+}
+
+function wsBindPanelControls(){
+  const $id = (x) => document.getElementById(x);
+  const ta = $id('wsEText');
+  if(ta){
+    codeHLFor(ta, () => pickLang('', ta.value, ''));
+    ta.addEventListener('input', () => { wsPanel.editText = ta.value; });
+  }
+  const dir = $id('wsEDir');
+  if(dir) dir.addEventListener('change', () => { wsPanel.editDir = dir.value; });
+  const kind = $id('wsEKind');
+  if(kind) kind.addEventListener('change', () => { wsPanel.editKind = kind.value; });
+  const snd = $id('wsESend');
+  if(snd) snd.addEventListener('click', wsSendNow);
+  const c1 = $id('wsECancel');
+  if(c1) c1.addEventListener('click', () => { wsPanel.editorOpen = false; wsSyncPanels(); });
+  const sv = $id('wsHSave');
+  if(sv) sv.addEventListener('click', wsSaveHold);
+  const c2 = $id('wsHCancel');
+  if(c2) c2.addEventListener('click', () => { wsPanel.holdOpen = false; wsSyncPanels(); });
+}
+
+// wsOpenEditor 打开编辑器。mode='send' 发新消息（含基于某条编辑），'modify' 是改写放行挂起项。
+function wsOpenEditor(seq, dir, kind, text, mode, holdId){
+  if(!wsPanel) return;
+  wsPanel.editorOpen = true;
+  wsPanel.editMode = (mode === 'modify') ? 'modify' : 'send';
+  wsPanel.editHoldId = holdId || 0;
+  wsPanel.editSeq = (typeof seq === 'number') ? seq : -1;
+  wsPanel.editDir = (dir === 'down') ? 'down' : 'up';
+  wsPanel.editKind = (kind === 'binary') ? 'binary' : 'text';
+  wsPanel.editText = text || '';
+  wsSyncPanels();
+  const ta = document.getElementById('wsEText');
+  if(ta) ta.focus();
+}
+
+// wsReloadAll 丢掉本地缓存、按完整列表重取一次。
+// 为什么必须有：挂起动作（放行 / 改写放行 / 丢弃）改的是**已经取回来的那条消息**的
+// 状态（Dropped / 正文 / Opcode），而 wsFetch 走的是 `?after=N` 增量通道 —— 增量通道
+// 永远不会把旧消息的字段变化带回来，于是界面会一直显示改动前的状态（实测：丢弃后
+// 列表里看不到「已丢弃」角标、被改写的正文还是原文）。
+function wsReloadAll(){
+  if(!wsPanel || wsPanel.reloading) return;
+  wsPanel.reloading = true;
+  fetch(flowApiBase(wsPanel.id, wsPanel.source) + '/ws')
+    .then(r => r.ok ? r.json() : Promise.reject(r.status))
+    .then(d => {
+      if(!wsPanel) return;
+      wsPanel.msgs = d.messages || [];
+      wsPanel.count = (typeof d.total === 'number') ? d.total : wsPanel.msgs.length;
+      wsPanel.open = !!d.open;
+      wsApplyState(d);
+      wsUpdateStat();
+      wsRenderList();
+      wsPanel.reloading = false;
+    })
+    .catch(() => { if(wsPanel) wsPanel.reloading = false; });
+}
+
+// wsPost 所有 ws 写操作走这一条：csrfGuard 要求 Content-Type: application/json，
+// 少写这一行内核会直接 415，而且报错信息不会指出是这里的问题。
+function wsPost(suffix, body, onOk){
+  if(!wsPanel) return;
+  if(isBatchTab()){ toast('历史记录中的 WebSocket 是只读快照'); return; }
+  fetch(flowApiBase(wsPanel.id, wsPanel.source) + '/ws' + suffix, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body || {}),
+  })
+    .then(r => r.json().then(d => ({ ok: r.ok, d: d })).catch(() => ({ ok: r.ok, d: {} })))
+    .then(res => {
+      if(!res.ok){ toast((res.d && res.d.error) || '操作失败'); return; }
+      if(onOk) onOk(res.d || {});
+      wsFetch();
+      // /act（放行 / 改写 / 丢弃）会改动**已取回**那条消息的字段，增量通道带不回来
+      if(suffix === '/act') wsReloadAll();
+    })
+    .catch(() => toast('操作失败（内核未响应）'));
+}
+
+function wsSendNow(){
+  if(!wsPanel) return;
+  const $id = (x) => document.getElementById(x);
+  const ta = $id('wsEText');
+  const raw = ta ? ta.value : (wsPanel.editText || '');
+  const dirEl = $id('wsEDir'), kindEl = $id('wsEKind');
+  const dir = (dirEl && dirEl.value) || wsPanel.editDir;
+  const kind = (kindEl && kindEl.value) || wsPanel.editKind;
+  const body = {};
+  if(kind === 'binary') body.b64 = raw.replace(/\s+/g, '');
+  else body.text = raw;
+
+  if(wsPanel.editMode === 'modify'){
+    body.id = wsPanel.editHoldId;
+    body.action = 'modify';
+    body.opcode = (kind === 'binary') ? 2 : 1;
+    wsPost('/act', body, (d) => {
+      wsPanel.editorOpen = false;
+      wsSyncPanels();
+      toast(d.gone ? '该消息已超时自动放行，改写未生效' : '已按改写后的内容放行');
+    });
+    return;
+  }
+  body.dir = dir;
+  body.kind = kind;
+  wsPost('/send', body, (d) => {
+    // 发送成功即收掉编辑器，把刚发出去的那条露出来（与「改写放行」一致）
+    wsPanel.editorOpen = false;
+    wsSyncPanels();
+    toast('已发送（第 ' + (((d.seq === undefined ? 0 : d.seq)) + 1) + ' 条）');
+  });
+}
+
+function wsSaveHold(){
+  const $id = (x) => document.getElementById(x);
+  const on = $id('wsHOn'), up = $id('wsHUp'), down = $id('wsHDown'), pat = $id('wsHPat'), to = $id('wsHTo');
+  wsPost('/hold', {
+    on: !!(on && on.checked),
+    up: !!(up && up.checked),
+    down: !!(down && down.checked),
+    pattern: pat ? pat.value : '',
+    timeoutMs: Math.max(1, parseInt(to && to.value, 10) || 30) * 1000,
+  }, (state) => {
+    wsPanel.state = wsPanel.state || {};
+    wsPanel.state.hold = state;
+    wsPanel.holdOpen = false;
+    wsSyncPanels();
+    wsSyncHoldBtn();
+    toast(state.on ? '已开启 ws 挂起（放行前可改写或丢弃）' : '已关闭 ws 挂起');
+  });
+}
+
+// wsHoldAct 对挂起项下动作。gone=true 表示它已经超时自动放行了 —— 必须如实提示，
+// 否则用户会以为"我放行的就是我改的那条"。
+function wsHoldAct(id, action){
+  const h = (wsPanel.holds || []).find(x => x.id === id);
+  if(action === 'modify'){
+    // 去截断：挂起视图里的 text 只是预览，改写前先拉全文
+    const _m = h ? (wsPanel.msgs || []).find(x => x.seq === h.seq) : null;
+    if(_m && _m.fileLen > 0){
+      wsFullText(_m).then(t => wsOpenEditor(h.seq, h.dir,
+        h.kind === 'binary' ? 'binary' : 'text', t, 'modify', id));
+      return;
+    }
+    wsOpenEditor(h ? h.seq : -1, h ? h.dir : 'up',
+      (h && h.kind === 'binary') ? 'binary' : 'text', h ? h.text : '', 'modify', id);
+    return;
+  }
+  wsPost('/act', { id: id, action: action }, (d) => {
+    toast(d.gone ? '该消息已超时自动放行，动作未生效'
+                 : (action === 'drop' ? '已丢弃，未转发给对端' : '已放行'));
+  });
+}
+
+// bindWSAddedEvents 新增控件的绑定（ws 面板每次重渲染后调用）。
+function bindWSAddedEvents(){
+  const view = document.getElementById('wsView');
+  if(!view || !wsPanel) return;
+  const send = document.getElementById('wsSend');
+  if(send) send.addEventListener('click', () => {
+    wsOpenEditor(-1, 'up', 'text', '', 'send', 0);
+  });
+  const hold = document.getElementById('wsHold');
+  if(hold) hold.addEventListener('click', () => {
+    wsPanel.holdOpen = !wsPanel.holdOpen;
+    wsSyncPanels();
+  });
+  const list = document.getElementById('wsList');
+  if(list && !list.dataset.wsAddedBound){
+    list.dataset.wsAddedBound = '1';
+    // 行内动作按钮：放行 / 改写放行 / 丢弃 / 编辑并发送
+    list.addEventListener('click', (e) => {
+      const act = e.target.closest('[data-wsact]');
+      if(act){ e.stopPropagation(); wsHoldAct(parseInt(act.dataset.hold, 10), act.dataset.wsact); return; }
+      // 去截断：加载全文按钮
+      if(e.target.closest('[data-wsfull]')){
+        e.stopPropagation();
+        const _it = e.target.closest('.ws-item');
+        const _m = _it ? wsVisibleMsgs()[parseInt(_it.dataset.wsidx, 10)] : null;
+        if(_m) wsFullText(_m).then(t => { _m.text = t; _m.trunc = false; _m._hl = undefined; wsRenderList(); });
+        return;
+      }
+      if(!e.target.closest('[data-wsedit]')) return;
+      e.stopPropagation();
+      const item = e.target.closest('.ws-item');
+      if(!item) return;
+      const m = wsVisibleMsgs()[parseInt(item.dataset.wsidx, 10)];
+      // 编辑前先取全文（预览文本编辑并发送会把正文发残）
+      if(m) wsFullText(m).then(t => wsOpenEditor(m.seq, m.dir, m.kind === 'binary' ? 'binary' : 'text', t, 'send', 0));
+    });
+    // 双击整行也是"编辑并发送"（与行内按钮等价，给习惯双击的人）
+    list.addEventListener('dblclick', (e) => {
+      if(e.target.closest('.ws-acts')) return;
+      const item = e.target.closest('.ws-item');
+      if(!item) return;
+      const m = wsVisibleMsgs()[parseInt(item.dataset.wsidx, 10)];
+      // 去截断：先取全文再进编辑器（m.text 只是 8KB 预览，直接发出去就是残体）
+      if(m && m.editable && !WS_OP_LABEL[m.kind]) wsFullText(m).then(t => wsOpenEditor(m.seq, m.dir, m.kind === 'binary' ? 'binary' : 'text', t, 'send', 0));
+    });
+  }
+  wsSyncHoldBtn();
+}
+
+// ws 面板的事件绑定：在 bindDetailViewEvents 里调用（面板每次重渲染后重建 DOM）
+function bindWSPanelEvents(){
+  const view = document.getElementById('wsView');
+  if(!view || !wsPanel) return;
+  const list = document.getElementById('wsList');
+  const $id = (x) => document.getElementById(x);
+  const rerender = () => { wsRenderList(); };
+  wsSyncPanels();
+  bindWSAddedEvents();
+
+  $id('wsFilter').addEventListener('input', (e) => {
+    wsPanel.filter = e.target.value; wsRenderList();
+  });
+  $id('wsAuto').addEventListener('click', (e) => {
+    wsPanel.autoScroll = !wsPanel.autoScroll;
+    e.currentTarget.classList.toggle('on', wsPanel.autoScroll);
+    if(wsPanel.autoScroll) list.scrollTop = list.scrollHeight;
+  });
+  $id('wsTop').addEventListener('click', () => { list.scrollTop = 0; });
+  $id('wsBot').addEventListener('click', () => { list.scrollTop = list.scrollHeight; });
+  $id('wsWrap').addEventListener('click', (e) => {
+    wsPanel.wrap = !wsPanel.wrap;
+    e.currentTarget.classList.toggle('on', wsPanel.wrap);
+    rerender();
+  });
+  $id('wsClear').addEventListener('click', () => {
+    // 清空显示与 1s 轮询存在竞态：先把 count 归零，等 fetch 校正回真实 total，
+    // 若轮询恰好落在中间就会以 after=0 全量拉回（实测会复现）。用 clearing
+    // 标记挡住校正期间的轮询，校正完成后 count 已对齐，轮询只会拉增量。
+    wsPanel.clearing = true;
+    wsPanel.msgs = []; wsPanel.count = 0; wsPanel.expanded.clear();
+    rerender();
+    fetch(flowApiBase(wsPanel.id, wsPanel.source) + '/ws')
+      .then(r => r.json())
+      .then(d => {
+        if(!wsPanel) return;
+        wsPanel.count = d.total || 0;
+        wsPanel.open = !!d.open;
+        wsPanel.clearing = false;
+        wsUpdateStat();
+      })
+      .catch(() => { if(wsPanel) wsPanel.clearing = false; });
+  });
+  // 点击消息：展开/收起完整内容（换行关着时单行省略，展开后多行完整显示）
+  list.addEventListener('click', (e) => {
+    // 行内动作按钮（放行/改写/丢弃/编辑）不参与「展开-收起」
+    if(e.target.closest('.ws-acts')) return;
+    const item = e.target.closest('.ws-item');
+    if(!item) return;
+    const idx = parseInt(item.dataset.wsidx, 10);
+    const m = wsVisibleMsgs()[idx];
+    if(!m || WS_OP_LABEL[m.kind]) return;   // PING/PONG/CLOSE 没有可展开的正文
+    if(wsPanel.expanded.has(idx)) wsPanel.expanded.delete(idx);
+    else wsPanel.expanded.add(idx);
+    rerender();
+  });
+}
+
+// ==================== A18：protobuf / msgpack / GraphQL 解码 ====================
+//
+// 这三类是移动端 API 的主力格式，而界面原先只有「原始 / Hex」——十六进制对排错几乎没用。
+// 这里给一个结构化的「解码」子视图（响应体 / 请求体两侧都有）。
+//
+// 字节来源（必须拿**原始字节**：展示文本是 \xNN 转义、或有损）：
+// · 响应：f.respBodyBase64 —— 后端在 Content-Type 命中 protobuf/msgpack/grpc（或图片）时下发
+// · 请求：f.reqBodyRaw —— 后端在「展示文本无法无损还原原始字节」时下发（本来就有）
+// · 兜底：把展示文本里的 \xNN 反转义回字节（后端 escapeBinary 就是这么转的）
+//
+// 为什么纯前端：解码是一次纯计算，正文已经随详情一起下来了，不必让内核参与。
+//
+// ⚠️ protobuf 只有 **wire format**，没有 .proto 模式 —— 所以给的是「字段树」
+// （字段号 / wire type / 值），字段名一律拿不到。这一点在界面上有明确提示，
+// 免得用户以为「名字丢了是解码器写坏了」。
+
+function unescapeBinaryText(s){
+  const t = String(s == null ? '' : s);
+  const out = [];
+  for(let i = 0; i < t.length; i++){
+    if(t[i] === '\\' && t[i+1] === 'x' && /^[0-9a-fA-F]{2}$/.test(t.substr(i+2, 2))){
+      out.push(parseInt(t.substr(i+2, 2), 16)); i += 3;
+    } else {
+      out.push(t.charCodeAt(i) & 0xff);
+    }
+  }
+  return Uint8Array.from(out);
+}
+function utf8FromBytes(u8){
+  try{ return new TextDecoder('utf-8', { fatal:false }).decode(u8); }catch(e){ return ''; }
+}
+function hexOfBytes(u8){
+  let s = '';
+  for(let i = 0; i < u8.length; i++) s += (u8[i] < 16 ? '0' : '') + u8[i].toString(16);
+  return s;
+}
+function decBodyBytes(b64, text){
+  if(b64 instanceof Uint8Array) return b64;
+  try{ if(b64) return bytesFromBase64(b64); }catch(e){}
+  return unescapeBinaryText(text);
+}
+
+// ---------- msgpack ----------
+// msgpack 自带类型信息，可以完整还原成 JS 值。
+// 返回 { value, consumed }：consumed 用于判断「是不是真的 msgpack」（必须吃满所有字节）。
+function mpDecode(u8){
+  let p = 0;
+  const n = u8.length;
+  const dv = (off, len, fn) => { const d = new DataView(u8.buffer, u8.byteOffset + off, len); return fn(d); };
+  function need(k){ if(p + k > n) throw new Error('msgpack 数据不完整'); }
+  function rd(){
+    need(1); const b = u8[p++];
+    if(b <= 0x7f) return b;                                  // positive fixint
+    if(b >= 0xe0) return b - 256;                            // negative fixint
+    if(b >= 0x80 && b <= 0x8f) return rdMap(b & 0x0f);        // fixmap
+    if(b >= 0x90 && b <= 0x9f) return rdArr(b & 0x0f);        // fixarray
+    if(b >= 0xa0 && b <= 0xbf) return rdStr(b & 0x1f);        // fixstr
+    switch(b){
+      case 0xc0: return null;
+      case 0xc2: return false;
+      case 0xc3: return true;
+      case 0xc4: need(1); { const l = u8[p++]; return rdBin(l); }
+      case 0xc5: need(3); { const l = (u8[p] << 8) | u8[p+1]; p += 2; return rdBin(l); }
+      case 0xc6: need(5); { const l = ((u8[p] << 24 >>> 0) | (u8[p+1] << 16) | (u8[p+2] << 8) | u8[p+3]); p += 4; return rdBin(l); }
+      case 0xca: need(4); { const v = dv(p, 4, d => d.getFloat32(0, false)); p += 4; return v; }
+      case 0xcb: need(8); { const v = dv(p, 8, d => d.getFloat64(0, false)); p += 8; return v; }
+      case 0xcc: need(1); return u8[p++];
+      case 0xcd: need(2); { const v = (u8[p] << 8) | u8[p+1]; p += 2; return v; }
+      case 0xce: need(4); { const v = ((u8[p] << 24 >>> 0) | (u8[p+1] << 16) | (u8[p+2] << 8) | u8[p+3]); p += 4; return v; }
+      case 0xcf: need(8); { const v = dv(p, 8, d => d.getBigUint64(0, false)); p += 8; return bigToNum(v); }
+      case 0xd0: need(1); { const v = u8[p++]; return v > 127 ? v - 256 : v; }
+      case 0xd1: need(2); { const v = (u8[p] << 8) | u8[p+1]; p += 2; return v > 32767 ? v - 65536 : v; }
+      case 0xd2: need(4); { const v = ((u8[p] << 24) | (u8[p+1] << 16) | (u8[p+2] << 8) | u8[p+3]); p += 4; return v; }
+      case 0xd3: need(8); { const v = dv(p, 8, d => d.getBigInt64(0, false)); p += 8; return bigToNum(v); }
+      case 0xd9: need(1); { const l = u8[p++]; return rdStr(l); }
+      case 0xda: need(3); { const l = (u8[p] << 8) | u8[p+1]; p += 2; return rdStr(l); }
+      case 0xdb: need(5); { const l = ((u8[p] << 24 >>> 0) | (u8[p+1] << 16) | (u8[p+2] << 8) | u8[p+3]); p += 4; return rdStr(l); }
+      case 0xdc: need(3); { const l = (u8[p] << 8) | u8[p+1]; p += 2; return rdArr(l); }
+      case 0xdd: need(5); { const l = ((u8[p] << 24 >>> 0) | (u8[p+1] << 16) | (u8[p+2] << 8) | u8[p+3]); p += 4; return rdArr(l); }
+      case 0xde: need(3); { const l = (u8[p] << 8) | u8[p+1]; p += 2; return rdMap(l); }
+      case 0xdf: need(5); { const l = ((u8[p] << 24 >>> 0) | (u8[p+1] << 16) | (u8[p+2] << 8) | u8[p+3]); p += 4; return rdMap(l); }
+      default: throw new Error('未知 msgpack 前缀 0x' + b.toString(16));
+    }
+  }
+  function bigToNum(v){
+    if(v <= BigInt(Number.MAX_SAFE_INTEGER) && v >= BigInt(Number.MIN_SAFE_INTEGER)) return Number(v);
+    return v.toString();
+  }
+  function rdStr(len){
+    need(len);
+    const s = utf8FromBytes(u8.subarray(p, p + len));
+    p += len;
+    return s;
+  }
+  function rdBin(len){
+    need(len);
+    const b = u8.subarray(p, p + len);
+    p += len;
+    return { '$bin': len, '$hex': hexOfBytes(b) };
+  }
+  function rdArr(len){ const a = []; for(let i = 0; i < len; i++) a.push(rd()); return a; }
+  function rdMap(len){
+    const o = {};
+    for(let i = 0; i < len; i++){ const k = rd(); const v = rd(); o[typeof k === 'string' ? k : String(k)] = v; }
+    return o;
+  }
+  const value = rd();
+  return { value: value, consumed: p };
+}
+
+// ---------- protobuf（wire format，无 schema） ----------
+// 返回 [{ field, wt, val }]，val.kind ∈ varint / fixed32 / fixed64 / bytes。
+// length-delimited 会尝试递归解码（能解成合法 protobuf 就展开成 nested）。
+function pbDecode(u8, depth){
+  depth = depth || 0;
+  const out = [];
+  let p = 0;
+  function rv(){
+    let r = 0, s = 0;
+    while(p < u8.length){
+      const b = u8[p++];
+      r += (b & 0x7f) * Math.pow(2, s);
+      s += 7;
+      if(!(b & 0x80)) return r;
+      if(s > 63) throw new Error('varint 过长');
+    }
+    throw new Error('varint 未结束');
+  }
+  while(p < u8.length){
+    const key = rv();
+    const field = Math.floor(key / 8);
+    const wt = key % 8;
+    if(field <= 0) throw new Error('字段号为 0，不是合法 protobuf');
+    let val;
+    if(wt === 0){
+      val = { kind:'varint', value: rv() };
+    } else if(wt === 5){
+      if(p + 4 > u8.length) throw new Error('fixed32 越界');
+      val = { kind:'fixed32', value: ((u8[p] | (u8[p+1] << 8) | (u8[p+2] << 16) | (u8[p+3] << 24)) >>> 0) };
+      p += 4;
+    } else if(wt === 1){
+      if(p + 8 > u8.length) throw new Error('fixed64 越界');
+      val = { kind:'fixed64', value: new DataView(u8.buffer, u8.byteOffset + p, 8).getBigUint64(0, true).toString() };
+      p += 8;
+    } else if(wt === 2){
+      const len = rv();
+      if(p + len > u8.length) throw new Error('length-delimited 越界');
+      const sub = u8.subarray(p, p + len);
+      p += len;
+      const asText = utf8FromBytes(sub);
+      const printableOk = /^[\t\n\r\x20-\x7e\u00a0-\uffff]*$/.test(asText);
+      let nested = null;
+      if(depth < 4 && len > 0){
+        try{ nested = pbDecode(sub, depth + 1); }catch(e){ nested = null; }
+      }
+      val = { kind:'bytes', len: len, text: printableOk ? asText : '', hex: hexOfBytes(sub), nested: nested };
+    } else {
+      throw new Error('不支持的 wire type ' + wt + '（group 已废弃）');
+    }
+    out.push({ field: field, wt: wt, val: val });
+  }
+  return out;
+}
+
+// ---------- GraphQL ----------
+// 两种形态：裸查询串（以 query/mutation/subscription/{ 开头），
+// 或 JSON 包一层 { query, variables, operationName }。
+function graphqlParse(text){
+  const t = String(text == null ? '' : text).trim();
+  if(!t) return null;
+  if(/^(query|mutation|subscription)\b/i.test(t)){
+    const m = /^(?:query|mutation|subscription)\s+([A-Za-z_][A-Za-z0-9_]*)/i.exec(t);
+    return { operationName: m ? m[1] : '', query: t, variables: null };
+  }
+  if(t.charAt(0) === '{'){
+    try{
+      const j = JSON.parse(t);
+      if(j && typeof j.query === 'string'){
+        return { operationName: j.operationName || '', query: j.query, variables: (j.variables === undefined ? null : j.variables) };
+      }
+      return null;   // 合法 JSON 但不是 GraphQL 信封 → 明确否掉（别让普通 JSON 响应长出「解码」页签）
+    }catch(e){}
+    // 不是 JSON：可能是**匿名查询**（selection set）。要求形如 `{ name { … } }` 才认，
+    // 避免把任意以 { 开头的非 JSON 文本误判成 GraphQL。
+    if(/^\{\s*[A-Za-z_][A-Za-z0-9_]*\s*[({:]/.test(t)) return { operationName: '', query: t, variables: null };
+  }
+  return null;
+}
+
+// ---------- 识别 ----------
+// 判据顺序：显式 Content-Type 优先；CT 不明时才用「能整段解出来」的保守启发。
+// 刻意不做激进猜测 —— 猜错会让普通响应多出一个空的「解码」页签。
+// 只有 Content-Type 为空或泛二进制时，bodyCodecOf 才需要原始字节做 msgpack/protobuf 探测；
+// 其他明确类型（image/*、json、html、pdf 等）直接跳过 decBodyBytes，避免白解码大图/大正文。
+function bodyCodecNeedsBytes(ct){
+  const c = String(ct || '').toLowerCase().trim();
+  return c === '' || c.indexOf('octet-stream') >= 0 || c.indexOf('application/binary') >= 0;
+}
+function bodyCodecOf(ct, text, bytes){
+  const c = String(ct || '').toLowerCase();
+  // 显式 Content-Type 优先 —— 它比任何「猜文本」都可靠（例如一条 msgpack 响应的
+  // 展示文本恰好长得像 GraphQL 时，绝不能被文本启发抢走）
+  if(c.indexOf('msgpack') >= 0) return 'msgpack';
+  if(c.indexOf('cbor') >= 0) return 'cbor';
+  if(c.indexOf('dns-message') >= 0) return 'dns';
+  if(c.indexOf('protobuf') >= 0 || c.indexOf('grpc') >= 0) return 'protobuf';
+  if(c.indexOf('graphql') >= 0) return graphqlParse(text) ? 'graphql' : '';
+  if(graphqlParse(text)) return 'graphql';
+  const vague = (c === '' || c.indexOf('octet-stream') >= 0 || c.indexOf('application/binary') >= 0);
+  if(vague && bytes && bytes.length >= 2){
+    // 完整解出且吃满全部字节才算命中（否则可能是别的二进制格式）
+    try{ if(mpDecode(bytes).consumed === bytes.length) return 'msgpack'; }catch(e){}
+    try{ pbDecode(bytes, 0); return 'protobuf'; }catch(e){}
+  }
+  return '';
+}
+
+// renderDecodedBody：响应 / 请求两侧共用。
+// Phase 3 A4/A5：对于 gRPC / gRPC-Web / Protobuf 走服务端 `/api/proto/decode`（支持 5B 解帧、grpc-encoding 解压、.proto Schema 自动匹配与临时选择 Message）。
+function renderDecodedBody(b64, text, ct, side, flow){
+  const cLower = String(ct || '').toLowerCase();
+  const isProtoOrGrpc = cLower.indexOf('grpc') >= 0 || cLower.indexOf('protobuf') >= 0;
+  if(isProtoOrGrpc && flow && flow.id){
+    const boxId = 'protoDec_' + (side || 'resp') + '_' + Math.random().toString(36).slice(2, 8);
+    setTimeout(() => loadServerProtoDecode(boxId, flow, side || 'resp', ''), 0);
+    return `<div class="det-scroll" id="${boxId}"><div class="det-note u-muted-pad8">正在解析 gRPC / Protobuf…</div></div>`;
+  }
+  if(cLower.indexOf('cbor') >= 0 && flow && flow.id){
+    const boxId = 'cborDec_' + (side || 'resp') + '_' + Math.random().toString(36).slice(2, 8);
+    setTimeout(() => loadServerCBORDecode(boxId, flow, side || 'resp'), 0);
+    return `<div class="det-scroll" id="${boxId}"><div class="det-note u-muted-pad8">正在解析 CBOR…</div></div>`;
+  }
+  const isDNSFlow = cLower.indexOf('dns-message') >= 0 || (flow && (String(flow.protocol||'').toUpperCase()==='DNS' || flow.serverPort===53));
+  if(isDNSFlow && flow && flow.id){
+    const boxId = 'dnsDec_' + (side || 'resp') + '_' + Math.random().toString(36).slice(2, 8);
+    setTimeout(() => loadServerDNSDecode(boxId, flow), 0);
+    return `<div class="det-scroll" id="${boxId}"><div class="det-note u-muted-pad8">正在解析 DNS 报文…</div></div>`;
+  }
+  // 文本生成抽到 decodedBodyText，与「复制当前子视图」共用一段逻辑（保证所见即所得一致）
+  const r = decodedBodyText(b64, text, ct);
+  const wrapped = isSideWrapped(side || 'resp');
+  const wrap = wrapped ? ' wrap' : '';
+  if(!r.ok) return '<div class="det-scroll"><div class="empty-hdr">' + esc(r.msg) + '</div></div>';
+  const codec = r.codec;
+  const head = '<div class="det-note u-muted-pad6">按 <b>' + codec + '</b> 解码：'
+    + (codec === 'protobuf' ? '只有 wire format、没有 .proto 模式，所以给的是字段树（字段号 / 类型 / 值），拿不到字段名'
+                            : codec === 'msgpack' ? 'msgpack 自带类型信息，已完整还原'
+                            : '已识别 GraphQL 操作')
+    + '</div>';
+  return '<div class="det-scroll' + wrap + '">' + head + renderJSONView(r.text, { wrap: wrapped }) + '</div>';
+}
+
+async function loadServerProtoDecode(boxId, flow, side, explicitMsg){
+  const el = document.getElementById(boxId);
+  if(!el) return;
+  try{
+    const resp = await fetch('/api/proto/decode', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ flowId: flow.id, side: side, message: explicitMsg || '' })
+    });
+    const d = await resp.json();
+    if(!document.body.contains(el)) return;
+    const msgs = Array.isArray(d.availableMessages) ? d.availableMessages : [];
+    const optHtml = '<option value="">自动匹配（Service / 规则 / Wire）</option>' +
+      msgs.map(m => `<option value="${esc(m)}"${m === explicitMsg ? ' selected' : ''}>${esc(m)}</option>`).join('');
+    const protoTag = d.isGrpcWebText ? 'gRPC-Web-Text' : (d.isGrpcWeb ? 'gRPC-Web' : (d.isGrpc ? 'gRPC' : 'Protobuf'));
+    const matchLabel = { explicit: '手动指定', rule: '规则匹配', service: 'Service 自动匹配', wire: 'Wire-Format 降级' }[d.matchedBy] || 'Wire-Format';
+    const encTag = d.grpcEncoding ? ` · 编码 ${esc(d.grpcEncoding)}` : '';
+    let html = `<div class="qdec-bar">
+      <b>${protoTag}</b><span class="qdec-meta">${matchLabel}${encTag}</span>
+      <select data-qsel data-qsel-sm class="qdec-sel" id="${boxId}_sel">${optHtml}</select>
+      <button class="btn sm" type="button" id="${boxId}_mgr">管理 .proto…</button>
+    </div>`;
+    if(d.warning){
+      html += `<div class="qdec-warn">⚠ ${esc(d.warning)}</div>`;
+    }
+    if(!d.ok){
+      html += `<div class="empty-hdr">${esc(d.error || '解码失败')}</div>`;
+    } else {
+      const frames = Array.isArray(d.frames) ? d.frames : [];
+      if(!frames.length){
+        html += `<div class="empty-hdr">（无消息帧）</div>`;
+      } else {
+        const wrapped = isSideWrapped(side || 'resp');
+        frames.forEach(fr => {
+          const fMeta = `帧 #${(fr.index || 0) + 1} · ${fr.decodedSize || fr.rawSize || 0} B` +
+            (fr.compressed ? `（已解压 ${esc(fr.encoding || 'gzip')}）` : '') +
+            (fr.messageType ? ` · ${esc(fr.messageType)}` : '');
+          html += `<div class="qdec-frame">
+            <div class="qdec-frame-hd">${fMeta}</div>`;
+          if(fr.error){
+            html += `<div class="qdec-err">${esc(fr.error)}</div>`;
+          }
+          const payloadObj = (fr.json !== undefined && fr.json !== null) ? fr.json : fr.wire;
+          if(payloadObj !== undefined && payloadObj !== null){
+            html += renderJSONView(JSON.stringify(payloadObj, null, 2), { wrap: wrapped });
+          }
+          html += `</div>`;
+        });
+      }
+      if(Array.isArray(d.trailers) && d.trailers.length){
+        html += `<div class="qdec-sec-hd">gRPC-Web Trailers</div>` +
+          `<div class="qdec-trailers">` +
+          d.trailers.map(kv => `<div><span class="k">${esc(kv[0])}</span>: ${esc(kv[1])}</div>`).join('') + `</div>`;
+      }
+    }
+    el.innerHTML = html;
+    if(window.qsEnhance) qsEnhance(el);
+    const sel = document.getElementById(boxId + '_sel');
+    if(sel) sel.addEventListener('change', () => loadServerProtoDecode(boxId, flow, side, sel.value));
+    const mgr = document.getElementById(boxId + '_mgr');
+    if(mgr) mgr.addEventListener('click', () => openProtoSchemaManager(() => loadServerProtoDecode(boxId, flow, side, sel ? sel.value : '')));
+  }catch(e){
+    if(document.body.contains(el)){
+      el.innerHTML = `<div class="empty-hdr">请求解码接口失败：${esc(e && e.message || String(e))}</div>`;
+    }
+  }
+}
+
+async function openProtoSchemaManager(onSaved){
+  let data = { config: { importPaths: [], sources: [], rules: [] }, status: { fileCount: 0, messages: [], methods: [], errors: [] } };
+  try{
+    const r = await fetch('/api/proto/config');
+    if(r.ok) data = await r.json();
+  }catch(_){}
+  const cfg = data.config || {};
+  const st = data.status || {};
+  const prevOv = document.getElementById('protoMgrOv');
+  const prevDlg = document.getElementById('protoMgrDlg');
+  if(prevOv) prevOv.remove();
+  if(prevDlg) prevDlg.remove();
+
+  const overlay = document.createElement('div');
+  overlay.className = 'overlay show';
+  overlay.id = 'protoMgrOv';
+  const dlg = document.createElement('div');
+  dlg.className = 'rpd show';
+  dlg.id = 'protoMgrDlg';
+  dlg.innerHTML = `<div class="rpd-head">
+      <span>Protobuf / .proto Schema 管理</span>
+      <span class="spacer"></span>
+      <button class="btn sm" id="pmClose" type="button">关闭</button>
+    </div>
+    <div class="rpd-body">
+      <div class="rpd-hint">
+        已编译 ${st.fileCount || 0} 个文件 · ${(st.messages||[]).length} 个 Message · ${(st.methods||[]).length} 个 gRPC Method（纯 Go 编译，无需安装 protoc）
+      </div>
+      <div>
+        <div class="rpd-hint u-mb4">.proto 文件或目录路径（每行一条）</div>
+        <textarea class="rpd-ta" id="pmSources" rows="4" spellcheck="false">${esc((cfg.sources || []).join('\n'))}</textarea>
+      </div>
+      <div>
+        <div class="rpd-hint u-mb4">Import 根路径（每行一条，可选）</div>
+        <textarea class="rpd-ta" id="pmImports" rows="2" spellcheck="false">${esc((cfg.importPaths || []).join('\n'))}</textarea>
+      </div>
+      <div id="pmErr" class="qdec-err qdec-err-inline">${esc((st.errors || []).join('\n'))}</div>
+    </div>
+    <div class="rpd-foot">
+      <span class="spacer"></span>
+      <button class="btn sm" id="pmCancel" type="button">取消</button>
+      <button class="btn sm primary" id="pmSave" type="button">保存并编译</button>
+    </div>`;
+  document.body.appendChild(overlay);
+  document.body.appendChild(dlg);
+  const close = () => {
+    if(window.QMOTION){
+      QMOTION.leaveAndRemove(overlay, 'overlay');
+      QMOTION.leaveAndRemove(dlg, 'dialog');
+    }else{
+      overlay.remove();
+      dlg.remove();
+    }
+  };
+  if(window.LAYER){
+    LAYER.reg({ id: 'protoMgrDlg', els: [dlg, overlay], close: close });
+    LAYER.sync();
+  }
+  overlay.onclick = () => { if(window.LAYER) LAYER.closeById('protoMgrDlg'); else close(); };
+  dlg.querySelector('#pmClose').onclick = () => { if(window.LAYER) LAYER.closeById('protoMgrDlg'); else close(); };
+  dlg.querySelector('#pmCancel').onclick = () => { if(window.LAYER) LAYER.closeById('protoMgrDlg'); else close(); };
+  dlg.querySelector('#pmSave').onclick = async () => {
+    const splitLines = (v) => String(v || '').split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+    const nextCfg = Object.assign({}, cfg, {
+      sources: splitLines(dlg.querySelector('#pmSources').value),
+      importPaths: splitLines(dlg.querySelector('#pmImports').value),
+    });
+    const r = await fetch('/api/proto/config', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(nextCfg),
+    });
+    const res = await r.json();
+    if(res.status && res.status.errors && res.status.errors.length){
+      dlg.querySelector('#pmErr').textContent = res.status.errors.join('\n');
+    } else {
+      if(typeof toast === 'function') toast(`已编译 ${(res.status && res.status.fileCount) || 0} 个 .proto 文件`);
+      if(window.LAYER) LAYER.closeById('protoMgrDlg'); else close();
+      if(typeof onSaved === 'function') onSaved();
+    }
+  };
+}
+
+// Phase 4 F3：CBOR 服务端解码渲染
+async function loadServerCBORDecode(boxId, flow, side){
+  const el = document.getElementById(boxId);
+  if(!el) return;
+  try{
+    const r = await fetch(`/api/flow/${encodeURIComponent(flow.id)}/cbor?side=${encodeURIComponent(side || 'resp')}`);
+    const d = await r.json();
+    if(!document.body.contains(el)) return;
+    if(!d.ok){
+      el.innerHTML = `<div class="empty-hdr">CBOR 解码失败：${esc(d.error || '未知错误')}</div>`;
+      return;
+    }
+    const wrapped = isSideWrapped(side || 'resp');
+    el.innerHTML = `<div class="det-note u-muted-pad6">按 <b>CBOR (RFC 8949)</b> 解码</div>` +
+      renderJSONView(JSON.stringify(d.value, null, 2), { wrap: wrapped });
+  }catch(e){
+    if(document.body.contains(el)) el.innerHTML = `<div class="empty-hdr">请求 CBOR 解码失败：${esc(String(e))}</div>`;
+  }
+}
+
+// Phase 4 F1：DNS 结构化表格渲染（UDP:53 / TCP:53 / DoH）
+async function loadServerDNSDecode(boxId, flow){
+  const el = document.getElementById(boxId);
+  if(!el) return;
+  try{
+    const r = await fetch(`/api/flow/${encodeURIComponent(flow.id)}/dns`);
+    const d = await r.json();
+    if(!document.body.contains(el)) return;
+    if(d.error && !d.query && !d.response){
+      el.innerHTML = `<div class="empty-hdr">DNS 解码失败：${esc(d.error)}</div>`;
+      return;
+    }
+    const renderSection = (title, rows) => {
+      if(!rows || !rows.length) return '';
+      const trs = rows.map(rec => `<tr>
+        <td class="mono">${esc(rec.name)}</td>
+        <td class="acc">${esc(rec.type)}</td>
+        <td class="m">${esc(rec.class || 'IN')}</td>
+        <td class="m">${rec.ttl != null ? rec.ttl + 's' : '-'}</td>
+        <td class="mono">${esc(rec.data || '')}</td>
+      </tr>`).join('');
+      return `<div class="qdec-sec-hd">${esc(title)} (${rows.length})</div>
+        <table class="qdec-table">
+          <thead><tr>
+            <th>Name</th><th>Type</th><th>Class</th><th>TTL</th><th>Data</th>
+          </tr></thead><tbody>${trs}</tbody></table>`;
+    };
+    let html = `<div class="qdec-bar"><b>DNS 报文</b>${d.summary ? '<span class="qdec-meta">' + esc(d.summary) + '</span>' : ''}</div>`;
+    const pkt = d.response || d.query;
+    if(pkt){
+      html += `<div class="qdec-frame-hd">ID: 0x${(pkt.id||0).toString(16)} · OpCode: ${esc(pkt.opCode||'QUERY')} · RCode: <b>${esc(pkt.rCode||'NOERROR')}</b></div>`;
+      if(pkt.questions && pkt.questions.length){
+        html += renderSection('Questions', pkt.questions.map(q => ({ name: q.name, type: q.type, class: q.class, ttl: null, data: '' })));
+      }
+      html += renderSection('Answers', pkt.answers);
+      html += renderSection('Authorities', pkt.authorities);
+      html += renderSection('Additionals', pkt.additionals);
+    }
+    el.innerHTML = html;
+  }catch(e){
+    if(document.body.contains(el)) el.innerHTML = `<div class="empty-hdr">请求 DNS 解码失败：${esc(String(e))}</div>`;
+  }
+}
+
+// pbToPlain 把字段树压成普通对象，好交给 renderJSONView 复用现成的 JSON 折叠视图。
+// 同字段号重复出现（repeated）时聚成数组 —— 与 protobuf 的实际语义一致。
+function pbToPlain(fields){
+  const o = {};
+  fields.forEach(f => {
+    let v;
+    if(f.val.kind === 'bytes'){
+      v = f.val.nested ? pbToPlain(f.val.nested)
+        : (f.val.text !== '' ? f.val.text : { '$bytes': f.val.len, '$hex': f.val.hex });
+    } else {
+      v = f.val.value;
+    }
+    const k = String(f.field);
+    if(o[k] === undefined) o[k] = v;
+    else if(Array.isArray(o[k])) o[k].push(v);
+    else o[k] = [o[k], v];
+  });
+  return o;
+}
+
+const REQ_VIEW_LABEL = { image:'Image', multiparts:'Multiparts', urlencode:'Urlencode', text:'Text', json:'JSON', hex:'Hex', decoded:'解码' };
+
+// 请求体可用的子视图
+function reqBodyTabs(f){ return reqBodyPlan(f).views; }
+// 当前应显示的子视图列表
+function currentReqViews(f){
+  if(state.reqTab === 'body') return reqBodyTabs(f);
+  if(state.reqTab === 'raw')  return ['text','hex'];
+  return [];
+}
+// 当前生效的子视图键（越界时回退到第一个）
+function currentReqViewKey(f){
+  const views = currentReqViews(f);
+  if(!views.length) return '';
+  const want = (state.reqTab === 'body') ? state.reqBodyView : state.reqRawView;
+  if(views.includes(want)) return want;
+  if(state.reqTab === 'body') state.reqBodyView = views[0];
+  else state.reqRawView = views[0];
+  return views[0];
+}
+function renderReqViewTabs(f){
+  const dt = $('#reqSubTabs');
+  if(!dt) return;
+  const views = currentReqViews(f);
+  const cur = currentReqViewKey(f);
+  if(!views.length){ dt.innerHTML = ''; dt.style.display = 'none'; return; }
+  dt.innerHTML = views.map(v =>
+    `<div class="det-tab ${cur===v?'active':''}" data-rv="${v}">${REQ_VIEW_LABEL[v] || v}</div>`).join('');
+  dt.style.display = 'flex';
+  syncViewTabList(dt, '.det-tab', '请求内容视图', 'reqBody');
+}
+
+// 同步「请求面板」头部（子标签、方法徽章、子视图条、工具按钮）
+function syncReqChrome(f){
+  const head = $('#reqHead');
+  syncLabelBadges('req', f);
+  // 「请求体」→ 含图片 multipart 只有 Multiparts；可解析表单 Urlencode+Text+Hex；其余 Text+Hex
+  // 「原始」 → 只有 Text + Hex
+  renderReqViewTabs(f);
+  // 工具条显隐：
+  // 复制 —— 「原始 / 请求头 / 请求体」都可用（内容按当前 tab 走）
+  // 下载 —— **只在「原始」**（原先也在「请求体」，本轮收窄）
+  // 查找 / 折行 —— 只在代码类视图（「原始」「请求体」）；请求头页签有自己的标题行工具组
+  const rt = state.reqTab;
+  const rImg = (rt === 'body' && currentReqViewKey(f) === 'image');
+  const reqToolDisp = (id, on) => { const el = $(id); if(el) el.style.display = on ? '' : 'none'; };
+  const codeView = (rt === 'raw' || rt === 'body');
+  const ia = $('#reqImgActs');
+  if(ia) ia.innerHTML = rImg ? IMG_ACTS_HTML : '';
+  reqToolDisp('#reqFind', codeView && !rImg);
+  reqToolDisp('#reqWrapBtn', codeView && !rImg);
+  reqToolDisp('#reqCopy', rImg || rt === 'raw' || rt === 'headers' || rt === 'body');
+  const cpBtn = $('#reqCopy');
+  if(cpBtn) cpBtn.title = rImg ? '复制图片' : '复制';
+  reqToolDisp('#reqDown', rt === 'raw');
+  const detTools = head.querySelector('.det-tools');
+  if(detTools) detTools.style.display = (rt === 'raw' || rt === 'headers' || rt === 'body') ? '' : 'none';
+  // （需求）：换会话/切页签时，临时「只放查找条」态一律退场（见 toggleFind）
+  state.reqFindOnly = false;
+  // 整栏显隐 + 查找条显隐统一在这里算（原来无条件 display:flex，空页签会留一条空灰栏）
+  updateReqBarVis();
+  // ：正文状态条只在「请求体」页签露脸（内容由 renderDetailStatus 填好）
+  const _rbs = $('#reqBodyStatus');
+  if(_rbs) _rbs.classList.toggle('show', state.reqTab === 'body' && _rbs.getAttribute('data-on') === '1');
+  $('#reqWrapBtn').classList.toggle('on', isSideWrapped('req'));
+}
+
+// （需求1/需求2）：请求面板操作栏整栏显隐 + 临时「只放查找条」形态。
+// 显隐判据 = 该页签有子视图页签（Text/Hex…）或查找条展开中；
+// 「请求头」页签整条隐藏 —— 内容区自带的「请求头列表」标题行才是它的操作行
+// （查找/换行/表格模式/JSON/排序/复制，见 renderReqHeaders）。
+// 临时形态只在「本无可操作项」的页签上由 Ctrl+F 或查找键触发（toggleFind 置 state.reqFindOnly）。
+function updateReqBarVis(){
+  const head = $('#reqHead');
+  if(!head) return;
+  const rt = state.reqTab;
+  const codeView = (rt === 'raw' || rt === 'body');
+  const hideByTab = (rt === 'headers');
+  const findShow = codeView ? !!state.reqFindOpen : !!state.reqFindOnly;
+  const findBar = $('#reqFindBar');
+  if(findBar) findBar.classList.toggle('show', findShow && !hideByTab);
+  const hasTabs = !!head.querySelector('#reqSubTabs .det-tab');
+  head.classList.toggle('find-only', !hideByTab && !hasTabs && findShow);
+  head.style.display = (!hideByTab && (hasTabs || findShow)) ? 'flex' : 'none';
+}
+
+// 同步「响应面板」头部（子标签、协议+状态徽章、JSON/Raw/Hex 视图条、工具按钮）
+function syncRespChrome(f){
+  syncLabelBadges('resp', f);
+  // 子视图行 = 工具行：原始 / 响应头 / 响应体 时显示（承载查找·折行·复制·下载 + 图片操作）；
+  // 子视图标签只在「响应体」页签渲染 —— 其余页签 currentRespViews 为空，renderRespViewTabs 只负责清空。
+  const viewBar = $('#respViewBar');
+  const showViewBar = (state.respTab === 'raw' || state.respTab === 'body');   // ：响应头与请求头同口径，工具只用内容行那一套
+  // （需求）：切到非三档页签时查找框随栏一起退场（否则会留下一条只有输入框的栏）
+  // ：退场时连状态一起重置，否则下一次 Ctrl+F 会被当成「关闭」而失效。
+  if(!showViewBar && state.respFindOpen){
+    state.respFindOpen = false;
+    const rb0 = $('#respFindBar');
+    if(rb0) rb0.classList.remove('show');
+    clearSearchHighlight();
+  }
+  renderRespViewTabs(f);
+  updateRespBarVis();
+  // 工具条显隐：
+  // 复制 —— 「原始 / 响应头 / 响应体」可用，但**图片视图不给复制**（图片没有文本形式，
+  // 用户定板「不可复制，只有保存功能」）
+  // 下载 —— 只在「原始」；图片视图是例外（保存图片是它唯一的出口）
+  const rTab = state.respTab;   // 注意：本函数上面已有 const st = $('#respStatus')，别重名
+  const rView = (rTab === 'body') ? currentRespViewKey(f) : '';
+  const rImg = (rView === 'image');
+  const ia = $('#respImgActs');
+  if(ia) ia.innerHTML = rImg ? IMG_ACTS_HTML : '';
+  const respToolDisp = (id, on) => { const el = $(id); if(el) el.style.display = on ? '' : 'none'; };
+  const rCodeView = (rTab === 'raw' || rTab === 'body');
+  respToolDisp('#respFind', rCodeView);
+  respToolDisp('#respWrapBtn', rCodeView);
+  // 图片视图也显示复制键—— 它复制的是**图片本身**，不是文本
+  respToolDisp('#respCopy', rTab === 'raw' || rTab === 'headers' || rTab === 'body');
+  const cpBtn = $('#respCopy');
+  if(cpBtn) cpBtn.title = rImg ? '复制图片' : '复制';
+  // 本轮：图片视图的「保存」已在图片查看器内（.img-bar），这里不再重复给下载键。
+  respToolDisp('#respDown', rTab === 'raw');
+  // ：正文状态条只在「响应体」页签露脸（内容由 renderDetailStatus 填好）
+  const _rbs = $('#respBodyStatus');
+  if(_rbs) _rbs.classList.toggle('show', state.respTab === 'body' && _rbs.getAttribute('data-on') === '1');
+  $('#respWrapBtn').classList.toggle('on', isSideWrapped('resp'));
+}
+
+// （需求1/需求2）：响应栏整栏显隐 + 临时「只放查找框」形态。
+// 显隐判据 = 三档页签（原始/响应头/响应体）或查找框展开；
+// 非三档页签（控制台/备注/拦截器/Set-Cookie/尾部/WS/SSE/早期提示）上按 Ctrl+F 时临时只放查找框。
+function updateRespBarVis(){
+  const bar = $('#respViewBar');
+  if(!bar) return;
+  const rt = state.respTab;
+  const baseShow = (rt === 'raw' || rt === 'body');   // ：响应头页签不再有上方重复工具行
+  const fb = $('#respFindBar');
+  const searchOn = !!(fb && fb.classList.contains('show'));
+  bar.classList.toggle('find-only', !baseShow && searchOn);
+  bar.style.display = (baseShow || searchOn) ? 'flex' : 'none';
+}
+
+// （需求5）：记住「当前详情展示的是哪一条会话」，用于在**换会话**时
+// 重置请求体子视图（见下方 state.reqBodyView = '' 处）。
+let _detailViewFlowId = null;

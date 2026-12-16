@@ -1,0 +1,70 @@
+# ===== qing · .gitignore =====
+
+# 环境变量、密钥、证书私钥与签名配置（严禁入库）
+.env
+.env.*
+*.key
+*.pem
+!mobile/magisk/bin/slot-placeholder.pem
+*.p12
+*.pfx
+*.jks
+*.keystore
+/mobile/android/key.properties
+/mobile/android/local.properties
+
+# 依赖与构建缓存目录
+**/node_modules/
+/mobile/build/
+/mobile/.dart_tool/
+/mobile/android/app/src/main/jniLibs/
+__pycache__/
+*.pyc
+**/gotmp/
+
+# 构建产物、分发包与备份
+/dist/
+/备份/
+/本体/
+/*.zip
+*.exe
+*.test.exe
+cover.out
+*.bak
+
+# IDE 与操作系统元数据
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+
+# 前端构建产物（仅保留占位 .gitkeep，Vite 输出目录不入库）
+/src/core/internal/uisrv/dist/app/
+
+# 运行期与测试生成的本地配置 / 状态文件
+/src/core/*.json
+/src/core/internal/proxy/*.json
+**/.devices.json*.tmp-*
+/src/core/internal/uisrv/breakpoints.json
+/**/*.har
+
+# 本地工作区、文档草稿与私有协作目录
+/docs/
+/GLOSSARY.md
+/.scratch/
+/.opencode/
+/.trae/
+/.workbuddy/
+/.zcode/
+/AGENTS.md
+/skills-lock.json
+/.zcodeignore
+/.antigravityignore
+/qing-*.md
+/测试用例输出/
+/通用测试用例/
+/js1.js
+/_tmp_compare/
+/tools/patch_*.py
+/src/core/.workbuddy/
+/src/core/.buildcheck/

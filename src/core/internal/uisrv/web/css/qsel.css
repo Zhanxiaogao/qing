@@ -1,0 +1,70 @@
+/* ══════════════════════════════════════════════════════════════════════
+   统一下拉（QSEL）
+   原生 <select> 留在 DOM 当真源（.qsel-hidden 隐藏），触发器 + 浮层自绘；
+   浮层复用 D60 的 --qm-* 令牌，与右键菜单同一套观感。
+   ⚠ 触发器的规则一律写成 .qsel-btn.qsel-btn（双类 = 0,2,0），
+   否则会被原 class（如 .ai-ctrl .ai-sel 的 padding/font-size）压过去。
+   ══════════════════════════════════════════════════════════════════════ */
+select.qsel-hidden{display:none !important}
+.qsel-btn.qsel-btn{display:inline-flex;align-items:center;gap:8px;height:28px;padding:0 8px;min-width:92px;max-width:100%;
+  background:var(--bg);border:1px solid var(--line);border-radius:var(--r-md);color:var(--fg);
+  font:13px/1.35 var(--font-ui);cursor:pointer;box-sizing:border-box;text-align:left;
+  transition:border-color var(--m-micro) var(--ease-enter),background-color var(--m-micro) var(--ease-enter),color var(--m-micro) var(--ease-enter),box-shadow var(--m-micro) var(--ease-enter)}
+.qsel-btn.qsel-btn:hover:not(.is-dis){border-color:var(--hb);background-color:var(--hover)}
+.qsel-btn.qsel-btn:active:not(.is-dis){background-color:var(--btn-press)}
+.qsel-btn.qsel-btn.on,.qsel-btn.qsel-btn:focus-visible{border-color:var(--accent);box-shadow:var(--btn-ring-inset);outline:none}
+/* 紧凑变体：统计工具条 / AI 控件行等高密度区域（24 高） */
+.qsel-btn.qsel-btn.qsel-sm{height:24px;font-size:var(--fs-1);padding:0 6px;min-width:0}
+.qsel-btn.qsel-btn.is-dis{opacity:.45;cursor:not-allowed}
+.qsel-btn.qsel-btn.is-dis:hover{border-color:var(--line)}
+/* 资源筛选触发器文案变化时平滑伸缩宽度。 */
+.qsel-btn.qsel-btn.kind-filter-btn{
+  min-width:92px;max-width:210px;
+  transition:width var(--m-base) var(--ease-move),
+    border-color var(--m-micro) var(--ease-enter),
+    background-color var(--m-micro) var(--ease-enter),
+    color var(--m-micro) var(--ease-enter),
+    box-shadow var(--m-micro) var(--ease-enter);
+}
+.qsel-lbl{flex:1 1 auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left;padding-block:1px;margin-block:-1px}
+.qsel-btn.is-ph .qsel-lbl{color:var(--fg3)}
+.qsel-car{flex:0 0 auto;width:10px;height:10px;color:var(--fg3);transition:transform var(--m-fast) var(--ease-enter),color var(--m-micro) var(--ease-enter)}
+.qsel-btn.on .qsel-car{transform:rotate(180deg);color:var(--accent)}
+/* 重写 URL 行的请求方式下拉：与输入框同高同边框同字号 */
+.re-urlrow .qsel-btn.qsel-btn{border:0;border-right:1px solid var(--line);border-radius:0;background:var(--bg3);padding:0 10px;font-size:var(--fs-3);height:auto;align-self:stretch}
+.re-urlrow .qsel-btn.qsel-btn:hover{border-color:transparent;border-right-color:var(--line)}
+.re-urlrow .qsel-btn.qsel-btn.on{border-color:transparent;border-right-color:var(--line);box-shadow:none}
+.re-urlrow .qsel-btn.qsel-btn:focus-visible{border-color:transparent;border-right-color:var(--line);box-shadow:var(--btn-ring-inset)}
+/* 浮层（外壳视觉统一收口于 qmenu_tokens.css，此处仅保留定位与内边距） */
+.qsel-pop,#qmselPop{position:fixed;z-index:calc(var(--z-modal-top) + 10);display:none;min-width:120px;max-width:420px;padding:4px}
+/* 开合动效（过渡版）统一写在 dialogs_extra.css「浮层开合 · 过渡版」 */
+.qsel-pop.on,#qmselPop.on{display:block}
+.qsel-scroll{max-height:238px;overflow:auto}
+.qsel-scroll::-webkit-scrollbar{width:10px}
+.qsel-scroll::-webkit-scrollbar-thumb{background:var(--sb-thumb,transparent);border-radius:var(--r-xs)}
+.qsel-item{display:flex;align-items:center;gap:8px;height:28px;padding:0 10px;border-radius:var(--r-sm);
+  font:13px/1.35 var(--font-ui);color:var(--fg2);cursor:default;white-space:nowrap;
+  transition:background-color var(--m-micro) var(--ease-enter),color var(--m-micro) var(--ease-enter)}
+.qsel-item .ck{flex:0 0 16px;width:16px;text-align:center;color:var(--qm-check);font-size:var(--fs-2)}
+.qsel-item .tx{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;padding-block:1px;margin-block:-1px}
+.qmsel-del{flex:0 0 auto;width:20px;height:20px;display:inline-flex;align-items:center;justify-content:center;border:0;background:transparent;color:var(--fg3);border-radius:var(--r-sm);cursor:pointer;opacity:0;padding:0;
+  transition:opacity var(--m-micro) var(--ease-enter),color var(--m-micro) var(--ease-enter),background-color var(--m-micro) var(--ease-enter)}
+.qsel-item:hover .qmsel-del,.qsel-item.hi .qmsel-del,.qsel-item:focus-within .qmsel-del{opacity:1}
+.qmsel-del:hover{color:var(--red);background:var(--hover)}
+.qmsel-empty{justify-content:center}
+.qsel-item:hover,.qsel-item.hi{background:var(--qm-hover);color:var(--fg)}
+.qsel-item.sel{color:var(--fg)}
+.qsel-item.dis{color:var(--fg3);opacity:.5;pointer-events:none}
+.qmsel-pop .qsel-item{cursor:pointer}
+.qmsel-sep{height:1px;background:var(--qm-div);margin:4px 5px}
+/* 5 处共用 HTTP 方法下拉（REST / 重写匹配 / 重写修改 / 断点 / 脚本）：触发器与弹层选项统一配色 */
+.qsel-btn.qsel-btn.qsel-method{font-weight:700}
+.qsel-btn.qsel-btn.qsel-method.m-get,      .qsel-item.m-get .tx,      .qsel-item.m-get:hover .tx,      .qsel-item.m-get.hi .tx,      .qsel-item.m-get.sel .tx{color:var(--green);font-weight:600}
+.qsel-btn.qsel-btn.qsel-method.m-post,     .qsel-item.m-post .tx,     .qsel-item.m-post:hover .tx,     .qsel-item.m-post.hi .tx,     .qsel-item.m-post.sel .tx{color:var(--orange);font-weight:600}
+.qsel-btn.qsel-btn.qsel-method.m-put,      .qsel-item.m-put .tx,      .qsel-item.m-put:hover .tx,      .qsel-item.m-put.hi .tx,      .qsel-item.m-put.sel .tx{color:var(--mgetf);font-weight:600}
+.qsel-btn.qsel-btn.qsel-method.m-patch,    .qsel-item.m-patch .tx,    .qsel-item.m-patch:hover .tx,    .qsel-item.m-patch.hi .tx,    .qsel-item.m-patch.sel .tx{color:var(--purple);font-weight:600}
+.qsel-btn.qsel-btn.qsel-method.m-delete,   .qsel-item.m-delete .tx,   .qsel-item.m-delete:hover .tx,   .qsel-item.m-delete.hi .tx,   .qsel-item.m-delete.sel .tx{color:var(--red);font-weight:600}
+.qsel-btn.qsel-btn.qsel-method.m-head,     .qsel-item.m-head .tx,     .qsel-item.m-head:hover .tx,     .qsel-item.m-head.hi .tx,     .qsel-item.m-head.sel .tx{color:var(--cyan);font-weight:600}
+.qsel-btn.qsel-btn.qsel-method.m-options,  .qsel-item.m-options .tx,  .qsel-item.m-options:hover .tx,  .qsel-item.m-options.hi .tx,  .qsel-item.m-options.sel .tx{color:var(--purple);font-weight:600}
+.qsel-btn.qsel-btn.qsel-method.m-connect,  .qsel-item.m-connect .tx,  .qsel-item.m-connect:hover .tx,  .qsel-item.m-connect.hi .tx,  .qsel-item.m-connect.sel .tx{color:var(--cyan);font-weight:600}
+.qsel-btn.qsel-btn.qsel-method.m-trace,    .qsel-item.m-trace .tx,    .qsel-item.m-trace:hover .tx,    .qsel-item.m-trace.hi .tx,    .qsel-item.m-trace.sel .tx{color:var(--fg2);font-weight:600}

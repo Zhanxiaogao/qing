@@ -1,0 +1,194 @@
+/* ==================== 统一弹窗外壳（液态玻璃 / 简约实体真源） ====================
+   全应用只有这一份「弹窗长什么样」：液态玻璃/简约实体底色、高光、实时模糊、
+   1px 描边 / 10px 圆角 / 头部 12×16 + 细分隔线 / 正文 14×16 / 底部 12×16 + 细分隔线。
+   各窗只保留**尺寸与内部排版**，视觉属性一律来自这里；新增弹窗必须复用
+   .rpd 系列（不许再自绘一套 background/border/radius/shadow）。
+   ⚠ 本段必须**自成一条规则**：不能插进 `.tablewrap,…` 这类选择器列表中间，
+     否则整组容器（表格/查找栏/详情正文/代码块/抽屉/日志）都会被套上弹窗视觉。
+   ⚠ 独立窗铺满整屏时的高优先级覆盖（body.rewriteeditwin #reDlg 等）排在前面，
+     特异性更高，仍按原样去边框/去圆角。 */
+/* 浮层质感双档（body[data-surface="solid"]）令牌已收口至 web/css/tokens.css */
+.rpd, .redlg, .namedlg, .cgdlg, .bpdlgmask .bpdlg, .bpdlg, .thdlgmask .thdlg, #thDlgMask .thdlg, #gwDlg, .qr-dialog, .cp-box, #qsMask .box, .qs-env-mask .box{
+  background-color:var(--glass-bg);
+  background-image:var(--glass-sheen);
+  -webkit-backdrop-filter:var(--glass-blur);
+  backdrop-filter:var(--glass-blur);
+  border:1px solid var(--glass-bd);
+  border-radius:var(--r-xl);
+  box-shadow:var(--glass-sh-pop);
+  isolation:isolate;
+  contain:paint;
+}
+/* 详情信息浮层、编辑器浮动查找条、Toast、设置吸顶栏与轻浮层统一液态玻璃外壳（内部代码区/输入框保留高对比实底） */
+#qdDecodePopover, #qdIpPopover, #qkvOverlay, .edx-find.qfind-float, .toast, .set-toolbar, #aiIndepStrip, .multipart-lightbox .mp-copy{
+  background-color:var(--glass-bg);
+  background-image:var(--glass-sheen);
+  -webkit-backdrop-filter:var(--glass-blur);
+  backdrop-filter:var(--glass-blur);
+  border:1px solid var(--glass-bd);
+  border-radius:var(--r-lg);
+  box-shadow:var(--glass-sh-float);
+  isolation:isolate;
+}
+#aiIndepStrip{
+  border-radius:0;
+  border-left:0;
+  border-right:0;
+  border-bottom:0;
+}
+.set-toolbar{
+  border-radius:var(--r-xl);
+}
+/* 液态玻璃 ⇄ 简约实体切换过渡：仅在切换短时窗内开启滤镜与壳体插值，兼顾丝滑变形与静态性能 */
+body.surface-transitioning :is(.rpd, .redlg, .namedlg, .cgdlg, .bpdlg, .thdlg, #gwDlg, .qr-dialog, .cp-box, #qsMask .box, .qs-env-mask .box, #qdDecodePopover, #qdIpPopover, #qkvOverlay, .edx-find.qfind-float, .toast, .set-toolbar, #aiIndepStrip, body.aiwin .ai-hist){
+  transition:background-color var(--m-base) var(--ease-enter),
+             border-color var(--m-base) var(--ease-enter),
+             border-radius var(--m-base) var(--ease-enter),
+             padding var(--m-base) var(--ease-enter),
+             box-shadow var(--m-base) var(--ease-enter),
+             -webkit-backdrop-filter var(--m-base) var(--ease-enter),
+             backdrop-filter var(--m-base) var(--ease-enter);
+}
+/* 玻璃浮层 / 弹窗 / 吸顶栏内的标准次按钮在液态玻璃档自动呈现通透高光质感，简约实体档随令牌退回极简扁平 */
+:is(.rpd, .redlg, .namedlg, .cgdlg, .bpdlg, .thdlg, #gwDlg, .qr-dialog, .cp-box, .set-toolbar, #qdDecodePopover, #qdIpPopover, #qkvOverlay, .thdev-pop, body.aiwin .ai-hist) :is(.btn:not(.primary):not(.pri):not(.danger), .bpbtn:not(.pri):not(.ghost), .cbtn:not(.primary):not(.icon), .gwd-btn:not(.pri), .nd-btn:not(.ok)){
+  background:var(--btn-glass-bg);
+  border-color:var(--btn-glass-bd);
+  box-shadow:var(--btn-glass-sh);
+}
+:is(.rpd, .redlg, .namedlg, .cgdlg, .bpdlg, .thdlg, #gwDlg, .qr-dialog, .cp-box, .set-toolbar, #qdDecodePopover, #qdIpPopover, #qkvOverlay, .thdev-pop, body.aiwin .ai-hist) :is(.btn:not(.primary):not(.pri):not(.danger), .bpbtn:not(.pri):not(.ghost), .cbtn:not(.primary):not(.icon), .gwd-btn:not(.pri), .nd-btn:not(.ok)):not(:disabled):not([aria-disabled="true"]):hover{
+  background:var(--btn-glass-bg-hover);
+  border-color:var(--btn-glass-bd-hover);
+  box-shadow:var(--btn-glass-sh-hover);
+}
+:is(.rpd, .redlg, .namedlg, .cgdlg, .bpdlg, .thdlg, #gwDlg, .qr-dialog, .cp-box, .set-toolbar, #qdDecodePopover, #qdIpPopover, #qkvOverlay, .thdev-pop, body.aiwin .ai-hist) :is(.btn:not(.primary):not(.pri):not(.danger), .bpbtn:not(.pri):not(.ghost), .cbtn:not(.primary):not(.icon), .gwd-btn:not(.pri), .nd-btn:not(.ok)):not(:disabled):not([aria-disabled="true"]):active{
+  background:var(--btn-glass-bg-active);
+  box-shadow:var(--btn-glass-sh-active);
+}
+.toast{
+  color:var(--fg);
+  contain:paint;
+}
+.multipart-lightbox .mp-copy{
+  color:var(--fg);
+}
+.multipart-lightbox .mp-copy:hover{
+  background-color:color-mix(in srgb, var(--glass-bg) 82%, var(--fg) 10%);
+}
+/* 侧边抽屉与全屏浮层遮罩（AI 历史抽屉、拖放导入遮罩、图片灯箱）统一接入玻璃体系 */
+body.aiwin .ai-hist{
+  background-color:var(--glass-bg);
+  background-image:var(--glass-sheen);
+  -webkit-backdrop-filter:var(--glass-blur);
+  backdrop-filter:var(--glass-blur);
+  border-right:1px solid var(--glass-bd);
+  border-bottom:0;
+  box-shadow:var(--glass-sh-pop);
+  isolation:isolate;
+}
+body.dragging-file::after{
+  background-color:var(--glass-bg);
+  background-image:var(--glass-sheen);
+  -webkit-backdrop-filter:var(--glass-blur);
+  backdrop-filter:var(--glass-blur);
+  opacity:1;
+}
+.multipart-lightbox, .ai-lb{
+  -webkit-backdrop-filter:var(--glass-blur);
+  backdrop-filter:var(--glass-blur);
+  isolation:isolate;
+}
+/* 玻璃弹窗/浮层内通用分段控件与独立弹窗表格统一透出玻璃底 */
+:is(.rpd, .bpdlg, .thdlg, .thdev-pop) .qseg{
+  background:var(--glass-sub-bg, var(--bg2));
+  border-color:var(--glass-div, var(--line));
+}
+#upDetectDlg .qlist-wrap{
+  background:var(--glass-sub-bg, var(--bg));
+  border-color:var(--glass-div, var(--line));
+}
+.bpdlg-h .x:hover{
+  background:var(--qm-hover);
+}
+#qkvOverlay{
+  border-color:var(--accent);
+}
+#qkvOverlay .qkv-ro, #qkvOverlay .qkv-ta{
+  background:color-mix(in srgb, var(--bg) 88%, transparent);
+}
+#qkvOverlay .qkv-meta{
+  background:transparent;
+  border-top:1px solid var(--glass-div, var(--line));
+}
+body.rewriteeditwin .redlg,
+body.bpeditwin .bpdlgmask .bpdlg,
+body.upstreamwin #upModalMask > .bpdlg,
+body.modassistwin #reModAssistDlg,
+body.dynassistwin #reDynAssistDlg{
+  --glass-card-bg:var(--bg2);
+  --glass-sub-bg:var(--bg);
+  --glass-div:var(--line);
+  --btn-glass-bg:var(--btn-bg);
+  --btn-glass-bg-hover:var(--btn-bg-hover);
+  --btn-glass-bg-active:var(--btn-bg-active);
+  --btn-glass-bd:var(--btn-bd);
+  --btn-glass-bd-hover:var(--btn-bd-hover);
+  --btn-glass-sh:var(--btn-sh);
+  --btn-glass-sh-hover:var(--btn-sh-hover);
+  --btn-glass-sh-active:var(--btn-sh-active);
+  background-color:var(--bg);
+  background-image:none;
+  -webkit-backdrop-filter:none;
+  backdrop-filter:none;
+  border:0;
+  border-radius:0;
+  box-shadow:none;
+  contain:none;
+}
+.rpd-head, .redlg-head, .bpdlgmask .bpdlg-h, .bpdlg-h, #thDlgMask .thdlg-h, .thdlg-h, #gwDlg .gwd-head, .qr-head{
+  padding:12px 16px;
+  border-bottom:1px solid var(--glass-div, var(--line));
+}
+.rpd-body, .redlg-body, .bpdlgmask .bpdlg-b, #thDlgMask .thdlg-b, #gwDlg .gwd-body{ padding:14px 16px }
+.rpd-foot, .redlg-foot, .bpdlgmask .bpdlg-f, .bpdlg-f, #thDlgMask .thdlg-f, .thdlg-f, #gwDlg .gwd-foot{
+  padding:12px 16px;
+  border-top:1px solid var(--glass-div, var(--line));
+}
+.cgdlg .cg-head{ padding:12px 16px; border-bottom:1px solid var(--glass-div, var(--line)) }
+.namedlg .nd-title{ padding:12px 16px; border-bottom:1px solid var(--glass-div, var(--line)) }
+.namedlg .nd-foot{ padding:12px 16px; border-top:1px solid var(--glass-div, var(--line)) }
+
+.tablewrap,.findrows,.detailbody,pre.code,.drawer-body,.work-list,.log-list,
+.stats-list,.hist-list,.code-area,.code-area-hl,.rt-list,.re-status-list,.ro-field,.reqhdr-body,
+.kv-scroll,.json-view,.hex-view,.raw-view,.ws-list,.ai-chips,.ai-chat,
+.ai-tool pre,.ai-appr .ai-appr-prev,.ai-hist-list,.ai-hist-body,.ai-rsn-body,.ai-md-pre,.ai-md-tw,
+.ai-bd,.ai-plan-steps,.ai-imgs,.ai-task-ans,.cg-body,.bpbody,.bptabs,.bpexec-body,
+.qlist-wrap,.mcp-wrap,.mcp-code,.mcp-audit,.tok-list,#qsRoot .qs-body{scrollbar-gutter:stable}
+.listtabs,.kindbar,#rePane,.menu-drop,.md-sub,.colmenu,.colmenu .sub,.bpmenu,.cmenu,
+.ai-plusmenu,.qsmenu,.qsel-scroll,.rwsubmenu,
+.rpd-body,.rpd-ta,.bpdlg-b,.thdlg-b,#gwDlg,.qrp-stage{scrollbar-gutter:auto}
+
+/* ==================== 标准页内弹窗非代码文本自动换行保护 ====================
+   仅作用于说明/状态/路径/指纹/提示文本，显式排除 pre/code 区块、textarea/.rpd-ta、
+   数据表格及带独立折行开关的组件，避免长连续串（如 SHA-256 / 设备指纹）撑出横向滚动条。 */
+.rpd-body, .namedlg, .bpdlgmask .bpdlg-b, #thDlgMask .thdlg-b, #gwDlg .gwd-body{
+  overflow-x:hidden;
+}
+.rpd-body > *, .rpd-row, .namedlg > *, .bpdlgmask .bpdlg-b > *, #thDlgMask .thdlg-b > *, #gwDlg .gwd-body > *{
+  min-width:0;
+}
+.rpd-body :is(p, .rpd-hint, .rpd-err, .cert-sub, .cert-path, .bphint, .dlg-wrap-text),
+.namedlg :is(p, .nd-hint, .nd-err, .dlg-wrap-text),
+#cfmDlg .rpd-body,
+#gwDlg .gwd-hint,
+.bpdlgmask .bphint{
+  overflow-wrap:anywhere;
+  word-break:break-word;
+  white-space:normal;
+  max-width:100%;
+  min-width:0;
+}
+.rpd-body :is(pre, textarea, .rpd-ta, table, .qlist-wrap),
+.bpdlgmask .bpdlg-b :is(pre, textarea, table){
+  overflow-wrap:normal;
+  word-break:normal;
+}

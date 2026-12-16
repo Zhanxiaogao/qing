@@ -1,0 +1,102 @@
+
+/* ══════════════════════════════════════════════════════════════════════
+   详情状态条（正文保留情况 / 截断提示） 
+   取代原先挂在详情最上方的橙色大框（#detNotes）：只在对应页签里出现，
+   只用「圆点 + 文字色」区分三档，不铺背景色块。
+   ══════════════════════════════════════════════════════════════════════ */
+.det-status{display:none;align-items:flex-start;gap:8px;padding:7px 12px;font-size:var(--fs-1);line-height:1.7;
+  color:var(--fg2);border-bottom:1px solid var(--line);flex:0 0 auto}
+.det-status.show{display:flex}
+.det-status .dot{width:6px;height:6px;border-radius:50%;flex:0 0 auto;margin-top:6px;background:var(--fg3)}
+.det-status.warn .dot{background:var(--orange)}
+.det-status.err .dot{background:var(--red)}
+.det-status .s-body{flex:1 1 auto;min-width:0}
+.det-status .s-body b{color:var(--fg);font-weight:600}
+.det-status .s-sub{display:block;color:var(--fg3);font-size:var(--fs-1);margin-top:1px}
+.det-status .s-acts{flex:0 0 auto;display:flex;align-items:center;gap:6px;margin-left:auto}
+.det-status .sbtn{height:22px;padding:0 9px;border-radius:var(--r-xs);border:1px solid var(--line);background:transparent;
+  color:var(--fg2);font:12px/1 var(--font-ui);cursor:pointer}
+.det-status .sbtn:hover{border-color:var(--hb);color:var(--fg)}
+.det-status .sbtn.primary{border-color:var(--accent);color:var(--accent-text)}
+.det-status .sbtn.primary:hover{background:var(--accent);color:var(--accent-ink)}
+/* 页签名后的「这里有提示」小圆点（本次运行内点开即消） */
+.subtab .ndot{position:absolute;top:2px;right:2px;width:5px;height:5px;border-radius:50%;background:var(--orange)}
+/* 页签内的提示块（拦截器 / WebSocket 用；正文的提示并进状态条，不走这里） */
+.det-note-list{display:flex;align-items:flex-start;gap:8px;padding:8px 12px;font-size:var(--fs-1);line-height:1.7;
+  color:var(--fg2);border-bottom:1px solid var(--line);background:transparent}
+.det-note-list .dot{width:6px;height:6px;border-radius:50%;flex:0 0 auto;margin-top:6px;background:var(--orange)}
+.det-note-list .det-note-body{flex:1 1 auto;min-width:0}
+
+
+  /* ---------- 编辑器增强 EDX----------
+     Ctrl+F 查找 / Ctrl+H 替换 + 压缩 / 美化，5 类编辑器共用一套。
+     配色/圆角/字色全部走全站 token（与菜单、工具栏同一语言），不引入新色值；
+     命中高亮用 --accent-a15 打底，当前命中加 1px accent 内描边（深浅色主题都成立）。 */
+  .edx-head{display:flex;align-items:center;gap:8px}
+  .edx-head > :first-child{flex:1;min-width:0}
+  .edx-acts{display:inline-flex;align-items:center;gap:2px;flex:none}
+  .edx-act{background:transparent;border:1px solid transparent;border-radius:var(--r-xs);color:var(--fg3);
+    font-size:var(--fs-1);line-height:1;padding:4px 7px;cursor:pointer;font-family:inherit;white-space:nowrap}
+  .edx-act:hover:not(:disabled){background:var(--hover);color:var(--fg)}
+  .edx-act:disabled{opacity:.35;cursor:not-allowed}
+  .edx-overlay{position:fixed;z-index:calc(var(--z-modal-top) + 15);pointer-events:none;overflow:hidden;margin:0;padding:0;
+    color:transparent;background:transparent;white-space:pre;box-sizing:border-box}
+  .edx-overlay pre{margin:0;border:0;color:transparent;background:transparent;white-space:inherit;
+    overflow:visible;font:inherit;line-height:inherit;letter-spacing:inherit;tab-size:inherit;
+    word-break:inherit;overflow-wrap:inherit;text-indent:inherit}
+  .edx-hit{background:var(--accent-a15);border-radius:2px}
+  .edx-hit.cur{background:var(--accent-a15);box-shadow:inset 0 0 0 1px var(--accent)}
+  .edx-find.qfind-float{position:fixed;z-index:calc(var(--z-modal-top) + 16);display:flex;flex-direction:column;gap:5px;padding:6px 8px}
+  .edx-find[hidden]{display:none}
+  .edx-frow{gap:6px}
+  .edx-find .qfind-box{flex:0 0 216px;width:216px}
+  .edx-find .qfind-nav{margin-left:0}
+  .edx-rrow{display:flex;align-items:center;gap:6px}
+  .edx-rrow[hidden]{display:none}
+  .edx-r{width:216px;height:26px;box-sizing:border-box;background:var(--bg);
+    border:1px solid var(--line);border-radius:var(--r-xs);color:var(--fg);font-size:var(--fs-2);
+    padding:0 8px;outline:none;font-family:inherit;margin-left:28px}
+  .edx-r:focus{border-color:var(--accent);box-shadow:var(--ring-sm)}
+  .edx-chev{transition:transform var(--m-fast) var(--ease-enter);flex:none}
+  .edx-chev.on{transform:rotate(90deg)}
+  .edx-rep{height:24px;padding:0 8px;background:transparent;border:1px solid var(--glass-div, var(--line));
+    border-radius:var(--r-xs);color:var(--fg2);font-size:var(--fs-1);cursor:pointer;font-family:inherit;white-space:nowrap}
+  .edx-rep:hover{background:var(--qm-hover);color:var(--fg)}
+  /* ：压缩/美化与「自动换行」同款外观（accent 文字、无边框、hover 下划线；单次动作不变） */
+  .edx-act.re-link{background:transparent;border:0;border-radius:0;color:var(--accent-text);font-weight:600;font-size:var(--fs-2);padding:1px 4px;line-height:1}
+  .edx-act.re-link:hover:not(:disabled){background:transparent;color:var(--accent-text);text-decoration:underline}
+  .edx-act.re-link:disabled{opacity:.35;color:var(--fg3)}
+  /* ：CM6 编辑器承接层（保留原编辑器的字体/内边距/行号观感；换行开关走 lineWrapping） */
+  .edx-cm{position:relative;min-width:0;min-height:0;display:block;overflow:hidden}
+  .edx-cm.rs{resize:vertical}
+  .edx-cm .cm-editor{height:100%;background:transparent}
+  .edx-cm .cm-editor.cm-focused{outline:none}
+  .edx-cm .cm-scroller{overflow:auto}
+  .edx-cm .cm-gutters{background:transparent;border:none;color:var(--k-ln)}
+  .edx-cm .cm-activeLine,.edx-cm .cm-activeLineGutter{background:transparent}
+  /* 深浅主题光标统一跟随代码正文色，覆盖 CM6 baseTheme 默认黑色边框，防止深色模式下输入光标不可见 */
+  .edx-cm .cm-cursor,.edx-cm .cm-dropCursor,.cm-editor .cm-cursor,.cm-editor .cm-dropCursor{border-left-color:var(--k-codefg,var(--fg)) !important;border-left-width:1.5px}
+  .edx-cm .cm-content,.cm-editor .cm-content{caret-color:var(--k-codefg,var(--fg))}
+
+/* ===== ：滚动条统一 10px + 常驻槽位（滚动条出现/消失不再改变布局） =====
+   用户定板：「所有上下滚动条，无论是否显示都不影响布局」。实现取标准做法
+   `scrollbar-gutter: stable`（MDN，Baseline 2024；`overflow:overlay` 已废弃、能力由本属性取代）。
+   · 全站自定义 10px 条（thumb/track 走现有令牌，深浅色自动跟随）；
+   · 滚动容器常驻预留**同宽**槽位 ⇒ 内容溢出/不溢出时 clientWidth 不变，表格列不再左右跳；
+   · 例外（不预留）：故意隐藏滚动条的 .listtabs/.kindbar/#rePane，以及菜单/下拉/对话框这类
+     **浮层**（预留会留一条永远不出条的死白；对话框正文还会被挤窄 10px ⇒ 文本换行 ⇒ 高度变）；
+   · 横向不预留。
+   ⚠ 绝不能写成 `*{scrollbar-gutter:stable}`：实测 Chromium 对 overflow:hidden 的盒子也会
+     预留（200px → 185px），会把 body/容器整体挤窄 10~15px。 */
+::-webkit-scrollbar{width:8px;height:8px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--sb-thumb,transparent);border-radius:var(--r-sm)}
+::-webkit-scrollbar-thumb:hover{background:var(--sb-thumb-hover,var(--sb-thumb,transparent))}
+::-webkit-scrollbar-corner{background:transparent}
+/* 渐变动画：Chromium 不支持滚动条伪元素自身的 background-color transition（实测直接跳变），
+   但对注册为 <color> 的自定义属性做 transition 有效，伪元素逐帧读取 ⇒ 平滑淡入/淡出。 */
+@property --sb-fade-y{syntax:'<color>';inherits:true;initial-value:transparent}@property --sb-fade-x{syntax:'<color>';inherits:true;initial-value:transparent}
+.sb-fade{--sb-fade-y:transparent;--sb-fade-x:transparent;transition:--sb-fade-y 320ms cubic-bezier(.22,.61,.36,1),--sb-fade-x 320ms cubic-bezier(.22,.61,.36,1)}
+.sb-fade.sb-shown-y{--sb-fade-y:var(--hb);transition-duration:180ms}.sb-fade.sb-shown-x{--sb-fade-x:var(--hb);transition-duration:180ms}
+.sb-fade.sb-fade.sb-fade::-webkit-scrollbar-thumb:vertical{background:var(--sb-fade-y)}.sb-fade.sb-fade.sb-fade::-webkit-scrollbar-thumb:horizontal{background:var(--sb-fade-x)}  /* 三写类压过两段类名容器规则（含 .colmenu .sub）；.sb-fade 自身显式 transparent 阻断继承，父容器淡入时子滚动条不会跟着亮 */
+.sb-fade.sb-fade.sb-fade.sb-shown-y::-webkit-scrollbar-thumb:vertical:hover{background:var(--fg3)}.sb-fade.sb-fade.sb-fade.sb-shown-x::-webkit-scrollbar-thumb:horizontal:hover{background:var(--fg3)}

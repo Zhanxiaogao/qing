@@ -1,0 +1,400 @@
+  :root{
+    /* ===== 视觉令牌（A 档 · 澎湃OS 神似）｜ · DECISIONS D52 / SPEC §4 =====
+       纪律：只新增，**不改**既有变量名与值（--bg/--bg2/--panel/--line/--accent/--fg* 原样保留，
+       断言与既有样式继续引用它们）。用法：新样式一律走新令牌；圆角/间距/字号/阴影逐步收编，
+       收编时**等值替换**（几何不变）。blur 只允许用在浮层（弹窗/菜单/抽屉）。 */
+    --surface-0:#1c1c1c; --surface-1:#242528; --surface-2:#2b2b2b; --surface-3:#333333;
+    --hairline:rgba(255,255,255,.08); --divider:rgba(255,255,255,.05);
+    --glass-t:0.55;
+    --glass-bg:rgb(44 45 48 / calc(0.80 - var(--glass-t) * 0.44));
+    --glass-blur:blur(20px) saturate(1.55) brightness(1.00);
+    --glass-bd:rgb(255 255 255 / calc(0.10 + var(--glass-t) * 0.08));
+    --glass-div:rgb(255 255 255 / calc(0.07 + var(--glass-t) * 0.04));
+    --glass-sheen:linear-gradient(155deg, rgb(255 255 255 / calc(0.04 + var(--glass-t) * 0.04)) 0%, rgba(255,255,255,.012) 34%, rgba(255,255,255,0) 64%, rgb(255 255 255 / calc(0.01 + var(--glass-t) * 0.02)) 100%);
+    --glass-rim:inset 0 1px 0 rgb(255 255 255 / calc(0.12 + var(--glass-t) * 0.10)), inset 0 -1px 0 rgba(0,0,0,.36), 0 0 0 1px rgba(0,0,0,.42);
+    --glass-sh-float:var(--glass-rim), 0 12px 32px rgba(0,0,0,.52), 0 2px 8px rgba(0,0,0,.42);
+    --glass-sh-pop:var(--glass-rim), 0 22px 56px rgba(0,0,0,.64), 0 4px 16px rgba(0,0,0,.48);
+    --glass-card-bg:rgba(255,255,255,.045);
+    --glass-sub-bg:rgba(0,0,0,.18);
+    --glass-sheen-op:1;
+    --hl-inset:inset 0 1px 0 rgba(255,255,255,.06);
+    --sh-1:0 1px 2px rgba(0,0,0,.30); --sh-2:0 6px 18px rgba(0,0,0,.42); --sh-3:0 18px 48px rgba(0,0,0,.55);
+    /* 标准按钮轻立体质感令牌与玻璃浮层通透按钮令牌 */
+    --btn-bg:linear-gradient(180deg, color-mix(in srgb, white 7%, transparent) 0%, transparent 100%), var(--bg3);
+    --btn-bg-hover:linear-gradient(180deg, color-mix(in srgb, white 11%, transparent) 0%, color-mix(in srgb, white 2%, transparent) 100%), var(--hover);
+    --btn-bg-active:linear-gradient(180deg, color-mix(in srgb, black 16%, transparent) 0%, color-mix(in srgb, white 2%, transparent) 100%), var(--btn-press);
+    --btn-bd:color-mix(in srgb, white 14%, transparent);
+    --btn-bd-hover:color-mix(in srgb, white 22%, transparent);
+    --btn-sh:var(--hl-inset), var(--sh-1);
+    --btn-sh-hover:inset 0 1px 0 color-mix(in srgb, white 11%, transparent), 0 2px 6px color-mix(in srgb, black 34%, transparent);
+    --btn-sh-active:inset 0 1px 2px color-mix(in srgb, black 36%, transparent);
+    --btn-glass-bg:rgba(255,255,255,.075);
+    --btn-glass-bg-hover:rgba(255,255,255,.135);
+    --btn-glass-bg-active:rgba(255,255,255,.045);
+    --btn-glass-bd:rgba(255,255,255,.16);
+    --btn-glass-bd-hover:rgba(255,255,255,.26);
+    --btn-glass-sh:inset 0 1px 0 rgba(255,255,255,.14), 0 1px 2px rgba(0,0,0,.22);
+    --btn-glass-sh-hover:inset 0 1px 0 rgba(255,255,255,.20), 0 2px 6px rgba(0,0,0,.28);
+    --btn-glass-sh-active:inset 0 1px 2px rgba(0,0,0,.32);
+    --btn-pri-solid:#fcb334; --btn-pri-solid-hover:#fcbf54; --btn-pri-solid-active:#e5a32f; --btn-pri-ink:#1c1c1c;
+    --btn-pri-bg:var(--btn-pri-solid);
+    --btn-pri-bg-hover:var(--btn-pri-solid-hover);
+    --btn-pri-bg-active:var(--btn-pri-solid-active);
+    --btn-pri-sh:0 1px 2px rgba(0,0,0,.28);
+    --btn-pri-sh-hover:0 2px 6px rgba(0,0,0,.36);
+    --btn-pri-sh-active:inset 0 1px 2px rgba(0,0,0,.28);
+    --btn-ring-inset:inset 0 0 0 1.5px var(--accent);
+    /* 全站统一可选择按钮 / 工具栏开关 / 中性高对比分段令牌 */
+    --btn-sel-bg:var(--accent-a15);
+    --btn-sel-bg-hover:color-mix(in srgb, var(--accent) 22%, transparent);
+    --btn-sel-bd:var(--accent);
+    --btn-sel-fg:var(--accent-text);
+    --btn-icon-sel-bg:var(--accent-a15);
+    --btn-icon-sel-bg-hover:color-mix(in srgb, var(--accent) 22%, transparent);
+    --qseg-subtle-track:#141416;
+    --qseg-subtle-track-bd:color-mix(in srgb, white 11%, transparent);
+    --qseg-subtle-track-sh:inset 0 1px 2px rgba(0,0,0,.18);
+    --qseg-subtle-thumb-bg:linear-gradient(180deg, color-mix(in srgb, var(--accent) 16%, #3a3b40) 0%, color-mix(in srgb, var(--accent) 8%, #313236) 100%);
+    --qseg-subtle-thumb-bd:color-mix(in srgb, var(--accent) 56%, rgba(255,255,255,.18));
+    --qseg-subtle-thumb-sh:inset 0 1px 0 rgba(255,255,255,.14), 0 2px 6px rgba(0,0,0,.46);
+    --ring:0 0 0 2px var(--accent-a15); --ring-sm:0 0 0 1px var(--accent-a15);
+    --r-xs:4px; --r-sm:5px; --r-md:6px; --r-lg:8px; --r-xl:10px; --r-2xl:18px; --r-pill:999px;
+    --fs-0:11px; --fs-1:12px; --fs-2:13px; --fs-3:14px; --fs-4:16px; --fs-5:18px;
+    --lh-ui:1.5; --lh-title:1.3;
+    --z-local:5; --z-overlay:8; --z-page:10; --z-sticky:40; --z-drawer:50; --z-panel:60; --z-dialog:70; --z-dialog2:80; --z-popover:100; --z-confirm:300; --z-drop:900; --z-pop:8500; --z-menu-top:9000; --z-modal-top:10050; --z-max:99999;
+    --ico-lg:20px; --ico-md:19px; --ico-sm:16px; --ico-xs:14px;
+    /* 字体族：全站统一使用系统默认字体栈，不内置第三方字体文件 */
+    --font-ui:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"PingFang SC","Microsoft YaHei",sans-serif;
+    --font-mono:Consolas,"Cascadia Mono","SFMono-Regular",Menlo,"Microsoft YaHei",monospace;
+    --mono:var(--font-mono);
+    --dur-fast:130ms; --dur-base:190ms; --dur-slow:230ms;
+    --ease-out:cubic-bezier(.2,.8,.2,1); --ease-inout:cubic-bezier(.4,0,.2,1);
+    /* 方案 B · 澎湃流体：时长 / 缓动 / 按压幅度统一从这里取，三档动效只改写这几项。 */
+    --m-micro:130ms; --m-fast:180ms; --m-base:220ms; --m-slow:250ms; --m-page:250ms; --m-det-close:360ms; --m-theme:420ms;
+    --m-exit-menu:120ms; --m-exit-dlg:155ms; --m-exit-fold:165ms;
+    --ease-enter:cubic-bezier(0.22, 1, 0.36, 1);
+    --ease-exit:cubic-bezier(0.4, 0, 1, 1);
+    --ease-move:cubic-bezier(0.22, 1, 0.36, 1);
+    --ease-settle:cubic-bezier(0.33, 1, 0.68, 1);
+    --ease-spring:cubic-bezier(0.22, 1, 0.36, 1);
+    --ease-spring:linear(0, 0.009, 0.035 2.1%, 0.141, 0.281 6.7%, 0.723 15.3%, 0.903 20.1%, 1.007 25.1%, 1.031 28.4%, 1.034 32.1%, 1.015 41.2%, 1.001 51.8%, 0.998 63.5%, 1);
+    /* 全站禁用交互按压缩放防像素抖动 */
+    --m-press-scale:1;
+    /* 统一复选框 SVG mask */
+    --chk-mask-check:url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2012%2012'%3E%3Cpath%20d='M2.3%206.2L4.9%208.8L9.7%203.5'%20fill='none'%20stroke='%23000'%20stroke-width='1.85'%20stroke-linecap='round'%20stroke-linejoin='round'/%3E%3C/svg%3E");
+    --chk-mask-indet:url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2012%2012'%3E%3Cpath%20d='M2.8%206H9.2'%20fill='none'%20stroke='%23000'%20stroke-width='1.85'%20stroke-linecap='round'/%3E%3C/svg%3E");
+    /* 滚动条默认隐式滑块底色（配合 .sb-fade 显隐淡入，避免悬空未定义引用） */
+    --sb-thumb:transparent; --sb-thumb-hover:transparent;
+    /* 全站唯一悬停提示 #rcTip 令牌（深浅主题均保持深灰底白字） */
+    --tip-bg:rgba(60,63,70,.95); --tip-fg:#ffffff; --tip-key:#b6bdc9;
+    --tip-bd:color-mix(in srgb,currentColor 18%,transparent);
+    --tip-sh:0 4px 12px color-mix(in srgb,black 20%,transparent);
+    /* 全站遮罩三档令牌（轻遮罩 / 模态弹窗 / 图片灯箱） */
+    --mask-light:rgba(0,0,0,.30); --mask-modal:rgba(0,0,0,.48); --mask-lightbox:rgba(0,0,0,.72);
+    /* 全局滑动开关关闭态圆点与轻阴影 */
+    --sw-knob-off:#ffffff; --sw-knob-sh:0 1px 2px rgba(0,0,0,.22);
+    /* 菜单危险项悬停、危险实底按钮字色与分割按钮细分隔线 */
+    --danger-hover-bg:rgba(248,81,73,.13); --btn-danger-fg:#ffffff; --btn-split-div:rgba(255,255,255,.25);
+    /* 语义浅底/描边（横幅、状态徽标、高亮脉冲）与通用预览/吸顶辅助令牌 */
+    --warn-bg:rgba(227,144,47,.12); --warn-bg-strong:rgba(227,144,47,.18); --warn-bd:rgba(227,144,47,.42);
+    --ok-bg:rgba(63,185,80,.12); --ok-bg-strong:rgba(63,185,80,.28); --ok-bd:rgba(63,185,80,.42);
+    --err-bg:rgba(248,81,73,.14); --err-bd:rgba(248,81,73,.42);
+    --info-bg:rgba(90,160,255,.16);
+    --badge-on-accent-fg:#ffffff;
+    --hit-match:rgba(227,144,47,.28);
+    --pin-rshadow:-6px 0 10px -6px rgba(0,0,0,.28);
+    --checker-bg:repeating-conic-gradient(rgba(128,128,128,.16) 0% 25%, transparent 0% 50%) 50% / 16px 16px;
+    --swatch-ring:inset 0 0 0 1px rgba(0,0,0,.10);
+    --img-outline-sh:0 0 0 1px rgba(0,0,0,.25);
+    /* 列表行高亮 6 色与资源类型图标 14 色唯一真源 */
+    --hl-row-red:#f44336; --hl-row-yellow:#ffeb3b; --hl-row-green:#4caf50;
+    --hl-row-blue:#2196f3; --hl-row-teal:#009688; --hl-row-strike:#878689;
+    --fico-json:#fcb334; --fico-xml:#6ab0f3; --fico-html:#f27d6b; --fico-js:#f2d44b;
+    --fico-css:#58bdf5; --fico-image:#74cc7b; --fico-audio:#c786e8; --fico-video:#ed9264;
+    --fico-zip:#d9ad62; --fico-pb:#95a2f7; --fico-cert:#5fdd82; --fico-ws:#4fd1c5;
+    --fico-sse:#e8a944; --fico-locked:#e8a944;
+    /* 列表状态点 6 态语义令牌 */
+    --rdot-ok:#3fb950; --rdot-redir:#58a6ff; --rdot-warn:#f59e0b;
+    --rdot-err:#f85149; --rdot-tunnel:#8b949e; --rdot-wait:#8b949e;
+    /* 见 SPEC/ref §10 */
+    --bg:#2b2b2b; --bg2:#313131; --bg3:#3a3a3a; --panel:#363636;
+    --fg:#dfdfe0; --fg2:#b3b3b5; --fg3:#a0a0a2;
+    /* （需求）：抓包列表统一近黑 / 列头描边与悬停 / 方法胶囊中性底 */
+    --fg-row:#d6d6d6; --th-line:var(--line); --th-hover:#3a3a3a; --m-neutral:#3a3a3a;
+    --img-border:#6b7280;
+  /* 见 SPEC/ref §10 */
+  --kv-max-h:120px;
+    --line:#37393f; --spine:#333333; --del-red:#f44336; --del-red2:#ff6b60; --accent:#fcb334; --accent2:#fcbd4a; --accent-ink:#1c1c1c;
+    /* 深色下强调色本身已达标，文字直接沿用（启动后由 applyAccent 重算） */
+    --accent-text:#fcb334;
+    --green:#3fb950; --red:#f85149; --orange:#e3902f; --purple:#a371f7;
+    --cyan:#39c5cf; --yellow:#d29922;
+    /* 窗口关闭按钮与状态点语义令牌（语义令牌收口） */
+    --win-close-hover-bg:#e81123; --win-close-hover-fg:#ffffff;
+    --win-close-active-bg:#f1707a; --win-close-active-fg:#000000;
+    --status-wait:#9aa3b2;
+    /* HTTP 方法统一 9 色（qsel / rest 共用唯一真源） */
+    --http-get:#22c55e; --http-post:#f59e0b; --http-put:#3b82f6;
+    --http-patch:#a855f7; --http-delete:#ef4444; --http-head:#06b6d4;
+    --http-options:#8b5cf6; --http-connect:#14b8a6; --http-trace:#ec4899;
+    /* 菜单与通用下拉浮层令牌（从 qmenu_tokens.css 收口） */
+    --qm-div:var(--glass-div, rgba(255,255,255,.12));
+    --qm-hover:rgb(255 255 255 / calc(0.08 + var(--glass-t, 0.55) * 0.03));
+    --qm-check:var(--accent-text);
+    --qm-sh:var(--glass-sh-float, 0 10px 28px rgba(0,0,0,.45));
+    --qm-r:10px; --qm-h:28px;
+    --codefg:#d4d4d4;
+    --hover:#3a3a3a; --hb:#4a4a4a; --tabsel:#3c3c3c;
+    --btn-press:#454545; --bar-hover:rgba(255,255,255,.08); --bar-active:rgba(255,255,255,.15);
+    --sel:#614e2d;
+    --list-sel:#55462d; --list-sel-press:#66512e; --list-sel-solid-press:#d4962c; --list-sel-ink:#f0f0f2; --list-sel-ink-muted:rgba(240,240,242,.60);
+    --list-sel-dim:#424245; --list-sel-line:rgba(255,255,255,.07);
+    /* 全站可选数据表格四态语义令牌（默认对应聚焦选中，tbody.sel-dimmed 切失焦淡化） */
+    --tbl-sel-bg:var(--accent); --tbl-sel-press:var(--list-sel-solid-press);
+    --tbl-sel-ink:var(--accent-ink); --tbl-sel-ink-muted:color-mix(in srgb, var(--accent-ink) 68%, transparent);
+    --tbl-sel-line:color-mix(in srgb, var(--accent-ink) 14%, transparent); --tbl-sel-bar:none;
+    /* 列表统一：停用行文字 / 停用行底（选中底沿用主列表的 --sel） */
+    --fg-dis:#7e8186; --bg-dis:#252525;
+    /* 见 SPEC/ref §10 */
+    --rowsel:#303030;
+    --chipbg:#4a3f2c; --chipbd:#6b552e; --chipfg:#fcb334;
+    --hitbg:#7f612f; --hitfg:var(--fg);   /* 查找命中底 = 强调色@40% 叠底色 */
+    --accent-a15:rgba(252,179,52,.15);   /* 焦点光晕等"半透明强调色"场景 */
+    --accent-a10:rgba(252,179,52,.10);
+    --mget:#0d3251; --mgetf:#67b8ff;
+    --mpost:#0d3a1e; --mpostf:#5fdd82;
+    --mput:#3d2f0a; --mputf:#e8c151;
+    --mdel:#41110f; --mdelf:#ff8b84;
+    --mpatch:#2d1a45; --mpatchf:#c79bff;
+    --mopt:#1a3a3d; --moptf:#5fd8dd;
+    --pill:#0d2818; --pillbd:#1a4d2e; --pillfg:#5fdd82;
+    /* 代码配色（15 套 × 浅/深，见下方生成段；默认 Atom One 深色口径）
+       基于 highlight.js 11.9 标准配色表，保留行号/二进制灰的 3:1 可读下限 */
+    /* 代码区底色/正文/边框/选中：按外观统一，主题不再自带底色 */
+    --k-codefg:#c8d0dc; --k-bg:#16181d; --k-bd:#2c3138; --k-sel:#2f3640;
+    /* 见 SPEC/ref §10 */
+    --k-method:#c678dd; --k-path:#61afef; --k-proto:#56b6c2;
+    --k-ln:#616876; --k-binary:#616876;
+    /* 原生控件配色随主题：不声明时 WebView2/Chromium 一律用默认浅色画滚动条，
+       深色底上打开工作台导致列表溢出时会闪出一条近白色横条（见修复说明第十二节） */
+    color-scheme:dark;
+  }
+  html{background:var(--bg);}
+  /* ---------- 浅色主题 ---------- */
+  :root.light,body.light{
+    /* ===== 视觉令牌（A 档 · 浅色对称版）｜ =====
+       浅色下不用死灰硬线：描边/分隔一律半透明暗色（深色下「避免浅色分隔线」的对称面）。 */
+    --surface-0:#ffffff; --surface-1:#f7f8fa; --surface-2:#ffffff; --surface-3:#ffffff;
+    --hairline:rgba(15,23,42,.08); --divider:rgba(15,23,42,.048);
+    --glass-bg:rgb(250 251 254 / calc(0.82 - var(--glass-t) * 0.44));
+    --glass-blur:blur(18px) saturate(1.75) brightness(1.04);
+    --glass-bd:rgb(255 255 255 / calc(0.58 + var(--glass-t) * 0.24));
+    --glass-div:rgb(15 23 42 / calc(0.08 + var(--glass-t) * 0.04));
+    --glass-sheen:linear-gradient(155deg, rgb(255 255 255 / calc(0.45 + var(--glass-t) * 0.25)) 0%, rgba(255,255,255,.12) 38%, rgba(255,255,255,0) 65%, rgb(255 255 255 / calc(0.16 + var(--glass-t) * 0.14)) 100%);
+    --glass-rim:inset 0 1px 0 rgb(255 255 255 / calc(0.75 + var(--glass-t) * 0.20)), inset 0 -1px 0 rgba(0,0,0,.05), 0 0 0 1px rgba(15,23,42,.09);
+    --glass-sh-float:var(--glass-rim), 0 10px 28px rgba(15,23,42,.14), 0 2px 6px rgba(15,23,42,.07);
+    --glass-sh-pop:var(--glass-rim), 0 18px 46px rgba(15,23,42,.18), 0 4px 12px rgba(15,23,42,.08);
+    --glass-card-bg:rgba(15,23,42,.035);
+    --glass-sub-bg:rgba(15,23,42,.05);
+    --glass-sheen-op:1;
+    --hl-inset:inset 0 1px 0 #ffffff;
+    --sh-1:0 1px 2px rgba(0,0,0,.06); --sh-2:0 6px 18px rgba(0,0,0,.12); --sh-3:0 18px 48px rgba(0,0,0,.18);
+    /* 浅色主题按钮轻立体质感令牌与玻璃浮层通透按钮令牌 */
+    --btn-bg:linear-gradient(180deg, var(--surface-0) 0%, var(--bg2) 100%);
+    --btn-bg-hover:linear-gradient(180deg, var(--surface-0) 0%, var(--bg3) 100%);
+    --btn-bg-active:linear-gradient(180deg, var(--btn-press) 0%, var(--bg2) 100%);
+    --btn-bd:color-mix(in srgb, black 15%, transparent);
+    --btn-bd-hover:color-mix(in srgb, black 26%, transparent);
+    --btn-sh:var(--hl-inset), 0 1px 2px color-mix(in srgb, black 8%, transparent);
+    --btn-sh-hover:var(--hl-inset), 0 2px 5px color-mix(in srgb, black 12%, transparent);
+    --btn-sh-active:inset 0 1px 2px color-mix(in srgb, black 14%, transparent);
+    --btn-glass-bg:rgba(255,255,255,.62);
+    --btn-glass-bg-hover:rgba(255,255,255,.86);
+    --btn-glass-bg-active:rgba(15,23,42,.08);
+    --btn-glass-bd:rgba(15,23,42,.13);
+    --btn-glass-bd-hover:rgba(15,23,42,.22);
+    --btn-glass-sh:inset 0 1px 0 rgba(255,255,255,.88), 0 1px 2px rgba(15,23,42,.07);
+    --btn-glass-sh-hover:inset 0 1px 0 #ffffff, 0 2px 5px rgba(15,23,42,.10);
+    --btn-glass-sh-active:inset 0 1px 2px rgba(15,23,42,.12);
+    --btn-pri-solid:#fcb334; --btn-pri-solid-hover:#eaa630; --btn-pri-solid-active:#d99a2d; --btn-pri-ink:#1c1c1c;
+    --btn-pri-bg:var(--btn-pri-solid);
+    --btn-pri-bg-hover:var(--btn-pri-solid-hover);
+    --btn-pri-bg-active:var(--btn-pri-solid-active);
+    --btn-pri-sh:0 1px 2px rgba(15,23,42,.12);
+    --btn-pri-sh-hover:0 2px 6px rgba(15,23,42,.18);
+    --btn-pri-sh-active:inset 0 1px 2px rgba(0,0,0,.16);
+    --btn-ring-inset:inset 0 0 0 1.5px var(--accent);
+    --btn-sel-bg:var(--accent-a15);
+    --btn-sel-bg-hover:color-mix(in srgb, var(--accent) 22%, transparent);
+    --btn-sel-bd:var(--accent);
+    --btn-sel-fg:var(--accent-text);
+    --btn-icon-sel-bg:var(--accent-a15);
+    --btn-icon-sel-bg-hover:color-mix(in srgb, var(--accent) 22%, transparent);
+    --qseg-subtle-track:#e4e6eb;
+    --qseg-subtle-track-bd:rgba(15,23,42,.12);
+    --qseg-subtle-track-sh:inset 0 1px 2px rgba(15,23,42,.08);
+    --qseg-subtle-thumb-bg:linear-gradient(180deg, #ffffff 0%, color-mix(in srgb, var(--accent) 10%, #ffffff) 100%);
+    --qseg-subtle-thumb-bd:color-mix(in srgb, var(--accent) 62%, rgba(15,23,42,.12));
+    --qseg-subtle-thumb-sh:inset 0 1px 0 #ffffff, 0 2px 6px rgba(15,23,42,.14), 0 1px 2px rgba(15,23,42,.08);
+    --chipfg-deep:#e29000;   /* 浅底强调字保色相轻调（可读性） */
+    color-scheme:light;
+    /* 亮色实测：内容 #FFFFFF / 次级 #F5F5F5 / 外框 #F9FAF9（比内容**略深**）*/
+    --bg:#ffffff; --bg2:#f2f3f5; --bg3:#e9ebed; --panel:#f9faf9;
+    --fg:#3d3f42; --fg2:#55575a; --fg3:#6b6d70;
+    --fg-row:#3b4148; --th-line:var(--line); --th-hover:#f2f3f5; --m-neutral:#eef0f2;
+    --img-border:#9aa0a6;
+    --line:#e5e7eb; --spine:#f2f2f2; --del-red:#f44336; --del-red2:#d32f2f; --accent:#fcb334; --accent2:#eca324; --accent-ink:#1c1c1c;
+    /* 强调色当文字色：宽松保原色自适应（>=2.55:1 原色直出，过浅才做保色相轻调，启动后由 applyAccent 重算） */
+    --accent-text:#e29000;
+    --green:#3fb950; --red:#cf222e; --orange:#bc4c00; --purple:#8250df;
+    --cyan:#0d7d8a; --yellow:#9a6700;
+    --qm-div:var(--glass-div, rgba(15,23,42,.09));
+    --qm-hover:rgba(15,23,42,.07);
+    --qm-check:var(--accent-text);
+    --qm-sh:var(--glass-sh-float, 0 8px 24px rgba(0,0,0,.13));
+    --codefg:#383a42;
+    --hover:#f3f3f3; --hb:#dcdcdc; --tabsel:#f0f1f2;
+    --btn-press:#e4e6e9; --bar-hover:rgba(0,0,0,.06); --bar-active:rgba(0,0,0,.11);
+    --fg-dis:#8a8f96; --bg-dis:#f7f8f8;
+    --sel:#feeed2;
+    --list-sel:#fff5e5; --list-sel-press:#fef0d6; --list-sel-solid-press:#d4962c; --list-sel-ink:#24272c; --list-sel-ink-muted:rgba(36,39,44,.58);
+    --list-sel-dim:#e3e5e8; --list-sel-line:rgba(15,23,42,.06);
+    /* 见 SPEC/ref §10 */
+    --rowsel:#f7f8f8;
+    --chipbg:#fdf0d9; --chipbd:#f3ce8b; --chipfg:#e29000;
+    --hitbg:#fee1ae; --hitfg:var(--fg);
+    --accent-a15:rgba(252,179,52,.15);
+    --accent-a10:rgba(252,179,52,.10);
+    --sw-knob-sh:0 1px 2px rgba(0,0,0,.18);
+    --danger-hover-bg:rgba(207,34,46,.10);
+    --warn-bg:rgba(188,76,0,.08); --warn-bg-strong:rgba(188,76,0,.13); --warn-bd:rgba(188,76,0,.28);
+    --ok-bg:rgba(63,185,80,.10); --ok-bg-strong:rgba(63,185,80,.24); --ok-bd:rgba(63,185,80,.38);
+    --err-bg:rgba(207,34,46,.10); --err-bd:rgba(207,34,46,.35);
+    --info-bg:rgba(59,130,246,.12);
+    --hit-match:rgba(245,158,11,.26);
+    --mget:#dbeafe; --mgetf:#1d4ed8;
+    --mpost:#dcfce7; --mpostf:#15803d;
+    --mput:#fef3c7; --mputf:#a16207;
+    --mdel:#fee2e2; --mdelf:#b91c1c;
+    --mpatch:#f3e8ff; --mpatchf:#7c3aed;
+    --mopt:#ccfbf1; --moptf:#0f766e;
+    --pill:#dcfce7; --pillbd:#86efac; --pillfg:#15803d;
+    /* 见 SPEC/ref §10 */
+    --k-method:#a626a4; --k-path:#4078f2; --k-proto:#4078f2;
+    --k-ln:#909198; --k-binary:#909198;
+    --k-codefg:#24292f; --k-bg:#ffffff; --k-bd:#e6e6e6; --k-sel:#f0f1f3;
+    /* 浅色主题高对比资源类型图标 14 色与状态点 6 态 */
+    --fico-json:#d97706; --fico-xml:#2563eb; --fico-html:#dc2626; --fico-js:#ca8a04;
+    --fico-css:#0284c7; --fico-image:#16a34a; --fico-audio:#9333ea; --fico-video:#ea580c;
+    --fico-zip:#b45309; --fico-pb:#4f46e5; --fico-cert:#15803d; --fico-ws:#0d9488;
+    --fico-sse:#d97706; --fico-locked:#d97706;
+    --rdot-ok:#2da44e; --rdot-redir:#2563eb; --rdot-warn:#f59e0b;
+    --rdot-err:#e53935; --rdot-tunnel:#8c959f; --rdot-wait:#adb5bd;
+  }
+
+/* ===== 浮层质感双档（solid 实体档与按钮双档自适应） ===== */
+body[data-surface="solid"]{
+  --glass-blur:none;
+  --glass-bg:var(--surface-2);
+  --glass-sheen:none;
+  --glass-sheen-op:0;
+  --glass-bd:rgba(255,255,255,.11);
+  --glass-div:rgba(255,255,255,.07);
+  --glass-rim:inset 0 1px 0 rgba(255,255,255,.05);
+  --glass-sh-float:var(--glass-rim), 0 8px 24px rgba(0,0,0,.36), 0 1px 3px rgba(0,0,0,.22);
+  --glass-sh-pop:var(--glass-rim), 0 16px 40px rgba(0,0,0,.44), 0 2px 8px rgba(0,0,0,.24);
+  --glass-card-bg:var(--bg2);
+  --glass-sub-bg:var(--bg);
+  --qm-hover:var(--hover);
+  --qm-div:rgba(255,255,255,.08);
+  --qm-r:8px;
+  /* 简约实体档按钮：克制扁平微描边实体 */
+  --btn-bg:var(--bg3);
+  --btn-bg-hover:var(--hover);
+  --btn-bg-active:var(--btn-press);
+  --btn-bd:rgba(255,255,255,.11);
+  --btn-bd-hover:rgba(255,255,255,.18);
+  --btn-sh:none;
+  --btn-sh-hover:none;
+  --btn-sh-active:none;
+  --btn-pri-bg:var(--btn-pri-solid);
+  --btn-pri-bg-hover:var(--btn-pri-solid-hover);
+  --btn-pri-bg-active:var(--btn-pri-solid-active);
+  --btn-pri-sh:none;
+  --btn-pri-sh-hover:none;
+  --btn-pri-sh-active:none;
+  --btn-glass-bg:var(--btn-bg);
+  --btn-glass-bg-hover:var(--btn-bg-hover);
+  --btn-glass-bg-active:var(--btn-bg-active);
+  --btn-glass-bd:var(--btn-bd);
+  --btn-glass-bd-hover:var(--btn-bd-hover);
+  --btn-glass-sh:none;
+  --btn-glass-sh-hover:none;
+  --btn-glass-sh-active:none;
+  --qseg-subtle-track:#161618;
+  --qseg-subtle-track-bd:var(--line);
+  --qseg-subtle-track-sh:none;
+  --qseg-subtle-thumb-bg:color-mix(in srgb, var(--accent) 14%, #35363a);
+  --qseg-subtle-thumb-bd:color-mix(in srgb, var(--accent) 68%, var(--hb));
+  --qseg-subtle-thumb-sh:none;
+}
+body.light[data-surface="solid"]{
+  --glass-blur:none;
+  --glass-bg:#ffffff;
+  --glass-sheen:none;
+  --glass-sheen-op:0;
+  --glass-bd:rgba(15,23,42,.11);
+  --glass-div:rgba(15,23,42,.07);
+  --glass-rim:inset 0 1px 0 rgba(255,255,255,.9);
+  --glass-sh-float:0 8px 24px rgba(15,23,42,.10), 0 1px 3px rgba(15,23,42,.06);
+  --glass-sh-pop:0 16px 40px rgba(15,23,42,.14), 0 2px 8px rgba(15,23,42,.06);
+  --glass-card-bg:var(--bg2);
+  --glass-sub-bg:var(--bg);
+  --qm-hover:#f3f3f3;
+  --qm-div:rgba(0,0,0,.07);
+  /* 浅色简约实体档按钮 */
+  --btn-bg:#ffffff;
+  --btn-bg-hover:var(--bg2);
+  --btn-bg-active:var(--btn-press);
+  --btn-bd:rgba(0,0,0,.13);
+  --btn-bd-hover:rgba(0,0,0,.22);
+  --btn-sh:none;
+  --btn-sh-hover:none;
+  --btn-sh-active:none;
+  --btn-pri-bg:var(--btn-pri-solid);
+  --btn-pri-bg-hover:var(--btn-pri-solid-hover);
+  --btn-pri-bg-active:var(--btn-pri-solid-active);
+  --btn-pri-sh:none;
+  --btn-pri-sh-hover:none;
+  --btn-pri-sh-active:none;
+  --btn-glass-bg:var(--btn-bg);
+  --btn-glass-bg-hover:var(--btn-bg-hover);
+  --btn-glass-bg-active:var(--btn-bg-active);
+  --btn-glass-bd:var(--btn-bd);
+  --btn-glass-bd-hover:var(--btn-bd-hover);
+  --btn-glass-sh:none;
+  --btn-glass-sh-hover:none;
+  --btn-glass-sh-active:none;
+  --qseg-subtle-track:#e4e6eb;
+  --qseg-subtle-track-bd:rgba(15,23,42,.14);
+  --qseg-subtle-track-sh:none;
+  --qseg-subtle-thumb-bg:color-mix(in srgb, var(--accent) 10%, #ffffff);
+  --qseg-subtle-thumb-bd:color-mix(in srgb, var(--accent) 72%, rgba(15,23,42,.14));
+  --qseg-subtle-thumb-sh:none;
+}
+/* 材质切换过渡瞬间使用与液态玻璃一致的滤镜函数签名以启用逐帧插值，结束后立即撤回 solid 的 none 保持零 GPU 占用 */
+body.surface-transitioning[data-surface="solid"],
+body.light.surface-transitioning[data-surface="solid"]{
+  --glass-blur:blur(0px) saturate(1) brightness(1);
+}
+/* ===== 动效三档令牌覆写（从 dialogs_extra.css 收口至 tokens.css 唯一真源） ===== */
+body.motion-eco{
+  --m-micro:85ms; --m-fast:115ms; --m-base:140ms; --m-slow:160ms; --m-page:150ms; --m-det-close:220ms; --m-theme:240ms;
+  --m-exit-menu:85ms; --m-exit-dlg:110ms; --m-exit-fold:115ms;
+  --ease-spring:var(--ease-enter); --m-press-scale:1;
+}
+body.motion-reduced{
+  --m-micro:60ms; --m-fast:70ms; --m-base:80ms; --m-slow:80ms; --m-page:80ms; --m-det-close:80ms; --m-theme:0ms;
+  --m-exit-menu:60ms; --m-exit-dlg:70ms; --m-exit-fold:70ms;
+  --ease-spring:var(--ease-enter); --m-press-scale:1;
+}

@@ -1,0 +1,386 @@
+name: release
+
+# 推送 v* Tag（如 v1.0.0）或手动触发时，自动构建 Windows / macOS / Android 产物并发布 GitHub Release
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag（例如 v1.0.0）"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  meta:
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.ver.outputs.tag }}
+      version: ${{ steps.ver.outputs.version }}
+    steps:
+      - id: ver
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          INPUT_TAG: ${{ inputs.tag }}
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
+            TAG="$INPUT_TAG"
+          else
+            TAG="$REF_NAME"
+          fi
+          case "$TAG" in
+            v[0-9]*) ;;
+            *)
+              echo "::error::Invalid release tag format (expected vX.Y.Z): $TAG"
+              exit 1
+              ;;
+          esac
+          VERSION="${TAG#v}"
+          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
+
+  verify-go:
+    needs: meta
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.meta.outputs.tag }}
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.27.x"
+          cache-dependency-path: src/core/go.sum
+
+      - name: Install MinGW-w64 & EventToken.h
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y gcc-mingw-w64-x86-64 g++-mingw-w64-x86-64
+          MINGW_INC=/usr/x86_64-w64-mingw32/include
+          if [ ! -f "$MINGW_INC/EventToken.h" ]; then
+            sudo tee "$MINGW_INC/EventToken.h" > /dev/null <<'EOF'
+          #ifndef __EventToken_h__
+          #define __EventToken_h__
+          typedef struct EventRegistrationToken { __int64 value; } EventRegistrationToken;
+          #endif
+          EOF
+          fi
+
+      - name: go vet (darwin / linux / windows)
+        working-directory: src/core
+        run: |
+          CGO_ENABLED=0 GOOS=darwin GOARCH=arm64 go vet -tags "http2legacy purego" ./internal/... ./cmd/core ./cmd/desktop-mac
+          CGO_ENABLED=0 go vet -tags http2legacy ./internal/... ./cmd/core ./tools/paritydump
+          CGO_ENABLED=1 GOOS=windows GOARCH=amd64 CC=x86_64-w64-mingw32-gcc CXX=x86_64-w64-mingw32-g++ go vet -unsafeptr=false -tags http2legacy ./internal/... ./cmd/core ./cmd/desktop
+
+      - name: Run Go unit tests
+        working-directory: src/core
+        env:
+          CGO_ENABLED: "0"
+        run: go test -tags http2legacy ./internal/... ./tools/paritydump/...
+
+      - name: Verify Magisk ZIP matches source
+        run: python3 scripts/build-magisk-zip.py --check
+
+  verify-frontend-e2e:
+    needs: meta
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.meta.outputs.tag }}
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.27.x"
+          cache-dependency-path: src/core/go.sum
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: |
+            frontend/package-lock.json
+            tests/e2e/package-lock.json
+
+      - name: Install npm dependencies
+        run: |
+          cd frontend && npm ci && cd ..
+          cd tests/e2e && npm ci && cd ..
+
+      - name: Frontend static checks & build
+        working-directory: frontend
+        run: |
+          npm run icons:check
+          npm run build
+          npm run check
+          npm run typecheck
+          npm run lint
+          npm run lint:counterexamples
+
+      - name: Run uisrv Go tests (with built frontend)
+        working-directory: src/core
+        env:
+          CGO_ENABLED: "0"
+        run: go test -tags http2legacy ./internal/uisrv/...
+
+      - name: Install Playwright browsers (chromium & webkit)
+        working-directory: tests/e2e
+        run: npx playwright install --with-deps chromium webkit
+
+      - name: Run Playwright E2E tests
+        working-directory: tests/e2e
+        env:
+          QING_SKIP_FRONTEND_BUILD: "1"
+        run: npx playwright test
+
+  build-windows:
+    needs: [meta, verify-go, verify-frontend-e2e]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.meta.outputs.tag }}
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.27.x"
+          cache-dependency-path: src/core/go.sum
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install MinGW-w64 & EventToken.h
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y gcc-mingw-w64-x86-64 g++-mingw-w64-x86-64 zip
+          MINGW_INC=/usr/x86_64-w64-mingw32/include
+          if [ ! -f "$MINGW_INC/EventToken.h" ]; then
+            sudo tee "$MINGW_INC/EventToken.h" > /dev/null <<'EOF'
+          #ifndef __EventToken_h__
+          #define __EventToken_h__
+          typedef struct EventRegistrationToken { __int64 value; } EventRegistrationToken;
+          #endif
+          EOF
+          fi
+
+      - name: Build progressive frontend
+        run: |
+          cd frontend && npm ci && cd ..
+          bash scripts/build-frontend.sh
+
+      - name: Compile Windows resources & desktop binary
+        env:
+          RELEASE_TAG: ${{ needs.meta.outputs.tag }}
+        run: |
+          x86_64-w64-mingw32-windres src/assets/app.rc -O coff -o src/core/cmd/desktop/app.syso
+          mkdir -p dist/windows
+          cd src/core
+          GOOS=windows GOARCH=amd64 CGO_ENABLED=1 \
+            CC=x86_64-w64-mingw32-gcc CXX=x86_64-w64-mingw32-g++ \
+            go build -tags http2legacy -trimpath -ldflags "-H windowsgui -s -w" \
+            -o ../../dist/windows/qing.exe ./cmd/desktop
+          cd ../..
+          cp LICENSE THIRD_PARTY_NOTICES.md README.md dist/windows/
+          cd dist/windows
+          zip -q "../qing-${RELEASE_TAG}-windows-amd64.zip" \
+            qing.exe LICENSE THIRD_PARTY_NOTICES.md README.md
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-windows
+          path: dist/qing-*-windows-amd64.zip
+          if-no-files-found: error
+
+  build-macos:
+    needs: [meta, verify-go, verify-frontend-e2e]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.meta.outputs.tag }}
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.27.x"
+          cache-dependency-path: src/core/go.sum
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Build progressive frontend
+        run: |
+          cd frontend && npm ci && cd ..
+          bash scripts/build-frontend.sh
+
+      - name: Cross-compile darwin arm64 & amd64 (.app bundles)
+        env:
+          CGO_ENABLED: "0"
+          RELEASE_VERSION: ${{ needs.meta.outputs.version }}
+        run: |
+          mkdir -p dist/arm64 dist/amd64 dist/out
+          cd src/core
+          GOOS=darwin GOARCH=arm64 go build -tags "http2legacy purego" -trimpath -ldflags "-s -w" -o ../../dist/arm64/qing ./cmd/desktop-mac
+          GOOS=darwin GOARCH=amd64 go build -tags "http2legacy purego" -trimpath -ldflags "-s -w" -o ../../dist/amd64/qing ./cmd/desktop-mac
+          cd ../..
+          python3 scripts/build-macos-app.py --binary dist/arm64/qing --arch arm64 --out dist/out --version "$RELEASE_VERSION"
+          python3 scripts/build-macos-app.py --binary dist/amd64/qing --arch amd64 --out dist/out --version "$RELEASE_VERSION"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-macos
+          path: dist/out/qing-*-mac-*.zip
+          if-no-files-found: error
+
+  build-android:
+    needs: [meta, verify-go, verify-frontend-e2e]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.meta.outputs.tag }}
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.27.x"
+          cache-dependency-path: src/core/go.sum
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Install Android NDK & SDK packages
+        run: |
+          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          SDKMANAGER="${SDK_ROOT}/cmdline-tools/latest/bin/sdkmanager"
+          if [ ! -x "$SDKMANAGER" ]; then
+            echo "::error::sdkmanager not found at $SDKMANAGER"
+            exit 1
+          fi
+          NDK_VER="29.0.14206865"
+          yes | "$SDKMANAGER" --sdk_root="$SDK_ROOT" --licenses >/dev/null || true
+          "$SDKMANAGER" --sdk_root="$SDK_ROOT" "ndk;${NDK_VER}" "platforms;android-35" "build-tools;35.0.0"
+          echo "ANDROID_HOME=${SDK_ROOT}" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=${SDK_ROOT}" >> "$GITHUB_ENV"
+          echo "ANDROID_NDK_HOME=${SDK_ROOT}/ndk/${NDK_VER}" >> "$GITHUB_ENV"
+
+      - name: Build Go Android shared library (libqingcore.so)
+        run: |
+          NDK_BIN="${ANDROID_NDK_HOME}/toolchains/llvm/prebuilt/linux-x86_64/bin"
+          OUT_ROOT="${GITHUB_WORKSPACE}/mobile/android/app/src/main/jniLibs"
+          cd src/core
+          for pair in "arm64-v8a:arm64:aarch64-linux-android26-clang" "x86_64:amd64:x86_64-linux-android26-clang"; do
+            ABI="${pair%%:*}"
+            REST="${pair#*:}"
+            ARCH="${REST%%:*}"
+            CC_BIN="${NDK_BIN}/${REST#*:}"
+            mkdir -p "${OUT_ROOT}/${ABI}"
+            CGO_ENABLED=1 GOOS=android GOARCH="${ARCH}" CC="${CC_BIN}" \
+              go build -tags http2legacy -trimpath -buildmode=c-shared \
+              -ldflags "-s -w -extldflags '-Wl,-z,max-page-size=16384'" \
+              -o "${OUT_ROOT}/${ABI}/libqingcore.so" ./cmd/androidlib
+            rm -f "${OUT_ROOT}/${ABI}/libqingcore.h"
+          done
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Configure Android Release Signing (from Secrets if provided)
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.ANDROID_STORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          if [ -n "$KEYSTORE_B64" ] && [ -n "$STORE_PASSWORD" ] && [ -n "$KEY_ALIAS" ] && [ -n "$KEY_PASSWORD" ]; then
+            echo "$KEYSTORE_B64" | base64 -d > mobile/android/release-keystore.jks
+            cat > mobile/android/key.properties <<EOF
+          storeFile=release-keystore.jks
+          storePassword=${STORE_PASSWORD}
+          keyAlias=${KEY_ALIAS}
+          keyPassword=${KEY_PASSWORD}
+          EOF
+            echo "ANDROID_SIGNED=true" >> "$GITHUB_ENV"
+          else
+            echo "::warning::ANDROID_KEYSTORE_BASE64 secrets not configured; building explicitly unsigned release APKs (debug key fallback disabled in CI)."
+            echo "ANDROID_SIGNED=false" >> "$GITHUB_ENV"
+          fi
+
+      - name: Build Android Release APKs
+        working-directory: mobile
+        env:
+          RELEASE_TAG: ${{ needs.meta.outputs.tag }}
+        run: |
+          flutter pub get
+          flutter build apk --release --split-per-abi --target-platform=android-arm64,android-x64
+          mkdir -p ../dist/android
+          SUFFIX=""
+          if [ "${ANDROID_SIGNED}" != "true" ]; then
+            SUFFIX="-unsigned"
+          fi
+          for apk in build/app/outputs/flutter-apk/app-*-release*.apk; do
+            abi=$(basename "$apk" | sed -E 's/^app-(.+)-release.*\.apk$/\1/')
+            dst="../dist/android/qing-${RELEASE_TAG}-android-${abi}${SUFFIX}.apk"
+            cp "$apk" "$dst"
+            if ! unzip -l "$dst" | grep -q 'assets/notices/LICENSE'; then
+              echo "::error::Missing assets/notices/LICENSE in $dst"
+              exit 1
+            fi
+            if ! unzip -l "$dst" | grep -q 'assets/notices/THIRD_PARTY_NOTICES.md'; then
+              echo "::error::Missing assets/notices/THIRD_PARTY_NOTICES.md in $dst"
+              exit 1
+            fi
+          done
+          cp ../LICENSE ../THIRD_PARTY_NOTICES.md ../dist/android/
+
+      - name: Cleanup temporary signing files
+        if: always()
+        run: rm -f mobile/android/release-keystore.jks mobile/android/key.properties
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-android
+          path: |
+            dist/android/*.apk
+            dist/android/LICENSE
+            dist/android/THIRD_PARTY_NOTICES.md
+          if-no-files-found: error
+
+  publish:
+    needs: [meta, build-windows, build-macos, build-android]
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: release-assets
+          merge-multiple: true
+
+      - name: Generate SHA256SUMS.txt
+        working-directory: release-assets
+        run: |
+          sha256sum * > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ needs.meta.outputs.tag }}
+          name: qing ${{ needs.meta.outputs.tag }}
+          generate_release_notes: true
+          files: release-assets/*

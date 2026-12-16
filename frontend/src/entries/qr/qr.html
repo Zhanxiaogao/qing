@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<!-- 壳契约「悬停抑制」：stale-hover 在解析期就挂在 <html> 上（旧前端 index.html:2 同构）。
+     窗口隐藏再显示后上次的 CSS :hover 还在，不抑制会让标题栏按钮闪红；
+     真实鼠标移动才清除（lib/ui/stale-hover.ts），壳隐藏窗口前会 Eval __qingStaleHover() 再置位。 -->
+<html lang="zh-CN" class="stale-hover">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<!-- 壳契约「页面钩子」：标题形式为「<标题> — qing」（旧前端由 initQRWindow 设置，这里静态写死同值） -->
+<title>二维码 — qing</title>
+<!-- 需求②：标签页/窗口图标与应用图标保持一致（内核按原 URL 提供） -->
+<link rel="icon" href="/favicon.ico" sizes="16x16 24x24 32x32 48x48 64x64 128x128 256x256">
+<link rel="shortcut icon" href="/favicon.ico">
+<link rel="apple-touch-icon" href="/favicon.ico">
+</head>
+<!-- 壳契约「页面钩子」：body.booting 表示启动中，启动完成后由 lib/boot.ts 移除；
+     启动期动画抑制（boot.css）与 QMOTION 的 isBooting() 都认这个类。 -->
+<body class="booting">
+
+<!-- 启动遮罩：壳契约元素——常驻挂载，显隐只切 .hide 类，禁止条件渲染卸载
+     （Windows 壳的退出遮罩 Eval 直接改写 #bootMask / #bootText）。
+     底色取 --bg，与壳写死的 WebView 初始底色一致，接缝处不闪。 -->
+<div id="bootMask" data-testid="boot-mask">
+  <div class="boot-spin"></div>
+  <div class="boot-text" id="bootText">正在启动…</div>
+</div>
+
+<script>
+/* 动效档位要在首帧前落到 body：否则打开界面会先按「完整」播一遍再跳成所选档位。
+   这里只预置 eco/reduced 两个类（先类后档），完整归档由 lib/motion.ts 在启动时完成。 */
+(function(){
+  try{
+    var m = localStorage.getItem('qing.motion');
+    if(m === 'eco' || m === 'reduced') document.body.classList.add('motion-' + m);
+  }catch(e){}
+})();
+</script>
+<script type="module" src="./main.ts"></script>
+</body>
+</html>

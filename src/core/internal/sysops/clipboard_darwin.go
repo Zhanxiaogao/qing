@@ -1,0 +1,70 @@
+//go:build darwin
+
+package sysops
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"os"
+	"os/exec"
+	"strings"
+	"sync"
+	"time"
+)
+
+var clipboardMu sync.Mutex
+
+// SetClipboardImagePNG 把 PNG 写入 macOS 剪贴板。
+//
+// 为什么走 osascript 而不是 cgo NSPasteboard：
+// - 项目在 macOS 上已经有 CGO 依赖（Wails/WKWebView），但为了一个剪贴板
+// 再引入 ObjC 桥不划算；
+// - osascript 的 «class PNGf» 写入能被 Finder / 浏览器 / 微信正确识别为图片。
+//
+// 注意：必须先落临时文件（剪贴板保存的是数据快照，命令结束后文件可以删）。
+// 无人值守（无 GUI 会话）时 osascript 会失败，调用方按「可选能力」处理即可。
+func SetClipboardImagePNG(png []byte) error {
+	if len(png) == 0 {
+		return fmt.Errorf("剪贴板图片为空")
+	}
+	clipboardMu.Lock()
+	defer clipboardMu.Unlock()
+
+	f, err := os.CreateTemp("", "qing-clip-*.png")
+	if err != nil {
+		return fmt.Errorf("创建临时文件失败: %w", err)
+	}
+	path := f.Name()
+	defer os.Remove(path)
+	if _, err := f.Write(png); err != nil {
+		f.Close()
+		return fmt.Errorf("写临时文件失败: %w", err)
+	}
+	if err := f.Close(); err != nil {
+		return fmt.Errorf("关闭临时文件失败: %w", err)
+	}
+
+	script := fmt.Sprintf(
+		`set the clipboard to (read (POSIX file %s) as «class PNGf»)`,
+		appleScriptQuote(path),
+	)
+	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+	defer cancel()
+	out, err := exec.CommandContext(ctx, "osascript", "-e", script).CombinedOutput()
+	if err != nil {
+		if errors.Is(ctx.Err(), context.DeadlineExceeded) {
+			return fmt.Errorf("osascript 写剪贴板超时（无 GUI 会话时属预期）")
+		}
+		return fmt.Errorf("osascript 写剪贴板失败: %v\n%s", err, strings.TrimSpace(string(out)))
+	}
+	return nil
+}
+
+// appleScriptQuote 把字符串包成 AppleScript 字面量。
+// AppleScript 里反斜杠和双引号都要转义。
+func appleScriptQuote(s string) string {
+	s = strings.ReplaceAll(s, `\`, `\\`)
+	s = strings.ReplaceAll(s, `"`, `\"`)
+	return `"` + s + `"`
+}

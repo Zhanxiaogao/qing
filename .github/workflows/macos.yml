@@ -1,0 +1,139 @@
+name: macos-build
+
+# macOS 原生构建与冒烟回归（按需手动触发）：
+#   - 覆盖 Intel (amd64, macos-15-intel) 与 Apple Silicon (arm64, macos-14)
+#   - 先建前端产物再编壳，保证 //go:embed 打包最新前端
+#   - 启动 .app 验证 /api/shell/caps 全量契约（paritydump caps-check）及 Playwright 冒烟
+on:
+  workflow_dispatch:
+    inputs:
+      run_tests:
+        description: "同时跑 go test"
+        type: boolean
+        default: true
+      run_smoke:
+        description: "起 .app 跑 caps 断言 + Playwright 冒烟"
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+env:
+  QING_SMOKE_API_ADDR: 127.0.0.1:9201
+  QING_SMOKE_API_URL: http://127.0.0.1:9201
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: macos-15-intel
+            arch: amd64
+          - runner: macos-14
+            arch: arm64
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.27.x"
+          cache-dependency-path: src/core/go.sum
+
+      - name: go vet
+        working-directory: src/core
+        env:
+          CGO_ENABLED: "0"
+        run: go vet -tags "http2legacy purego" ./internal/... ./cmd/core ./cmd/desktop-mac
+
+      - name: go test
+        if: ${{ inputs.run_tests }}
+        working-directory: src/core
+        env:
+          CGO_ENABLED: "0"
+        run: go test -tags "http2legacy" ./internal/...
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: |
+            frontend/package-lock.json
+            tests/e2e/package-lock.json
+
+      - name: npm ci（frontend）
+        working-directory: frontend
+        run: npm ci
+
+      - name: 构建前端（先于 go build）
+        run: bash scripts/build-frontend.sh
+
+      - name: build
+        working-directory: src/core
+        env:
+          CGO_ENABLED: "0"
+          GOARCH: ${{ matrix.arch }}
+        run: |
+          mkdir -p ../../dist
+          go build -tags "http2legacy" -o ../../dist/qing-core ./cmd/core
+          go build -tags "http2legacy purego" -o ../../dist/qing ./cmd/desktop-mac
+          file ../../dist/qing
+
+      - name: package .app
+        run: python3 scripts/build-macos-app.py --binary dist/qing --arch ${{ matrix.arch }} --out dist
+
+      - name: 起 .app（后台，等 /api/health 就绪）
+        if: ${{ inputs.run_smoke }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/qing-smoke"
+          QING_CONFIG_DIR="$RUNNER_TEMP/qing-smoke/config" \
+            QING_NEW_UI=all \
+            ./dist/qing.app/Contents/MacOS/qing \
+            -addr 127.0.0.1:9200 -api "$QING_SMOKE_API_ADDR" \
+            > "$RUNNER_TEMP/qing-smoke/app.log" 2>&1 &
+          echo $! > "$RUNNER_TEMP/qing-smoke/app.pid"
+          ready=""
+          for i in $(seq 1 60); do
+            if curl -fsS "$QING_SMOKE_API_URL/api/health" 2>/dev/null | grep -q '"status":"ok"'; then
+              ready=1; break
+            fi
+            sleep 1
+          done
+          if [ -z "$ready" ]; then
+            echo "::error::.app 60s 内未就绪，壳日志："
+            cat "$RUNNER_TEMP/qing-smoke/app.log"
+            exit 1
+          fi
+          echo ".app 已就绪（pid $(cat "$RUNNER_TEMP/qing-smoke/app.pid")，API $QING_SMOKE_API_URL）"
+
+      - name: caps 断言（壳能力全量 vs shellapi.Specs）
+        if: ${{ inputs.run_smoke }}
+        working-directory: src/core
+        run: |
+          curl -fsS "$QING_SMOKE_API_URL/api/shell/caps"
+          echo
+          go run -tags "http2legacy" ./tools/paritydump -mode caps-check -caps-url "$QING_SMOKE_API_URL"
+
+      - name: Playwright 冒烟（e2e external 模式）
+        if: ${{ inputs.run_smoke && matrix.arch == 'arm64' }}
+        working-directory: tests/e2e
+        run: |
+          npm ci
+          npx playwright install chromium webkit
+          QING_E2E_URL="$QING_SMOKE_API_URL" npx playwright test
+
+      - name: 停 .app（确保清理）
+        if: ${{ always() && inputs.run_smoke }}
+        run: |
+          if [ -f "$RUNNER_TEMP/qing-smoke/app.pid" ]; then
+            kill "$(cat "$RUNNER_TEMP/qing-smoke/app.pid")" 2>/dev/null || true
+          fi
+          tail -n 40 "$RUNNER_TEMP/qing-smoke/app.log" 2>/dev/null || true
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: qing-mac-${{ matrix.arch }}
+          path: dist/qing-*-mac-${{ matrix.arch }}.zip
+          if-no-files-found: error

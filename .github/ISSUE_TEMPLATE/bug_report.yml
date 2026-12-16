@@ -1,0 +1,45 @@
+name: Bug Report / 问题反馈
+description: Report a bug or unexpected behavior in qing
+labels: ["bug"]
+body:
+  - type: dropdown
+    id: platform
+    attributes:
+      label: Platform / 运行平台
+      options:
+        - Windows (Desktop)
+        - macOS (Apple Silicon / arm64)
+        - macOS (Intel / amd64)
+        - Android
+        - Core / Headless
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version / 版本号
+      placeholder: "e.g. v1.0.0"
+    validations:
+      required: true
+  - type: textarea
+    id: description
+    attributes:
+      label: Description / 问题描述
+      description: Clearly describe what happened and what you expected to happen.
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Steps to Reproduce / 复现步骤
+      placeholder: |
+        1. Launch qing...
+        2. Configure...
+        3. Observe...
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs or Screenshots / 日志或截图（可选，请先脱敏敏感头/Cookie/令牌）
+      description: Please redact any private cookies, tokens, or personal hostnames before attaching.

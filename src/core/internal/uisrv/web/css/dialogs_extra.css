@@ -1,0 +1,1296 @@
+
+/* 断点正文：图片 / multipart 段 */
+.bpbodyhead{display:flex;align-items:center;gap:8px;margin:0 0 10px;font-size:var(--fs-1);color:var(--fg3);flex-wrap:wrap}
+.bpbodyhead .bpkind{color:var(--fg);font-weight:600}
+.bpbodyhead .bprepl{color:var(--orange)}
+.bpbtn.mini{padding:2px 8px;font-size:var(--fs-1);border-radius:var(--r-sm)}
+.bpparts{display:flex;flex-direction:column;gap:8px}
+.bppart{border:1px solid var(--hairline);border-radius:var(--r-lg);padding:8px 10px;background:var(--bg2)}
+.bppart-hd{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:var(--fs-1)}
+.bppart-hd .bpn{color:var(--fg);font-weight:600}
+.bppart-hd .bpfn{color:var(--fg2)}
+.bppart-hd .bpm{color:var(--fg3)}
+.bppart-hd .bppacts{margin-left:auto;display:flex;gap:6px}
+.bppart .bprepl{color:var(--orange)}
+.bpimgwrap{margin-top:8px;max-height:360px;overflow:auto;border:1px solid var(--hairline);border-radius:var(--r-md);background:var(--bg2);display:flex;align-items:center;justify-content:center;min-height:60px}
+.bpimgwrap.small{max-height:220px}
+.bpimgwrap[data-err]::after{content:attr(data-err);color:var(--fg3);font-size:var(--fs-1);padding:12px}
+.bpimgwrap[data-err] .bpimg-el{display:none}
+.bpimg-el{max-width:100%;max-height:340px;display:block}
+.bpimg-el.fail{display:none}
+.bpimgwrap.small .bpimg-el{max-height:200px}
+.bpimgacts{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
+.bpbodyload{display:flex;align-items:center;gap:10px;padding:12px 0;flex-wrap:wrap}
+.bpraw{white-space:pre-wrap;word-break:break-all;max-height:420px;overflow:auto;min-height:120px;margin:0}
+/* 大文本闸门 / 纯文本降级 */
+.plain-view{display:block;min-height:100%}
+.plain-pre{margin:0;padding:0;white-space:pre;tab-size:2;font-family:var(--font-mono);font-size:var(--fs-2);line-height:1.6;background:var(--bg);color:var(--k-codefg)}
+.largetext-gate{display:flex;align-items:center;justify-content:center;min-height:180px;color:var(--fg3);font-size:var(--fs-1);user-select:none;cursor:default}
+.rh-oversize{color:var(--fg3)}
+/* ============================================================
+   详情切换占位
+
+   会话切换时先用摘要占位、正文位置延迟 120ms 淡入骨架条，避免快速连点
+   时骨架连闪。骨架沿用子窗口骨架屏那套（--bg3/--bg2 微光 + 同一个
+   childSkShimmer 关键帧），深浅两套主题都自然。
+   ============================================================ */
+.detsk-head{
+  display:flex;align-items:center;gap:10px;min-height:34px;
+  padding:10px 12px 12px;font-size:var(--fs-1);color:var(--fg2);
+}
+.detsk-method{flex:0 0 auto;font-weight:600;color:var(--fg)}
+.detsk-url{
+  flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;
+  white-space:nowrap;color:var(--fg);
+}
+.detsk-code{flex:0 0 auto;font-variant-numeric:tabular-nums}
+.detsk-meta{flex:0 0 auto;color:var(--fg3);font-variant-numeric:tabular-nums}
+.detsk{padding:0 12px 12px;display:flex;flex-direction:column;gap:9px}
+.detsk-fade{animation:detskFade 160ms ease both}
+@keyframes detskFade{from{opacity:0}to{opacity:1}}
+.detsk .sk-bar{
+  height:10px;border-radius:3px;
+  background:linear-gradient(90deg,var(--bg3) 0%,var(--bg2) 42%,var(--bg3) 84%);
+  background-size:220% 100%;
+  animation:childSkShimmer 1.15s cubic-bezier(.2,.8,.2,1) infinite;
+}
+.detsk .sk-bar.w30{width:30%}
+.detsk .sk-bar.w45{width:45%}
+.detsk .sk-bar.w60{width:60%}
+.detsk .sk-bar.w80{width:80%}
+.detsk .sk-bar.w100{width:100%}
+body.motion-reduced .detsk .sk-bar{animation:none;background:var(--bg3)}
+body.motion-reduced .detsk-fade{animation:none}
+
+/* ============================================================
+   AI 窗口与 AI 设置重做
+   目标：信息结构收紧（摘要行 / 输入区工具条 / 覆盖式历史抽屉），
+   视觉沿用全局 token（--bg2 / --line / --accent），不引入新配色。
+   ============================================================ */
+body.aiwin #aiPage{display:flex;flex-direction:column;height:calc(100vh - 36px);background:var(--bg);color:var(--fg);font-size:var(--fs-2)}
+body.aiwin #aiPage > .ai-top{order:1}
+body.aiwin #aiPage > .ai-ctxlist{order:2}
+body.aiwin #aiPage > .ai-chat{order:3}
+body.aiwin #aiPage > .ai-imgs{order:4}
+body.aiwin #aiPage > .ai-composer{order:5}
+body.aiwin #aiPage > .ai-tpls{order:6}
+body.aiwin #aiPage > .ai-hist{order:7}
+body.aiwin .ai-top{gap:8px;padding:0 10px 0 12px}
+
+/* 顶栏：只放「已选摘要 + 动作」 */
+.ai-ctxbtn{display:inline-flex;align-items:center;gap:7px;height:28px;padding:0 10px;border-radius:7px;
+  background:transparent;border:1px solid transparent;color:var(--fg2);font:inherit;font-size:12.5px;cursor:pointer;min-width:0}
+.ai-ctxbtn:hover{background:var(--hover);color:var(--fg)}
+.ai-ctxbtn .ai-ctxdot{width:6px;height:6px;border-radius:50%;background:var(--accent);flex:none}
+.ai-ctxbtn.none .ai-ctxdot{background:var(--fg3)}
+.ai-ctxbtn #aiCtxCount{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:340px;line-height:1.35;padding-block:1px;margin-block:-1px}
+.ai-ctxcaret{width:14px;height:14px;flex:none;opacity:.7;transition:transform var(--m-fast) var(--ease-enter),color var(--m-micro) var(--ease-enter)}
+.ai-ctxbtn[aria-expanded="true"] .ai-ctxcaret{transform:rotate(180deg)}
+.ai-ctxlist{border-bottom:1px solid var(--line);background:var(--bg2);flex:none}
+.ai-ctxlist[hidden]{display:none}
+.ai-ctxlist .ai-chips{border:0;background:transparent;padding:8px 10px 2px;flex-wrap:wrap;max-height:112px;overflow-y:auto}
+.ai-ctxbar{display:flex;align-items:center;gap:8px;padding:0 10px 8px;font-size:var(--fs-1);color:var(--fg3)}
+.ai-ctxbar .sp{flex:1}
+.ai-ctxbar .ai-btn{font-size:var(--fs-1);padding:1px 8px;height:24px}
+
+/* 聊天区：居中 820；助手正文无气泡 */
+body.aiwin #aiChat{flex:1;min-height:0;overflow:auto;padding:18px max(16px,calc((100% - 820px)/2));display:flex;flex-direction:column;gap:12px}
+body.aiwin .ai-msg{border:0;background:transparent;padding:0;max-width:100%;border-radius:0;line-height:1.68}
+body.aiwin .ai-msg.user{align-self:flex-end;max-width:min(680px,86%);background:var(--sel);border:1px solid var(--chipbd);border-radius:var(--r-xl);padding:8px 12px}
+body.aiwin .ai-msg.assistant{align-self:stretch;background:transparent;border:0;padding:0}
+body.aiwin .ai-msg.err{align-self:stretch;background:var(--bg2);border:1px solid var(--red);border-radius:var(--r-xl);padding:8px 12px;color:var(--red)}
+body.aiwin .ai-msg.system{align-self:center;color:var(--fg3);font-size:var(--fs-1);padding:2px}
+body.aiwin .ai-turn{align-self:stretch;display:flex;flex-direction:column;gap:10px;min-width:0}
+body.aiwin .ai-tl,body.aiwin .ai-plan,body.aiwin .ai-appr,body.aiwin .ai-rsn{max-width:100%}
+
+/* 空态 */
+.ai-empty{align-self:center;margin:auto;max-width:560px;display:flex;flex-direction:column;gap:14px;align-items:center;color:var(--fg3)}
+.ai-empty[hidden]{display:none}
+.ai-empty-t{font-size:var(--fs-2);color:var(--fg2);text-align:center}
+.ai-empty-tpls{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+
+/* 输入区：一个圆角盒子装 textarea + 工具条 */
+body.aiwin .ai-composer{position:relative;padding:0 max(16px,calc((100% - 820px)/2)) 6px;display:flex;flex-direction:column;align-items:stretch;gap:4px;flex:none;border:0}
+.ai-box{border:1px solid var(--line);background:var(--bg2);border-radius:12px;padding:6px;transition:border-color var(--m-micro) var(--ease-enter),box-shadow var(--m-micro) var(--ease-enter)}
+.ai-box:focus-within{border-color:var(--accent);box-shadow:var(--ring)}
+body.aiwin .ai-composer textarea{width:100%;min-height:40px;max-height:200px;resize:none;background:transparent;border:0;border-radius:var(--r-lg);
+  color:var(--fg);padding:6px 8px;font-size:var(--fs-2);font-family:inherit;outline:none;line-height:1.55;overflow-y:auto}
+body.aiwin .ai-ctrl{padding:2px 0 0;gap:6px;flex-wrap:nowrap}
+body.aiwin .ai-ctrl .ai-sel{height:26px;padding:0 6px;font-size:var(--fs-1);max-width:200px}
+body.aiwin .ai-ctrl .ai-lbl{font-size:var(--fs-1);flex:none}
+body.aiwin .ai-ctrl .ai-btn{height:24px;padding:0 9px;font-size:var(--fs-1)}
+.ai-modelbtn{max-width:260px;border:1px solid var(--line);background:var(--bg);
+  transition:border-color var(--m-micro) var(--ease-enter),background-color var(--m-micro) var(--ease-enter),color var(--m-micro) var(--ease-enter),box-shadow var(--m-micro) var(--ease-enter)}
+.ai-modelbtn:hover{border-color:var(--hb);background-color:var(--hover);color:var(--fg)}
+.ai-modelbtn:active{background-color:var(--btn-press)}
+.ai-modelbtn[aria-expanded="true"],.ai-modelbtn:focus-visible{border-color:var(--accent);box-shadow:var(--btn-ring-inset);outline:none}
+.ai-modelbtn[aria-expanded="true"] .ai-ctxcaret{transform:rotate(180deg);color:var(--accent-text)}
+.ai-modelbtn #aiModelName{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:220px;line-height:1.35;padding-block:1px;margin-block:-1px}
+.ai-modelbtn .ai-ctxcaret{width:13px;height:13px}
+body.aiwin .ai-ctrl .ai-plus{width:26px;height:26px;border-radius:50%;font-size:15px}
+body.aiwin .ai-foot{padding:0 2px;font-size:var(--fs-0);color:var(--fg3);display:flex;gap:8px;align-items:center;border:0}
+.ai-composer:not(.generating) .ai-stopbtn{display:none}
+
+/* 生成中待发队列条与临时发送模式切换 */
+.ai-queue-bar{border:1px solid var(--line);border-radius:var(--r-lg);background:var(--bg2);padding:6px 8px;display:flex;flex-direction:column;gap:4px}
+.ai-queue-bar[hidden]{display:none}
+.ai-queue-hd{display:flex;align-items:center;gap:8px;font-size:var(--fs-1);color:var(--fg2)}
+.ai-queue-title{font-weight:600;color:var(--fg2);font-variant-numeric:tabular-nums}
+.ai-queue-hd .sp{flex:1}
+.ai-queue-clr{flex:0 0 auto;white-space:nowrap}
+.ai-queue-list{display:flex;flex-direction:column;gap:4px;max-height:132px;overflow-y:auto}
+.ai-queue-item{display:flex;align-items:center;gap:6px;padding:4px 6px;border-radius:var(--r-sm);background:var(--bg3);min-width:0}
+.ai-queue-idx{flex:none;font-size:var(--fs-0);color:var(--fg3);font-variant-numeric:tabular-nums;min-width:16px}
+.ai-queue-txt{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:var(--fs-1);color:var(--fg)}
+.ai-queue-imgbadge{flex:none;font-size:var(--fs-0);color:var(--accent-text);border:1px solid var(--accent);border-radius:var(--r-pill);padding:0 6px;line-height:16px}
+.ai-queue-act{flex:0 0 auto;white-space:nowrap}
+.ai-sendmode-wrap{display:inline-flex;align-items:center;flex:none}
+.ai-sendmode-wrap[hidden]{display:none}
+.ai-sendmode-btn{min-width:44px;justify-content:center;flex:0 0 auto;white-space:nowrap}
+.ai-sendmode-btn.is-interrupt{border-color:var(--accent);color:var(--accent-text);background:var(--accent-a15)}
+
+/* AI 设置居中双栏模态弹窗
+   外层不写 [hidden]{display:none}，完全由 .bpdlgmask / .bpdlgmask.show 接管全站进出场动效与三档降级。 */
+#aiSettingsModal .ai-set-dlg{width:740px;height:560px;max-width:94vw;max-height:88vh;display:flex;flex-direction:column;overflow:hidden}
+#aiSettingsModal .ai-set-head{display:flex;align-items:center;gap:10px;flex:none;font-size:var(--fs-3);font-weight:600;color:var(--fg)}
+#aiSettingsModal .ai-set-status{font-size:var(--fs-1);font-weight:400;color:var(--fg3);margin-left:auto;margin-right:8px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#aiSettingsModal .ai-set-status.err{color:var(--red)}
+#aiSettingsModal .ai-set-close{border:0;background:transparent;color:var(--fg3);cursor:pointer;width:26px;height:26px;border-radius:var(--r-md);display:inline-flex;align-items:center;justify-content:center;padding:0;flex:none;transition:background-color var(--m-micro) var(--ease-enter),color var(--m-micro) var(--ease-enter)}
+#aiSettingsModal .ai-set-close:hover{background:var(--qm-hover);color:var(--fg)}
+#aiSettingsModal .bpdlg-b.ai-set-main{padding:0;flex:1;min-height:0;display:flex;overflow:hidden}
+#aiSettingsModal .ai-set-nav{position:relative;width:168px;flex:none;border-right:1px solid var(--glass-div, var(--line));padding:10px 8px;display:flex;flex-direction:column;gap:4px;background:var(--glass-sub-bg, var(--bg2));overflow-y:auto}
+body[data-surface="solid"] #aiSettingsModal .ai-set-nav{background:var(--surface-1, var(--bg2))}
+#aiSettingsModal .ai-set-nav[data-idx="0"]{--ai-nav-idx:0}
+#aiSettingsModal .ai-set-nav[data-idx="1"]{--ai-nav-idx:1}
+#aiSettingsModal .ai-set-nav[data-idx="2"]{--ai-nav-idx:2}
+#aiSettingsModal .ai-set-nav[data-idx="3"]{--ai-nav-idx:3}
+#aiSettingsModal .ai-set-nav[data-idx="4"]{--ai-nav-idx:4}
+#aiSettingsModal .ai-set-nav[data-idx="5"]{--ai-nav-idx:5}
+#aiSettingsModal .ai-set-nav-ind{position:absolute;left:8px;right:8px;top:10px;height:34px;border-radius:var(--r-md);background:var(--accent-a15);pointer-events:none;transform:translate3d(0,calc(var(--ai-nav-idx,0) * 38px),0);transition:transform var(--m-base) var(--ease-move)}
+#aiSettingsModal .ai-set-nav-item{position:relative;z-index:auto;height:34px;line-height:34px;text-align:left;border:0;background:transparent;color:var(--fg2);font:inherit;font-size:var(--fs-2);font-weight:500;padding:0 10px;border-radius:var(--r-md);cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:background-color var(--m-micro) var(--ease-enter),color var(--m-micro) var(--ease-enter)}
+#aiSettingsModal .ai-set-nav-item:hover:not(.active){background:var(--qm-hover);color:var(--fg)}
+#aiSettingsModal .ai-set-nav-item.active{color:var(--accent-text)}
+#aiSettingsModal .ai-set-nav-item:focus-visible{outline:none;box-shadow:var(--btn-ring-inset)}
+#aiSettingsModal .ai-set-body{flex:1;min-width:0;min-height:0;overflow-y:auto;scrollbar-gutter:stable;padding:16px 18px}
+#aiSettingsModal .ai-set-pane[hidden]{display:none}
+#aiSettingsModal.show:not(.ai-set-hydrating) .ai-set-pane:not([hidden]){animation:qmFadeIn var(--m-fast) var(--ease-enter) both}
+#aiSettingsModal.ai-set-hydrating *,
+#aiSettingsModal.ai-set-hydrating *::before,
+#aiSettingsModal.ai-set-hydrating *::after{transition:none !important;animation:none !important}
+#aiSettingsModal .ai-set-sec{background:var(--glass-card-bg, var(--bg2));border:1px solid var(--glass-div, var(--line));border-radius:var(--r-lg);padding:14px 16px;margin-bottom:12px}
+#aiSettingsModal .ai-set-sec:last-child{margin-bottom:0}
+#aiSettingsModal .ai-set-sec h4{margin:0 0 12px;font-size:var(--fs-2);font-weight:600;color:var(--fg);text-transform:none;letter-spacing:0}
+#aiSettingsModal .ai-set-kv-list{display:flex;flex-direction:column;gap:10px}
+#aiSettingsModal .ai-set-kv-row{display:flex;align-items:center;flex-wrap:wrap;gap:8px 12px;min-width:0;font-size:var(--fs-2);color:var(--fg2)}
+#aiSettingsModal .ai-set-kv-row.ai-set-kv-top{align-items:flex-start}
+#aiSettingsModal .ai-set-kv-row.ai-set-kv-top .ai-set-kv-lbl{padding-top:6px}
+#aiSettingsModal .ai-set-kv-lbl{flex:none;width:108px;color:var(--fg2);font-size:var(--fs-2);white-space:nowrap}
+#aiSettingsModal .ai-set-kv-ctrl{flex:1;min-width:0}
+#aiSettingsModal .ai-set-kv-inline{display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-width:0}
+#aiSettingsModal .ai-set-ta-flat{margin-top:0;resize:vertical}
+#aiSettingsModal .ai-set-sw-list{display:flex;flex-direction:column;gap:10px;margin-top:14px;padding-top:12px;border-top:1px solid var(--glass-div, var(--line))}
+#aiSettingsModal .set-switch-row{display:flex;align-items:center;gap:10px;cursor:pointer;font-size:var(--fs-2);color:var(--fg)}
+#aiSettingsModal .finput:focus{border-color:var(--accent);box-shadow:var(--ring)}
+#aiSettingsModal input[type="number"]{font-variant-numeric:tabular-nums}
+#aiSettingsModal .ai-madd .finput{height:28px;padding:0 8px;font-size:var(--fs-1)}
+#aiSettingsModal .ai-set-bar{display:flex;gap:8px;align-items:center;margin-top:10px;flex-wrap:wrap}
+#aiSettingsModal .ai-set-hint{font-size:var(--fs-1);color:var(--fg3)}
+#aiSettingsModal .ai-set-editor{background:var(--bg);border:1px solid var(--glass-div, var(--line));border-radius:var(--r-lg);margin-top:12px;padding:14px 16px}
+#aiSettingsModal .ai-set-editor[hidden]{display:none;padding-top:0;padding-bottom:0}
+#aiSettingsModal .ai-set-ed-title{margin-bottom:12px;font-weight:600;color:var(--fg)}
+#aiSettingsModal .ai-set-row-wrap{display:flex;gap:10px 14px;flex-wrap:wrap;align-items:center}
+#aiSettingsModal .ai-set-inline{display:flex;align-items:center;gap:8px}
+#aiSettingsModal .ai-set-init-none{display:none}
+#aiSettingsModal .ai-set-full{width:100%;margin-top:8px}
+#aiSettingsModal .ai-set-ta{width:100%;margin-top:8px;resize:vertical}
+#aiSettingsModal .ai-set-flex{flex:1;min-width:0}
+#aiSettingsModal .ai-set-subhd{display:flex;align-items:center;gap:8px;margin-top:12px}
+#aiSettingsModal .ai-set-mt{margin-top:12px}
+#aiSettingsModal .ai-set-mt-sm{margin-top:8px}
+#aiSettingsModal .ai-set-field{display:flex;align-items:center;gap:8px;font-size:var(--fs-2);color:var(--fg2)}
+#aiSettingsModal .ai-set-chk{display:flex;align-items:center;gap:7px;cursor:pointer;font-size:var(--fs-2);color:var(--fg2)}
+#aiSettingsModal .ai-set-workdir{display:flex;align-items:center;gap:8px}
+#aiSettingsModal .ai-set-eff{margin:6px 0 0}
+#aiSettingsModal .ai-set-eff[hidden]{display:none}
+#aiSettingsModal .ai-set-sel-sm{width:136px;max-width:100%}
+#aiSettingsModal .ai-set-sel-md{width:180px;max-width:100%}
+#aiSettingsModal .ai-set-sel-lg{width:220px;max-width:100%}
+#aiSettingsModal .ai-set-num{width:88px}
+#aiSettingsModal .ai-set-num-lg{width:124px}
+#aiSettingsModal .ai-set-time{width:120px}
+#aiSettingsModal .ai-set-ed-foot{display:flex;gap:8px;align-items:center;margin-top:14px;padding-top:10px;border-top:1px solid var(--glass-div, var(--line))}
+#aiSettingsModal .ai-set-ed-foot .sp{flex:1}
+#aiSettingsModal .set-kv-unit{flex:none;font-size:var(--fs-1);color:var(--fg3);white-space:nowrap}
+#aiSettingsModal .set-desc{font-size:var(--fs-1);color:var(--fg3);line-height:1.65;margin:10px 0 0}
+#aiSettingsModal .ai-set-caps{margin-top:8px}
+#aiSettingsModal .ai-set-caps[hidden]{display:none}
+
+/* 模型浮层（外壳视觉统一收口于 qmenu_tokens.css；开合动效见下文「浮层开合 · 过渡版」） */
+.ai-modelpop{position:absolute;left:0;right:0;bottom:calc(100% + 6px);
+  max-width:520px;margin-left:auto;margin-right:auto;z-index:calc(var(--z-sticky) + 6);
+  display:flex;flex-direction:column;max-height:min(62vh,540px);overflow:hidden}
+.ai-modelpop[hidden]{display:none}
+.amp-hd{display:flex;gap:6px;padding:8px;border-bottom:1px solid var(--qm-div);flex:none}
+.amp-hd input{flex:1;height:30px;padding:0 9px;border:1px solid var(--line);border-radius:7px;background:var(--bg2);color:var(--fg);font:inherit;font-size:12.5px;outline:none}
+.amp-hd input:focus{border-color:var(--accent)}
+.amp-refresh{width:30px;height:30px;border:1px solid var(--glass-div, var(--line));background:var(--glass-card-bg, var(--bg2));color:var(--fg2);border-radius:7px;cursor:pointer;font-size:var(--fs-3)}
+.amp-refresh:hover{color:var(--fg)}
+.amp-body{overflow:auto;min-height:0;padding:4px}
+.amp-group{padding:2px 0 6px}
+.amp-ghead{display:flex;align-items:center;gap:6px;padding:4px 8px;font-size:11.5px;color:var(--fg3)}
+.amp-ghead .nm{color:var(--fg2);font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:240px}
+.amp-ghead .sp{flex:1}
+.amp-gact{border:0;background:transparent;color:var(--fg3);font-size:11.5px;cursor:pointer;padding:2px 6px;border-radius:var(--r-sm)}
+.amp-gact:hover{background:var(--qm-hover);color:var(--fg)}
+.amp-item{display:flex;align-items:center;gap:8px;width:100%;text-align:left;border:0;background:transparent;color:var(--fg);
+  padding:7px 9px;border-radius:var(--r-sm);cursor:pointer;font:inherit;font-size:12.5px;
+  transition:background-color var(--m-micro) var(--ease-enter),color var(--m-micro) var(--ease-enter)}
+.amp-item:hover,.amp-item.hi{background:var(--qm-hover)}
+.amp-item .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.amp-item .tag{font-size:10.5px;color:var(--fg3);border:1px solid var(--line);border-radius:var(--r-lg);padding:0 5px;line-height:15px;flex:none}
+.amp-item .ck{color:var(--accent-text);font-size:var(--fs-1);flex:none;width:14px;text-align:center}
+.amp-sub{padding:0 9px 6px 30px;display:flex;flex-wrap:wrap;gap:6px}
+.amp-additem{border:1px solid var(--glass-div, var(--line));background:var(--glass-card-bg, var(--bg2));color:var(--fg2);border-radius:9px;padding:2px 8px;font-size:11.5px;cursor:pointer}
+.amp-additem:hover{border-color:var(--accent);color:var(--accent-text)}
+.amp-empty{padding:10px;color:var(--fg3);font-size:var(--fs-1)}
+.amp-add{display:flex;gap:6px;padding:8px;border-top:1px solid var(--qm-div);flex:none;align-items:center}
+.amp-add input{flex:1;min-width:0;height:28px;padding:0 8px;border:1px solid var(--line);border-radius:7px;background:var(--bg2);color:var(--fg);font:inherit;font-size:var(--fs-1);outline:none}
+.amp-add input:focus{border-color:var(--accent)}
+.amp-add .ai-btn{height:28px;font-size:var(--fs-1)}
+
+/* 历史：**左侧停靠栏**
+   打开时 #aiPage 让出同宽左内边距 ⇒ 聊天区与输入框整体收窄（居中 820 列随容器重算），
+   正文不会再被切、发送按钮永远看得见。窗口窄到放不下两栏（<900px）才退化成覆盖 + 遮罩（模态）。 */
+body.aiwin #aiPage{--ai-hist-w:0px;transition:padding-left var(--m-fast) var(--ease-enter)}
+body.aiwin #aiPage.histopen{--ai-hist-w:min(340px,40vw);padding-left:var(--ai-hist-w)}
+body.aiwin .ai-hist{position:fixed;top:36px;left:0;bottom:0;width:min(340px,40vw);z-index:calc(var(--z-panel) + 1);display:flex;flex-direction:column;max-height:none}
+.ai-hist[hidden]{display:none}
+/* 上面这条 (0,2,0) 会被 body.aiwin .ai-hist 的 display:flex (0,2,1) 盖掉 ⇒ 抽屉「关闭」时其实一直在。
+   。这条把它压回去。 */
+body.aiwin .ai-hist[hidden]{display:none}
+.ai-hist-back{display:none}
+@media (max-width:900px){
+  body.aiwin #aiPage.histopen{--ai-hist-w:0px;padding-left:0}
+  body.aiwin .ai-hist{width:min(340px,86vw)}
+  .ai-hist-back{display:block;position:fixed;inset:36px 0 0 0;z-index:var(--z-panel);background:var(--mask-light)}
+  .ai-hist-back[hidden]{display:none}
+}
+/* 抽屉头部在 340px 宽里要放得下：标签不换行、按钮紧凑（否则「历史」会被压成两行） */
+body.aiwin .ai-hist-top{gap:6px}
+body.aiwin .ai-hist-top .ai-hist-lbl{flex:none;white-space:nowrap}
+body.aiwin .ai-hist-top .ai-btn{font-size:var(--fs-1);padding:2px 6px;height:24px}
+body.aiwin .ai-hist-list{padding:8px;gap:6px}
+body.aiwin .ai-hist-item{background:var(--glass-card-bg, var(--bg2));border-color:var(--glass-div, var(--line))}
+.ai-hist-del{margin-left:auto;border:0;background:transparent;color:var(--fg3);cursor:pointer;font-size:var(--fs-1);padding:0 4px;border-radius:var(--r-xs)}
+.ai-hist-del:hover{color:var(--red);background:var(--qm-hover)}
+.ai-tpls[hidden]{display:none}
+
+/* 设置 → AI：接入点卡片 + 模型清单 */
+.ai-pf{border:1px solid var(--glass-div, var(--line));border-radius:9px;background:var(--glass-card-bg, var(--bg2));overflow:hidden}
+.ai-pf + .ai-pf{margin-top:8px}
+.ai-pf-hd{display:flex;align-items:center;gap:8px;padding:8px 10px;cursor:pointer}
+.ai-pf-hd:hover{background:var(--qm-hover)}
+.ai-pf-nm{font-weight:600;color:var(--fg);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ai-pf-meta{color:var(--fg3);font-size:var(--fs-1);margin-left:auto;display:flex;gap:6px;align-items:center;flex:none;min-width:0}
+.ai-pf-host{max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ai-pf-body{padding:10px;border-top:1px solid var(--glass-div, var(--line));background:var(--glass-sub-bg, var(--bg))}
+.ai-pf-body[hidden]{display:none}
+.ai-mlist{display:flex;flex-direction:column;gap:4px;margin:6px 0}
+.ai-mrow{display:flex;align-items:center;gap:8px;border:1px solid var(--glass-div, var(--line));border-radius:7px;padding:4px 8px;background:var(--glass-card-bg, var(--bg2));font-size:12.5px}
+.ai-mrow .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ai-mrow .def{color:var(--accent-text);font-size:var(--fs-0);border:1px solid var(--accent);border-radius:var(--r-lg);padding:0 6px;line-height:15px}
+.ai-mrow button:not(.btn){border:0;background:transparent;color:var(--fg3);cursor:pointer;font-size:var(--fs-1);padding:2px 6px;border-radius:var(--r-sm)}
+.ai-mrow button:not(.btn):hover{color:var(--fg)}
+.ai-mrow button.del:not(.btn):hover{color:var(--red)}
+.ai-madd{display:flex;gap:6px;align-items:center;margin-top:6px}
+.ai-madd input:not(.finput){flex:1;min-width:0;height:28px;padding:0 8px;border:1px solid var(--line);border-radius:var(--r-md);background:var(--bg2);color:var(--fg);font:inherit;font-size:var(--fs-1);outline:none}
+.ai-madd input:not(.finput):focus{border-color:var(--accent)}
+.ai-madd .btn{flex:0 0 auto;white-space:nowrap}
+.ai-upwrap{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.ai-upchip{border:1px dashed var(--line);background:transparent;color:var(--fg2);border-radius:9px;padding:2px 8px;font-size:11.5px;cursor:pointer}
+.ai-upchip:hover{border-color:var(--accent);color:var(--accent-text)}
+
+  /* ============================================================
+     方案 B · 澎湃流体
+     时长 / 缓动 / 按压幅度全部从 --m-* 与 --ease-* 令牌取值：三档动效只改写令牌，
+     新增入场一律只动 opacity 与 transform，不碰尺寸与布局。
+     （有意例外：资源类型筛选行 #kindBar 的收起 / 展开要动真实高度，否则下方内容在动画末尾跳位；
+       见下文「页面切入与折叠条」。动高度的元素内部不要再量纵向位置去定位。）
+     ============================================================ */
+  /* body.motion-eco / body.motion-reduced 令牌已收口至 web/css/tokens.css */
+  /* 拖拽分栏时停掉过渡：持续重排期间跑过渡，列宽 / 行高会追不上指针。 */
+  body.col-resizing *,body.is-resizing *{transition-duration:0ms !important;animation-duration:0ms !important}
+
+  /* ---- 深浅主题切换：防子控件错拍闪烁隔离 & View Transitions 圆形扩散 ---- */
+  html.theme-switching,
+  html.theme-switching *,
+  html.theme-switching *::before,
+  html.theme-switching *::after{
+    transition-duration:0ms !important;
+    transition-delay:0ms !important;
+  }
+  /* 顶层 View Transitions 伪元素树全程放开指针穿透，防止圆形扩散期间阻断鼠标点击、悬停、滚轮与窗口拖拽 */
+  ::view-transition,
+  ::view-transition-group(*),
+  ::view-transition-image-pair(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*){
+    pointer-events:none !important;
+  }
+  ::view-transition-old(root),
+  ::view-transition-new(root){
+    animation:none;
+    mix-blend-mode:normal;
+  }
+  ::view-transition-old(root){z-index:1}
+  ::view-transition-new(root){z-index:2}
+
+  /* ---- 控件色值微过渡：仅动色值/边框，禁止交互缩放防像素抖动 ---- */
+  .btn,.bpbtn,.qicon,.tb,.pill-capture,.theme-btn,.acc-sw,
+  .work-head button,.hh-icon,.det-more,.det-close,.ai-hist-del,.amp-refresh,.amp-gact,.ai-upchip,.ai-pf-hd,.det-status .sbtn{
+    transition:background-color var(--m-micro) var(--ease-enter),border-color var(--m-micro) var(--ease-enter),
+      color var(--m-micro) var(--ease-enter);
+  }
+  .toolrail .tool{transition:background-color var(--m-micro) var(--ease-enter),color var(--m-micro) var(--ease-enter)}
+  .ltab,.subtab{transition:color var(--m-micro) var(--ease-enter),background-color var(--m-micro) var(--ease-enter)}
+
+  /* ---- 入场关键帧：只动 opacity / transform ---- */
+  @keyframes qmTabBarIn{from{opacity:0;transform:scaleX(.35)}to{opacity:1;transform:scaleX(1)}}
+  @keyframes qmRailBarIn{from{opacity:0;transform:scaleY(.35)}to{opacity:1;transform:scaleY(1)}}
+  @keyframes qmFadeIn{from{opacity:0}to{opacity:1}}
+  @keyframes qmSideSwitch{from{opacity:.65;transform:translate3d(-6px,0,0)}to{opacity:1;transform:none}}
+  @keyframes wbItemIn{from{opacity:0;max-height:0;padding-top:0;padding-bottom:0;transform:translate3d(-8px,0,0)}to{opacity:1;max-height:64px;transform:none}}
+  @keyframes wbItemOut{from{opacity:1;max-height:64px;transform:none}to{opacity:0;max-height:0;padding-top:0;padding-bottom:0;margin-top:0;margin-bottom:0;transform:translate3d(-8px,0,0)}}
+  @keyframes qmTabIn{from{opacity:0;transform:translate3d(-6px,0,0)}to{opacity:1;transform:none}}
+  @keyframes qmTabOut{from{opacity:1;max-width:220px}to{opacity:0;max-width:0;padding-left:0;padding-right:0;margin:0;border-width:0}}
+  /* 打开/切换内嵌详情时不做 padding 逐帧过渡（避免 60fps 全表格重排卡顿），由 #detailPane 合成层滑入承载流畅动效。 */
+  #listPane{transition:none}
+  #listPane.det-closing{transition:none !important}
+  #flowBody.det-sink-prep{transform:translate3d(0,var(--sink-y,0px),0);transition:none !important;will-change:transform}
+  #flowBody.det-sink-anim{transform:translate3d(0,0,0);transition:transform var(--m-det-close) var(--ease-settle);will-change:transform}
+  body.row-resizing #listPane,body.col-resizing #listPane,body.booting #listPane{transition:none !important}
+  /* ---- tab 滑动指示器：5 组页签共用同一套几何与动效 ----
+     滑块是容器第一个子元素，靠 DOM 绘制顺序垫在页签下方（不叠 z-index）；
+     几何全走 --ind-* 自定义属性，宽度与位移共用一个单调减速曲线，不做弹簧回弹。 */
+  .qtab-ind{
+    position:absolute;left:0;top:0;width:var(--ind-w,0);height:var(--ind-h,0);
+    transform:translate3d(var(--ind-x,0),var(--ind-y,0),0);
+    pointer-events:none;opacity:0;box-sizing:border-box;
+    transition:transform var(--m-base) var(--ease-move),width var(--m-base) var(--ease-move),height var(--m-base) var(--ease-move),opacity var(--m-micro) var(--ease-enter);
+  }
+  .qtab-ind.still{transition:none}
+  .qtab-ind.on{opacity:1}
+  .qtab-ind-list{background:var(--bg2);border-top:2px solid var(--accent)}
+  .qtab-ind-bar{background:var(--accent);border-radius:var(--r-xs)}
+  .qtab-ind-pill{background:var(--tabsel);border-radius:var(--r-xs)}
+  .qtab-ind-seg{background:var(--accent);border-radius:var(--r-sm)}
+  .qtab-ind-rail{background:var(--tabsel);border-radius:var(--r-lg)}
+  .qtab-ind-rail::before{
+    content:'';position:absolute;left:calc(0px - var(--ind-x,5px));top:0;bottom:0;width:2px;
+    background:var(--accent);border-radius:var(--r-xs);
+  }
+  .listtabs.has-ind .ltab.active{background:transparent;border-top-color:transparent}
+  .subtabs.has-ind .subtab.active::after{opacity:0;animation:none}
+  .det-tabs.has-ind .det-tab.active,.viewbar.has-ind .viewtab.active{background:transparent}
+  .viewbar.find-only .qtab-ind{display:none}
+  .toolrail.has-ind .tool.active{background:transparent}
+  .toolrail.has-ind .tool.active::before{opacity:0;animation:none}
+
+  /* ---- 统一分段控件（.qseg）----
+     配合 syncTabIndicator(box, { variant:'seg', activeSel:'.qseg-btn.on', keyAttr:... }) 实现滑动胶囊指示器；
+     所有选项统一 font-weight:500 且禁止收缩，切换选中态绝不引起宽度变化与挤压。 */
+  .qseg{
+    position:relative;display:inline-flex;align-items:center;gap:4px;padding:3px;
+    border-radius:var(--r-md);background:var(--bg2);border:1px solid var(--line);
+    align-self:flex-start;max-width:100%;box-sizing:border-box;
+  }
+  .qseg-btn{
+    position:relative;z-index:1;height:26px;padding:0 12px;border:0;border-radius:var(--r-sm);
+    background:transparent;color:var(--fg2);font:inherit;font-size:var(--fs-1);font-weight:500;
+    cursor:pointer;white-space:nowrap;flex:0 0 auto;user-select:none;
+    transition:color var(--m-micro) var(--ease-enter),background-color var(--m-micro) var(--ease-enter);
+  }
+  .qseg-btn:hover{color:var(--fg)}
+  .qseg-btn.on{background:var(--accent);color:var(--accent-ink)}
+  .qseg.has-ind .qseg-btn.on{background:transparent}
+  .qseg-btn:focus-visible{outline:none;box-shadow:var(--btn-ring-inset)}
+  /* 中性高对比滑块变体（.qseg-subtle）：
+     用于设置页外观模式/浮层质感等紧邻强调色板的场景，采用深凹轨道 + 强反差浮块 + 强调色轻锚点，
+     确保深浅主题与液态玻璃/简约实体四组合下选中态一眼可辨且不抢色板焦点 */
+  .qseg.qseg-subtle{
+    background:var(--qseg-subtle-track);
+    border-color:var(--qseg-subtle-track-bd);
+    box-shadow:var(--qseg-subtle-track-sh);
+  }
+  .qseg.qseg-subtle .qseg-btn{color:var(--fg3)}
+  .qseg.qseg-subtle .qseg-btn:hover{color:var(--fg)}
+  .qseg.qseg-subtle .qtab-ind-seg{
+    background:var(--qseg-subtle-thumb-bg);
+    border:1px solid var(--qseg-subtle-thumb-bd);
+    box-shadow:var(--qseg-subtle-thumb-sh);
+    border-radius:var(--r-sm);
+    transition:transform var(--m-base) var(--ease-move),width var(--m-base) var(--ease-move),height var(--m-base) var(--ease-move),opacity var(--m-micro) var(--ease-enter),border-color var(--m-base) var(--ease-enter),box-shadow var(--m-base) var(--ease-enter);
+  }
+  .qseg.qseg-subtle .qseg-btn.on{
+    background:var(--qseg-subtle-thumb-bg);
+    color:var(--fg);
+    box-shadow:inset 0 0 0 1px var(--qseg-subtle-thumb-bd), var(--qseg-subtle-thumb-sh);
+  }
+  .qseg.qseg-subtle.has-ind .qseg-btn.on{background:transparent;box-shadow:none;color:var(--fg)}
+
+  /* ---- 全站统一复选框 / 单选框动效----
+     低特异性 :where() 接管全站原生 checkbox / radio（排除 .switch / .sw 隐藏输入），
+     常驻 ::after 伪元素采用 SVG mask 矢量对勾 + inset:0 绝对居中，彻底消除 border 旋转
+     与不同 DPI 边框取整带来的视觉偏移，并保持勾选/取消双方向平滑过渡与轻快弹入。 */
+  /* --chk-mask-check / --chk-mask-indet 已收口至 web/css/tokens.css 唯一真源 */
+  @keyframes qmCheckPop{
+    0%{opacity:0;transform:scale(.45)}
+    100%{opacity:1;transform:scale(1)}
+  }
+  :where(input[type="checkbox"]){
+    -webkit-appearance:none;appearance:none;position:relative;display:inline-block;vertical-align:-2px;
+    width:15px;height:15px;flex:0 0 auto;margin:0;box-sizing:border-box;
+    border:1.5px solid var(--hb);border-radius:var(--r-xs);background:transparent;cursor:pointer;
+    transition:background-color var(--m-micro) var(--ease-enter),border-color var(--m-micro) var(--ease-enter),
+      box-shadow var(--m-micro) var(--ease-enter);
+  }
+  :where(input[type="checkbox"]):not(:disabled):hover{border-color:var(--accent)}
+  :where(input[type="checkbox"]):focus-visible{outline:none;box-shadow:var(--ring)}
+  :where(input[type="checkbox"]):disabled{opacity:.45;cursor:not-allowed}
+  :where(input[type="checkbox"])::after{
+    content:'';position:absolute;inset:0;
+    background-color:var(--accent-ink);
+    -webkit-mask:var(--chk-mask-check) center / 100% 100% no-repeat;
+    mask:var(--chk-mask-check) center / 100% 100% no-repeat;
+    opacity:0;transform:scale(.45);transform-origin:center;pointer-events:none;
+    transition:opacity var(--m-micro) var(--ease-enter),transform var(--m-fast) var(--ease-spring);
+  }
+  :where(input[type="checkbox"]):checked,
+  :where(input[type="checkbox"]):indeterminate{background:var(--accent);border-color:var(--accent)}
+  :where(input[type="checkbox"]):checked::after{opacity:1;transform:scale(1)}
+  :where(input[type="checkbox"]):indeterminate::after{
+    -webkit-mask:var(--chk-mask-indet) center / 100% 100% no-repeat;
+    mask:var(--chk-mask-indet) center / 100% 100% no-repeat;
+    opacity:1;transform:scaleX(1);
+  }
+  /* 开关内部隐藏的 checkbox 保持透明无伪元素，不参与复选框外观 */
+  .switch input[type="checkbox"],.sw input[type="checkbox"]{
+    border:0;background:transparent;transform:none;transition:none;
+  }
+  .switch input[type="checkbox"]::after,.sw input[type="checkbox"]::after{display:none}
+
+  :where(input[type="radio"]){
+    -webkit-appearance:none;appearance:none;position:relative;display:inline-block;vertical-align:-2px;
+    width:15px;height:15px;flex:0 0 auto;margin:0;box-sizing:border-box;
+    border:1.5px solid var(--hb);border-radius:50%;background:transparent;cursor:pointer;
+    transition:border-color var(--m-micro) var(--ease-enter),background-color var(--m-micro) var(--ease-enter),
+      box-shadow var(--m-micro) var(--ease-enter);
+  }
+  :where(input[type="radio"]):not(:disabled):hover{border-color:var(--accent)}
+  :where(input[type="radio"]):focus-visible{outline:none;box-shadow:var(--ring)}
+  :where(input[type="radio"]):disabled{opacity:.45;cursor:not-allowed}
+  :where(input[type="radio"])::after{
+    content:'';position:absolute;inset:3px;border-radius:50%;background:var(--accent);
+    opacity:0;transform:scale(.2);pointer-events:none;
+    transition:opacity var(--m-micro) var(--ease-enter),transform var(--m-fast) var(--ease-spring);
+  }
+  :where(input[type="radio"]):checked{border-color:var(--accent)}
+  :where(input[type="radio"]):checked::after{opacity:1;transform:scale(1)}
+
+  /* 勾选 / 单选标签的垂直居中与间距
+     裸 <label><input> 文字</label> 只靠基线对齐，框与文字会差 1~2px；这里统一
+     inline-flex + center + gap:7px。特异性高于各窗口的 .bpseg label / .sslseg label /
+     .thbar label / .codec-params label 等局部写法（统一口径 = 7px），
+     id 级的 :#coBody label 等仍按自身规则走。.sw / .switch 开关自带结构，排除。 */
+  label:not(.sw):not(.switch):has(> input[type="checkbox"], > input[type="radio"]){
+    display:inline-flex;align-items:center;gap:7px;
+  }
+
+  /* 工作台右侧打勾入场微弹 */
+  .work-item .wi-check .wi-ck-ico{animation:qmCheckPop var(--m-fast) var(--ease-spring) both}
+
+  /* 菜单 / 下拉 / 弹窗 / 遮罩的开合改用过渡，统一写在下文「浮层开合 · 过渡版」（不再在这里挂入场关键帧）。
+     居中弹窗在独立全窗编辑形态（重写 / 断点详情）没有居中位移，那边的规则带 body:not(.rewriteeditwin) 等限定。 */
+  /* 确认框压在最上层时，底层弹窗整体后退一档：层次靠位移与透明度表达，不叠阴影。 */
+  body:not(.motion-eco):not(.motion-reduced):not(.rewriteeditwin):has(#cfmDlg.show) .redlg.show,
+  body:not(.motion-eco):not(.motion-reduced):not(.bpeditwin):has(#cfmDlg.show) .rpd.show:not(#cfmDlg),
+  body:not(.motion-eco):not(.motion-reduced):has(#cfmDlg.show) .cgdlg.show,
+  body:not(.motion-eco):not(.motion-reduced):has(#cfmDlg.show) .namedlg.show{
+    transform:scale(.972);opacity:.76;
+    transition:transform var(--m-base) var(--ease-enter),opacity var(--m-fast) var(--ease-enter);
+  }
+  /* 左侧栏展开/收起与右侧调试页（#listPane / #histSplitter / 垂直布局 #detailPane）同步推拉滑移。
+     只过渡 margin-left（由 #listCol overflow:hidden 贴着工具轨自然裁剪），不再叠加 opacity 透明层过渡，
+     彻底规避 Windows WebView2 合成层升降丢帧导致的关闭/重开空白。 */
+  .workpane.pane-anim-prep,.histpane.pane-anim-prep,.hist-splitter.pane-anim-prep{transition:none !important;pointer-events:none}
+  .workpane.pane-opening,.histpane.pane-opening{
+    pointer-events:none;
+    transition:margin-left var(--m-base) var(--ease-move);
+  }
+  .workpane.pane-closing,.histpane.pane-closing{
+    pointer-events:none;
+    transition:margin-left var(--m-fast) var(--ease-move);
+  }
+  .workpane.pane-switching,.histpane.pane-switching{animation:qmSideSwitch var(--m-fast) var(--ease-enter) backwards}
+  .hist-splitter.pane-opening{transition:none}
+  .hist-splitter.pane-closing{pointer-events:none;transition:none}
+  #detailPane.side-sliding{transition:left var(--m-base) var(--ease-move)}
+  #detailPane.side-sliding-close{transition:left var(--m-fast) var(--ease-move)}
+  #detailPane.det-max-anim{
+    transition:left var(--m-base) var(--ease-move),top var(--m-base) var(--ease-move),
+      width var(--m-base) var(--ease-move),height var(--m-base) var(--ease-move);
+  }
+  .wb-enter{overflow:hidden;animation:wbItemIn var(--m-base) var(--ease-enter) backwards}
+  .wb-leave{overflow:hidden;pointer-events:none;animation:wbItemOut var(--m-fast) var(--ease-exit) forwards}
+  .listtabs .ltab.ltab-enter{animation:qmTabIn var(--m-fast) var(--ease-enter) backwards}
+  .listtabs .ltab.ltab-leave{overflow:hidden;pointer-events:none;animation:qmTabOut var(--m-micro) var(--ease-exit) forwards}
+  .win-page.open{transition:opacity var(--m-page) var(--ease-enter),transform var(--m-page) var(--ease-enter)}
+  @starting-style{.win-page.open{opacity:0;transform:translate3d(0,5px,0)}}
+
+  /* ---- 规则文件夹行微动效与减弱档退场关键帧（rest.css 仍引用 qmFadeOut） ---- */
+  @keyframes qmFadeOut{from{opacity:1}to{opacity:0}}
+  @keyframes qmRowReveal{from{opacity:0;transform:translate3d(0,-4px,0)}to{opacity:1;transform:none}}
+  @keyframes qmRowOut{from{opacity:1;transform:none}to{opacity:0;transform:translate3d(0,-4px,0)}}
+  .qm-soft-in{animation:qmFadeIn var(--m-fast) var(--ease-enter) both}
+  .qm-row-in{animation:qmRowReveal var(--m-fast) var(--ease-enter) both}
+  .qm-row-out{pointer-events:none;animation:qmRowOut var(--m-exit-menu) var(--ease-exit) forwards}
+
+  /* ---- 页面切入与折叠条：改用「过渡」而不是关键帧 ----
+     为什么：关键帧每次都从自己的 from 起播，被打断时必然跳变。筛选行原来的退场是「淡出期间
+     display:flex !important 仍占位、定时器到点才让位」（逐帧实测：切到请求页后第 172ms 请求页
+     顶边单帧上跳 31px）；中途反向点时入场关键帧又从 opacity 0 重播（闪一下）。
+     过渡天然从当前值接着走，不需要 .qm-leaving 与定时器。
+     页面切换仍按「旧内容直接换掉、不做退场」⇒ 隐藏态显式关掉过渡，hidden 一加立即消失。
+     旧内核不认识这些写法时自动退回「瞬间开关」，功能不受影响。 */
+  .histview,.rest-stage{transition:opacity var(--m-fast) var(--ease-enter),transform var(--m-fast) var(--ease-enter)}
+  .histview[hidden],.rest-stage[hidden]{transition:none}
+  @starting-style{
+    .histview:not([hidden]),.rest-stage:not([hidden]){opacity:0;transform:translate3d(0,5px,0)}
+  }
+  /* 减弱档：页面切入与查找行只保留淡入，取消位移 */
+  body.motion-reduced .histview,body.motion-reduced .rest-stage,body.motion-reduced .findrows:not([hidden]){transform:none !important}
+  /* 折叠条（资源类型筛选行 #kindBar）：高度 / 上下内边距 / 底线宽度 / 透明度一起过渡，
+     display 用离散过渡延后到收起结束 ⇒ 下方内容跟着平滑上移，而不是等淡出完再让位。
+     高度 auto↔0 的插值依赖 interpolate-size（内核 129+）、display 延后依赖 allow-discrete（117+）；
+     不支持的内核不进这段 @supports ⇒ 瞬间开关。 */
+  @supports (transition-behavior:allow-discrete) and (interpolate-size:allow-keywords){
+    .kindbar{
+      interpolate-size:allow-keywords;
+      transition:height var(--m-fast) var(--ease-enter),opacity var(--m-fast) var(--ease-enter),
+        padding-top var(--m-fast) var(--ease-enter),padding-bottom var(--m-fast) var(--ease-enter),
+        border-bottom-width var(--m-fast) var(--ease-enter),display var(--m-fast) allow-discrete;
+    }
+    .kindbar[hidden]{
+      height:0;opacity:0;padding-top:0;padding-bottom:0;border-bottom-width:0;pointer-events:none;
+      transition:height var(--m-exit-fold) var(--ease-exit),opacity var(--m-exit-fold) var(--ease-exit),
+        padding-top var(--m-exit-fold) var(--ease-exit),padding-bottom var(--m-exit-fold) var(--ease-exit),
+        border-bottom-width var(--m-exit-fold) var(--ease-exit),display var(--m-exit-fold) allow-discrete;
+    }
+    @starting-style{
+      .kindbar:not([hidden]){height:0;opacity:0;padding-top:0;padding-bottom:0;border-bottom-width:0}
+    }
+    /* 工作台分组列表（.work-items）：真实高度平滑展开 / 收起，裁剪在标题下方区域、不做向上负位移
+       （根治鼠标停在一级标题靠下时首项越界触发 :hover 误高亮）；长列表也按真实高度收起，打断可无缝衔接。
+       仅由展开动作挂上 .wb-anim-open 时进入 @starting-style，避免列表点击筛选/刷新整棵重建时误重播动画。 */
+    .work-items{
+      interpolate-size:allow-keywords;
+      overflow:hidden;
+      height:auto;
+      opacity:1;
+      transition:height var(--m-fast) var(--ease-enter),opacity var(--m-fast) var(--ease-enter),
+        padding-bottom var(--m-fast) var(--ease-enter),display var(--m-fast) allow-discrete;
+    }
+    .work-items[hidden]{
+      display:none;
+      height:0;opacity:0;padding-bottom:0;pointer-events:none;
+      transition:height var(--m-exit-fold) var(--ease-exit),opacity var(--m-exit-fold) var(--ease-exit),
+        padding-bottom var(--m-exit-fold) var(--ease-exit),display var(--m-exit-fold) allow-discrete;
+    }
+    @starting-style{
+      .work-items.wb-anim-open:not([hidden]){height:0;opacity:0;padding-bottom:0}
+    }
+    /* 其余折叠条统一过渡：详情与调试查找条 / 详情状态条 / REST 调试条 / AI 上下文 / AI 接入点 / 二维码网卡行。
+       真实高度 + 内边距 + 底线/外距与 display 离散过渡同步收放，下方内容平滑让位、打断无缝衔接。 */
+    .qfind.qfind-dock,.det-status,.rest-debug-bar,.ai-ctxlist,.ai-pf-body,.qr-iface{
+      interpolate-size:allow-keywords;
+      height:auto;
+      opacity:1;
+      transition:height var(--m-fast) var(--ease-enter),opacity var(--m-fast) var(--ease-enter),
+        padding-top var(--m-fast) var(--ease-enter),padding-bottom var(--m-fast) var(--ease-enter),
+        border-bottom-width var(--m-fast) var(--ease-enter),margin-bottom var(--m-fast) var(--ease-enter),
+        display var(--m-fast) allow-discrete;
+    }
+    .qfind.qfind-dock,.det-status,.rest-debug-bar,.ai-ctxlist,.ai-pf-body,.qr-iface{overflow:hidden}
+    .qfind.qfind-dock:not(.show),.det-status:not(.show),
+    .rest-debug-bar[hidden],.ai-ctxlist[hidden],.ai-pf-body[hidden],.qr-iface[hidden]{
+      height:0;opacity:0;padding-top:0;padding-bottom:0;border-bottom-width:0;margin-bottom:0;
+      overflow:hidden;pointer-events:none;
+      transition:height var(--m-exit-fold) var(--ease-exit),opacity var(--m-exit-fold) var(--ease-exit),
+        padding-top var(--m-exit-fold) var(--ease-exit),padding-bottom var(--m-exit-fold) var(--ease-exit),
+        border-bottom-width var(--m-exit-fold) var(--ease-exit),margin-bottom var(--m-exit-fold) var(--ease-exit),
+        display var(--m-exit-fold) allow-discrete;
+    }
+    @starting-style{
+      .qfind.qfind-dock.show,.det-status.show,
+      .rest-debug-bar:not([hidden]),.ai-ctxlist:not([hidden]),.ai-pf-body:not([hidden]),.qr-iface:not([hidden]){
+        height:0;opacity:0;padding-top:0;padding-bottom:0;border-bottom-width:0;margin-bottom:0;overflow:hidden;
+      }
+    }
+  }
+  .cert-pane.on,.mcp-pane.on,.dt-pane:not([hidden]){animation:qmFadeIn var(--m-fast) var(--ease-enter) both}
+
+  /* ---- 浮层开合 · 过渡版（菜单 / 下拉 / 弹窗 / 遮罩；2026-12-05 第二批）----
+     为什么：原来「打开 = 状态类上的入场关键帧，关闭 = QMOTION 挂 .qm-leaving 再播另一段退场关键帧」，两段都从各自的
+     起点起播，被打断时必然跳变（逐帧实测：菜单开到 60ms 就关，透明度先从 0.81 跳回 1.00 再淡出；关到 60ms 就重开，
+     从 0.61 直接跳回 0 再淡入）。过渡天然从当前值接着走，两个方向都是。
+     怎么写：每类浮层只声明 5 个参数，开合规则全站共用下面几条。
+       --qm-in / --qm-out        入场起点 / 退场终点的姿态（transform）
+       --qm-open                 打开态姿态（默认 none；居中弹窗是 translate(-50%,-50%)）
+       --qm-in-ms / --qm-out-ms  打开 / 关闭两个方向的时长
+     display 走离散过渡：打开的那一帧立即可见，关闭时推迟到淡出结束才变 none ⇒ 不需要 .qm-leaving 强制占位。
+     关闭态规则用 :not(.show) / [hidden] 限定，打开着的浮层不会被它的 pointer-events:none 波及；那条带 !important 是为了压过
+     浮层栈（LAYER.lockContent）写在菜单上的内联 pointer-events:auto —— 关闭期间不许再吃到点击。
+     .qm-leaving 只剩脚本驱动的两种关闭在用（动态建的菜单 remove() 前、行内 display 控制的浮层隐藏前），语义同「关闭态」，
+     必须排在打开态之后：同优先级时后者胜。
+     参数一律五个都写全（含 --qm-open:none）：自定义属性会继承，嵌在弹窗里的菜单不能继承到弹窗的居中姿态。
+     减弱档：两个姿态都折叠成打开态姿态 ⇒ 只剩纯淡入淡出，位移与缩放全部取消。
+     旧内核不认识 allow-discrete / @starting-style ⇒ 整段不生效，退回「瞬间开关」。 */
+  /* ① 参数 */
+  .colmenu,.bpmenu,.cmenu,.qsmenu,.menu-drop,.md-sub,.ai-plusmenu,.qsel-pop,.qmsel-pop,.qcombo-pop,.qtime-pop,.qcolor-pop,.fontpick-pop,.thdev-pop,.rest-ac-menu,.rest-var-pop{
+    --qm-in:translate3d(0,4px,0) scale(.97); --qm-out:translate3d(0,3px,0) scale(.975); --qm-open:none;
+    --qm-in-ms:var(--m-fast); --qm-out-ms:var(--m-exit-menu);
+  }
+  /* 全站下拉弹层去缩放：仅纯淡入 + 轻位移，避免弹动感 */
+  .qsel-pop,.qmsel-pop,.qcombo-pop,.qtime-pop,.qcolor-pop,.fontpick-pop,.thdev-pop{--qm-in:translate3d(0,4px,0); --qm-out:translate3d(0,3px,0)}
+  /* 悬停二级菜单只做纯淡入 / 淡出：它的安全区是用 getBoundingClientRect 量的，位移 / 缩放会把同一时刻的测量结果带偏 */
+  .colmenu.sub,.md-sub{--qm-in:none; --qm-out:none}
+  .ai-modelpop{
+    --qm-in:translate3d(0,5px,0); --qm-out:translate3d(0,4px,0); --qm-open:none;
+    --qm-in-ms:var(--m-fast); --qm-out-ms:var(--m-exit-menu);
+  }
+  #qkvOverlay{
+    --qm-in:translate3d(0,4px,0) scale(.97); --qm-out:translate3d(0,3px,0) scale(.975); --qm-open:none;
+    --qm-in-ms:var(--m-micro); --qm-out-ms:var(--m-exit-menu);
+  }
+  /* 居中弹窗改用 inset:0 + margin:auto 整数像素居中，打开态 --qm-open 归零为 none，彻底消除子控件半像素抖动 */
+  .redlg,.rpd,.cgdlg,.namedlg,#gwDlg,.qr-dialog{
+    --qm-in:translate3d(0,10px,0) scale(.955); --qm-out:translate3d(0,8px,0) scale(.96); --qm-open:none;
+    --qm-in-ms:var(--m-base); --qm-out-ms:var(--m-exit-dlg);
+  }
+  .overlay,#gwDlgOv,.bpdlgmask,.thdlgmask,.cp-overlay,.ai-hist-back,.resp-overlay,#qsMask,.multipart-lightbox,.qs-env-mask{
+    --qm-in:none; --qm-out:none; --qm-open:none;
+    --qm-in-ms:var(--m-fast); --qm-out-ms:var(--m-exit-dlg);
+  }
+  /* 遮罩里的卡片（弹窗本体）比遮罩晚一点收：入场 --m-base，退场同遮罩 */
+  .bpdlgmask > .bpdlg,.thdlgmask > .thdlg,#qsMask .box,.multipart-lightbox img,.qs-env-mask .box,.cp-overlay .cp-box{
+    --qm-open:none; --qm-in-ms:var(--m-base); --qm-out-ms:var(--m-exit-dlg);
+  }
+  .bpdlgmask > .bpdlg,.thdlgmask > .thdlg,#qsMask .box,.multipart-lightbox img,.qs-env-mask .box{--qm-in:translate3d(0,10px,0) scale(.955); --qm-out:translate3d(0,8px,0) scale(.96)}
+  .cp-overlay .cp-box{--qm-in:translate3d(0,-8px,0) scale(.98); --qm-out:translate3d(0,-6px,0) scale(.985)}
+  @supports (transition-behavior:allow-discrete){
+    /* ② 关闭态 + 退场方向：打开态一摘立即不可点，透明度与姿态从当前值过渡到关闭，display 推迟到结束才变 none */
+    .colmenu:not(.show),.bpmenu:not(.show),.cmenu:not(.show),.qsmenu:not(.on),
+    .menu-drop[hidden],.md-sub[hidden],.ai-plusmenu[hidden],.qsel-pop:not(.on),.qmsel-pop:not(.on),.qcombo-pop:not(.on),.qtime-pop:not(.on),.qcolor-pop:not(.on),.fontpick-pop[hidden],.thdev-pop:not(.on),.ai-modelpop[hidden],#qkvOverlay:not(.open),
+    .overlay:not(.show),#gwDlgOv:not(.show),.bpdlgmask:not(#upModalMask):not(.show),.thdlgmask:not(.show),.cp-overlay[hidden],.ai-hist-back[hidden],.resp-overlay[hidden],#qsMask:not(.on),
+    body:not(.rewriteeditwin) .redlg:not(.show),body:not(.bpeditwin) .rpd:not(.show),.cgdlg:not(.show),.namedlg:not(.show),#gwDlg:not(.show),.qr-dialog:not(.show),
+    body:not(.bpeditwin):not(.upstreamwin) .bpdlgmask:not(#upModalMask):not(.show) > .bpdlg,.thdlgmask:not(.show) > .thdlg,.cp-overlay[hidden] .cp-box,#qsMask:not(.on) .box{
+      opacity:0;transform:var(--qm-out,none);pointer-events:none !important;
+      transition:opacity var(--qm-out-ms,var(--m-exit-menu)) var(--ease-exit),
+        transform var(--qm-out-ms,var(--m-exit-menu)) var(--ease-exit),
+        display var(--qm-out-ms,var(--m-exit-menu)) allow-discrete;
+    }
+    /* ②b 不带状态类也要显示的两个（自审查出，2026-12-05）：
+       · #upModalMask 是「二级代理管理器」的整页容器，靠 body.upstreamwin（独立窗口）/ body.up-modal-open（页内兜底弹窗）显示，从不带 .show
+         ⇒ 上面已用 :not(#upModalMask) 把它排除在关闭态之外，保持改动前的「瞬间开关」。
+       · 断点详情独立窗（body.bpeditwin）的 #bpDlg 由样式强制铺满（display:flex !important），脚本要等数据载入后才补 .show；
+         补上之前也得照常可见可点（与改动前一致），否则窗口打开的瞬间是一片透明、或者看得见点不了。
+         pointer-events 必须带 !important：上面关闭态那条也是 !important，同用 !important 时再比优先级（这条带 id，更高）。 */
+    body.bpeditwin #bpDlg:not(.show){opacity:1;transform:none;pointer-events:auto !important;transition:none}
+    /* ③ 打开态 + 入场方向 */
+    .colmenu.show,.bpmenu.show,.cmenu.show,.qsmenu.on,
+    .menu-drop:not([hidden]),.md-sub:not([hidden]),.ai-plusmenu:not([hidden]),.qsel-pop.on,.qmsel-pop.on,.qcombo-pop.on,.qtime-pop.on,.qcolor-pop.on,.fontpick-pop:not([hidden]),.thdev-pop.on,.ai-modelpop:not([hidden]),#qkvOverlay.open,
+    .overlay.show,#gwDlgOv.show,.bpdlgmask.show,.thdlgmask.show,.cp-overlay:not([hidden]),.ai-hist-back:not([hidden]),.resp-overlay:not([hidden]),#qsMask.on,
+    body:not(.rewriteeditwin) .redlg.show,body:not(.bpeditwin) .rpd.show,.cgdlg.show,.namedlg.show,#gwDlg.show,.qr-dialog.show,
+    body:not(.bpeditwin):not(.upstreamwin) .bpdlgmask.show > .bpdlg,.thdlgmask.show > .thdlg,.cp-overlay:not([hidden]) .cp-box,#qsMask.on .box,
+    .multipart-lightbox img,.qs-env-mask .box{
+      opacity:1;transform:var(--qm-open,none);
+      transition:opacity var(--qm-in-ms,var(--m-fast)) var(--ease-enter),
+        transform var(--qm-in-ms,var(--m-fast)) var(--ease-enter),
+        display var(--qm-in-ms,var(--m-fast)) allow-discrete;
+    }
+    /* ③b 由脚本决定何时真正隐藏 / 移除的浮层（行内 display 控制、或动态插入后 remove()）：不过渡 display。
+       否则「淡出完 → 摘 .qm-leaving → 脚本写 display:none」时，display:none 会被推迟到入场时长结束，
+       这段时间元素已经回到打开态样式 ⇒ 关掉的浮层先淡回来、再过 0.18 s 才消失（2026-12-05 逐帧实测）。 */
+    .rest-ac-menu,.rest-var-pop,.multipart-lightbox,.qs-env-mask{
+      opacity:1;transform:var(--qm-open,none);
+      transition:opacity var(--qm-in-ms,var(--m-fast)) var(--ease-enter),
+        transform var(--qm-in-ms,var(--m-fast)) var(--ease-enter);
+    }
+    /* ④ 入场起点：只在「从 none 变可见 / 刚插入文档」的第一帧生效 */
+    @starting-style{
+      .colmenu.show,.bpmenu.show,.cmenu.show,.qsmenu.on,
+      .menu-drop:not([hidden]),.md-sub:not([hidden]),.ai-plusmenu:not([hidden]),.qsel-pop.on,.qmsel-pop.on,.qcombo-pop.on,.qtime-pop.on,.qcolor-pop.on,.fontpick-pop:not([hidden]),.thdev-pop.on,.ai-modelpop:not([hidden]),#qkvOverlay.open,
+      .rest-ac-menu,.rest-var-pop,.multipart-lightbox,.qs-env-mask,
+      .overlay.show,#gwDlgOv.show,.bpdlgmask.show,.thdlgmask.show,.cp-overlay:not([hidden]),.ai-hist-back:not([hidden]),.resp-overlay:not([hidden]),#qsMask.on,
+      body:not(.rewriteeditwin) .redlg.show,body:not(.bpeditwin) .rpd.show,.cgdlg.show,.namedlg.show,#gwDlg.show,.qr-dialog.show,
+      body:not(.bpeditwin):not(.upstreamwin) .bpdlgmask.show > .bpdlg,.thdlgmask.show > .thdlg,.cp-overlay:not([hidden]) .cp-box,#qsMask.on .box,
+      .multipart-lightbox img,.qs-env-mask .box{
+        opacity:0;transform:var(--qm-in,none);
+      }
+    }
+    /* ⑤ 脚本驱动的关闭（QMOTION.leaveAndRemove / leaveStyle）：.qm-leaving = 关闭态。排在打开态之后，同优先级时它胜 */
+    .colmenu.qm-leaving,.bpmenu.qm-leaving,.cmenu.qm-leaving,.qsmenu.qm-leaving,.menu-drop.qm-leaving,.md-sub.qm-leaving,.ai-plusmenu.qm-leaving,
+    .qsel-pop.qm-leaving,.qmsel-pop.qm-leaving,.qcombo-pop.qm-leaving,.qtime-pop.qm-leaving,.qcolor-pop.qm-leaving,.fontpick-pop.qm-leaving,.thdev-pop.qm-leaving,.ai-modelpop.qm-leaving,#qkvOverlay.qm-leaving,.rest-ac-menu.qm-leaving,.rest-var-pop.qm-leaving,
+    .overlay.qm-leaving,#gwDlgOv.qm-leaving,.bpdlgmask.qm-leaving,.thdlgmask.qm-leaving,.cp-overlay.qm-leaving,.ai-hist-back.qm-leaving,.resp-overlay.qm-leaving,#qsMask.qm-leaving,
+    .multipart-lightbox.qm-leaving,.qs-env-mask.qm-leaving,
+    body:not(.rewriteeditwin) .redlg.qm-leaving,body:not(.bpeditwin) .rpd.qm-leaving,.cgdlg.qm-leaving,.namedlg.qm-leaving,#gwDlg.qm-leaving,.qr-dialog.qm-leaving,
+    body:not(.bpeditwin):not(.upstreamwin) .bpdlgmask.qm-leaving > .bpdlg,.thdlgmask.qm-leaving > .thdlg,.cp-overlay.qm-leaving .cp-box,#qsMask.qm-leaving .box,
+    .multipart-lightbox.qm-leaving img,.qs-env-mask.qm-leaving .box{
+      opacity:0;transform:var(--qm-out,none);pointer-events:none !important;
+      transition:opacity var(--qm-out-ms,var(--m-exit-menu)) var(--ease-exit),
+        transform var(--qm-out-ms,var(--m-exit-menu)) var(--ease-exit),
+        display var(--qm-out-ms,var(--m-exit-menu)) allow-discrete;
+    }
+    /* ⑥ 减弱档：两个姿态折叠成打开态姿态 ⇒ 只剩纯淡入淡出（线性），位移与缩放全部取消 */
+    body.motion-reduced .colmenu,body.motion-reduced .bpmenu,body.motion-reduced .cmenu,body.motion-reduced .qsmenu,
+    body.motion-reduced .menu-drop,body.motion-reduced .md-sub,body.motion-reduced .ai-plusmenu,body.motion-reduced .qsel-pop,body.motion-reduced .qmsel-pop,
+    body.motion-reduced .qcombo-pop,body.motion-reduced .qtime-pop,body.motion-reduced .qcolor-pop,
+    body.motion-reduced .fontpick-pop,body.motion-reduced .thdev-pop,body.motion-reduced .ai-modelpop,body.motion-reduced #qkvOverlay,
+    body.motion-reduced .rest-ac-menu,body.motion-reduced .rest-var-pop,
+    body.motion-reduced .redlg,body.motion-reduced .rpd,body.motion-reduced .cgdlg,body.motion-reduced .namedlg,body.motion-reduced #gwDlg,body.motion-reduced .qr-dialog,
+    body.motion-reduced .overlay,body.motion-reduced #gwDlgOv,body.motion-reduced .bpdlgmask,body.motion-reduced .thdlgmask,body.motion-reduced .cp-overlay,
+    body.motion-reduced .ai-hist-back,body.motion-reduced .resp-overlay,body.motion-reduced #qsMask,body.motion-reduced .multipart-lightbox,body.motion-reduced .qs-env-mask,
+    body.motion-reduced .bpdlgmask > .bpdlg,body.motion-reduced .thdlgmask > .thdlg,body.motion-reduced #qsMask .box,body.motion-reduced .multipart-lightbox img,
+    body.motion-reduced .qs-env-mask .box,body.motion-reduced .cp-overlay .cp-box{
+      --qm-in:var(--qm-open,none) !important;--qm-out:var(--qm-open,none) !important;transition-timing-function:linear !important;
+    }
+    /* ---- 详情浮窗 & AI 历史抽屉 · 过渡版（2026-12-06 第三批）----
+       主界面会话详情浮窗（限定 body:not(.detailwin)，不干扰独立详情窗）与 AI 左侧历史抽屉（限定 body.aiwin）
+       改用纯 CSS 过渡 + allow-discrete，打断时从当前透明度与位移无缝反向衔接。 */
+    body:not(.detailwin) .main[data-layout="horizontal"] .detailpane:not(.open){
+      opacity:0;transform:translate3d(100%,0,0);pointer-events:none;
+      transition:opacity var(--m-det-close) var(--ease-settle),transform var(--m-det-close) var(--ease-settle),
+        display var(--m-det-close) allow-discrete;
+    }
+    body:not(.detailwin) .main[data-layout="vertical"] .detailpane:not(.open){
+      opacity:0;transform:translate3d(0,100%,0);pointer-events:none;
+      transition:opacity var(--m-det-close) var(--ease-settle),transform var(--m-det-close) var(--ease-settle),
+        display var(--m-det-close) allow-discrete;
+    }
+    body:not(.detailwin) .detailpane.open{
+      opacity:1;transform:none;
+      transition:opacity var(--m-fast) var(--ease-enter),transform var(--m-fast) var(--ease-enter),
+        display var(--m-fast) allow-discrete;
+    }
+    body.aiwin .ai-hist[hidden]{
+      opacity:0;transform:translate3d(-16px,0,0);pointer-events:none;
+      transition:opacity var(--m-exit-fold) var(--ease-exit),transform var(--m-exit-fold) var(--ease-exit),
+        display var(--m-exit-fold) allow-discrete;
+    }
+    body.aiwin .ai-hist:not([hidden]){
+      opacity:1;transform:none;
+      transition:opacity var(--m-fast) var(--ease-enter),transform var(--m-fast) var(--ease-enter),
+        display var(--m-fast) allow-discrete;
+    }
+    @starting-style{
+      body:not(.detailwin) .main[data-layout="horizontal"] .detailpane.open{opacity:0;transform:translate3d(18px,0,0)}
+      body:not(.detailwin) .main[data-layout="vertical"] .detailpane.open{opacity:0;transform:translate3d(0,18px,0)}
+      body.aiwin .ai-hist:not([hidden]){opacity:0;transform:translate3d(-16px,0,0)}
+    }
+    body.motion-reduced:not(.detailwin) .main[data-layout="horizontal"] .detailpane:not(.open),
+    body.motion-reduced:not(.detailwin) .main[data-layout="vertical"] .detailpane:not(.open),
+    body.motion-reduced:not(.detailwin) .detailpane.open,
+    body.motion-reduced.aiwin .ai-hist[hidden],
+    body.motion-reduced.aiwin .ai-hist:not([hidden]){
+      transform:none !important;transition-timing-function:linear !important;
+    }
+  }
+
+  /* ---- 折叠箭头与通用微过渡补齐 ---- */
+  .zonefold-caret{display:inline-flex;align-items:center;justify-content:center;transition:transform var(--m-fast) var(--ease-enter),color var(--m-micro) var(--ease-enter)}
+  .set-zone:not(.zonefold-closed):not(.zonefold-closing) > .zonefold-head .zonefold-caret,
+  .section:not(.zonefold-closed):not(.zonefold-closing) > .zonefold-head .zonefold-caret{transform:rotate(90deg)}
+  .cert-fold.is-closing summary::after{transform:rotate(0deg)}
+  .conn-head .cv{transition:transform var(--m-fast) var(--ease-enter),color var(--m-micro) var(--ease-enter)}
+  .jfold{transition:transform var(--m-micro) var(--ease-enter),color var(--m-micro) var(--ease-enter)}
+  .ai-tool .h{transition:color var(--m-micro) var(--ease-enter)}
+  .ai-hd-caret{transition:transform var(--m-fast) var(--ease-enter),opacity var(--m-micro) var(--ease-enter)}
+  /* 规则文件夹折叠箭头平滑过渡 */
+  .rwtable tr.frow .fa,.bptable tr.frow .fa,.gw-frow .fa,.itc-frow .fa,.qs-frow .fa{
+    display:inline-block;transition:transform var(--m-fast) var(--ease-enter);
+  }
+
+  /* 减弱档：只保留纯淡入，位移与缩放全部取消，列表扩散改色即时生效。
+     菜单 / 下拉 / 弹窗 / 遮罩类的减弱档写在上文「浮层开合 · 过渡版」⑥，这里只剩折叠类与页面类。 */
+  body.motion-reduced .subtab.active::after{animation:none}
+  body.motion-reduced .toolrail .tool.active::before{animation:none}
+  body.motion-reduced .qtab-ind,body.motion-reduced .kindbar .kind-filter-btn,body.motion-reduced #aiSettingsModal .ai-set-nav-ind{transition:none !important}
+  body.motion-reduced #flowBody tr:not(.vpad),
+  body.motion-reduced table.qlist-table tbody tr,
+  body.motion-reduced table.qlist-table tbody td.qlist-pin-right,
+  body.motion-reduced .rwtable tr.frow,
+  body.motion-reduced .bptable tbody tr,
+  body.motion-reduced .work-item,
+  body.motion-reduced .hist-batch,
+  body.motion-reduced .ai-hist-item,
+  body.motion-reduced #listPane,body.motion-reduced #flowBody.det-sink-anim,body.motion-reduced .det-edge::before,body.motion-reduced .det-splitter::before,body.motion-reduced .hist-splitter::before,body.motion-reduced #rcTip,
+  body.motion-reduced .workpane.pane-opening,body.motion-reduced .workpane.pane-closing,body.motion-reduced .histpane.pane-opening,body.motion-reduced .histpane.pane-closing,
+  body.motion-reduced .hist-splitter.pane-opening,body.motion-reduced .hist-splitter.pane-closing,
+  body.motion-reduced #detailPane.side-sliding,body.motion-reduced #detailPane.side-sliding-close,body.motion-reduced #detailPane.det-max-anim,
+  body.motion-reduced .work-items,body.motion-reduced .work-items[hidden]{transition:none !important}
+  body.motion-reduced .wb-enter,body.motion-reduced .wb-leave,body.motion-reduced .ltab-enter,body.motion-reduced .ltab-leave{animation:none !important}
+  body.motion-reduced #rcTip{transition:none;transform:none}
+  body.motion-reduced .btn:active,body.motion-reduced .bpbtn:active,body.motion-reduced .qicon:active,body.motion-reduced .tb:active,body.motion-reduced .cert-tab:active,body.motion-reduced .qsel-btn:active,body.motion-reduced .fontpick-btn:active,body.motion-reduced .ai-modelbtn:active{transform:none}
+  body.motion-reduced :where(input[type="checkbox"]):active,
+  body.motion-reduced :where(input[type="radio"]):active,
+  body.motion-reduced .rwchk:active,body.motion-reduced .bpchk:active,body.motion-reduced .cchk input:active{transform:none}
+  body.motion-reduced :where(input[type="checkbox"])::after,
+  body.motion-reduced .rwchk::after,body.motion-reduced .bpchk::after,
+  body.motion-reduced .cchk input::after,
+  body.motion-reduced .bpbar .bpchklab input[type="checkbox"]::after,
+  body.motion-reduced .hl-box::after{
+    transform:scale(1);transition:opacity var(--m-micro) linear;
+  }
+  body.motion-reduced :where(input[type="checkbox"]):indeterminate::after,
+  body.motion-reduced .rwchk:indeterminate::after,body.motion-reduced .bpchk:indeterminate::after{
+    transform:scaleX(1);transition:opacity var(--m-micro) linear;
+  }
+  body.motion-reduced :where(input[type="radio"])::after,
+  body.motion-reduced .sslradio::after{
+    transform:scale(1);transition:opacity var(--m-micro) linear;
+  }
+  body.motion-reduced .work-item .wi-check .wi-ck-ico{animation:qmFadeIn var(--m-micro) linear both}
+  body.motion-reduced .win-page.open{transform:none !important;transition-timing-function:linear !important}
+  body.motion-reduced .workpane.pane-switching,
+  body.motion-reduced .histpane.pane-switching,
+  body.motion-reduced .cert-pane.on,
+  body.motion-reduced .mcp-pane.on,
+  body.motion-reduced .dt-pane:not([hidden]),
+  body.motion-reduced #aiSettingsModal .ai-set-pane:not([hidden]),
+  body.motion-reduced .qm-row-in{animation:qmFadeIn var(--m-fast) linear both}
+  body.motion-reduced .findrows,body.motion-reduced .findrows[hidden],
+  body.motion-reduced .qfind.qfind-dock,body.motion-reduced .qfind.qfind-dock:not(.show),
+  body.motion-reduced .det-status,body.motion-reduced .det-status:not(.show),
+  body.motion-reduced .rest-debug-bar,body.motion-reduced .rest-debug-bar[hidden],
+  body.motion-reduced .ai-ctxlist,body.motion-reduced .ai-ctxlist[hidden],
+  body.motion-reduced .ai-pf-body,body.motion-reduced .ai-pf-body[hidden],
+  body.motion-reduced .qr-iface,body.motion-reduced .qr-iface[hidden]{transition-timing-function:linear !important}
+  @media (prefers-reduced-motion: reduce){
+    body[data-motion="system"] .qm-row-in,
+    body[data-motion="system"] .qtab-ind,
+    body[data-motion="system"] #aiSettingsModal .ai-set-nav-ind,
+    body[data-motion="system"] #aiSettingsModal .ai-set-pane:not([hidden]),
+    body[data-motion="system"] .kindbar .kind-filter-btn,
+    body[data-motion="system"] .work-item .wi-check .wi-ck-ico,
+    body[data-motion="system"] .ac-view.ac-view-fwd,
+    body[data-motion="system"] .ac-view.ac-view-back,
+    body[data-motion="system"] .ac-mode-box:not([hidden]),
+    body[data-motion="system"] :where(input[type="checkbox"]),
+    body[data-motion="system"] :where(input[type="checkbox"])::after,
+    body[data-motion="system"] :where(input[type="radio"]),
+    body[data-motion="system"] :where(input[type="radio"])::after,
+    body[data-motion="system"] .rwchk,body[data-motion="system"] .rwchk::after,
+    body[data-motion="system"] .bpchk,body[data-motion="system"] .bpchk::after,
+    body[data-motion="system"] .cchk input,body[data-motion="system"] .cchk input::after,
+    body[data-motion="system"] .hl-box,body[data-motion="system"] .hl-box::after,
+    body[data-motion="system"] .sslradio,body[data-motion="system"] .sslradio::after{transition:none !important;animation:none !important}
+  }
+
+
+/* ---------- 网速限制·设备多选器（.thdev / .thdev-pop）----------），
+   复选框 / 搜索框 / 按钮分别复用原生 input[type=checkbox]、QSEARCH（data-qsearch）
+   与 .btn.sm；浮层复用 --qm-* 令牌并接入上文 allow-discrete 双向过渡（纯淡入 + 轻位移，
+   无 scale 弹动），减弱档退化为纯线性淡入淡出。 */
+.tabular-nums{font-variant-numeric:tabular-nums}
+#throttlePage .thbar{position:relative}
+.thdev-field{display:inline-flex;align-items:center;gap:8px;flex:0 0 auto}
+.thdev-lbl{font-size:var(--fs-1);color:var(--fg3);white-space:nowrap;user-select:none}
+.thdev-anchor{position:relative;display:inline-flex;flex:0 0 auto}
+.thdev-trigger.thdev-trigger{min-width:124px;white-space:nowrap}
+.thdev-pop{
+  display:none;position:absolute;top:calc(100% + 6px);left:0;width:340px;max-width:calc(100vw - 32px);
+  z-index:var(--z-popover);overflow:hidden;
+}
+.thdev-pop.on{display:block}
+.thdev{display:flex;flex-direction:column;min-height:0}
+.thdev-bar{display:flex;align-items:center;gap:8px;padding:8px 10px;border-bottom:1px solid var(--qm-div);background:transparent}
+.thdev-bar .sp,.thdev-foot .sp{flex:1}
+.thdev-all{display:inline-flex;align-items:center;gap:7px;font-size:var(--fs-1);color:var(--fg2);cursor:pointer;user-select:none;min-width:0}
+.thdev-all span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.thdev-count{flex:0 0 auto;font-size:var(--fs-0);color:var(--fg3);white-space:nowrap}
+.thdev-search{display:flex;align-items:center;gap:4px;padding:8px 10px 4px}
+.thdev-search input{
+  flex:1;min-width:0;box-sizing:border-box;height:28px;background:var(--bg);border:1px solid var(--line);
+  border-radius:var(--r-md);color:var(--fg);font-size:var(--fs-1);padding:0 9px;outline:none;
+  transition:border-color var(--m-micro) var(--ease-enter),box-shadow var(--m-micro) var(--ease-enter);
+}
+.thdev-search input::placeholder{color:var(--fg3)}
+.thdev-search input:focus{border-color:var(--accent);box-shadow:var(--ring)}
+.thdev-list{max-height:264px;overflow:auto;padding:4px;display:flex;flex-direction:column;gap:1px}
+.thdev-row{
+  display:flex;align-items:center;gap:8px;padding:5px 8px;border-radius:var(--r-sm);cursor:pointer;min-width:0;
+  transition:background-color var(--m-micro) var(--ease-enter);
+}
+.thdev-row:hover{background:var(--qm-hover)}
+.thdev-row[hidden]{display:none}
+.thdev-txt{display:flex;flex-direction:column;min-width:0;flex:1}
+.thdev-nm{font-size:var(--fs-1);color:var(--fg);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.thdev-sub{font-size:var(--fs-0);color:var(--fg3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.thdev-star{flex:0 0 auto;font-size:var(--fs-1);color:var(--fg3)}
+.thdev-star.on{color:var(--accent)}
+.thdev-empty{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:18px 14px;text-align:center;color:var(--fg3)}
+.thdev-empty-ico{color:var(--fg3);opacity:.75;margin-bottom:2px}
+.thdev-empty-title{font-size:var(--fs-1);color:var(--fg2);font-weight:500}
+.thdev-empty-sub{font-size:var(--fs-0);color:var(--fg3);line-height:1.45}
+.thdev-foot{display:flex;align-items:center;gap:8px;padding:8px 10px;border-top:1px solid var(--qm-div);background:transparent}
+.thdev-hint{font-size:var(--fs-0);color:var(--fg3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#thDlgDevBox{border:1px solid var(--glass-div, var(--line));border-radius:var(--r-md);overflow:hidden;background:var(--glass-card-bg, var(--bg2))}
+#thDlgDevBox[hidden]{display:none}
+#thDlgDevBox .thdev-bar,#thDlgDevBox .thdev-foot{background:transparent;border-color:var(--glass-div, var(--line))}
+#thDlgDevBox .thdev-list{max-height:220px}
+.thdev-cell{max-width:220px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--fg2)}
+@media (prefers-reduced-motion: reduce){
+  body[data-motion="system"] .thdev-pop,
+  body[data-motion="system"] .qmsel-pop,
+  body[data-motion="system"] .qcombo-pop,
+  body[data-motion="system"] .qtime-pop,
+  body[data-motion="system"] .qcolor-pop{--qm-in:none !important;--qm-out:none !important;transition:none !important}
+}
+
+/* ---------- 全局数字输入去原生微调箭头----------
+   保留原生 type="number" 语义与键盘上下键/滚轮微调，隐藏浏览器原生 spin-button 并统一等宽数字。 */
+:where(input[type="number"]){
+  -moz-appearance:textfield;
+  appearance:textfield;
+  font-variant-numeric:tabular-nums;
+}
+:where(input[type="number"])::-webkit-inner-spin-button,
+:where(input[type="number"])::-webkit-outer-spin-button{
+  -webkit-appearance:none;
+  margin:0;
+}
+
+/* ---------- 全局统一滑块（:where(input[type="range"]) / .qrange）---------- */
+:where(input[type="range"]),.qrange{
+  -webkit-appearance:none;appearance:none;
+  height:18px;margin:0;padding:0;background:transparent;cursor:pointer;
+  --qrange-pct:0%;
+}
+:where(input[type="range"]):focus-visible,.qrange:focus-visible{outline:none}
+:where(input[type="range"])::-webkit-slider-runnable-track,.qrange::-webkit-slider-runnable-track{
+  height:4px;border-radius:999px;
+  background:linear-gradient(to right,var(--accent) 0%,var(--accent) var(--qrange-pct),var(--line) var(--qrange-pct),var(--line) 100%);
+  transition:background-color var(--m-micro) var(--ease-enter);
+}
+:where(input[type="range"])::-webkit-slider-thumb,.qrange::-webkit-slider-thumb{
+  -webkit-appearance:none;appearance:none;
+  width:13px;height:13px;border-radius:50%;margin-top:-4.5px;
+  background:var(--panel);border:2px solid var(--accent);
+  box-shadow:0 1px 3px color-mix(in srgb,currentColor 22%,transparent);
+  transition:border-color var(--m-micro) var(--ease-enter),box-shadow var(--m-micro) var(--ease-enter),background-color var(--m-micro) var(--ease-enter);
+}
+:where(input[type="range"]):not(:disabled):hover::-webkit-slider-thumb,
+.qrange:not(:disabled):hover::-webkit-slider-thumb{border-color:var(--accent2);box-shadow:var(--ring)}
+:where(input[type="range"]):focus-visible::-webkit-slider-thumb,
+.qrange:focus-visible::-webkit-slider-thumb{box-shadow:var(--ring)}
+:where(input[type="range"]):disabled,.qrange:disabled{opacity:.45;cursor:not-allowed}
+body.motion-reduced :where(input[type="range"])::-webkit-slider-thumb,
+body.motion-reduced .qrange::-webkit-slider-thumb{transform:none !important;transition:none}
+@media (prefers-reduced-motion: reduce){
+  body[data-motion="system"] :where(input[type="range"])::-webkit-slider-thumb,
+  body[data-motion="system"] .qrange::-webkit-slider-thumb{transform:none !important;transition:none !important}
+}
+
+/* ---------- 全局统一文件选择控件（.qfile）---------- */
+.qfile{display:inline-flex;align-items:center;gap:6px;min-width:0;max-width:100%;flex:1 1 auto}
+.qfile input[type="file"]{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none;overflow:hidden;clip-path:inset(50%)}
+.qfile-btn{flex:0 0 auto;white-space:nowrap}
+.qfile-name{
+  flex:1 1 auto;min-width:0;font-size:var(--fs-1);color:var(--fg3);
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.qfile-name.has-file{color:var(--fg2)}
+
+/* ---------- 全局可编辑下拉组合框（.qcombo / .qcombo-pop）---------- */
+.qcombo{position:relative;display:inline-flex;align-items:center;min-width:0}
+.qcombo:has(> #rpdMethod){width:104px;flex:none}
+.qcombo > input{width:100%;padding-right:24px;box-sizing:border-box}
+.qcombo-car{
+  position:absolute;right:2px;top:50%;transform:translateY(-50%);
+  width:22px;height:22px;padding:0;border:0;border-radius:var(--r-xs);
+  background:transparent;color:var(--fg3);cursor:pointer;
+  display:inline-flex;align-items:center;justify-content:center;
+  transition:color var(--m-micro) var(--ease-enter),background-color var(--m-micro) var(--ease-enter);
+}
+.qcombo-car:hover{color:var(--fg);background:var(--hover)}
+.qcombo-car svg{width:10px;height:10px;transition:transform var(--m-fast) var(--ease-enter)}
+.qcombo.on .qcombo-car svg{transform:rotate(180deg);color:var(--accent)}
+.qcombo-pop{
+  position:fixed;z-index:calc(var(--z-modal-top) + 12);display:none;min-width:104px;max-width:260px;
+  padding:4px;
+}
+.qcombo-pop.on{display:block}
+.qcombo-pop .qsel-scroll{max-height:220px;overflow:auto}
+
+/* ---------- 全局自绘时间选择器（.qtime-btn / .qtime-pop）---------- */
+input.qtime-hidden{display:none}
+.qtime-btn.qsel-btn{min-width:116px;font-variant-numeric:tabular-nums}
+.qtime-btn .qtime-ico{flex:0 0 auto;width:13px;height:13px;color:var(--fg3)}
+.qtime-pop{
+  position:fixed;z-index:calc(var(--z-modal-top) + 12);display:none;width:152px;
+  padding:6px;box-sizing:border-box;
+}
+.qtime-pop.on{display:block}
+.qtime-cols{display:grid;grid-template-columns:1fr 1fr;gap:4px}
+.qtime-col-hd{font-size:var(--fs-0);color:var(--fg3);text-align:center;padding:2px 0 4px;user-select:none}
+.qtime-col{max-height:192px;overflow:auto;display:flex;flex-direction:column;gap:1px;padding:1px}
+.qtime-item{
+  height:26px;border:0;border-radius:var(--r-sm);background:transparent;color:var(--fg2);
+  font:13px/26px var(--font-ui);font-weight:500;font-variant-numeric:tabular-nums;cursor:pointer;text-align:center;padding:0;
+  transition:background-color var(--m-micro) var(--ease-enter),color var(--m-micro) var(--ease-enter);
+}
+.qtime-item:hover{background:var(--qm-hover);color:var(--fg)}
+.qtime-item.sel{background:var(--accent);color:var(--accent-ink);font-weight:500}
+
+/* ---------- 全局自绘取色浮层（.qcolor-pop）---------- */
+.acc-custom{cursor:pointer;border:2px solid transparent;box-sizing:border-box;transition:border-color var(--m-micro) var(--ease-enter),box-shadow var(--m-micro) var(--ease-enter)}
+.acc-custom:hover{border-color:var(--fg2);box-shadow:var(--ring)}
+.acc-custom.on,.acc-custom:focus-visible{border-color:var(--fg3);outline:none;box-shadow:var(--ring)}
+.qcolor-pop{
+  position:fixed;z-index:calc(var(--z-modal-top) + 12);display:none;width:236px;
+  padding:10px;box-sizing:border-box;
+}
+.qcolor-pop.on{display:block}
+.qcolor-sv{
+  position:relative;width:100%;height:132px;border-radius:var(--r-sm);overflow:hidden;
+  cursor:crosshair;user-select:none;touch-action:none;
+  background-color:var(--qc-pure,var(--accent));
+  border:1px solid var(--line);box-sizing:border-box;
+}
+.qcolor-sv::before{content:'';position:absolute;inset:0;background:linear-gradient(to right,white,transparent)}
+.qcolor-sv::after{content:'';position:absolute;inset:0;background:linear-gradient(to top,black,transparent)}
+.qcolor-dot{
+  position:absolute;z-index:2;width:12px;height:12px;border-radius:50%;
+  left:var(--qc-x,80%);top:var(--qc-y,1%);
+  border:2px solid white;box-shadow:0 0 0 1px color-mix(in srgb,black 45%,transparent),0 1px 3px color-mix(in srgb,black 35%,transparent);
+  transform:translate(-50%,-50%);pointer-events:none;
+}
+.qcolor-hue{
+  position:relative;width:100%;height:12px;margin-top:10px;border-radius:999px;
+  background:linear-gradient(to right,hsl(0 100% 50%) 0%,hsl(60 100% 50%) 17%,hsl(120 100% 50%) 33%,hsl(180 100% 50%) 50%,hsl(240 100% 50%) 67%,hsl(300 100% 50%) 83%,hsl(360 100% 50%) 100%);
+  cursor:ew-resize;user-select:none;touch-action:none;border:1px solid var(--line);box-sizing:border-box;
+}
+.qcolor-hdot{
+  position:absolute;top:50%;left:var(--qc-hx,10%);width:14px;height:14px;border-radius:50%;
+  background:white;border:2px solid var(--fg);box-shadow:0 1px 3px color-mix(in srgb,black 30%,transparent);
+  transform:translate(-50%,-50%);pointer-events:none;box-sizing:border-box;
+}
+.qcolor-foot{display:flex;align-items:center;gap:8px;margin-top:10px}
+.qcolor-sw{width:26px;height:26px;flex:0 0 auto;border-radius:var(--r-sm);border:1px solid var(--line);background-color:var(--qc-hex,var(--accent))}
+.qcolor-hex{flex:1;min-width:0;height:26px;font-family:var(--mono);font-size:var(--fs-1);text-transform:uppercase}
+
+/* ---------- 统一折叠块（.qfold）与协议解码面板（.qdec-*）---------- */
+.qfold{margin:0}
+.qfold > summary{
+  list-style:none;display:inline-flex;align-items:center;gap:5px;max-width:100%;
+  cursor:pointer;color:var(--fg);font-family:var(--mono);font-size:var(--fs-1);user-select:none;
+  border-radius:var(--r-xs);padding:1px 4px;margin:-1px -4px;
+  transition:background-color var(--m-micro) var(--ease-enter);
+}
+.qfold > summary::-webkit-details-marker{display:none}
+.qfold > summary::before{
+  content:'';width:0;height:0;flex:0 0 auto;
+  border-left:5px solid var(--fg3);border-top:3.5px solid transparent;border-bottom:3.5px solid transparent;
+  transition:transform var(--m-fast) var(--ease-enter),border-left-color var(--m-micro) var(--ease-enter);
+}
+.qfold[open]:not(.is-closing) > summary::before{transform:rotate(90deg);border-left-color:var(--accent)}
+.qfold > summary:hover{background:var(--hover)}
+.qfold-body{margin:4px 0 0;white-space:pre-wrap;word-break:break-all;font-family:var(--mono);font-size:var(--fs-1);color:var(--fg2);background:var(--bg2);border:1px solid var(--line);border-radius:var(--r-sm);padding:6px 8px}
+
+.qdec-bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:6px 10px;border-bottom:1px solid var(--line);font-size:var(--fs-1);background:var(--bg2)}
+.qdec-bar b{color:var(--fg);font-weight:600}
+.qdec-meta{color:var(--fg3);font-size:var(--fs-1)}
+.qdec-warn{padding:6px 12px;color:var(--orange);font-size:var(--fs-1);border-bottom:1px solid var(--line)}
+.qdec-err{padding:4px 12px;color:var(--red);font-size:var(--fs-1)}
+.qdec-frame{border-bottom:1px solid var(--line);padding:4px 0}
+.qdec-frame-hd{padding:4px 12px;font-size:var(--fs-1);color:var(--fg3)}
+.qdec-sec-hd{padding:8px 12px 4px;font-size:var(--fs-1);font-weight:600;color:var(--fg2)}
+.qdec-trailers{padding:4px 12px 10px;font-family:var(--mono);font-size:var(--fs-1)}
+.qdec-trailers .k{color:var(--accent)}
+.qdec-table{width:100%;border-collapse:collapse;font-size:var(--fs-1);table-layout:auto}
+.qdec-table thead th{padding:5px 8px;text-align:left;color:var(--fg3);font-weight:500;border-bottom:1px solid var(--line);background:var(--bg2);white-space:nowrap}
+.qdec-table tbody tr{border-bottom:1px solid var(--line);transition:background-color var(--m-micro) var(--ease-enter)}
+.qdec-table tbody tr:hover{background:var(--hover)}
+.qdec-table td{padding:5px 8px;vertical-align:top;color:var(--fg)}
+.qdec-table td.m{color:var(--fg3);white-space:nowrap;font-variant-numeric:tabular-nums}
+.qdec-table td.acc{color:var(--accent);white-space:nowrap}
+.qdec-table td.mono{font-family:var(--mono);word-break:break-all}
+
+/* ---------- 详情页自绘音视频播放器（.qmedia）---------- */
+.qmedia{display:flex;flex-direction:column;align-items:center;gap:10px;width:100%;max-width:720px}
+#protoMgrDlg{width:min(560px,calc(100vw - 40px))}
+.qmedia-stage{position:relative;width:100%;display:flex;align-items:center;justify-content:center;border-radius:var(--r-md);overflow:hidden;background:black;border:1px solid var(--line)}
+.qmedia-stage video{display:block;max-width:100%;max-height:420px;width:auto;height:auto;outline:none}
+.qmedia-audio-card{
+  width:100%;padding:14px 16px;border-radius:var(--r-md);background:var(--bg2);border:1px solid var(--line);
+  display:flex;flex-direction:column;gap:10px;box-sizing:border-box;
+}
+.qmedia-ctrl{
+  width:100%;display:flex;align-items:center;gap:8px;padding:7px 10px;box-sizing:border-box;
+  background:var(--bg2);border:1px solid var(--line);border-radius:var(--r-md);
+}
+.qmedia-audio-card .qmedia-ctrl{padding:0;border:0;background:transparent}
+.qmedia-btn{
+  width:28px;height:28px;flex:0 0 auto;border:1px solid transparent;border-radius:var(--r-sm);
+  background:transparent;color:var(--fg2);cursor:pointer;padding:0;
+  display:inline-flex;align-items:center;justify-content:center;
+  transition:background-color var(--m-micro) var(--ease-enter),color var(--m-micro) var(--ease-enter),border-color var(--m-micro) var(--ease-enter);
+}
+.qmedia-btn:hover{background:var(--hover);color:var(--fg)}
+.qmedia-btn:active{background:var(--btn-press);color:var(--fg)}
+.qmedia-btn:focus-visible{outline:none;box-shadow:var(--btn-ring-inset)}
+.qmedia-btn svg{width:15px;height:15px}
+.qmedia-time{font-size:var(--fs-1);color:var(--fg3);font-variant-numeric:tabular-nums;white-space:nowrap;flex:0 0 auto;min-width:76px;text-align:center}
+.qmedia-seek{flex:1 1 auto;min-width:80px}
+.qmedia-vol{width:68px;flex:0 0 auto}
+.qmedia-rate{
+  height:24px;min-width:42px;padding:0 6px;flex:0 0 auto;border:1px solid var(--line);border-radius:var(--r-sm);
+  background:var(--bg);color:var(--fg2);font-size:var(--fs-1);font-variant-numeric:tabular-nums;cursor:pointer;
+  transition:border-color var(--m-micro) var(--ease-enter),background-color var(--m-micro) var(--ease-enter),color var(--m-micro) var(--ease-enter);
+}
+.qmedia-rate:hover{border-color:var(--hb);background:var(--hover);color:var(--fg)}
+.qmedia-rate:active{background:var(--btn-press);color:var(--fg)}
+.qmedia-rate:focus-visible{outline:none;box-shadow:var(--btn-ring-inset)}
+
+/* ============================================================
+   全站按钮点击态 / 选择态 / 贴盒焦点态唯一真源
+   
+   收口四类交互按钮：实体操作钮 / 纯图标与幽灵钮 / 分段与页签钮 / 菜单项。
+   红线：所有反馈严格贴合 border-box 与自身 border-radius，无外扩裁切、无负偏移、
+   无鼠标点击残留焦点框、无 scale/filter 像素抖动。
+   ============================================================ */
+
+/* 0. 全局鼠标点击焦点兜底：鼠标点击不留焦点框，仅键盘导航显现贴盒内嵌焦点环 */
+:where(button, [role="button"], [role="tab"], [role="option"], [role="menuitem"]):focus:not(:focus-visible){
+  outline:none;
+}
+:where(
+  .btn, .bpbtn, .cbtn, .gwd-btn, .nd-btn, .mcp-ai-btn,
+  .qicon, .mcp-copy, .det-more, .det-close, .tb, .fh-close, .ro-close, .qr-close, .redlg-x, .ai-set-close,
+  .qseg-btn, .qsel-btn, .fontpick-btn, .ai-modelbtn, .ai-set-nav-item, .ai-btn, .ai-plus,
+  .theme-btn, .surface-btn, .set-nav-pill, .set-fold-all, .surface-alpha-reset, .zonefold-head,
+  .toolrail .tool, .qfbtn, .det-tab, .viewtab, .subtab, .ltab, .re-tab,
+  .rest-tab, .rest-env-btn, .rest-dbg-btn, .rest-proto-btn, .rest-mode-pill, .rest-tab-add,
+  .qmedia-btn, .qmedia-rate, .qd-mini-btn, .qlist-act-btn, .menuitem, .win-btn, .ctb-btn,
+  .acc-sw, .acc-custom, .cert-tab, .thchip, .mcp-tab, .dt-tab,
+  .menu-drop .md-item, .md-sub .md-item, .colmenu .item, .bpmenu .mi, .cmenu .cmi,
+  .ai-plusmenu .ai-plusitem, .qsmenu .mi, .qsel-item, .cp-item, .amp-item
+):focus-visible{
+  outline:none;
+  box-shadow:var(--btn-ring-inset);
+}
+
+/* 1. 实体操作按钮（含主按钮按压态，杜绝按压闪灰或禁用态误触发） */
+:where(.btn.primary, .btn.pri, .bpbtn.pri, .cbtn.primary, .gwd-btn.pri, .nd-btn.ok):not(:disabled):not([aria-disabled="true"]):active{
+  background:var(--btn-pri-bg-active);
+  box-shadow:var(--btn-pri-sh-active);
+}
+:where(.btn, .bpbtn, .cbtn, .gwd-btn, .nd-btn, .mcp-ai-btn):is(:disabled, [aria-disabled="true"]):active{
+  box-shadow:none;
+}
+
+/* 2. 纯图标与幽灵按钮：贴盒透明底 + 居中 + 无外扩 3D 阴影 */
+body.aiwin .ai-ctrl .ai-plus{
+  width:28px;height:28px;min-width:28px;padding:0;border-radius:50%;
+  background:transparent;border-color:transparent;box-shadow:none;color:var(--fg2);
+}
+body.aiwin .ai-ctrl .ai-plus:hover{
+  background:var(--hover);border-color:transparent;box-shadow:none;color:var(--fg);
+}
+body.aiwin .ai-ctrl .ai-plus:active{
+  background:var(--btn-press);border-color:transparent;box-shadow:none;color:var(--fg);
+}
+#gwDlg #gwDlgX.gwd-btn{
+  width:26px;height:26px;min-width:26px;padding:0;
+  background:transparent;border-color:transparent;box-shadow:none;color:var(--fg3);border-radius:var(--r-md);
+}
+#gwDlg #gwDlgX.gwd-btn:hover{
+  background:var(--qm-hover);border-color:transparent;box-shadow:none;color:var(--fg);
+}
+#gwDlg #gwDlgX.gwd-btn:active{
+  background:var(--btn-press);border-color:transparent;box-shadow:none;color:var(--fg);
+}
+:where(.fh-close, .ro-close, .qr-close, .redlg-x, .ai-set-close, .det-more, .det-close, .fr-btn, .qd-ip-close):not(:disabled):not([aria-disabled="true"]):active{
+  background:var(--btn-press);
+  color:var(--fg);
+}
+
+/* 3. 分段 / 页签 / 切换按钮：按压反馈严格贴盒，不被已选态吞没 */
+:where(.set-nav-pill, .thchip, .mcp-tab, .dt-tab, .ma-diff-tbtn, .re-mod-flag, .ah-tab):not(:disabled):not([aria-disabled="true"]):active{
+  background:var(--btn-press);
+  color:var(--fg);
+}
+:where(.qseg-btn):not(:disabled):not([aria-disabled="true"]):active{
+  background:color-mix(in srgb, var(--fg) 10%, transparent);
+}
+.qseg.has-ind .qseg-btn.on:active,
+.det-tabs.has-ind .det-tab.active:active,
+.viewbar.has-ind .viewtab.active:active,
+.toolrail.has-ind .tool.active:active{
+  background:transparent;
+}
+
+/* 4. 菜单项：全站 7 类菜单与下拉项统一贴盒按压反馈 */
+:where(
+  .menu-drop .md-item, .md-sub .md-item, .colmenu .item, .bpmenu .mi,
+  .cmenu .cmi, .ai-plusmenu .ai-plusitem, .qsmenu .mi,
+  .qsel-item, .cp-item, .amp-item, .fontpick-opt
+):not(.dis):not(.disabled):not([aria-disabled="true"]):active{
+  background:var(--btn-press);
+  color:var(--fg);
+}
+
+  /* M10: 轻量高频布局与排版工具类（置于 dialogs_extra.css 末尾，按声明顺序覆盖通用样式） */
+  .u-flex1{flex:1}
+  .u-flex1-min0,select.finput.u-flex1-min0,.qsel-btn.qsel-btn.u-flex1-min0{flex:1;min-width:0}
+  .u-mla{margin-left:auto}
+  .u-mt4{margin-top:4px}
+  .u-mt8{margin-top:8px}
+  .u-mt10{margin-top:10px}
+  .u-mb8{margin-bottom:8px}
+  .u-w100{width:100%}
+  .u-row-8{display:flex;align-items:center;gap:8px}
+  .u-fs3{font-size:var(--fs-3)}
+  .u-fg3{color:var(--fg3)}
+  .u-muted-sm{font-size:var(--fs-1);color:var(--fg3)}
+  .u-muted-sm-mt8{font-size:var(--fs-1);color:var(--fg3);margin-top:8px}
+  .u-muted-md{font-size:var(--fs-2);color:var(--fg2)}
+  .u-muted-pad6{font-size:var(--fs-1);color:var(--fg3);padding:6px 12px}
+  .u-muted-pad8{font-size:var(--fs-1);color:var(--fg3);padding:8px 12px}
+  .u-sel-text{user-select:text}
+  .u-mono-sel{font-family:var(--font-mono);user-select:text}
+  .u-hide{display:none}
+  .u-vhide{visibility:hidden}
+  .u-flip-x{transform:scaleX(-1)}
+  .u-ellip{overflow:hidden;text-overflow:ellipsis}
+  .u-ellip-nw{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .u-op6{opacity:.6}
+  .u-op75{opacity:.75}
+  .u-fg{color:var(--fg)}
+  .u-purple{color:var(--purple)}
+  .u-orange{color:var(--orange)}
+  .u-red{color:var(--red)}
+  .u-green{color:var(--green)}
+  .u-fg3-ml6{color:var(--fg3);margin-left:6px}
+  .u-mb4{margin-bottom:4px}
+  .u-mb6{margin-bottom:6px}
+  .u-mt6{margin-top:6px}
+  .u-tr{text-align:right}
+  .u-pl26{padding-left:26px}
+  .u-row-6-wrap{display:flex;gap:6px;flex-wrap:wrap}
+  .u-row-between{display:flex;align-items:center;justify-content:space-between;gap:8px}
+  .u-warn-tip{font-size:var(--fs-1);color:var(--orange);margin-bottom:6px}
+  .u-warn-tip-pad{font-size:var(--fs-1);color:var(--orange);padding:6px 12px}
+  .u-col-fill{flex:1;min-height:0;display:flex;flex-direction:column}
+  .u-ptr{cursor:pointer}
+  tr.vpad-zero{height:0}

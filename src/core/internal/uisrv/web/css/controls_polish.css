@@ -1,0 +1,1041 @@
+/* ============================================================
+   子窗口自绘标题栏
+   
+   Go 侧已把 9 个子窗口改成 WS_POPUP 无边框（setupChildWindowControls），
+   系统标题栏不复存在 ⇒ 由这里补上，规格与主窗口 .menubar 完全一致：
+     高度 36px / 底色 --bg3 / 底边 1px --line / 标题 13.5px 600 /
+     窗口按钮 46×36 / 关闭钮 hover #e81123。
+   
+   为什么用一个共用元素而不是 9 份：9 个窗口共用同一份 index.html，
+   复制 9 份 HTML 必然漂移（改一处忘八处）。这里按 body class 换标题文字。
+   只在子窗口 body class 下显示，普通浏览器与主窗口完全不受影响。
+   ============================================================ */
+#childTitleBar{display:none}
+
+/* 子窗口：显示标题栏，并让页面主体从标题栏下方开始（高度扣掉 36px） */
+body.bpwin #childTitleBar,
+body.bpexecwin #childTitleBar,
+body.gatewaywin #childTitleBar,
+body.interceptwin #childTitleBar,
+body.aiwin #childTitleBar,
+body.qrwin #childTitleBar,
+body.detailwin #childTitleBar,
+body.setwin #childTitleBar,
+body.rewritewin #childTitleBar,
+body.mcpwin #childTitleBar,
+body.throttlewin #childTitleBar,
+body.hostswin #childTitleBar,
+body.sslwin #childTitleBar,
+body.upstreamwin #childTitleBar,
+body.rewriteeditwin #childTitleBar,
+body.dynassistwin #childTitleBar,
+body.modassistwin #childTitleBar,
+body.mirrorwin #childTitleBar,
+body.scriptwin #childTitleBar,
+body.scripteditwin #childTitleBar,
+body.terminalwin #childTitleBar,
+body.codecwin #childTitleBar,
+body.devtoolswin #childTitleBar,
+body.ipquerywin #childTitleBar,
+body.curloptwin #childTitleBar,
+body.reverseproxywin #childTitleBar,
+body.shortcutswin #childTitleBar,
+body.scripttplwin #childTitleBar{
+  display:flex;
+}
+
+#childTitleBar{
+  position:relative;z-index:calc(var(--z-popover) + 20);
+  align-items:stretch;height:36px;flex:0 0 auto;
+  background:var(--bg3);border-bottom:1px solid var(--line);
+  user-select:none;cursor:default;
+}
+#childTitleBar .ctb-lead{display:flex;align-items:center;gap:6px;padding-left:8px;flex:0 0 auto}
+#childTitleBar .ctb-lead:empty{display:none}
+#childTitleBar .ctb-nm{
+  display:flex;align-items:center;gap:8px;flex:1;min-width:0;
+  margin-left:10px;font-size:13.5px;font-weight:600;letter-spacing:.2px;
+  color:var(--fg);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+#childTitleBar .ctb-nm .ctb-ico{
+  width:18px;height:18px;border-radius:var(--r-xs);flex:0 0 auto;display:block;object-fit:contain;pointer-events:none;
+}
+#childTitleBar .ctb-nm .ctb-sub{
+  font-size:11.5px;font-weight:400;color:var(--fg3);letter-spacing:0;
+}
+#childTitleBar .ctb-win{display:flex;align-items:stretch;margin-left:auto;flex:0 0 auto}
+#childTitleBar .ctb-btn{
+  width:46px;height:36px;box-sizing:border-box;padding:0;border:0;background:transparent;
+  color:var(--fg2);display:inline-flex;align-items:center;justify-content:center;
+  cursor:default;border-radius:0;
+  transition:background var(--dur-fast,130ms) ease,color var(--dur-fast,130ms) ease;
+}
+#childTitleBar .ctb-btn:hover,#childTitleBar .ctb-btn.snap-hover{background:var(--bar-hover);color:var(--fg)}
+#childTitleBar .ctb-btn:active{background:var(--bar-active)}
+#childTitleBar .ctb-btn.ctb-close:hover{background:var(--win-close-hover-bg);color:var(--win-close-hover-fg)}
+#childTitleBar .ctb-btn.ctb-close:active{background:var(--win-close-active-bg);color:var(--win-close-active-fg)}
+/* : Windows/WebView2 keeps the last CSS :hover when a window is hidden and
+   shown again, so the close/min/max buttons stay red until a real mouse move. While the
+   stale-hover class is set (window just shown), suppress hover/active styles; the first
+   real mouse move removes it. Covers main + child title bars. */
+html.stale-hover .win-btn, html.stale-hover #childTitleBar .ctb-btn{transition:none}
+html.stale-hover .win-btn:hover, html.stale-hover .win-btn:active,
+html.stale-hover #childTitleBar .ctb-btn:hover, html.stale-hover #childTitleBar .ctb-btn:active{background:transparent;color:var(--fg2)}
+html.stale-hover .win-btn.win-close:hover, html.stale-hover .win-btn.win-close:active,
+html.stale-hover #childTitleBar .ctb-btn.ctb-close:hover, html.stale-hover #childTitleBar .ctb-btn.ctb-close:active{background:transparent;color:var(--fg2)}
+#childTitleBar .ctb-btn svg{width:11px;height:11px;display:block;flex:0 0 auto}
+
+/* 子窗口的根容器原本是 height:100vh —— 有了 36px 标题栏后必须让位，
+   否则总高 = 36 + 100vh，内容底部被挤出可视区（实测会多出一条滚动）。
+   
+   ⚠ 必须分两类处理，不能一条 calc 全包（全量回归实测踩到）：
+   · 普通流容器（height:100vh）⇒ 改 height:calc(100vh - 36px)
+   · position:fixed + inset:0 的容器 ⇒ 改 top:36px
+     （对 fixed+inset:0 的元素设 height 只改总高、**不改起点**，
+       结果容器仍从 top:0 开始、被标题栏盖住顶部 36px） */
+body.bpwin #bpPage,body.bpexecwin #bpexecPage,body.gatewaywin #gwPage,
+body.interceptwin #itcPage,body.mirrorwin #itcPage,body.scriptwin #itcPage,
+body.aiwin #aiPage,body.qrwin #qwPage,body.sslwin #sslPage,body.upstreamwin #upPage,
+body.reverseproxywin #rpPage,body.shortcutswin #scPage,body.hostswin #hostsPage,
+body.terminalwin #termPage,body.codecwin #codecPage,body.devtoolswin #dtPage,
+body.ipquerywin #ipqPage,body.curloptwin #coPage{
+  height:calc(100vh - 36px) !important;
+}
+body.setwin #setDrawer,body.rewritewin #drawer{
+  top:36px !important;
+  height:calc(100vh - 36px) !important;
+}
+
+
+/* ============================================================
+   子窗口骨架屏
+
+   为什么不复用 #bootMask：那个是**整页遮罩**，会把刚画好的标题栏也盖住，
+   与「先画壳再填内容」正好相反。骨架屏只覆盖**内容区**。
+
+   结束条件复用现有那一套：各 initXxxWindow 收尾都调 hideBootMask，
+   那里顺手关骨架 —— 不新增第二套「加载完成」判据。
+   ============================================================ */
+#childSkeleton{display:none}
+
+/* 只有子窗口才显示骨架，且只在 document.body 处于 loading 标记时 */
+/* 统一由单一 #bootMask 承接子窗口首屏加载，避免与骨架屏叠层造成二次闪烁 */
+body.bpwin #childSkeleton,
+body.bpexecwin #childSkeleton,
+body.gatewaywin #childSkeleton,
+body.interceptwin #childSkeleton,
+body.aiwin #childSkeleton,
+body.qrwin #childSkeleton,
+body.detailwin #childSkeleton,
+body.setwin #childSkeleton,
+body.rewritewin #childSkeleton,
+body.sslwin #childSkeleton,
+body.hostswin #childSkeleton,
+body.upstreamwin #childSkeleton{
+  display:none !important;
+}
+body.child-loaded #childSkeleton{display:none !important}
+
+#childSkeleton{
+  position:absolute;left:0;right:0;top:36px;bottom:0;z-index:calc(var(--z-local) + 1);
+  background:var(--bg);overflow:hidden;padding:14px 16px;
+  display:flex;flex-direction:column;gap:9px;
+  /* 骨架出现/消失都不闪：淡入由页面本身首帧承担，这里只做淡出 */
+  transition:opacity 160ms ease;
+}
+body.child-loaded #childSkeleton{opacity:0}
+
+/* 骨架条：微光扫过。用 --bg3/--bg2 两档，深色浅色都自然 */
+#childSkeleton .sk-bar{
+  height:10px;border-radius:3px;flex:0 0 auto;
+  background:linear-gradient(90deg,var(--bg3) 0%,var(--bg2) 42%,var(--bg3) 84%);
+  background-size:220% 100%;
+  animation:childSkShimmer 1.15s cubic-bezier(.2,.8,.2,1) infinite;
+}
+#childSkeleton .sk-bar.w30{width:30%}
+#childSkeleton .sk-bar.w45{width:45%}
+#childSkeleton .sk-bar.w60{width:60%}
+#childSkeleton .sk-bar.w80{width:80%}
+#childSkeleton .sk-bar.w100{width:100%}
+#childSkeleton .sk-gap{height:6px;flex:0 0 auto}
+@keyframes childSkShimmer{
+  0%{background-position:160% 0}
+  100%{background-position:-60% 0}
+}
+
+/* 减弱档：不做微光，只留静态灰条 */
+body.motion-reduced #childSkeleton .sk-bar{animation:none;background:var(--bg3)}
+body.motion-reduced #childSkeleton{transition:none}
+
+
+/* ============================================================
+   子窗口单层外壳栏
+
+   替代原先 9 套各自为政的外壳（.bpbar / .ai-top / .bpexec-top …）：
+   高度 44px（与主窗口 .topbar 完全一致）、内边距 0 14px、gap 10px、
+   底色 --bg（与主窗口同）、底边 1px --line。
+
+   职责划分（用户定）：标题栏只管窗口按钮，业务控件全部在这一层。
+   按钮规格取自主窗口 .qicon（30×30 / radius 6 / 透明底），
+   文字按钮高 28；圆角/动效统一走 --r-sm / --dur-fast 这些既有 token。
+   ============================================================ */
+.cbar{
+  display:flex;align-items:center;gap:10px;
+  min-height:44px;padding:0 14px;flex:0 0 auto;
+  background:var(--bg);border-bottom:1px solid var(--line);
+}
+.cbar .csp{flex:1;min-width:0}
+
+/* 按钮：图标钮 30×30（同 .qicon，透明悬停）；文字钮统一高 28 / 圆角 var(--r-md) */
+.cbtn{
+  display:inline-flex;align-items:center;justify-content:center;gap:6px;
+  height:28px;min-width:28px;padding:0 11px;box-sizing:border-box;
+  border-radius:var(--r-md);
+  background:var(--btn-bg);border:1px solid var(--btn-bd);box-shadow:var(--btn-sh);
+  color:var(--fg);font:inherit;font-size:12.5px;line-height:1.35;
+  cursor:pointer;white-space:nowrap;flex:0 0 auto;
+  transition:background-color var(--dur-fast,130ms) var(--ease-out,ease),
+             color var(--dur-fast,130ms) var(--ease-out,ease),
+             border-color var(--dur-fast,130ms) var(--ease-out,ease),
+             box-shadow var(--dur-fast,130ms) var(--ease-out,ease);
+}
+.cbtn:not(:disabled):not([aria-disabled="true"]):hover{background:var(--btn-bg-hover);border-color:var(--btn-bd-hover);box-shadow:var(--btn-sh-hover);color:var(--fg)}
+.cbtn:not(:disabled):not([aria-disabled="true"]):not(.primary):not(.icon):active{background:var(--btn-bg-active);box-shadow:var(--btn-sh-active)}
+.cbtn svg{width:var(--ico-sm);height:var(--ico-sm);display:block;flex:0 0 auto}
+.cbtn.icon{width:30px;height:30px;padding:0;background:transparent;border-color:transparent;box-shadow:none;color:var(--fg2)}
+.cbtn.icon:not(:disabled):not([aria-disabled="true"]):hover{background:var(--hover);border-color:transparent;box-shadow:none;color:var(--fg)}
+.cbtn.icon:not(:disabled):not([aria-disabled="true"]):active{background:var(--btn-press);border-color:transparent;box-shadow:none}
+.cbtn.primary{
+  background:var(--btn-pri-bg);border-color:var(--btn-pri-solid);box-shadow:var(--btn-pri-sh);
+  color:var(--btn-pri-ink);font-weight:500;
+}
+.cbtn.primary:not(:disabled):not([aria-disabled="true"]):hover{background:var(--btn-pri-bg-hover);border-color:var(--btn-pri-solid-hover);box-shadow:var(--btn-pri-sh-hover);color:var(--btn-pri-ink)}
+.cbtn.primary:not(:disabled):not([aria-disabled="true"]):active{background:var(--btn-pri-solid-active);border-color:var(--btn-pri-solid-active);box-shadow:var(--btn-pri-sh-active)}
+.cbtn.ghost{background:var(--btn-bg);border-color:var(--btn-bd);box-shadow:var(--btn-sh)}
+.cbtn.ghost:hover{background:var(--btn-bg-hover);border-color:var(--btn-bd-hover);box-shadow:var(--btn-sh-hover)}
+
+/* 勾选标签：外观继承全局 :where(input[type=checkbox])，这里只管标签排版 */
+.cchk{
+  display:inline-flex;align-items:center;gap:7px;
+  color:var(--fg2);font-size:12.5px;cursor:pointer;
+  user-select:none;white-space:nowrap;flex:0 0 auto;
+}
+.cchk input{cursor:pointer}
+
+/* 搜索框：30 高、--bg2 底、聚焦时边框走 --accent */
+.csearch{
+  display:inline-flex;align-items:center;gap:6px;
+  height:30px;padding:0 9px;min-width:170px;flex:0 1 240px;
+  background:var(--bg2);border:1px solid var(--line);
+  border-radius:var(--r-md);
+  transition:border-color var(--dur-fast,130ms) var(--ease-out,ease);
+}
+.csearch:focus-within{border-color:var(--accent)}
+.csearch svg{width:var(--ico-xs);height:var(--ico-xs);color:var(--fg3);flex:0 0 auto}
+.csearch input{
+  border:0;background:transparent;outline:none;
+  color:var(--fg);font:inherit;font-size:12.5px;
+  flex:1;min-width:0;
+}
+.csearch input::placeholder{color:var(--fg3)}
+
+/* 「…」更多菜单：外壳与悬停视觉统一收口于 qmenu_tokens.css */
+.cmenu{
+  position:fixed;z-index:var(--z-menu-top);min-width:150px;padding:4px;
+  display:none;
+}
+.cmenu.show{display:block}
+.cmenu .cmi{
+  display:flex;align-items:center;gap:8px;width:100%;
+  padding:7px 10px;border:0;border-radius:var(--r-sm);background:transparent;
+  color:var(--fg);font:inherit;font-size:12.5px;
+  cursor:pointer;text-align:left;white-space:nowrap;
+}
+.cmi svg,.cmenu .cmi svg{width:var(--ico-sm);height:var(--ico-sm);flex:0 0 auto;color:var(--fg2)}
+
+/* 窄窗口兜底：控件仍放不下时允许搜索框收缩（按钮不收缩，避免文字被压） */
+@media (max-width:720px){
+  .cbar{gap:8px;padding:0 10px}
+  .csearch{flex:1 1 120px;min-width:110px}
+}
+
+/* cbar-unify：把三类旧外壳栏外观统一到单层规格。
+   选择器带 body.<window> 前缀 ⇒ 只影响子窗口，主窗口零影响。
+   规格对齐主窗口 .topbar：44px 高 / 0 14px / gap 10 / --bg 底 / 1px --line 底边。 */
+body.bpwin .bpbar,
+body.gatewaywin .bpbar,
+body.interceptwin .bpbar,
+body.sslwin .bpbar,
+body.upstreamwin .bpbar,
+body.up-modal-open #upPage .bpbar,
+body.reverseproxywin .bpbar,
+body.shortcutswin .bpbar,
+body.hostswin .bpbar,
+body.rewritewin #drawer .bpbar,
+body.aiwin .ai-top{
+  display:flex;align-items:center;gap:10px;
+  min-height:44px;padding:0 14px;
+  background:var(--bg);border-bottom:1px solid var(--line);
+  flex:0 0 auto;
+}
+
+/* 标题重复：页面名已由标题栏显示 ⇒ 旧栏里的标题元素隐藏。
+   （同一个名字在 80px 内出现两次是原型阶段确认的问题） */
+body.bpwin .bpbar .ttl,
+body.gatewaywin .bpbar .ttl,
+body.interceptwin .bpbar .ttl,
+body.hostswin .bpbar .ttl,
+body.aiwin .ai-top .ttl,
+body.rewritewin #drawer .bpbar .ttl,
+body.rewritewin #drawer .drawer-head .ttl,
+body.rewritewin #drawer .drawer-head .title,
+body.rewritewin #drawer .drawer-head .badge{
+  display:none !important;
+}
+
+/* 重写窗的 drawer-head 只当容器：**不自带**高度与内边距。
+   实测踩到：drawer-head 与内部的 .bpbar 都设了 min-height:44px + padding:0 14px，
+   两层叠加实际高度变成 49px（断言 rewritewin_栏高44=49 抓到）。 */
+body.rewritewin #drawer .drawer-head{
+  display:block;
+  min-height:0;padding:0;
+  border-bottom:0;
+}
+
+/* 按钮统一：.bpbtn / .ai-btn 文字按钮对齐标准 28px 高与 var(--r-md) 圆角，纯图标按钮（···/+）保持透明悬停态 */
+body.bpwin .bpbtn,body.gatewaywin .bpbtn,body.interceptwin .bpbtn,body.upstreamwin .bpbtn,body.up-modal-open #upPage .bpbtn,
+body.reverseproxywin .bpbtn,body.shortcutswin .bpbtn,body.hostswin .bpbtn,
+body.bpexecwin .bpbtn,body.aiwin .ai-btn,body.rewritewin .bpbtn,body.sslwin .bpbtn{
+  display:inline-flex;align-items:center;justify-content:center;gap:6px;
+  height:28px;min-width:28px;padding:0 11px;box-sizing:border-box;
+  border-radius:var(--r-md);
+  background:var(--btn-bg);border:1px solid var(--btn-bd);box-shadow:var(--btn-sh);
+  color:var(--fg);font:inherit;font-size:12.5px;line-height:1.35;
+  cursor:pointer;white-space:nowrap;flex:0 0 auto;
+  transition:background-color var(--dur-fast,130ms) var(--ease-out,ease),
+             color var(--dur-fast,130ms) var(--ease-out,ease),
+             border-color var(--dur-fast,130ms) var(--ease-out,ease),
+             box-shadow var(--dur-fast,130ms) var(--ease-out,ease);
+}
+body.bpwin .bpbtn:not(:disabled):not([aria-disabled="true"]):hover,
+body.gatewaywin .bpbtn:not(:disabled):not([aria-disabled="true"]):hover,
+body.interceptwin .bpbtn:not(:disabled):not([aria-disabled="true"]):hover,
+body.upstreamwin .bpbtn:not(:disabled):not([aria-disabled="true"]):hover,
+body.up-modal-open #upPage .bpbtn:not(:disabled):not([aria-disabled="true"]):hover,
+body.reverseproxywin .bpbtn:not(:disabled):not([aria-disabled="true"]):hover,
+body.shortcutswin .bpbtn:not(:disabled):not([aria-disabled="true"]):hover,
+body.hostswin .bpbtn:not(:disabled):not([aria-disabled="true"]):hover,
+body.bpexecwin .bpbtn:not(:disabled):not([aria-disabled="true"]):hover,
+body.aiwin .ai-btn:not(:disabled):not([aria-disabled="true"]):hover,
+body.rewritewin .bpbtn:not(:disabled):not([aria-disabled="true"]):hover,
+body.sslwin .bpbtn:not(:disabled):not([aria-disabled="true"]):hover{
+  background:var(--btn-bg-hover);border-color:var(--btn-bd-hover);box-shadow:var(--btn-sh-hover);color:var(--fg);
+}
+body.bpwin .bpbtn:not(.pri):not(:disabled):not([aria-disabled="true"]):active,
+body.gatewaywin .bpbtn:not(.pri):not(:disabled):not([aria-disabled="true"]):active,
+body.interceptwin .bpbtn:not(.pri):not(:disabled):not([aria-disabled="true"]):active,
+body.upstreamwin .bpbtn:not(.pri):not(:disabled):not([aria-disabled="true"]):active,
+body.up-modal-open #upPage .bpbtn:not(.pri):not(:disabled):not([aria-disabled="true"]):active,
+body.reverseproxywin .bpbtn:not(.pri):not(:disabled):not([aria-disabled="true"]):active,
+body.shortcutswin .bpbtn:not(.pri):not(:disabled):not([aria-disabled="true"]):active,
+body.hostswin .bpbtn:not(.pri):not(:disabled):not([aria-disabled="true"]):active,
+body.bpexecwin .bpbtn:not(.pri):not(:disabled):not([aria-disabled="true"]):active,
+body.aiwin .ai-btn:not(.ai-plus):not(.pri):not(:disabled):not([aria-disabled="true"]):active,
+body.rewritewin .bpbtn:not(.pri):not(:disabled):not([aria-disabled="true"]):active,
+body.sslwin .bpbtn:not(.pri):not(:disabled):not([aria-disabled="true"]):active{
+  background:var(--btn-bg-active);box-shadow:var(--btn-sh-active);
+}
+/* 纯图标按钮保持轻量透明悬停与贴盒按压态 */
+#rwMore,#hostsMore,#gwMore,#bpMore,#itcMore{width:28px;min-width:28px;padding:0;justify-content:center}
+#rwMore,#hostsMore,#gwMore,#bpMore,#itcMore,body.aiwin .ai-ctrl .ai-plus{
+  background:transparent;border-color:transparent;box-shadow:none;color:var(--fg2);
+}
+#rwMore:hover,#hostsMore:hover,#gwMore:hover,#bpMore:hover,#itcMore:hover,body.aiwin .ai-ctrl .ai-plus:hover{
+  background:var(--hover);border-color:transparent;box-shadow:none;color:var(--fg);
+}
+#rwMore:active,#hostsMore:active,#gwMore:active,#bpMore:active,#itcMore:active,body.aiwin .ai-ctrl .ai-plus:active{
+  background:var(--btn-press);border-color:transparent;box-shadow:none;color:var(--fg);
+}
+/* 主操作保持琥珀轻立体实底 */
+body.bpwin .bpbtn.pri,body.gatewaywin .bpbtn.pri,body.interceptwin .bpbtn.pri,body.upstreamwin .bpbtn.pri,body.up-modal-open #upPage .bpbtn.pri,
+body.reverseproxywin .bpbtn.pri,body.shortcutswin .bpbtn.pri,body.hostswin .bpbtn.pri,
+body.bpexecwin .bpbtn.pri,body.rewritewin .bpbtn.pri,body.sslwin .bpbtn.pri{
+  background:var(--btn-pri-bg);border-color:var(--btn-pri-solid);box-shadow:var(--btn-pri-sh);
+  color:var(--btn-pri-ink);font-weight:500;
+}
+body.bpwin .bpbtn.pri:not(:disabled):not([aria-disabled="true"]):hover,
+body.gatewaywin .bpbtn.pri:not(:disabled):not([aria-disabled="true"]):hover,
+body.interceptwin .bpbtn.pri:not(:disabled):not([aria-disabled="true"]):hover,
+body.upstreamwin .bpbtn.pri:not(:disabled):not([aria-disabled="true"]):hover,
+body.up-modal-open #upPage .bpbtn.pri:not(:disabled):not([aria-disabled="true"]):hover,
+body.reverseproxywin .bpbtn.pri:not(:disabled):not([aria-disabled="true"]):hover,
+body.shortcutswin .bpbtn.pri:not(:disabled):not([aria-disabled="true"]):hover,
+body.hostswin .bpbtn.pri:not(:disabled):not([aria-disabled="true"]):hover,
+body.bpexecwin .bpbtn.pri:not(:disabled):not([aria-disabled="true"]):hover,
+body.rewritewin .bpbtn.pri:not(:disabled):not([aria-disabled="true"]):hover,
+body.sslwin .bpbtn.pri:not(:disabled):not([aria-disabled="true"]):hover{
+  background:var(--btn-pri-bg-hover);border-color:var(--btn-pri-solid-hover);box-shadow:var(--btn-pri-sh-hover);color:var(--btn-pri-ink);
+}
+body.bpwin .bpbtn.pri:not(:disabled):not([aria-disabled="true"]):active,
+body.gatewaywin .bpbtn.pri:not(:disabled):not([aria-disabled="true"]):active,
+body.interceptwin .bpbtn.pri:not(:disabled):not([aria-disabled="true"]):active,
+body.upstreamwin .bpbtn.pri:not(:disabled):not([aria-disabled="true"]):active,
+body.up-modal-open #upPage .bpbtn.pri:not(:disabled):not([aria-disabled="true"]):active,
+body.reverseproxywin .bpbtn.pri:not(:disabled):not([aria-disabled="true"]):active,
+body.shortcutswin .bpbtn.pri:not(:disabled):not([aria-disabled="true"]):active,
+body.hostswin .bpbtn.pri:not(:disabled):not([aria-disabled="true"]):active,
+body.bpexecwin .bpbtn.pri:not(:disabled):not([aria-disabled="true"]):active,
+body.rewritewin .bpbtn.pri:not(:disabled):not([aria-disabled="true"]):active,
+body.sslwin .bpbtn.pri:not(:disabled):not([aria-disabled="true"]):active{
+  background:var(--btn-pri-solid-active);border-color:var(--btn-pri-solid-active);box-shadow:var(--btn-pri-sh-active);
+}
+/* 危险动作（中止/清空）保留品红字，不跟普通按钮混 */
+body.aiwin .ai-btn.danger,
+body.sslwin .bpbar .bpbtn.danger{color:var(--red)}
+body.sslwin .bpbar .bpbtn[hidden]{display:none !important}
+
+/* 搜索框统一：30 高 / --bg2 底 / 聚焦 --accent 边框 */
+body.bpwin .bpsearch,body.gatewaywin .bpsearch,
+body.interceptwin .bpsearch,body.rewritewin .bpsearch,
+body.sslwin .bpsearch,body.upstreamwin .bpsearch,body.up-modal-open #upPage .bpsearch,
+body.reverseproxywin .bpsearch,body.shortcutswin .bpsearch{
+  height:30px;padding:0 9px;
+  background:var(--bg2);border:1px solid var(--line);
+  border-radius:var(--r-md);font-size:12.5px;
+}
+body.bpwin .bpsearch:focus,body.gatewaywin .bpsearch:focus,
+body.interceptwin .bpsearch:focus,body.rewritewin .bpsearch:focus,
+body.sslwin .bpsearch:focus,body.upstreamwin .bpsearch:focus,body.up-modal-open #upPage .bpsearch:focus,
+body.reverseproxywin .bpsearch:focus,body.shortcutswin .bpsearch:focus{
+  border-color:var(--accent);
+}
+
+/* 断点列表的搜索框是绝对定位（right:10px）—— 统一后改为普通流内元素，
+   否则它会压在「更多」菜单上。仅对子窗口生效。 */
+body.bpwin #bpPage .bpsearchwrap{
+  position:static;transform:none;top:auto;right:auto;
+  min-width:0;flex:0 1 210px;
+}
+
+  /* ============================================================
+     SSL 代理窗口
+
+     布局：与重写/断点统一的单层 .bpbar（启用SSL + 分段Tab + 搜索 —— 新建/清空 + 更多）→ 策略/绕行表。
+     骨架复用断点/重写那套 .bpbar / .bptable / .bpbtn / .bpdlg，这里只补本窗口
+     特有的东西：单选圆点、内置锁标记、带行号的规则输入框。
+     ⚠ 颜色全部走主题变量，浅色/深色都跟着变，不写死色值。
+     ============================================================ */
+  #sslPage .sp{flex:1}
+  #sslPage .bpbody{flex:1;overflow:auto;min-height:0}
+  #sslPage .bpempty{padding:44px 12px}
+  /* 单选圆点：形状与尺寸对齐全局 :where(input[type=radio])（15px / 1.5px 中性描边 / 选中强调色实心点） */
+  .sslradio{display:inline-block;width:15px;height:15px;border-radius:50%;
+    border:1.5px solid var(--hb);position:relative;vertical-align:-2px;box-sizing:border-box;
+    transition:border-color var(--m-micro) var(--ease-enter)}
+  .sslradio::after{content:'';position:absolute;inset:3px;
+    border-radius:50%;background:var(--accent);opacity:0;transform:scale(.2);
+    transition:opacity var(--m-micro) var(--ease-enter),transform var(--m-fast) var(--ease-spring)}
+  .sslradio.on{border-color:var(--accent)}
+  .sslradio.on::after{opacity:1;transform:scale(1)}
+  .ssllock{color:var(--fg3);flex:0 0 auto;margin-left:2px}
+  /* （用户定板）：SSL 列表也用同一档主文字色，不单列降档。 */
+  .sslhosts{color:var(--fg-row)}
+  .sslmode{color:var(--fg-row)}
+  /* 规则输入框：左侧行号槽 + 右侧 textarea（滚动同步由 sslDlgGutter 做） */
+  .sslrulehead{display:flex;align-items:center;justify-content:space-between;gap:12px}
+  .sslrules{display:flex;margin-top:6px;border:1px solid var(--line);border-radius:7px;
+    box-sizing:border-box;height:192px;overflow:hidden;background:var(--bg2)}
+  .sslgutter{flex:0 0 38px;box-sizing:border-box;height:100%;padding:8px 6px 8px 0;text-align:right;color:var(--fg3);
+    font-size:var(--fs-1);line-height:1.7;font-family:var(--font-mono);
+    background:var(--bg3);border-right:1px solid var(--line);
+    overflow:hidden;user-select:none;white-space:pre}
+  .sslrules textarea{flex:1 1 auto;min-width:0;box-sizing:border-box;height:100%;border:0;outline:none;resize:none;
+    padding:8px 10px;background:transparent;color:var(--fg);
+    font-size:var(--fs-1);line-height:1.7;font-family:var(--font-mono)}
+  .sslrules textarea::placeholder{color:var(--fg3)}
+  .sslrow2{display:flex;gap:16px;align-items:flex-start}
+  .sslrow2 > .bpfield{flex:1 1 0;min-width:0}
+  .sslseg{display:flex;align-items:center;gap:16px;height:32px}
+  .sslseg label{display:inline-flex;align-items:center;gap:6px;cursor:pointer;color:var(--fg2)}
+  .sslseg input[type=radio]{accent-color:var(--accent);margin:0}
+  .sslsilentoff{opacity:.45;cursor:not-allowed}
+
+/* 骨架屏按窗口分化：同一份 DOM，按 body class 只显示对应那套。
+   为什么不做 9 份 DOM：9 个窗口共用一份 index.html，多份必然漂移。 */
+#childSkeleton > div{display:none}
+body.bpwin #childSkeleton .sk-table,
+body.gatewaywin #childSkeleton .sk-table,
+body.interceptwin #childSkeleton .sk-table,
+body.rewritewin #childSkeleton .sk-table,
+body.sslwin #childSkeleton .sk-table,
+body.hostswin #childSkeleton .sk-table,
+body.upstreamwin #childSkeleton .sk-table{display:flex;flex-direction:column;gap:8px}
+body.aiwin #childSkeleton .sk-chat{display:flex;flex-direction:column;gap:12px;flex:1;min-height:0}
+body.qrwin #childSkeleton .sk-qr{display:flex;gap:16px;flex:1;min-height:0}
+body.bpexecwin #childSkeleton .sk-exec{display:flex;gap:14px;flex:1;min-height:0}
+body.detailwin #childSkeleton .sk-plain,
+body.setwin #childSkeleton .sk-plain{display:flex;flex-direction:column;gap:9px}
+
+/* 表格骨架：表头 + 行 */
+#childSkeleton .sk-thead,#childSkeleton .sk-trow{
+  display:flex;align-items:center;gap:14px;padding:0 2px;
+}
+#childSkeleton .sk-thead{opacity:.55;margin-bottom:2px}
+#childSkeleton .sk-trow{height:30px;border-bottom:1px solid var(--divider)}
+#childSkeleton .sk-bar.w06{width:6%}
+#childSkeleton .sk-bar.w07{width:7%}
+#childSkeleton .sk-bar.w08{width:8%}
+#childSkeleton .sk-bar.w10{width:10%}
+#childSkeleton .sk-bar.w20{width:20%}
+#childSkeleton .sk-bar.w22{width:22%}
+#childSkeleton .sk-bar.w24{width:24%}
+#childSkeleton .sk-bar.w25{width:25%}
+#childSkeleton .sk-bar.w26{width:26%}
+#childSkeleton .sk-bar.w28{width:28%}
+#childSkeleton .sk-bar.w30{width:30%}
+#childSkeleton .sk-bar.w32{width:32%}
+#childSkeleton .sk-bar.w34{width:34%}
+#childSkeleton .sk-bar.w36{width:36%}
+#childSkeleton .sk-bar.w40{width:40%}
+#childSkeleton .sk-bar.w50{width:50%}
+#childSkeleton .sk-bar.w65{width:65%}
+#childSkeleton .sk-bar.w70{width:70%}
+#childSkeleton .sk-bar.w90{width:90%}
+
+/* AI 骨架：左右气泡 */
+#childSkeleton .sk-bub{padding:10px 12px;border-radius:var(--r-xl);
+  background:var(--bg2);display:flex;flex-direction:column;gap:7px}
+#childSkeleton .sk-bub.left{align-self:flex-start;width:62%}
+#childSkeleton .sk-bub.right{align-self:flex-end;width:44%}
+#childSkeleton .sk-composer{margin-top:auto;padding:10px 12px;border-radius:7px;
+  background:var(--bg2);border:1px solid var(--line)}
+
+/* 二维码骨架 */
+#childSkeleton .sk-qr-left{flex:1;display:flex;flex-direction:column;gap:9px;min-width:0}
+#childSkeleton .sk-qr-box{flex:0 0 150px;height:150px;border-radius:7px;
+  background:linear-gradient(90deg,var(--bg3) 0%,var(--bg2) 42%,var(--bg3) 84%);
+  background-size:220% 100%;animation:childSkShimmer 1.15s cubic-bezier(.2,.8,.2,1) infinite}
+
+/* 执行器骨架 */
+#childSkeleton .sk-exec-side{flex:0 0 180px;display:flex;flex-direction:column;gap:9px;
+  padding-right:14px;border-right:1px solid var(--line)}
+#childSkeleton .sk-exec-main{flex:1;display:flex;flex-direction:column;gap:9px;min-width:0}
+
+body.motion-reduced #childSkeleton .sk-qr-box{animation:none;background:var(--bg3)}
+
+/* ===== cbar-controls-20261021：外壳栏内控件按原型实测值对齐 =====
+   为什么单独一段：原型 .sh 里的控件（.srch / .sbtn / .chk / .tbl）是独立 token 体系，
+   产品这边控件散落在 .bpsearch / .bpbtn / .bpchklab / .bptable 四套里，
+   只改栏容器（上一轮 cbar-align-proto 做的）不会带动控件本体 —— 这就是「只对了顺序、观感还是不像」的原因。
+
+   ⚠ 特异性：断点窗有一条 `#bpPage .bpsearchwrap .bpsearch{border:0;background:transparent;flex:1 1 auto}`
+   带 **2 个 id**，普通 `body.rewritewin .bpsearch` 压不住 ⇒ 重写窗搜索框被拉成 694px 透明长条
+   （实测 694×26 bg=transparent bd=0）。所以本轮搜索框规则统一用 `body.<win>` + 两层后代 + !important。
+
+   ── 原型实测值（浅色，CDP）──
+   搜索框  185×28  bg #f5f5f5  bd 1px #e6e6e6  rad 7px  pad 0 9px
+   主按钮   67×28  bg #fcb334  文字 #1c1c1c    rad 7px  pad 0 10px  fs 12.5  fw 500
+   次按钮   67×28  bg transparent  文字 #7c7d7e
+   复选      15×15  rad 3px  bd 1.5px #fcb334  gap 7px  fs 12.5
+   表头 th   高 34  pad 7px 14px  bg #f5f5f5  仅底横线
+   数据 td   高 30  pad 0 14px   底 rgba(0,0,0,.055)
+*/
+
+/* ---------- 1. 搜索框：容器 + 内 input ---------- */
+/* 容器：断点/网关有 .bpsearchwrap 包一层，重写/拦截器是裸 .bpsearch。
+   统一成原型的 .srch 外观。 */
+body.bpwin .bpbar .bpsearchwrap,
+body.gatewaywin .bpbar .bpsearchwrap,
+body.interceptwin .bpbar .bpsearchwrap,
+body.sslwin .bpbar .bpsearchwrap,
+body.rewritewin #drawer .bpbar .bpsearchwrap{
+  display:inline-flex;align-items:center;gap:6px;
+  height:28px;min-height:28px;padding:0 9px !important;
+  background:var(--bg2);border:1px solid var(--line);
+  border-radius:var(--r-md);min-width:180px;
+  position:static;transform:none;top:auto;right:auto;
+  flex:0 0 auto;
+}
+
+/* 内层 input：透明无边框，撑满容器 */
+body.bpwin .bpbar .bpsearchwrap .bpsearch,
+body.gatewaywin .bpbar .bpsearchwrap .bpsearch,
+body.interceptwin .bpbar .bpsearchwrap .bpsearch,
+body.sslwin .bpbar .bpsearchwrap .bpsearch,
+body.rewritewin #drawer .bpbar .bpsearchwrap .bpsearch,
+body.bpwin .bpbar .bpsearch,
+body.gatewaywin .bpbar .bpsearch,
+body.interceptwin .bpbar .bpsearch,
+body.sslwin .bpbar .bpsearch,
+body.rewritewin #drawer .bpbar .bpsearch{
+  height:26px;min-height:26px;padding:0;
+  background:transparent !important;border:0 !important;
+  border-radius:0;box-shadow:none;
+  font-size:12.5px;color:var(--fg);
+  flex:1 1 auto;min-width:0;
+  width:auto;
+}
+
+/* ---------- 2. 子窗顶栏按钮：文字按钮轻立体实体，纯图标「···」保持透明悬停 ---------- */
+body.bpwin .bpbar .bpbtn:not(#bpMore):not(.pri),
+body.gatewaywin .bpbar .bpbtn:not(#gwMore):not(.pri),
+body.interceptwin .bpbar .bpbtn:not(#itcMore):not(.pri),
+body.sslwin .bpbar .bpbtn:not(.pri),
+body.rewritewin #drawer .bpbar .bpbtn:not(#rwMore):not(.pri){
+  height:28px;min-height:28px;min-width:28px;padding:0 10px;
+  background:var(--btn-bg);border:1px solid var(--btn-bd);box-shadow:var(--btn-sh);
+  border-radius:var(--r-md);
+  color:var(--fg);font-size:12.5px;font-weight:400;line-height:1.35;
+}
+body.bpwin .bpbar .bpbtn:not(#bpMore):not(.pri):not(:disabled):not([aria-disabled="true"]):hover,
+body.gatewaywin .bpbar .bpbtn:not(#gwMore):not(.pri):not(:disabled):not([aria-disabled="true"]):hover,
+body.interceptwin .bpbar .bpbtn:not(#itcMore):not(.pri):not(:disabled):not([aria-disabled="true"]):hover,
+body.sslwin .bpbar .bpbtn:not(.pri):not(:disabled):not([aria-disabled="true"]):hover,
+body.rewritewin #drawer .bpbar .bpbtn:not(#rwMore):not(.pri):not(:disabled):not([aria-disabled="true"]):hover{
+  background:var(--btn-bg-hover);color:var(--fg);border-color:var(--btn-bd-hover);box-shadow:var(--btn-sh-hover);
+}
+body.bpwin .bpbar .bpbtn:not(#bpMore):not(.pri):not(:disabled):not([aria-disabled="true"]):active,
+body.gatewaywin .bpbar .bpbtn:not(#gwMore):not(.pri):not(:disabled):not([aria-disabled="true"]):active,
+body.interceptwin .bpbar .bpbtn:not(#itcMore):not(.pri):not(:disabled):not([aria-disabled="true"]):active,
+body.sslwin .bpbar .bpbtn:not(.pri):not(:disabled):not([aria-disabled="true"]):active,
+body.rewritewin #drawer .bpbar .bpbtn:not(#rwMore):not(.pri):not(:disabled):not([aria-disabled="true"]):active{
+  background:var(--btn-bg-active);box-shadow:var(--btn-sh-active);
+}
+
+/* 主操作：轻立体琥珀实底 + 深字 */
+body.bpwin .bpbar .bpbtn.pri,
+body.gatewaywin .bpbar .bpbtn.pri,
+body.interceptwin .bpbar .bpbtn.pri,
+body.sslwin .bpbar .bpbtn.pri,
+body.rewritewin #drawer .bpbar .bpbtn.pri{
+  background:var(--btn-pri-bg);border-color:var(--btn-pri-solid);box-shadow:var(--btn-pri-sh);
+  color:var(--btn-pri-ink);font-weight:500;
+}
+body.bpwin .bpbar .bpbtn.pri:not(:disabled):not([aria-disabled="true"]):hover,
+body.gatewaywin .bpbar .bpbtn.pri:not(:disabled):not([aria-disabled="true"]):hover,
+body.interceptwin .bpbar .bpbtn.pri:not(:disabled):not([aria-disabled="true"]):hover,
+body.sslwin .bpbar .bpbtn.pri:not(:disabled):not([aria-disabled="true"]):hover,
+body.rewritewin #drawer .bpbar .bpbtn.pri:not(:disabled):not([aria-disabled="true"]):hover{
+  background:var(--btn-pri-bg-hover);border-color:var(--btn-pri-solid-hover);box-shadow:var(--btn-pri-sh-hover);
+  color:var(--btn-pri-ink);
+}
+body.bpwin .bpbar .bpbtn.pri:not(:disabled):not([aria-disabled="true"]):active,
+body.gatewaywin .bpbar .bpbtn.pri:not(:disabled):not([aria-disabled="true"]):active,
+body.interceptwin .bpbar .bpbtn.pri:not(:disabled):not([aria-disabled="true"]):active,
+body.sslwin .bpbar .bpbtn.pri:not(:disabled):not([aria-disabled="true"]):active,
+body.rewritewin #drawer .bpbar .bpbtn.pri:not(:disabled):not([aria-disabled="true"]):active{
+  background:var(--btn-pri-solid-active);border-color:var(--btn-pri-solid-active);box-shadow:var(--btn-pri-sh-active);
+}
+body.bpwin .bpbar .bpbtn.pri:not(:disabled):not([aria-disabled="true"]):active,
+body.gatewaywin .bpbar .bpbtn.pri:not(:disabled):not([aria-disabled="true"]):active,
+body.interceptwin .bpbar .bpbtn.pri:not(:disabled):not([aria-disabled="true"]):active,
+body.sslwin .bpbar .bpbtn.pri:not(:disabled):not([aria-disabled="true"]):active,
+body.rewritewin #drawer .bpbar .bpbtn.pri:not(:disabled):not([aria-disabled="true"]):active{
+  background:var(--btn-pri-bg-active);box-shadow:var(--btn-pri-sh-active);
+  color:var(--accent-ink);
+}
+
+/* ---------- 3. 复选框标签：外观继承全局，这里只管字与间距 ---------- */
+body.bpwin .bpbar .bpchklab,
+body.gatewaywin .bpbar .bpchklab,
+body.interceptwin .bpbar .bpchklab,
+body.rewritewin #drawer .bpbar .bpchklab{
+  gap:7px;font-size:12.5px;color:var(--fg2);
+}
+
+/* ---------- 4. 表格：去竖线、表头 34 / 7px 14px、行 30 / 0 14px ---------- */
+/* 竖线来自 .bptable th 的 border-left（重写窗继承），原型 .tbl 只有底横线。 */
+/* 列表统一：列头口径对齐主流量列表——
+   同底色 + 1px --th-line 描边 + 近黑 13px/400；表体不再画竖向分隔线。
+   范围：重写 / 断点 / 网关 / 镜像 / 脚本 / SSL（限速是 thtable，见它自己那段）。 */
+body.bpwin .bptable th,
+body.gatewaywin .bptable th,
+body.interceptwin .bptable th,
+body.mirrorwin .bptable th,
+body.scriptwin .bptable th,
+body.sslwin .bptable th,
+body.upstreamwin .bptable th,
+body.up-modal-open #upPage .bptable th,
+body.reverseproxywin .bptable th,
+body.shortcutswin .bptable th,
+body.rewritewin .bptable th{
+  padding:0 12px;
+  height:34px;
+  border-left:0 !important;border-right:0 !important;border-top:0 !important;
+  border-bottom:1px solid var(--line);
+  background-color:var(--bg);
+  font-size:var(--fs-2);font-weight:400;color:var(--fg-row);
+}
+body.bpwin .bptable th:not(:last-child):not(.qlist-pin-right):not(.qlist-filler),
+body.gatewaywin .bptable th:not(:last-child):not(.qlist-pin-right):not(.qlist-filler),
+body.interceptwin .bptable th:not(:last-child):not(.qlist-pin-right):not(.qlist-filler),
+body.mirrorwin .bptable th:not(:last-child):not(.qlist-pin-right):not(.qlist-filler),
+body.scriptwin .bptable th:not(:last-child):not(.qlist-pin-right):not(.qlist-filler),
+body.sslwin .bptable th:not(:last-child):not(.qlist-pin-right):not(.qlist-filler),
+body.upstreamwin .bptable th:not(:last-child):not(.qlist-pin-right):not(.qlist-filler),
+body.up-modal-open #upPage .bptable th:not(:last-child):not(.qlist-pin-right):not(.qlist-filler),
+body.reverseproxywin .bptable th:not(:last-child):not(.qlist-pin-right):not(.qlist-filler),
+body.shortcutswin .bptable th:not(:last-child):not(.qlist-pin-right):not(.qlist-filler),
+body.rewritewin .bptable th:not(:last-child):not(.qlist-pin-right):not(.qlist-filler){
+  background-image:linear-gradient(var(--hairline),var(--hairline));
+  background-size:1px 14px;
+  background-position:right center;
+  background-repeat:no-repeat;
+}
+body.bpwin .bptable th:hover,
+body.gatewaywin .bptable th:hover,
+body.interceptwin .bptable th:hover,
+body.mirrorwin .bptable th:hover,
+body.scriptwin .bptable th:hover,
+body.sslwin .bptable th:hover,
+body.upstreamwin .bptable th:hover,
+body.up-modal-open #upPage .bptable th:hover,
+body.reverseproxywin .bptable th:hover,
+body.shortcutswin .bptable th:hover,
+body.rewritewin .bptable th:hover{background-color:var(--th-hover)}
+body.bpwin .bptable td,
+body.gatewaywin .bptable td,
+body.interceptwin .bptable td,
+body.mirrorwin .bptable td,
+body.scriptwin .bptable td,
+body.sslwin .bptable td,
+body.upstreamwin .bptable td,
+body.up-modal-open #upPage .bptable td,
+body.reverseproxywin .bptable td,
+body.shortcutswin .bptable td,
+body.rewritewin .bptable td{
+  padding:0 12px;
+  height:30px;
+  border-left:0 !important;border-right:0 !important;border-top:0 !important;
+  border-bottom:1px solid var(--divider);
+  font-size:var(--fs-2);font-weight:350;color:var(--fg-row);
+}
+/* （用户定板）：启用行的**所有列**同一档主文字色 --fg-row（不再只让名称变黑）；
+   停用行整体降到 --fg-dis（见下方 tr.off）。 */
+/* 定板：选中 = 与主流量列表同色（--sel）+ 3px 强调竖条；停用 = 文字降档 + 行底加深。
+   不用整行 opacity —— 密集 13px 小字在浅色主题会掉到 ~1.7:1，读不清。 */
+body.bpwin .bptable tbody tr.off,
+body.gatewaywin .bptable tbody tr.off,
+body.interceptwin .bptable tbody tr.off,
+body.mirrorwin .bptable tbody tr.off,
+body.scriptwin .bptable tbody tr.off,
+body.sslwin .bptable tbody tr.off,
+body.upstreamwin .bptable tbody tr.off,
+body.up-modal-open #upPage .bptable tbody tr.off,
+body.rewritewin .bptable tbody tr.off{
+  background-color:var(--bg-dis);
+}
+body.bpwin .bptable tbody tr.off td:not(.qlist-pin-right),
+body.gatewaywin .bptable tbody tr.off td:not(.qlist-pin-right),
+body.interceptwin .bptable tbody tr.off td:not(.qlist-pin-right),
+body.mirrorwin .bptable tbody tr.off td:not(.qlist-pin-right),
+body.scriptwin .bptable tbody tr.off td:not(.qlist-pin-right),
+body.sslwin .bptable tbody tr.off td:not(.qlist-pin-right),
+body.upstreamwin .bptable tbody tr.off td:not(.qlist-pin-right),
+body.up-modal-open #upPage .bptable tbody tr.off td:not(.qlist-pin-right),
+body.rewritewin .bptable tbody tr.off td:not(.qlist-pin-right){
+  color:var(--fg-dis);background:transparent;
+}
+body.bpwin .bptable tbody tr.off td.pat,
+body.gatewaywin .bptable tbody tr.off td.pat,
+body.interceptwin .bptable tbody tr.off td.pat,
+body.mirrorwin .bptable tbody tr.off td.pat,
+body.scriptwin .bptable tbody tr.off td.pat,
+body.sslwin .bptable tbody tr.off td.pat,
+body.rewritewin .bptable tbody tr.off td.pat,
+body.bpwin .bptable tbody tr.off td.bhv,
+body.gatewaywin .bptable tbody tr.off td.bhv,
+body.interceptwin .bptable tbody tr.off td.bhv,
+body.mirrorwin .bptable tbody tr.off td.bhv,
+body.scriptwin .bptable tbody tr.off td.bhv,
+body.sslwin .bptable tbody tr.off td.bhv,
+body.rewritewin .bptable tbody tr.off td.bhv{color:var(--fg-dis)}
+body.bpwin .bptable tbody tr:hover:not(.sel):not(.multi):not(.off):not(.folder),
+body.gatewaywin .bptable tbody tr:hover:not(.sel):not(.multi):not(.off):not(.folder),
+body.interceptwin .bptable tbody tr:hover:not(.sel):not(.multi):not(.off):not(.folder),
+body.mirrorwin .bptable tbody tr:hover:not(.sel):not(.multi):not(.off):not(.folder),
+body.scriptwin .bptable tbody tr:hover:not(.sel):not(.multi):not(.off):not(.folder),
+body.sslwin .bptable tbody tr:hover:not(.sel):not(.multi):not(.off):not(.folder),
+body.upstreamwin .bptable tbody tr:hover:not(.sel):not(.multi):not(.off):not(.folder),
+body.up-modal-open #upPage .bptable tbody tr:hover:not(.sel):not(.multi):not(.off):not(.folder),
+body.rewritewin .bptable tbody tr:hover:not(.sel):not(.multi):not(.off):not(.folder){background-color:transparent}
+body.bpwin .bptable tbody tr.sel,
+body.bpwin .bptable tbody tr.multi,
+body.bpwin .bptable tbody tr.sel:hover,
+body.bpwin .bptable tbody tr.multi:hover,
+body.bpwin .bptable tbody tr.sel.off,
+body.bpwin .bptable tbody tr.multi.off,
+body.bpwin .bptable tbody tr.sel.off:hover,
+body.bpwin .bptable tbody tr.multi.off:hover,
+body.gatewaywin .bptable tbody tr.sel,
+body.gatewaywin .bptable tbody tr.multi,
+body.gatewaywin .bptable tbody tr.sel:hover,
+body.gatewaywin .bptable tbody tr.multi:hover,
+body.gatewaywin .bptable tbody tr.sel.off,
+body.gatewaywin .bptable tbody tr.multi.off,
+body.gatewaywin .bptable tbody tr.sel.off:hover,
+body.gatewaywin .bptable tbody tr.multi.off:hover,
+body.interceptwin .bptable tbody tr.sel,
+body.interceptwin .bptable tbody tr.multi,
+body.interceptwin .bptable tbody tr.sel:hover,
+body.interceptwin .bptable tbody tr.multi:hover,
+body.interceptwin .bptable tbody tr.sel.off,
+body.interceptwin .bptable tbody tr.multi.off,
+body.interceptwin .bptable tbody tr.sel.off:hover,
+body.interceptwin .bptable tbody tr.multi.off:hover,
+body.mirrorwin .bptable tbody tr.sel,
+body.mirrorwin .bptable tbody tr.multi,
+body.mirrorwin .bptable tbody tr.sel:hover,
+body.mirrorwin .bptable tbody tr.multi:hover,
+body.mirrorwin .bptable tbody tr.sel.off,
+body.mirrorwin .bptable tbody tr.multi.off,
+body.mirrorwin .bptable tbody tr.sel.off:hover,
+body.mirrorwin .bptable tbody tr.multi.off:hover,
+body.scriptwin .bptable tbody tr.sel,
+body.scriptwin .bptable tbody tr.multi,
+body.scriptwin .bptable tbody tr.sel:hover,
+body.scriptwin .bptable tbody tr.multi:hover,
+body.scriptwin .bptable tbody tr.sel.off,
+body.scriptwin .bptable tbody tr.multi.off,
+body.scriptwin .bptable tbody tr.sel.off:hover,
+body.scriptwin .bptable tbody tr.multi.off:hover,
+body.sslwin .bptable tbody tr.sel,
+body.sslwin .bptable tbody tr.multi,
+body.sslwin .bptable tbody tr.sel:hover,
+body.sslwin .bptable tbody tr.multi:hover,
+body.sslwin .bptable tbody tr.sel.off,
+body.sslwin .bptable tbody tr.multi.off,
+body.sslwin .bptable tbody tr.sel.off:hover,
+body.sslwin .bptable tbody tr.multi.off:hover,
+body.upstreamwin .bptable tbody tr.sel,
+body.upstreamwin .bptable tbody tr.multi,
+body.upstreamwin .bptable tbody tr.sel:hover,
+body.upstreamwin .bptable tbody tr.multi:hover,
+body.upstreamwin .bptable tbody tr.sel.off,
+body.upstreamwin .bptable tbody tr.multi.off,
+body.upstreamwin .bptable tbody tr.sel.off:hover,
+body.upstreamwin .bptable tbody tr.multi.off:hover,
+body.up-modal-open #upPage .bptable tbody tr.sel,
+body.up-modal-open #upPage .bptable tbody tr.multi,
+body.up-modal-open #upPage .bptable tbody tr.sel:hover,
+body.up-modal-open #upPage .bptable tbody tr.multi:hover,
+body.up-modal-open #upPage .bptable tbody tr.sel.off,
+body.up-modal-open #upPage .bptable tbody tr.multi.off,
+body.up-modal-open #upPage .bptable tbody tr.sel.off:hover,
+body.up-modal-open #upPage .bptable tbody tr.multi.off:hover,
+body.rewritewin .bptable tbody tr.sel,
+body.rewritewin .bptable tbody tr.multi,
+body.rewritewin .bptable tbody tr.sel:hover,
+body.rewritewin .bptable tbody tr.multi:hover,
+body.rewritewin .bptable tbody tr.sel.off,
+body.rewritewin .bptable tbody tr.multi.off,
+body.rewritewin .bptable tbody tr.sel.off:hover,
+body.rewritewin .bptable tbody tr.multi.off:hover{background-color:var(--tbl-sel-bg)}
+body.bpwin .bptable tbody tr.sel td:not(.qlist-pin-right),
+body.bpwin .bptable tbody tr.multi td:not(.qlist-pin-right),
+body.gatewaywin .bptable tbody tr.sel td:not(.qlist-pin-right),
+body.gatewaywin .bptable tbody tr.multi td:not(.qlist-pin-right),
+body.interceptwin .bptable tbody tr.sel td:not(.qlist-pin-right),
+body.interceptwin .bptable tbody tr.multi td:not(.qlist-pin-right),
+body.mirrorwin .bptable tbody tr.sel td:not(.qlist-pin-right),
+body.mirrorwin .bptable tbody tr.multi td:not(.qlist-pin-right),
+body.scriptwin .bptable tbody tr.sel td:not(.qlist-pin-right),
+body.scriptwin .bptable tbody tr.multi td:not(.qlist-pin-right),
+body.sslwin .bptable tbody tr.sel td:not(.qlist-pin-right),
+body.sslwin .bptable tbody tr.multi td:not(.qlist-pin-right),
+body.upstreamwin .bptable tbody tr.sel td:not(.qlist-pin-right),
+body.upstreamwin .bptable tbody tr.multi td:not(.qlist-pin-right),
+body.up-modal-open #upPage .bptable tbody tr.sel td:not(.qlist-pin-right),
+body.up-modal-open #upPage .bptable tbody tr.multi td:not(.qlist-pin-right),
+body.rewritewin .bptable tbody tr.sel td:not(.qlist-pin-right),
+body.rewritewin .bptable tbody tr.multi td:not(.qlist-pin-right){background:transparent;color:var(--tbl-sel-ink);border-bottom-color:var(--tbl-sel-line)}
+body.bpwin .bptable tbody tr.sel td .fi,
+body.bpwin .bptable tbody tr.multi td .fi,
+body.bpwin .bptable tbody tr.sel td .rwname,
+body.bpwin .bptable tbody tr.multi td .rwname,
+body.bpwin .bptable tbody tr.sel td .rwico,
+body.bpwin .bptable tbody tr.multi td .rwico,
+body.bpwin .bptable tbody tr.sel td .pat,
+body.bpwin .bptable tbody tr.multi td .pat,
+body.bpwin .bptable tbody tr.sel td.bhv,
+body.bpwin .bptable tbody tr.multi td.bhv,
+body.gatewaywin .bptable tbody tr.sel td .fi,
+body.gatewaywin .bptable tbody tr.multi td .fi,
+body.gatewaywin .bptable tbody tr.sel td .rwname,
+body.gatewaywin .bptable tbody tr.multi td .rwname,
+body.gatewaywin .bptable tbody tr.sel td .rwico,
+body.gatewaywin .bptable tbody tr.multi td .rwico,
+body.gatewaywin .bptable tbody tr.sel td .pat,
+body.gatewaywin .bptable tbody tr.multi td .pat,
+body.gatewaywin .bptable tbody tr.sel td.bhv,
+body.gatewaywin .bptable tbody tr.multi td.bhv,
+body.interceptwin .bptable tbody tr.sel td .fi,
+body.interceptwin .bptable tbody tr.multi td .fi,
+body.interceptwin .bptable tbody tr.sel td .rwname,
+body.interceptwin .bptable tbody tr.multi td .rwname,
+body.interceptwin .bptable tbody tr.sel td .rwico,
+body.interceptwin .bptable tbody tr.multi td .rwico,
+body.interceptwin .bptable tbody tr.sel td .pat,
+body.interceptwin .bptable tbody tr.multi td .pat,
+body.interceptwin .bptable tbody tr.sel td.bhv,
+body.interceptwin .bptable tbody tr.multi td.bhv,
+body.mirrorwin .bptable tbody tr.sel td .fi,
+body.mirrorwin .bptable tbody tr.multi td .fi,
+body.mirrorwin .bptable tbody tr.sel td .rwname,
+body.mirrorwin .bptable tbody tr.multi td .rwname,
+body.mirrorwin .bptable tbody tr.sel td .rwico,
+body.mirrorwin .bptable tbody tr.multi td .rwico,
+body.mirrorwin .bptable tbody tr.sel td .pat,
+body.mirrorwin .bptable tbody tr.multi td .pat,
+body.mirrorwin .bptable tbody tr.sel td.bhv,
+body.mirrorwin .bptable tbody tr.multi td.bhv,
+body.scriptwin .bptable tbody tr.sel td .fi,
+body.scriptwin .bptable tbody tr.multi td .fi,
+body.scriptwin .bptable tbody tr.sel td .rwname,
+body.scriptwin .bptable tbody tr.multi td .rwname,
+body.scriptwin .bptable tbody tr.sel td .rwico,
+body.scriptwin .bptable tbody tr.multi td .rwico,
+body.scriptwin .bptable tbody tr.sel td .pat,
+body.scriptwin .bptable tbody tr.multi td .pat,
+body.scriptwin .bptable tbody tr.sel td.bhv,
+body.scriptwin .bptable tbody tr.multi td.bhv,
+body.sslwin .bptable tbody tr.sel td .fi,
+body.sslwin .bptable tbody tr.multi td .fi,
+body.sslwin .bptable tbody tr.sel td .rwname,
+body.sslwin .bptable tbody tr.multi td .rwname,
+body.sslwin .bptable tbody tr.sel td .rwico,
+body.sslwin .bptable tbody tr.multi td .rwico,
+body.sslwin .bptable tbody tr.sel td .pat,
+body.sslwin .bptable tbody tr.multi td .pat,
+body.sslwin .bptable tbody tr.sel td.bhv,
+body.sslwin .bptable tbody tr.multi td.bhv,
+body.upstreamwin .bptable tbody tr.sel td .fi,
+body.upstreamwin .bptable tbody tr.multi td .fi,
+body.upstreamwin .bptable tbody tr.sel td .rwname,
+body.upstreamwin .bptable tbody tr.multi td .rwname,
+body.upstreamwin .bptable tbody tr.sel td .rwico,
+body.upstreamwin .bptable tbody tr.multi td .rwico,
+body.upstreamwin .bptable tbody tr.sel td .pat,
+body.upstreamwin .bptable tbody tr.multi td .pat,
+body.upstreamwin .bptable tbody tr.sel td.bhv,
+body.upstreamwin .bptable tbody tr.multi td.bhv,
+body.up-modal-open #upPage .bptable tbody tr.sel td .fi,
+body.up-modal-open #upPage .bptable tbody tr.multi td .fi,
+body.up-modal-open #upPage .bptable tbody tr.sel td .rwname,
+body.up-modal-open #upPage .bptable tbody tr.multi td .rwname,
+body.up-modal-open #upPage .bptable tbody tr.sel td .rwico,
+body.up-modal-open #upPage .bptable tbody tr.multi td .rwico,
+body.up-modal-open #upPage .bptable tbody tr.sel td .pat,
+body.up-modal-open #upPage .bptable tbody tr.multi td .pat,
+body.up-modal-open #upPage .bptable tbody tr.sel td.bhv,
+body.up-modal-open #upPage .bptable tbody tr.multi td.bhv,
+body.rewritewin .bptable tbody tr.sel td .fi,
+body.rewritewin .bptable tbody tr.multi td .fi,
+body.rewritewin .bptable tbody tr.sel td .rwname,
+body.rewritewin .bptable tbody tr.multi td .rwname,
+body.rewritewin .bptable tbody tr.sel td .rwico,
+body.rewritewin .bptable tbody tr.multi td .rwico,
+body.rewritewin .bptable tbody tr.sel td .pat,
+body.rewritewin .bptable tbody tr.multi td .pat,
+body.rewritewin .bptable tbody tr.sel td.bhv,
+body.rewritewin .bptable tbody tr.multi td.bhv{color:var(--tbl-sel-ink)}
+body.bpwin .bptable tbody tr.sel td:first-child,
+body.bpwin .bptable tbody tr.multi td:first-child,
+body.gatewaywin .bptable tbody tr.sel td:first-child,
+body.gatewaywin .bptable tbody tr.multi td:first-child,
+body.interceptwin .bptable tbody tr.sel td:first-child,
+body.interceptwin .bptable tbody tr.multi td:first-child,
+body.mirrorwin .bptable tbody tr.sel td:first-child,
+body.mirrorwin .bptable tbody tr.multi td:first-child,
+body.scriptwin .bptable tbody tr.sel td:first-child,
+body.scriptwin .bptable tbody tr.multi td:first-child,
+body.sslwin .bptable tbody tr.sel td:first-child,
+body.sslwin .bptable tbody tr.multi td:first-child,
+body.upstreamwin .bptable tbody tr.sel td:first-child,
+body.upstreamwin .bptable tbody tr.multi td:first-child,
+body.up-modal-open #upPage .bptable tbody tr.sel td:first-child,
+body.up-modal-open #upPage .bptable tbody tr.multi td:first-child,
+body.rewritewin .bptable tbody tr.sel td:first-child,
+body.rewritewin .bptable tbody tr.multi td:first-child{box-shadow:var(--tbl-sel-bar)}
+/* 停用 + 选中叠加：同样铺选中底色，文字降到 --list-sel-ink-muted 区分启用/停用。 */
+body.bpwin .bptable tbody tr.sel.off td:not(.qlist-pin-right),
+body.bpwin .bptable tbody tr.multi.off td:not(.qlist-pin-right),
+body.gatewaywin .bptable tbody tr.sel.off td:not(.qlist-pin-right),
+body.gatewaywin .bptable tbody tr.multi.off td:not(.qlist-pin-right),
+body.interceptwin .bptable tbody tr.sel.off td:not(.qlist-pin-right),
+body.interceptwin .bptable tbody tr.multi.off td:not(.qlist-pin-right),
+body.mirrorwin .bptable tbody tr.sel.off td:not(.qlist-pin-right),
+body.mirrorwin .bptable tbody tr.multi.off td:not(.qlist-pin-right),
+body.scriptwin .bptable tbody tr.sel.off td:not(.qlist-pin-right),
+body.scriptwin .bptable tbody tr.multi.off td:not(.qlist-pin-right),
+body.sslwin .bptable tbody tr.sel.off td:not(.qlist-pin-right),
+body.sslwin .bptable tbody tr.multi.off td:not(.qlist-pin-right),
+body.rewritewin .bptable tbody tr.sel.off td:not(.qlist-pin-right),
+body.rewritewin .bptable tbody tr.multi.off td:not(.qlist-pin-right){background:transparent;color:var(--tbl-sel-ink-muted);border-bottom-color:var(--tbl-sel-line)}
+body.bpwin .bptable tbody tr.sel.off td .pat,
+body.bpwin .bptable tbody tr.multi.off td .pat,
+body.bpwin .bptable tbody tr.sel.off td .bhv,
+body.bpwin .bptable tbody tr.multi.off td .bhv,
+body.bpwin .bptable tbody tr.sel.off td .rwname,
+body.bpwin .bptable tbody tr.multi.off td .rwname,
+body.gatewaywin .bptable tbody tr.sel.off td .pat,
+body.gatewaywin .bptable tbody tr.multi.off td .pat,
+body.gatewaywin .bptable tbody tr.sel.off td .bhv,
+body.gatewaywin .bptable tbody tr.multi.off td .bhv,
+body.gatewaywin .bptable tbody tr.sel.off td .rwname,
+body.gatewaywin .bptable tbody tr.multi.off td .rwname,
+body.interceptwin .bptable tbody tr.sel.off td .pat,
+body.interceptwin .bptable tbody tr.multi.off td .pat,
+body.interceptwin .bptable tbody tr.sel.off td .bhv,
+body.interceptwin .bptable tbody tr.multi.off td .bhv,
+body.interceptwin .bptable tbody tr.sel.off td .rwname,
+body.interceptwin .bptable tbody tr.multi.off td .rwname,
+body.mirrorwin .bptable tbody tr.sel.off td .pat,
+body.mirrorwin .bptable tbody tr.multi.off td .pat,
+body.mirrorwin .bptable tbody tr.sel.off td .bhv,
+body.mirrorwin .bptable tbody tr.multi.off td .bhv,
+body.mirrorwin .bptable tbody tr.sel.off td .rwname,
+body.mirrorwin .bptable tbody tr.multi.off td .rwname,
+body.scriptwin .bptable tbody tr.sel.off td .pat,
+body.scriptwin .bptable tbody tr.multi.off td .pat,
+body.scriptwin .bptable tbody tr.sel.off td .bhv,
+body.scriptwin .bptable tbody tr.multi.off td .bhv,
+body.scriptwin .bptable tbody tr.sel.off td .rwname,
+body.scriptwin .bptable tbody tr.multi.off td .rwname,
+body.sslwin .bptable tbody tr.sel.off td .pat,
+body.sslwin .bptable tbody tr.multi.off td .pat,
+body.sslwin .bptable tbody tr.sel.off td .bhv,
+body.sslwin .bptable tbody tr.multi.off td .bhv,
+body.sslwin .bptable tbody tr.sel.off td .rwname,
+body.sslwin .bptable tbody tr.multi.off td .rwname,
+body.rewritewin .bptable tbody tr.sel.off td .pat,
+body.rewritewin .bptable tbody tr.multi.off td .pat,
+body.rewritewin .bptable tbody tr.sel.off td .bhv,
+body.rewritewin .bptable tbody tr.multi.off td .bhv,
+body.rewritewin .bptable tbody tr.sel.off td .rwname,
+body.rewritewin .bptable tbody tr.multi.off td .rwname{color:var(--tbl-sel-ink-muted)}
+body.bpwin .bptable tbody tr.sel.off td:first-child,
+body.bpwin .bptable tbody tr.multi.off td:first-child,
+body.gatewaywin .bptable tbody tr.sel.off td:first-child,
+body.gatewaywin .bptable tbody tr.multi.off td:first-child,
+body.interceptwin .bptable tbody tr.sel.off td:first-child,
+body.interceptwin .bptable tbody tr.multi.off td:first-child,
+body.mirrorwin .bptable tbody tr.sel.off td:first-child,
+body.mirrorwin .bptable tbody tr.multi.off td:first-child,
+body.scriptwin .bptable tbody tr.sel.off td:first-child,
+body.scriptwin .bptable tbody tr.multi.off td:first-child,
+body.sslwin .bptable tbody tr.sel.off td:first-child,
+body.sslwin .bptable tbody tr.multi.off td:first-child,
+body.rewritewin .bptable tbody tr.sel.off td:first-child,
+body.rewritewin .bptable tbody tr.multi.off td:first-child{box-shadow:var(--tbl-sel-bar)}
+/* 表格容器：原型 .tbl 宽 100%、collapse */
+body.bpwin .bptable,
+body.gatewaywin .bptable,
+body.interceptwin .bptable,
+body.rewritewin .bptable{
+  border-collapse:collapse;
+  width:100%;
+  font-size:var(--fs-2);
+}
+
+/* 旧 .bpresizer 已由 QLIST(.qlist-resizer) 全面取代 */

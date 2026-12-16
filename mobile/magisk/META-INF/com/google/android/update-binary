@@ -1,0 +1,34 @@
+#!/sbin/sh
+#################
+# Magisk / KernelSU / APatch 通用安装器
+# update-binary
+#################
+
+umask 022
+
+ui_print() { echo "$1"; }
+
+OUTFD=$2
+ZIPFILE=$3
+
+mount /data 2>/dev/null
+
+# Magisk 官方环境
+if [ -f /data/adb/magisk/util_functions.sh ]; then
+    . /data/adb/magisk/util_functions.sh
+    [ "$MAGISK_VER_CODE" -lt 20400 ] 2>/dev/null && {
+        ui_print "! 请先安装 Magisk v20.4+"
+        exit 1
+    }
+    install_module
+    exit 0
+fi
+
+# KernelSU / APatch 环境：它们自己会处理模块解压，
+# 走到这里说明是手动刷入，给出明确指引而不是静默失败
+ui_print "! 当前环境没有 Magisk 的 util_functions.sh"
+ui_print "! 如果你在用 KernelSU / SukiSU / APatch："
+ui_print "!   请改用管理器里的「从本地安装」刷入本模块"
+ui_print "! 如果你在用 Magisk："
+ui_print "!   请确认 Magisk 版本 >= v20.4"
+exit 1

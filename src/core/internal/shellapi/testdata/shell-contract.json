@@ -1,0 +1,118 @@
+{
+  "schema": "qing-shell-contract/1",
+  "desc": "壳契约字面量单源（工单 #24）。两块内容，钉子测试（Go，接缝 C）与 e2e 假壳夹具（TypeScript）共用，两侧钉住同一段字面量，不手抄副本：(1) evals = Windows 桌面壳对页面执行的全部字面量 Eval 脚本，script 逐字等于壳源码里 w.Eval( 的实参（含换行与缩进），file 为壳源文件的仓库根相对路径；(2) injectedFunctions = Windows 桌面壳 Bind 注入的 window.* 函数名全集，name 与 Bind 名逐字一致，其中 27 个 openWindow 名以 src/core/internal/shellapi 的 Specs 表为基准双向核对。修改壳源码里的字面量或 Bind 清单时必须同步修改本文件（钉子测试会逼这次对账）。",
+  "evals": [
+    {
+      "id": "sysmenu-close-main",
+      "file": "src/core/cmd/desktop/caption_windows.go",
+      "script": "document.getElementById('winClose')?.click()",
+      "desc": "标题栏系统菜单「关闭」（主窗）：派发既有 #winClose 按钮的 click，让未保存的编辑器有机会先询问；对应壳契约表「主窗关闭按钮 #winClose」"
+    },
+    {
+      "id": "sysmenu-close-child",
+      "file": "src/core/cmd/desktop/caption_windows.go",
+      "script": "document.getElementById('ctbClose')?.click()",
+      "desc": "标题栏系统菜单「关闭」（子窗）：派发既有 #ctbClose 按钮的 click；对应壳契约表「子窗关闭按钮 #ctbClose」"
+    },
+    {
+      "id": "exit-mask",
+      "file": "src/core/cmd/desktop/nativewindow_windows.go",
+      "script": "(function(){\n  var m = document.getElementById('bootMask');\n  if (!m) return;\n  var t = document.getElementById('bootText');\n  if (t) t.textContent = '正在退出…';\n  m.style.display = 'flex';\n  m.style.opacity = '1';\n  m.classList.remove('hide');\n  m.style.pointerEvents = 'auto';\n})()",
+      "desc": "退出遮罩：把页面内 #bootMask 显示出来并把 #bootText 改写为「正在退出…」；对应壳契约表「启动/退出遮罩 #bootMask、#bootText（只切 .hide 类，禁止条件渲染卸载）」"
+    },
+    {
+      "id": "flush-history",
+      "file": "src/core/cmd/desktop/nativewindow_windows.go",
+      "script": "(function(){\n  try {\n    if (window.__qingFlushHistory) { Promise.resolve(window.__qingFlushHistory()).catch(function(){}); return; }\n  } catch (e) {}\n  if (window.winFinishClose) window.winFinishClose();\n})()",
+      "desc": "退出落盘握手：先调 window.__qingFlushHistory() 落盘历史，其后由页面回调 window.winFinishClose() 放行第二次 WM_CLOSE；对应壳契约表「退出落盘握手（仅 Windows 主窗）」"
+    },
+    {
+      "id": "child-close-confirm",
+      "file": "src/core/cmd/desktop/nativewindow_windows.go",
+      "script": "(function(){\n  try {\n    if (typeof window.__qingBeforeChildClose === 'function') {\n      Promise.resolve(window.__qingBeforeChildClose()).catch(function(){});\n      return;\n    }\n  } catch (e) {}\n  if (window.winFinishClose) window.winFinishClose();\n})()",
+      "desc": "子窗关闭前未保存确认（上游同步）：若页面注册了 __qingBeforeChildClose 则交由页面异步确认后放行或取消，否则立即 winFinishClose"
+    },
+    {
+      "id": "stale-hover-main",
+      "file": "src/core/cmd/desktop/main.go",
+      "script": "window.__qingStaleHover && window.__qingStaleHover()",
+      "desc": "悬停抑制（主窗，启动首帧后）：让页面给 <html> 挂 stale-hover 压掉可能残留的 CSS :hover；对应壳契约表「悬停抑制 window.__qingStaleHover」"
+    },
+    {
+      "id": "stale-hover-child",
+      "file": "src/core/cmd/desktop/childcache_windows.go",
+      "script": "window.__qingStaleHover && window.__qingStaleHover()",
+      "desc": "悬停抑制（子窗，从隐藏缓存恢复显示时）：同上一段的语义，压掉陈旧 :hover，真实鼠标移动或 1.5s 兜底后恢复"
+    },
+    {
+      "id": "win-vis-show",
+      "file": "src/core/cmd/desktop/childcache_windows.go",
+      "script": "window.__qingOnWinVis && window.__qingOnWinVis(true)",
+      "desc": "子窗可见态恢复（上游同步）：通知页面窗口恢复可见，恢复定时刷新"
+    },
+    {
+      "id": "win-vis-hide",
+      "file": "src/core/cmd/desktop/childcache_windows.go",
+      "script": "window.__qingOnWinVis && window.__qingOnWinVis(false)",
+      "desc": "子窗隐藏/最小化（上游同步）：通知页面窗口进入后台，暂停非必要定时刷新"
+    },
+    {
+      "id": "snap-hover-show",
+      "file": "src/core/cmd/desktop/caption_windows.go",
+      "script": "window.setCaptionSnapHover?.(true)",
+      "desc": "Win11 贴靠布局弹出：悬停最大化按钮、贴靠弹层出现时通知页面切换 snap-hover 态（spec 壳契约表未点名，工单拆分时核实补上）"
+    },
+    {
+      "id": "snap-hover-hide",
+      "file": "src/core/cmd/desktop/caption_windows.go",
+      "script": "window.setCaptionSnapHover?.(false)",
+      "desc": "Win11 贴靠布局收起：贴靠弹层隐藏时通知页面切回 snap-hover 态（同上，spec 壳契约表未点名）"
+    }
+  ],
+  "injectedFunctions": [
+    { "name": "openSettingsWindow", "group": "openWindow" },
+    { "name": "openRewriteWindow", "group": "openWindow" },
+    { "name": "openRewriteEditWindow", "group": "openWindow" },
+    { "name": "openDynamicAssistWindow", "group": "openWindow" },
+    { "name": "openModifyAssistWindow", "group": "openWindow" },
+    { "name": "openBreakpointEditWindow", "group": "openWindow" },
+    { "name": "openDetailWindow", "group": "openWindow" },
+    { "name": "openGatewayWindow", "group": "openWindow" },
+    { "name": "openBreakpointWindow", "group": "openWindow" },
+    { "name": "openBreakpointExecWindow", "group": "openWindow" },
+    { "name": "openBreakpointRespWindow", "group": "openWindow" },
+    { "name": "openMirrorWindow", "group": "openWindow" },
+    { "name": "openScriptWindow", "group": "openWindow" },
+    { "name": "openScriptEditWindow", "group": "openWindow" },
+    { "name": "openScriptTplWindow", "group": "openWindow" },
+    { "name": "openMcpWindow", "group": "openWindow" },
+    { "name": "openThrottleWindow", "group": "openWindow" },
+    { "name": "openHostsWindow", "group": "openWindow" },
+    { "name": "openQRWindow", "group": "openWindow" },
+    { "name": "openSSLWindow", "group": "openWindow" },
+    { "name": "openAIWindow", "group": "openWindow" },
+    { "name": "openTerminalWindow", "group": "openWindow" },
+    { "name": "openCodecWindow", "group": "openWindow" },
+    { "name": "openDevToolsWindow", "group": "openWindow" },
+    { "name": "openIPQueryWindow", "group": "openWindow" },
+    { "name": "openCurlOptWindow", "group": "openWindow" },
+    { "name": "openReverseProxyWindow", "group": "openWindow" },
+    { "name": "openUpstreamWindow", "group": "openWindow" },
+    { "name": "openShortcutsWindow", "group": "openWindow" },
+    { "name": "activateBreakpointExec", "group": "activate" },
+    { "name": "activateBreakpointResp", "group": "activate" },
+    { "name": "winMinimize", "group": "windowControl" },
+    { "name": "winToggleMaximize", "group": "windowControl" },
+    { "name": "winClose", "group": "windowControl" },
+    { "name": "winFinishClose", "group": "windowControl" },
+    { "name": "winIsMaximized", "group": "windowControl" },
+    { "name": "winStartDrag", "group": "windowControl" },
+    { "name": "winShowSystemMenu", "group": "windowControl" },
+    { "name": "winArmSnap", "group": "windowControl" },
+    { "name": "childWinClose", "group": "childClose" },
+    { "name": "settingsWinClose", "group": "childClose" },
+    { "name": "rewriteWinClose", "group": "childClose" },
+    { "name": "detailWinClose", "group": "childClose" },
+    { "name": "aiWinClose", "group": "childClose" }
+  ]
+}

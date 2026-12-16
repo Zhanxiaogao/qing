@@ -1,0 +1,66 @@
+def rewriteRepo = { ArtifactRepository repo ->
+    if (repo instanceof MavenArtifactRepository) {
+        def u = repo.url.toString()
+        if (u.startsWith('https://dl.google.com')) {
+            repo.url = uri('https://maven.aliyun.com/repository/google')
+        } else if (u.startsWith('https://repo.maven.apache.org') || u.startsWith('https://repo1.maven.org')) {
+            repo.url = uri('https://maven.aliyun.com/repository/public')
+        } else if (u.startsWith('https://plugins.gradle.org/m2')) {
+            repo.url = uri('https://maven.aliyun.com/repository/gradle-plugin')
+        } else if (u.startsWith('https://storage.googleapis.com/download.flutter.io')) {
+            repo.url = uri('https://storage.flutter-io.cn/download.flutter.io')
+        }
+    }
+}
+
+gradle.beforeSettings { settings ->
+    settings.pluginManagement.repositories.all(rewriteRepo)
+    settings.dependencyResolutionManagement.repositories.all(rewriteRepo)
+}
+
+gradle.allprojects { proj ->
+    proj.buildscript.repositories.all(rewriteRepo)
+    proj.repositories.all(rewriteRepo)
+    proj.plugins.withId('com.android.library') {
+        def ext = proj.extensions.findByName('android')
+        if (ext != null && ext.hasProperty('namespace') && !ext.namespace) {
+            def manifest = proj.file('src/main/AndroidManifest.xml')
+            if (manifest.exists()) {
+                def m = (manifest.text =~ /package\s*=\s*"([^"]+)"/)
+                if (m.find()) {
+                    ext.namespace = m.group(1)
+                }
+            }
+            if (!ext.namespace && proj.group?.toString()) {
+                ext.namespace = proj.group.toString()
+            }
+        }
+    }
+    proj.afterEvaluate {
+        def ext = proj.extensions.findByName('android')
+        if (ext != null) {
+            def lp = new Properties()
+            def lpFile = proj.rootProject.file('local.properties')
+            if (lpFile.exists()) {
+                lpFile.withInputStream { lp.load(it) }
+            }
+            def sdkDirPath = lp.getProperty('sdk.dir') ?: System.getenv('ANDROID_HOME') ?: System.getenv('ANDROID_SDK_ROOT')
+            def resolvedNdk = '29.0.14206865'
+            def resolvedSdk = 35
+            if (sdkDirPath != null) {
+                def sdkDir = new File(sdkDirPath)
+                def ndkDir = new File(sdkDir, 'ndk')
+                if (!new File(ndkDir, resolvedNdk).exists() && ndkDir.exists()) {
+                    def installed = ndkDir.listFiles()?.findAll { it.isDirectory() }?.collect { it.name }?.sort()
+                    if (installed && !installed.isEmpty()) resolvedNdk = installed.last()
+                }
+                if (!new File(sdkDir, "platforms/android-${resolvedSdk}").exists() && new File(sdkDir, 'platforms/android-36').exists()) {
+                    resolvedSdk = 36
+                }
+            }
+            if (ext.hasProperty('ndkVersion')) ext.ndkVersion = resolvedNdk
+            if (ext.hasProperty('compileSdk')) ext.compileSdk = resolvedSdk
+            if (ext.hasProperty('buildToolsVersion')) ext.buildToolsVersion = '35.0.0'
+        }
+    }
+}

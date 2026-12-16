@@ -1,0 +1,103 @@
+/* --qm-* 令牌已收口至 web/css/tokens.css */
+/* ---- 容器（菜单 + 全站通用下拉/选择浮层统一液态玻璃真源） ---- */
+.menu-drop,.md-sub,.colmenu,.bpmenu,.cmenu,.ai-plusmenu,.qsmenu{
+  background-color:var(--glass-bg);background-image:var(--glass-sheen);
+  -webkit-backdrop-filter:var(--glass-blur);backdrop-filter:var(--glass-blur);
+  border:1px solid var(--glass-bd);border-radius:var(--qm-r);
+  box-shadow:var(--qm-sh);padding:4px;color:var(--fg);font-size:var(--fs-2);
+  min-width:200px;max-height:calc(100vh - 16px);overflow-y:auto;overflow-x:hidden;
+  isolation:isolate;
+  /* 滚动条改隐式：改由全局 ::-webkit-scrollbar + .sb-shown 控制（原 scrollbar-width/scrollbar-color 会压过 webkit 定制） */
+}
+/* 全站通用下拉/选择浮层统一液态玻璃外壳（仅视觉属性，定位与尺寸由各自组件规则保留） */
+.qsel-pop,.qmsel-pop,.qcombo-pop,.qtime-pop,.qcolor-pop,.fontpick-pop,.thdev-pop,.ai-modelpop,.rest-ac-menu,.rest-var-pop{
+  background-color:var(--glass-bg);background-image:var(--glass-sheen);
+  -webkit-backdrop-filter:var(--glass-blur);backdrop-filter:var(--glass-blur);
+  border:1px solid var(--glass-bd);border-radius:var(--qm-r);
+  box-shadow:var(--qm-sh);color:var(--fg);isolation:isolate;
+}
+.menu-drop,.md-sub,.colmenu.sub{min-width:170px}
+.menu-drop{max-height:none;overflow:visible}
+#sysProxyMenu{min-width:200px}
+.menu-drop::-webkit-scrollbar,.md-sub::-webkit-scrollbar,.colmenu::-webkit-scrollbar,
+.bpmenu::-webkit-scrollbar,.cmenu::-webkit-scrollbar,
+.qsmenu::-webkit-scrollbar,.rest-ac-menu::-webkit-scrollbar{width:10px}
+.menu-drop::-webkit-scrollbar-thumb,.md-sub::-webkit-scrollbar-thumb,.colmenu::-webkit-scrollbar-thumb,
+.bpmenu::-webkit-scrollbar-thumb,.cmenu::-webkit-scrollbar-thumb,
+.qsmenu::-webkit-scrollbar-thumb,.rest-ac-menu::-webkit-scrollbar-thumb{background:var(--sb-thumb,transparent);border-radius:var(--r-xs)}
+
+/* ---- 菜单项 ---- */
+.menu-drop .md-item,.md-sub .md-item,.colmenu .item,.bpmenu .mi,.cmenu .cmi,
+.ai-plusmenu .ai-plusitem,.qsmenu .mi{
+  display:flex;align-items:center;gap:8px;height:var(--qm-h);padding:0 10px;
+  border:0;border-radius:var(--r-sm);background:transparent;color:var(--fg);
+  font:inherit;font-size:var(--fs-2);line-height:1.35;text-align:left;width:100%;
+  white-space:nowrap;cursor:default;
+}
+.menu-drop .md-item:hover,.md-sub .md-item:hover,.colmenu .item:hover,.bpmenu .mi:hover,
+.cmenu .cmi:hover,.ai-plusmenu .ai-plusitem:hover,.qsmenu .mi:hover{
+  background:var(--qm-hover);color:var(--fg);
+}
+/* 键盘高亮（与 hover 同色） */
+.menu-drop .qm-hi,.md-sub .qm-hi,.colmenu .qm-hi,.bpmenu .qm-hi,.cmenu .qm-hi,
+.ai-plusmenu .qm-hi,.qsmenu .qm-hi{background:var(--qm-hover);color:var(--fg)}
+
+/* ---- 禁用 ---- */
+.colmenu .item.disabled,.colmenu .item.dis,.bpmenu .mi.dis,.qsmenu .mi.dis,
+.ai-plusmenu .ai-plusitem.disabled,.menu-drop .md-item.dis,.md-sub .md-item.dis{color:var(--fg3);opacity:.55}
+.colmenu .item.disabled:hover,.colmenu .item.dis:hover,.bpmenu .mi.dis:hover,
+.qsmenu .mi.dis:hover,.ai-plusmenu .ai-plusitem.disabled:hover,
+.menu-drop .md-item.dis:hover,.md-sub .md-item.dis:hover{background:transparent}
+
+/* ---- 危险项：只红字 + 淡红底，不整行铺色 ---- */
+.colmenu .item.reset,.colmenu .item[data-flowact="del"],.colmenu .item[data-hdel],
+.bpmenu .mi[data-m="del"],.bpmenu .mi[data-a="del"],.bpmenu .mi[data-act="del"],.bpmenu .mi[data-act="delSel"],
+.qsmenu .mi[data-a="del"],.cmenu .cmi.danger,.colmenu .item.qm-danger,.qm-danger{color:var(--red)}
+.colmenu .item.reset:hover,.colmenu .item[data-flowact="del"]:hover,.colmenu .item[data-hdel]:hover,
+.bpmenu .mi[data-m="del"]:hover,.bpmenu .mi[data-a="del"]:hover,.bpmenu .mi[data-act="del"]:hover,.bpmenu .mi[data-act="delSel"]:hover,
+.qsmenu .mi[data-a="del"]:hover,.cmenu .cmi.danger:hover,.colmenu .item.qm-danger:hover,.qm-danger:hover{background:var(--danger-hover-bg);color:var(--red)}
+
+/* ---- 分隔线 ---- */
+.menu-drop .md-sep,.md-sub .md-sep,.colmenu .sep,.bpmenu .sep,.cmenu .sep,.qsmenu .sep,.ai-plusmenu .ai-plussep{
+  height:1px;background:var(--qm-div);margin:4px 6px
+}
+
+/* ---- 快捷键 / 尾部箭头：统一右对齐、等宽 11.5px ----
+ ：箭头 span 的 class 由 `sub` 改名 `chev`。
+   `.colmenu .sub{...}` 是**后代**选择器，只能命中 `.colmenu` 内部的 `.sub` —— 实际只命中过箭头 span
+   （面板根自己是 `.colmenu.sub`，靠 `.colmenu{display:none}` / `.colmenu.show` 控制），
+   于是 `.colmenu .sub{display:none}` 把列头/会话右键的箭头全藏了。
+ ：子选择器写成 `>` —— 二级项现在是 `<label><tail>[sc][chev]</tail>`，
+   sc 落在 .tail 里是孙节点，不该再吃这条 margin-left:auto（否则 › 贴不到行尾）。 */
+.menu-drop .md-item .md-key,.md-sub .md-item .md-key,.colmenu .item>.arrow,.bpmenu .mi>.sc,
+.cmenu .cmi>.sc,.qsmenu .mi>.sc{
+  margin-left:auto;flex:0 0 auto;color:var(--fg3);font-size:11.5px;
+  font-family:var(--font-mono);letter-spacing:.2px;
+}
+.md-sub .md-item.has-sub .md-tail{margin-left:auto;display:inline-flex;align-items:center;gap:8px;flex:0 0 auto}
+.menu-drop .md-caret,.md-sub .md-caret,.md-sub .chev,.bpmenu .mi .chev,.colmenu .item .chev,.cmenu .cmi .chev,.qsmenu .mi .chev{color:var(--fg3);font-size:var(--fs-1)}
+/* 二级菜单父项的「快捷键 + ›」整组右对齐；直接挂在 .item 下的 › （系统代理「代理规则」）自己顶到行尾。 */
+.tail{margin-left:auto;display:inline-flex;align-items:center;gap:6px;flex:0 0 auto}
+.tail>.sc,.tail>.arrow{margin-left:0}
+.colmenu .item>.chev{margin-left:auto;flex:0 0 auto}
+
+/* ---- 分组标题（能力；本期不重排现有菜单） ---- */
+.qm-head,.menu-drop .md-head{
+  padding:6px 10px 4px;font-size:var(--fs-0);letter-spacing:.55px;color:var(--fg3);
+  text-transform:uppercase;border:0;margin:0
+}
+
+/* ---- 左槽：仅当菜单里存在可勾选项时才占 16px ---- */
+.colmenu .tick{display:none;flex:0 0 16px;width:16px;text-align:center;color:var(--qm-check);font-size:var(--fs-2)}
+.colmenu:has(.tick:not(:empty)) .tick{display:inline-block}
+.colmenu:has(.tick:not(:empty)) .item{padding-left:8px}
+/* 顶栏断点右键（.rwctx）的复选列 */
+.bpmenu.rwctx .mi{position:relative;padding-left:32px}
+.bpmenu.rwctx .mi .ctxchk{position:absolute;left:8px;top:50%;transform:translateY(-50%);width:16px;text-align:center;color:var(--qm-check);font-size:var(--fs-2);line-height:1}
+.bpmenu.rwsubmenu .mi{justify-content:flex-start;gap:8px}
+
+/* ---- 入场与退场：改用过渡（2026-12-05 第二批）——规则统一写在 dialogs_extra.css「浮层开合 · 过渡版」，
+   这里只留各菜单的静态样式。悬停二级菜单（.colmenu.sub / .md-sub）在那边设成纯淡入淡出：
+   它的安全区是用 getBoundingClientRect 量的，位移 / 缩放会把同一时刻的测量结果一起带偏。 ---- */
+/* hover 展开态与 hover 同色 */
+.menu-drop .md-item.has-sub.on,.md-sub .md-item.has-sub.on,#sysProxyMenu .item.sub-hover{background:var(--qm-hover);color:var(--fg)}

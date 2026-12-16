@@ -1,0 +1,49 @@
+/* ============================================================
+   全局基线样式（工单 #26）：全局只有令牌（tokens.css / codethemes.css）
+   与本文件的基线；组件样式一律随组件走（Svelte scoped CSS，ADR-0001）。
+   三段来源（与旧前端逐字一致）：
+   1) 全局 reset 与 body 基座 —— 旧前端 codethemes.css:105-114；
+   2) 可复制区域基线 —— 旧前端 base_layout.css:1-11（仅纯数据展示节点允许选中；
+      各数据区的白名单随对应组件迁移，不在全局铺开）；
+   3) 滚动条 —— 旧前端 scrollbars.css:81-103（8px、thumb 默认恒透明、.sb-fade @property 淡入；
+      滚动时加/移 .sb-shown-* 的 JS 侧随后续工单补）。
+   ============================================================ */
+
+  *{box-sizing:border-box;margin:0;padding:0}
+  /* 表单控件不会继承字体：统一继承父级字体族（只改 family，不动字号） */
+  button,input,optgroup,select,textarea{font-family:inherit}
+  code,kbd,samp,pre{font-family:var(--font-mono)}
+  html,body{height:100%}
+  body{
+    background:var(--bg); color:var(--fg);
+    font:14px/1.5 var(--font-ui);
+    display:flex; flex-direction:column; height:100vh; overflow:hidden;
+  }
+
+  /* ---------- 可复制区域基线 ----------
+     整页默认不可选中：标题 / 列头 / 页签 / 字段标签 / 按钮 / 状态栏 / 空状态都是界面壳层，
+     拖选它们只会把界面文字带进剪贴板。只有「数据」显式开白。
+     ⚠ input/textarea/contenteditable 不受 body 继承保护（实测 body{none} 会把它们一起锁死），
+       下面这行兜底不能删；CM6 编辑器同理。 */
+  body{user-select:none;-webkit-user-select:none}
+  input,textarea,select,option,[contenteditable="true"],[contenteditable=""],
+  .cm-editor,.cm-content{user-select:text;-webkit-user-select:text}
+  /* 字面量（路径 / 命令 / 代码 / PEM）：一律可复制 */
+  code,kbd,samp,pre{user-select:text;-webkit-user-select:text}
+
+  /* ---------- 滚动条：统一 8px + thumb 默认恒透明 ----------
+     --sb-thumb 在 CSS 里从不赋值 ⇒ 滚动条常驻不可见；「可见」滚动条 = .sb-fade 机制：
+     @property 注册的 --sb-fade-y/-x 做 <color> 过渡，滚动时 JS 加/移 .sb-shown-* 淡入淡出。
+     绝不能写成 `*{scrollbar-gutter:stable}`：Chromium 对 overflow:hidden 也预留，会挤窄容器。 */
+  ::-webkit-scrollbar{width:8px;height:8px}
+  ::-webkit-scrollbar-track{background:transparent}
+  ::-webkit-scrollbar-thumb{background:var(--sb-thumb,transparent);border-radius:var(--r-sm)}
+  ::-webkit-scrollbar-thumb:hover{background:var(--sb-thumb-hover,var(--sb-thumb,transparent))}
+  ::-webkit-scrollbar-corner{background:transparent}
+  /* 渐变动画：Chromium 不支持滚动条伪元素自身的 background-color transition（实测直接跳变），
+     但对注册为 <color> 的自定义属性做 transition 有效，伪元素逐帧读取 ⇒ 平滑淡入/淡出。 */
+  @property --sb-fade-y{syntax:'<color>';inherits:true;initial-value:transparent}@property --sb-fade-x{syntax:'<color>';inherits:true;initial-value:transparent}
+  .sb-fade{--sb-fade-y:transparent;--sb-fade-x:transparent;transition:--sb-fade-y 320ms cubic-bezier(.22,.61,.36,1),--sb-fade-x 320ms cubic-bezier(.22,.61,.36,1)}
+  .sb-fade.sb-shown-y{--sb-fade-y:var(--hb);transition-duration:180ms}.sb-fade.sb-shown-x{--sb-fade-x:var(--hb);transition-duration:180ms}
+  .sb-fade.sb-fade.sb-fade::-webkit-scrollbar-thumb:vertical{background:var(--sb-fade-y)}.sb-fade.sb-fade.sb-fade::-webkit-scrollbar-thumb:horizontal{background:var(--sb-fade-x)}  /* 三写类压过两段类名容器规则（含 .colmenu .sub）；.sb-fade 自身显式 transparent 阻断继承，父容器淡入时子滚动条不会跟着亮 */
+  .sb-fade.sb-fade.sb-fade.sb-shown-y::-webkit-scrollbar-thumb:vertical:hover{background:var(--fg3)}.sb-fade.sb-fade.sb-fade.sb-shown-x::-webkit-scrollbar-thumb:horizontal:hover{background:var(--fg3)}

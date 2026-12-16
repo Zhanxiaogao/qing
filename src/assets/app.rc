@@ -1,0 +1,52 @@
+/* qing Windows 资源文件
+ * 编译：x86_64-w64-mingw32-windres app.rc -O coff -o app.syso
+ * 生成的 app.syso 会被 go build 自动链接，使 exe 带图标与版本信息。
+ *
+ * 注意：
+ * 1) StringFileInfo 必须使用 L"..." 宽字符字面量，windres 会自动
+ *    以 UTF-16LE 写入资源二进制。这样 Windows UAC/防火墙/资源管理器
+ *    在 Unicode (Translation code page 1200) 路径下能正确解码中文。
+ * 2) Translation 0x804, 1200 = 简体中文 + UTF-16LE，
+ *    这是微软推荐的现代组合（不再用 GBK）。
+ * 3) 同步提供 LANG 资源，让 GetUserDefaultUILanguage/版本信息 API
+ *    在多语言环境下也走得通。
+ */
+#include <windows.h>
+#include <winuser.h>
+
+/* 主图标：资源 ID 1 是 exe 默认图标 */
+1 ICON "icon.ico"
+
+/* 应用清单：嵌入 Sparse Package 外部位置包身份声明（未注册机器自动忽略） */
+1 24 "app.manifest"
+
+/* 语言资源：声明 exe 默认 UI 语言为简体中文 */
+LANGUAGE 0x0804, 0x0001
+
+/* 版本信息 */
+1 VERSIONINFO
+FILEVERSION     1,0,0,0
+PRODUCTVERSION  1,0,0,0
+FILEOS          VOS__WINDOWS32
+FILETYPE        VFT_APP
+BEGIN
+    BLOCK "StringFileInfo"
+    BEGIN
+        BLOCK "080404b0"
+        BEGIN
+            VALUE "CompanyName",      L"qing"
+            VALUE "FileDescription",  L"qing"
+            VALUE "FileVersion",      L"1.0.0.0"
+            VALUE "InternalName",     L"qing"
+            VALUE "OriginalFilename", L"qing.exe"
+            VALUE "ProductName",      L"qing"
+            VALUE "ProductVersion",   L"1.0.0.0"
+            VALUE "LegalCopyright",   L"MIT License"
+            VALUE "Comments",         L"qing"
+        END
+    END
+    BLOCK "VarFileInfo"
+    BEGIN
+        VALUE "Translation", 0x804, 1200
+    END
+END

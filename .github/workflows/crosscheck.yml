@@ -1,0 +1,240 @@
+name: crosscheck
+
+# 基于 ubuntu-latest 的跨平台护栏（push 与 pull_request 自动运行）：
+#   - go vet 三个 GOOS 目标：darwin（内核 + mac 壳）、linux（内核）、windows（内核 + Win 壳 CGO）
+#   - 交叉编译双桌面壳：darwin arm64/amd64（purego，包成 .app）与 windows amd64（CGO）
+#   - Linux 全量 go test（-tags http2legacy）
+#   - vet-linux-shell：linux CGO 目标 vet ./cmd/desktop（覆盖 main.go 与 *_other.go 桩）
+#   - frontend：vite build、svelte-check / tsc / ESLint（含反例校验）、uisrv Go 单测、双引擎 Playwright E2E
+on:
+  workflow_dispatch:
+    inputs:
+      run_tests:
+        description: "同时跑 Linux 版 go test（push/PR 时恒跑，此项仅对手动触发生效）"
+        type: boolean
+        default: true
+  push:
+    paths:
+      - "src/core/**"
+      - "frontend/**"
+      - "tests/e2e/**"
+      - "src/third_party/webview_go/**"
+      - "assets/icons/**"
+      - "scripts/**"
+      - ".github/workflows/crosscheck.yml"
+  pull_request:
+    paths:
+      - "src/core/**"
+      - "frontend/**"
+      - "tests/e2e/**"
+      - "src/third_party/webview_go/**"
+      - "assets/icons/**"
+      - "scripts/**"
+      - ".github/workflows/crosscheck.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.27.x"
+          cache-dependency-path: src/core/go.sum
+
+      - name: 安装 MinGW-w64 并补齐 EventToken.h
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y gcc-mingw-w64-x86-64 g++-mingw-w64-x86-64
+          # webview_go 的 WebView2 头依赖 Windows SDK 的 EventToken.h，MinGW 缺失需补齐
+          MINGW_INC=/usr/x86_64-w64-mingw32/include
+          if [ ! -f "$MINGW_INC/EventToken.h" ]; then
+            sudo tee "$MINGW_INC/EventToken.h" > /dev/null <<'EOF'
+          #ifndef __EventToken_h__
+          #define __EventToken_h__
+          typedef struct EventRegistrationToken { __int64 value; } EventRegistrationToken;
+          #endif
+          EOF
+          fi
+
+      - name: go vet（darwin 目标：内核 + mac 壳）
+        working-directory: src/core
+        env:
+          CGO_ENABLED: "0"
+        run: >
+          GOOS=darwin GOARCH=arm64 go vet -tags "http2legacy purego"
+          ./internal/... ./cmd/core ./cmd/desktop-mac
+
+      - name: go vet（linux 目标：内核，CGO_ENABLED=0）
+        working-directory: src/core
+        env:
+          CGO_ENABLED: "0"
+        run: >
+          go vet -tags http2legacy
+          ./internal/... ./cmd/core
+
+      - name: go vet（windows 目标：内核 + Windows 壳原生代码，CGO）
+        working-directory: src/core
+        env:
+          CGO_ENABLED: "1"
+          CC: x86_64-w64-mingw32-gcc
+          CXX: x86_64-w64-mingw32-g++
+        # Win32 WindowProc lParam / CreateDIBSection 出参指针转换会触发 unsafeptr 误报，其余检查全开
+        run: >
+          GOOS=windows GOARCH=amd64 go vet -unsafeptr=false -tags http2legacy
+          ./internal/... ./cmd/core ./cmd/desktop
+
+      - name: build（darwin arm64 + amd64 mac 壳，purego）
+        working-directory: src/core
+        env:
+          CGO_ENABLED: "0"
+        run: |
+          mkdir -p ../../dist ../../dist-amd64
+          GOOS=darwin GOARCH=arm64 go build -tags "http2legacy purego" -o ../../dist/qing ./cmd/desktop-mac
+          GOOS=darwin GOARCH=amd64 go build -tags "http2legacy purego" -o ../../dist-amd64/qing ./cmd/desktop-mac
+          file ../../dist/qing ../../dist-amd64/qing
+
+      - name: package .app
+        run: |
+          python3 scripts/build-macos-app.py --binary dist/qing --arch arm64 --out dist
+          python3 scripts/build-macos-app.py --binary dist-amd64/qing --arch amd64 --out dist-amd64
+
+      - name: build（windows amd64 壳，CGO + windowsgui）
+        working-directory: src/core
+        env:
+          CGO_ENABLED: "1"
+          CC: x86_64-w64-mingw32-gcc
+          CXX: x86_64-w64-mingw32-g++
+        run: |
+          mkdir -p ../../dist/windows
+          GOOS=windows GOARCH=amd64 go build -tags http2legacy -ldflags "-H windowsgui -s -w" -o ../../dist/windows/qing.exe ./cmd/desktop
+          file ../../dist/windows/qing.exe
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: qing-crosscheck
+          retention-days: 3
+          path: |
+            dist/qing-*-mac-arm64.zip
+            dist-amd64/qing-*-mac-amd64.zip
+            dist/windows/qing.exe
+          if-no-files-found: error
+
+  test:
+    if: ${{ github.event_name == 'push' || github.event_name == 'pull_request' || inputs.run_tests }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.27.x"
+          cache-dependency-path: src/core/go.sum
+
+      - name: go test（linux 全量单测）
+        working-directory: src/core
+        env:
+          CGO_ENABLED: "0"
+        run: go test -tags http2legacy ./internal/...
+
+  vet-linux-shell:
+    # linux CGO 目标 vet ./cmd/desktop（覆盖 main.go 与 *_other.go 桩）
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.27.x"
+          cache-dependency-path: src/core/go.sum
+
+      - name: 安装 GTK / WebKitGTK 开发头并补 webkit2gtk-4.0 shim
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libgtk-3-dev libwebkit2gtk-4.1-dev
+          SHIM_DIR="$RUNNER_TEMP/pkgconfig-shim"
+          mkdir -p "$SHIM_DIR"
+          cat > "$SHIM_DIR/webkit2gtk-4.0.pc" <<'EOF'
+          Name: webkit2gtk-4.0 (CI shim -> 4.1)
+          Description: API-compatible alias pointing at webkit2gtk-4.1
+          Requires: webkit2gtk-4.1
+          Version: 2.50
+          EOF
+          echo "PKG_CONFIG_PATH=$SHIM_DIR" >> "$GITHUB_ENV"
+
+      - name: go vet（linux CGO 目标：Windows 壳 main.go + *_other.go 桩）
+        working-directory: src/core
+        run: >
+          GOOS=linux CGO_ENABLED=1 go vet -tags http2legacy
+          ./cmd/desktop
+
+  frontend:
+    # 前端与双引擎 E2E 门禁（覆盖新前端产物存在态，与无 Node 的 test job 互补）
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.27.x"
+          cache-dependency-path: src/core/go.sum
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: |
+            frontend/package-lock.json
+            tests/e2e/package-lock.json
+
+      - name: npm ci（frontend）
+        working-directory: frontend
+        run: npm ci
+
+      - name: npm ci（e2e）
+        working-directory: tests/e2e
+        run: npm ci
+
+      - name: icons check（SVG Sprite 双真源校验）
+        working-directory: frontend
+        run: npm run icons:check
+
+      - name: vite build（frontend -> src/core/internal/uisrv/dist/app/）
+        working-directory: frontend
+        run: npm run build
+
+      - name: svelte-check
+        working-directory: frontend
+        run: npm run check
+
+      - name: tsc --noEmit
+        working-directory: frontend
+        run: npm run typecheck
+
+      - name: eslint（零报错）
+        working-directory: frontend
+        run: npm run lint
+
+      - name: eslint 反例校验
+        working-directory: frontend
+        run: npm run lint:counterexamples
+
+      - name: go test（uisrv，产物存在态）
+        working-directory: src/core
+        env:
+          CGO_ENABLED: "0"
+        run: go test -tags http2legacy ./internal/uisrv/...
+
+      - name: playwright install（chromium + webkit 及系统依赖）
+        working-directory: tests/e2e
+        run: npx playwright install --with-deps chromium webkit
+
+      - name: playwright test（chromium + webkit 双引擎）
+        working-directory: tests/e2e
+        env:
+          QING_SKIP_FRONTEND_BUILD: "1"
+        run: npx playwright test
