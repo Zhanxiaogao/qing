@@ -297,6 +297,7 @@ jobs:
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
+          flutter-version: "3.47.7"
           cache: true
 
       - name: Configure Android Release Signing (from Secrets if provided)
@@ -326,13 +327,23 @@ jobs:
           RELEASE_TAG: ${{ needs.meta.outputs.tag }}
         run: |
           flutter pub get
-          flutter build apk --release --split-per-abi --target-platform=android-arm64,android-x64 --android-skip-build-dependency-validation
+          flutter build apk --release --split-per-abi --target-platform=android-arm64,android-x64
           mkdir -p ../dist/android
           SUFFIX=""
           if [ "${ANDROID_SIGNED}" != "true" ]; then
             SUFFIX="-unsigned"
           fi
-          for apk in build/app/outputs/flutter-apk/app-*-release*.apk; do
+          shopt -s nullglob
+          APKS=(build/app/outputs/flutter-apk/app-*-release*.apk)
+          if [ ${#APKS[@]} -eq 0 ]; then
+            APKS=(build/app/outputs/apk/release/app-*-release*.apk)
+          fi
+          if [ ${#APKS[@]} -lt 2 ]; then
+            echo "::error::Expected at least 2 release APKs, found ${#APKS[@]}"
+            find build/app/outputs -maxdepth 4 -type f 2>/dev/null || true
+            exit 1
+          fi
+          for apk in "${APKS[@]}"; do
             abi=$(basename "$apk" | sed -E 's/^app-(.+)-release.*\.apk$/\1/')
             dst="../dist/android/qing-${RELEASE_TAG}-android-${abi}${SUFFIX}.apk"
             cp "$apk" "$dst"
