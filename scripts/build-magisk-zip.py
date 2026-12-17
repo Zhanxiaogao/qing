@@ -76,8 +76,22 @@ def check_zip(expected: bytes) -> int:
             diff = sorted(k for k in set(exp_map) & set(act_map) if exp_map[k] != act_map[k])
             print(f"ERROR: Magisk ZIP 内容不一致: missing={missing} extra={extra} diff={diff}", file=sys.stderr)
             return 1
-    print(f"ERROR: {OUT_ZIP.relative_to(ROOT)} 元数据或压缩流不一致，请重跑 python3 scripts/build-magisk-zip.py", file=sys.stderr)
-    return 1
+
+        exp_dirs = {i.filename for i in zexp.infolist() if i.is_dir()}
+        act_dirs = {i.filename for i in zact.infolist() if i.is_dir()}
+        if exp_dirs != act_dirs:
+            print(f"ERROR: Magisk ZIP 目录不一致: exp={sorted(exp_dirs)} act={sorted(act_dirs)}", file=sys.stderr)
+            return 1
+
+        exp_modes = {i.filename: (i.external_attr >> 16) & 0o777 for i in zexp.infolist()}
+        act_modes = {i.filename: (i.external_attr >> 16) & 0o777 for i in zact.infolist()}
+        if exp_modes != act_modes:
+            mode_diff = {k: (exp_modes.get(k), act_modes.get(k)) for k in set(exp_modes) | set(act_modes) if exp_modes.get(k) != act_modes.get(k)}
+            print(f"ERROR: Magisk ZIP 权限位不一致: {mode_diff}", file=sys.stderr)
+            return 1
+
+    print(f"OK: {OUT_ZIP.relative_to(ROOT)} 与 mobile/magisk/ 内容、目录与权限完全一致 ({len(actual)} B)")
+    return 0
 
 
 def main() -> int:
