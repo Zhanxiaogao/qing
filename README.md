@@ -28,14 +28,24 @@
 | 能力 | 说明 |
 |---|---|
 | **HTTP/HTTPS MITM 抓包** | 动态签发本机根 CA 与站点叶子证书；支持 TLS 证书固定（pinning）站点自动降级直连 |
+| **自带证书管理与 Flutter 抓包** | 首次启动自动生成本机专属根 CA（不预置共享私钥），支持 Windows 系统证书 / macOS 钥匙串一键安装；内置 Android Root 系统证书模块 `qing-cert-magisk`（`post-fs-data` 无痕挂载、零后台常驻、支持热更新），采用 Android 14–17 槽位错位双路径设计，同时兼顾 **WebView/Chrome** 与 **新老版 Flutter（`libflutter.so`）** HTTPS 抓包 |
 | **多协议支持** | HTTP/1.1、HTTP/2（含 RFC 8441 Extended CONNECT）、WebSocket、SSE、SOCKS4/5、UDP/QUIC 回落、Windows TUN 透明代理 |
 | **响应解码与高亮** | 自动解压 gzip / deflate / **brotli**；JSON 折叠格式化、Hex、Protobuf 解码、15 套代码配色（CodeMirror 6 + highlight.js） |
 | **流量干预引擎** | **重写**（请求/响应改写与重定向）、**断点**、**网关**、**镜像**（域名映射）、**Python 脚本**、**弱网限速**、**反向代理**，规则持久化存储 |
 | **REST API 测试台** | 内置接口调试、环境变量与动态变量、Cookie Jar、集合与导入导出（cURL / Postman / OpenAPI / HAR / qing） |
 | **多条件搜索与历史批次** | 域名 / 方法 / 状态码 / 请求与响应头关键字组合过滤；会话按批次自动归档、重命名、星标、导出 HAR |
-| **多端协同与证书管理** | 局域网扫码与桌面端协同；支持 Windows 系统证书 / macOS 钥匙串 / Android Root 证书模块（`qing-cert-magisk`）一键安装与热更新；支持与 Clash / Mihomo / CMFA 共存及应用信息同步 |
+| **多端协同与生态兼容** | 局域网扫码与桌面端协同；支持与 Clash / Mihomo / CMFA 共存及应用信息同步 |
 | **AI 助手与 MCP Server** | 可选独立 AI 调试窗口（自备模型 API）与本地 MCP 服务，支持按授权查询会话与操作调试规则 |
 | **外观与交互** | 深色 / 浅色 / 跟随系统主题、实时跨窗口强调色、系统字体与本机字体选择、自定义列宽/排序与水平/垂直布局 |
+
+### 证书与 Flutter 抓包适用范围
+
+- **Windows / macOS 桌面端**：内置一键安装本机根 CA，覆盖常规浏览器与桌面应用（Windows 另支持 TUN 透明代理，可接管不走系统代理的进程）。
+- **Android 常规 App / 浏览器**：支持 Android 8.0+，提供用户证书导出（适用于信任用户 CA 的应用或调试包），或通过内置 `qing-cert-magisk` 写入系统信任区。
+- **Android Flutter 应用抓包**：
+  - **系统与 Root 环境**：支持 **Android 8.0–17（API 26–37）**，兼容 **Magisk、KernelSU、SukiSU、APatch**（需 Root 安装内置 `qing-cert-magisk` 模块；Android 14–17 走 `/system` + `/apex` 槽位错位双路径，Android 8–13 自动回退 `/system/etc/security/cacerts`）。
+  - **流量接管要求**：Dart/Flutter 默认不走系统 HTTP 代理，需通过 VPN/TUN 模式接管流量（使用 `qing` Android 端内置 VPNService，或配合 Clash / Mihomo / CMFA 的 TUN + `fake-ip` 模式），并关闭系统「私人 DNS」。
+  - **边界说明**：未 Root 设备上启用强制证书固定（Certificate Pinning）或不信任用户 CA 的 Release 应用无法仅靠证书解密；对 Pinning 站点，工具支持自动降级直连以避免断网。
 
 ### 架构与目录结构
 
@@ -159,12 +169,22 @@ pwsh -File scripts/build-android-apk.ps1 -Release
 ### Key Features
 
 - **HTTP/HTTPS MITM Capture**: Dynamically generated local Root CA and per-host leaf certs; automatic blind-tunnel fallback for certificate-pinned hosts.
+- **Built-in Cert Tooling & Flutter Capture**: Automatically generates a unique per-machine Root CA on first launch (no shared private key); one-click trust installation for Windows & macOS Keychain; built-in Android Root CA module `qing-cert-magisk` (mountless in `post-fs-data`, zero background daemon, hot-updatable) with Android 14–17 dual-path slot offset for **WebView/Chrome** and **both legacy & modern Flutter (`libflutter.so`)**.
 - **Broad Protocol Support**: HTTP/1.1, HTTP/2 (RFC 8441 Extended CONNECT), WebSocket, SSE, SOCKS4/5, QUIC-to-TCP fallback, and Windows TUN transparent capture.
 - **Decoding & Inspection**: Automatic gzip / deflate / **brotli** decompression; JSON formatting, Hex viewer, Protobuf decoding, and 15 syntax themes (CodeMirror 6 + highlight.js).
 - **Traffic Interception**: Persistent **Rewrite**, **Breakpoint**, **Gateway**, **Mirror** (domain mapping), **Python Scripting**, **Network Throttling**, and **Reverse Proxy** rules.
 - **Built-in REST Client**: Collections, environments & dynamic variables, Cookie Jar, and cURL / Postman / OpenAPI / HAR import & export.
-- **Multi-Device Collaboration & Cert Tooling**: LAN QR pairing between desktop and Android; one-click root cert helpers for Windows, macOS Keychain, and Android Root (`qing-cert-magisk`); coexistence and app-metadata sync with Clash / Mihomo / CMFA.
+- **Multi-Device Collaboration**: LAN QR pairing between desktop and Android; coexistence and app-metadata sync with Clash / Mihomo / CMFA.
 - **Optional AI Assistant & MCP Server**: Bring-your-own-API debugging assistant and local MCP server for programmatic inspection.
+
+### Certificate & Flutter Capture Scope
+
+- **Windows / macOS Desktop**: One-click local Root CA installation covering standard browsers and desktop apps (Windows also provides TUN transparent capture for proxy-unaware processes).
+- **Android Standard Apps / Browsers**: Android 8.0+, supporting user CA export (for debug builds or apps trusting user CAs) or system-store installation via built-in `qing-cert-magisk`.
+- **Android Flutter Apps**:
+  - **OS & Root**: **Android 8.0–17 (API 26–37)** with **Magisk, KernelSU, SukiSU, or APatch** (Android 14–17 uses `/system` + `/apex` slot-offset dual paths; Android 8–13 falls back to `/system/etc/security/cacerts`).
+  - **Traffic Takeover**: Dart/Flutter ignores system HTTP proxies—capture via `qing`'s built-in Android VPNService or Clash/Mihomo/CMFA TUN + `fake-ip` mode, and disable system **Private DNS**.
+  - **Limitations**: Non-rooted devices cannot decrypt Release apps that enforce Certificate Pinning or ignore user CAs; pinned hosts automatically fall back to direct blind tunneling to keep connectivity intact.
 
 ### Download
 
