@@ -40,6 +40,10 @@ func main() {
 	apiAddr := flag.String("api", "127.0.0.1:9001", "UI/API 监听地址")
 	flag.Parse()
 
+	// Finder / LaunchServices 启动的 GUI 进程只拿到最小 PATH（/usr/bin:/bin:/usr/sbin:/sbin），
+	// 启动最早期补齐 Homebrew、Android SDK 与 /etc/paths.d 目录，避免找不到 adb 等外部工具。
+	ensureMacPATH()
+
 	// 裸二进制（非 .app）运行提示（工单 #13）：数据目录照常工作，只提示不阻断
 	// ——开发/自用场景裸跑 dist 产物是常态，但用户往往不知道东西存在哪。
 	if execPath, err := os.Executable(); err == nil && isBareBinary(execPath) {
