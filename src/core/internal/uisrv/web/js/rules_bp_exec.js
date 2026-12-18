@@ -308,6 +308,7 @@ function bindBpExec(){
       const _id = tt ? (tt.getAttribute('data-id') || '') : '';
       const src = (state.bpExec.list || []).find(x => x.id === _id);
       if(src){
+        closeBpJsonDlg();
         state.bpExec.drafts[_id] = bpDraftFrom(src);
         delete (state.bpExec.done || {})[_id];
         state.bpExec.fp = '';          // 强制重绘（草稿已回原值）
@@ -318,6 +319,7 @@ function bindBpExec(){
     }
     const t = e.target.closest('.bptab');
     if(!t) return;
+    closeBpJsonDlg();
     if(window.QKVOverlay) window.QKVOverlay.close(true);
     bpSyncBodyToDraft();        // 切走之前先把当前 body 编辑写进草稿
     state.bpExec.curId = t.getAttribute('data-id') || '';
@@ -329,6 +331,7 @@ function bindBpExec(){
   panes.onclick = (e) => {
     const p = e.target.closest('.bppane');
     if(!p) return;
+    closeBpJsonDlg();
     if(window.QKVOverlay) window.QKVOverlay.close(true);
     bpSyncBodyToDraft();       // 切走之前先把当前编辑内容落进草稿
     state.bpExec.pane = p.getAttribute('data-p') || 'hdr';
@@ -341,9 +344,15 @@ function bindBpExec(){
     if(td.classList.contains('d')) return;
     const inp = td.querySelector('input[data-kv-k], input[data-kv-v]');
     if(!inp) return;
+    const tbl = td.closest('table.kvt');
+    const kind = tbl ? tbl.getAttribute('data-kv') : '';
+    const isVal = inp.hasAttribute('data-kv-v');
+    const tr = td.closest('tr');
+    const isJson = kind === 'reqform' && isVal && typeof bpTryParseJSON === 'function' && !!bpTryParseJSON(inp.value);
     window.QKVOverlay.openEditable(td, inp, {
+      isJson: isJson,
+      onOpenJson: isJson && tr ? (() => openBpJsonDlg(tr)) : null,
       onTab(shift){
-        const tbl = td.closest('table.kvt');
         if(!tbl) return;
         const inputs = Array.from(tbl.querySelectorAll('input[data-kv-k], input[data-kv-v]'));
         const idx = inputs.indexOf(inp);
@@ -357,7 +366,7 @@ function bindBpExec(){
     });
   }
   body.addEventListener('mousedown', (e) => {
-    if(e.target.closest('.del') || e.target.closest('td.d')) return;
+    if(e.target.closest('.del') || e.target.closest('td.d') || e.target.closest('.kvt-json-btn')) return;
     const td = e.target.closest('table.kvt td');
     if(!td) return;
     const inp = td.querySelector('input[data-kv-k], input[data-kv-v]');
@@ -374,6 +383,7 @@ function bindBpExec(){
     if(!tbl) return;
     const kind = tbl.getAttribute('data-kv');
     const tr = inp.closest('tr');
+    if(kind === 'reqform' && tr) bpSyncRowJsonBtn(tr);
     const rows = Array.from(tbl.querySelectorAll('tr'));
     // 见 SPEC/ref §10
     const last = rows[rows.length - 1];
@@ -381,7 +391,7 @@ function bindBpExec(){
       const idx = rows.length;
       const tb = tbl.querySelector('tbody');
       const tmp = document.createElement('tbody');
-      tmp.innerHTML = bpKvRowHTML(['',''], idx);
+      tmp.innerHTML = bpKvRowHTML(['',''], idx, kind);
       tb.appendChild(tmp.firstChild);
     }
     bpCollectKv(tbl, kind);
@@ -389,6 +399,14 @@ function bindBpExec(){
   });
 
   body.addEventListener('click', (e) => {
+    const jbtn = e.target.closest('.kvt-json-btn');
+    if(jbtn){
+      e.preventDefault();
+      e.stopPropagation();
+      const tr = jbtn.closest('tr');
+      if(tr) openBpJsonDlg(tr);
+      return;
+    }
     const del = e.target.closest('.del');
     if(del){
       if(window.QKVOverlay) window.QKVOverlay.close(false);
@@ -527,6 +545,7 @@ function bpSyncBodyToDraft(){
 // ---------- 执行 / 中止 ----------
 
 async function bpResolve(action, opts){
+  closeBpJsonDlg();
   if(window.QKVOverlay) window.QKVOverlay.close(true);
   const applyEdits = !(opts && opts.applyEdits === false);
   const p = bpCurPending();
@@ -584,6 +603,7 @@ function bpResolvePayload(action, p, d, applyEdits){
 }
 
 async function bpResolveAll(action, opts){
+  closeBpJsonDlg();
   if(window.QKVOverlay) window.QKVOverlay.close(true);
   const applyEdits = !(opts && opts.applyEdits === false);
   // 拆窗：只处置**本窗 phase** 的待办，不会误伤另一个窗口的。
@@ -772,6 +792,215 @@ async function initBpexecWindow(){
   });
   // 通知桌面壳：预热页初始化已收尾，若当前仍处于后台隐藏态可安全执行 SetVisible(false)+TrySuspend。
   try{ if(typeof window.bpPrewarmReady === 'function') window.bpPrewarmReady(); }catch(e){}
+}
+
+// ---------- 断点表单 JSON 格式化与上色弹窗 ----------
+let _bpJsonTargetTr = null;
+let _bpJsonBaseline = '';
+
+function bpSyncRowJsonBtn(tr){
+  if(!tr) return;
+  const inp = tr.querySelector('input[data-kv-v]');
+  const btn = tr.querySelector('.kvt-json-btn');
+  if(!inp || !btn) return;
+  btn.hidden = !(typeof bpTryParseJSON === 'function' && bpTryParseJSON(inp.value));
+}
+
+function bpJsonVal(){
+  const ta = document.getElementById('bpJsonTa');
+  if(!ta) return '';
+  if(window.EDX && typeof EDX.getValue === 'function') return String(EDX.getValue(ta) || '');
+  return String(ta.value || '');
+}
+
+function bpSetJsonVal(v){
+  const ta = document.getElementById('bpJsonTa');
+  if(!ta) return;
+  if(window.EDX && typeof EDX.setValue === 'function'){
+    EDX.setValue(ta, v);
+  } else {
+    ta.value = v;
+    ta.dispatchEvent(new Event('input', { bubbles: true }));
+  }
+}
+
+function bpValidateJsonStatus(){
+  const stEl = document.getElementById('bpJsonStatus');
+  if(!stEl) return null;
+  const raw = bpJsonVal().trim();
+  if(!raw){
+    stEl.textContent = '内容为空';
+    stEl.className = 'bp-json-status err';
+    return null;
+  }
+  try{
+    const parsed = JSON.parse(raw);
+    const kind = Array.isArray(parsed) ? ('数组（' + parsed.length + ' 项）') : (parsed && typeof parsed === 'object' ? ('对象（' + Object.keys(parsed).length + ' 键）') : typeof parsed);
+    stEl.textContent = 'JSON 合法 · ' + kind;
+    stEl.className = 'bp-json-status ok';
+    return parsed;
+  }catch(e){
+    stEl.textContent = '语法错误：' + (e && e.message ? e.message : String(e));
+    stEl.className = 'bp-json-status err';
+    return null;
+  }
+}
+
+function ensureBpJsonDlg(){
+  if(document.getElementById('bpJsonDlg')) return;
+  const ov = document.createElement('div');
+  ov.id = 'bpJsonOv';
+  ov.className = 'overlay';
+  ov.onclick = () => requestCloseBpJsonDlg();
+
+  const dlg = document.createElement('div');
+  dlg.id = 'bpJsonDlg';
+  dlg.className = 'rpd bp-json-dlg';
+  dlg.setAttribute('role', 'dialog');
+  dlg.setAttribute('aria-modal', 'true');
+  dlg.innerHTML = ''
+    + '<div class="rpd-head bp-json-head">'
+    +   '<span class="bp-json-title" id="bpJsonTitle">JSON 查看与编辑</span>'
+    +   '<span class="bp-json-key" id="bpJsonKeyTag"></span>'
+    +   '<span class="spacer"></span>'
+    +   '<button type="button" class="btn sm" id="bpJsonFmtBtn">格式化</button>'
+    +   '<button type="button" class="btn sm" id="bpJsonMinBtn">压缩</button>'
+    +   '<button type="button" class="btn sm" id="bpJsonCopyBtn">复制</button>'
+    +   '<span class="edx-acts" id="bpJsonActs"></span>'
+    + '</div>'
+    + '<div class="rpd-body bp-json-body">'
+    +   '<textarea class="bpedit bp-json-ta" id="bpJsonTa" spellcheck="false"></textarea>'
+    +   '<div class="bp-json-status" id="bpJsonStatus"></div>'
+    + '</div>'
+    + '<div class="rpd-foot">'
+    +   '<span class="bp-json-hint">应用后自动压缩并回写表单字段</span>'
+    +   '<span class="spacer"></span>'
+    +   '<button type="button" class="bpbtn" id="bpJsonCancel">取消</button>'
+    +   '<button type="button" class="bpbtn pri" id="bpJsonApply">应用</button>'
+    + '</div>';
+
+  document.body.appendChild(ov);
+  document.body.appendChild(dlg);
+
+  const ta = document.getElementById('bpJsonTa');
+  if(ta){
+    ta.addEventListener('input', bpValidateJsonStatus);
+  }
+  document.getElementById('bpJsonFmtBtn').onclick = () => {
+    const parsed = bpValidateJsonStatus();
+    if(parsed === null){ toast('当前 JSON 有语法错误，无法格式化'); return; }
+    bpSetJsonVal(JSON.stringify(parsed, null, 2));
+    bpValidateJsonStatus();
+  };
+  document.getElementById('bpJsonMinBtn').onclick = () => {
+    const parsed = bpValidateJsonStatus();
+    if(parsed === null){ toast('当前 JSON 有语法错误，无法压缩'); return; }
+    bpSetJsonVal(JSON.stringify(parsed));
+    bpValidateJsonStatus();
+  };
+  document.getElementById('bpJsonCopyBtn').onclick = () => {
+    if(typeof qCopyText === 'function') qCopyText(bpJsonVal(), '已复制 JSON');
+  };
+  document.getElementById('bpJsonCancel').onclick = () => requestCloseBpJsonDlg();
+  document.getElementById('bpJsonApply').onclick = () => applyBpJsonDlg(true);
+
+  const isDlgOpen = () => {
+    const el = document.getElementById('bpJsonDlg');
+    return !!(el && el.classList.contains('show'));
+  };
+  if(window.LAYER && typeof LAYER.regEsc === 'function'){
+    LAYER.regEsc({
+      id: 'bpJsonDlg',
+      priority: 92,
+      isOpen: isDlgOpen,
+      onEscape: () => requestCloseBpJsonDlg(),
+    });
+  }
+  if(window.QSAVE && typeof QSAVE.register === 'function'){
+    QSAVE.register('bpJsonDlg', isDlgOpen, () => applyBpJsonDlg(false));
+  }
+}
+
+function openBpJsonDlg(tr){
+  if(!tr) return;
+  const kInp = tr.querySelector('input[data-kv-k]');
+  const vInp = tr.querySelector('input[data-kv-v]');
+  if(!vInp) return;
+  const raw = String(vInp.value || '');
+  const parsed = typeof bpTryParseJSON === 'function' ? bpTryParseJSON(raw) : null;
+  if(!parsed){
+    toast('当前字段值不是合法 JSON 对象或数组');
+    return;
+  }
+  ensureBpJsonDlg();
+  _bpJsonTargetTr = tr;
+  const keyTag = document.getElementById('bpJsonKeyTag');
+  if(keyTag) keyTag.textContent = (kInp && kInp.value) ? kInp.value : '(未命名字段)';
+
+  const ov = document.getElementById('bpJsonOv');
+  const dlg = document.getElementById('bpJsonDlg');
+  if(ov) ov.classList.add('show');
+  if(dlg) dlg.classList.add('show');
+
+  const pretty = JSON.stringify(parsed, null, 2);
+  _bpJsonBaseline = pretty;
+
+  requestAnimationFrame(() => {
+    const ta = document.getElementById('bpJsonTa');
+    if(!ta) return;
+    if(window.EDX && typeof EDX.attach === 'function'){
+      EDX.attach(ta, { acts: '#bpJsonActs', gutter: true, wrap: true, type: () => 'json' });
+    }
+    if(ta.dataset.cm !== '1' && typeof codeHLFor === 'function'){
+      codeHLFor(ta, () => 'json');
+    }
+    bpSetJsonVal(pretty);
+    bpValidateJsonStatus();
+    if(window.EDX && typeof EDX.focus === 'function') EDX.focus(ta);
+    else ta.focus();
+  });
+}
+
+function applyBpJsonDlg(closeAfter){
+  const parsed = bpValidateJsonStatus();
+  if(parsed === null){
+    toast('JSON 语法有误，请修正后再应用');
+    return false;
+  }
+  if(_bpJsonTargetTr && _bpJsonTargetTr.isConnected){
+    const vInp = _bpJsonTargetTr.querySelector('input[data-kv-v]');
+    if(vInp){
+      const compact = JSON.stringify(parsed);
+      if(vInp.value !== compact){
+        vInp.value = compact;
+        vInp.dispatchEvent(new Event('input', { bubbles: true }));
+      }
+      bpSyncRowJsonBtn(_bpJsonTargetTr);
+    }
+  }
+  _bpJsonBaseline = bpJsonVal();
+  toast('已更新表单 JSON 字段');
+  if(closeAfter) closeBpJsonDlg();
+  return true;
+}
+
+function closeBpJsonDlg(){
+  const ov = document.getElementById('bpJsonOv');
+  const dlg = document.getElementById('bpJsonDlg');
+  if(ov) ov.classList.remove('show');
+  if(dlg) dlg.classList.remove('show');
+  _bpJsonTargetTr = null;
+  _bpJsonBaseline = '';
+}
+
+async function requestCloseBpJsonDlg(){
+  const dlg = document.getElementById('bpJsonDlg');
+  if(!dlg || !dlg.classList.contains('show')) return;
+  if(bpJsonVal() !== _bpJsonBaseline){
+    const ok = await openConfirm({ text: 'JSON 编辑内容尚未应用，确定放弃并关闭？', okText: '放弃并关闭' });
+    if(!ok) return;
+  }
+  closeBpJsonDlg();
 }
 
 // 打开响应执行器窗口（主界面「暂停」角标点击时调用）。

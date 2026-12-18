@@ -5,11 +5,13 @@ function bpExport(){
   const c0 = bpSelCtx();
   const fset = new Set(c0.folders || []);
   const idSet = new Set(c0.ids || []);
-  const scoped = (c0.kind === 'folder' || c0.kind === 'mixed');
+  const scoped = (c0.kind === 'rule' || c0.kind === 'folder' || c0.kind === 'mixed');
   const items = scoped
     ? state.bp.items.filter(b => idSet.has(b.id) || fset.has(bpFolderOf(b)))
     : state.bp.items;
-  const folders = scoped ? state.bp.folders.filter(f => fset.has(f)) : state.bp.folders;
+  const usedFolders = new Set(fset);
+  if(scoped){ items.forEach(b => { const f = bpFolderOf(b); if(f) usedFolders.add(f); }); }
+  const folders = scoped ? state.bp.folders.filter(f => usedFolders.has(f)) : state.bp.folders;
   const data = { _type:'qing-breakpoints', _version: 2, folders, items };
   const nm = (scoped && (c0.folders || []).length === 1 && !(c0.ids || []).length)
     ? (String(c0.folders[0]).replace(/[\\/:*?"<>|]/g, '_') + '.config')
@@ -270,33 +272,36 @@ function bindBreakpointKeys(){
     if(!BREAKPOINT_WIN) return;
     const tag = (e.target.tagName || '').toLowerCase();
     const typing = tag === 'input' || tag === 'textarea' || tag === 'select';
-    const ids = Array.from(state.bpSel);
-    const one = ids.length === 1 ? ids[0] : (state.bpAnchor || '');
     if(typing) return;
 
     const ctrl = e.ctrlKey || e.metaKey;
-    if(ctrl && !e.shiftKey && e.key.toLowerCase() === 'e'){ e.preventDefault(); if(one) openBreakpointEditor(one); return; }
-    if(ctrl && !e.shiftKey && e.key.toLowerCase() === 'r'){ e.preventDefault();
-      if(one) bpPrompt('重命名', (bpFind(one) || {}).name || '', async (v) => {
-        const b = bpFind(one); if(b){ b.name = v; bpRender(); await bpSave(); }
-      }); return; }
-    if(ctrl && !e.shiftKey && e.key.toLowerCase() === 'd'){ e.preventDefault(); if(one) bpDuplicate(one); return; }
-    if(ctrl && !e.shiftKey && e.key.toLowerCase() === 'n'){ e.preventDefault(); openBreakpointEditor(''); return; }
-    if(ctrl && e.shiftKey && e.key.toLowerCase() === 'n'){ e.preventDefault(); bpAddFolder(); return; }
-    if(ctrl && !e.shiftKey && e.key.toLowerCase() === 'i'){ e.preventDefault(); bpImport(); return; }
-    if(ctrl && e.shiftKey && e.key.toLowerCase() === 'e'){ e.preventDefault(); bpExport(); return; }
-    if(ctrl && !e.shiftKey && e.key.toLowerCase() === 'a'){
-      e.preventDefault(); state.bpSel = new Set(bpFiltered().map(b => b.id)); bpRender(); return; }
-    if(ctrl && e.key === 'ArrowUp'){ e.preventDefault(); if(one) bpMove(one, -1); return; }
-    if(ctrl && e.key === 'ArrowDown'){ e.preventDefault(); if(one) bpMove(one, 1); return; }
+    const kl = String(e.key || '').toLowerCase();
+    if(ctrl && !e.shiftKey && kl === 'e'){ e.preventDefault(); bpMenuAction('edit'); return; }
+    if(ctrl && !e.shiftKey && kl === 'r'){ e.preventDefault(); bpMenuAction('rename'); return; }
+    if(ctrl && !e.shiftKey && kl === 'd'){ e.preventDefault(); bpMenuAction('dup'); return; }
+    if(ctrl && !e.shiftKey && kl === 'm'){ e.preventDefault(); bpMenuAction('move'); return; }
+    if(ctrl && !e.shiftKey && kl === 'n'){ e.preventDefault(); bpMenuAction('new'); return; }
+    if(ctrl && e.shiftKey && kl === 'n'){ e.preventDefault(); bpMenuAction('newfolder'); return; }
+    if(ctrl && !e.shiftKey && kl === 'i'){ e.preventDefault(); bpMenuAction('import'); return; }
+    if(ctrl && e.shiftKey && kl === 'e'){ e.preventDefault(); bpMenuAction('export'); return; }
+    if(ctrl && !e.shiftKey && kl === 'a'){ e.preventDefault(); bpMenuAction('selectall'); return; }
+    if(ctrl && e.key === 'ArrowUp'){ e.preventDefault(); bpMenuAction('up'); return; }
+    if(ctrl && e.key === 'ArrowDown'){ e.preventDefault(); bpMenuAction('down'); return; }
     if(e.key === ' '){
-      if(!ids.length) return;
+      const ctx = bpSelCtx();
+      if(ctx.kind === 'bg') return;
       e.preventDefault();
-      const anyOff = ids.some(id => { const b = bpFind(id); return b && b.enabled === false; });
-      bpApplyEnabled(ids, anyOff);
+      const targets = bpCtxRuleTargets(ctx);
+      if(!targets.length){ toast(ctx.kind === 'folder' ? '选中的文件夹内暂无规则' : '当前选区暂无规则'); return; }
+      const anyOff = targets.some(b => b.enabled === false);
+      bpMenuAction(anyOff ? 'enable' : 'disable');
       return;
     }
-    if(e.key === 'Delete'){ if(ids.length){ e.preventDefault(); bpDelete(ids); } return; }
+    if(e.key === 'Delete'){
+      const ctx = bpSelCtx();
+      if(ctx.kind !== 'bg'){ e.preventDefault(); bpMenuAction('del'); }
+      return;
+    }
   });
 }
 
@@ -342,30 +347,36 @@ function bindRewriteKeys(){
     if(!REWRITE_WIN) return;
     const tag = (e.target.tagName || '').toLowerCase();
     const typing = tag === 'input' || tag === 'textarea' || tag === 'select';
-    const ids = Array.from(state.rwSel);
     if(typing) return;
 
     const ctrl = e.ctrlKey || e.metaKey;
-    if(ctrl && !e.shiftKey && e.key.toLowerCase() === 'e'){ e.preventDefault(); rwMenuAction('edit'); return; }
-    if(ctrl && !e.shiftKey && e.key.toLowerCase() === 'r'){ e.preventDefault(); rwMenuAction('rename'); return; }
-    if(ctrl && !e.shiftKey && e.key.toLowerCase() === 'd'){ e.preventDefault(); rwMenuAction('dup'); return; }
-    if(ctrl && !e.shiftKey && e.key.toLowerCase() === 'n'){ e.preventDefault(); rwMenuAction('new'); return; }
-    if(ctrl && e.shiftKey && e.key.toLowerCase() === 'n'){ e.preventDefault(); rwMenuAction('newfolder'); return; }
-    if(ctrl && !e.shiftKey && e.key.toLowerCase() === 'i'){ e.preventDefault(); rwMenuAction('import'); return; }
-    if(ctrl && e.shiftKey && e.key.toLowerCase() === 'e'){ e.preventDefault(); rwMenuAction('export'); return; }
-    if(ctrl && !e.shiftKey && e.key.toLowerCase() === 'm'){ e.preventDefault(); rwMenuAction('move'); return; }
-    // ⚠ 与 Ctrl+M 不是一回事：Ctrl+M 打开「移动到文件夹」菜单，这里只挪一位。
-    if(ctrl && e.key === 'ArrowUp'){ e.preventDefault(); if(ids.length === 1) rwMoveOne(ids[0], -1); return; }
-    if(ctrl && e.key === 'ArrowDown'){ e.preventDefault(); if(ids.length === 1) rwMoveOne(ids[0], 1); return; }
-    if(ctrl && !e.shiftKey && e.key.toLowerCase() === 'a'){ e.preventDefault(); rwMenuAction('selectall'); return; }
+    const kl = String(e.key || '').toLowerCase();
+    if(ctrl && !e.shiftKey && kl === 'e'){ e.preventDefault(); rwMenuAction('edit'); return; }
+    if(ctrl && !e.shiftKey && kl === 'r'){ e.preventDefault(); rwMenuAction('rename'); return; }
+    if(ctrl && !e.shiftKey && kl === 'd'){ e.preventDefault(); rwMenuAction('dup'); return; }
+    if(ctrl && !e.shiftKey && kl === 'n'){ e.preventDefault(); rwMenuAction('new'); return; }
+    if(ctrl && e.shiftKey && kl === 'n'){ e.preventDefault(); rwMenuAction('newfolder'); return; }
+    if(ctrl && !e.shiftKey && kl === 'i'){ e.preventDefault(); rwMenuAction('import'); return; }
+    if(ctrl && e.shiftKey && kl === 'e'){ e.preventDefault(); rwMenuAction('export'); return; }
+    if(ctrl && !e.shiftKey && kl === 'm'){ e.preventDefault(); rwMenuAction('move'); return; }
+    if(ctrl && e.key === 'ArrowUp'){ e.preventDefault(); rwMenuAction('up'); return; }
+    if(ctrl && e.key === 'ArrowDown'){ e.preventDefault(); rwMenuAction('down'); return; }
+    if(ctrl && !e.shiftKey && kl === 'a'){ e.preventDefault(); rwMenuAction('selectall'); return; }
     if(e.key === ' '){
-      if(!ids.length) return;
+      const ctx = rwSelCtx();
+      if(ctx.kind === 'bg') return;
       e.preventDefault();
-      const anyOff = ids.some(id => { const r = state.rules.find(x => x.id === id); return r && r.enabled === false; });
+      const targets = rwCtxRuleTargets(ctx);
+      if(!targets.length){ toast(ctx.kind === 'folder' ? '选中的文件夹内暂无规则' : '当前选区暂无规则'); return; }
+      const anyOff = targets.some(r => r.enabled === false);
       rwMenuAction(anyOff ? 'enable' : 'disable');
       return;
     }
-    if(e.key === 'Delete'){ if(ids.length){ e.preventDefault(); rwMenuAction('del'); } return; }
+    if(e.key === 'Delete'){
+      const ctx = rwSelCtx();
+      if(ctx.kind !== 'bg'){ e.preventDefault(); rwMenuAction('del'); }
+      return;
+    }
   });
 }
 
@@ -751,13 +762,30 @@ function bpBuildQuery(base, qs){
 }
 
 // urlencoded 体 ↔ [][2]（Form data 页签用）
+function bpDecodeFormComp(s){
+  const raw = String(s == null ? '' : s);
+  if(typeof decodeFormComponent === 'function') return decodeFormComponent(raw, 'utf-8');
+  try{ return decodeURIComponent(raw.replace(/\+/g, '%20')); }catch(e){ return raw; }
+}
+
 function bpParseForm(s){
   if(!s) return [];
   return String(s).split('&').filter(x => x !== '').map(kv => {
     const j = kv.indexOf('=');
-    if(j < 0) return [decodeURIComponent(kv), ''];
-    return [decodeURIComponent(kv.slice(0, j)), decodeURIComponent(kv.slice(j + 1))];
+    if(j < 0) return [bpDecodeFormComp(kv), ''];
+    return [bpDecodeFormComp(kv.slice(0, j)), bpDecodeFormComp(kv.slice(j + 1))];
   });
+}
+
+function bpTryParseJSON(s){
+  if(typeof s !== 'string') return null;
+  const t = s.trim();
+  if(!t || (t[0] !== '{' && t[0] !== '[')) return null;
+  try{
+    const v = JSON.parse(t);
+    if(v && typeof v === 'object') return v;
+  }catch(e){}
+  return null;
 }
 
 function bpBuildForm(pairs){
@@ -848,6 +876,7 @@ function bpExecRender(){
   const _fp = bpExecFingerprint();
   if(_fp === state.bpExec.fp){ return; }
   if(window.QKVOverlay) window.QKVOverlay.close(true);
+  if(typeof closeBpJsonDlg === 'function') closeBpJsonDlg();
   state.bpExec.fp = _fp;
   const page = document.getElementById('bpexecPage');
   const tabs = document.getElementById('bpExecTabs');
@@ -1006,10 +1035,16 @@ function bpStatusText(code){
   return m[code] || '';
 }
 
-function bpKvRowHTML(kv, i){
+function bpKvRowHTML(kv, i, kind){
+  const valStr = kv[1] || '';
+  const valCell = kind === 'reqform'
+    ? `<td class="kvt-valcell"><div class="kvt-valwrap"><input data-kv-v placeholder="值" value="${bpEsc(valStr)}">`
+      + `<button type="button" class="kvt-json-btn" data-bp-json="1" data-tip="格式化查看/编辑 JSON（语法上色）"${bpTryParseJSON(valStr) ? '' : ' hidden'}>JSON</button>`
+      + `</div></td>`
+    : `<td><input data-kv-v placeholder="值" value="${bpEsc(valStr)}"></td>`;
   return `<tr data-i="${i}">
     <td class="k"><input data-kv-k placeholder="名称" value="${bpEsc(kv[0] || '')}"></td>
-    <td><input data-kv-v placeholder="值" value="${bpEsc(kv[1] || '')}"></td>
+    ${valCell}
     <td class="d"><span class="del" title="删除这一行">${qSvg('ic_action_remove')}</span></td>
   </tr>`;
 }
@@ -1019,6 +1054,6 @@ function bpFormHTML(formText, tag){
   const list = rows.length ? rows : [['','']];
   return `<div class="bpexec-hint">表单字段（改动会按 application/x-www-form-urlencoded 重新编码）</div>`
     + `<table class="kvt" data-kv="${tag}"><tbody>`
-    + list.map((kv, i) => bpKvRowHTML(kv, i)).join('')
+    + list.map((kv, i) => bpKvRowHTML(kv, i, tag)).join('')
     + `</tbody></table>`;
 }

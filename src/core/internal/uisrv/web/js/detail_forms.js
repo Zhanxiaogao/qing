@@ -610,22 +610,36 @@ window.QKVOverlay = (function(){
       if(ov.contains(ev.target)) return;
       close(true);
     }, true);
-    document.addEventListener('scroll', (ev) => {
-      if(!ov || !ov.classList.contains('open')) return;
-      if(ev.target && ov.contains(ev.target)) return;
-      close(true);
-    }, true);
-    window.addEventListener('resize', () => {
-      if(ov && ov.classList.contains('open')) close(true);
-    });
-    document.addEventListener('keydown', (ev) => {
-      if(!ov || !ov.classList.contains('open')) return;
-      if(ev.key === 'Escape'){
-        ev.preventDefault();
-        ev.stopImmediatePropagation();
-        close(true);
-      }
-    }, true);
+    const isOvOpen = () => !!(ov && ov.classList.contains('open'));
+    if(window.LAYER && typeof LAYER.bindTransientGuard === 'function'){
+      LAYER.bindTransientGuard({
+        isOpen: isOvOpen,
+        contains: (target, path) => !!(ov && ((path && path.indexOf(ov) >= 0) || (target && ov.contains(target)))),
+        onDismiss: () => close(true),
+        closeOnBlur: false
+      });
+    } else {
+      window.addEventListener('resize', () => {
+        if(isOvOpen()) close(true);
+      });
+    }
+    if(window.LAYER && typeof LAYER.regEsc === 'function'){
+      LAYER.regEsc({
+        id: 'qkvOverlay',
+        priority: 96,
+        isOpen: isOvOpen,
+        onEscape: () => close(true)
+      });
+    } else {
+      document.addEventListener('keydown', (ev) => {
+        if(!isOvOpen()) return;
+        if(ev.key === 'Escape'){
+          ev.preventDefault();
+          ev.stopImmediatePropagation();
+          close(true);
+        }
+      }, true);
+    }
   }
 
   function positionBox(td, contentEl, extraH){
@@ -807,17 +821,38 @@ window.QKVOverlay = (function(){
     ta.rows = 1;
     ta.value = inputEl.value || '';
     el.appendChild(ta);
+
+    let metaH = 0;
+    if(opts && opts.isJson && typeof opts.onOpenJson === 'function'){
+      const meta = document.createElement('div');
+      meta.className = 'qkv-meta';
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'bpbtn mini qkv-json-act';
+      btn.textContent = 'JSON 格式化编辑';
+      btn.addEventListener('mousedown', (ev) => { ev.preventDefault(); ev.stopPropagation(); });
+      btn.addEventListener('click', (ev) => {
+        ev.preventDefault();
+        ev.stopPropagation();
+        const fn = opts.onOpenJson;
+        close(true, true);
+        fn();
+      });
+      meta.appendChild(btn);
+      el.appendChild(meta);
+      metaH = 32;
+    }
     el.classList.add('open');
 
     const rect = td.getBoundingClientRect();
     const minEditH = Math.max(26, Math.min(Math.round(rect.height) - 2, 38));
     function autoGrow(){
-      const maxH = Math.min(260, Math.max(120, window.innerHeight - rect.top - 12));
+      const maxH = Math.min(260, Math.max(120, window.innerHeight - rect.top - 12 - metaH));
       ta.style.setProperty('height', 'auto');
       const h = Math.max(minEditH, Math.min(maxH, ta.scrollHeight));
       ta.style.setProperty('height', h + 'px');
     }
-    positionBox(td, ta, 0);
+    positionBox(td, ta, metaH);
     autoGrow();
     ta.focus({ preventScroll: true });
     ta.select();

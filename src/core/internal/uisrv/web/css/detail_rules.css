@@ -1309,6 +1309,36 @@ body.mirrorwin #itcTabs{display:none !important}
   .kvt input::placeholder{color:var(--fg3);font-family:inherit}
   .kvt .del{color:var(--fg3);cursor:pointer;font-size:var(--fs-3);padding:0 4px}
   .kvt .del:hover{color:var(--red)}
+  .kvt-valwrap{display:flex;align-items:center;gap:4px;min-width:0;padding-right:4px}
+  .kvt-valwrap input{flex:1 1 0;min-width:0}
+  .kvt-json-btn{
+    flex:0 0 auto;height:20px;padding:0 6px;border-radius:var(--r-xs);
+    border:1px solid color-mix(in srgb, var(--accent) 35%, transparent);background:var(--accent-a15);
+    color:var(--accent-text);font-family:var(--font-mono);font-size:var(--fs-0);font-weight:600;
+    cursor:pointer;user-select:none;
+  }
+  .kvt-json-btn:hover{border-color:var(--accent);background:color-mix(in srgb, var(--accent) 22%, transparent)}
+  .kvt-json-btn[hidden]{display:none}
+  .qkv-json-act{margin-left:auto}
+  .bp-json-dlg{
+    width:min(760px, calc(100vw - 48px));height:min(580px, calc(100vh - 56px));
+    z-index:10062;
+  }
+  #bpJsonOv{z-index:10061}
+  .bp-json-head{gap:8px}
+  .bp-json-title{font-size:var(--fs-3);font-weight:600;color:var(--fg)}
+  .bp-json-key{
+    font-size:var(--fs-1);font-family:var(--font-mono);color:var(--accent-text);
+    background:var(--accent-a15);padding:1px 7px;border-radius:var(--r-pill);
+    max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+  }
+  .bp-json-body{display:flex;flex-direction:column;flex:1;min-height:0;gap:8px}
+  .bp-json-ta{flex:1;min-height:240px;resize:none}
+  .bp-json-body .edx-cm{flex:1;min-height:240px;height:100%}
+  .bp-json-status{font-size:var(--fs-0);font-family:var(--font-mono);color:var(--fg3);min-height:16px}
+  .bp-json-status.ok{color:var(--green)}
+  .bp-json-status.err{color:var(--red)}
+  .bp-json-hint{font-size:var(--fs-0);color:var(--fg3)}
   .bpedit{width:100%;min-height:240px;background:var(--bg2);border:1px solid var(--hairline);
     border-radius:var(--r-lg);color:var(--fg);font-family:var(--font-mono);font-size:var(--fs-2);
     padding:9px;outline:none;resize:vertical;box-sizing:border-box;line-height:1.55}
