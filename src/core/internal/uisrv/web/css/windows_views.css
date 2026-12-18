@@ -295,7 +295,7 @@
 
   /* 规则选择子菜单（悬停文件夹时弹出）：左侧 ✓ 槽位 + 规则名，过长可滚动（.bpmenu.rwsubmenu .mi 已收口于 qmenu_tokens.css） */
   .rwsubmenu{max-height:calc(100vh - 20px);overflow:auto;min-width:200px;max-width:330px}
-  .rwsubmenu .rwsub-chk{width:12px;flex:0 0 auto;color:var(--fg);font-size:var(--fs-2);text-align:center}
+  .rwsubmenu .rwsub-chk{width:12px;flex:0 0 auto;color:var(--qm-check);font-size:var(--fs-2);text-align:center}
   .rwsubmenu .rwsub-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:1.45;padding-block:1px;margin-block:-1px}
 
   /* ---------- 独立会话详情窗口模式（/detail）----------
@@ -423,7 +423,6 @@
     color:var(--fg);position:relative;white-space:nowrap;
   }
   .colmenu .item:hover{background:var(--accent);color:var(--accent-ink)}
-  .colmenu .item .tick{width:14px;text-align:center;color:var(--accent-text)}
   .colmenu .item .arrow{margin-left:auto;color:var(--fg3);font-size:var(--fs-0)}
   .colmenu .item.disabled{opacity:.4;cursor:not-allowed}
   .colmenu .item.disabled:hover{background:transparent}
@@ -715,7 +714,7 @@
   .work-item.active:hover{background-color:var(--hover);color:var(--fg)}
   .work-item .wi-name{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .work-item .wi-count{flex:none;margin-left:auto;white-space:nowrap;color:var(--fg3);font-size:var(--fs-0);font-variant-numeric:tabular-nums}
-  .work-item .wi-check{flex:none;width:14px;height:14px;margin-left:2px;display:inline-flex;align-items:center;justify-content:center;color:var(--accent)}
+  .work-item .wi-check{flex:none;width:14px;height:14px;margin-left:2px;display:inline-flex;align-items:center;justify-content:center;color:var(--qm-check)}
   .work-item .wi-check .wi-ck-ico{width:13px;height:13px;display:block}
   /* 「应用程序」条目左侧的进程原始图标（/api/appicon 返回 16px 左右即用）。
      图标槽位必须**定宽常驻**：取不到图标或「未知应用」统一显示通用占位 SVG 图标，

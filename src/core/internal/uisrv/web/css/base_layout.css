@@ -93,9 +93,9 @@ body.zen #tbGroupLeft{display:none}
      改成 flex:0 0 auto + 固定宽度的勾位，整列文字左边缘才能对齐。 */
   .md-item .md-lead{display:flex;align-items:center;gap:6px;flex:0 0 auto;min-width:0;max-width:100%}
   .md-item .md-lead>span:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:1.4;padding-block:1px;margin-block:-1px}
-  .md-item .md-tick{flex:0 0 12px;width:12px;min-width:12px;text-align:center}
+  .md-item .md-tick{flex:0 0 12px;width:12px;min-width:12px;text-align:center;color:var(--qm-check);font-size:var(--fs-2)}
   /* 一级项里没有 md-lead 的旧结构（has-sub 之外的历史分支）也补上同样的勾位宽度 */
-  .menu-drop .md-item>.md-tick{flex:0 0 12px;width:12px;min-width:12px;text-align:center}
+  .menu-drop .md-item>.md-tick{flex:0 0 12px;width:12px;min-width:12px;text-align:center;color:var(--qm-check);font-size:var(--fs-2)}
   .menu-drop .md-sep{height:1px;background:var(--qm-div);margin:4px 6px}
   /* （用户验收 #5 自查补）：二级菜单（#menuSub）里的分隔线。
      少了这条，<div class="md-sep"> 是无内容 div ⇒ 高度 0 ⇒ 视觉上什么都没有，
@@ -119,7 +119,6 @@ body.zen #tbGroupLeft{display:none}
     font-size:var(--fs-2); border-radius:var(--r-sm); cursor:pointer; text-align:left; font-family:inherit;
   }
   .md-sub .md-item:hover{background:var(--qm-hover);color:var(--fg)}
-  .md-sub .md-tick{color:var(--accent-text);font-size:var(--fs-1)}
 
   /* ---------- 顶栏 ---------- */
   .topbar{

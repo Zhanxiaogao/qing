@@ -248,7 +248,7 @@ body[data-surface="solid"] #aiSettingsModal .ai-set-nav{background:var(--surface
 .amp-item:hover,.amp-item.hi{background:var(--qm-hover)}
 .amp-item .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .amp-item .tag{font-size:10.5px;color:var(--fg3);border:1px solid var(--line);border-radius:var(--r-lg);padding:0 5px;line-height:15px;flex:none}
-.amp-item .ck{color:var(--accent-text);font-size:var(--fs-1);flex:none;width:14px;text-align:center}
+.amp-item .ck{color:var(--qm-check);font-size:var(--fs-2);flex:none;width:14px;text-align:center}
 .amp-sub{padding:0 9px 6px 30px;display:flex;flex-wrap:wrap;gap:6px}
 .amp-additem{border:1px solid var(--glass-div, var(--line));background:var(--glass-card-bg, var(--bg2));color:var(--fg2);border-radius:9px;padding:2px 8px;font-size:11.5px;cursor:pointer}
 .amp-additem:hover{border-color:var(--accent);color:var(--accent-text)}

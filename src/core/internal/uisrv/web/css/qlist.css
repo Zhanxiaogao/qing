@@ -60,14 +60,22 @@ table.qlist-table tbody tr.sel.off .rwname,table.qlist-table tbody tr.multi.off 
 table.qlist-table tbody tr.sel.off .pat,table.qlist-table tbody tr.multi.off .pat,
 table.qlist-table tbody tr.sel.off td.bhv,table.qlist-table tbody tr.multi.off td.bhv{color:var(--tbl-sel-ink-muted)}
 table.qlist-table tbody tr.sel td:first-child,table.qlist-table tbody tr.multi td:first-child{box-shadow:var(--tbl-sel-bar)}
-/* 聚焦实心高亮行内复选框自动反色高对比，避免与实心强调色行底撞色；失焦淡化态恢复常规配色 */
+/* 聚焦实心高亮行内复选框 / 单选框：透明底 + 高对比描边与对勾/圆点，避免与强调色行底撞色或出现突兀黑块；失焦淡化态恢复常规配色 */
 table.qlist-table tbody:not(.sel-dimmed) tr.sel input[type="checkbox"],
 table.qlist-table tbody:not(.sel-dimmed) tr.multi input[type="checkbox"],
 .bptable tbody:not(.sel-dimmed) tr.sel input[type="checkbox"],
 .bptable tbody:not(.sel-dimmed) tr.multi input[type="checkbox"],
 .rwtable tbody:not(.sel-dimmed) tr.sel input[type="checkbox"],
 .rwtable tbody:not(.sel-dimmed) tr.multi input[type="checkbox"]{
-  border-color:color-mix(in srgb, var(--accent-ink) 68%, transparent);
+  background:transparent;border-color:color-mix(in srgb, var(--accent-ink) 68%, transparent);
+}
+table.qlist-table tbody:not(.sel-dimmed) tr.sel input[type="checkbox"]:not(:disabled):hover,
+table.qlist-table tbody:not(.sel-dimmed) tr.multi input[type="checkbox"]:not(:disabled):hover,
+.bptable tbody:not(.sel-dimmed) tr.sel input[type="checkbox"]:not(:disabled):hover,
+.bptable tbody:not(.sel-dimmed) tr.multi input[type="checkbox"]:not(:disabled):hover,
+.rwtable tbody:not(.sel-dimmed) tr.sel input[type="checkbox"]:not(:disabled):hover,
+.rwtable tbody:not(.sel-dimmed) tr.multi input[type="checkbox"]:not(:disabled):hover{
+  border-color:var(--accent-ink);
 }
 table.qlist-table tbody:not(.sel-dimmed) tr.sel input[type="checkbox"]:checked,
 table.qlist-table tbody:not(.sel-dimmed) tr.sel input[type="checkbox"]:indeterminate,
@@ -81,7 +89,7 @@ table.qlist-table tbody:not(.sel-dimmed) tr.multi input[type="checkbox"]:indeter
 .rwtable tbody:not(.sel-dimmed) tr.sel input[type="checkbox"]:indeterminate,
 .rwtable tbody:not(.sel-dimmed) tr.multi input[type="checkbox"]:checked,
 .rwtable tbody:not(.sel-dimmed) tr.multi input[type="checkbox"]:indeterminate{
-  background:var(--accent-ink);border-color:var(--accent-ink);
+  background:transparent;border-color:var(--accent-ink);
 }
 table.qlist-table tbody:not(.sel-dimmed) tr.sel input[type="checkbox"]:checked::after,
 table.qlist-table tbody:not(.sel-dimmed) tr.sel input[type="checkbox"]:indeterminate::after,
@@ -95,7 +103,19 @@ table.qlist-table tbody:not(.sel-dimmed) tr.multi input[type="checkbox"]:indeter
 .rwtable tbody:not(.sel-dimmed) tr.sel input[type="checkbox"]:indeterminate::after,
 .rwtable tbody:not(.sel-dimmed) tr.multi input[type="checkbox"]:checked::after,
 .rwtable tbody:not(.sel-dimmed) tr.multi input[type="checkbox"]:indeterminate::after{
-  background-color:var(--accent);
+  background-color:var(--accent-ink);
+}
+table.qlist-table tbody:not(.sel-dimmed) tr.sel .sslradio,
+table.qlist-table tbody:not(.sel-dimmed) tr.multi .sslradio{
+  border-color:color-mix(in srgb, var(--accent-ink) 68%, transparent);
+}
+table.qlist-table tbody:not(.sel-dimmed) tr.sel .sslradio.on,
+table.qlist-table tbody:not(.sel-dimmed) tr.multi .sslradio.on{
+  border-color:var(--accent-ink);
+}
+table.qlist-table tbody:not(.sel-dimmed) tr.sel .sslradio.on::after,
+table.qlist-table tbody:not(.sel-dimmed) tr.multi .sslradio.on::after{
+  background:var(--accent-ink);
 }
 /* 右侧锁定操作列：sticky right:0 常驻可视 + 紧凑内边距防按钮裁切 + 溢滚左阴影 */
 table.qlist-table thead th.qlist-pin-right{
