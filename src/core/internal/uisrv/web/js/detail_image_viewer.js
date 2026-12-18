@@ -1408,7 +1408,7 @@ function wsVisibleMsgs(){
   });
 }
 
-function wsRenderList(){
+function wsRenderList(opts){
   const list = document.getElementById('wsList');
   if(!list || !wsPanel) return;
   const isChat = wsPanel.viewMode === 'chat';
@@ -1433,8 +1433,9 @@ function wsRenderList(){
   } else {
     list.innerHTML = msgs.map((m, i) => isChat ? wsChatMsgHTML(m, i) : wsMsgHTML(m, i)).join('');
   }
-  // 自动滚动：仅当开关打开且用户本来就贴着底部（或刚换了过滤条件）时才贴底
-  if(wsPanel.autoScroll && (atBottom || wsPanel.filter)) list.scrollTop = list.scrollHeight;
+  // 自动滚动：仅当开关打开且用户本来就贴着底部（或刚改了过滤条件）时才贴底
+  const filterChanged = !!(opts && opts.filterChanged);
+  if(wsPanel.autoScroll && (atBottom || filterChanged)) list.scrollTop = list.scrollHeight;
   else list.scrollTop = keep;
 }
 
@@ -1495,148 +1496,49 @@ async function wsFullEditPayload(m){
   return wsFullText(m);
 }
 
-function wsMsgHTML(m, i){
-  const label = WS_OP_LABEL[m.kind];
+// 列表模式单条消息正文列 HTML（全量渲染与原地局部更新共用）
+function wsListBodyColHTML(m, i){
   const key = wsMsgKey(m, i);
-  const arrow = m.dir === 'up' ? '\u2191' : '\u2193';
-  const t = new Date(m.ts || Date.now());
-  const hh = String(t.getHours()).padStart(2,'0') + ':' + String(t.getMinutes()).padStart(2,'0') + ':' + String(t.getSeconds()).padStart(2,'0');
-  // （A17）：挂起项按 seq 与消息行挂上钩
-  const held = (wsPanel.holds || []).find(h => h.seq === m.seq && m.seq !== undefined);
-  let body;
-  if(label){
-    if(m.kind === 'close'){
-      const cl = wsParseClose(m);
-      const codeCls = cl.code === 1000 ? ' ok' : (cl.code >= 1002 && cl.code !== 1001 ? ' err' : '');
-      const codeHtml = cl.code
-        ? `<span class="ws-close-code${codeCls}" data-tip="RFC 6455 状态码 ${cl.code}${cl.desc ? ' · ' + esc(cl.desc) : ''}">${cl.code}${cl.desc ? ' · ' + esc(cl.desc) : ''}</span>`
-        : '';
-      const reasonHtml = cl.reason ? `<span class="ws-close-reason">${esc(cl.reason)}</span>` : '';
-      body = `<div class="ws-body-col"><div class="ws-body-line"><span class="ws-ctl ws-ctl-close">${label}</span>${codeHtml}${reasonHtml}</div></div>`;
-    } else {
-      const pTxt = m.size ? (m.text ? esc(m.text) : esc(wsBytesToHexInline(wsMsgBytes(m), 32))) : '';
-      body = `<div class="ws-body-col"><div class="ws-body-line"><span class="ws-ctl ws-ctl-${m.kind}">${label}</span>${pTxt ? `<span class="ws-close-reason">${pTxt}</span>` : ''}</div></div>`;
-    }
-  } else {
-    // 解不开的压缩帧：正文其实是压缩字节，必须标注
-    const opq = m.opaque ? '<span class="ws-badge ws-badge-opq" data-tip="permessage-deflate 压缩，且压缩窗口跨消息延续，无法逐条独立解压，下方为原始压缩字节">压缩·未解码</span>' : '';
-    const streamBadge = m.streamed ? '<span class="ws-badge ws-badge-opq" data-tip="超大消息：流式转发，正文完整落盘但不驻留内存，不支持改写或挂起">流式</span>' : '';
-    const capBadge = m.capped ? '<span class="ws-badge ws-badge-opq" data-tip="ws 消息日志达单文件上限（默认 512MB），本条正文只保存了前一段">日志达上限</span>' : '';
-    const expanded = wsPanel.expanded.has(key);
-    const truncHint = m.trunc ? '<span class="ws-trunc">' + (m.capped ? '预览 · 日志达上限（仅前 ' + fmtSize(Number(m.fileLen || 0)) + '）' : '预览 · 全文 ' + fmtSize(Number(m.fileLen || m.size || 0))) + '</span>' : '';
-    if(wsIsBinaryLike(m)){
-      const mode = wsBinModeOf(m);
-      const u8 = wsMsgBytes(m);
-      let contentHtml = '';
-      let extraCls = '';
-      if(mode === 'hex'){
-        if(expanded){
-          contentHtml = esc(wsBytesToHexDump(u8, 16384));
-          extraCls = ' ws-hex';
-        } else {
-          contentHtml = esc(wsBytesToHexInline(u8, 64));
-        }
-      } else if(mode === 'b64'){
-        const b64 = wsMsgBase64(m);
-        contentHtml = esc(expanded ? b64 : b64.slice(0, 256) + (b64.length > 256 ? '…' : ''));
+  const opq = m.opaque ? '<span class="ws-badge ws-badge-opq" data-tip="permessage-deflate 压缩，且压缩窗口跨消息延续，无法逐条独立解压，下方为原始压缩字节">压缩·未解码</span>' : '';
+  const streamBadge = m.streamed ? '<span class="ws-badge ws-badge-opq" data-tip="超大消息：流式转发，正文完整落盘但不驻留内存，不支持改写或挂起">流式</span>' : '';
+  const capBadge = m.capped ? '<span class="ws-badge ws-badge-opq" data-tip="ws 消息日志达单文件上限（默认 512MB），本条正文只保存了前一段">日志达上限</span>' : '';
+  const expanded = wsPanel.expanded.has(key);
+  const truncHint = m.trunc ? '<span class="ws-trunc">' + (m.capped ? '预览 · 日志达上限（仅前 ' + fmtSize(Number(m.fileLen || 0)) + '）' : '预览 · 全文 ' + fmtSize(Number(m.fileLen || m.size || 0))) + '</span>' : '';
+  if(wsIsBinaryLike(m)){
+    const mode = wsBinModeOf(m);
+    const u8 = wsMsgBytes(m);
+    let contentHtml = '';
+    let extraCls = '';
+    if(mode === 'hex'){
+      if(expanded){
+        contentHtml = esc(wsBytesToHexDump(u8, 16384));
+        extraCls = ' ws-hex';
       } else {
-        contentHtml = esc(m._fullText !== undefined ? m._fullText : (m.text || utf8FromBytes(u8)));
+        contentHtml = esc(wsBytesToHexInline(u8, 64));
       }
-      const modePill = !expanded
-        ? `<button type="button" class="ws-fmt-pill" data-wsfmt="${key}" data-tip="点击切换二进制视图（Hex / Base64 / UTF-8）">${WS_BIN_LABELS[mode]}</button>`
-        : '';
-      const modeBar = expanded
-        ? `<div class="ws-fmt-bar" data-wsfmt-bar="${key}">${WS_BIN_MODES.map(md => `<button type="button" class="ws-fmt-btn${md === mode ? ' on' : ''}" data-wsfmt-set="${md}" data-wsfmt-seq="${key}">${WS_BIN_LABELS[md]}</button>`).join('')}</div>`
-        : '';
-      body = `<div class="ws-body-col">${modeBar}<div class="ws-body-line">${opq}${streamBadge}${capBadge}${modePill}<span class="ws-text${wsPanel.wrap ? ' wrap' : ''}${expanded ? ' expanded' : ''}${extraCls}">${contentHtml}${truncHint}</span></div></div>`;
+    } else if(mode === 'b64'){
+      const b64 = wsMsgBase64(m);
+      contentHtml = esc(expanded ? b64 : b64.slice(0, 256) + (b64.length > 256 ? '…' : ''));
     } else {
-      body = `<div class="ws-body-col"><div class="ws-body-line">${opq}${streamBadge}${capBadge}<span class="ws-text${wsPanel.wrap ? ' wrap' : ''}${expanded ? ' expanded' : ''}">${wsTextHTML(m)}${truncHint}</span></div></div>`;
+      contentHtml = esc(m._fullText !== undefined ? m._fullText : (m.text || utf8FromBytes(u8)));
     }
+    const modePill = !expanded
+      ? `<button type="button" class="ws-fmt-pill" data-wsfmt="${key}" data-tip="点击切换二进制视图（Hex / Base64 / UTF-8）">${WS_BIN_LABELS[mode]}</button>`
+      : '';
+    const modeBar = expanded
+      ? `<div class="ws-fmt-bar" data-wsfmt-bar="${key}">${WS_BIN_MODES.map(md => `<button type="button" class="ws-fmt-btn${md === mode ? ' on' : ''}" data-wsfmt-set="${md}" data-wsfmt-seq="${key}">${WS_BIN_LABELS[md]}</button>`).join('')}</div>`
+      : '';
+    return `<div class="ws-body-col">${modeBar}<div class="ws-body-line">${opq}${streamBadge}${capBadge}${modePill}<span class="ws-text${wsPanel.wrap ? ' wrap' : ''}${expanded ? ' expanded' : ''}${extraCls}">${contentHtml}${truncHint}</span></div></div>`;
   }
-  const inj = m.injected ? '<span class="ws-badge ws-badge-inj" data-tip="由界面主动发送，不来自任何一端">注入</span>' : '';
-  const zip = m.zipped ? '<span class="ws-badge ws-badge-zip" data-tip="permessage-deflate 压缩，已解出明文">压缩</span>' : '';
-  const drop = m.dropped ? '<span class="ws-badge ws-badge-drop" data-tip="已丢弃，没有转发给对端">已丢弃</span>' : '';
-  const acts = [];
-  if(held){
-    acts.push(`<button type="button" data-wsact="allow" data-hold="${held.id}" data-tip="原样放行（帧字节不变）">放行</button>`);
-    acts.push(`<button type="button" data-wsact="modify" data-hold="${held.id}" class="ws-live" data-tip="改完正文再放行">改写放行</button>`);
-    acts.push(`<button type="button" data-wsact="drop" data-hold="${held.id}" class="danger" data-tip="丢弃，不转发给对端">丢弃</button>`);
-  } else if(!label && m.editable && !isBatchTab() && wsPanel.open){
-    acts.push(`<button type="button" data-wsedit="1" data-tip="载入这条消息的正文，编辑后作为新消息发送">编辑并发送</button>`);
-  }
-  if(!label && m.trunc && m.fileLen > 0){
-    acts.push(`<button type="button" data-wsfull="${key}" data-tip="按需加载完整正文（落盘日志）">加载全文</button>`);
-  }
-  return `<div class="ws-item ${m.dir} ${m.kind}${m.dropped ? ' dropped' : ''}${held ? ' held' : ''}" data-wsidx="${i}" data-seq="${key}">
-    <span class="ws-dir">${arrow}</span>
-    <span class="ws-idx">${(typeof m.seq === 'number') ? (m.seq + 1) : (i + 1)}</span>
-    ${inj}${zip}${drop}
-    ${body}
-    <span class="ws-size">${fmtSize(m.size || 0)}</span>
-    <span class="ws-time">${hh}</span>
-    <span class="ws-acts">${acts.join('')}</span>
-  </div>`;
+  return `<div class="ws-body-col"><div class="ws-body-line">${opq}${streamBadge}${capBadge}<span class="ws-text${wsPanel.wrap ? ' wrap' : ''}${expanded ? ' expanded' : ''}">${wsTextHTML(m)}${truncHint}</span></div></div>`;
 }
 
-// 对话模式：居中系统提示条（PING/PONG/CLOSE）+ 左右气泡（发送靠右浅强调色底，接收靠左中性底）
-function wsChatMsgHTML(m, i){
-  const label = WS_OP_LABEL[m.kind];
+// 对话模式单个气泡内部 HTML（全量渲染与原地局部更新共用，避免重建外层 .ws-chat-row 引发操作条闪烁）
+function wsChatBubbleInnerHTML(m, i){
   const key = wsMsgKey(m, i);
-  const seqNum = (typeof m.seq === 'number') ? (m.seq + 1) : (i + 1);
-  const arrow = m.dir === 'up' ? '\u2191' : '\u2193';
-  const t = new Date(m.ts || Date.now());
-  const hh = String(t.getHours()).padStart(2,'0') + ':' + String(t.getMinutes()).padStart(2,'0') + ':' + String(t.getSeconds()).padStart(2,'0');
-
-  if(label){
-    if(m.kind === 'close'){
-      const cl = wsParseClose(m);
-      const codeCls = cl.code === 1000 ? ' ok' : (cl.code >= 1002 && cl.code !== 1001 ? ' err' : '');
-      const codeHtml = cl.code
-        ? `<span class="ws-close-code${codeCls}" data-tip="RFC 6455 状态码 ${cl.code}${cl.desc ? ' · ' + esc(cl.desc) : ''}">${cl.code}${cl.desc ? ' · ' + esc(cl.desc) : ''}</span>`
-        : '';
-      const reasonHtml = cl.reason ? `<span class="ws-sys-reason">${esc(cl.reason)}</span>` : '';
-      return `<div class="ws-chat-sys ws-item ${m.dir} close" data-wsidx="${i}" data-seq="${key}">
-        <span class="ws-sys-pill close">${arrow} 连接关闭${codeHtml}${reasonHtml}<span>#${seqNum} · ${hh}</span></span>
-      </div>`;
-    }
-    const pTxt = m.size ? (m.text ? esc(m.text) : esc(wsBytesToHexInline(wsMsgBytes(m), 24))) : '';
-    return `<div class="ws-chat-sys ws-item ${m.dir} ${m.kind}" data-wsidx="${i}" data-seq="${key}">
-      <span class="ws-sys-pill">${arrow} 心跳 ${label}${pTxt ? `<span class="ws-sys-reason">${pTxt}</span>` : ''}<span>#${seqNum} · ${fmtSize(m.size || 0)} · ${hh}</span></span>
-    </div>`;
-  }
-
-  const held = (wsPanel.holds || []).find(h => h.seq === m.seq && m.seq !== undefined);
   const expanded = wsPanel.expanded.has(key);
   const isPretty = !!(wsPanel.prettyJson && wsPanel.prettyJson.has(key));
-  const isJson = wsIsJsonText(m);
   const isBin = wsIsBinaryLike(m);
-  const sender = m.dir === 'up' ? '客户端 \u2191' : '服务端 \u2193';
-
-  const badges = [
-    m.injected ? '<span class="ws-badge ws-badge-inj" data-tip="由界面主动发送，不来自任何一端">注入</span>' : '',
-    m.zipped ? '<span class="ws-badge ws-badge-zip" data-tip="permessage-deflate 压缩，已解出明文">压缩</span>' : '',
-    m.opaque ? '<span class="ws-badge ws-badge-opq" data-tip="permessage-deflate 压缩，且压缩窗口跨消息延续，无法逐条独立解压，下方为原始压缩字节">压缩·未解码</span>' : '',
-    m.streamed ? '<span class="ws-badge ws-badge-opq" data-tip="超大消息：流式转发，正文完整落盘但不驻留内存，不支持改写或挂起">流式</span>' : '',
-    m.capped ? '<span class="ws-badge ws-badge-opq" data-tip="ws 消息日志达单文件上限（默认 512MB），本条正文只保存了前一段">日志达上限</span>' : '',
-    m.dropped ? '<span class="ws-badge ws-badge-drop" data-tip="已丢弃，没有转发给对端">已丢弃</span>' : '',
-  ].filter(Boolean).join('');
-
-  const acts = [];
-  if(held){
-    acts.push(`<button type="button" data-wsact="allow" data-hold="${held.id}" data-tip="原样放行（帧字节不变）">放行</button>`);
-    acts.push(`<button type="button" data-wsact="modify" data-hold="${held.id}" class="ws-live" data-tip="改完正文再放行">改写放行</button>`);
-    acts.push(`<button type="button" data-wsact="drop" data-hold="${held.id}" class="danger" data-tip="丢弃，不转发给对端">丢弃</button>`);
-  }
-  acts.push(`<button type="button" data-wscopy="${key}" data-tip="复制消息内容">复制</button>`);
-  if(isJson){
-    acts.push(`<button type="button" class="${isPretty ? 'on' : ''}" data-wsfmt-json="${key}" data-tip="${isPretty ? '切换回紧凑原文' : '按缩进格式化 JSON'}">JSON 格式化</button>`);
-  }
-  if(!held && m.editable && !isBatchTab() && wsPanel.open){
-    acts.push(`<button type="button" data-wsedit="1" data-tip="载入这条消息的正文，编辑后作为新消息发送">编辑并发送</button>`);
-  }
-  if(m.trunc && m.fileLen > 0){
-    acts.push(`<button type="button" data-wsfull="${key}" data-tip="按需加载完整正文（落盘日志）">加载全文</button>`);
-  }
 
   let headHtml = '';
   let contentHtml = '';
@@ -1682,6 +1584,148 @@ function wsChatMsgHTML(m, i){
     ? `<div class="ws-bubble-foot"><span>${esc(truncHint || (expanded ? '已展开全文' : '最多预览 6 行'))}</span>${(mayFold || expanded) ? `<button type="button" class="ws-chat-toggle" data-wstoggle="${key}">${expanded ? '收起' : '展开全文'}</button>` : ''}</div>`
     : '';
 
+  return `${headHtml}<div class="ws-bubble-body"><span class="${textCls}">${contentHtml}</span></div>${footHtml}`;
+}
+
+// 原地更新单条消息（展开/收起、JSON 格式化、二进制视图切换时保留外层节点与右上角操作栏，避免 hover 重算闪烁）
+function wsPatchMsgItem(seqKey){
+  const list = document.getElementById('wsList');
+  if(!list || !wsPanel) return false;
+  const item = list.querySelector(`.ws-item[data-seq="${seqKey}"]`);
+  if(!item) return false;
+  const idx = parseInt(item.dataset.wsidx, 10);
+  const msgs = wsVisibleMsgs();
+  const m = msgs.find((x, i) => wsMsgKey(x, i) === seqKey) || msgs[idx];
+  if(!m || WS_OP_LABEL[m.kind]) return false;
+  const keepScroll = list.scrollTop;
+  if(wsPanel.viewMode === 'chat'){
+    const bubble = item.querySelector('.ws-bubble');
+    if(!bubble) return false;
+    bubble.innerHTML = wsChatBubbleInnerHTML(m, idx);
+    const jsonBtn = item.querySelector('[data-wsfmt-json]');
+    if(jsonBtn){
+      const isPretty = !!(wsPanel.prettyJson && wsPanel.prettyJson.has(seqKey));
+      jsonBtn.classList.toggle('on', isPretty);
+      jsonBtn.setAttribute('data-tip', isPretty ? '切换回紧凑原文' : '按缩进格式化 JSON');
+    }
+  } else {
+    const col = item.querySelector('.ws-body-col');
+    if(!col) return false;
+    col.outerHTML = wsListBodyColHTML(m, idx);
+  }
+  list.scrollTop = keepScroll;
+  return true;
+}
+
+function wsMsgHTML(m, i){
+  const label = WS_OP_LABEL[m.kind];
+  const key = wsMsgKey(m, i);
+  const arrow = m.dir === 'up' ? '\u2191' : '\u2193';
+  const t = new Date(m.ts || Date.now());
+  const hh = String(t.getHours()).padStart(2,'0') + ':' + String(t.getMinutes()).padStart(2,'0') + ':' + String(t.getSeconds()).padStart(2,'0');
+  // （A17）：挂起项按 seq 与消息行挂上钩
+  const held = (wsPanel.holds || []).find(h => h.seq === m.seq && m.seq !== undefined);
+  let body;
+  if(label){
+    if(m.kind === 'close'){
+      const cl = wsParseClose(m);
+      const codeCls = cl.code === 1000 ? ' ok' : (cl.code >= 1002 && cl.code !== 1001 ? ' err' : '');
+      const codeHtml = cl.code
+        ? `<span class="ws-close-code${codeCls}" data-tip="RFC 6455 状态码 ${cl.code}${cl.desc ? ' · ' + esc(cl.desc) : ''}">${cl.code}${cl.desc ? ' · ' + esc(cl.desc) : ''}</span>`
+        : '';
+      const reasonHtml = cl.reason ? `<span class="ws-close-reason">${esc(cl.reason)}</span>` : '';
+      body = `<div class="ws-body-col"><div class="ws-body-line"><span class="ws-ctl ws-ctl-close">${label}</span>${codeHtml}${reasonHtml}</div></div>`;
+    } else {
+      const pTxt = m.size ? (m.text ? esc(m.text) : esc(wsBytesToHexInline(wsMsgBytes(m), 32))) : '';
+      body = `<div class="ws-body-col"><div class="ws-body-line"><span class="ws-ctl ws-ctl-${m.kind}">${label}</span>${pTxt ? `<span class="ws-close-reason">${pTxt}</span>` : ''}</div></div>`;
+    }
+  } else {
+    // 解不开的压缩帧：正文其实是压缩字节，必须标注
+    body = wsListBodyColHTML(m, i);
+  }
+  const inj = m.injected ? '<span class="ws-badge ws-badge-inj" data-tip="由界面主动发送，不来自任何一端">注入</span>' : '';
+  const zip = m.zipped ? '<span class="ws-badge ws-badge-zip" data-tip="permessage-deflate 压缩，已解出明文">压缩</span>' : '';
+  const drop = m.dropped ? '<span class="ws-badge ws-badge-drop" data-tip="已丢弃，没有转发给对端">已丢弃</span>' : '';
+  const acts = [];
+  if(held){
+    acts.push(`<button type="button" data-wsact="allow" data-hold="${held.id}" data-tip="原样放行（帧字节不变）">放行</button>`);
+    acts.push(`<button type="button" data-wsact="modify" data-hold="${held.id}" class="ws-live" data-tip="改完正文再放行">改写放行</button>`);
+    acts.push(`<button type="button" data-wsact="drop" data-hold="${held.id}" class="danger" data-tip="丢弃，不转发给对端">丢弃</button>`);
+  } else if(!label && m.editable && !isBatchTab() && wsPanel.open){
+    acts.push(`<button type="button" data-wsedit="1" data-tip="载入这条消息的正文，编辑后作为新消息发送">编辑并发送</button>`);
+  }
+  if(!label && m.trunc && m.fileLen > 0){
+    acts.push(`<button type="button" data-wsfull="${key}" data-tip="按需加载完整正文（落盘日志）">加载全文</button>`);
+  }
+  return `<div class="ws-item ${m.dir} ${m.kind}${m.dropped ? ' dropped' : ''}${held ? ' held' : ''}" data-wsidx="${i}" data-seq="${key}">
+    <span class="ws-dir">${arrow}</span>
+    <span class="ws-idx">${(typeof m.seq === 'number') ? (m.seq + 1) : (i + 1)}</span>
+    ${inj}${zip}${drop}
+    ${body}
+    <span class="ws-size">${fmtSize(m.size || 0)}</span>
+    <span class="ws-time">${hh}</span>
+    <span class="ws-acts">${acts.join('')}</span>
+  </div>`;
+}
+
+// 对话模式：居中系统提示条（PING/PONG/CLOSE）+ 左右中性底气泡（发送与接收拉开一档灰度）
+function wsChatMsgHTML(m, i){
+  const label = WS_OP_LABEL[m.kind];
+  const key = wsMsgKey(m, i);
+  const seqNum = (typeof m.seq === 'number') ? (m.seq + 1) : (i + 1);
+  const arrow = m.dir === 'up' ? '\u2191' : '\u2193';
+  const t = new Date(m.ts || Date.now());
+  const hh = String(t.getHours()).padStart(2,'0') + ':' + String(t.getMinutes()).padStart(2,'0') + ':' + String(t.getSeconds()).padStart(2,'0');
+
+  if(label){
+    if(m.kind === 'close'){
+      const cl = wsParseClose(m);
+      const codeCls = cl.code === 1000 ? ' ok' : (cl.code >= 1002 && cl.code !== 1001 ? ' err' : '');
+      const codeHtml = cl.code
+        ? `<span class="ws-close-code${codeCls}" data-tip="RFC 6455 状态码 ${cl.code}${cl.desc ? ' · ' + esc(cl.desc) : ''}">${cl.code}${cl.desc ? ' · ' + esc(cl.desc) : ''}</span>`
+        : '';
+      const reasonHtml = cl.reason ? `<span class="ws-sys-reason">${esc(cl.reason)}</span>` : '';
+      return `<div class="ws-chat-sys ws-item ${m.dir} close" data-wsidx="${i}" data-seq="${key}">
+        <span class="ws-sys-pill close">${arrow} 连接关闭${codeHtml}${reasonHtml}<span>#${seqNum} · ${hh}</span></span>
+      </div>`;
+    }
+    const pTxt = m.size ? (m.text ? esc(m.text) : esc(wsBytesToHexInline(wsMsgBytes(m), 24))) : '';
+    return `<div class="ws-chat-sys ws-item ${m.dir} ${m.kind}" data-wsidx="${i}" data-seq="${key}">
+      <span class="ws-sys-pill">${arrow} 心跳 ${label}${pTxt ? `<span class="ws-sys-reason">${pTxt}</span>` : ''}<span>#${seqNum} · ${fmtSize(m.size || 0)} · ${hh}</span></span>
+    </div>`;
+  }
+
+  const held = (wsPanel.holds || []).find(h => h.seq === m.seq && m.seq !== undefined);
+  const isPretty = !!(wsPanel.prettyJson && wsPanel.prettyJson.has(key));
+  const isJson = wsIsJsonText(m);
+  const sender = m.dir === 'up' ? '客户端 \u2191' : '服务端 \u2193';
+
+  const badges = [
+    m.injected ? '<span class="ws-badge ws-badge-inj" data-tip="由界面主动发送，不来自任何一端">注入</span>' : '',
+    m.zipped ? '<span class="ws-badge ws-badge-zip" data-tip="permessage-deflate 压缩，已解出明文">压缩</span>' : '',
+    m.opaque ? '<span class="ws-badge ws-badge-opq" data-tip="permessage-deflate 压缩，且压缩窗口跨消息延续，无法逐条独立解压，下方为原始压缩字节">压缩·未解码</span>' : '',
+    m.streamed ? '<span class="ws-badge ws-badge-opq" data-tip="超大消息：流式转发，正文完整落盘但不驻留内存，不支持改写或挂起">流式</span>' : '',
+    m.capped ? '<span class="ws-badge ws-badge-opq" data-tip="ws 消息日志达单文件上限（默认 512MB），本条正文只保存了前一段">日志达上限</span>' : '',
+    m.dropped ? '<span class="ws-badge ws-badge-drop" data-tip="已丢弃，没有转发给对端">已丢弃</span>' : '',
+  ].filter(Boolean).join('');
+
+  const acts = [];
+  if(held){
+    acts.push(`<button type="button" data-wsact="allow" data-hold="${held.id}" data-tip="原样放行（帧字节不变）">放行</button>`);
+    acts.push(`<button type="button" data-wsact="modify" data-hold="${held.id}" class="ws-live" data-tip="改完正文再放行">改写放行</button>`);
+    acts.push(`<button type="button" data-wsact="drop" data-hold="${held.id}" class="danger" data-tip="丢弃，不转发给对端">丢弃</button>`);
+  }
+  acts.push(`<button type="button" data-wscopy="${key}" data-tip="复制消息内容">复制</button>`);
+  if(isJson){
+    acts.push(`<button type="button" class="${isPretty ? 'on' : ''}" data-wsfmt-json="${key}" data-tip="${isPretty ? '切换回紧凑原文' : '按缩进格式化 JSON'}">JSON 格式化</button>`);
+  }
+  if(!held && m.editable && !isBatchTab() && wsPanel.open){
+    acts.push(`<button type="button" data-wsedit="1" data-tip="载入这条消息的正文，编辑后作为新消息发送">编辑并发送</button>`);
+  }
+  if(m.trunc && m.fileLen > 0){
+    acts.push(`<button type="button" data-wsfull="${key}" data-tip="按需加载完整正文（落盘日志）">加载全文</button>`);
+  }
+
   return `<div class="ws-chat-row ws-item ${m.dir} ${m.kind}${m.dropped ? ' dropped' : ''}${held ? ' held' : ''}" data-wsidx="${i}" data-seq="${key}">
     <div class="ws-chat-meta">
       <span class="ws-chat-sender">${sender}</span>
@@ -1692,9 +1736,7 @@ function wsChatMsgHTML(m, i){
       <span class="ws-chat-acts">${acts.join('')}</span>
     </div>
     <div class="ws-bubble" data-sel-scope="ws-msg-${key}">
-      ${headHtml}
-      <div class="ws-bubble-body"><span class="${textCls}">${contentHtml}</span></div>
-      ${footHtml}
+      ${wsChatBubbleInnerHTML(m, i)}
     </div>
   </div>`;
 }

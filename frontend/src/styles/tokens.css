@@ -126,6 +126,9 @@
     /* 列表状态点 6 态语义令牌 */
     --rdot-ok:#3fb950; --rdot-redir:#58a6ff; --rdot-warn:#f59e0b;
     --rdot-err:#f85149; --rdot-tunnel:#8b949e; --rdot-wait:#8b949e;
+    /* WebSocket 对话模式中性气泡令牌（深浅双主题对齐柔和中性底色） */
+    --ws-bubble-down-bg:#303134; --ws-bubble-up-bg:#35363a;
+    --ws-bubble-bd:rgba(255,255,255,.08); --ws-bubble-bd-hover:rgba(255,255,255,.16);
     /* 见 SPEC/ref §10 */
     --bg:#2b2b2b; --bg2:#313131; --bg3:#3a3a3a; --panel:#363636;
     --fg:#dfdfe0; --fg2:#b3b3b5; --fg3:#a0a0a2;
@@ -279,6 +282,8 @@
     --err-bg:rgba(207,34,46,.10); --err-bd:rgba(207,34,46,.35);
     --info-bg:rgba(59,130,246,.12);
     --hit-match:rgba(245,158,11,.26);
+    --ws-bubble-down-bg:#f7f7f7; --ws-bubble-up-bg:#f3f3f3;
+    --ws-bubble-bd:rgba(15,23,42,.08); --ws-bubble-bd-hover:rgba(15,23,42,.18);
     --mget:#dbeafe; --mgetf:#1d4ed8;
     --mpost:#dcfce7; --mpostf:#15803d;
     --mput:#fef3c7; --mputf:#a16207;

@@ -294,6 +294,7 @@ function bindWSAddedEvents(){
       const jsonBtn = e.target.closest('[data-wsfmt-json]');
       if(jsonBtn){
         e.stopPropagation();
+        e.stopImmediatePropagation();
         const seq = parseInt(jsonBtn.dataset.wsfmtJson, 10);
         if(!Number.isNaN(seq) && wsPanel){
           if(!wsPanel.prettyJson) wsPanel.prettyJson = new Set();
@@ -303,48 +304,54 @@ function bindWSAddedEvents(){
             wsPanel.prettyJson.add(seq);
             wsPanel.expanded.add(seq);
           }
-          wsRenderList();
+          if(!(typeof wsPatchMsgItem === 'function' && wsPatchMsgItem(seq))) wsRenderList();
         }
         return;
       }
       const toggleBtn = e.target.closest('[data-wstoggle]');
       if(toggleBtn){
         e.stopPropagation();
+        e.stopImmediatePropagation();
         const seq = parseInt(toggleBtn.dataset.wstoggle, 10);
         if(!Number.isNaN(seq) && wsPanel){
           if(wsPanel.expanded.has(seq)) wsPanel.expanded.delete(seq);
           else wsPanel.expanded.add(seq);
-          wsRenderList();
+          if(!(typeof wsPatchMsgItem === 'function' && wsPatchMsgItem(seq))) wsRenderList();
         }
         return;
       }
       const fmtSet = e.target.closest('[data-wsfmt-set]');
       if(fmtSet){
         e.stopPropagation();
+        e.stopImmediatePropagation();
         const seq = parseInt(fmtSet.dataset.wsfmtSeq, 10);
         if(!Number.isNaN(seq) && wsPanel){
           wsPanel.binModes.set(seq, fmtSet.dataset.wsfmtSet);
-          wsRenderList();
+          if(!(typeof wsPatchMsgItem === 'function' && wsPatchMsgItem(seq))) wsRenderList();
         }
         return;
       }
       const fmtPill = e.target.closest('[data-wsfmt]');
       if(fmtPill){
         e.stopPropagation();
+        e.stopImmediatePropagation();
         const seq = parseInt(fmtPill.dataset.wsfmt, 10);
         if(!Number.isNaN(seq) && wsPanel){
           const cur = wsPanel.binModes.get(seq) || 'hex';
           const next = WS_BIN_MODES[(WS_BIN_MODES.indexOf(cur) + 1) % WS_BIN_MODES.length];
           wsPanel.binModes.set(seq, next);
-          wsRenderList();
+          if(!(typeof wsPatchMsgItem === 'function' && wsPatchMsgItem(seq))) wsRenderList();
         }
         return;
       }
       const act = e.target.closest('[data-wsact]');
       if(act){ e.stopPropagation(); wsHoldAct(parseInt(act.dataset.hold, 10), act.dataset.wsact); return; }
       // 去截断：加载全文按钮
-      if(e.target.closest('[data-wsfull]')){
+      const fullBtn = e.target.closest('[data-wsfull]');
+      if(fullBtn){
         e.stopPropagation();
+        e.stopImmediatePropagation();
+        const fullSeq = parseInt(fullBtn.dataset.wsfull, 10);
         const _m = findMsgByItem(e.target.closest('.ws-item'));
         if(_m){
           wsFullBytes(_m).then(() => {
@@ -355,7 +362,8 @@ function bindWSAddedEvents(){
             _m._isJson = undefined;
             _m._prettyText = undefined;
             _m._hlPretty = undefined;
-            wsRenderList();
+            if(fullBtn.isConnected) fullBtn.remove();
+            if(!(typeof wsPatchMsgItem === 'function' && !Number.isNaN(fullSeq) && wsPatchMsgItem(fullSeq))) wsRenderList();
           });
         }
         return;
@@ -392,7 +400,7 @@ function bindWSPanelEvents(){
   bindWSAddedEvents();
 
   $id('wsFilter').addEventListener('input', (e) => {
-    wsPanel.filter = e.target.value; wsRenderList();
+    wsPanel.filter = e.target.value; wsRenderList({ filterChanged: true });
   });
   const modeBtn = $id('wsMode');
   if(modeBtn) modeBtn.addEventListener('click', () => {
@@ -459,7 +467,7 @@ function bindWSPanelEvents(){
     const key = wsMsgKey(m, idx);
     if(wsPanel.expanded.has(key)) wsPanel.expanded.delete(key);
     else wsPanel.expanded.add(key);
-    rerender();
+    if(!(typeof wsPatchMsgItem === 'function' && wsPatchMsgItem(key))) rerender();
   });
 }
 

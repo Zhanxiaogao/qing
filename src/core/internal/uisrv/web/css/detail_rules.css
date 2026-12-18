@@ -585,13 +585,23 @@
   .ws-list.chat{
     display:flex;flex-direction:column;gap:10px;padding:10px 14px;
   }
-  .ws-chat-sys{
-    display:flex;justify-content:center;align-items:center;padding:2px 0;
+  /* 对话模式复用 .ws-item 供事件委托定位消息，此处清除列表模式的整行悬停底色、底边线与挂起行底 */
+  .ws-list.chat .ws-item{
+    padding:0;border-bottom:0;background:transparent;box-shadow:none;
   }
+  .ws-list.chat .ws-item:hover,
+  .ws-list.chat .ws-item.held{
+    background:transparent;box-shadow:none;
+  }
+  .ws-list.chat .ws-item.dropped{text-decoration:none}
+  .ws-chat-sys{
+    display:flex;justify-content:center;align-items:center;
+  }
+  .ws-list.chat .ws-chat-sys{padding:2px 0}
   .ws-sys-pill{
     display:inline-flex;align-items:center;gap:6px;max-width:92%;
     padding:2px 10px;border-radius:var(--r-pill);
-    background:var(--bg2);border:1px solid var(--divider);
+    background:var(--ws-bubble-down-bg);border:1px solid var(--ws-bubble-bd);
     color:var(--fg3);font-size:var(--fs-0);font-variant-numeric:tabular-nums;
   }
   .ws-sys-pill.close{border-color:var(--warn-bd);background:var(--warn-bg);color:var(--fg2)}
@@ -630,21 +640,23 @@
   .ws-chat-acts .ws-live:hover{background:var(--btn-sel-bg-hover)}
   .ws-bubble{
     position:relative;max-width:min(82%, 720px);min-width:60px;box-sizing:border-box;
-    padding:7px 11px;border:1px solid var(--line);background:var(--bg2);
+    padding:7px 11px;border:1px solid var(--ws-bubble-bd);background:var(--ws-bubble-down-bg);
     border-radius:var(--r-xs) var(--r-lg) var(--r-lg) var(--r-lg);
     cursor:pointer;
     transition:border-color var(--m-micro) var(--ease-enter),background-color var(--m-micro) var(--ease-enter);
   }
   .ws-chat-row.up .ws-bubble{
-    background:var(--accent-a10);
-    border-color:color-mix(in srgb,var(--accent) 34%,var(--line));
+    background:var(--ws-bubble-up-bg);
+    border-color:var(--ws-bubble-bd);
     border-radius:var(--r-lg) var(--r-xs) var(--r-lg) var(--r-lg);
   }
   .ws-chat-row.held .ws-bubble{
-    background:var(--btn-sel-bg);border-color:var(--btn-sel-bd);
+    border-color:var(--btn-sel-bd);
+    box-shadow:var(--ring-sm);
   }
   .ws-chat-row.dropped .ws-bubble{text-decoration:line-through 1px}
-  .ws-bubble:hover{border-color:color-mix(in srgb,var(--accent) 48%,var(--line))}
+  .ws-bubble:hover,.ws-chat-row.up .ws-bubble:hover{border-color:var(--ws-bubble-bd-hover)}
+  .ws-chat-row.held .ws-bubble:hover{border-color:var(--btn-sel-bd)}
   .ws-bubble-head{display:flex;align-items:center;gap:6px;margin-bottom:4px;flex-wrap:wrap}
   .ws-bubble-body{min-width:0}
   .ws-chat-text{
