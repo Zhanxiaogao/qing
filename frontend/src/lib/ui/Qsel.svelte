@@ -251,9 +251,30 @@
 
   // 点外部 / Esc / 滚动 / resize / blur 关闭（浮层开着才挂；旧 LAYER onDown/onScroll/resize/blur
   // + qmenu.js:110 的 document 级 Esc 路由同语义：菜单开着时 Esc 与焦点无关地只关浮层、
-  // 不提交（stopPropagation 挡住后续 Esc 处理器，一次只关一层）。浮层内部滚动不算外部。）
+  // 不提交（stopPropagation 挡住后续 Esc 处理器，一次只关一层）。浮层内部滚动与非用户程序化滚动不算外部；
+  // blur 经 80ms 防抖复检 !document.hasFocus() 过滤瞬间焦点抖动。）
   $effect(() => {
     if (!open) return;
+    const USER_SCROLL_WINDOW_MS = 160;
+    const BLUR_DEBOUNCE_MS = 80;
+    let userScrollUntil = 0;
+    let blurTimer: ReturnType<typeof setTimeout> | 0 = 0;
+
+    const isTypingTarget = (el: EventTarget | null): boolean => {
+      if (!(el instanceof HTMLElement)) return false;
+      const tag = el.tagName;
+      return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || el.isContentEditable;
+    };
+    const isScrollKey = (key: string): boolean =>
+      key === 'PageUp' ||
+      key === 'PageDown' ||
+      key === 'Home' ||
+      key === 'End' ||
+      key === 'ArrowUp' ||
+      key === 'ArrowDown' ||
+      key === ' ';
+    const inPop = (t: EventTarget | null): boolean => t instanceof Node && !!popEl?.contains(t);
+
     const onDown = (ev: PointerEvent): void => {
       const t = ev.target as Node | null;
       if (t && (btnEl?.contains(t) || popEl?.contains(t))) return;
@@ -265,23 +286,60 @@
       ev.stopPropagation();
       closePop();
     };
+    const onWheel = (ev: WheelEvent): void => {
+      if (inPop(ev.target)) return;
+      userScrollUntil = Date.now() + USER_SCROLL_WINDOW_MS;
+    };
+    const onTouchMove = (ev: TouchEvent): void => {
+      if (inPop(ev.target)) return;
+      userScrollUntil = Date.now() + USER_SCROLL_WINDOW_MS;
+    };
+    const onScrollKey = (ev: KeyboardEvent): void => {
+      if (ev.defaultPrevented || ev.isComposing || ev.keyCode === 229) return;
+      if (!isScrollKey(ev.key) || isTypingTarget(ev.target) || inPop(ev.target)) return;
+      userScrollUntil = Date.now() + USER_SCROLL_WINDOW_MS;
+    };
     const onScroll = (ev: Event): void => {
-      const t = ev.target as Node | null;
-      if (t && popEl?.contains(t)) return; // 浮层内部滚动不算
+      if (inPop(ev.target)) return; // 浮层内部滚动不算
+      if (Date.now() > userScrollUntil) return; // 非用户程序化滚动放行
       closePop();
+    };
+    const clearBlur = (): void => {
+      if (blurTimer) {
+        clearTimeout(blurTimer);
+        blurTimer = 0;
+      }
+    };
+    const onBlur = (): void => {
+      clearBlur();
+      blurTimer = setTimeout(() => {
+        blurTimer = 0;
+        if (!open) return;
+        if (typeof document.hasFocus === 'function' && document.hasFocus()) return;
+        closePop();
+      }, BLUR_DEBOUNCE_MS);
     };
     const onClose = (): void => closePop();
     document.addEventListener('pointerdown', onDown, true);
     document.addEventListener('keydown', onEsc, true);
+    window.addEventListener('wheel', onWheel, { capture: true, passive: true });
+    window.addEventListener('touchmove', onTouchMove, { capture: true, passive: true });
+    document.addEventListener('keydown', onScrollKey, false);
     document.addEventListener('scroll', onScroll, true);
     window.addEventListener('resize', onClose);
-    window.addEventListener('blur', onClose);
+    window.addEventListener('blur', onBlur);
+    window.addEventListener('focus', clearBlur);
     return () => {
+      clearBlur();
       document.removeEventListener('pointerdown', onDown, true);
       document.removeEventListener('keydown', onEsc, true);
+      window.removeEventListener('wheel', onWheel, true);
+      window.removeEventListener('touchmove', onTouchMove, true);
+      document.removeEventListener('keydown', onScrollKey, false);
       document.removeEventListener('scroll', onScroll, true);
       window.removeEventListener('resize', onClose);
-      window.removeEventListener('blur', onClose);
+      window.removeEventListener('blur', onBlur);
+      window.removeEventListener('focus', clearBlur);
     };
   });
 

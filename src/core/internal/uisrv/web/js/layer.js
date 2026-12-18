@@ -9,6 +9,50 @@ var LAYER = (function(){
   var hadOpen = false;
   var escList = [];
   var escSeq = 0;
+  var wheelInMenuUntil = 0;
+  var USER_SCROLL_WINDOW_MS = 160;
+  var BLUR_DEBOUNCE_MS = 80;
+  var CLOSE_LOG_MAX = 20;
+  var userScrollUntil = 0;
+  var blurT = 0;
+  var closeLog = [];
+
+  function descTarget(t){
+    if(!t) return '';
+    if(t === window) return 'window';
+    if(t === document) return 'document';
+    if(t.nodeType === 1){
+      var tag = String(t.tagName || '').toLowerCase();
+      var id = t.id ? ('#' + t.id) : '';
+      var cls = (typeof t.className === 'string' && t.className.trim())
+        ? ('.' + t.className.trim().split(/\s+/).slice(0, 2).join('.'))
+        : '';
+      return tag + id + cls;
+    }
+    return '';
+  }
+  function recordClose(reason, ids, target){
+    if(!ids || !ids.length) return;
+    closeLog.push({
+      at: Date.now(),
+      reason: reason || 'api',
+      ids: ids.slice(),
+      target: descTarget(target)
+    });
+    if(closeLog.length > CLOSE_LOG_MAX) closeLog.splice(0, closeLog.length - CLOSE_LOG_MAX);
+  }
+  function clearBlurTimer(){
+    if(blurT){ clearTimeout(blurT); blurT = 0; }
+  }
+  function isTypingTarget(el){
+    if(!el || el.nodeType !== 1) return false;
+    var tag = el.tagName;
+    return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || !!el.isContentEditable;
+  }
+  function isScrollKey(key){
+    return key === 'PageUp' || key === 'PageDown' || key === 'Home' || key === 'End' ||
+           key === 'ArrowUp' || key === 'ArrowDown' || key === ' ';
+  }
 
   function elOf(f){ try{ return f ? f() : null; }catch(e){ return null; } }
   // 「算不算开着」= 不是脚本正在收起的（.qm-leaving）+ 业务态没关 + 有布局盒。
@@ -69,33 +113,58 @@ var LAYER = (function(){
     }
     return false;
   }
-  function closeById(id){
+  function closeByIdInternal(id, reason, target, record){
     if(stack.indexOf(id) < 0) return false;
-    if(id === 'aiModelPop' && stack.indexOf('qselPop') >= 0) closeById('qselPop');
+    var closed = [];
+    if(id === 'aiModelPop' && stack.indexOf('qselPop') >= 0){
+      if(closeByIdInternal('qselPop', reason, target, false)) closed.push('qselPop');
+    }
     var o = byId(id);
     stack = stack.filter(function(x){ return x !== id; });
+    closed.push(id);
+    if(!stack.length) clearBlurTimer();
     try{ if(window.SUBHOVER && SUBHOVER.isOpen && SUBHOVER.isOpen()) SUBHOVER.close(); }catch(e){}
     if(o){ try{ o.close(); }catch(e){} }
+    if(record) recordClose(reason || 'api', closed, target);
     afterState();
     return true;
   }
-  function closeAll(){
+  function closeById(id){
+    return closeByIdInternal(id, 'api', null, true);
+  }
+  function closeAllInternal(reason, target){
+    clearBlurTimer();
     if(!stack.length) return false;
     var ids = stack.slice().reverse();
     stack = [];
     try{ if(window.SUBHOVER && SUBHOVER.isOpen && SUBHOVER.isOpen()) SUBHOVER.close(); }catch(e){}
     ids.forEach(function(id){ var o = byId(id); if(o){ try{ o.close(); }catch(e){} } });
+    recordClose(reason || 'api', ids, target);
     afterState();
     return true;
   }
-  function closeAbove(i){
+  function closeAll(){
+    return closeAllInternal('api', null);
+  }
+  function closeAboveInternal(i, reason, target){
     if(i >= stack.length - 1) return false;
-    stack.slice(i + 1).reverse().forEach(closeById);
-    return true;
+    var ids = stack.slice(i + 1).reverse();
+    var closed = [];
+    ids.forEach(function(id){
+      if(closeByIdInternal(id, reason, target, false)) closed.push(id);
+    });
+    recordClose(reason || 'api', closed, target);
+    return closed.length > 0;
+  }
+  function closeAbove(i){
+    return closeAboveInternal(i, 'api', null);
+  }
+  function closeTopInternal(reason, target){
+    if(!stack.length) return false;
+    return closeByIdInternal(stack[stack.length - 1], reason || 'api', target, true);
   }
   function closeTop(){
-    if(!stack.length) return false;
-    return closeById(stack[stack.length - 1]);
+    return closeTopInternal('api', null);
   }
   function hasOpen(){
     if(stack.length) return true;
@@ -110,9 +179,10 @@ var LAYER = (function(){
       // 先记下“刚收起的是哪个父项”（指针还停在它上面时不重开），再收二级菜单
       try{ if(SUBHOVER.lock) SUBHOVER.lock(); }catch(e){}
       try{ SUBHOVER.close(); }catch(e){}
+      recordClose('escape', ['subhover'], null);
       return true;
     }
-    return closeTop();
+    return closeTopInternal('escape', null);
   }
   // —— 模态锁定——
   // 用 pointer-events 而不是蒙版：底层既收不到点击，也不会亮 hover / 按下态；
@@ -190,7 +260,7 @@ var LAYER = (function(){
     if(stack.length > 1){
       var keep = stack[stack.length - 1];
       var nestedAI = keep === 'qselPop' && _qsOpenSt && _qsOpenSt.btn.closest('#aiModelPop');
-      stack.slice(0, -1).forEach(function(id){ if(!(nestedAI && id === 'aiModelPop')) closeById(id); });
+      stack.slice(0, -1).forEach(function(id){ if(!(nestedAI && id === 'aiModelPop')) closeByIdInternal(id, 'mutex', null, true); });
       if(stack.indexOf(keep) < 0) stack.push(keep);
     }
     afterState();
@@ -210,6 +280,13 @@ var LAYER = (function(){
     }
     return false;
   }
+  function inAnyLayer(target, path){
+    for(var i = 0; i < stack.length; i++){
+      var o = byId(stack[i]);
+      if(o && hit(o.els, target, path)) return true;
+    }
+    return false;
+  }
   function onDown(e){
     if(!stack.length) return;
     var path = [];
@@ -218,20 +295,62 @@ var LAYER = (function(){
     for(var i = stack.length - 1; i >= 0; i--){
       var o = byId(stack[i]); if(!o) continue;
       if(hit(o.els, e.target, path) || hit(anchorsOf(o), e.target, path)){
-        if(i < stack.length - 1) closeAbove(i);
+        if(i < stack.length - 1) closeAboveInternal(i, 'above', e.target);
         return;
       }
     }
-    closeAll();
+    closeAllInternal('outside', e.target);
     armSwallow(e.button);
+  }
+  function onWheel(e){
+    if(!stack.length) return;
+    var path = [];
+    try{ path = e.composedPath ? e.composedPath() : []; }catch(err){ path = []; }
+    if(inAnyLayer(e.target, path)){
+      wheelInMenuUntil = Date.now() + 200;
+      return;
+    }
+    userScrollUntil = Date.now() + USER_SCROLL_WINDOW_MS;
+  }
+  function onTouchMove(e){
+    if(!stack.length) return;
+    var path = [];
+    try{ path = e.composedPath ? e.composedPath() : []; }catch(err){ path = []; }
+    if(inAnyLayer(e.target, path)) return;
+    userScrollUntil = Date.now() + USER_SCROLL_WINDOW_MS;
+  }
+  function onScrollKey(e){
+    if(!stack.length || !e || e.defaultPrevented || e.isComposing || e.keyCode === 229) return;
+    if(!isScrollKey(e.key) || isTypingTarget(e.target)) return;
+    var path = [];
+    try{ path = e.composedPath ? e.composedPath() : []; }catch(err){ path = []; }
+    if(inAnyLayer(e.target, path)) return;
+    userScrollUntil = Date.now() + USER_SCROLL_WINDOW_MS;
   }
   function onScroll(e){
     if(!stack.length) return;
-    for(var i = 0; i < stack.length; i++){
-      var o = byId(stack[i]);
-      if(o && hit(o.els, e.target, [])) return;   // 菜单自己内部滚动不算"滚动页面"
-    }
-    closeAll();
+    var path = [];
+    try{ path = e.composedPath ? e.composedPath() : []; }catch(err){ path = []; }
+    if(inAnyLayer(e.target, path)) return;   // 菜单自己内部滚动不算"滚动页面"
+    var now = Date.now();
+    // 刚在菜单内部滚动滚轮时，忽略可能伴随的底层滚轮穿透事件，避免长菜单滚到顶/底意外关闭
+    if(now < wheelInMenuUntil) return;
+    // 非用户手势引发的程序化滚动（如实时列表视口补偿、统计面板重建 DOM）一律放行
+    if(now > userScrollUntil) return;
+    closeAllInternal('scroll', e.target);
+  }
+  function onBlur(){
+    clearBlurTimer();
+    if(!stack.length) return;
+    blurT = setTimeout(function(){
+      blurT = 0;
+      if(!stack.length) return;
+      try{ if(document.hasFocus && document.hasFocus()) return; }catch(e){}
+      closeAllInternal('blur', window);
+    }, BLUR_DEBOUNCE_MS);
+  }
+  function onFocus(){
+    clearBlurTimer();
   }
   function boot(){
     if(window._layerBooted) return;
@@ -260,17 +379,26 @@ var syncT = 0;
       if(e.key === 'Escape' || e.key === 'ContextMenu' || e.key === 'F10' ||
          e.key === 'Enter' || e.key === ' ') schedSync();
     }, true);
+    window.addEventListener('wheel', onWheel, { capture: true, passive: true });
+    window.addEventListener('touchmove', onTouchMove, { capture: true, passive: true });
+    document.addEventListener('keydown', onScrollKey, false);
     window.addEventListener('scroll', onScroll, true);
-    window.addEventListener('resize', function(){ closeAll(); });
+    window.addEventListener('resize', function(){ closeAllInternal('resize', window); });
     document.addEventListener('keydown', function(e){ dispatchEsc(e, true); }, true);
     document.addEventListener('keydown', function(e){ dispatchEsc(e, false); }, false);
-    window.addEventListener('blur', function(){ closeAll(); });
+    window.addEventListener('blur', onBlur);
+    window.addEventListener('focus', onFocus);
   }
   return { reg: reg, regEsc: regEsc, boot: boot, sync: sync, closeById: closeById, closeAll: closeAll,
            closeAbove: closeAbove, closeTop: closeTop, escape: escape, hasOpen: hasOpen,
            onClose: function(fn){ if(typeof fn === 'function') closeHooks.push(fn); },
            locked: function(){ return !!lockSaved; },
-           ids: function(){ return stack.slice(); } };
+           ids: function(){ return stack.slice(); },
+           lastClose: function(){
+             return closeLog.map(function(x){
+               return { at: x.at, reason: x.reason, ids: x.ids.slice(), target: x.target };
+             });
+           } };
 })();
 
 // —— 登记表：只收「点外面就该关」的弹出式菜单 / 下拉 ——

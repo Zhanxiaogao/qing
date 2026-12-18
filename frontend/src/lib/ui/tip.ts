@@ -28,6 +28,8 @@ const TRUNC_STOP = 'table,tbody,thead,tr';
 
 /** 显示延迟（ms，verbatim 旧前端 DELAY） */
 const DELAY = 300;
+const USER_SCROLL_WINDOW_MS = 160;
+const BLUR_DEBOUNCE_MS = 80;
 
 /** 提示指针偏移（px） */
 const OFFSET_X = 12;
@@ -39,6 +41,8 @@ const EDGE = 8;
 let tip: HTMLDivElement | null = null;
 let timer: ReturnType<typeof setTimeout> | 0 = 0;
 let closeTimer: ReturnType<typeof setTimeout> | 0 = 0;
+let blurTimer: ReturnType<typeof setTimeout> | 0 = 0;
+let userScrollUntil = 0;
 let cur: Element | null = null;
 let pending: { node: Element; x: number; y: number } | null = null;
 let lastX = 0;
@@ -136,6 +140,10 @@ export function hideTip(): void {
   if (closeTimer) {
     clearTimeout(closeTimer);
     closeTimer = 0;
+  }
+  if (blurTimer) {
+    clearTimeout(blurTimer);
+    blurTimer = 0;
   }
   cur = null;
   pending = null;
@@ -335,17 +343,77 @@ export function mountTip(): void {
     },
     true,
   );
-  // 提示自身的滚动不触发收起
+  // 提示自身的滚动与非用户程序化滚动不触发收起；blur 经 80ms 防抖复检 !document.hasFocus()
+  const inTip = (t: EventTarget | null): boolean =>
+    !!(tip && t instanceof Node && (t === tip || tip.contains(t)));
+  const isTipActive = (): boolean =>
+    !!(cur || timer || (tip && tip.classList.contains('show')));
+  const isTypingTarget = (el: EventTarget | null): boolean => {
+    if (!(el instanceof HTMLElement)) return false;
+    const tag = el.tagName;
+    return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || el.isContentEditable;
+  };
+  const isScrollKey = (key: string): boolean =>
+    key === 'PageUp' ||
+    key === 'PageDown' ||
+    key === 'Home' ||
+    key === 'End' ||
+    key === 'ArrowUp' ||
+    key === 'ArrowDown' ||
+    key === ' ';
+  window.addEventListener(
+    'wheel',
+    (e: WheelEvent) => {
+      if (!isTipActive() || inTip(e.target)) return;
+      userScrollUntil = Date.now() + USER_SCROLL_WINDOW_MS;
+    },
+    { capture: true, passive: true },
+  );
+  window.addEventListener(
+    'touchmove',
+    (e: TouchEvent) => {
+      if (!isTipActive() || inTip(e.target)) return;
+      userScrollUntil = Date.now() + USER_SCROLL_WINDOW_MS;
+    },
+    { capture: true, passive: true },
+  );
+  document.addEventListener(
+    'keydown',
+    (e: KeyboardEvent) => {
+      if (!isTipActive() || e.defaultPrevented || e.isComposing || e.keyCode === 229) return;
+      if (!isScrollKey(e.key) || isTypingTarget(e.target) || inTip(e.target)) return;
+      userScrollUntil = Date.now() + USER_SCROLL_WINDOW_MS;
+    },
+    false,
+  );
   window.addEventListener(
     'scroll',
     (e: Event) => {
-      const t = e.target;
-      if (tip && t && t instanceof Node && (t === tip || tip.contains(t))) return;
+      if (inTip(e.target)) return;
+      if (Date.now() > userScrollUntil) return;
       hideTip();
     },
     true,
   );
-  window.addEventListener('blur', hideTip);
+  window.addEventListener('blur', () => {
+    if (blurTimer) {
+      clearTimeout(blurTimer);
+      blurTimer = 0;
+    }
+    if (!isTipActive()) return;
+    blurTimer = setTimeout(() => {
+      blurTimer = 0;
+      if (!isTipActive()) return;
+      if (typeof document.hasFocus === 'function' && document.hasFocus()) return;
+      hideTip();
+    }, BLUR_DEBOUNCE_MS);
+  });
+  window.addEventListener('focus', () => {
+    if (blurTimer) {
+      clearTimeout(blurTimer);
+      blurTimer = 0;
+    }
+  });
   window.addEventListener('resize', hideTip);
   // Esc 只关最内层：提示开着时阻断同一文档上后注册的 Esc 处理器
   document.addEventListener(

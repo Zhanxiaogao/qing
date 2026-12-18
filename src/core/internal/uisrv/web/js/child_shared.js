@@ -129,8 +129,10 @@ function filterShowErr(errElId, msg){
 var RCTIP = (function(){
   var DECOR = '.qlist-badge,.rp-mark,.org-badge,.gw-tag,.rw-ind,.rw-foldind,.qs-cnt,svg,img,input,button';
   var DELAY = 300;
-  var tip = null, timer = 0, closeTimer = 0, cur = null, pending = null;
-  var lastX = 0, lastY = 0, track = false;
+  var USER_SCROLL_WINDOW_MS = 160;
+  var BLUR_DEBOUNCE_MS = 80;
+  var tip = null, timer = 0, closeTimer = 0, blurTimer = 0, cur = null, pending = null;
+  var lastX = 0, lastY = 0, track = false, userScrollUntil = 0;
 
   function tipEl(){
     if(tip && tip.isConnected) return tip;
@@ -191,6 +193,7 @@ var RCTIP = (function(){
   function hide(){
     if(timer){ clearTimeout(timer); timer = 0; }
     if(closeTimer){ clearTimeout(closeTimer); closeTimer = 0; }
+    if(blurTimer){ clearTimeout(blurTimer); blurTimer = 0; }
     cur = null;
     pending = null;
     track = false;
@@ -316,15 +319,56 @@ var RCTIP = (function(){
         }, 150);
       } else hide();
     }, true);
+    function inTip(t){
+      return !!(tip && t && t.nodeType === 1 && (t === tip || tip.contains(t)));
+    }
+    function isActive(){
+      return !!(cur || timer || (tip && tip.classList.contains('show')));
+    }
+    function isTypingTarget(el){
+      if(!el || el.nodeType !== 1) return false;
+      var tag = el.tagName;
+      return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || !!el.isContentEditable;
+    }
+    function isScrollKey(key){
+      return key === 'PageUp' || key === 'PageDown' || key === 'Home' || key === 'End' ||
+             key === 'ArrowUp' || key === 'ArrowDown' || key === ' ';
+    }
     document.addEventListener('pointerdown', function(e){
       if(tip && tip.classList.contains('scrollable') && tip.contains(e.target)) return;
       hide();
     }, true);
+    window.addEventListener('wheel', function(e){
+      if(!isActive() || inTip(e.target)) return;
+      userScrollUntil = Date.now() + USER_SCROLL_WINDOW_MS;
+    }, { capture: true, passive: true });
+    window.addEventListener('touchmove', function(e){
+      if(!isActive() || inTip(e.target)) return;
+      userScrollUntil = Date.now() + USER_SCROLL_WINDOW_MS;
+    }, { capture: true, passive: true });
+    document.addEventListener('keydown', function(e){
+      if(!isActive() || !e || e.defaultPrevented || e.isComposing || e.keyCode === 229) return;
+      if(!isScrollKey(e.key) || isTypingTarget(e.target) || inTip(e.target)) return;
+      userScrollUntil = Date.now() + USER_SCROLL_WINDOW_MS;
+    }, false);
     window.addEventListener('scroll', function(e){
-      if(tip && e.target && e.target.nodeType === 1 && (e.target === tip || tip.contains(e.target))) return;
+      if(inTip(e.target)) return;
+      if(Date.now() > userScrollUntil) return;
       hide();
     }, true);
-    window.addEventListener('blur', hide);
+    window.addEventListener('blur', function(){
+      if(blurTimer){ clearTimeout(blurTimer); blurTimer = 0; }
+      if(!isActive()) return;
+      blurTimer = setTimeout(function(){
+        blurTimer = 0;
+        if(!isActive()) return;
+        try{ if(document.hasFocus && document.hasFocus()) return; }catch(e){}
+        hide();
+      }, BLUR_DEBOUNCE_MS);
+    });
+    window.addEventListener('focus', function(){
+      if(blurTimer){ clearTimeout(blurTimer); blurTimer = 0; }
+    });
     window.addEventListener('resize', hide);
     document.addEventListener('keydown', function(e){
       if(e.key !== 'Escape') return;
