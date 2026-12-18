@@ -337,8 +337,17 @@ function scheduleFlush(){
     if(document.hidden || window.__qingWinHidden) return;
     if(!_bgListDirty) return;
     _bgListDirty = false;
+    const droppedPending = _pendingFlows;
     _pendingFlows = [];
-    if(!isBatchTab() && typeof renderList === 'function') renderList();
+    if(!isBatchTab() && typeof srvRescanCollect === 'function' && state.srvFind && state.srvFind.ids !== null && !state.srvFind.pending && !state.srvFind.err){
+      for(let i = 0; i < droppedPending.length; i++){
+        const it = droppedPending[i];
+        if(it && it.flow && it.flow.id != null){
+          srvRescanCollect(it.flow.id, !!(it.update && !it.flow.pending));
+        }
+      }
+    }
+    if(!isBatchTab() && typeof renderList === 'function') renderList({ preserveAnchor: true });
     if(typeof updateLiveTabLabel === 'function') updateLiveTabLabel();
   };
   // 兜底：窗口获得焦点且文档可见时复位可能残留的隐藏态，避免个别唤回路径漏发可见通知导致列表永久停刷。
@@ -448,12 +457,18 @@ function flushPending(){
     if(row) refreshFlowRow(row, f, batchCols);
   }
   if(removedIds.size > 0){
+    const wrap = $('.tablewrap');
+    const stBefore = wrap ? (wrap.scrollTop || 0) : 0;
+    const stepPx = _virt.step || VIRT_DEFAULT_STEP;
+    const firstVis = Math.floor(stBefore / stepPx);
     let removedBeforeStart = 0;
+    let removedBeforeVis = 0;
     const kept = [];
     for(let k = 0; k < _virt.rows.length; k++){
       const rf = _virt.rows[k];
       if(rf && removedIds.has(String(rf.id))){
         if(_virt.on && k < _virt.start) removedBeforeStart++;
+        if(k < firstVis) removedBeforeVis++;
         continue;
       }
       kept.push(rf);
@@ -464,6 +479,14 @@ function flushPending(){
       _virt.end = Math.max(_virt.start, _virt.end - removedBeforeStart);
     }
     virtIdxInvalidate();
+    if(wrap && stBefore > 0 && removedBeforeVis > 0){
+      if(_virt.on) virtSyncPads();
+      const nextST = Math.max(0, stBefore - Math.round(removedBeforeVis * stepPx));
+      _virt.lastScrollAt = performance.now();
+      _virt.suppressScrollTop = nextST;
+      _virt.lastSt = nextST;
+      wrap.scrollTop = nextST;
+    }
   }
   if(reorderUpdated.length > 0){
     for(let k = 0; k < reorderUpdated.length; k++) virtPlaceOrdered(reorderUpdated[k]);
@@ -746,7 +769,7 @@ async function probeOnline(){
           if(_es && _es.readyState === 2) closeFlowStream();
           await loadInitialFlows();
           connectStream();
-          renderList();
+          renderList({ preserveAnchor: true });
           toast('已重新连接内核');
         }
       } else if(!_es || _es.readyState === 2){
@@ -754,7 +777,7 @@ async function probeOnline(){
         closeFlowStream();
         await loadInitialFlows();
         connectStream();
-        renderList();
+        renderList({ preserveAnchor: true });
       }
     } else {
       throw 0;

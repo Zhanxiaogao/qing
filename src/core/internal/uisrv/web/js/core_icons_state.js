@@ -78,6 +78,7 @@ const MOD_ASSIST_WIN = location.pathname.replace(/\/+$/, '') === '/modassist';
 const MOD_ASSIST_SID = (()=>{ try{ return new URLSearchParams(location.search).get('sid') || ''; }catch(e){ return ''; } })();
 const RE_DRAFT_KEY = (k)=> 'qing.rewrite.draft.' + (k || 'new');
 const RE_PRESET_FOLDER_KEY = 'qing.rewrite.presetFolder';
+const RE_PRESET_NEW_KEY = 'qing.rewrite.presetNew';
 
 // 独立会话详情窗口模式：Go 侧第二个窗口加载 /detail（复用本页）。
 // 该模式下面板铺满整个窗口，跟随 localStorage 里的选中会话（主窗口写入）。
@@ -238,7 +239,7 @@ const state = {
   // 服务端全量搜索：命中集合由内核 /api/flows/search 给出，
   // 覆盖**未加载的旧会话**（列表行只是最近 800 条 Summary，搜不到头/体，见 SPEC §0 R1/R2）。
   // ids=null 表示「尚无服务端结果 / 无服务端规则」⇒ 不过滤。
-  srvFind: { q:'', ids:null, total:0, scanned:0, fileScanned:0, truncated:false, pending:false, err:'', limit:0, budget:0 },
+  srvFind: { q:'', ids:null, total:0, scanned:0, fileScanned:0, truncated:false, pending:false, err:'', limit:0, budget:0, searchGen:0 },
   workRules: [],            // 工作台的筛选条件（与 findRules 分开；同一字段可多值，value 为数组=或）
   findRowsOpen: false,      // 搜索行是否展开（Ctrl+F）
   savedFilters: [],

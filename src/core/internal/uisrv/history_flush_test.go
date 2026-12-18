@@ -216,3 +216,38 @@ func TestFlushHistoryNowIdempotentOnSecondCall(t *testing.T) {
 		}
 	}
 }
+
+// TestHistorySaveMetaOmitsFlowsField 锁定 POST /api/history/save 返回的批次元信息不包含
+// "flows":null，防止 30s 自动保存回包覆盖前端已加载的批次明细。
+func TestHistorySaveMetaOmitsFlowsField(t *testing.T) {
+	srv := newTestServerWithProxy(t)
+	ensureHistDir(t, srv)
+	ids := seedTunnelFlows(t, srv, "gamma.example.com:443")
+
+	body, err := json.Marshal(map[string]any{
+		"appRunId":  "run-save-meta-omit",
+		"startedAt": 1700000001000,
+		"reason":    "自动保存",
+		"ids":       ids,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	rec := jsonReqCT(t, srv, http.MethodPost, "/api/history/save", string(body), "application/json")
+	if rec.Code != http.StatusOK {
+		t.Fatalf("POST /api/history/save = %d (%s)", rec.Code, rec.Body.String())
+	}
+	var resp struct {
+		Batch map[string]any `json:"batch"`
+		Added int            `json:"added"`
+	}
+	if err := json.Unmarshal(rec.Body.Bytes(), &resp); err != nil {
+		t.Fatalf("解析响应失败: %v (%s)", err, rec.Body.String())
+	}
+	if resp.Added != 1 || resp.Batch == nil {
+		t.Fatalf("响应异常: %+v", resp)
+	}
+	if _, hasFlows := resp.Batch["flows"]; hasFlows {
+		t.Fatalf("save 返回的批次元信息不应含 flows 字段: %s", rec.Body.String())
+	}
+}

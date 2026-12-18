@@ -73,8 +73,8 @@ function sanitizeBatches(list){
       const flows = b.flows.filter(f => f && (f.url || f.path));
       if(!flows.length) return;
       b.flows = flows;
-      // 分块渐进加载期间保留服务端总条数，避免显示计数回退到首屏条数。
-      b.count = (b._partialLoading && Number(b._totalCount) > flows.length) ? Number(b._totalCount) : flows.length;
+      // 分块渐进加载或后台静默同步期间保留服务端总条数，避免显示计数回退到旧快照条数。
+      b.count = ((b._partialLoading || b._needsRefresh) && Number(b._totalCount) > flows.length) ? Number(b._totalCount) : flows.length;
     }else if(!(Number(b.count) > 0)){
       return;
     }else{
@@ -215,6 +215,25 @@ async function histApi(path, opts){
 function histPost(path, body){
   return histApi(path, { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body || {}) });
 }
+// 仅原地同步服务端批次元信息，不替换批次对象引用也不覆盖已加载的 flows 与在途加载状态，
+// 防止自动保存或列表刷新把当前浏览中的批次清空成「正在加载历史详情…」或遗留孤儿 _loadP。
+function histApplyBatchMeta(target, meta){
+  if(!target || !meta || typeof meta !== 'object') return target;
+  const keys = ['appRunId', 'startedAt', 'endedAt', 'reason', 'star', 'name', 'legacySummary'];
+  for(let i = 0; i < keys.length; i++){
+    const k = keys[i];
+    if(meta[k] !== undefined) target[k] = meta[k];
+  }
+  if(meta.count !== undefined && meta.count !== null){
+    const n = Number(meta.count) || 0;
+    target.count = n;
+    if(n > (Number(target._totalCount) || 0) || !Array.isArray(target.flows)){
+      target._totalCount = n;
+    }
+  }
+  return target;
+}
+
 async function histReloadBatches(){
   try{
     const d = await histApi('/batches');
@@ -269,7 +288,18 @@ async function loadHistory(){
 
   try{
     const d = await histApi('/batches');
-    const srv = sanitizeBatches(d.batches || []);
+    const prevById = new Map();
+    (histState.batches || []).forEach(b => { if(b && b.id) prevById.set(b.id, b); });
+    const srv = sanitizeBatches(d.batches || []).map(b => {
+      const old = b && b.id ? prevById.get(b.id) : null;
+      if(!old) return b;
+      const oldLen = Array.isArray(old.flows) ? old.flows.length : Number(old.count || 0);
+      histApplyBatchMeta(old, b);
+      if(Array.isArray(old.flows) && Number(b.count || 0) > oldLen){
+        old._needsRefresh = true;
+      }
+      return old;
+    });
     const srvIds = new Set(srv.map(b => b && b.id));
     const localOnly = (histState.batches || []).filter(b => b && b.id && !srvIds.has(b.id));
     histState.batches = sanitizeBatches(srv.concat(localOnly));
@@ -325,9 +355,9 @@ function histYieldIdle(){
   });
 }
 
-function histRefreshBatchTabUI(bid, runSearch){
+function histRefreshBatchTabUI(bid, runSearch, renderOpts){
   if(state.listTab !== 'batch:' + bid) return;
-  renderList();
+  renderList(renderOpts);
   if(typeof renderListTabs === 'function') renderListTabs();
   if(typeof updateSelCount === 'function') updateSelCount();
   if(typeof renderKindBar === 'function') renderKindBar();
@@ -337,9 +367,78 @@ function histRefreshBatchTabUI(bid, runSearch){
   }
 }
 
+// 后台静默同步增量落盘的新会话：先在临时数组里拉齐瘦身列表，再一次性替换 b.flows，
+// 保持当前浏览与搜索结果不清空、不闪烁加载占位，也不打断滚动位置。
+async function refreshBatchFlowsSilent(bid){
+  const b = histFindBatch(bid);
+  if(!b || isFavTabId(bid) || !Array.isArray(b.flows)) return b;
+  if(b._loading || b._chunkRunning || b._silentSyncing){
+    b._needsRefresh = true;
+    return b;
+  }
+  if(state.listTab !== 'batch:' + bid || document.hidden || window.__qingWinHidden){
+    b._needsRefresh = true;
+    return b;
+  }
+  const gen = b._loadGen || (++_histBatchGen);
+  b._loadGen = gen;
+  b._silentSyncing = true;
+  b._needsRefresh = false;
+  let needFollowup = false;
+  try{
+    const nextFlows = [];
+    let offset = 0;
+    let total = Number(b.count || b._totalCount || b.flows.length) || 0;
+    while(true){
+      if(b._loadGen !== gen || histFindBatch(bid) !== b) return b;
+      if(state.listTab !== 'batch:' + bid || document.hidden || window.__qingWinHidden){
+        b._needsRefresh = true;
+        return b;
+      }
+      if(offset > 0) await histYieldIdle();
+      if(b._loadGen !== gen || histFindBatch(bid) !== b) return b;
+      if(state.listTab !== 'batch:' + bid || document.hidden || window.__qingWinHidden){
+        b._needsRefresh = true;
+        return b;
+      }
+      const d = await histApi('/batch/' + encodeURIComponent(bid) + '?lite=1&offset=' + offset + '&limit=' + HIST_CHUNK_LIMIT + '&order=desc');
+      if(b._loadGen !== gen || histFindBatch(bid) !== b) return b;
+      const rawFlows = (d && Array.isArray(d.flows)) ? d.flows : [];
+      for(let i = 0; i < rawFlows.length; i++){
+        const f = rawFlows[i];
+        if(f && (f.url || f.path)) nextFlows.push(f);
+      }
+      total = (d && Number(d.total || d.count)) || total || nextFlows.length;
+      offset += rawFlows.length;
+      if(!d || !d.hasMore || !rawFlows.length) break;
+    }
+    b.flows = nextFlows;
+    b._lite = true;
+    b._totalCount = total;
+    b.count = total;
+    b._nextOffset = offset;
+    b._partialLoading = false;
+    b._fullyLoaded = true;
+    b._loadErr = '';
+    delete b._hdrCache;
+    histRefreshBatchTabUI(bid, true, { preserveAnchor: true });
+    needFollowup = !!b._needsRefresh;
+  }catch(e){
+    // 静默刷新偶发失败时保留现有快照，标记待下次重试。
+    b._needsRefresh = true;
+  }finally{
+    b._silentSyncing = false;
+  }
+  if(needFollowup && state.listTab === 'batch:' + bid && !document.hidden && !window.__qingWinHidden){
+    setTimeout(() => { refreshBatchFlowsSilent(bid); }, 120);
+  }
+  return b;
+}
+
 async function histPumpRemainingChunks(b, bid, gen){
   if(!b || b._chunkRunning) return;
   b._chunkRunning = true;
+  let needSilentRefresh = false;
   try{
     while(b._partialLoading && b._loadGen === gen){
       // 切离该批次标签或窗口后台隐藏时暂停续拉，切回时从 _nextOffset 无缝接续。
@@ -364,12 +463,13 @@ async function histPumpRemainingChunks(b, bid, gen){
         b._partialLoading = false;
         b._fullyLoaded = true;
         delete b._hdrCache;
-        histRefreshBatchTabUI(bid, true);
+        histRefreshBatchTabUI(bid, true, { preserveAnchor: true });
+        needSilentRefresh = !!b._needsRefresh;
         return;
       }
       // 每补完一块温和刷新当前可视区与计数，不阻塞交互。
       if(state.listTab === 'batch:' + bid){
-        renderList();
+        renderList({ preserveAnchor: true });
         if(typeof updateSelCount === 'function') updateSelCount();
       }
     }
@@ -377,6 +477,9 @@ async function histPumpRemainingChunks(b, bid, gen){
     // 后台补齐偶发异常时保留已载入首屏，允许下次切回重试续拉。
   }finally{
     b._chunkRunning = false;
+  }
+  if(needSilentRefresh && state.listTab === 'batch:' + bid && !document.hidden && !window.__qingWinHidden){
+    refreshBatchFlowsSilent(bid);
   }
 }
 
@@ -386,6 +489,8 @@ async function ensureBatchFlows(bid, force){
   if(Array.isArray(b.flows) && !force){
     if(b._partialLoading && !b._chunkRunning){
       histPumpRemainingChunks(b, bid, b._loadGen);
+    }else if(b._needsRefresh && !b._silentSyncing){
+      refreshBatchFlowsSilent(bid);
     }
     return b;
   }
@@ -435,6 +540,8 @@ async function ensureBatchFlows(bid, force){
       const b = histFindBatch(bid);
       if(b && b._partialLoading && !b._chunkRunning){
         histPumpRemainingChunks(b, bid, b._loadGen);
+      }else if(b && b._needsRefresh && !b._silentSyncing && Array.isArray(b.flows)){
+        refreshBatchFlowsSilent(bid);
       }
     }
     if(typeof statsState !== 'undefined' && statsState && statsState.open) loadStats();
@@ -581,15 +688,22 @@ function saveCurrentBatch(reason, silent){
       const batch = d.batch;
       if(batch){
         const prev = (histState.batches || []).find(b => b && b.id === batch.id);
-        const merged = prev ? Object.assign({}, prev, batch) : batch;
-        // 保存接口仅返回元信息，若此前已展开该批次明细，需标记重新按需拉取而非保留陈旧空数组。
-        if(prev && Array.isArray(prev.flows) && Number(batch.count) > prev.flows.length){
-          delete merged.flows;
-          merged._partialLoading = false;
-          merged._fullyLoaded = false;
+        if(prev){
+          const prevCount = Array.isArray(prev.flows) ? prev.flows.length : Number(prev.count || 0);
+          const nextCount = Number(batch.count || 0);
+          const grew = nextCount > prevCount || (d.added || 0) > 0 || (d.updated || 0) > 0;
+          // 原地更新元信息并保留已加载 flows 与在途状态，避免自动保存把浏览中的历史批次清空回加载占位态。
+          histApplyBatchMeta(prev, batch);
+          if(Array.isArray(prev.flows) && grew){
+            prev._needsRefresh = true;
+            if(state.listTab === 'batch:' + prev.id){
+              refreshBatchFlowsSilent(prev.id);
+            }
+          }
+        } else {
+          histState.batches = (histState.batches || []).filter(b => b.id !== batch.id);
+          histState.batches.unshift(batch);
         }
-        histState.batches = (histState.batches || []).filter(b => b.id !== batch.id);
-        histState.batches.unshift(merged);
         histState.batches = sanitizeBatches(histState.batches);
         if(!silent) histState.activeId = batch.id;
       }

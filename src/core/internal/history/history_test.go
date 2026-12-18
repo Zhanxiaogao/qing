@@ -496,3 +496,49 @@ func TestCleanStaleTmp(t *testing.T) {
 		t.Fatalf("batch.json 不应受影响: %v", err)
 	}
 }
+
+// TestBatchMetaJSONOmitsNilFlows 防止元信息接口序列化出 "flows":null，
+// 避免前端合并元信息时误把已加载的历史明细覆盖为 null。
+func TestBatchMetaJSONOmitsNilFlows(t *testing.T) {
+	dir := t.TempDir()
+	s := New(dir)
+	if _, _, err := s.Save(SaveInput{
+		AppRunID:  "run-meta-omit",
+		StartedAt: 1000,
+		Flows:     []FlowInput{{Flow: &proxy.Flow{ID: "f-1", Method: "GET", URL: "http://example.com"}}},
+	}); err != nil {
+		t.Fatal(err)
+	}
+
+	lites, err := s.ListLite()
+	if err != nil || len(lites) != 1 {
+		t.Fatalf("ListLite 失败: err=%v len=%d", err, len(lites))
+	}
+	rawMeta, err := json.Marshal(lites[0])
+	if err != nil {
+		t.Fatal(err)
+	}
+	var obj map[string]any
+	if err := json.Unmarshal(rawMeta, &obj); err != nil {
+		t.Fatal(err)
+	}
+	if _, hasFlows := obj["flows"]; hasFlows {
+		t.Fatalf("ListLite 元信息 JSON 不应包含 flows 键，实际: %s", string(rawMeta))
+	}
+
+	full, err := s.Batch("run-meta-omit")
+	if err != nil {
+		t.Fatal(err)
+	}
+	rawFull, err := json.Marshal(full)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var fullObj map[string]any
+	if err := json.Unmarshal(rawFull, &fullObj); err != nil {
+		t.Fatal(err)
+	}
+	if _, hasFlows := fullObj["flows"]; !hasFlows {
+		t.Fatalf("完整批次 JSON 应包含 flows 键，实际: %s", string(rawFull))
+	}
+}

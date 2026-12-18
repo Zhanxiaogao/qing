@@ -158,7 +158,7 @@ function setActiveListTab(key, animate){
   if(typeof renderWorkbench === 'function' && _wp && !_wp.hidden) renderWorkbench();   // #3：工作台跟随当前列表（选中态 / 计数）
   // 切到历史批次 ⇒ 清空服务端命中集合（存档不含头/体，SPEC §0 R1）；切回实时 ⇒ 重搜一次。
   if(typeof renderKindBar === 'function') renderKindBar();   // 需求1：资源类型 chips 跟着 tab 换
-  if(typeof scheduleSrvFind === 'function') scheduleSrvFind();
+  if(!sameTab && typeof scheduleSrvFind === 'function') scheduleSrvFind();
   if(typeof renderFindRows === 'function') renderFindRows();  // 展开态也跟着 tab 走（关着时自身早返回）
   scheduleColRelayout();
 }

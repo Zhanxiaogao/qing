@@ -26,7 +26,7 @@ type Batch struct {
 	Star          bool          `json:"star,omitempty"`
 	Name          string        `json:"name,omitempty"`
 	LegacySummary bool          `json:"legacySummary,omitempty"`
-	Flows         []*proxy.Flow `json:"flows"`
+	Flows         []*proxy.Flow `json:"flows,omitempty"`
 }
 
 // SaveInput 是一次保存请求。

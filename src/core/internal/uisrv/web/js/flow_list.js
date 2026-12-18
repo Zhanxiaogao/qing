@@ -569,7 +569,8 @@ function listFilterSig(){
       JSON.stringify(state.findRules || []),
       JSON.stringify(state.workRules || []),
       JSON.stringify(state.filter || null),
-      (state.srvFind && state.srvFind.ids) ? String(state.srvFind.ids.size) : '-'
+      // 只认新发起的服务端搜索代次，不认动态增删的 ids.size，避免增量补搜或分块续拉误触回顶。
+      String((state.srvFind && state.srvFind.searchGen) || 0)
     ].join('\u0001');
   }catch(e){ return ''; }
 }
@@ -753,7 +754,7 @@ function setFindBusy(b){
   const el = $('#stShown');
   if(el && _findBusy) el.textContent = '搜索中…';
 }
-function virtRebuildRows(){
+function virtRebuildRows(resolveTargetST){
   const arr = sortedFlows();
   const cap = rowCap();   // B7：载入更早后会抬高（见 rowCap 注释）
   if(arr.length <= VIRT_SLICE_MIN){
@@ -785,11 +786,23 @@ function virtRebuildRows(){
     _virt.rows = out;
     virtIdsReset();
     setFindBusy(false);
-    virtRender(true);
+    const targetST = (typeof resolveTargetST === 'function') ? resolveTargetST() : null;
+    if(typeof targetST === 'number' && isFinite(targetST)){
+      virtRender(true, targetST);
+    }else{
+      const w = $('.tablewrap');
+      if(w){
+        const estMax = Math.max(0, Math.round(out.length * (_virt.step || VIRT_DEFAULT_STEP)) - (w.clientHeight || 0));
+        if(w.scrollTop > estMax) w.scrollTop = estMax;
+      }
+      virtRender(true);
+    }
+    virtClampListScroll();
     updateListStats(out.length);
+    if(typeof updateSelCount === 'function') updateSelCount();
   };
   setTimeout(step, 0);
-  return _virt.rows;
+  return null;
 }
 
 // ---------- 列表行悬停----------

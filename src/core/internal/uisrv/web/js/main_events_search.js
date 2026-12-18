@@ -1216,7 +1216,7 @@ function onFindRuleChange(opts){
     }
   } else {
     const sf = state.srvFind || (state.srvFind = { q:'', ids:null, total:0, scanned:0, fileScanned:0,
-      truncated:false, pending:false, err:'', limit:0, budget:0 });
+      truncated:false, pending:false, err:'', limit:0, budget:0, searchGen:0 });
     sf.pending = true; sf.err = '';
     updateFindStats();
     scheduleSrvFind();  // 等待服务端结果再渲染，避免 150ms 先按无头/无体摘要过滤把列表闪空
@@ -1307,9 +1307,11 @@ function srvRescanCollect(id, force){
 }
 async function srvRescanIds(ids){
   _srvRescanIds = new Set();
-  if(!ids || !ids.length) return;
+  if(!ids || !ids.length || isBatchTab()) return;
   const sf = state.srvFind;
   if(!sf || sf.ids === null || sf.pending || sf.err) return;
+  const token = _srvFindToken;
+  const origIds = sf.ids;
   // 搜索条件在这期间可能变了（用户改了条件）⇒ 用当前规则重新组查询
   const active = (state.findRules || []).filter(r => findRuleActive(r) && findRuleIsServer(r));
   if(!active.length) return;
@@ -1345,6 +1347,8 @@ async function srvRescanIds(ids){
   }catch(e){
     return;   // 补搜失败不打扰用户（下次新流量会再试）
   }
+  // 异步请求在途期间若条件已变更、已清搜或已切换标签，直接丢弃过期回包。
+  if(token !== _srvFindToken || isBatchTab() || !state.srvFind || state.srvFind.ids !== origIds || state.srvFind.pending || state.srvFind.err) return;
   let got = null;
   for(const s of perRule){
     if(got === null){ got = new Set(s); continue; }
@@ -1352,18 +1356,96 @@ async function srvRescanIds(ids){
     else for(const id of Array.from(got)) if(!s.has(id)) got.delete(id);
   }
   if(!got) got = new Set();
-  let changed = false;
+  const addedIds = [];
+  const removedIds = [];
   for(const rawId of ids){
     const id = String(rawId);
     if(got.has(id)){
-      if(!sf.ids.has(id)){ sf.ids.add(id); changed = true; }
+      if(!sf.ids.has(id)){ sf.ids.add(id); addedIds.push(id); }
     } else {
-      if(sf.ids.has(id)){ sf.ids.delete(id); changed = true; }
+      if(sf.ids.has(id)){ sf.ids.delete(id); removedIds.push(id); }
     }
   }
   sf.total = sf.ids.size;
-  if(!changed) return;
-  renderList(); updateListStats(null); updateFindStats();
+  if(!addedIds.length && !removedIds.length) return;
+  applySrvRescanDelta(addedIds, removedIds);
+}
+
+function applySrvRescanDelta(addedIds, removedIds){
+  if(_findBusy){
+    renderList({ preserveAnchor: true }); updateFindStats();
+    if(typeof scheduleWorkbenchRefresh === 'function') scheduleWorkbenchRefresh();
+    return;
+  }
+  const curIds = virtIdsSync();
+  const toRemove = new Set();
+  for(let i = 0; i < removedIds.length; i++){
+    const id = String(removedIds[i]);
+    if(!curIds.has(id)) continue;
+    const idx = virtIdxOf(id);
+    const f = idx >= 0 ? _virt.rows[idx] : null;
+    if(f && !passFilter(f)) toRemove.add(id);
+  }
+  const toAdd = [];
+  const seenAdd = new Set();
+  for(let i = 0; i < addedIds.length; i++){
+    const id = String(addedIds[i]);
+    if(curIds.has(id) || seenAdd.has(id)) continue;
+    let fi = (typeof _stateFlowFindIndex === 'function') ? _stateFlowFindIndex(id) : -1;
+    if(fi < 0 && /^\d+$/.test(id) && typeof _stateFlowFindIndex === 'function'){
+      fi = _stateFlowFindIndex(Number(id));
+    }
+    const f = fi >= 0 ? state.flows[fi] : null;
+    if(f && passFilter(f)){
+      seenAdd.add(id);
+      toAdd.push(f);
+    }
+  }
+  if(!toRemove.size && !toAdd.length){
+    updateFindStats();
+    return;
+  }
+  // 仅增量置顶且满足默认倒序安全前提时，复用虚拟列表 O(1) 置顶/占位加高路径，免于整表重筛。
+  if(!toRemove.size && toAdd.length > 0 && typeof batchPrependSafe === 'function' && batchPrependSafe(toAdd)){
+    toAdd.sort((a, b) => numId(b.id) - numId(a.id));
+    _virt.rows.unshift.apply(_virt.rows, toAdd);
+    const n2 = _virt.rows.length;
+    for(let i = 0; i < toAdd.length; i++) virtIdxAdd(toAdd[i].id, i, n2);
+    const vIds = virtIdsSync();
+    for(let i = 0; i < toAdd.length; i++) vIds.add(String(toAdd[i].id));
+    while(_virt.rows.length > rowCap()) virtIdDrop();
+    if(!virtInsertTop(toAdd)){
+      if(!virtPrepend(toAdd.length)) virtRender(true);
+    }
+  } else {
+    const anchor = virtCaptureAnchor();
+    if(toRemove.size > 0){
+      const kept = [];
+      for(let i = 0; i < _virt.rows.length; i++){
+        const rf = _virt.rows[i];
+        if(rf && toRemove.has(String(rf.id))) continue;
+        kept.push(rf);
+      }
+      _virt.rows = kept;
+      virtIdsReset();
+    }
+    if(toAdd.length > 0){
+      for(let i = toAdd.length - 1; i >= 0; i--){
+        if(typeof virtPlaceOrdered === 'function') virtPlaceOrdered(toAdd[i]);
+      }
+    }
+    virtIdxInvalidate();
+    const targetST = virtResolveAnchorST(anchor);
+    if(typeof targetST === 'number' && isFinite(targetST)){
+      virtRender(true, targetST);
+    } else {
+      virtRender(true);
+      virtClampListScroll();
+    }
+  }
+  updateListStats(_virt.rows.length);
+  if(typeof updateSelCount === 'function') updateSelCount();
+  updateFindStats();
   if(typeof scheduleWorkbenchRefresh === 'function') scheduleWorkbenchRefresh();
 }
 
@@ -1405,7 +1487,7 @@ async function runSrvFindChunked(active, base, sf, token, ctrl, sig){
   mergeChunkIntoSrvFind(sf, first.ids);
   sf.scanned = scannedSum; sf.fileScanned = fileSum; sf.totalFlows = totalFlows;
   sf.total = sf.ids.size; sf.pending = cursor < totalFlows;
-  _listFilterSig = listFilterSig();   // 分块追加不触发滚动复位（增量追加定板）
+  sf.searchGen = (sf.searchGen || 0) + 1;
   renderList(); updateListStats(null); updateFindStats();
   while(cursor < totalFlows){
     // 复核 P1-3：条件指纹变化（工作台 facet / 快捷筛选）会走这里，但这些入口不触发
@@ -1434,14 +1516,12 @@ async function runSrvFindChunked(active, base, sf, token, ctrl, sig){
     mergeChunkIntoSrvFind(sf, part.ids);
     sf.scanned = scannedSum; sf.fileScanned = fileSum; sf.totalFlows = totalFlows;
     sf.total = sf.ids.size; sf.pending = cursor < totalFlows;
-    _listFilterSig = listFilterSig();   // 同上
-    renderList(); updateListStats(null); updateFindStats();
+    renderList({ preserveAnchor: true }); updateListStats(null); updateFindStats();
   }
   sf.pending = false;
   sf.scanned = scannedSum; sf.fileScanned = fileSum; sf.totalFlows = totalFlows;
   sf.total = sf.ids.size; sf.truncated = anyTrunc;
-  _listFilterSig = listFilterSig();
-  renderList(); updateListStats(null); updateFindStats();
+  renderList({ preserveAnchor: true }); updateListStats(null); updateFindStats();
   return true;
 }
 function mergeChunkIntoSrvFind(sf, ids){
@@ -1523,7 +1603,7 @@ async function runSrvFind(){
   // （需求③）：不再假定 srvFind 一定非空 —— 旧代码有把它置 null 的路径，
   // 之后再搜就会在 sf.pending 上抛 TypeError（搜索静默失效，与「搜索框唤不出来」同类的假死）。
   const sf = state.srvFind || (state.srvFind = { q:'', ids:null, total:0, scanned:0, fileScanned:0,
-    truncated:false, pending:false, err:'', limit:0, budget:0 });
+    truncated:false, pending:false, err:'', limit:0, budget:0, searchGen:0 });
   sf.pending = true; sf.err = '';
   // 复核 P1-4：totalFlows 是存档分支的进度分母，跨 tab 残留会让实时搜索误入存档文案
   // 分支（进度分母是别的批次的条数，且「已达上限」提示被旁路）。实时分支恒复位。
@@ -1552,6 +1632,7 @@ async function runSrvFind(){
     sf.ids = ids; sf.truncated = truncated; sf.scanned = scanned; sf.fileScanned = fileScanned;
 
     sf.total = ids ? ids.size : 0; sf.pending = false; sf.err = '';
+    sf.searchGen = (sf.searchGen || 0) + 1;
     renderList(); updateListStats(null); updateFindStats();
     if(typeof scheduleWorkbenchRefresh === 'function') scheduleWorkbenchRefresh();
   }catch(e){

@@ -63,7 +63,7 @@ function batchDetailPending(){
     return !!(b && !isFavTabId(b.id) && !Array.isArray(b.flows));
   }catch(e){ return false; }
 }
-function virtRender(force){
+function virtRender(force, targetST){
   const body = $('#flowBody');
   if(!body) return;
   if(batchDetailPending()) return;
@@ -71,6 +71,17 @@ function virtRender(force){
   const total = rows.length;
   const vis = virtVisRows();
   const span = virtWindowSpan();   // 窗口 = 视口 + 1.5 屏缓冲（公式见 virtWindowSpan）
+  const wrap = $('.tablewrap');
+  const hasTargetST = (typeof targetST === 'number' && isFinite(targetST));
+  const applyTargetST = () => {
+    if(!hasTargetST || !wrap) return;
+    const maxST = Math.max(0, (wrap.scrollHeight || 0) - (wrap.clientHeight || 0));
+    const nextST = Math.max(0, Math.min(Math.round(targetST), maxST));
+    _virt.lastScrollAt = performance.now();
+    _virt.suppressScrollTop = nextST;
+    _virt.lastSt = nextST;
+    wrap.scrollTop = nextST;
+  };
 
   // 列表不够长（不足一屏半）→ 全量渲染；列结构未变时复用既有行节点，避免重绘销毁图标引起闪烁
   if(total <= span){
@@ -79,7 +90,7 @@ function virtRender(force){
     const hasPad = !!((body.firstElementChild && body.firstElementChild.classList.contains('vpad')) ||
       (body.lastElementChild && body.lastElementChild.classList.contains('vpad')));
     // 已全量铺好且列未变、无残留占位行时直接早退，避免缩放/滚动帧重复整表重写 DOM
-    if(!force && !_virt.on && !hasPad && _virt.start === 0 && _virt.end === total && body.children.length === total && _virt.colSig === sig) return;
+    if(!force && !hasTargetST && !_virt.on && !hasPad && _virt.start === 0 && _virt.end === total && body.children.length === total && _virt.colSig === sig) return;
     const canReuse = (sig === _virt.colSig) && body.children.length > 0;
     _virt.on = false;
     _virt.start = 0; _virt.end = total;
@@ -117,12 +128,12 @@ function virtRender(force){
     }
     scheduleHoverFix();   // 节点排布可能变化：下一帧按落点校正一次高亮条
     virtMeasureStep();
+    applyTargetST();
     return;
   }
   _virt.on = true;
 
-  const wrap = $('.tablewrap');
-  const st = (wrap && wrap.scrollTop) ? wrap.scrollTop : 0;
+  const st = hasTargetST ? Math.max(0, targetST) : ((wrap && wrap.scrollTop) ? wrap.scrollTop : 0);
   const first = Math.floor(st / _virt.step);
   const needStart = first, needEnd = Math.min(total, first + vis);
 
@@ -247,6 +258,7 @@ function virtRender(force){
   body.replaceChildren(frag);
   scheduleHoverFix();   // 窗口重建后按落点校正一次高亮条
   virtMeasureStep();
+  applyTargetST();
 }
 // 行节点回收：把滚出窗口的旧 <tr> 改写成新行，免掉「createElement × 列数 + 解析」
 // （探针实测窗口重建耗时 44–70% 花在 flowRowNode）。只在列签名一致（canReuse）时被调用 ⇒ 单元格结构对得上。
@@ -445,9 +457,17 @@ function virtInsertTop(incoming){
 
   // ---- 情形 ①②：未虚拟化 ----
   if(!_virt.on){
-    // 超跨度就先升级（一次重建把 DOM 收敛到窗口大小）
+    // 超跨度就先升级（一次重建把 DOM 收敛到窗口大小）；必须在重建后写 scrollTop，避免被旧 scrollHeight 夹断
     if(_virt.rows.length > virtWindowSpan()){
-      virtRender(true); return true;
+      const wrap0 = $('.tablewrap');
+      const stPre = wrap0 ? (wrap0.scrollTop || 0) : 0;
+      if(wrap0 && stPre > 0){
+        const targetST = stPre + Math.round(incoming.length * (_virt.step || VIRT_DEFAULT_STEP));
+        virtRender(true, targetST);
+      } else {
+        virtRender(true);
+      }
+      return true;
     }
 
     // 未虚拟化也可能滚得动（virtWindowSpan ≈ 2.5 屏）。仅当用户不在顶部（st0 > 0）时才量参照行，
@@ -598,9 +618,39 @@ function virtEnsureVisible(id){
   return true;
 }
 
+// 记录当前视口锚点（顶部若干可见行相对视口顶缘的偏移），供增量重筛或切回前台时保住浏览位置。
+function virtCaptureAnchor(){
+  const wrap = $('.tablewrap');
+  if(!wrap || listAtLatest() || !_virt.rows.length) return null;
+  const st = wrap.scrollTop || 0;
+  const step = _virt.step || VIRT_DEFAULT_STEP;
+  const firstVis = Math.max(0, Math.min(_virt.rows.length - 1, Math.floor(st / step)));
+  const subPx = st - firstVis * step;
+  const ids = [];
+  for(let k = 0; k < 8 && (firstVis + k) < _virt.rows.length; k++){
+    const row = _virt.rows[firstVis + k];
+    if(row && row.id != null) ids.push({ id: String(row.id), off: k });
+  }
+  return ids.length ? { st, step, firstVis, subPx, ids } : null;
+}
+
+function virtResolveAnchorST(anchor){
+  if(!anchor || !anchor.ids || !anchor.ids.length) return null;
+  for(let i = 0; i < anchor.ids.length; i++){
+    const item = anchor.ids[i];
+    const idx = (typeof virtIdxOf === 'function')
+      ? virtIdxOf(item.id)
+      : _virt.rows.findIndex(r => r && String(r.id) === item.id);
+    if(idx >= 0){
+      return Math.max(0, Math.round((idx - item.off) * anchor.step + anchor.subPx));
+    }
+  }
+  return null;
+}
+
 // 全量重绘（过滤条件变化 / 排序变化时调用）。按当前 sortState 排序后渲染。
 // 性能：改为「重建应展示列表 + 渲染窗口」，DOM 中只保留可视区 ± 缓冲。
-function renderList(){
+function renderList(opts){
   // ：重建 tbody 会把被 hover 的 td 从文档拿走，截断浮层收不到 mouseout；
   // 这里只收浮层（不动右键菜单，避免实时流量刷新把用户正开的菜单关掉）。
   try{ if(window.QLIST && QLIST.hideTip) QLIST.hideTip(); }catch(e){}
@@ -631,6 +681,13 @@ function renderList(){
       return;
     }
     if(_lb && !isFavTabId(_lb.id) && !Array.isArray(_lb.flows)){
+      // 任何路径导致当前激活批次缺失 flows 且无在途请求时自动补触发加载，防止永久停在加载占位态。
+      if(!_lb._loading && !_lb._loadP && !_lb._loadErr && typeof ensureBatchFlows === 'function'){
+        const _retryBid = _lb.id;
+        setTimeout(() => {
+          if(state.listTab === 'batch:' + _retryBid) ensureBatchFlows(_retryBid);
+        }, 0);
+      }
       const cols = (typeof visibleColumns === 'function' ? (visibleColumns() || []).length : 0) || 1;
       const msg = _lb._loadErr
         ? '<div class="hist-empty hist-retry" role="button" tabindex="0" title="点击重新加载">加载失败，点击重试</div>'
@@ -644,17 +701,24 @@ function renderList(){
   // ：筛选/搜索条件变了 ⇒ **先回顶部再重建**（见 listFilterSig 上方注释）。
   // 必须在 virtRebuildRows 之前：异步时间片路径会先拿旧 rows 渲染一帧。
   const _fsig = listFilterSig();
-  if(_listFilterSig !== _fsig){ _listFilterSig = _fsig; virtScrollTop(); }
-  virtRebuildRows();
-  // 若行集变短且当前 scrollTop 超出新内容总高，先夹回有效范围再渲染窗口，避免首帧落在底部空白区
-  {
-    const w = $('.tablewrap');
-    if(w){
-      const estMax = Math.max(0, Math.round(_virt.rows.length * _virt.step) - (w.clientHeight || 0));
-      if(w.scrollTop > estMax) w.scrollTop = estMax;
+  const filterChanged = (_listFilterSig !== _fsig);
+  if(filterChanged){ _listFilterSig = _fsig; virtScrollTop(); }
+  const anchor = (!filterChanged && opts && opts.preserveAnchor) ? virtCaptureAnchor() : null;
+  const rebuilt = virtRebuildRows(anchor ? (() => virtResolveAnchorST(anchor)) : null);
+  if(rebuilt !== null){
+    const targetST = anchor ? virtResolveAnchorST(anchor) : null;
+    if(typeof targetST === 'number' && isFinite(targetST)){
+      virtRender(true, targetST);
+    }else{
+      // 若行集变短且当前 scrollTop 超出新内容总高，先夹回有效范围再渲染窗口，避免首帧落在底部空白区
+      const w = $('.tablewrap');
+      if(w){
+        const estMax = Math.max(0, Math.round(_virt.rows.length * _virt.step) - (w.clientHeight || 0));
+        if(w.scrollTop > estMax) w.scrollTop = estMax;
+      }
+      virtRender(true);
     }
   }
-  virtRender(true);
   // 空态：
   // 无论「一条会话都没有」还是「被筛选条件筛掉了」，一律不给任何占位提示行 ——
   // 列表直接空白（用户要求：筛到空不提醒、展示空白即可；底部状态栏本来就有「显示: N」）。
@@ -662,7 +726,7 @@ function renderList(){
   updateSelCount();
   // 全量重排后 DOM 与 sortedFlows 一致，乱序标记清除
   _orderDirty = false;
-  virtClampListScroll();   // ：行集变短后把越界的 scrollTop 夹回有效范围
+  if(rebuilt !== null) virtClampListScroll();   // ：行集变短后把越界的 scrollTop 夹回有效范围
 }
 function appendFlow(f){
   if(isBatchTab()) return;          // 看历史批次时实时数据只进 state.flows
