@@ -48,12 +48,17 @@ const (
 // - Query / Header：set（设置：存在即覆盖，不存在即新增）/ replace（局部替换）/ remove（删除）
 // - Body：jsonSet（JSON 字段设置）/ jsonRemove（JSON 字段删除）/ textReplace（文本/正则替换）
 const (
-	modActSet         = "set"
-	modActReplace     = "replace"
-	modActRemove      = "remove"
-	modActJSONSet     = "jsonSet"
-	modActJSONRemove  = "jsonRemove"
-	modActTextReplace = "textReplace"
+	modActSet            = "set"
+	modActReplace        = "replace"
+	modActRemove         = "remove"
+	modActJSONSet        = "jsonSet"
+	modActJSONRemove     = "jsonRemove"
+	modActTextReplace    = "textReplace"
+	modActFormSet        = "formSet"
+	modActFormReplace    = "formReplace"
+	modActFormRemove     = "formRemove"
+	modActFormJSONSet    = "formJsonSet"
+	modActFormJSONRemove = "formJsonRemove"
 )
 
 // jsonSet 支持的目标值类型。
@@ -80,8 +85,9 @@ const (
 // 按 Scope 分部位，按列表顺序执行。
 type ModifyOp struct {
 	Scope         string `json:"scope"`                   // query | header | body
-	Action        string `json:"action"`                  // set | replace | remove | jsonSet | jsonRemove | textReplace
-	Key           string `json:"key,omitempty"`           // 参数名 / 头部名 / JSON 路径（如 data.list[*].status）
+	Action        string `json:"action"`                  // set | replace | remove | jsonSet | jsonRemove | textReplace | formSet | formReplace | formRemove | formJsonSet | formJsonRemove
+	Field         string `json:"field,omitempty"`         // 表单内嵌 JSON 动作的外层表单字段名（如 data、devDetail）
+	Key           string `json:"key,omitempty"`           // 参数名 / 头部名 / 表单字段名 / JSON 路径（如 data.list[*].status）
 	Value         string `json:"value,omitempty"`         // set 目标值 / remove 可选条件值 / jsonSet 值文本
 	ValueType     string `json:"valueType,omitempty"`     // jsonSet 值类型：string | number | boolean | null | json
 	CreateMissing *bool  `json:"createMissing,omitempty"` // jsonSet 开关：父对象存在时不存在该字段是否自动新增（缺省 true）
@@ -362,8 +368,245 @@ func applySingleBodyOp(body string, op ModifyOp) (string, error) {
 		return applyJSONRemoveOp(body, op)
 	case modActTextReplace:
 		return replaceTextErr(body, op)
+	case modActFormSet:
+		return applyFormSetOp(body, op)
+	case modActFormReplace:
+		return applyFormReplaceOp(body, op)
+	case modActFormRemove:
+		return applyFormRemoveOp(body, op)
+	case modActFormJSONSet:
+		return applyFormJSONSetOp(body, op)
+	case modActFormJSONRemove:
+		return applyFormJSONRemoveOp(body, op)
 	}
 	return body, nil
+}
+
+// ---- x-www-form-urlencoded 原生表单修改（保留未改动字段原字节与原编码风格） ----
+
+type rawFormSeg struct {
+	rawKey  string
+	rawVal  string
+	hasEq   bool
+	decKey  string
+	decVal  string
+	usePlus bool
+}
+
+func decodeFormLoose(s string) string {
+	if s == "" {
+		return ""
+	}
+	if dec, err := url.QueryUnescape(s); err == nil {
+		return dec
+	}
+	if dec, err := url.PathUnescape(strings.ReplaceAll(s, "+", "%20")); err == nil {
+		return dec
+	}
+	return s
+}
+
+func detectFormUsePlus(rawVal string) bool {
+	return strings.Contains(rawVal, "+") && !strings.Contains(strings.ToLower(rawVal), "%20")
+}
+
+func encodeFormValue(val string, usePlus bool) string {
+	enc := url.QueryEscape(val)
+	if !usePlus {
+		return strings.ReplaceAll(enc, "+", "%20")
+	}
+	return enc
+}
+
+func parseRawFormSegments(body string) []rawFormSeg {
+	if body == "" {
+		return nil
+	}
+	parts := strings.Split(body, "&")
+	out := make([]rawFormSeg, 0, len(parts))
+	for _, part := range parts {
+		if part == "" {
+			continue
+		}
+		rk, rv, hasEq := strings.Cut(part, "=")
+		out = append(out, rawFormSeg{
+			rawKey:  rk,
+			rawVal:  rv,
+			hasEq:   hasEq,
+			decKey:  decodeFormLoose(rk),
+			decVal:  decodeFormLoose(rv),
+			usePlus: detectFormUsePlus(rv),
+		})
+	}
+	return out
+}
+
+func joinRawFormSegments(segs []rawFormSeg) string {
+	if len(segs) == 0 {
+		return ""
+	}
+	parts := make([]string, 0, len(segs))
+	for _, seg := range segs {
+		if seg.hasEq {
+			parts = append(parts, seg.rawKey+"="+seg.rawVal)
+		} else {
+			parts = append(parts, seg.rawKey)
+		}
+	}
+	return strings.Join(parts, "&")
+}
+
+func applyFormSetOp(body string, op ModifyOp) (string, error) {
+	key := strings.TrimSpace(op.Key)
+	if key == "" {
+		return body, nil
+	}
+	segs := parseRawFormSegments(body)
+	if len(segs) == 0 {
+		if strings.TrimSpace(body) != "" {
+			return body, nil
+		}
+		return encodeFormValue(key, false) + "=" + encodeFormValue(op.Value, false), nil
+	}
+	out := make([]rawFormSeg, 0, len(segs)+1)
+	replaced := false
+	for _, seg := range segs {
+		if seg.decKey == key {
+			if !replaced {
+				seg.rawVal = encodeFormValue(op.Value, seg.usePlus)
+				seg.hasEq = true
+				out = append(out, seg)
+				replaced = true
+			}
+			continue
+		}
+		out = append(out, seg)
+	}
+	if !replaced {
+		out = append(out, rawFormSeg{
+			rawKey: encodeFormValue(key, false),
+			rawVal: encodeFormValue(op.Value, false),
+			hasEq:  true,
+		})
+	}
+	return joinRawFormSegments(out), nil
+}
+
+func applyFormReplaceOp(body string, op ModifyOp) (string, error) {
+	if op.Pattern == "" || body == "" {
+		return body, nil
+	}
+	segs := parseRawFormSegments(body)
+	if len(segs) == 0 {
+		return body, nil
+	}
+	key := strings.TrimSpace(op.Key)
+	changed := false
+	for i := range segs {
+		if key != "" && segs[i].decKey != key {
+			continue
+		}
+		nv, err := replaceTextErr(segs[i].decVal, op)
+		if err != nil {
+			return body, err
+		}
+		if nv != segs[i].decVal {
+			segs[i].decVal = nv
+			segs[i].rawVal = encodeFormValue(nv, segs[i].usePlus)
+			segs[i].hasEq = true
+			changed = true
+		}
+	}
+	if !changed {
+		return body, nil
+	}
+	return joinRawFormSegments(segs), nil
+}
+
+func applyFormRemoveOp(body string, op ModifyOp) (string, error) {
+	key := strings.TrimSpace(op.Key)
+	if key == "" || body == "" {
+		return body, nil
+	}
+	segs := parseRawFormSegments(body)
+	if len(segs) == 0 {
+		return body, nil
+	}
+	kept := make([]rawFormSeg, 0, len(segs))
+	changed := false
+	for _, seg := range segs {
+		if seg.decKey == key && (op.Value == "" || seg.decVal == op.Value) {
+			changed = true
+			continue
+		}
+		kept = append(kept, seg)
+	}
+	if !changed {
+		return body, nil
+	}
+	return joinRawFormSegments(kept), nil
+}
+
+func applyFormJSONSetOp(body string, op ModifyOp) (string, error) {
+	field := strings.TrimSpace(op.Field)
+	if field == "" {
+		return body, fmt.Errorf("表单字段名为空")
+	}
+	segs := parseRawFormSegments(body)
+	if len(segs) == 0 {
+		return body, nil
+	}
+	changed := false
+	for i := range segs {
+		if segs[i].decKey != field {
+			continue
+		}
+		nextJSON, err := applyJSONSetOp(segs[i].decVal, op)
+		if err != nil {
+			return body, err
+		}
+		if nextJSON != segs[i].decVal {
+			segs[i].decVal = nextJSON
+			segs[i].rawVal = encodeFormValue(nextJSON, segs[i].usePlus)
+			segs[i].hasEq = true
+			changed = true
+		}
+	}
+	if !changed {
+		return body, nil
+	}
+	return joinRawFormSegments(segs), nil
+}
+
+func applyFormJSONRemoveOp(body string, op ModifyOp) (string, error) {
+	field := strings.TrimSpace(op.Field)
+	if field == "" {
+		return body, fmt.Errorf("表单字段名为空")
+	}
+	segs := parseRawFormSegments(body)
+	if len(segs) == 0 {
+		return body, nil
+	}
+	changed := false
+	for i := range segs {
+		if segs[i].decKey != field {
+			continue
+		}
+		nextJSON, err := applyJSONRemoveOp(segs[i].decVal, op)
+		if err != nil {
+			return body, err
+		}
+		if nextJSON != segs[i].decVal {
+			segs[i].decVal = nextJSON
+			segs[i].rawVal = encodeFormValue(nextJSON, segs[i].usePlus)
+			segs[i].hasEq = true
+			changed = true
+		}
+	}
+	if !changed {
+		return body, nil
+	}
+	return joinRawFormSegments(segs), nil
 }
 
 // ---- JSON 字段路径解析与修改（支持 data.user.isVip / data.list[0].price / data.list[*].status） ----
@@ -1055,6 +1298,22 @@ func describeModOp(op ModifyOp) string {
 			return fmt.Sprintf("删除 JSON %s", op.Key)
 		case modActTextReplace:
 			return fmt.Sprintf("替换正文 %s -> %s", op.Pattern, op.Replace)
+		case modActFormSet:
+			return fmt.Sprintf("表单字段 %s=%s", op.Key, op.Value)
+		case modActFormReplace:
+			if op.Key != "" {
+				return fmt.Sprintf("替换表单 %s: %s -> %s", op.Key, op.Pattern, op.Replace)
+			}
+			return fmt.Sprintf("替换表单 %s -> %s", op.Pattern, op.Replace)
+		case modActFormRemove:
+			if op.Value != "" {
+				return fmt.Sprintf("删除表单 %s=%s", op.Key, op.Value)
+			}
+			return fmt.Sprintf("删除表单 %s", op.Key)
+		case modActFormJSONSet:
+			return fmt.Sprintf("表单[%s] JSON %s = %s", op.Field, op.Key, op.Value)
+		case modActFormJSONRemove:
+			return fmt.Sprintf("删除表单[%s] JSON %s", op.Field, op.Key)
 		}
 	}
 	return fmt.Sprintf("%s/%s", op.Scope, op.Action)

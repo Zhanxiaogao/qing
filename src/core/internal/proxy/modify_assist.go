@@ -39,20 +39,31 @@ type ModifyJSONNode struct {
 	Children  []ModifyJSONNode `json:"children,omitempty"`
 }
 
+type ModifyFormField struct {
+	Index    int              `json:"index"`
+	Key      string           `json:"key"`
+	Value    string           `json:"value"`
+	RawValue string           `json:"rawValue,omitempty"`
+	IsJSON   bool             `json:"isJSON,omitempty"`
+	JSONTree []ModifyJSONNode `json:"jsonTree,omitempty"`
+}
+
 type ModifyInspectResult struct {
-	OK             bool             `json:"ok"`
-	Error          string           `json:"error,omitempty"`
-	Side           string           `json:"side"`
-	DetectedFormat string           `json:"detectedFormat"`
-	Method         string           `json:"method,omitempty"`
-	URL            string           `json:"url,omitempty"`
-	StatusCode     int              `json:"statusCode,omitempty"`
-	RawQuery       string           `json:"rawQuery"`
-	Query          []ModifyKVItem   `json:"query"`
-	Headers        []ModifyKVItem   `json:"headers"`
-	Body           string           `json:"body"`
-	BodyIsJSON     bool             `json:"bodyIsJSON"`
-	JSONTree       []ModifyJSONNode `json:"jsonTree,omitempty"`
+	OK             bool              `json:"ok"`
+	Error          string            `json:"error,omitempty"`
+	Side           string            `json:"side"`
+	DetectedFormat string            `json:"detectedFormat"`
+	Method         string            `json:"method,omitempty"`
+	URL            string            `json:"url,omitempty"`
+	StatusCode     int               `json:"statusCode,omitempty"`
+	RawQuery       string            `json:"rawQuery"`
+	Query          []ModifyKVItem    `json:"query"`
+	Headers        []ModifyKVItem    `json:"headers"`
+	Body           string            `json:"body"`
+	BodyIsJSON     bool              `json:"bodyIsJSON"`
+	JSONTree       []ModifyJSONNode  `json:"jsonTree,omitempty"`
+	BodyIsForm     bool              `json:"bodyIsForm,omitempty"`
+	FormFields     []ModifyFormField `json:"formFields,omitempty"`
 }
 
 type ModifyOpHit struct {
@@ -66,22 +77,26 @@ type ModifyOpHit struct {
 }
 
 type ModifyPreviewResult struct {
-	OK            bool           `json:"ok"`
-	Error         string         `json:"error,omitempty"`
-	Side          string         `json:"side"`
-	BeforeQuery   string         `json:"beforeQuery"`
-	AfterQuery    string         `json:"afterQuery"`
-	BeforeQItems  []ModifyKVItem `json:"beforeQItems"`
-	AfterQItems   []ModifyKVItem `json:"afterQItems"`
-	BeforeHeaders []ModifyKVItem `json:"beforeHeaders"`
-	AfterHeaders  []ModifyKVItem `json:"afterHeaders"`
-	BeforeBody    string         `json:"beforeBody"`
-	AfterBody     string         `json:"afterBody"`
-	OpHits        []ModifyOpHit  `json:"opHits"`
-	ChangedCount  int            `json:"changedCount"`
-	QueryChanged  bool           `json:"queryChanged"`
-	HeaderChanged bool           `json:"headerChanged"`
-	BodyChanged   bool           `json:"bodyChanged"`
+	OK               bool              `json:"ok"`
+	Error            string            `json:"error,omitempty"`
+	Side             string            `json:"side"`
+	BeforeQuery      string            `json:"beforeQuery"`
+	AfterQuery       string            `json:"afterQuery"`
+	BeforeQItems     []ModifyKVItem    `json:"beforeQItems"`
+	AfterQItems      []ModifyKVItem    `json:"afterQItems"`
+	BeforeHeaders    []ModifyKVItem    `json:"beforeHeaders"`
+	AfterHeaders     []ModifyKVItem    `json:"afterHeaders"`
+	BeforeBody       string            `json:"beforeBody"`
+	AfterBody        string            `json:"afterBody"`
+	BeforeBodyIsForm bool              `json:"beforeBodyIsForm,omitempty"`
+	AfterBodyIsForm  bool              `json:"afterBodyIsForm,omitempty"`
+	BeforeFormFields []ModifyFormField `json:"beforeFormFields,omitempty"`
+	AfterFormFields  []ModifyFormField `json:"afterFormFields,omitempty"`
+	OpHits           []ModifyOpHit     `json:"opHits"`
+	ChangedCount     int               `json:"changedCount"`
+	QueryChanged     bool              `json:"queryChanged"`
+	HeaderChanged    bool              `json:"headerChanged"`
+	BodyChanged      bool              `json:"bodyChanged"`
 }
 
 type parsedModifySample struct {
@@ -155,6 +170,8 @@ func buildModifySample(flow *Flow, in ModifySampleInput) parsedModifySample {
 		parseModifyHTTP(&s, raw)
 	case "json":
 		s.body = trimmed
+	case "form":
+		s.body = trimmed
 	case "query":
 		q := trimmed
 		if idx := strings.IndexByte(q, '?'); idx >= 0 {
@@ -194,7 +211,15 @@ func detectModifyRawType(trimmed, side string) string {
 		return "http"
 	}
 	if side == "request" && !hasNL {
-		if strings.HasPrefix(fl, "http://") || strings.HasPrefix(fl, "https://") || (strings.Contains(fl, "=") && !strings.Contains(fl, ": ")) {
+		if strings.HasPrefix(fl, "http://") || strings.HasPrefix(fl, "https://") || strings.HasPrefix(fl, "?") {
+			return "query"
+		}
+		if strings.Contains(fl, "=") && !strings.Contains(fl, ": ") {
+			low := strings.ToLower(fl)
+			if strings.Contains(low, "=%7b") || strings.Contains(low, "=%5b") ||
+				(len(fl) >= 160 && isFormURLEncodedBody(fl, "", false)) {
+				return "form"
+			}
 			return "query"
 		}
 	}
@@ -462,10 +487,85 @@ func makeJSONNode(key, path, wildPath string, val any, budget *int, depth int) M
 	return node
 }
 
+func isFormURLEncodedBody(body, contentType string, forceForm bool) bool {
+	trimmed := strings.TrimSpace(body)
+	if trimmed == "" {
+		return false
+	}
+	if forceForm || strings.Contains(strings.ToLower(contentType), "application/x-www-form-urlencoded") {
+		segs := parseRawFormSegments(trimmed)
+		for _, seg := range segs {
+			if seg.hasEq && seg.rawKey != "" {
+				return true
+			}
+		}
+		return false
+	}
+	if strings.ContainsAny(trimmed, "\r\n") {
+		return false
+	}
+	if trimmed[0] == '{' || trimmed[0] == '[' || trimmed[0] == '<' {
+		return false
+	}
+	if strings.HasPrefix(trimmed, "http://") || strings.HasPrefix(trimmed, "https://") || strings.HasPrefix(trimmed, "?") {
+		return false
+	}
+	segs := parseRawFormSegments(trimmed)
+	if len(segs) == 0 {
+		return false
+	}
+	hasEncodedJSON := false
+	for _, seg := range segs {
+		if !seg.hasEq || seg.rawKey == "" || strings.ContainsAny(seg.rawKey, " \t\"'{}<>") {
+			return false
+		}
+		low := strings.ToLower(seg.rawVal)
+		if strings.HasPrefix(low, "%7b") || strings.HasPrefix(low, "%5b") {
+			hasEncodedJSON = true
+		}
+	}
+	return len(segs) >= 2 || hasEncodedJSON
+}
+
+func buildModifyFormFields(body string, withTree bool) []ModifyFormField {
+	segs := parseRawFormSegments(strings.TrimSpace(body))
+	if len(segs) == 0 {
+		return nil
+	}
+	out := make([]ModifyFormField, 0, len(segs))
+	for i, seg := range segs {
+		f := ModifyFormField{
+			Index:    i,
+			Key:      seg.decKey,
+			Value:    seg.decVal,
+			RawValue: seg.rawVal,
+		}
+		valTrim := strings.TrimSpace(seg.decVal)
+		if len(valTrim) > 0 && (valTrim[0] == '{' || valTrim[0] == '[') {
+			if withTree {
+				if tree, ok := buildModifyJSONTree(valTrim); ok {
+					f.IsJSON = true
+					f.JSONTree = tree
+				}
+			} else if json.Valid([]byte(valTrim)) {
+				f.IsJSON = true
+			}
+		}
+		out = append(out, f)
+	}
+	return out
+}
+
 // InspectModifySample 解析抓包记录或原始文本，供「修改助手」左侧浏览与字段拾取使用。
 func InspectModifySample(flow *Flow, in ModifySampleInput) ModifyInspectResult {
 	s := buildModifySample(flow, in)
 	tree, isJSON := buildModifyJSONTree(s.body)
+	var isForm bool
+	var formFields []ModifyFormField
+	if !isJSON && isFormURLEncodedBody(s.body, s.headers.Get("Content-Type"), s.detectedFormat == "form") {
+		isForm = true
+		formFields = buildModifyFormFields(s.body, true)
+	}
 	return ModifyInspectResult{
 		OK:             true,
 		Side:           s.side,
@@ -479,6 +579,8 @@ func InspectModifySample(flow *Flow, in ModifySampleInput) ModifyInspectResult {
 		Body:           s.body,
 		BodyIsJSON:     isJSON,
 		JSONTree:       tree,
+		BodyIsForm:     isForm,
+		FormFields:     formFields,
 	}
 }
 
@@ -545,23 +647,38 @@ func PreviewModifySample(flow *Flow, in ModifySampleInput, mods []ModifyOp) Modi
 
 	beforeHItems := headerToKVItems(beforeH, s.headerOrder)
 	afterHItems := headerToKVItems(afterH, s.headerOrder)
+	ct := s.headers.Get("Content-Type")
+	forceForm := s.detectedFormat == "form"
+	beforeForm := isFormURLEncodedBody(beforeBody, ct, forceForm)
+	afterForm := isFormURLEncodedBody(afterBody, ct, forceForm)
+	var beforeFormFields, afterFormFields []ModifyFormField
+	if beforeForm {
+		beforeFormFields = buildModifyFormFields(beforeBody, false)
+	}
+	if afterForm {
+		afterFormFields = buildModifyFormFields(afterBody, false)
+	}
 
 	return ModifyPreviewResult{
-		OK:            true,
-		Side:          s.side,
-		BeforeQuery:   beforeQ,
-		AfterQuery:    afterQ,
-		BeforeQItems:  splitRawQueryItems(beforeQ),
-		AfterQItems:   splitRawQueryItems(afterQ),
-		BeforeHeaders: beforeHItems,
-		AfterHeaders:  afterHItems,
-		BeforeBody:    beforeBody,
-		AfterBody:     afterBody,
-		OpHits:        hits,
-		ChangedCount:  changedCount,
-		QueryChanged:  beforeQ != afterQ,
-		HeaderChanged: !kvSlicesEqual(beforeHItems, afterHItems),
-		BodyChanged:   beforeBody != afterBody,
+		OK:               true,
+		Side:             s.side,
+		BeforeQuery:      beforeQ,
+		AfterQuery:       afterQ,
+		BeforeQItems:     splitRawQueryItems(beforeQ),
+		AfterQItems:      splitRawQueryItems(afterQ),
+		BeforeHeaders:    beforeHItems,
+		AfterHeaders:     afterHItems,
+		BeforeBody:       beforeBody,
+		AfterBody:        afterBody,
+		BeforeBodyIsForm: beforeForm,
+		AfterBodyIsForm:  afterForm,
+		BeforeFormFields: beforeFormFields,
+		AfterFormFields:  afterFormFields,
+		OpHits:           hits,
+		ChangedCount:     changedCount,
+		QueryChanged:     beforeQ != afterQ,
+		HeaderChanged:    !kvSlicesEqual(beforeHItems, afterHItems),
+		BodyChanged:      beforeBody != afterBody,
 	}
 }
 

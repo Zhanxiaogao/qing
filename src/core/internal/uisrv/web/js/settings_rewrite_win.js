@@ -270,10 +270,10 @@ function cbarInitMenus(){
       if(e.target.closest && e.target.closest('[id$="More"]')) return;
       cbarCloseAllMenus();
     });
-    // Esc 关闭由 LAYER.reg('cbarMenus') 统一接管
-    // 窗口尺寸变化 / 滚动 ⇒ 菜单位置会失效，直接关掉
-    window.addEventListener('resize', cbarCloseAllMenus);
-    window.addEventListener('scroll', cbarCloseAllMenus, true);
+    // Esc / 滚动 / 失焦 / resize 均已由 LAYER.reg('cbarMenus') 统一接管，避免重复挂裸 scroll 绕过用户手势护栏
+    if(!window.LAYER){
+      window.addEventListener('resize', cbarCloseAllMenus);
+    }
     // 点菜单项：先执行原逻辑（由各窗口 init 绑的 onclick），随后关闭
     document.addEventListener('click', function(e){
       const it = e.target.closest && e.target.closest('.cmenu .cmi');
@@ -693,6 +693,33 @@ function bindRewriteEditDirty(){
   dlg.addEventListener('change', syncRewriteDirtyTitle, true);
 }
 
+function takeRewritePresetNew(){
+  try{
+    const raw = localStorage.getItem(RE_PRESET_NEW_KEY);
+    if(!raw) return null;
+    localStorage.removeItem(RE_PRESET_NEW_KEY);
+    const o = JSON.parse(raw);
+    if(!o || !o.type) return null;
+    if(Date.now() - (o.ts || 0) > 5000) return null;
+    return o;
+  }catch(e){ return null; }
+}
+function applyRewritePresetNew(preset){
+  if(!preset || !preset.type) return;
+  const rtDlg = $('#rtDlg');
+  if(rtDlg && rtDlg.classList.contains('show') && typeof closeTypePicker === 'function'){
+    closeTypePicker(true);
+  }
+  editingRuleId = null;
+  window.__rePresetFlowId = String(preset.flowId || '');
+  startNewRule(preset.type);
+  const urlEl = $('#reUrl');
+  if(urlEl && preset.url) urlEl.value = String(preset.url);
+  const T = reTypeOf(preset.type);
+  setRewriteEditTitle('新建：' + (T ? T.name : '规则'), false);
+  markRewriteBaseline();
+}
+
 // initRewriteEditWindow 独立重写详情窗口的启动入口。
 async function initRewriteEditWindow(){
   document.body.classList.add('rewriteeditwin');
@@ -724,6 +751,7 @@ async function initRewriteEditWindow(){
   try{ localStorage.removeItem(RE_PRESET_FOLDER_KEY); }catch(e){}
 
   if(rid){
+    window.__rePresetFlowId = '';
     const r = state.rules.find(x => x.id === rid);
     if(!r){
       toast('该规则已不存在（可能已被删除）');
@@ -737,8 +765,27 @@ async function initRewriteEditWindow(){
   } else {
     state.rwNewFolder = preset || '';
     editingRuleId = null;
-    openTypePicker();   // 新建：**永远**先选类型（不恢复上一次的类型 / 表单）
-    setRewriteEditTitle('新建规则', false);
+    const presetNew = takeRewritePresetNew();
+    if(presetNew){
+      applyRewritePresetNew(presetNew);
+    } else {
+      window.__rePresetFlowId = '';
+      openTypePicker();   // 新建：**永远**先选类型（不恢复上一次的类型 / 表单）
+      setRewriteEditTitle('新建规则', false);
+    }
+  }
+  if(!rid){
+    window.addEventListener('focus', async () => {
+      if(editingRuleId) return;
+      const presetNew = takeRewritePresetNew();
+      if(!presetNew) return;
+      if(!rulesEditorOpen() || !rewriteEditDirty()){
+        applyRewritePresetNew(presetNew);
+        return;
+      }
+      const ok = await openConfirm({ text: '当前新建规则有未保存的修改，是否切换为新选中的会话重写？', okText: '切换' });
+      if(ok) applyRewritePresetNew(presetNew);
+    });
   }
   hideBootMask();
 }

@@ -638,7 +638,9 @@ function bindQuickBar(){
     } else if(e.altKey && !e.ctrlKey && !e.metaKey && e.shiftKey && (e.key === 'K' || e.key === 'k')){
       // Shift+Alt+K = 添加规则
       e.preventDefault();
-      if(typeof openTypePicker === 'function') openTypePicker();
+      if(!(typeof openRewriteRuleWindow === 'function' && openRewriteRuleWindow('', ''))){
+        if(typeof openTypePicker === 'function') openTypePicker();
+      }
     } else if(e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey && (e.key === 'K' || e.key === 'k')){
       // Alt+K = 管理规则（打开重写列表窗口）
       e.preventDefault();

@@ -66,3 +66,36 @@ func TestInspectModifySample_RawResponse(t *testing.T) {
 		t.Fatalf("响应试算异常: %+v", prev)
 	}
 }
+
+func TestInspectAndPreviewModifySample_FormNestedJSON(t *testing.T) {
+	formRaw := "app_id=10002&ts=1797578175026&data=%7B%22authCmInfo%22%3A%7B%22brand%22%3A%22kbtc%22%7D%2C%22wayBillDatas%22%3A%5B%7B%22scan_type%22%3A%22%E5%88%B0%E4%BB%B6%22%7D%5D%7D&devDetail=%7B%22brand%22%3A%22Redmi%22%2C%22model%22%3A%2225060RK16C%22%7D"
+
+	ins := InspectModifySample(nil, ModifySampleInput{Side: "request", Raw: formRaw, RawType: "auto"})
+	if !ins.OK || ins.DetectedFormat != "form" || !ins.BodyIsForm {
+		t.Fatalf("表单内嵌 JSON 粘贴识别失败: %+v", ins)
+	}
+	if len(ins.FormFields) != 4 {
+		t.Fatalf("表单字段数应为 4，实际 %d", len(ins.FormFields))
+	}
+	if ins.FormFields[0].Key != "app_id" || ins.FormFields[0].IsJSON {
+		t.Fatalf("普通字段 app_id 解析异常: %+v", ins.FormFields[0])
+	}
+	if ins.FormFields[2].Key != "data" || !ins.FormFields[2].IsJSON || len(ins.FormFields[2].JSONTree) == 0 {
+		t.Fatalf("内嵌 JSON 字段 data 解析异常: %+v", ins.FormFields[2])
+	}
+	if ins.FormFields[3].Key != "devDetail" || !ins.FormFields[3].IsJSON || len(ins.FormFields[3].JSONTree) == 0 {
+		t.Fatalf("内嵌 JSON 字段 devDetail 解析异常: %+v", ins.FormFields[3])
+	}
+
+	prev := PreviewModifySample(nil, ModifySampleInput{Side: "request", Raw: formRaw}, []ModifyOp{
+		{Scope: modScopeBody, Action: modActFormSet, Key: "app_id", Value: "99999"},
+		{Scope: modScopeBody, Action: modActFormJSONSet, Field: "data", Key: "wayBillDatas[*].scan_type", Value: "签收", ValueType: modValString},
+		{Scope: modScopeBody, Action: modActFormJSONRemove, Field: "devDetail", Key: "model"},
+	})
+	if !prev.OK || !prev.BodyChanged || prev.ChangedCount != 3 || !prev.BeforeBodyIsForm || !prev.AfterBodyIsForm {
+		t.Fatalf("表单试算异常: %+v", prev)
+	}
+	if len(prev.BeforeFormFields) != 4 || len(prev.AfterFormFields) != 4 {
+		t.Fatalf("试算前后 FormFields 长度异常: %d / %d", len(prev.BeforeFormFields), len(prev.AfterFormFields))
+	}
+}

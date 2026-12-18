@@ -17,6 +17,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"strings"
 	"testing"
 )
 
@@ -454,5 +455,58 @@ func TestModifyScopeEnableFlags(t *testing.T) {
 	}
 	if hasRequestBodyRule(s.Rules(), f) {
 		t.Fatal("BodyOn=false 时 hasRequestBodyRule 应返回 false")
+	}
+}
+
+func TestModifyBody_FormActions(t *testing.T) {
+	orig := "app_id=10002&ts=1797578175026&sign=abc123&" +
+		"data=%7B%22authCmInfo%22%3A%7B%22brand%22%3A%22kbtc%22%7D%2C%22wayBillDatas%22%3A%5B%7B%22scan_time%22%3A%222026-12-18%2011%3A00%3A36%22%2C%22resType%22%3A1%2C%22weight%22%3A0.0%7D%5D%2C%22scan_type%22%3A%22%E5%88%B0%E4%BB%B6%22%7D&" +
+		"did=07968a5d&devDetail=%7B%22brand%22%3A%22Redmi%22%2C%22dfp1_token%22%3A%22tok%22%7D&clientAgent=app-native"
+
+	noCreate := false
+	ops := []ModifyOp{
+		{Scope: modScopeBody, Action: modActFormSet, Key: "app_id", Value: "20005"},
+		{Scope: modScopeBody, Action: modActFormSet, Key: "extra", Value: "a b"},
+		{Scope: modScopeBody, Action: modActFormReplace, Key: "clientAgent", Pattern: "native", Replace: "h5"},
+		{Scope: modScopeBody, Action: modActFormRemove, Key: "ts"},
+		{Scope: modScopeBody, Action: modActFormJSONSet, Field: "data", Key: "authCmInfo.brand", Value: "zto", ValueType: modValString},
+		{Scope: modScopeBody, Action: modActFormJSONSet, Field: "data", Key: "wayBillDatas[*].resType", Value: "9", ValueType: modValNumber},
+		{Scope: modScopeBody, Action: modActFormJSONSet, Field: "data", Key: "not_exists", Value: "1", ValueType: modValString, CreateMissing: &noCreate},
+		{Scope: modScopeBody, Action: modActFormJSONRemove, Field: "devDetail", Key: "dfp1_token"},
+	}
+
+	got := applyModifyBody(orig, ops)
+	segs := parseRawFormSegments(got)
+	byKey := map[string]rawFormSeg{}
+	for _, seg := range segs {
+		byKey[seg.decKey] = seg
+	}
+	if _, ok := byKey["ts"]; ok {
+		t.Fatalf("ts 应已被删除: %s", got)
+	}
+	if byKey["app_id"].decVal != "20005" {
+		t.Fatalf("app_id = %q", byKey["app_id"].decVal)
+	}
+	if byKey["extra"].rawVal != "a%20b" {
+		t.Fatalf("extra 应采用 %%20 编码，实际 %q", byKey["extra"].rawVal)
+	}
+	if byKey["clientAgent"].decVal != "app-h5" {
+		t.Fatalf("clientAgent = %q", byKey["clientAgent"].decVal)
+	}
+	if byKey["did"].rawVal != "07968a5d" {
+		t.Fatalf("未修改字段 did 不应变化: %q", byKey["did"].rawVal)
+	}
+	// data 原本不含 + 而含 %20，回写时应保留 %20 编码风格
+	if !strings.Contains(byKey["data"].rawVal, "2026-12-18%2011%3A00%3A36") {
+		t.Fatalf("data 回写未保留 %%20 编码风格: %s", byKey["data"].rawVal)
+	}
+	if !strings.Contains(byKey["data"].decVal, `"brand":"zto"`) || !strings.Contains(byKey["data"].decVal, `"resType":9`) {
+		t.Fatalf("data JSON 修改未生效: %s", byKey["data"].decVal)
+	}
+	if strings.Contains(byKey["data"].decVal, `"not_exists"`) {
+		t.Fatalf("CreateMissing=false 不应新增字段: %s", byKey["data"].decVal)
+	}
+	if strings.Contains(byKey["devDetail"].decVal, "dfp1_token") {
+		t.Fatalf("devDetail.dfp1_token 应已被删除: %s", byKey["devDetail"].decVal)
 	}
 }

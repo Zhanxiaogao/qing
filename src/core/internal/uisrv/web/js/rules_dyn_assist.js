@@ -140,6 +140,7 @@
         ruleUrl: String(st.remoteCtx.ruleUrl || '').trim(),
         ruleMethod: String(st.remoteCtx.ruleMethod || '').trim(),
         wildcard: st.remoteCtx.wildcard !== false,
+        preferredFlowId: String(st.remoteCtx.preferredFlowId || '').trim(),
       };
     }
     return {
@@ -147,6 +148,7 @@
       ruleUrl: String(($('#reUrl') && $('#reUrl').value) || '').trim(),
       ruleMethod: String(($('#reMethodSel') && $('#reMethodSel').value) || '').trim(),
       wildcard: !($('#reWildcard') && !$('#reWildcard').checked),
+      preferredFlowId: String(window.__rePresetFlowId || '').trim(),
     };
   }
   function buildHostCtxMsg(){
@@ -163,6 +165,7 @@
       ruleUrl: String(($('#reUrl') && $('#reUrl').value) || '').trim(),
       ruleMethod: String(($('#reMethodSel') && $('#reMethodSel').value) || '').trim(),
       wildcard: !($('#reWildcard') && !$('#reWildcard').checked),
+      preferredFlowId: String(window.__rePresetFlowId || '').trim(),
       body: body,
     };
   }
@@ -243,10 +246,15 @@
       const prevSid = st.hostSid;
       const prevUrl = st.remoteCtx ? st.remoteCtx.ruleUrl : '';
       const prevBody = st.remoteCtx ? st.remoteCtx.body : '';
+      const prevPref = st.remoteCtx ? (st.remoteCtx.preferredFlowId || '') : '';
       st.hostSid = msg.sid || st.hostSid;
       st.remoteCtx = msg;
       syncStandaloneHeaderMeta();
-      if(prevSid !== st.hostSid || prevUrl !== msg.ruleUrl){
+      if(msg.preferredFlowId && msg.preferredFlowId !== prevPref && !st.raw){
+        st.flowId = msg.preferredFlowId;
+        loadRecentFlows(false);
+        runInspect({ fillSampleRaw: true });
+      } else if(prevSid !== st.hostSid || prevUrl !== msg.ruleUrl){
         loadRecentFlows(!st.raw && !st.flowId);
       }
       if(prevBody !== msg.body){
@@ -869,6 +877,19 @@
       });
       sel.innerHTML = opts.join('');
       if(autoPick && !st.raw && !st.flowId){
+        if(rc.preferredFlowId){
+          st.flowId = rc.preferredFlowId;
+          if(!items.some(x => x.id === st.flowId)){
+            const opt = document.createElement('option');
+            opt.value = st.flowId;
+            opt.textContent = '[当前会话] ' + (rc.ruleUrl || st.flowId);
+            sel.insertBefore(opt, sel.children[1] || null);
+          }
+          sel.value = st.flowId;
+          if(typeof qsSyncEl === 'function') qsSyncEl(sel);
+          runInspect({ fillSampleRaw: true });
+          return;
+        }
         const firstMatch = items.find(x => x.matched);
         if(firstMatch){
           st.flowId = firstMatch.id;

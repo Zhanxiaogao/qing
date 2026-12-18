@@ -1100,5 +1100,24 @@ function flowActRun(act, f, flows){
     else toast('当前环境不支持独立网关窗口');
     return;
   }
-  if(act.indexOf('rw:') === 0){ startNewRule(act.slice(3)); rwPrefillBestEffort(flowURL(first)); markRewriteBaseline(); return; }
+  if(act.indexOf('rw:') === 0){
+    const rwType = act.slice(3);
+    const preUrl = flowURL(first) || first.url || '';
+    const preFlowId = first.id || '';
+    try{
+      localStorage.setItem(RE_PRESET_NEW_KEY, JSON.stringify({
+        type: rwType,
+        url: preUrl,
+        flowId: preFlowId,
+        ts: Date.now(),
+      }));
+    }catch(e){}
+    if(typeof openRewriteRuleWindow === 'function' && openRewriteRuleWindow('', '')) return;
+    try{ localStorage.removeItem(RE_PRESET_NEW_KEY); }catch(e){}
+    window.__rePresetFlowId = preFlowId;
+    startNewRule(rwType);
+    rwPrefillBestEffort(preUrl);
+    markRewriteBaseline();
+    return;
+  }
 }
