@@ -491,7 +491,7 @@ async function bpApplyEnabled(ids, on){
   bpRender();
   const ok = await bpSave(true);
   if(!ok){ prev.forEach(p => { p[0].enabled = p[1]; }); bpRender(); toast('未保存，已恢复原状态'); return; }
-  toast(on ? '已启用' : '已停用');
+  toast((on ? '已启用 ' : '已停用 ') + prev.length + ' 条断点');
 }
 async function bpSetEnabled(id, v){
   await bpApplyEnabled([id], !!v);
@@ -722,37 +722,79 @@ function bpMenuClose(){
   if(sub){ if(window.QMOTION) QMOTION.leaveAndRemove(sub, 'menu'); else sub.remove(); }
 }
 
-// （批二）：与重写列表同构的四态菜单（bg / rule / folder / mixed）。
-// 混选只开放 启用/停用、删除、导入、导出，其余置灰（用户定板）。
+// 仅统计当前可见的已选项，避免搜索筛选隐藏掉的条目被批量误操作。
 function bpSelCtx(){
-  const nF = state.bpSelF ? state.bpSelF.size : 0;
-  const nR = state.bpSel ? state.bpSel.size : 0;
-  if(nF && nR) return { kind:'mixed', folders: Array.from(state.bpSelF), ids: Array.from(state.bpSel) };
-  if(nF) return { kind:'folder', folders: Array.from(state.bpSelF) };
-  if(nR) return { kind:'rule', ids: Array.from(state.bpSel) };
-  return { kind:'bg' };
+  const vis = new Set(bpOrderedIds());
+  const folderSet = new Set((state.bp && state.bp.folders) || []);
+  const folders = state.bpSelF ? Array.from(state.bpSelF).filter(f => folderSet.has(f)) : [];
+  const ids = state.bpSel ? Array.from(state.bpSel).filter(id => vis.has(id)) : [];
+  if(folders.length && ids.length) return { kind:'mixed', folders, ids };
+  if(folders.length) return { kind:'folder', folders, ids: [] };
+  if(ids.length) return { kind:'rule', folders: [], ids };
+  return { kind:'bg', folders: [], ids: [] };
+}
+function bpCtxRuleTargets(ctx){
+  const out = [];
+  const seen = new Set();
+  const push = (b) => { if(b && b.id && !seen.has(b.id)){ seen.add(b.id); out.push(b); } };
+  (ctx.ids || []).forEach(id => push(bpFind(id)));
+  const fset = new Set(ctx.folders || []);
+  if(fset.size){
+    ((state.bp && state.bp.items) || []).forEach(b => { if(fset.has(bpFolderOf(b))) push(b); });
+  }
+  return out;
+}
+function bpRuleMoveBounds(id){
+  const list = (state.bp && state.bp.items) || [];
+  const i = list.findIndex(b => b && b.id === id);
+  if(i < 0) return { canUp: false, canDown: false };
+  const f = bpFolderOf(list[i]);
+  let canUp = false, canDown = false;
+  for(let k = i - 1; k >= 0; k--){ if(bpFolderOf(list[k]) === f){ canUp = true; break; } }
+  for(let k = i + 1; k < list.length; k++){ if(bpFolderOf(list[k]) === f){ canDown = true; break; } }
+  return { canUp, canDown };
+}
+async function bpMoveToFolder(idsOrId, folder){
+  const raw = Array.isArray(idsOrId) ? idsOrId : (idsOrId ? [idsOrId] : []);
+  const seen = new Set();
+  const targets = [];
+  raw.forEach(id => {
+    if(!id || seen.has(id)) return;
+    seen.add(id);
+    const b = bpFind(id);
+    if(b) targets.push(b);
+  });
+  if(!targets.length) return;
+  const dest = folder || '';
+  const destName = dest ? ('「' + dest + '」') : '根目录';
+  const toMove = targets.filter(b => bpFolderOf(b) !== dest);
+  const skipped = targets.length - toMove.length;
+  if(!toMove.length){
+    toast(targets.length > 1 ? ('选中的断点都已在' + destName + '里了') : ('已经在' + destName + '里了'));
+    return;
+  }
+  toMove.forEach(b => { b.folder = dest; });
+  if(dest) state.bpOpen.add(dest);
+  bpRender();
+  await bpSave();
+  if(targets.length === 1){
+    toast(dest ? ('已移动到' + destName) : '已移回根目录');
+  } else {
+    toast('已移动 ' + toMove.length + ' 条到' + destName + (skipped ? ('（跳过 ' + skipped + ' 条已在目标位置）') : ''));
+  }
 }
 function bpMenuSpec(){
-  const c = (state.bpMenuBg === true) ? { kind:'bg' } : bpSelCtx();
-  const isBg = c.kind === 'bg', isRule = c.kind === 'rule';
-  const isFolder = c.kind === 'folder', isMixed = c.kind === 'mixed';
-  const one = isRule && (c.ids || []).length === 1;
-  const multi = (isRule && (c.ids || []).length > 1) || (isFolder && (c.folders || []).length > 1);
-  const allOn = (() => {
-    const rs = [];
-    if(isRule) (c.ids || []).forEach(id => { const x = bpFind(id); if(x) rs.push(x); });
-    if(isFolder) (c.folders || []).forEach(f => ((state.bp && state.bp.items) || []).forEach(x => { if(bpFolderOf(x) === f) rs.push(x); }));
-    if(isMixed){
-      (c.ids || []).forEach(id => { const x = bpFind(id); if(x) rs.push(x); });
-      (c.folders || []).forEach(f => ((state.bp && state.bp.items) || []).forEach(x => { if(bpFolderOf(x) === f) rs.push(x); }));
-    }
-    return rs.length > 0 && rs.every(x => x.enabled !== false);
-  })();
-  const canToggle = isRule || isFolder || isMixed;
+  const c = (state.bpMenuBg === true) ? { kind:'bg', folders: [], ids: [] } : bpSelCtx();
+  const isBg = c.kind === 'bg', isRule = c.kind === 'rule', isFolder = c.kind === 'folder';
+  const multi = (isRule && c.ids.length > 1) || (isFolder && c.folders.length > 1);
+  const targets = bpCtxRuleTargets(c);
+  const hasTargets = targets.length > 0;
+  const allOn = hasTargets && targets.every(x => x.enabled !== false);
+  const toggleWhy = isFolder ? '选中的文件夹内暂无规则' : '当前选区暂无规则';
   const I = (act, label, sc, opt) => Object.assign({ label:label, sc:sc || '', attr:{'data-m':act}, always:true }, opt || {});
   const toggle = allOn
-    ? I('disable', '停用', 'Space', { disabled: !canToggle, why: '当前选区不支持批量启停' })
-    : I('enable',  '启用', 'Space', { disabled: !canToggle, why: '当前选区不支持批量启停' });
+    ? I('disable', '停用', 'Space', { disabled: !hasTargets, why: toggleWhy })
+    : I('enable',  '启用', 'Space', { disabled: !hasTargets, why: toggleWhy });
   if(isBg){
     return [
       I('new', '新建断点', 'Ctrl+N'),
@@ -763,18 +805,18 @@ function bpMenuSpec(){
     ];
   }
   if(isRule){
+    const bounds = multi ? { canUp: false, canDown: false } : bpRuleMoveBounds(c.ids[0]);
     return [
-      // ：与 rwMenu 对齐 —— 「多选时不能编辑」属对象维度 => 整项不出现（不是置灰）。
-      one ? I('edit', '编辑', 'Ctrl+E') : null,
-      one ? I('rename', '重命名', 'Ctrl+R') : null,
-      one ? I('dup', '复制副本', 'Ctrl+D') : null,
+      I('edit', '编辑', 'Ctrl+E', { disabled: multi, why: '多选时不支持编辑' }),
+      I('rename', '重命名', 'Ctrl+R', { disabled: multi, why: '多选时不支持重命名' }),
+      I('dup', '复制副本', 'Ctrl+D', { disabled: multi, why: '多选时不支持复制副本' }),
       { sep:true },
       toggle,
       { sep:true },
       I('move', '移动到', 'Ctrl+M', { sub:true }),
       I('newfolder', '新建文件夹', 'Ctrl+Shift+N'),
-      I('up', '上移', 'Ctrl+↑', { disabled: multi, why: '多选时不支持上移' }),
-      I('down', '下移', 'Ctrl+↓', { disabled: multi, why: '多选时不支持下移' }),
+      I('up', '上移', 'Ctrl+↑', { disabled: multi || !bounds.canUp, why: multi ? '多选时不支持上移' : '已经是第一条' }),
+      I('down', '下移', 'Ctrl+↓', { disabled: multi || !bounds.canDown, why: multi ? '多选时不支持下移' : '已经是最后一条' }),
       { sep:true },
       I('selectall', '选中全部', 'Ctrl+A'),
       I('clearsel', '取消选中', 'Esc'),
@@ -785,17 +827,20 @@ function bpMenuSpec(){
     ];
   }
   if(isFolder){
-    const f = (c.folders || [])[0] || '';
+    const f = c.folders[0] || '';
     const open = state.bpOpen.has(f);
+    const fi = ((state.bp && state.bp.folders) || []).indexOf(f);
+    const fLen = ((state.bp && state.bp.folders) || []).length;
     return [
-      I('newrule', '新建断点', 'Ctrl+N'),
+      I('newrule', '新建断点', 'Ctrl+N', { disabled: multi, why: '多选时不支持新建断点' }),
       { sep:true },
       toggle,
-      I('renamefolder', '重命名', '', { disabled: multi || open, why: open ? '文件夹展开时不支持重命名' : '多选时不支持重命名' }),
+      I('renamefolder', '重命名', 'Ctrl+R', { disabled: multi || open, why: multi ? '多选时不支持重命名' : '文件夹展开时不支持重命名' }),
       { sep:true },
-      I('fup', '上移', '', { disabled: multi, why: '多选时不支持上移' }),
-      I('fdown', '下移', '', { disabled: multi, why: '多选时不支持下移' }),
+      I('fup', '上移', 'Ctrl+↑', { disabled: multi || fi <= 0, why: multi ? '多选时不支持上移' : '已经是第一个文件夹' }),
+      I('fdown', '下移', 'Ctrl+↓', { disabled: multi || fi >= fLen - 1, why: multi ? '多选时不支持下移' : '已经是最后一个文件夹' }),
       { sep:true },
+      I('selectall', '选中全部', 'Ctrl+A'),
       I('clearsel', '取消选中', 'Esc'),
       { sep:true },
       I('del', '删除', 'Delete'),
@@ -804,14 +849,16 @@ function bpMenuSpec(){
     ];
   }
   return [
-    I('newrule', '新建断点', '', { disabled: true, why: '请先在断点行或空白处操作' }),
+    I('newrule', '新建断点', 'Ctrl+N', { disabled: true, why: '混选时不支持新建断点' }),
     { sep:true },
     toggle,
-    I('renamefolder', '重命名', '', { disabled: true, why: '请先选中一个文件夹' }),
+    I('renamefolder', '重命名', 'Ctrl+R', { disabled: true, why: '混选时不支持重命名' }),
     { sep:true },
-    I('fup', '上移', '', { disabled: true, why: '请先选中一个文件夹' }),
-    I('fdown', '下移', '', { disabled: true, why: '请先选中一个文件夹' }),
+    I('move', '移动到', 'Ctrl+M', { sub:true, disabled: true, why: '不支持同时移动文件夹和规则' }),
+    I('fup', '上移', 'Ctrl+↑', { disabled: true, why: '混选时不支持上移' }),
+    I('fdown', '下移', 'Ctrl+↓', { disabled: true, why: '混选时不支持下移' }),
     { sep:true },
+    I('selectall', '选中全部', 'Ctrl+A'),
     I('clearsel', '取消选中', 'Esc'),
     { sep:true },
     I('del', '删除', 'Delete'),
@@ -828,83 +875,150 @@ function bpMenuOpen(x, y){
   if(!m) return;
   m.innerHTML = bpMenuHTML();
   m.classList.add('show');
-  // 贴边时向内收，避免菜单跑出窗口
-  const r = m.getBoundingClientRect();
-  const px = Math.min(x, window.innerWidth - r.width - 6);
-  const py = Math.min(y, window.innerHeight - r.height - 6);
-  m.style.left = Math.max(4, px) + 'px';
-  m.style.top  = Math.max(4, py) + 'px';
+  ctxPlace(m, x, y, 6);
 }
 
 async function bpMenuAction(act){
-  const ids = Array.from(state.bpSel);
-  const one = ids.length === 1 ? ids[0] : (state.bpMenuId || '');
+  const ctx = bpSelCtx();
+  const ids = ctx.ids.slice();
+  const one = (ctx.kind === 'rule' && ids.length === 1) ? ids[0] : (ctx.kind === 'bg' ? (state.bpMenuId || '') : '');
   switch(act){
-    case 'edit':      if(one) openBreakpointEditor(one); break;
-    case 'dup':       if(one) bpDuplicate(one); break;
-    case 'rename':    if(one) bpPrompt('重命名', (bpFind(one) || {}).name || '', async (v) => {
-                        const b = bpFind(one); if(b){ b.name = v; bpRender(); await bpSave(); }
-                      }); break;
-    case 'enable':    bpApplyEnabled(ids, true); break;
-    case 'disable':   bpApplyEnabled(ids, false); break;
+    case 'edit':
+      if(ctx.kind === 'rule' && ids.length > 1){ toast('多选时不支持编辑'); break; }
+      if(ctx.kind === 'folder' || ctx.kind === 'mixed'){ toast('请先选中单条断点'); break; }
+      if(one) openBreakpointEditor(one);
+      break;
+    case 'dup':
+      if(ctx.kind === 'rule' && ids.length > 1){ toast('多选时不支持复制副本'); break; }
+      if(ctx.kind === 'folder' || ctx.kind === 'mixed'){ toast('请先选中单条断点'); break; }
+      if(one) bpDuplicate(one);
+      break;
+    case 'rename':
+      if(ctx.kind === 'folder'){
+        if(ctx.folders.length !== 1){ toast('多选时不支持重命名'); break; }
+        if(state.bpOpen.has(ctx.folders[0])){ toast('文件夹展开时不支持重命名'); break; }
+        bpRenameFolder(ctx.folders[0]);
+        break;
+      }
+      if(ctx.kind === 'mixed'){ toast('混选时不支持重命名'); break; }
+      if(ctx.kind === 'rule' && ids.length > 1){ toast('多选时不支持重命名'); break; }
+      if(one) bpPrompt('重命名', (bpFind(one) || {}).name || '', async (v) => {
+        const b = bpFind(one); if(b){ b.name = v; bpRender(); await bpSave(); }
+      });
+      break;
+    case 'enable':
+    case 'disable': {
+      const targets = bpCtxRuleTargets(ctx).map(b => b.id);
+      if(!targets.length){
+        toast(ctx.kind === 'folder' ? '选中的文件夹内暂无规则' : '当前选区暂无规则');
+        break;
+      }
+      await bpApplyEnabled(targets, act === 'enable');
+      break;
+    }
     case 'newfolder': bpAddFolder(); break;
-    case 'move':      bpMoveMenu(); break;
-    // （批二）：文件夹右键「新建断点」= 在该夹里建一条并直接开编辑器
+    case 'move': {
+      if(ctx.kind === 'mixed'){ toast('不支持同时移动文件夹和规则'); break; }
+      if(ctx.kind === 'folder'){ toast('不支持移动文件夹'); break; }
+      if(ctx.kind !== 'rule' || !ids.length) break;
+      const m = document.getElementById('bpMenu');
+      if(m && !m.classList.contains('show')){
+        const row = document.querySelector('#bpRows tr[data-id="' + ids[0] + '"]');
+        const r = row ? row.getBoundingClientRect() : null;
+        bpMenuOpen(r ? Math.round(r.left + 20) : 300, r ? Math.round(r.top + 10) : 300);
+      }
+      const mi = m && m.querySelector('.mi[data-m="move"]');
+      if(mi && window.SUBHOVER && SUBHOVER.press) SUBHOVER.press(mi);
+      else bpMoveMenu(mi);
+      break;
+    }
     case 'newrule': {
-                      const nf = (bpSelCtx().folders || [])[0] || '';
-                      state.bpDlgFolder = nf;
-                      // ：新窗是独立页面，state 不共享 ⇒ 用一次性 localStorage 交接归属夹
-                      try{ localStorage.setItem(BP_PRESET_FOLDER_KEY, JSON.stringify({ folder: nf, ts: Date.now() })); }catch(e){}
-                      openBreakpointEditor('');
-                      break;
-                    }
-    case 'renamefolder': { const c0 = bpSelCtx(); if((c0.folders || []).length === 1) bpRenameFolder(c0.folders[0]); } break;
-    case 'fup':       { const f = (bpSelCtx().folders || [])[0]; if(f) await bpMoveFolder(f, -1); } break;
-    case 'fdown':     { const f = (bpSelCtx().folders || [])[0]; if(f) await bpMoveFolder(f, 1); } break;
-    case 'up':        { const c0 = bpSelCtx(); if(c0.kind === 'rule' && c0.ids.length === 1) bpMove(c0.ids[0], -1); } break;
-    case 'down':      { const c0 = bpSelCtx(); if(c0.kind === 'rule' && c0.ids.length === 1) bpMove(c0.ids[0], 1); } break;
-    case 'del':       {
-                        const c0 = bpSelCtx();
-                        if(c0.kind === 'folder' && c0.folders.length === 1){ await bpDeleteFolder(c0.folders[0]); break; }
-                        if(c0.kind === 'folder' || c0.kind === 'mixed'){ await bpDeleteSel(c0); break; }
-                        bpDelete(ids);
-                      } break;
+      if(ctx.kind === 'mixed'){ toast('混选时不支持新建断点'); break; }
+      if(ctx.kind === 'folder' && ctx.folders.length > 1){ toast('多选时不支持新建断点'); break; }
+      const nf = (ctx.folders || [])[0] || '';
+      state.bpDlgFolder = nf;
+      try{ localStorage.setItem(BP_PRESET_FOLDER_KEY, JSON.stringify({ folder: nf, ts: Date.now() })); }catch(e){}
+      openBreakpointEditor('');
+      break;
+    }
+    case 'renamefolder':
+      if(ctx.kind === 'mixed'){ toast('混选时不支持重命名'); break; }
+      if(ctx.folders.length !== 1){ toast('多选时不支持重命名'); break; }
+      if(state.bpOpen.has(ctx.folders[0])){ toast('文件夹展开时不支持重命名'); break; }
+      bpRenameFolder(ctx.folders[0]);
+      break;
+    case 'fup':
+    case 'fdown':
+      if(ctx.kind === 'mixed'){ toast(act === 'fup' ? '混选时不支持上移' : '混选时不支持下移'); break; }
+      if(ctx.folders.length !== 1){ toast(act === 'fup' ? '多选时不支持上移' : '多选时不支持下移'); break; }
+      await bpMoveFolder(ctx.folders[0], act === 'fup' ? -1 : 1);
+      break;
+    case 'up':
+    case 'down': {
+      const dir = act === 'up' ? -1 : 1;
+      if(ctx.kind === 'mixed'){ toast(dir < 0 ? '混选时不支持上移' : '混选时不支持下移'); break; }
+      if(ctx.kind === 'folder'){
+        if(ctx.folders.length !== 1){ toast(dir < 0 ? '多选时不支持上移' : '多选时不支持下移'); break; }
+        await bpMoveFolder(ctx.folders[0], dir);
+        break;
+      }
+      if(ctx.kind === 'rule'){
+        if(ids.length !== 1){ toast(dir < 0 ? '多选时不支持上移' : '多选时不支持下移'); break; }
+        await bpMove(ids[0], dir);
+      }
+      break;
+    }
+    case 'del':
+      if(ctx.kind === 'folder' && ctx.folders.length === 1){ await bpDeleteFolder(ctx.folders[0]); break; }
+      if(ctx.kind === 'folder' || ctx.kind === 'mixed'){ await bpDeleteSel(ctx); break; }
+      bpDelete(ids);
+      break;
     case 'import':    bpImport(); break;
     case 'export':    bpExport(); break;
-    // （问题3）：全选含文件夹；取消选中也一起清
-    case 'selectall': state.bpSel = new Set(bpFiltered().map(b => b.id)); state.bpSelF = new Set(state.bp.folders); bpRender(); break;
-    case 'clearsel':  state.bpSel.clear(); state.bpSelF.clear(); bpRender(); break;   // 对齐重写（原先只有全选、没有取消）
+    case 'selectall': state.bpSel = new Set(bpOrderedIds()); state.bpSelF = new Set(state.bp.folders); bpRender(); break;
+    case 'clearsel':  state.bpSel.clear(); state.bpSelF.clear(); bpRender(); break;
+    case 'new':       openBreakpointEditor(''); break;
   }
 }
 
 function bpMoveMenu(anchorEl){
-  // anchorEl = 被点的「移动到」那一项：子菜单要贴着它展开
   const m = document.getElementById('bpMenu');
   if(!m) return;
   const old = document.getElementById('bpMenuSub');
   if(old) old.remove();
+  const ctx = bpSelCtx();
+  const ids = (ctx.kind === 'rule' && ctx.ids.length) ? ctx.ids : (state.bpMenuId ? [state.bpMenuId] : []);
+  const rules = ids.map(id => bpFind(id)).filter(Boolean);
+  const isMulti = rules.length > 1;
+  const inDest = (dest) => rules.length > 0 && rules.every(b => bpFolderOf(b) === dest);
   const sub = document.createElement('div');
   sub.className = 'bpmenu show';
   sub.id = 'bpMenuSub';
-  let html = `<div class="mi" data-mv=""><span>根目录</span></div>`;
+  const items = [
+    { label:'根目录', attr:{'data-mv':''}, always:true, disabled:inDest(''),
+      why: isMulti ? '选中的断点都已在根目录里了' : '已经在根目录里了' }
+  ];
   if(state.bp.folders.length){
-    state.bp.folders.forEach(f => { html += `<div class="mi" data-mv="${bpEsc(f)}"><span>${bpEsc(f)}</span></div>`; });
-  }else{
-    html += `<div class="mi dis"><span>（暂无文件夹）</span></div>`;
+    state.bp.folders.forEach(f => {
+      items.push({ label:f, attr:{'data-mv':f}, always:true, disabled:inDest(f),
+        why: isMulti ? ('选中的断点都已在「' + f + '」里了') : ('已经在「' + f + '」里了') });
+    });
+  } else {
+    items.push({ label:'（暂无文件夹）', always:true, disabled:true, why:'请先新建文件夹' });
   }
-  sub.innerHTML = html;
+  sub.innerHTML = menuRender(items, {}, { cls:'mi', noTick:true, scClass:'sc', disClass:'dis' }).html;
   document.body.appendChild(sub);
-  // 修 D：anchorEl = 被点的「移动到」项 ⇒ 子菜单贴着它展开。
-  // 原先读主菜单 rect，而调用方先 bpMenuClose 再调用 ⇒ rect 全 0，子菜单跑到左上角。
   ctxSubPlace(sub, anchorEl || m.querySelector('.mi[data-m="move"]') || m, -2);
-  sub.querySelectorAll('.mi[data-mv]').forEach(el => {
-    el.onclick = async () => {
-      const to = el.getAttribute('data-mv') || '';
-      state.bpSel.forEach(id => { const b = bpFind(id); if(b) b.folder = to; });
-      bpMenuClose(); bpRender(); await bpSave();
-      toast(to ? `已移动到「${to}」` : '已移回根目录');
-    };
-  });
+  sub.onclick = async (e) => {
+    e.stopPropagation();
+    const el = e.target.closest('.mi');
+    if(!el) return;
+    if(el.classList.contains('dis')){ if(el.dataset.why) toast(el.dataset.why); return; }
+    if(!el.hasAttribute('data-mv')) return;
+    const to = el.getAttribute('data-mv') || '';
+    bpMenuClose();
+    await bpMoveToFolder(ids, to);
+  };
 }
 
 // （批二）：文件夹重命名（组内条目的 folder 一起改）

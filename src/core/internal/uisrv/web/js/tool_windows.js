@@ -561,25 +561,38 @@ async function rpDeleteRules(ids){
   if(window.QLIST && QLIST.clearSelected) QLIST.clearSelected('rpBody');
 }
 
+function rpVisibleSelectedIds(fallbackId){
+  const list = (window.QLIST && QLIST.getVisibleSelected) ? QLIST.getVisibleSelected('rpBody') : [];
+  if(list.length) return list;
+  return fallbackId ? [fallbackId] : [];
+}
+
+async function rpToggleRules(ids, want){
+  const set = new Set((ids || []).filter(Boolean));
+  if(!set.size) return;
+  let count = 0;
+  rpState.cfg.rules.forEach(r => { if(r && set.has(r.id)){ r.enabled = !!want; count++; } });
+  if(!count) return;
+  await rpSave((want ? '已启用 ' : '已停用 ') + count + ' 条规则');
+}
+
 function rpOpenRowMenu(id, x, y){
   const m = document.getElementById('rpMenu');
   const rule = rpState.cfg.rules.find(r => r.id === id);
   if(!m || !rule) return;
-  const selIds = (window.QLIST && QLIST.getSelected) ? QLIST.getSelected('rpBody') : [];
-  const multiCount = (selIds.length > 1 && selIds.indexOf(id) >= 0) ? selIds.length : 0;
-  const item = (act, label) => '<div class="mi" data-act="' + act + '"><span>' + esc(label) + '</span></div>';
-  let h = '';
-  if(multiCount > 1){
-    h += item('delSel', '删除选中（' + multiCount + ' 条）');
-  } else {
-    h += item('toggle', rule.enabled ? '停用' : '启用');
-    h += '<div class="sep"></div>';
-    h += item('edit', '编辑');
-    h += item('dup', '复制');
-    h += '<div class="sep"></div>';
-    h += item('del', '删除');
-  }
-  m.innerHTML = h;
+  const selIds = rpVisibleSelectedIds(id);
+  const multi = selIds.length > 1;
+  const targets = rpState.cfg.rules.filter(r => selIds.indexOf(r.id) >= 0);
+  const allOn = targets.length > 0 && targets.every(r => !!r.enabled);
+  const I = (act, label, sc, opt) => Object.assign({ label, sc: sc || '', attr:{ 'data-act': act }, always: true }, opt || {});
+  m.innerHTML = menuRender([
+    I('toggle', allOn ? '停用' : '启用', 'Space'),
+    { sep: true },
+    I('edit', '编辑', 'Enter', { disabled: multi, why: '多选时不支持编辑' }),
+    I('dup', '复制副本', 'Ctrl+D', { disabled: multi, why: '多选时不支持复制副本' }),
+    { sep: true },
+    I('del', '删除', 'Delete'),
+  ], {}, { cls:'mi', noTick:true, scClass:'sc', disClass:'dis' }).html;
   m.dataset.rid = id;
   m.classList.add('show');
   ctxPlace(m, x, y, 8);
@@ -608,7 +621,6 @@ async function initReverseProxyWindow(){
   };
   const search = document.getElementById('rpSearch');
   if(search) search.oninput = () => rpRender();
-  // 列表双击 / 右键菜单
   const tbody = document.getElementById('rpBody');
   if(tbody){
     tbody.addEventListener('dblclick', e => {
@@ -629,21 +641,26 @@ async function initReverseProxyWindow(){
     menu.addEventListener('click', async e => {
       const mi = e.target.closest('.mi[data-act]');
       if(!mi) return;
+      if(mi.classList.contains('dis')){ if(mi.dataset.why) toast(mi.dataset.why); return; }
       const act = mi.dataset.act;
       const id = menu.dataset.rid || '';
+      const selIds = rpVisibleSelectedIds(id);
       menu.classList.remove('show');
       if(window.LAYER && LAYER.closeById) LAYER.closeById('rpMenu');
-      if(act === 'delSel'){
-        const selIds = (window.QLIST && QLIST.getSelected) ? QLIST.getSelected('rpBody') : [];
+      if(act === 'del' || act === 'delSel'){
         await rpDeleteRules(selIds.length ? selIds : [id]);
+        return;
+      }
+      if(act === 'toggle'){
+        const targets = rpState.cfg.rules.filter(r => selIds.indexOf(r.id) >= 0);
+        if(!targets.length) return;
+        const allOn = targets.every(r => !!r.enabled);
+        await rpToggleRules(selIds, !allOn);
         return;
       }
       const rule = rpState.cfg.rules.find(x => x.id === id);
       if(!rule) return;
-      if(act === 'toggle'){
-        rule.enabled = !rule.enabled;
-        await rpSave('已' + (rule.enabled ? '启用' : '停用') + '规则「' + (rule.name || '') + '」');
-      } else if(act === 'edit'){
+      if(act === 'edit'){
         rpOpenEdit(id);
       } else if(act === 'dup'){
         const cp = Object.assign({}, rule, {
@@ -653,9 +670,43 @@ async function initReverseProxyWindow(){
           runtimeErr: ''
         });
         rpState.cfg.rules.push(cp);
-        await rpSave('已复制规则');
-      } else if(act === 'del'){
-        await rpDeleteRules([id]);
+        await rpSave('已复制副本');
+      }
+    });
+  }
+  if(!window._rpKeysBound){
+    window._rpKeysBound = true;
+    document.addEventListener('keydown', async e => {
+      if(!document.body.classList.contains('reverseproxywin')) return;
+      const dlg = document.getElementById('rpDlg');
+      if(dlg && dlg.classList.contains('show')) return;
+      const ae = document.activeElement;
+      const tag = (ae && ae.tagName) || '';
+      if(tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (ae && ae.isContentEditable)) return;
+      const selIds = rpVisibleSelectedIds('');
+      if(!selIds.length) return;
+      const ctrl = e.ctrlKey || e.metaKey;
+      const kl = String(e.key || '').toLowerCase();
+      if(e.key === ' ' || e.key === 'Spacebar'){
+        e.preventDefault();
+        const targets = rpState.cfg.rules.filter(r => selIds.indexOf(r.id) >= 0);
+        if(!targets.length) return;
+        await rpToggleRules(selIds, !targets.every(r => !!r.enabled));
+        return;
+      }
+      if(ctrl && !e.shiftKey && kl === 'd'){
+        e.preventDefault();
+        if(selIds.length > 1){ toast('多选时不支持复制副本'); return; }
+        const rule = rpState.cfg.rules.find(x => x.id === selIds[0]);
+        if(!rule) return;
+        const cp = Object.assign({}, rule, {
+          id: 'rp_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5),
+          name: (rule.name || '未命名') + ' 副本',
+          runtimePort: 0,
+          runtimeErr: ''
+        });
+        rpState.cfg.rules.push(cp);
+        await rpSave('已复制副本');
       }
     });
   }

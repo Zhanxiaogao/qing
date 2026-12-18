@@ -986,11 +986,16 @@ function bindListKeyboard(){
     // 复用既有 `replayFlow(f)`（会话右键「重发」同一条链，`:7427`）；`replayBlockReason` 会负责不可重发的提示。
     // 无选中会话时**放行**（不吞按键）；输入框由本处理器开头的 isTypingEl 守卫保护。
     if((e.ctrlKey || e.metaKey) && e.shiftKey && !e.altKey && key === 'Enter'){
-      const _f = curFlow();
+      const _fs = (typeof selectedVisibleFlows === 'function') ? selectedVisibleFlows() : [];
+      if(_fs.length > 1){ e.preventDefault(); toast('仅支持单条会话操作'); return; }
+      const _f = _fs[0] || curFlow();
       if(_f && window.QRest && typeof window.QRest.composeFromFlow === 'function'){ e.preventDefault(); window.QRest.composeFromFlow(_f); return; }
+      if(_f){ e.preventDefault(); rpdOpen(_f); return; }
     }
     if((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && key === 'Enter'){
-      const _f = curFlow();
+      const _fs = (typeof selectedVisibleFlows === 'function') ? selectedVisibleFlows() : [];
+      if(_fs.length > 1){ e.preventDefault(); replayFlowsN(_fs, 1, 0, 0, false); return; }
+      const _f = _fs[0] || curFlow();
       if(_f){ e.preventDefault(); replayFlow(_f); return; }
     }
     if((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && (key === 'n' || key === 'N')){
@@ -1009,7 +1014,9 @@ function bindListKeyboard(){
       const inDetail = !!($('#detailPane') && $('#detailPane').contains(ae)) || state.lastArea === 'detail';
       if(!inList || inDetail) return;
       e.preventDefault();
-      const fc2 = curFlow(); if(fc2) copyText(flowURL(fc2), '已复制 URL');
+      const _fs2 = (typeof selectedVisibleFlows === 'function') ? selectedVisibleFlows() : [];
+      if(_fs2.length > 1 && typeof copyFlowPart === 'function'){ copyFlowPart(_fs2, 'url'); return; }
+      const fc2 = _fs2[0] || curFlow(); if(fc2) copyText(flowURL(fc2), '已复制 URL');
       return;
     }
     // Enter = 打开详情。只在焦点确实落在列表（或 body）上时触发，避免在弹窗/按钮上误触；
@@ -1035,12 +1042,16 @@ function bindListKeyboard(){
     }
     if(e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey && (key === 's' || key === 'S')){
       e.preventDefault();
-      const fcg = curFlow(); if(fcg) codegenOpen(fcg);
+      const _fscg = (typeof selectedVisibleFlows === 'function') ? selectedVisibleFlows() : [];
+      if(_fscg.length > 1){ toast('仅支持单条会话操作'); return; }
+      const fcg = _fscg[0] || curFlow(); if(fcg) codegenOpen(fcg);
       return;
     }
     if(e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey && (key === 'u' || key === 'U')){
       e.preventDefault();
-      const fc4 = curFlow(); if(fc4) openFlowQR(fc4);
+      const _fsqr = (typeof selectedVisibleFlows === 'function') ? selectedVisibleFlows() : [];
+      if(_fsqr.length > 1){ toast('仅支持单条会话操作'); return; }
+      const fc4 = _fsqr[0] || curFlow(); if(fc4) openFlowQR(fc4);
       return;
     }
     // 区域感知 Ctrl/Cmd+A

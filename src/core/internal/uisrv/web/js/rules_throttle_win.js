@@ -190,73 +190,95 @@ async function thAfterChange(okMsg){
   thSyncTopIcon();
   if(THROTTLE_WIN_PAGE) thRender();
 }
-// ---- 行右键菜单（9 项，照截图；快捷键见 thBindKeys）----
+function thVisibleSelectedIdxs(){
+  const raw = (window.QLIST && QLIST.getVisibleSelected) ? QLIST.getVisibleSelected('thRows') : [];
+  const idxs = Array.from(new Set(raw.map(x => parseInt(x, 10)).filter(n => Number.isInteger(n) && n >= 0 && n < thState.profiles.length)));
+  if(idxs.length) return idxs;
+  return (Number.isInteger(thState.sel) && thState.sel >= 0 && thState.sel < thState.profiles.length) ? [thState.sel] : [];
+}
+// ---- 行右键菜单 ----
 function thOpenRowMenu(x, y){
   const m = document.getElementById('thRowMenu');
   if(!m) return;
-  const i = thState.sel, p = thState.profiles[i];
-  m.innerHTML = thMenuHTML([
-    { act:'new', label:'新建', sc:'Ctrl+N' },
-    { act:'dup', label:'复制新建', sc:'Ctrl+D' },
-    { sep:1 },
-    { act:'toggle', label:'设为当前', sc:'Space', dis: thState.index === i },
-    { sep:1 },
-    { act:'edit', label:'编辑', sc:'Ctrl+Enter' },
-    { act:'del', label:'删除', sc:'Delete' },
-    { sep:1 },
-    { act:'up', label:'上移', sc:'Ctrl+↑', dis: i <= 0 },
-    { act:'down', label:'下移', sc:'Ctrl+↓', dis: i >= thState.profiles.length - 1 },
-    { sep:1 },
-    { act:'import', label:'导入', sc:'Ctrl+I' },
-    { act:'export', label:'导出', sc:'Ctrl+E' },
-  ]);
-  m.querySelectorAll('.mi[data-a]').forEach(el => {
-    el.onclick = (ev) => {
-      ev.stopPropagation();
-      const a = el.getAttribute('data-a');
-      if(el.classList.contains('dis')){ m.classList.remove('show'); return; }
-      m.classList.remove('show');
-      thRowAct(a);
-    };
-  });
+  const idxs = thVisibleSelectedIdxs();
+  const multi = idxs.length > 1;
+  const i = idxs.length === 1 ? idxs[0] : thState.sel;
+  const p = thState.profiles[i];
+  const I = (act, label, sc, opt) => Object.assign({ label, sc: sc || '', attr:{ 'data-a': act }, always: true }, opt || {});
+  m.innerHTML = menuRender([
+    I('new', '新建', 'Ctrl+N'),
+    I('dup', '复制副本', 'Ctrl+D', { disabled: multi || !p, why: multi ? '多选时不支持复制副本' : '请先选中一条规则' }),
+    { sep: true },
+    I('toggle', '设为当前', 'Space', { disabled: multi || !p || thState.index === i, why: multi ? '网络限制仅支持单条生效' : (thState.index === i ? '已经是当前规则' : '请先选中一条规则') }),
+    { sep: true },
+    I('edit', '编辑', 'Ctrl+Enter', { disabled: multi || !p, why: multi ? '多选时不支持编辑' : '请先选中一条规则' }),
+    I('del', '删除', 'Delete', { disabled: !idxs.length, why: '请先选中规则' }),
+    { sep: true },
+    I('up', '上移', 'Ctrl+↑', { disabled: multi || !p || i <= 0, why: multi ? '多选时不支持上移' : '已经是第一条' }),
+    I('down', '下移', 'Ctrl+↓', { disabled: multi || !p || i >= thState.profiles.length - 1, why: multi ? '多选时不支持下移' : '已经是最后一条' }),
+    { sep: true },
+    I('import', '导入', 'Ctrl+I'),
+    I('export', '导出', 'Ctrl+E'),
+  ], {}, { cls:'mi', noTick:true, scClass:'sc', disClass:'dis' }).html;
+  m.onclick = (ev) => {
+    ev.stopPropagation();
+    const el = ev.target.closest('.mi[data-a]');
+    if(!el) return;
+    if(el.classList.contains('dis')){ if(el.dataset.why) toast(el.dataset.why); return; }
+    const a = el.getAttribute('data-a');
+    m.classList.remove('show');
+    thRowAct(a);
+  };
   m.classList.add('show');
-  m.style.left = Math.max(4, Math.min(x, innerWidth - m.offsetWidth - 8)) + 'px';
-  m.style.top = Math.max(4, Math.min(y, innerHeight - m.offsetHeight - 8)) + 'px';
+  if(typeof ctxPlace === 'function') ctxPlace(m, x, y, 6);
+  else {
+    m.style.left = Math.max(4, Math.min(x, innerWidth - m.offsetWidth - 8)) + 'px';
+    m.style.top = Math.max(4, Math.min(y, innerHeight - m.offsetHeight - 8)) + 'px';
+  }
+  if(window.LAYER && LAYER.sync) LAYER.sync();
 }
 function thRowAct(a){
-  const i = thState.sel, p = thState.profiles[i];
+  const idxs = thVisibleSelectedIdxs();
+  const multi = idxs.length > 1;
+  const i = idxs.length === 1 ? idxs[0] : thState.sel;
+  const p = thState.profiles[i];
   if(a === 'new'){ thOpenDlg(-1); return; }
-  if(!p && a !== 'import' && a !== 'export') return;
+  if(a === 'import'){ thImport(); return; }
+  if(a === 'export'){ thExport(idxs); return; }
+  if(a === 'del'){
+    if(!idxs.length) return;
+    if(multi){ thDeleteBatch(idxs.map(String)); return; }
+    if(!p) return;
+    thState.profiles.splice(i, 1);
+    if(thState.index === i){ thState.index = -1; thState.enabled = false; }
+    else if(thState.index > i) thState.index--;
+    thState.sel = Math.min(i, thState.profiles.length - 1);
+    thAfterChange('已删除规则');
+    return;
+  }
+  if(multi){
+    const whyMap = { dup:'多选时不支持复制副本', toggle:'网络限制仅支持单条生效', edit:'多选时不支持编辑', up:'多选时不支持上移', down:'多选时不支持下移' };
+    if(whyMap[a]) toast(whyMap[a]);
+    return;
+  }
+  if(!p) return;
   if(a === 'dup'){
     const c = JSON.parse(JSON.stringify(p));
     c.id = thNewId();
     c.name = (p.name || '未命名') + ' 副本';
     thState.profiles.splice(i + 1, 0, c);
-    // 插入点之前的生效项必须跟着后移，否则「生效的其实是另一条」且用户无感知
-    // 。
     if(thState.index > i) thState.index++;
     thState.sel = i + 1;
-    thAfterChange(); return;
+    thAfterChange('已复制副本'); return;
   }
   if(a === 'toggle'){
-    if(thState.index === i) return;   // 单选：已经是当前，不取消
+    if(thState.index === i){ toast('已经是当前规则'); return; }
     thState.index = i;
     thAfterChange(); return;
   }
   if(a === 'edit'){ thOpenDlg(i); return; }
-  if(a === 'del'){
-    thState.profiles.splice(i, 1);
-    // 删掉当前生效那条 = 没有任何规则在生效 ⇒ 必须同时关总开关，
-    // 否则又回到「总开关亮着、图标亮着、实际不限速」的假启用。
-    if(thState.index === i){ thState.index = -1; thState.enabled = false; }
-    else if(thState.index > i) thState.index--;
-    thState.sel = Math.min(i, thState.profiles.length - 1);
-    thAfterChange(); return;
-  }
   if(a === 'up' && i > 0){ thSwap(i, i - 1); thAfterChange(); return; }
   if(a === 'down' && i < thState.profiles.length - 1){ thSwap(i, i + 1); thAfterChange(); return; }
-  if(a === 'import'){ thImport(); return; }
-  if(a === 'export'){ thExport(); return; }
 }
 function thSwap(a, b){
   const arr = thState.profiles, t = arr[a];
@@ -679,11 +701,29 @@ async function thOnFile(ev){
     toast('已导入 ' + thState.profiles.length + ' 条规则');
   }catch(e){ toast('导入失败：文件不是合法 JSON'); }
 }
-function thExport(){
-  // ：只走 qingDownload（系统「另存为」），不再保留浏览器下载兜底。
+function thExport(idxsArg){
+  const idxs = Array.isArray(idxsArg)
+    ? idxsArg.filter(n => Number.isInteger(n) && n >= 0 && n < thState.profiles.length)
+    : thVisibleSelectedIdxs();
+  if(idxs.length > 0 && idxs.length < thState.profiles.length){
+    const sorted = Array.from(new Set(idxs)).sort((a, b) => a - b);
+    const picked = sorted.map(i => thState.profiles[i]);
+    const actIdx = sorted.indexOf(thState.index);
+    const payload = {
+      enabled: !!thState.enabled,
+      index: actIdx >= 0 ? actIdx : (picked.length ? 0 : -1),
+      deviceScope: thState.deviceScope === 'selected' ? 'selected' : 'all',
+      deviceIds: Array.isArray(thState.deviceIds) ? thState.deviceIds.slice() : [],
+      profiles: picked,
+    };
+    const txt = JSON.stringify(payload, null, 2);
+    qingDownload('qing-throttle.json', new Blob([txt], { type:'application/json' }));
+    toast('已导出 ' + picked.length + ' 条规则');
+    return;
+  }
   fetch(CORE + '/api/throttle/export?native=1', { cache:'no-store' })
     .then(r => r.ok ? r.text() : Promise.reject(new Error('HTTP ' + r.status)))
-    .then(txt => qingDownload('qing-throttle.json', new Blob([txt], { type:'application/json' })))
+    .then(txt => { qingDownload('qing-throttle.json', new Blob([txt], { type:'application/json' })); toast('已导出 ' + thState.profiles.length + ' 条规则'); })
     .catch(() => toast('导出失败'));
 }
 // ---- 窗口交互绑定 + 快捷键 ----
@@ -814,7 +854,7 @@ function thBindKeys(){
     else if(ctrl && e.key === 'ArrowUp') thRowAct('up');
     else if(ctrl && e.key === 'ArrowDown') thRowAct('down');
     else if(ctrl && !e.shiftKey && (e.key === 'i' || e.key === 'I')) thImport();
-    else if(ctrl && !e.shiftKey && (e.key === 'e' || e.key === 'E')) thExport();
+    else if(ctrl && !e.shiftKey && (e.key === 'e' || e.key === 'E')) thRowAct('export');
     else hit = false;
     if(hit) e.preventDefault();
   });

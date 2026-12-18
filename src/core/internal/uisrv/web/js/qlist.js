@@ -1114,17 +1114,27 @@ var QLIST = (function(){
         return;
       }
       if(!e.ctrlKey && !e.metaKey && !e.altKey && !e.shiftKey && e.key === 'Enter'){
-        if(!ctrl.primary || !ctrl.onEnter) return;
-        var tr = rows[ids.indexOf(ctrl.primary)];
+        if(!ctrl.onEnter) return;
+        var visEnter = ids.filter(function(id){ return ctrl.sel.has(id); });
+        if(visEnter.length > 1){
+          e.preventDefault();
+          if(typeof toast === 'function') toast('多选时不支持编辑');
+          return;
+        }
+        var targetId = visEnter.length === 1 ? visEnter[0] : (ids.indexOf(ctrl.primary) >= 0 ? ctrl.primary : '');
+        if(!targetId) return;
+        var tr = rows[ids.indexOf(targetId)];
         if(!tr) return;
         e.preventDefault();
-        ctrl.onEnter(ctrl.primary, tr);
+        ctrl.onEnter(targetId, tr);
         return;
       }
       if(!e.ctrlKey && !e.metaKey && !e.altKey && e.key === 'Delete'){
         if(!ctrl.sel.size || !ctrl.onDelete) return;
+        var visDel = ids.filter(function(id){ return ctrl.sel.has(id); });
+        if(!visDel.length) return;
         e.preventDefault();
-        ctrl.onDelete(Array.from(ctrl.sel));
+        ctrl.onDelete(visDel);
       }
     });
   }
@@ -1471,6 +1481,19 @@ var QLIST = (function(){
       }).catch(function(){});
     }catch(e){}
   }
+  function getVisibleSelected(tableOrId){
+    var ent = findEntry(tableOrId);
+    if(!ent || !ent._rowCtrl) return [];
+    var ctrl = ent._rowCtrl;
+    var tbody = ent.table && ent.table.tBodies && ent.table.tBodies[0];
+    if(!tbody) return Array.from(ctrl.sel);
+    var out = [];
+    Array.prototype.forEach.call(tbody.querySelectorAll('tr'), function(tr){
+      var id = ctrl.getId(tr);
+      if(id && ctrl.sel.has(id)) out.push(id);
+    });
+    return out;
+  }
   function hideTip(){ if(window.RCTIP) RCTIP.hide(); }
   return {
     attach: attach,
@@ -1484,6 +1507,7 @@ var QLIST = (function(){
     autoFit: function(tableOrId, force){ var ent = findEntry(tableOrId); if(ent) autoFitInitialWidths(ent, !!force); },
     bindRows: bindRows,
     getSelected: function(tableOrId){ var ent = findEntry(tableOrId); return (ent && ent._rowCtrl) ? Array.from(ent._rowCtrl.sel) : []; },
+    getVisibleSelected: getVisibleSelected,
     setSelected: function(tableOrId, id){ var ent = findEntry(tableOrId); if(ent && ent._rowCtrl) ent._rowCtrl.selectOnly(id); },
     clearSelected: function(tableOrId){ var ent = findEntry(tableOrId); if(ent && ent._rowCtrl) ent._rowCtrl.clear(); },
     meta: getMeta

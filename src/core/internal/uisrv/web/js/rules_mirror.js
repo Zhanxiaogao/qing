@@ -15,7 +15,8 @@ const ITC_KINDS = [['mirror', '镜像'], ['script', '脚本']];
 
 const itcS = {
   kind: 'mirror', cfg: null, rules: [],
-  sel: new Set(), anchor: null, q: '',
+  sel: new Set(), selF: new Set(), open: new Set(), openInited: false,
+  anchor: null, q: '', menuBg: false, menuId: '',
   dlgId: null, dlgKind: 'mirror', promptCb: null,
 };
 
@@ -45,20 +46,70 @@ function itcFiltered(){
     String(r.target || '').toLowerCase().indexOf(q) >= 0 ||
     String(r.script || '').toLowerCase().indexOf(q) >= 0);
 }
-// 渲染顺序与重写列表一致：先各文件夹（含组内规则），**最后**才是未归类的规则。
+// 渲染顺序与重写列表一致：先各文件夹（含组内规则），最后是未归类规则。
+function itcFolderOf(r){
+  const fs = itcFolders();
+  return (r && r.folder && fs.indexOf(r.folder) >= 0) ? r.folder : '';
+}
 function itcOrdered(){
   const rows = itcFiltered();
   const folders = itcFolders();
   const out = [];
   folders.forEach(f => {
-    const inF = rows.filter(r => (r.folder || '') === f);
+    const inF = rows.filter(r => itcFolderOf(r) === f);
     out.push({ folder: f, count: inF.length });
-    inF.forEach(r => out.push({ rule: r, indent: true }));
+    if(itcS.open.has(f)) inF.forEach(r => out.push({ rule: r, indent: true }));
   });
-  rows.filter(r => !r.folder || folders.indexOf(r.folder) < 0).forEach(r => out.push({ rule: r, indent: false }));
+  rows.filter(r => !itcFolderOf(r)).forEach(r => out.push({ rule: r, indent: false }));
+  return out;
+}
+function itcVisibleIds(){
+  const out = [];
+  itcOrdered().forEach(it => { if(it.rule) out.push(it.rule.id); });
   return out;
 }
 function itcFolderById(id){ return itcFolders().indexOf(id) >= 0; }
+function itcSelCtx(){
+  const vis = new Set(itcVisibleIds());
+  const folderSet = new Set(itcFolders());
+  const folders = Array.from(itcS.selF).filter(f => folderSet.has(f));
+  const ids = Array.from(itcS.sel).filter(id => vis.has(id));
+  if(folders.length && ids.length) return { kind:'mixed', folders, ids };
+  if(folders.length) return { kind:'folder', folders, ids: [] };
+  if(ids.length) return { kind:'rule', folders: [], ids };
+  return { kind:'bg', folders: [], ids: [] };
+}
+function itcCtxRuleTargets(ctx){
+  const out = [];
+  const seen = new Set();
+  const push = (r) => { if(r && r.id && r.kind === itcS.kind && !seen.has(r.id)){ seen.add(r.id); out.push(r); } };
+  (ctx.ids || []).forEach(id => push(itcFind(id)));
+  const fset = new Set(ctx.folders || []);
+  if(fset.size){
+    itcRules().forEach(r => { if(fset.has(itcFolderOf(r))) push(r); });
+  }
+  return out;
+}
+function itcRuleMoveBounds(id){
+  const list = itcRules();
+  const i = list.findIndex(r => r && r.id === id);
+  if(i < 0) return { canUp: false, canDown: false };
+  const f = itcFolderOf(list[i]);
+  let canUp = false, canDown = false;
+  for(let k = i - 1; k >= 0; k--){ if(itcFolderOf(list[k]) === f){ canUp = true; break; } }
+  for(let k = i + 1; k < list.length; k++){ if(itcFolderOf(list[k]) === f){ canDown = true; break; } }
+  return { canUp, canDown };
+}
+async function itcMoveOne(id, dir){
+  const i = itcS.rules.findIndex(r => r && r.id === id && r.kind === itcS.kind);
+  if(i < 0) return;
+  const f = itcFolderOf(itcS.rules[i]);
+  let j = i + dir;
+  while(j >= 0 && j < itcS.rules.length && (itcS.rules[j].kind !== itcS.kind || itcFolderOf(itcS.rules[j]) !== f)) j += dir;
+  if(j < 0 || j >= itcS.rules.length) return;
+  const t = itcS.rules[i]; itcS.rules[i] = itcS.rules[j]; itcS.rules[j] = t;
+  await itcSaveRules('');
+}
 
 // ---------- 渲染 ----------
 function itcRender(){
@@ -66,33 +117,44 @@ function itcRender(){
   if(!body) return;
   const col = $('#itcCol4');
   if(col) col.textContent = itcS.kind === 'mirror' ? '目标地址' : '脚本文件';
-  qlistAttach('itcRows');   // ⚠ 必须在 col.textContent 之后：写 textContent 会清掉已挂的拖拽柄
+  qlistAttach('itcRows');
   const en = $('#itcEnabled');
   if(en) en.checked = itcEnabled();
   const items = itcOrdered();
   let html = '';
   items.forEach(it => {
     if(it.folder !== undefined){
-      const all = itcRulesOf(itcS.kind).filter(r => (r.folder || '') === it.folder);
-      const on = all.filter(r => r.enabled !== false).length;
-      html += `<tr class="itcfrow" data-folder="${esc(it.folder)}">`
-            + `<td class="c-chk"><input type="checkbox" class="bpchk itc-fchk" data-folder="${esc(it.folder)}"></td>`
-            + `<td class="itcfname">${qSvg('ic_action_folder_collapse')} ${esc(it.folder)} <span class="u-fg3">(${on}/${all.length})</span></td><td></td><td></td><td></td></tr>`;
+      const all = itcRulesOf(itcS.kind).filter(r => itcFolderOf(r) === it.folder);
+      const onCnt = all.filter(r => r.enabled !== false).length;
+      const allOn = all.length > 0 && onCnt === all.length;
+      const open = itcS.open.has(it.folder);
+      const gids = all.map(r => r.id).join(',');
+      html += `<tr class="folder itcfrow${itcS.selF.has(it.folder) ? ' sel' : ''}" data-folder="${esc(it.folder)}" data-gids="${esc(gids)}">`
+            + `<td class="c-chk qlist-chk"><input type="checkbox" class="bpchk itc-fchk" data-folder="${esc(it.folder)}"${allOn ? ' checked' : ''}></td>`
+            + `<td class="itcfname"><div class="nm"><span class="rw-foldind"></span><span class="rwico">${RW_FOLDER_ICO_FOR(open)}</span><span class="rwname">${esc(it.folder)}</span> <span class="u-fg3">(${onCnt}/${all.length})</span></div></td><td></td><td></td><td></td></tr>`;
       return;
     }
     const r = it.rule;
     const name = r.name || '(未命名)';
     const desc = itcS.kind === 'mirror' ? (r.target || '(未填目标地址)') : (r.script || '(未填脚本)');
     const sel = itcS.sel.has(r.id);
-    html += `<tr data-id="${esc(r.id)}" class="${(sel ? 'sel' : '') + (r.enabled === false ? ' off' : '')}">`
-          + `<td class="c-chk"><input type="checkbox" class="bpchk itc-chk" data-id="${esc(r.id)}"${sel ? ' checked' : ''}></td>`
+    const on = r.enabled !== false;
+    html += `<tr data-id="${esc(r.id)}" class="${(sel ? 'sel ' : '') + (on ? '' : 'off')}"${it.indent ? ' data-in-folder="1"' : ''}>`
+          + `<td class="c-chk qlist-chk"><input type="checkbox" class="bpchk itc-chk" data-id="${esc(r.id)}"${on ? ' checked' : ''}></td>`
           + `<td${it.indent ? ' class="u-pl26"' : ''}>${esc(name)}</td>`
           + `<td class="itcmono">${esc(r.filter || '')}</td>`
           + `<td class="itcmono">${esc(desc)}</td>`
-          + `<td class="c-mt">${r.enabled === false ? '停用' : '启用'}</td>`
+          + `<td class="c-mt">${on ? '启用' : '停用'}</td>`
           + `</tr>`;
   });
   body.innerHTML = html;
+  body.classList.toggle('rwoff', !itcEnabled());
+  body.querySelectorAll('tr.folder').forEach(tr => {
+    const cb = tr.querySelector('input.itc-fchk'); if(!cb) return;
+    const ids = (tr.getAttribute('data-gids') || '').split(',').filter(Boolean);
+    const states = ids.map(id => { const r = itcFind(id); return !!(r && r.enabled !== false); });
+    cb.indeterminate = states.some(Boolean) && !states.every(Boolean);
+  });
   const empty = $('#itcEmpty');
   if(empty){
     empty.style.display = items.length ? 'none' : '';
@@ -101,11 +163,6 @@ function itcRender(){
       : '暂无脚本规则 —— 命中的请求/响应会交给你的脚本处理';
   }
   if(en) en.disabled = false;
-  const allBox = $('#itcAll');
-  if(allBox){
-    const ids = itcFiltered().map(r => r.id);
-    allBox.checked = ids.length > 0 && ids.every(id => itcS.sel.has(id));
-  }
   itcRenderTabs();
 }
 function itcRenderTabs(){
@@ -118,7 +175,8 @@ function itcRenderTabs(){
   box.querySelectorAll('.bptab').forEach(el => {
     el.onclick = () => {
       itcS.kind = el.dataset.kind;
-      itcS.sel = new Set(); itcS.anchor = null; itcS.q = '';
+      itcS.sel = new Set(); itcS.selF = new Set(); itcS.anchor = null; itcS.q = '';
+      itcFolders().forEach(f => itcS.open.add(f));
       const se = $('#itcSearch'); if(se) se.value = '';
       itcRender();
     };
@@ -133,6 +191,10 @@ async function itcLoad(){
     const j = await r.json();
     itcS.cfg = j.config || { mirrorEnabled:false, scriptEnabled:false, mirrorFolders:[], scriptFolders:[] };
     itcS.rules = j.rules || [];
+    if(!itcS.openInited){
+      itcFolders().forEach(f => itcS.open.add(f));
+      itcS.openInited = true;
+    }
     return true;
   }catch(e){ toast('拦截器配置读取失败：' + e.message); return false; }
 }
@@ -187,12 +249,19 @@ function itcSelectAll(on){
   else itcS.sel.clear();
   itcRender();
 }
-function itcDelete(ids){
-  if(!ids.length) return;
-  const set = new Set(ids);
+async function itcDelete(ids){
+  const list = Array.from(new Set((ids || []).filter(Boolean)));
+  if(!list.length) return;
+  const nm = list.length === 1 ? ((itcFind(list[0]) || {}).name || '未命名') : '';
+  const text = list.length === 1
+    ? ('确定删除规则「' + nm + '」？删除后将无法恢复！')
+    : ('确定删除选中的 ' + list.length + ' 条规则？删除后将无法恢复！');
+  const ok = await openConfirm({ text, okText:'删除' });
+  if(!ok) return;
+  const set = new Set(list);
   itcS.rules = itcS.rules.filter(r => !set.has(r.id));
-  ids.forEach(id => itcS.sel.delete(id));
-  itcSaveRules('已删除 ' + ids.length + ' 条');
+  list.forEach(id => itcS.sel.delete(id));
+  await itcSaveRules('已删除 ' + list.length + ' 条规则');
 }
 function itcDuplicate(id){
   const r = itcFind(id);
@@ -204,17 +273,31 @@ function itcDuplicate(id){
   itcS.rules.splice(i + 1, 0, c);
   itcSaveRules('已复制副本');
 }
-function itcMoveTo(id, folder){
-  const r = itcFind(id);
-  if(!r) return;
-  r.folder = folder || '';
-  itcSaveRules(folder ? ('已移动到「' + folder + '」') : '已移出文件夹');
-}
-function itcMoveSelTo(folder){
-  const ids = Array.from(itcS.sel);
-  if(!ids.length) return;
-  ids.forEach(id => { const r = itcFind(id); if(r) r.folder = folder || ''; });
-  itcSaveRules(folder ? ('已移动 ' + ids.length + ' 条到「' + folder + '」') : ('已移出 ' + ids.length + ' 条'));
+async function itcMoveToFolder(idsOrId, folder){
+  const raw = Array.isArray(idsOrId) ? idsOrId : (idsOrId ? [idsOrId] : []);
+  const seen = new Set();
+  const targets = [];
+  raw.forEach(id => {
+    if(!id || seen.has(id)) return;
+    seen.add(id);
+    const r = itcFind(id);
+    if(r && r.kind === itcS.kind) targets.push(r);
+  });
+  if(!targets.length) return;
+  const dest = folder || '';
+  const destName = dest ? ('「' + dest + '」') : '根目录';
+  const toMove = targets.filter(r => itcFolderOf(r) !== dest);
+  const skipped = targets.length - toMove.length;
+  if(!toMove.length){
+    toast(targets.length > 1 ? ('选中的规则都已在' + destName + '里了') : ('已经在' + destName + '里了'));
+    return;
+  }
+  toMove.forEach(r => { r.folder = dest; });
+  if(dest) itcS.open.add(dest);
+  const msg = targets.length === 1
+    ? (dest ? ('已移动到' + destName) : '已移回根目录')
+    : ('已移动 ' + toMove.length + ' 条到' + destName + (skipped ? ('（跳过 ' + skipped + ' 条已在目标位置）') : ''));
+  await itcSaveRules(msg);
 }
 
 // ---------- 文件夹 ----------
@@ -223,58 +306,64 @@ function itcAddFolder(){
     const fs = itcFolders();
     if(fs.indexOf(name) >= 0){ toast('同名文件夹已存在'); return; }
     fs.push(name);
-    itcSetCfg({ [itcFolderKey(itcS.kind)]: fs }, '已新建文件夹');
+    itcS.open.add(name);
+    itcSetCfg({ [itcFolderKey(itcS.kind)]: fs }, '已新建文件夹「' + name + '」');
   });
 }
 function itcRenameFolder(oldName){
   itcPrompt('重命名文件夹', oldName, name => {
+    if(name === oldName) return;
     const fs = itcFolders();
     const i = fs.indexOf(oldName);
     if(i < 0) return;
     if(fs.indexOf(name) >= 0){ toast('同名文件夹已存在'); return; }
     fs[i] = name;
     itcS.rules.forEach(r => { if(r.kind === itcS.kind && r.folder === oldName) r.folder = name; });
-    itcSave({ config: { [itcFolderKey(itcS.kind)]: fs }, rules: itcS.rules }, '已重命名文件夹');
+    if(itcS.open.has(oldName)){ itcS.open.delete(oldName); itcS.open.add(name); }
+    if(itcS.selF.has(oldName)){ itcS.selF.delete(oldName); itcS.selF.add(name); }
+    itcSave({ config: { [itcFolderKey(itcS.kind)]: fs }, rules: itcS.rules }, '已重命名为「' + name + '」');
   });
 }
-// （批二）：删文件夹 = 连同组内规则一起删（原来是「移回根级、不删规则」）。
 async function itcDeleteFolder(name){
   const fs = itcFolders();
   const i = fs.indexOf(name);
   if(i < 0) return;
-  const n = itcRules().filter(r => (r.folder || '') === name).length;
+  const n = itcRules().filter(r => itcFolderOf(r) === name).length;
   const text = n > 0
     ? ('确定删除文件夹「' + name + '」及其下的 ' + n + ' 条规则？删除后将无法恢复！')
     : ('确定删除文件夹「' + name + '」？删除后将无法恢复！');
   const ok = await openConfirm({ text, okText:'删除' });
   if(!ok) return;
-  itcS.rules = itcS.rules.filter(r => !(r.kind === itcS.kind && (r.folder || '') === name));
+  itcS.rules = itcS.rules.filter(r => !(r.kind === itcS.kind && itcFolderOf(r) === name));
   fs.splice(i, 1);
-  itcSave({ config: { [itcFolderKey(itcS.kind)]: fs }, rules: itcS.rules }, '已删除文件夹「' + name + '」');
+  itcS.open.delete(name);
+  itcS.selF.delete(name);
+  await itcSave({ config: { [itcFolderKey(itcS.kind)]: fs }, rules: itcS.rules }, '已删除文件夹「' + name + '」');
 }
-// 混选（文件夹 + 已勾选规则）删除
-async function itcDeleteSel(name, ids){
-  const sel = Array.from(new Set(ids || []));
+async function itcDeleteSel(foldersArg, ids){
+  const folders = Array.isArray(foldersArg) ? foldersArg.filter(Boolean) : (foldersArg ? [foldersArg] : []);
+  const sel = Array.from(new Set((ids || []).filter(Boolean)));
+  if(!folders.length && !sel.length) return;
   const parts = [];
-  if(name) parts.push('1 个文件夹');
+  if(folders.length) parts.push(folders.length + ' 个文件夹');
   if(sel.length) parts.push(sel.length + ' 条规则');
   const ok = await openConfirm({ text: '确定删除选中的 ' + parts.join('和 ') + '？删除后将无法恢复！', okText:'删除' });
   if(!ok) return;
-  const fs = itcFolders();
-  const i = fs.indexOf(name);
-  if(i >= 0) fs.splice(i, 1);
+  const fset = new Set(folders);
   const idSet = new Set(sel);
-  itcS.rules = itcS.rules.filter(r => !(r.kind === itcS.kind && ((name && (r.folder || '') === name) || idSet.has(r.id))));
-  itcS.sel.clear();
-  itcSave({ config: { [itcFolderKey(itcS.kind)]: fs }, rules: itcS.rules }, '已删除 ' + parts.join('和'));
+  const fs = itcFolders().filter(x => !fset.has(x));
+  itcCfg()[itcFolderKey(itcS.kind)] = fs;
+  itcS.rules = itcS.rules.filter(r => !(r.kind === itcS.kind && (fset.has(itcFolderOf(r)) || idSet.has(r.id))));
+  folders.forEach(f => { itcS.open.delete(f); itcS.selF.delete(f); });
+  sel.forEach(id => itcS.sel.delete(id));
+  await itcSave({ config: { [itcFolderKey(itcS.kind)]: fs }, rules: itcS.rules }, '已删除 ' + parts.join('和'));
 }
-// 文件夹排序（只在文件夹之间换位）
 async function itcMoveFolder(name, dir){
   const fs = itcFolders();
   const i = fs.indexOf(name), j = i + dir;
   if(i < 0 || j < 0 || j >= fs.length) return;
   const t = fs[i]; fs[i] = fs[j]; fs[j] = t;
-  itcSave({ config: { [itcFolderKey(itcS.kind)]: fs } }, '已调整文件夹顺序');
+  await itcSave({ config: { [itcFolderKey(itcS.kind)]: fs } }, '');
 }
 function itcPrompt(title, val, cb){
   const box = $('#itcPrompt');
@@ -434,118 +523,262 @@ function itcMoveSubHide(){
   if(s){ if(window.QMOTION) QMOTION.leaveAndRemove(s, 'menu'); else s.remove(); }
 }
 function itcMenuClose(){ const m = $('#itcMenu'); if(m) m.classList.remove('show'); itcMoveSubHide(); }
-// ：「移动到」由「原地换内容 + ← 返回」改成右侧浮出二级菜单（与其它菜单同手感：移开即收）
 function itcMoveSubShow(anchor){
   itcMoveSubHide();
+  const m = $('#itcMenu'); if(!m) return;
+  const ctx = itcSelCtx();
+  const ids = (ctx.kind === 'rule' && ctx.ids.length) ? ctx.ids : (itcS.menuId ? [itcS.menuId] : []);
+  const rules = ids.map(id => itcFind(id)).filter(Boolean);
+  const isMulti = rules.length > 1;
+  const inDest = (dest) => rules.length > 0 && rules.every(r => itcFolderOf(r) === dest);
+  const fs = itcFolders();
+  const items = [
+    { label:'根目录', attr:{'data-imove':''}, always:true, disabled:inDest(''),
+      why: isMulti ? '选中的规则都已在根目录里了' : '已经在根目录里了' }
+  ];
+  if(fs.length){
+    fs.forEach(f => {
+      items.push({ label:f, attr:{'data-imove':f}, always:true, disabled:inDest(f),
+        why: isMulti ? ('选中的规则都已在「' + f + '」里了') : ('已经在「' + f + '」里了') });
+    });
+  } else {
+    items.push({ label:'（暂无文件夹）', always:true, disabled:true, why:'请先新建文件夹' });
+  }
   const s = document.createElement('div');
   s.id = 'itcMenuSub';
   s.className = 'bpmenu show rwsubmenu';
-  s.innerHTML = '<div class="mi" data-imove="">（不归类）</div>'
-    + itcFolders().map(f => `<div class="mi" data-imove="${esc(f)}">${esc(f)}</div>`).join('');
+  s.innerHTML = menuRender(items, {}, { cls:'mi', noTick:true, scClass:'sc', disClass:'dis' }).html;
   document.body.appendChild(s);
-  ctxSubPlace(s, anchor, -2);
+  ctxSubPlace(s, anchor || m.querySelector('.mi[data-act="move"]') || m, -2);
   s.addEventListener('click', (e) => {
-    e.stopPropagation();                      // 点子菜单自身（含 4px padding）不许被当成「点外面」
-    const mi = e.target.closest('.mi[data-imove]'); if(!mi) return;
+    e.stopPropagation();
+    const mi = e.target.closest('.mi'); if(!mi) return;
+    if(mi.classList.contains('dis')){ if(mi.dataset.why) toast(mi.dataset.why); return; }
+    if(!mi.hasAttribute('data-imove')) return;
     const f = mi.getAttribute('data-imove') || '';
-    let opts = {};
-    try{ opts = JSON.parse($('#itcMenu').dataset.ctx || '{}'); }catch(err){}
     itcMenuClose();
-    if(itcS.sel.size > 1) itcMoveSelTo(f); else if(opts.rule) itcMoveTo(opts.rule.id, f);
+    itcMoveToFolder(ids, f);
   });
 }
-function itcMenuOpen(e, opts){
+function itcMenuSpec(){
+  const c = (itcS.menuBg === true) ? { kind:'bg', folders: [], ids: [] } : itcSelCtx();
+  const isBg = c.kind === 'bg', isRule = c.kind === 'rule', isFolder = c.kind === 'folder';
+  const multi = (isRule && c.ids.length > 1) || (isFolder && c.folders.length > 1);
+  const targets = itcCtxRuleTargets(c);
+  const hasTargets = targets.length > 0;
+  const allOn = hasTargets && targets.every(r => r.enabled !== false);
+  const toggleWhy = isFolder ? '选中的文件夹内暂无规则' : '当前选区暂无规则';
+  const I = (act, label, sc, opt) => Object.assign({ label:label, sc:sc || '', attr:{'data-act':act}, always:true }, opt || {});
+  const toggle = allOn
+    ? I('disable', '停用', 'Space', { disabled: !hasTargets, why: toggleWhy })
+    : I('enable',  '启用', 'Space', { disabled: !hasTargets, why: toggleWhy });
+  if(isBg){
+    return [
+      I('new', '新建规则', 'Ctrl+N'),
+      I('newfolder', '新建文件夹', 'Ctrl+Shift+N'),
+      { sep:true },
+      I('import', '导入', 'Ctrl+I'),
+      I('export', '导出', 'Ctrl+Shift+E'),
+    ];
+  }
+  if(isRule){
+    const bounds = multi ? { canUp: false, canDown: false } : itcRuleMoveBounds(c.ids[0]);
+    return [
+      I('edit', '编辑', 'Ctrl+E', { disabled: multi, why: '多选时不支持编辑' }),
+      I('dup', '复制副本', 'Ctrl+D', { disabled: multi, why: '多选时不支持复制副本' }),
+      { sep:true },
+      toggle,
+      { sep:true },
+      I('move', '移动到', 'Ctrl+M', { sub:true }),
+      I('newfolder', '新建文件夹', 'Ctrl+Shift+N'),
+      I('up', '上移', 'Ctrl+↑', { disabled: multi || !bounds.canUp, why: multi ? '多选时不支持上移' : '已经是第一条' }),
+      I('down', '下移', 'Ctrl+↓', { disabled: multi || !bounds.canDown, why: multi ? '多选时不支持下移' : '已经是最后一条' }),
+      { sep:true },
+      I('selectall', '选中全部', 'Ctrl+A'),
+      I('clearsel', '取消选中', 'Esc'),
+      { sep:true },
+      I('del', '删除', 'Delete'),
+      I('import', '导入', 'Ctrl+I'),
+      I('export', '导出', 'Ctrl+Shift+E'),
+    ];
+  }
+  if(isFolder){
+    const f = c.folders[0] || '';
+    const open = itcS.open.has(f);
+    const fs = itcFolders();
+    const fi = fs.indexOf(f);
+    return [
+      I('newrule', '新建规则', 'Ctrl+N', { disabled: multi, why: '多选时不支持新建规则' }),
+      { sep:true },
+      toggle,
+      I('renfolder', '重命名', 'Ctrl+R', { disabled: multi || open, why: multi ? '多选时不支持重命名' : '文件夹展开时不支持重命名' }),
+      { sep:true },
+      I('fup', '上移', 'Ctrl+↑', { disabled: multi || fi <= 0, why: multi ? '多选时不支持上移' : '已经是第一个文件夹' }),
+      I('fdown', '下移', 'Ctrl+↓', { disabled: multi || fi >= fs.length - 1, why: multi ? '多选时不支持下移' : '已经是最后一个文件夹' }),
+      { sep:true },
+      I('selectall', '选中全部', 'Ctrl+A'),
+      I('clearsel', '取消选中', 'Esc'),
+      { sep:true },
+      I('del', '删除', 'Delete'),
+      I('import', '导入', 'Ctrl+I'),
+      I('export', '导出', 'Ctrl+Shift+E'),
+    ];
+  }
+  return [
+    I('newrule', '新建规则', 'Ctrl+N', { disabled: true, why: '混选时不支持新建规则' }),
+    { sep:true },
+    toggle,
+    I('renfolder', '重命名', 'Ctrl+R', { disabled: true, why: '混选时不支持重命名' }),
+    { sep:true },
+    I('move', '移动到', 'Ctrl+M', { sub:true, disabled: true, why: '不支持同时移动文件夹和规则' }),
+    I('fup', '上移', 'Ctrl+↑', { disabled: true, why: '混选时不支持上移' }),
+    I('fdown', '下移', 'Ctrl+↓', { disabled: true, why: '混选时不支持下移' }),
+    { sep:true },
+    I('selectall', '选中全部', 'Ctrl+A'),
+    I('clearsel', '取消选中', 'Esc'),
+    { sep:true },
+    I('del', '删除', 'Delete'),
+    I('import', '导入', 'Ctrl+I'),
+    I('export', '导出', 'Ctrl+Shift+E'),
+  ];
+}
+function itcMenuOpen(x, y){
   const m = $('#itcMenu');
   if(!m) return;
-  const items = [];
-  if(opts.rule){
-    items.push({ act: 'edit', label: '编辑' });
-    items.push({ act: opts.rule.enabled === false ? 'enable' : 'disable', label: opts.rule.enabled === false ? '启用' : '停用' });
-    items.push({ act: 'dup', label: '复制副本' });
-    items.push({ sep: true });
-    const folders = itcFolders();
-    itcS.sel.add(opts.rule.id);
-    const n = itcS.sel.size;
-    items.push({ act: 'move', label: (n > 1 ? ('移动选中的 ' + n + ' 条到') : '移动到'), sub: true });
-    items.push({ act: 'del', label: n > 1 ? ('删除选中的 ' + n + ' 条') : '删除' });
-  } else if(opts.folder){
-    // （批二）：文件夹菜单与另三张列表同构。
-    // 若当前已勾选了规则（itcS.sel 非空）⇒ 视为「文件夹 + 规则混选」：
-    // 只开放 启用/禁用、删除、导入、导出，其余置灰（用户定板）。
-    const mixed = itcS.sel.size > 0;
-    const fs = itcFolders();
-    const inF = itcRules().filter(r => (r.folder || '') === opts.folder);
-    const allOn = inF.length > 0 && inF.every(r => r.enabled !== false);
-    const dis = (b) => !!b;
-    items.push({ act: 'newrule',   label: '新建',   dis: dis(mixed) });
-    items.push({ act: allOn ? 'grpoff' : 'grpon', label: allOn ? '禁用' : '启用' });
-    items.push({ act: 'renfolder', label: '重命名', dis: dis(mixed) });
-    items.push({ sep: true });
-    items.push({ act: 'fup',   label: '上移', dis: dis(mixed || fs.indexOf(opts.folder) <= 0) });
-    items.push({ act: 'fdown', label: '下移', dis: dis(mixed || fs.indexOf(opts.folder) >= fs.length - 1) });
-    items.push({ sep: true });
-    items.push({ act: 'import', label: '导入' });
-    items.push({ act: 'export', label: '导出' });
-    items.push({ sep: true });
-    items.push({ act: 'delfolder', label: '删除' });
-  }
-  m.innerHTML = items.map(it => it.sep ? '<div class="sep"></div>'
-      : `<div class="mi${it.dis ? ' dis' : ''}"${it.dis ? '' : ` data-act="${it.act}"`}>${esc(it.label)}${it.sub ? '<span class="tail"><span class="chev">›</span></span>' : ''}</div>`).join('');
-  m.dataset.ctx = JSON.stringify(opts);
+  itcMoveSubHide();
+  m.innerHTML = menuRender(itcMenuSpec(), {}, { cls:'mi', noTick:true, scClass:'sc', disClass:'dis' }).html;
   m.classList.add('show');
-  // ：定位统一走 ctxPlace（原先写死 200 / 200 估算）
-  ctxPlace(m, e.clientX, e.clientY, 8);
+  ctxPlace(m, x, y, 8);
+  if(window.LAYER && LAYER.sync) LAYER.sync();
 }
 async function itcMenuAction(act){
-  let opts = {};
-  try{ opts = JSON.parse($('#itcMenu').dataset.ctx || '{}'); }catch(e){}
-  const rule = opts.rule, folder = opts.folder;
-  if(act === 'edit'){ itcMenuClose(); itcDlgOpen(rule); return; }
-  if(act === 'enable' || act === 'disable'){
-    const ids = itcS.sel.size > 1 ? Array.from(itcS.sel) : [rule.id];
-    ids.forEach(id => { const r = itcFind(id); if(r) r.enabled = (act === 'enable'); });
-    itcMenuClose(); itcSaveRules(act === 'enable' ? '已启用' : '已停用'); return;
+  const ctx = itcSelCtx();
+  const ids = ctx.ids.slice();
+  const oneId = (ctx.kind === 'rule' && ids.length === 1) ? ids[0] : (ctx.kind === 'bg' ? (itcS.menuId || '') : '');
+  const one = oneId ? itcFind(oneId) : null;
+  switch(act){
+    case 'new':       itcMenuClose(); itcNewFolder = ''; itcDlgOpen(null); break;
+    case 'newfolder': itcMenuClose(); itcAddFolder(); break;
+    case 'newrule':
+      itcMenuClose();
+      if(ctx.kind === 'mixed'){ toast('混选时不支持新建规则'); break; }
+      if(ctx.kind === 'folder' && ctx.folders.length > 1){ toast('多选时不支持新建规则'); break; }
+      itcNewFolder = (ctx.folders || [])[0] || '';
+      itcDlgOpen(null);
+      break;
+    case 'edit':
+      itcMenuClose();
+      if(ctx.kind === 'rule' && ids.length > 1){ toast('多选时不支持编辑'); break; }
+      if(ctx.kind === 'folder' || ctx.kind === 'mixed'){ toast('请先选中单条规则'); break; }
+      if(one) itcDlgOpen(one);
+      break;
+    case 'dup':
+      itcMenuClose();
+      if(ctx.kind === 'rule' && ids.length > 1){ toast('多选时不支持复制副本'); break; }
+      if(ctx.kind === 'folder' || ctx.kind === 'mixed'){ toast('请先选中单条规则'); break; }
+      if(one) itcDuplicate(one.id);
+      break;
+    case 'enable':
+    case 'disable': {
+      itcMenuClose();
+      const targets = itcCtxRuleTargets(ctx);
+      if(!targets.length){
+        toast(ctx.kind === 'folder' ? '选中的文件夹内暂无规则' : '当前选区暂无规则');
+        break;
+      }
+      const want = act === 'enable';
+      targets.forEach(r => { r.enabled = want; });
+      await itcSaveRules((want ? '已启用 ' : '已停用 ') + targets.length + ' 条规则');
+      break;
+    }
+    case 'move': {
+      if(ctx.kind === 'mixed'){ itcMenuClose(); toast('不支持同时移动文件夹和规则'); break; }
+      if(ctx.kind === 'folder'){ itcMenuClose(); toast('不支持移动文件夹'); break; }
+      if(ctx.kind !== 'rule' || !ids.length) break;
+      const m = $('#itcMenu');
+      if(m && !m.classList.contains('show')){
+        const row = document.querySelector('#itcRows tr[data-id="' + ids[0] + '"]');
+        const r = row ? row.getBoundingClientRect() : null;
+        itcMenuOpen(r ? Math.round(r.left + 20) : 300, r ? Math.round(r.top + 10) : 300);
+      }
+      const mi = m && m.querySelector('.mi[data-act="move"]');
+      if(mi && window.SUBHOVER && SUBHOVER.press) SUBHOVER.press(mi);
+      else itcMoveSubShow(mi);
+      break;
+    }
+    case 'renfolder':
+      itcMenuClose();
+      if(ctx.kind === 'mixed'){ toast('混选时不支持重命名'); break; }
+      if(ctx.kind !== 'folder') break;
+      if(ctx.folders.length !== 1){ toast('多选时不支持重命名'); break; }
+      if(itcS.open.has(ctx.folders[0])){ toast('文件夹展开时不支持重命名'); break; }
+      itcRenameFolder(ctx.folders[0]);
+      break;
+    case 'fup':
+    case 'fdown':
+      itcMenuClose();
+      if(ctx.kind === 'mixed'){ toast(act === 'fup' ? '混选时不支持上移' : '混选时不支持下移'); break; }
+      if(ctx.folders.length !== 1){ toast(act === 'fup' ? '多选时不支持上移' : '多选时不支持下移'); break; }
+      await itcMoveFolder(ctx.folders[0], act === 'fup' ? -1 : 1);
+      break;
+    case 'up':
+    case 'down': {
+      itcMenuClose();
+      const dir = act === 'up' ? -1 : 1;
+      if(ctx.kind === 'mixed'){ toast(dir < 0 ? '混选时不支持上移' : '混选时不支持下移'); break; }
+      if(ctx.kind === 'folder'){
+        if(ctx.folders.length !== 1){ toast(dir < 0 ? '多选时不支持上移' : '多选时不支持下移'); break; }
+        await itcMoveFolder(ctx.folders[0], dir);
+        break;
+      }
+      if(ctx.kind === 'rule'){
+        if(ids.length !== 1){ toast(dir < 0 ? '多选时不支持上移' : '多选时不支持下移'); break; }
+        await itcMoveOne(ids[0], dir);
+      }
+      break;
+    }
+    case 'del':
+      itcMenuClose();
+      if(ctx.kind === 'folder' && ctx.folders.length === 1){ await itcDeleteFolder(ctx.folders[0]); break; }
+      if(ctx.kind === 'folder' || ctx.kind === 'mixed'){ await itcDeleteSel(ctx.folders, ctx.ids); break; }
+      if(ids.length) await itcDelete(ids);
+      break;
+    case 'selectall':
+      itcMenuClose();
+      itcS.sel = new Set(itcVisibleIds());
+      itcS.selF = new Set(itcFolders());
+      itcRender();
+      break;
+    case 'clearsel':
+      itcMenuClose();
+      itcS.sel.clear(); itcS.selF.clear(); itcS.menuId = '';
+      ruleListPaint($('#itcRows'), itcS.sel, itcS.selF);
+      break;
+    case 'import': itcMenuClose(); itcImport(); break;
+    case 'export': itcMenuClose(); itcExport(itcS.menuBg ? 'all' : null); break;
+    default: itcMenuClose();
   }
-  if(act === 'dup'){ itcMenuClose(); itcDuplicate(rule.id); return; }
-  if(act === 'del'){
-    const ids = itcS.sel.size > 1 ? Array.from(itcS.sel) : [rule.id];
-    itcMenuClose(); itcDelete(ids); return;
-  }
-  // 「移动到」已改成右侧浮出二级菜单（见 itcMoveSubShow），这里不再有钻取分支。
-  if(act === 'renfolder'){ itcMenuClose(); itcRenameFolder(folder); return; }
-  if(act === 'delfolder'){
-    itcMenuClose();
-    // 混选：文件夹 + 已勾选的规则一起删（分开报夹数与条数）
-    if(itcS.sel.size) await itcDeleteSel(folder, Array.from(itcS.sel));
-    else await itcDeleteFolder(folder);
-    return;
-  }
-  // （批二）：文件夹菜单的其余动作
-  if(act === 'newrule'){ itcMenuClose(); itcNewFolder = folder || ''; itcDlgOpen(null); return; }
-  if(act === 'grpon' || act === 'grpoff'){
-    itcMenuClose();
-    const on = act === 'grpon';
-    itcRules().forEach(r => { if((r.folder || '') === folder) r.enabled = on; });
-    itcSaveRules(on ? '已启用该文件夹' : '已禁用该文件夹');
-    return;
-  }
-  if(act === 'fup' || act === 'fdown'){ itcMenuClose(); await itcMoveFolder(folder, act === 'fup' ? -1 : 1); return; }
-  if(act === 'import'){ itcMenuClose(); itcImport(); return; }
-  if(act === 'export'){ itcMenuClose(); itcExport(); return; }
-  itcMenuClose();
 }
 
 // ---------- 导入 / 导出 ----------
-// （批二）：导出 .config；有勾选（规则）就只导出勾选的，否则整表。
-function itcExport(){
+function itcExport(scope){
   const all = itcRules();
-  const picked = itcS.sel.size ? all.filter(r => itcS.sel.has(r.id)) : all;
-  if(!picked.length){ toast('没有可导出的规则'); return; }
-  const data = { _type:'qing-interceptor', _version: 2, kind: itcS.kind, folders: itcFolders(), rules: picked };
-  qingConfigDownload('qing-' + (itcS.kind === 'mirror' ? 'mirror' : 'script') + '-rules.config', data);
+  const ctx = (scope === 'all') ? { kind:'bg', folders: [], ids: [] } : itcSelCtx();
+  const scoped = ctx.kind !== 'bg';
+  const fset = new Set(ctx.folders || []);
+  const idSet = new Set(ctx.ids || []);
+  const picked = scoped ? all.filter(r => idSet.has(r.id) || fset.has(itcFolderOf(r))) : all;
+  if(!picked.length && !fset.size){ toast('没有可导出的规则'); return; }
+  const usedFolders = new Set(fset);
+  if(scoped){ picked.forEach(r => { const f = itcFolderOf(r); if(f) usedFolders.add(f); }); }
+  const folders = scoped ? itcFolders().filter(f => usedFolders.has(f)) : itcFolders();
+  const data = { _type:'qing-interceptor', _version: 2, kind: itcS.kind, folders, rules: picked };
+  const nm = (ctx.kind === 'folder' && ctx.folders.length === 1)
+    ? (String(ctx.folders[0]).replace(/[\\/:*?"<>|]/g, '_') + '.config')
+    : ('qing-' + (itcS.kind === 'mirror' ? 'mirror' : 'script') + '-rules.config');
+  qingConfigDownload(nm, data);
   toast('已导出 ' + picked.length + ' 条规则');
 }
-// （批二）：导入 .config = 全局导入；文件夹与规则重名加全角序号（首次从（1）开始）。
 function itcImport(){
   qingPickConfig(async (text) => {
     try{
@@ -558,6 +791,7 @@ function itcImport(){
         const nm = qingUniqName(f, x => fs.indexOf(x) >= 0);
         fmap[f] = nm;
         fs.push(nm);
+        itcS.open.add(nm);
       });
       const kind = itcS.kind;
       const exist = new Set(itcS.rules.map(r => r.id));
@@ -566,7 +800,7 @@ function itcImport(){
         if(!r || !r.filter) return;
         const fo = String(r.folder || '');
         const folder = fo ? (fmap[fo] !== undefined ? fmap[fo] : fo) : '';
-        if(folder && fs.indexOf(folder) < 0) fs.push(folder);
+        if(folder && fs.indexOf(folder) < 0){ fs.push(folder); itcS.open.add(folder); }
         const base = String(r.name || '').trim();
         const c = {
           id: (r.id && !exist.has(r.id)) ? r.id : itcNewId(),
@@ -600,71 +834,93 @@ function itcBindOnce(){
   on('#itcImport', 'click', itcImport);
   on('#itcExport', 'click', itcExport);
 
-  // 行级：勾选框（选中）、双击（编辑）、右键（菜单）、文件夹行的勾选框（整组选中）
+  // 行级：首列勾选框控制启停，单击行走 ruleListClick 就地选中，双击文件夹展开/折叠或编辑规则
   const body = $('#itcRows');
   if(body){
-    body.addEventListener('click', e => {
+    body.addEventListener('click', async e => {
       const chk = e.target.closest('.itc-chk');
       if(chk){
-        const id = chk.dataset.id;
-        if(e.shiftKey && itcS.anchor && itcS.anchor !== id){
-          const ids = itcFiltered().map(r => r.id);
-          const a = ids.indexOf(itcS.anchor), b = ids.indexOf(id);
-          if(a >= 0 && b >= 0){
-            const [lo, hi] = a <= b ? [a, b] : [b, a];
-            const on = chk.checked;
-            for(let i = lo; i <= hi; i++){ if(on) itcS.sel.add(ids[i]); else itcS.sel.delete(ids[i]); }
-          }
-        } else itcToggleSel(id, chk.checked);
-        itcRender();
+        e.stopPropagation();
+        const r = itcFind(chk.dataset.id);
+        if(!r) return;
+        r.enabled = !!chk.checked;
+        await itcSaveRules((r.enabled ? '已启用「' : '已停用「') + (r.name || '未命名') + '」');
         return;
       }
       const fchk = e.target.closest('.itc-fchk');
       if(fchk){
+        e.stopPropagation();
         const f = fchk.dataset.folder;
-        const on = fchk.checked;
-        itcRulesOf(itcS.kind).filter(r => (r.folder || '') === f)
-          .forEach(r => { if(on) itcS.sel.add(r.id); else itcS.sel.delete(r.id); });
-        itcRender();
+        const on = !!fchk.checked;
+        const targets = itcRules().filter(r => itcFolderOf(r) === f);
+        if(!targets.length){ fchk.checked = false; toast('该文件夹里暂无规则'); return; }
+        targets.forEach(r => { r.enabled = on; });
+        await itcSaveRules((on ? '已启用 ' : '已停用 ') + targets.length + ' 条规则');
         return;
       }
+      ruleListClick(body, e, itcS.sel, itcS.selF);
     });
-    // （问题3）：点列表空白取消选中。拦截器的选中由勾选框表达 ⇒ 清空后必须重绘同步勾选态。
     bindBlankDeselect(body, () => {
-      if(!itcS.sel.size) return;
-      itcS.sel.clear(); itcRender();
+      if(!itcS.sel.size && !itcS.selF.size) return;
+      itcS.sel.clear(); itcS.selF.clear();
+      ruleListPaint(body, itcS.sel, itcS.selF);
     });
     body.addEventListener('dblclick', e => {
-      const tr = e.target.closest('tr[data-id]');
-      if(tr){ const r = itcFind(tr.dataset.id); if(r) itcDlgOpen(r); return; }
-      const frow = e.target.closest('tr[data-folder]');
-      if(frow) itcRenameFolder(frow.dataset.folder);
-    });
-    body.addEventListener('contextmenu', e => {
-      e.preventDefault();
-      const tr = e.target.closest('tr[data-id]');
-      if(tr){
-        const r = itcFind(tr.dataset.id);
-        if(!r) return;
-        if(!itcS.sel.has(r.id)){ itcS.sel.clear(); itcS.sel.add(r.id); itcRender(); }
-        itcMenuOpen(e, { rule: r });
+      if(e.target.closest('input')) return;
+      const frow = e.target.closest('tr.folder[data-folder]');
+      if(frow){
+        const f = frow.dataset.folder || '';
+        if(itcS.open.has(f)){
+          const finish = () => { itcS.open.delete(f); itcRender(); };
+          if(window.QMOTION) QMOTION.collapseRows(body, frow, finish, 40);
+          else finish();
+        } else {
+          itcS.open.add(f);
+          itcRender();
+          if(window.QMOTION) QMOTION.revealRows(body, f, 40);
+        }
         return;
       }
-      const frow = e.target.closest('tr[data-folder]');
-      if(frow){ itcMenuOpen(e, { folder: frow.dataset.folder }); return; }
-      itcMenuClose();
+      const tr = e.target.closest('tr[data-id]');
+      if(tr){ const r = itcFind(tr.dataset.id); if(r) itcDlgOpen(r); }
+    });
+    const itcWrap = body.closest('.bpbody') || body.parentElement || body;
+    itcWrap.addEventListener('contextmenu', e => {
+      e.preventDefault();
+      itcS.menuBg = false;
+      const frow = e.target.closest('tr.folder[data-folder]');
+      if(frow){
+        const f = frow.dataset.folder || '';
+        if(!itcS.selF.has(f)){ itcS.sel.clear(); itcS.selF.clear(); itcS.selF.add(f); ruleListPaint(body, itcS.sel, itcS.selF); }
+        const c0 = itcSelCtx();
+        itcS.menuId = (c0.kind === 'rule' && c0.ids.length === 1) ? c0.ids[0] : '';
+        itcMenuOpen(e.clientX, e.clientY);
+        return;
+      }
+      const tr = e.target.closest('tr[data-id]');
+      if(tr){
+        const id = tr.dataset.id;
+        if(!itcFind(id)) return;
+        if(!itcS.sel.has(id)){ itcS.sel.clear(); itcS.selF.clear(); itcS.sel.add(id); ruleListPaint(body, itcS.sel, itcS.selF); }
+        const c0 = itcSelCtx();
+        itcS.menuId = (c0.kind === 'rule' && c0.ids.length === 1) ? c0.ids[0] : '';
+        itcMenuOpen(e.clientX, e.clientY);
+        return;
+      }
+      itcS.menuBg = true;
+      itcS.menuId = '';
+      itcMenuOpen(e.clientX, e.clientY);
     });
   }
 
   const menu = $('#itcMenu');
   if(menu){
-    // 委托挂 document：菜单内容是动态重建的，绑在菜单自己身上会随 innerHTML 一起丢失。
     document.addEventListener('click', e => {
       const mi = e.target.closest('#itcMenu .mi');
-      if(mi){
-        if(mi.dataset.act === 'move'){ SUBHOVER.press(mi); return; }   // 悬停/点击同一路径
-        itcMenuAction(mi.dataset.act); return;
-      }
+      if(!mi) return;
+      if(mi.classList.contains('dis')){ if(mi.dataset.why) toast(mi.dataset.why); return; }
+      if(mi.dataset.act === 'move'){ SUBHOVER.press(mi); return; }
+      itcMenuAction(mi.dataset.act);
     });
   }
 
@@ -719,22 +975,38 @@ function itcBindOnce(){
     });
   }
   document.addEventListener('keydown', e => {
-    // 列表快捷键：Ctrl+A 全选、空格切换启停、Delete 删除（与断点列表一致）
     if(typeof MIRROR_WIN === 'undefined' || !MIRROR_WIN) return;
+    if(($('#itcDlg') && $('#itcDlg').classList.contains('show')) ||
+       ($('#itcPrompt') && $('#itcPrompt').classList.contains('show'))) return;
     const typing = e.target && /INPUT|TEXTAREA|SELECT/.test(e.target.tagName);
     if(typing) return;
     const ctrl = e.ctrlKey || e.metaKey;
-    if(ctrl && e.key.toLowerCase() === 'a'){ e.preventDefault(); itcSelectAll(true); return; }
-    if(ctrl && e.key.toLowerCase() === 'n'){ e.preventDefault(); itcDlgOpen(null); return; }
-    const ids = Array.from(itcS.sel);
-    if(e.key === ' ' && ids.length){
+    const kl = String(e.key || '').toLowerCase();
+    if(ctrl && !e.shiftKey && kl === 'a'){ e.preventDefault(); itcMenuAction('selectall'); return; }
+    if(ctrl && !e.shiftKey && kl === 'n'){ e.preventDefault(); itcMenuAction('new'); return; }
+    if(ctrl && e.shiftKey && kl === 'n'){ e.preventDefault(); itcMenuAction('newfolder'); return; }
+    if(ctrl && !e.shiftKey && kl === 'e'){ e.preventDefault(); itcMenuAction('edit'); return; }
+    if(ctrl && !e.shiftKey && kl === 'd'){ e.preventDefault(); itcMenuAction('dup'); return; }
+    if(ctrl && !e.shiftKey && kl === 'r'){ e.preventDefault(); itcMenuAction('renfolder'); return; }
+    if(ctrl && !e.shiftKey && kl === 'm'){ e.preventDefault(); itcMenuAction('move'); return; }
+    if(ctrl && !e.shiftKey && kl === 'i'){ e.preventDefault(); itcMenuAction('import'); return; }
+    if(ctrl && e.shiftKey && kl === 'e'){ e.preventDefault(); itcMenuAction('export'); return; }
+    if(ctrl && e.key === 'ArrowUp'){ e.preventDefault(); itcMenuAction('up'); return; }
+    if(ctrl && e.key === 'ArrowDown'){ e.preventDefault(); itcMenuAction('down'); return; }
+    if(e.key === ' '){
+      const ctx = itcSelCtx();
+      if(ctx.kind === 'bg') return;
       e.preventDefault();
-      const anyOff = ids.some(id => { const r = itcFind(id); return r && r.enabled === false; });
-      ids.forEach(id => { const r = itcFind(id); if(r) r.enabled = anyOff; });
-      itcSaveRules(anyOff ? '已启用' : '已停用');
+      const targets = itcCtxRuleTargets(ctx);
+      if(!targets.length){ toast(ctx.kind === 'folder' ? '选中的文件夹内暂无规则' : '当前选区暂无规则'); return; }
+      const anyOff = targets.some(r => r.enabled === false);
+      itcMenuAction(anyOff ? 'enable' : 'disable');
       return;
     }
-    if(e.key === 'Delete' && ids.length){ e.preventDefault(); itcDelete(ids); }
+    if(e.key === 'Delete'){
+      const ctx = itcSelCtx();
+      if(ctx.kind !== 'bg'){ e.preventDefault(); itcMenuAction('del'); }
+    }
   });
 }
 

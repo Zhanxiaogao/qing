@@ -650,30 +650,33 @@ function upRowMenuClose(){
   if(_upRowMenu){ _upRowMenu.classList.remove('show'); }
 }
 
+function upVisibleSelectedIds(fallbackId){
+  const list = (window.QLIST && QLIST.getVisibleSelected) ? QLIST.getVisibleSelected('upRows') : [];
+  if(list.length) return list;
+  return fallbackId ? [fallbackId] : [];
+}
+
 function upOpenRowMenu(p, x, y){
   const m = document.getElementById('upMenu');
   if(!m || !p) return;
   _upRowMenu = m;
-  const selIds = (window.QLIST && QLIST.getSelected) ? QLIST.getSelected('upRows') : [];
-  const multiCount = (selIds.length > 1 && selIds.indexOf(p.id) >= 0) ? selIds.length : 0;
+  const selIds = upVisibleSelectedIds(p.id);
+  const multi = selIds.length > 1;
   const isAct = _upState.enabled && (_upState.activeId ? _upState.activeId === p.id : p.url === _upState.url);
-  const item = (act, label) => '<div class="mi" data-act="' + act + '"><span>' + upEsc(label) + '</span></div>';
-  let h = '';
-  if(multiCount > 1){
-    h += item('delSel', '删除选中（' + multiCount + ' 条）');
-  } else {
-    h += item('toggle', isAct ? '停用' : '启用');
-    h += item('test', '测试连接');
-    if(isAct && (_upState.status === 'degraded' || _upState.status === 'failed')){
-      h += item('retry', '立即重连检测');
-    }
-    h += '<div class="sep"></div>';
-    h += item('edit', '编辑');
-    h += item('dup', '复制');
-    h += '<div class="sep"></div>';
-    h += item('del', '删除');
+  const I = (act, label, opt) => Object.assign({ label, attr:{ 'data-act': act }, always: true }, opt || {});
+  const items = [
+    I('toggle', isAct ? '停用' : '启用', { disabled: multi, why: '二级代理仅支持单条生效' }),
+    I('test', '测试连接', { disabled: multi, why: '多选时不支持测试连接' }),
+  ];
+  if(!multi && isAct && (_upState.status === 'degraded' || _upState.status === 'failed')){
+    items.push(I('retry', '立即重连检测'));
   }
-  m.innerHTML = h;
+  items.push({ sep: true });
+  items.push(I('edit', '编辑', { disabled: multi, why: '多选时不支持编辑' }));
+  items.push(I('dup', '复制副本', { disabled: multi, why: '多选时不支持复制副本' }));
+  items.push({ sep: true });
+  items.push(I('del', '删除'));
+  m.innerHTML = menuRender(items, {}, { cls:'mi', noTick:true, scClass:'sc', disClass:'dis' }).html;
   m.dataset.upid = p.id;
   m.classList.add('show');
   ctxPlace(m, x, y, 8);
@@ -993,11 +996,12 @@ function upBindPage(){
     rowMenu.addEventListener('click', async (e) => {
       const mi = e.target.closest('.mi[data-act]');
       if(!mi) return;
+      if(mi.classList.contains('dis')){ if(mi.dataset.why) toast(mi.dataset.why); return; }
       const act = mi.getAttribute('data-act');
       const id = rowMenu.dataset.upid || '';
+      const selIds = upVisibleSelectedIds(id);
       upRowMenuClose();
-      if(act === 'delSel'){
-        const selIds = (window.QLIST && QLIST.getSelected) ? QLIST.getSelected('upRows') : [];
+      if(act === 'del' || act === 'delSel'){
         await upDeletePresets(selIds.length ? selIds : [id]);
         return;
       }
@@ -1023,9 +1027,7 @@ function upBindPage(){
           name: (p.name || '未命名') + ' 副本',
         });
         const list = _upState.presets.concat([copy]);
-        await postUpstreamPatch({ upstreamProxyPresets: list }, '已复制规则');
-      }else if(act === 'del'){
-        await upDeletePreset(p.id);
+        await postUpstreamPatch({ upstreamProxyPresets: list }, '已复制副本');
       }
     });
   }
@@ -1149,10 +1151,13 @@ function upBindPage(){
   }
   document.addEventListener('keydown', (e) => {
     if(!(UPSTREAM_WIN || document.body.classList.contains('up-modal-open'))) return;
-    if(e.key === 'Delete' && !isTypingEl(document.activeElement) && _upState.selId){
-      if(!(q('upDlg') && q('upDlg').classList.contains('show'))){
-        upDeletePreset(_upState.selId);
-      }
+    if(e.defaultPrevented || isTypingEl(document.activeElement)) return;
+    if((q('upDlg') && q('upDlg').classList.contains('show')) ||
+       (q('upDetectDlg') && q('upDetectDlg').classList.contains('show'))) return;
+    const selIds = upVisibleSelectedIds(_upState.selId);
+    if(e.key === 'Delete' && selIds.length){
+      e.preventDefault();
+      upDeletePresets(selIds);
     }
   });
 }

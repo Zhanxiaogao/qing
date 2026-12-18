@@ -524,16 +524,70 @@
     }
   }
 
+  function hostsVisibleSelectedIds(fallbackId){
+    const list = (window.QLIST && QLIST.getVisibleSelected) ? QLIST.getVisibleSelected('hosts') : [];
+    if(list.length) return list;
+    return fallbackId ? [fallbackId] : [];
+  }
+
+  async function hostsToggleBatch(ids, enabled){
+    const set = new Set((ids || []).filter(Boolean));
+    if(!set.size) return;
+    const backup = JSON.parse(JSON.stringify(hostsState.profiles));
+    let count = 0;
+    hostsState.profiles.forEach(p => { if(p && set.has(p.id)){ p.enabled = !!enabled; count++; } });
+    if(!count) return;
+    hostsRender();
+    const res = await hostsPut();
+    if(!res.ok){
+      hostsState.profiles = backup;
+      await hostsFetch();
+      hostsRender();
+      toast('保存失败' + (res.msg ? '：' + res.msg : ''));
+      return;
+    }
+    toast((enabled ? '已启用 ' : '已停用 ') + count + ' 个方案');
+  }
+
   async function hostsRunRowAction(act, id){
-    const idx = hostsState.profiles.findIndex(x => x && x.id === id);
+    const selIds = hostsVisibleSelectedIds(id);
+    const multi = selIds.length > 1;
+    const singleId = selIds.length === 1 ? selIds[0] : id;
+    const idx = hostsState.profiles.findIndex(x => x && x.id === singleId);
     if(act === 'new'){ hostsOpenDlg(''); return; }
     if(act === 'import'){ hostsImport(); return; }
-    if(act === 'export'){ hostsExport(); return; }
+    if(act === 'export'){ hostsExport(selIds); return; }
+    if(act === 'toggle'){
+      if(!selIds.length) return;
+      const targets = hostsState.profiles.filter(p => p && selIds.indexOf(p.id) >= 0);
+      if(!targets.length) return;
+      const allOn = targets.every(p => !!p.enabled);
+      await hostsToggleBatch(selIds, !allOn);
+      return;
+    }
+    if(act === 'del'){
+      if(multi){ await hostsDeleteBatch(selIds); return; }
+      if(idx < 0) return;
+      const p0 = hostsState.profiles[idx];
+      const ok = await openConfirm({
+        text: '确定删除方案「' + (p0.name || '未命名方案') + '」？此操作不可撤销。',
+        okText: '删除',
+      });
+      if(!ok) return;
+      hostsState.profiles.splice(idx, 1);
+      if(hostsState.selId === singleId) hostsState.selId = '';
+      if(window.QLIST && QLIST.clearSelected) QLIST.clearSelected('hosts');
+      await hostsAfterChange('已删除方案');
+      return;
+    }
+    if(multi){
+      const whyMap = { edit:'多选时不支持编辑', dup:'多选时不支持复制副本', up:'多选时不支持上移', down:'多选时不支持下移' };
+      if(whyMap[act]) toast(whyMap[act]);
+      return;
+    }
     if(idx < 0) return;
     const p = hostsState.profiles[idx];
-
-    if(act === 'edit'){ hostsOpenDlg(id); return; }
-    if(act === 'toggle'){ await hostsToggleProfile(id, !p.enabled); return; }
+    if(act === 'edit'){ hostsOpenDlg(singleId); return; }
     if(act === 'dup'){
       const copy = normalizeProfile(JSON.parse(JSON.stringify(p)));
       copy.id = newHostsId();
@@ -556,17 +610,6 @@
       hostsState.profiles[idx + 1] = t;
       await hostsAfterChange();
       return;
-    }
-    if(act === 'del'){
-      const ok = await openConfirm({
-        text: '确定删除方案「' + (p.name || '未命名方案') + '」？此操作不可撤销。',
-        okText: '删除',
-      });
-      if(!ok) return;
-      hostsState.profiles.splice(idx, 1);
-      if(hostsState.selId === id) hostsState.selId = '';
-      if(window.QLIST && QLIST.clearSelected) QLIST.clearSelected('hosts');
-      await hostsAfterChange('已删除方案');
     }
   }
 
@@ -599,37 +642,38 @@
   function hostsOpenRowMenu(x, y, id){
     const m = document.getElementById('hostsRowMenu');
     if(!m) return;
-    const idx = hostsState.profiles.findIndex(p => p && p.id === id);
+    const selIds = hostsVisibleSelectedIds(id);
+    const multi = selIds.length > 1;
+    const targets = hostsState.profiles.filter(p => p && selIds.indexOf(p.id) >= 0);
+    const allOn = targets.length > 0 && targets.every(p => !!p.enabled);
+    const idx = hostsState.profiles.findIndex(p => p && p.id === (selIds[0] || id));
     const p = idx >= 0 ? hostsState.profiles[idx] : null;
     const isFiltering = !!(hostsState.search || '').trim();
-    const items = [
-      { act: 'new', label: '新建方案', sc: 'Ctrl+N' },
-      { act: 'dup', label: '复制新建', sc: 'Ctrl+D', dis: !p },
-      { sep: 1 },
-      { act: 'toggle', label: (p && p.enabled) ? '停用' : '启用', sc: 'Space', dis: !p },
-      { sep: 1 },
-      { act: 'edit', label: '编辑', sc: 'Enter', dis: !p },
-      { act: 'del', label: '删除', sc: 'Delete', dis: !p },
-      { sep: 1 },
-      { act: 'up', label: '上移', sc: 'Ctrl+↑', dis: !p || isFiltering || idx <= 0 },
-      { act: 'down', label: '下移', sc: 'Ctrl+↓', dis: !p || isFiltering || idx >= hostsState.profiles.length - 1 },
-      { sep: 1 },
-      { act: 'import', label: '导入', sc: 'Ctrl+I' },
-      { act: 'export', label: '导出', sc: 'Ctrl+E' },
-    ];
-    m.innerHTML = items.map(it => it.sep
-      ? '<div class="sep"></div>'
-      : '<div class="mi' + (it.dis ? ' dis' : '') + '" data-a="' + it.act + '"><span>' + esc(it.label) + '</span><span class="sc">' + esc(it.sc || '') + '</span></div>'
-    ).join('');
-    m.querySelectorAll('.mi[data-a]').forEach(el => {
-      el.onclick = (ev) => {
-        ev.stopPropagation();
-        const a = el.getAttribute('data-a');
-        if(el.classList.contains('dis')){ hostsCloseRowMenu(); return; }
-        hostsCloseRowMenu();
-        hostsRunRowAction(a, id);
-      };
-    });
+    const I = (act, label, sc, opt) => Object.assign({ label, sc: sc || '', attr:{ 'data-a': act }, always: true }, opt || {});
+    m.innerHTML = menuRender([
+      I('new', '新建方案', 'Ctrl+N'),
+      I('dup', '复制副本', 'Ctrl+D', { disabled: multi || !p, why: multi ? '多选时不支持复制副本' : '请先选中方案' }),
+      { sep: true },
+      I('toggle', allOn ? '停用' : '启用', 'Space', { disabled: !targets.length, why: '请先选中方案' }),
+      { sep: true },
+      I('edit', '编辑', 'Enter', { disabled: multi || !p, why: multi ? '多选时不支持编辑' : '请先选中方案' }),
+      I('del', '删除', 'Delete', { disabled: !targets.length, why: '请先选中方案' }),
+      { sep: true },
+      I('up', '上移', 'Ctrl+↑', { disabled: multi || !p || isFiltering || idx <= 0, why: multi ? '多选时不支持上移' : (isFiltering ? '搜索过滤时不支持排序' : '已经是第一条') }),
+      I('down', '下移', 'Ctrl+↓', { disabled: multi || !p || isFiltering || idx >= hostsState.profiles.length - 1, why: multi ? '多选时不支持下移' : (isFiltering ? '搜索过滤时不支持排序' : '已经是最后一条') }),
+      { sep: true },
+      I('import', '导入', 'Ctrl+I'),
+      I('export', '导出', 'Ctrl+E'),
+    ], {}, { cls:'mi', noTick:true, scClass:'sc', disClass:'dis' }).html;
+    m.onclick = (ev) => {
+      ev.stopPropagation();
+      const el = ev.target.closest('.mi[data-a]');
+      if(!el) return;
+      if(el.classList.contains('dis')){ if(el.dataset.why) toast(el.dataset.why); return; }
+      const a = el.getAttribute('data-a');
+      hostsCloseRowMenu();
+      hostsRunRowAction(a, id);
+    };
     m.classList.add('show');
     if(typeof ctxPlace === 'function') ctxPlace(m, x, y, 6);
     if(window.LAYER && LAYER.sync) LAYER.sync();
@@ -893,23 +937,40 @@
     }
   }
 
-  function hostsExport(){
+  function hostsExport(idsArg){
+    const ids = Array.isArray(idsArg) ? idsArg : hostsVisibleSelectedIds('');
+    const idSet = new Set(ids.filter(Boolean));
+    const saveText = (txt, count) => {
+      const blob = new Blob([txt], { type: 'application/json' });
+      if(typeof qingDownload === 'function'){
+        qingDownload('qing-hosts.json', blob);
+        toast('已导出 ' + count + ' 个方案');
+        return;
+      }
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'qing-hosts.json';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      toast('已导出 ' + count + ' 个方案');
+    };
+    if(idSet.size > 0 && idSet.size < hostsState.profiles.length){
+      const picked = hostsState.profiles.filter(p => p && idSet.has(p.id));
+      const payload = {
+        enabled: !!hostsState.enabled,
+        deviceScope: normGlobalScope(hostsState.deviceScope),
+        deviceIds: Array.isArray(hostsState.deviceIds) ? hostsState.deviceIds.slice() : [],
+        profiles: picked,
+      };
+      saveText(JSON.stringify(payload, null, 2), picked.length);
+      return;
+    }
     coreFetch('/api/hosts/export', { cache: 'no-store' })
       .then(r => r.ok ? r.text() : Promise.reject(new Error('HTTP ' + r.status)))
-      .then(txt => {
-        const blob = new Blob([txt], { type: 'application/json' });
-        if(typeof qingDownload === 'function'){
-          return qingDownload('qing-hosts.json', blob);
-        }
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = 'qing-hosts.json';
-        document.body.appendChild(a);
-        a.click();
-        a.remove();
-        setTimeout(() => URL.revokeObjectURL(url), 1000);
-      })
+      .then(txt => saveText(txt, hostsState.profiles.length))
       .catch(() => toast('导出失败'));
   }
 
@@ -1062,7 +1123,7 @@
       if(ctrl && !e.shiftKey && (e.key === 'n' || e.key === 'N')) hostsRunRowAction('new', '');
       else if(ctrl && !e.shiftKey && (e.key === 'd' || e.key === 'D')) hostsRunRowAction('dup', hostsState.selId);
       else if(ctrl && !e.shiftKey && (e.key === 'i' || e.key === 'I')) hostsImport();
-      else if(ctrl && !e.shiftKey && (e.key === 'e' || e.key === 'E')) hostsExport();
+      else if(ctrl && !e.shiftKey && (e.key === 'e' || e.key === 'E')) hostsRunRowAction('export', hostsState.selId);
       else if(ctrl && e.key === 'ArrowUp') hostsRunRowAction('up', hostsState.selId);
       else if(ctrl && e.key === 'ArrowDown') hostsRunRowAction('down', hostsState.selId);
       else if(e.key === ' ' || e.key === 'Spacebar') hostsRunRowAction('toggle', hostsState.selId);

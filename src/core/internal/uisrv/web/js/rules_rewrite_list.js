@@ -617,13 +617,34 @@ async function rwMoveFolder(f, dir){
   renderRules(); await rwSaveConfig();
 }
 
-async function rwMoveToFolder(id, folder){
-  const r = rwFind(id);
-  if(!r) return;
-  r.folder = folder || '';
+async function rwMoveToFolder(idsOrId, folder){
+  const raw = Array.isArray(idsOrId) ? idsOrId : (idsOrId ? [idsOrId] : []);
+  const seen = new Set();
+  const targets = [];
+  raw.forEach(id => {
+    if(!id || seen.has(id)) return;
+    seen.add(id);
+    const r = rwFind(id);
+    if(r) targets.push(r);
+  });
+  if(!targets.length) return;
+  const dest = folder || '';
+  const destName = dest ? ('「' + dest + '」') : '根目录';
+  const toMove = targets.filter(r => rwFolderOf(r) !== dest);
+  const skipped = targets.length - toMove.length;
+  if(!toMove.length){
+    toast(targets.length > 1 ? ('选中的规则都已在' + destName + '里了') : ('已经在' + destName + '里了'));
+    return;
+  }
+  toMove.forEach(r => { r.folder = dest; });
+  if(dest) state.rwOpen.add(dest);
   renderRules();
   await syncRules();
-  toast(folder ? ('已移动到「' + folder + '」') : '已移出文件夹');
+  if(targets.length === 1){
+    toast(dest ? ('已移动到' + destName) : '已移回根目录');
+  } else {
+    toast('已移动 ' + toMove.length + ' 条到' + destName + (skipped ? ('（跳过 ' + skipped + ' 条已在目标位置）') : ''));
+  }
 }
 
 async function rwSetFolderEnabled(folder, on){
@@ -631,44 +652,54 @@ async function rwSetFolderEnabled(folder, on){
   if(!targets.length){ toast('该文件夹里暂无规则'); return; }
   targets.forEach(r => { r.enabled = on; });
   renderRules(); await syncRules();
-  toast('已' + (on ? '启用' : '禁用') + '「' + folder + '」下的 ' + targets.length + ' 条规则');
+  toast('已' + (on ? '启用' : '停用') + '「' + folder + '」下的 ' + targets.length + ' 条规则');
 }
 
 // ---------- 重写右键菜单（行级 + 顶栏快捷菜单共用容器 #rwMenu） ----------
 
-// （批二）：菜单按「右键目标」分四态 ——
-// bg（空白/顶栏）｜ rule（选中规则）｜ folder（选中文件夹）｜ mixed（文件夹+规则混选）。
-// 混选只开放 启用/停用、删除、导入、导出，其余置灰（用户定板）。
+// 仅统计当前可见的已选项，避免搜索筛选隐藏掉的条目被批量误操作。
 function rwSelCtx(){
-  const nF = state.rwSelF ? state.rwSelF.size : 0;
-  const nR = state.rwSel ? state.rwSel.size : 0;
-  if(nF && nR) return { kind:'mixed', folders: Array.from(state.rwSelF), ids: Array.from(state.rwSel) };
-  if(nF) return { kind:'folder', folders: Array.from(state.rwSelF) };
-  if(nR) return { kind:'rule', ids: Array.from(state.rwSel) };
-  return { kind:'bg' };
+  const vis = new Set(rwVisibleIds());
+  const folderSet = new Set(state.rwFolders || []);
+  const folders = state.rwSelF ? Array.from(state.rwSelF).filter(f => folderSet.has(f)) : [];
+  const ids = state.rwSel ? Array.from(state.rwSel).filter(id => vis.has(id)) : [];
+  if(folders.length && ids.length) return { kind:'mixed', folders, ids };
+  if(folders.length) return { kind:'folder', folders, ids: [] };
+  if(ids.length) return { kind:'rule', folders: [], ids };
+  return { kind:'bg', folders: [], ids: [] };
+}
+function rwCtxRuleTargets(ctx){
+  const out = [];
+  const seen = new Set();
+  const push = (r) => { if(r && r.id && !seen.has(r.id)){ seen.add(r.id); out.push(r); } };
+  (ctx.ids || []).forEach(id => push(rwFind(id)));
+  const fset = new Set(ctx.folders || []);
+  if(fset.size){
+    (state.rules || []).forEach(r => { if(fset.has(rwFolderOf(r))) push(r); });
+  }
+  return out;
+}
+function rwRuleMoveBounds(id){
+  const i = (state.rules || []).findIndex(r => r && r.id === id);
+  if(i < 0) return { canUp: false, canDown: false };
+  const f = rwFolderOf(state.rules[i]);
+  let canUp = false, canDown = false;
+  for(let k = i - 1; k >= 0; k--){ if(rwFolderOf(state.rules[k]) === f){ canUp = true; break; } }
+  for(let k = i + 1; k < state.rules.length; k++){ if(rwFolderOf(state.rules[k]) === f){ canDown = true; break; } }
+  return { canUp, canDown };
 }
 function rwMenuSpec(){
-  const c = (state.rwMenuBg === true) ? { kind:'bg' } : rwSelCtx();
-  const isBg = c.kind === 'bg', isRule = c.kind === 'rule';
-  const isFolder = c.kind === 'folder', isMixed = c.kind === 'mixed';
-  const one = isRule && (c.ids || []).length === 1;
-  const multi = (isRule && (c.ids || []).length > 1) || (isFolder && (c.folders || []).length > 1);
-  const allOn = (() => {
-    const rs = [];
-    const push = (id) => { const r = rwFind(id); if(r) rs.push(r); };
-    if(isRule) (c.ids || []).forEach(push);
-    if(isFolder) (c.folders || []).forEach(f => (state.rules || []).forEach(r => { if(rwFolderOf(r) === f) rs.push(r); }));
-    if(isMixed){
-      (c.ids || []).forEach(push);
-      (c.folders || []).forEach(f => (state.rules || []).forEach(r => { if(rwFolderOf(r) === f) rs.push(r); }));
-    }
-    return rs.length > 0 && rs.every(r => r.enabled !== false);
-  })();
-  const canToggle = isRule || isFolder || isMixed;
+  const c = (state.rwMenuBg === true) ? { kind:'bg', folders: [], ids: [] } : rwSelCtx();
+  const isBg = c.kind === 'bg', isRule = c.kind === 'rule', isFolder = c.kind === 'folder';
+  const multi = (isRule && c.ids.length > 1) || (isFolder && c.folders.length > 1);
+  const targets = rwCtxRuleTargets(c);
+  const hasTargets = targets.length > 0;
+  const allOn = hasTargets && targets.every(r => r.enabled !== false);
+  const toggleWhy = isFolder ? '选中的文件夹内暂无规则' : '当前选区暂无规则';
   const I = (act, label, sc, opt) => Object.assign({ label:label, sc:sc || '', attr:{'data-m':act}, always:true }, opt || {});
   const toggle = allOn
-    ? I('disable', '停用', 'Space', { disabled: !canToggle, why: '当前选区不支持批量启停' })
-    : I('enable',  '启用', 'Space', { disabled: !canToggle, why: '当前选区不支持批量启停' });
+    ? I('disable', '停用', 'Space', { disabled: !hasTargets, why: toggleWhy })
+    : I('enable',  '启用', 'Space', { disabled: !hasTargets, why: toggleWhy });
   if(isBg){
     return [
       I('new', '新建规则', 'Ctrl+N'),
@@ -679,18 +710,18 @@ function rwMenuSpec(){
     ];
   }
   if(isRule){
+    const bounds = multi ? { canUp: false, canDown: false } : rwRuleMoveBounds(c.ids[0]);
     return [
-      // ：多选时这三项原先亮着、点下去 if(one) 静默空转 -> 本状态直接不出现。
-      one ? I('edit', '编辑', 'Ctrl+E') : null,
-      one ? I('rename', '重命名', 'Ctrl+R') : null,
-      one ? I('dup', '复制副本', 'Ctrl+D') : null,
+      I('edit', '编辑', 'Ctrl+E', { disabled: multi, why: '多选时不支持编辑' }),
+      I('rename', '重命名', 'Ctrl+R', { disabled: multi, why: '多选时不支持重命名' }),
+      I('dup', '复制副本', 'Ctrl+D', { disabled: multi, why: '多选时不支持复制副本' }),
       { sep:true },
       toggle,
       { sep:true },
       I('move', '移动到', 'Ctrl+M', { sub:true }),
       I('newfolder', '新建文件夹', 'Ctrl+Shift+N'),
-      I('up', '上移', 'Ctrl+↑', { disabled: multi, why: '多选时不支持上移' }),
-      I('down', '下移', 'Ctrl+↓', { disabled: multi, why: '多选时不支持下移' }),
+      I('up', '上移', 'Ctrl+↑', { disabled: multi || !bounds.canUp, why: multi ? '多选时不支持上移' : '已经是第一条' }),
+      I('down', '下移', 'Ctrl+↓', { disabled: multi || !bounds.canDown, why: multi ? '多选时不支持下移' : '已经是最后一条' }),
       { sep:true },
       I('selectall', '选中全部', 'Ctrl+A'),
       I('clearsel', '取消选中', 'Esc'),
@@ -701,17 +732,19 @@ function rwMenuSpec(){
     ];
   }
   if(isFolder){
-    const f = (c.folders || [])[0] || '';
+    const f = c.folders[0] || '';
     const open = state.rwOpen.has(f);
+    const fi = state.rwFolders.indexOf(f);
     return [
-      I('newrule', '新建规则', 'Ctrl+N'),
+      I('newrule', '新建规则', 'Ctrl+N', { disabled: multi, why: '多选时不支持新建规则' }),
       { sep:true },
       toggle,
-      I('renamefolder', '重命名', '', { disabled: multi || open, why: open ? '文件夹展开时不支持重命名' : '多选时不支持重命名' }),
+      I('renamefolder', '重命名', 'Ctrl+R', { disabled: multi || open, why: multi ? '多选时不支持重命名' : '文件夹展开时不支持重命名' }),
       { sep:true },
-      I('fup', '上移', '', { disabled: multi, why: '多选时不支持上移' }),
-      I('fdown', '下移', '', { disabled: multi, why: '多选时不支持下移' }),
+      I('fup', '上移', 'Ctrl+↑', { disabled: multi || fi <= 0, why: multi ? '多选时不支持上移' : '已经是第一个文件夹' }),
+      I('fdown', '下移', 'Ctrl+↓', { disabled: multi || fi >= state.rwFolders.length - 1, why: multi ? '多选时不支持下移' : '已经是最后一个文件夹' }),
       { sep:true },
+      I('selectall', '选中全部', 'Ctrl+A'),
       I('clearsel', '取消选中', 'Esc'),
       { sep:true },
       I('del', '删除', 'Delete'),
@@ -720,14 +753,16 @@ function rwMenuSpec(){
     ];
   }
   return [
-    I('newrule', '新建规则', '', { disabled: true, why: '请先在规则行或空白处操作' }),
+    I('newrule', '新建规则', 'Ctrl+N', { disabled: true, why: '混选时不支持新建规则' }),
     { sep:true },
     toggle,
-    I('renamefolder', '重命名', '', { disabled: true, why: '请先选中一个文件夹' }),
+    I('renamefolder', '重命名', 'Ctrl+R', { disabled: true, why: '混选时不支持重命名' }),
     { sep:true },
-    I('fup', '上移', '', { disabled: true, why: '请先选中一个文件夹' }),
-    I('fdown', '下移', '', { disabled: true, why: '请先选中一个文件夹' }),
+    I('move', '移动到', 'Ctrl+M', { sub:true, disabled: true, why: '不支持同时移动文件夹和规则' }),
+    I('fup', '上移', 'Ctrl+↑', { disabled: true, why: '混选时不支持上移' }),
+    I('fdown', '下移', 'Ctrl+↓', { disabled: true, why: '混选时不支持下移' }),
     { sep:true },
+    I('selectall', '选中全部', 'Ctrl+A'),
     I('clearsel', '取消选中', 'Esc'),
     { sep:true },
     I('del', '删除', 'Delete'),
@@ -744,10 +779,9 @@ function rwMenuOpen(x, y){
   if(!m) return;
   rwEnsureState();
   m.innerHTML = rwMenuHTML();
-  m.classList.remove('rwctx');   // 行级菜单不要左侧勾选槽（那是顶栏菜单专用的）
+  m.classList.remove('rwctx');
   m.classList.add('show');
   hideRwMenuSub();
-  // ：定位统一走 ctxPlace（真实尺寸 + 下方放不下向上翻）
   ctxPlace(m, x, y, 6);
 }
 
@@ -763,101 +797,154 @@ function hideRwMenuSub(){
   if(old){ if(window.QMOTION) QMOTION.leaveAndRemove(old, 'menu'); else old.remove(); }
 }
 
-// 「移动到 → 文件夹」二级菜单（与断点列表同款交互）
 function rwMoveMenu(anchorEl){
-  // anchorEl = 被点的「移动到」那一项：子菜单要贴着它展开
   const m = $('#rwMenu'); if(!m) return;
   hideRwMenuSub();
+  const ctx = rwSelCtx();
+  const ids = (ctx.kind === 'rule' && ctx.ids.length) ? ctx.ids : (state.rwMenuId ? [state.rwMenuId] : []);
+  const rules = ids.map(id => rwFind(id)).filter(Boolean);
+  const isMulti = rules.length > 1;
+  const inDest = (dest) => rules.length > 0 && rules.every(r => rwFolderOf(r) === dest);
   const sub = document.createElement('div');
   sub.className = 'bpmenu show';
   sub.id = 'rwMenuSub';
-  let html = '<div class="mi" data-mv=""><span>根目录</span><span class="sc"></span></div>';
+  const items = [
+    { label:'根目录', attr:{'data-mv':''}, always:true, disabled:inDest(''),
+      why: isMulti ? '选中的规则都已在根目录里了' : '已经在根目录里了' }
+  ];
   if(state.rwFolders.length){
     state.rwFolders.forEach(f => {
-      html += '<div class="mi" data-mv="' + esc(f) + '"><span>' + esc(f) + '</span><span class="sc"></span></div>';
+      items.push({ label:f, attr:{'data-mv':f}, always:true, disabled:inDest(f),
+        why: isMulti ? ('选中的规则都已在「' + f + '」里了') : ('已经在「' + f + '」里了') });
     });
-  }else{
-    html += '<div class="mi dis"><span>（暂无文件夹）</span><span class="sc"></span></div>';
+  } else {
+    items.push({ label:'（暂无文件夹）', always:true, disabled:true, why:'请先新建文件夹' });
   }
-  sub.innerHTML = html;
+  sub.innerHTML = menuRender(items, {}, { cls:'mi', noTick:true, scClass:'sc', disClass:'dis' }).html;
   document.body.appendChild(sub);
-  // 修 D：anchorEl = 被点的「移动到」项 ⇒ 子菜单贴着它展开。
-  // 原先读的是主菜单 rect，而调用方先把 #rwMenu 关了 ⇒ rect 全 0，子菜单被摆到左上角。
   ctxSubPlace(sub, anchorEl || m.querySelector('.mi[data-m="move"]') || m, -2);
-  sub.querySelectorAll('[data-mv]').forEach(el => {
-    el.onclick = () => { const id = state.rwMenuId; rwMenuClose(); rwMoveToFolder(id, el.getAttribute('data-mv')); };
-  });
 }
 
-  async function rwMenuAction(act){
-  const id = state.rwMenuId || '';
-  const one = id ? rwFind(id) : null;
-  // 批量目标：优先用当前选中集；没选中就退化成右键那一条
-  const ids = state.rwSel.size ? Array.from(state.rwSel) : (id ? [id] : []);
+async function rwMenuAction(act){
+  const ctx = rwSelCtx();
+  const id = (ctx.kind === 'rule' && ctx.ids.length === 1) ? ctx.ids[0] : (state.rwMenuId || '');
+  const one = (ctx.kind === 'rule' && ctx.ids.length === 1) ? rwFind(ctx.ids[0]) : (ctx.kind === 'bg' && id ? rwFind(id) : null);
+  const ids = ctx.ids.slice();
   switch(act){
-    case 'edit':      if(one){ if(!openRewriteRuleWindow(id, one.name || '')) loadRuleToEditor(id); } break;
-    case 'rename':    if(one) bpPrompt('重命名规则', one.name || '', async (v) => {
-                        one.name = v; renderRules(); await syncRules();
-                      }); break;
-    case 'dup':       if(one){
-                        const cp = JSON.parse(JSON.stringify(one));
-                        cp.id = 'r' + Date.now() + Math.floor(Math.random() * 1000);
-                        cp.name = (one.name || '规则') + ' 副本';
-                        state.rules.push(cp); renderRules(); syncRules();
-                        toast('已复制副本');
-                      } break;
-    case 'enable':    ids.forEach(i => { const r = rwFind(i); if(r) r.enabled = true; });
-                      renderRules(); syncRules(); toast('已启用 ' + ids.length + ' 条规则'); break;
-    case 'disable':   ids.forEach(i => { const r = rwFind(i); if(r) r.enabled = false; });
-                      renderRules(); syncRules(); toast('已停用 ' + ids.length + ' 条规则'); break;
+    case 'edit':
+      if(ctx.kind !== 'rule' || ctx.ids.length !== 1){
+        if(ctx.kind === 'rule' && ctx.ids.length > 1) toast('多选时不支持编辑');
+        else if(ctx.kind === 'mixed' || ctx.kind === 'folder') toast('请先选中单条规则');
+        break;
+      }
+      if(one){ if(!openRewriteRuleWindow(one.id, one.name || '')) loadRuleToEditor(one.id); }
+      break;
+    case 'rename':
+      if(ctx.kind === 'folder'){
+        if(ctx.folders.length !== 1){ toast('多选时不支持重命名'); break; }
+        if(state.rwOpen.has(ctx.folders[0])){ toast('文件夹展开时不支持重命名'); break; }
+        rwRenameFolder(ctx.folders[0]);
+        break;
+      }
+      if(ctx.kind === 'mixed'){ toast('混选时不支持重命名'); break; }
+      if(ctx.kind === 'rule' && ctx.ids.length > 1){ toast('多选时不支持重命名'); break; }
+      if(one) bpPrompt('重命名规则', one.name || '', async (v) => {
+        one.name = v; renderRules(); await syncRules();
+      });
+      break;
+    case 'dup':
+      if(ctx.kind === 'rule' && ctx.ids.length > 1){ toast('多选时不支持复制副本'); break; }
+      if(ctx.kind === 'folder' || ctx.kind === 'mixed'){ toast('请先选中单条规则'); break; }
+      if(one){
+        const cp = JSON.parse(JSON.stringify(one));
+        cp.id = 'r' + Date.now() + Math.floor(Math.random() * 1000);
+        cp.name = (one.name || '规则') + ' 副本';
+        state.rules.push(cp); renderRules(); syncRules();
+        toast('已复制副本');
+      }
+      break;
+    case 'enable':
+    case 'disable': {
+      const want = act === 'enable';
+      const targets = rwCtxRuleTargets(ctx);
+      if(!targets.length){
+        toast(ctx.kind === 'folder' ? '选中的文件夹内暂无规则' : '当前选区暂无规则');
+        break;
+      }
+      const prev = targets.map(r => [r, r.enabled !== false]);
+      targets.forEach(r => { r.enabled = want; });
+      renderRules();
+      const ok = await syncRules();
+      if(!ok){ prev.forEach(p => { p[0].enabled = p[1]; }); renderRules(); break; }
+      toast((want ? '已启用 ' : '已停用 ') + targets.length + ' 条规则');
+      break;
+    }
     case 'move': {
-                    // ：Ctrl+M 走的是键盘路径，此时 #rwMenu 多半没开 —— 先按当前
-                    // 选中行把行菜单打开，再让 SUBHOVER 展开「移动到」（不再无锚点乱摆）。
-                    const _m = $('#rwMenu');
-                    if(_m && !_m.classList.contains('show')){
-                      const _row = document.querySelector('#ruleRows tr[data-id="' + (state.rwMenuId || '') + '"]');
-                      const _r = _row ? _row.getBoundingClientRect() : null;
-                      rwMenuOpen(_r ? Math.round(_r.left + 20) : 300, _r ? Math.round(_r.top + 10) : 300);
-                    }
-                    const _mi = _m && _m.querySelector('.mi[data-m="move"]');
-                    if(_mi && window.SUBHOVER && SUBHOVER.press) SUBHOVER.press(_mi);
-                    else rwMoveMenu(_mi);
-                    break;
-                  }
+      if(ctx.kind === 'mixed'){ toast('不支持同时移动文件夹和规则'); break; }
+      if(ctx.kind === 'folder'){ toast('不支持移动文件夹'); break; }
+      if(ctx.kind !== 'rule' || !ctx.ids.length) break;
+      const _m = $('#rwMenu');
+      if(_m && !_m.classList.contains('show')){
+        const _row = document.querySelector('#ruleRows tr[data-id="' + ctx.ids[0] + '"]');
+        const _r = _row ? _row.getBoundingClientRect() : null;
+        rwMenuOpen(_r ? Math.round(_r.left + 20) : 300, _r ? Math.round(_r.top + 10) : 300);
+      }
+      const _mi = _m && _m.querySelector('.mi[data-m="move"]');
+      if(_mi && window.SUBHOVER && SUBHOVER.press) SUBHOVER.press(_mi);
+      else rwMoveMenu(_mi);
+      break;
+    }
     case 'newfolder': rwAddFolder(); break;
-    // （批二）：文件夹右键「新建规则」= 在该夹里建一条并直接开编辑器
-    case 'newrule':   state.rwNewFolder = (rwSelCtx().folders || [])[0] || '';
-                      if(!openRewriteRuleWindow('', '')){ if(typeof openTypePicker === 'function') openTypePicker(); } break;
-    case 'renamefolder': {
-                        const c0 = rwSelCtx();
-                        const f = (c0.folders || [])[0];
-                        if(f && (c0.folders || []).length === 1) rwRenameFolder(f);
-                      } break;
-    case 'fup':       { const f = (rwSelCtx().folders || [])[0]; if(f) await rwMoveFolder(f, -1); } break;
-    case 'fdown':     { const f = (rwSelCtx().folders || [])[0]; if(f) await rwMoveFolder(f, 1); } break;
-    case 'up':        { const c0 = rwSelCtx(); if(c0.kind === 'rule' && c0.ids.length === 1) await rwMoveOne(c0.ids[0], -1); } break;
-    case 'down':      { const c0 = rwSelCtx(); if(c0.kind === 'rule' && c0.ids.length === 1) await rwMoveOne(c0.ids[0], 1); } break;
-    case 'del':       {
-                      const c0 = rwSelCtx();
-                      if(c0.kind === 'folder' && c0.folders.length === 1){ await rwDeleteFolder(c0.folders[0]); break; }
-                      if(c0.kind === 'folder' || c0.kind === 'mixed'){ await rwDeleteSel(c0); break; }
-                      if(ids.length){
-                        // ：原来**无确认直接删** —— 改成与主窗口同款的确认弹窗
-                        const _delIds = ids.slice();
-                        const _delTxt = _delIds.length === 1
-                          ? ('确定永久删除规则 ' + (((rwFind(_delIds[0]) || {}).name) || '未命名') + ' ？')
-                          : ('确定永久删除选中的 ' + _delIds.length + ' 条规则？');
-                        const _okDel = await openConfirm({ text: _delTxt, okText: '删除' });
-                        if(!_okDel) break;
-                        state.rules = state.rules.filter(r => _delIds.indexOf(r.id) < 0);
-                        // 复核 G3：只移除**本次真的删掉**的 id —— 别用 clear，否则会把弹窗期间
-                        // 用户新勾选的条目一并清掉（选中的东西被静默丢弃）。
-                        _delIds.forEach(id => state.rwSel.delete(id));
-                        renderRules(); syncRules(); toast('已删除 ' + _delIds.length + ' 条规则');
-                      }
-                      } break;
-    // （问题3）：全选含文件夹；取消选中也一起清
-    case 'selectall': state.rwSel = new Set(rwFiltered().map(r => r.id)); state.rwSelF = new Set(state.rwFolders); renderRules(); break;
+    case 'newrule':
+      if(ctx.kind === 'mixed'){ toast('混选时不支持新建规则'); break; }
+      if(ctx.kind === 'folder' && ctx.folders.length > 1){ toast('多选时不支持新建规则'); break; }
+      state.rwNewFolder = (ctx.folders || [])[0] || '';
+      if(!openRewriteRuleWindow('', '')){ if(typeof openTypePicker === 'function') openTypePicker(); }
+      break;
+    case 'renamefolder':
+      if(ctx.kind === 'mixed'){ toast('混选时不支持重命名'); break; }
+      if(ctx.folders.length !== 1){ toast('多选时不支持重命名'); break; }
+      if(state.rwOpen.has(ctx.folders[0])){ toast('文件夹展开时不支持重命名'); break; }
+      rwRenameFolder(ctx.folders[0]);
+      break;
+    case 'fup':
+    case 'fdown':
+      if(ctx.kind === 'mixed'){ toast(act === 'fup' ? '混选时不支持上移' : '混选时不支持下移'); break; }
+      if(ctx.folders.length !== 1){ toast(act === 'fup' ? '多选时不支持上移' : '多选时不支持下移'); break; }
+      await rwMoveFolder(ctx.folders[0], act === 'fup' ? -1 : 1);
+      break;
+    case 'up':
+    case 'down': {
+      const dir = act === 'up' ? -1 : 1;
+      if(ctx.kind === 'mixed'){ toast(dir < 0 ? '混选时不支持上移' : '混选时不支持下移'); break; }
+      if(ctx.kind === 'folder'){
+        if(ctx.folders.length !== 1){ toast(dir < 0 ? '多选时不支持上移' : '多选时不支持下移'); break; }
+        await rwMoveFolder(ctx.folders[0], dir);
+        break;
+      }
+      if(ctx.kind === 'rule'){
+        if(ctx.ids.length !== 1){ toast(dir < 0 ? '多选时不支持上移' : '多选时不支持下移'); break; }
+        await rwMoveOne(ctx.ids[0], dir);
+      }
+      break;
+    }
+    case 'del': {
+      if(ctx.kind === 'folder' && ctx.folders.length === 1){ await rwDeleteFolder(ctx.folders[0]); break; }
+      if(ctx.kind === 'folder' || ctx.kind === 'mixed'){ await rwDeleteSel(ctx); break; }
+      if(ids.length){
+        const _delIds = ids.slice();
+        const _delTxt = _delIds.length === 1
+          ? ('确定永久删除规则 ' + (((rwFind(_delIds[0]) || {}).name) || '未命名') + ' ？')
+          : ('确定永久删除选中的 ' + _delIds.length + ' 条规则？');
+        const _okDel = await openConfirm({ text: _delTxt, okText: '删除' });
+        if(!_okDel) break;
+        state.rules = state.rules.filter(r => _delIds.indexOf(r.id) < 0);
+        _delIds.forEach(x => state.rwSel.delete(x));
+        renderRules(); syncRules(); toast('已删除 ' + _delIds.length + ' 条规则');
+      }
+      break;
+    }
+    case 'selectall': state.rwSel = new Set(rwVisibleIds()); state.rwSelF = new Set(state.rwFolders); renderRules(); break;
     case 'clearsel':  state.rwSel.clear(); state.rwSelF.clear(); renderRules(); break;
     case 'import':    rwImport(); break;
     case 'export':    rwExport(); break;
@@ -906,11 +993,13 @@ function rwExport(){
   const ctx = rwSelCtx();
   const fset = new Set(ctx.folders || []);
   const idSet = new Set(ctx.ids || []);
-  const scoped = (ctx.kind === 'folder' || ctx.kind === 'mixed');
+  const scoped = (ctx.kind === 'rule' || ctx.kind === 'folder' || ctx.kind === 'mixed');
   const items = scoped
     ? state.rules.filter(r => idSet.has(r.id) || fset.has(rwFolderOf(r)))
     : state.rules;
-  const folders = scoped ? state.rwFolders.filter(f => fset.has(f)) : state.rwFolders;
+  const usedFolders = new Set(fset);
+  if(scoped){ items.forEach(r => { const f = rwFolderOf(r); if(f) usedFolders.add(f); }); }
+  const folders = scoped ? state.rwFolders.filter(f => usedFolders.has(f)) : state.rwFolders;
   const data = {
     _type: 'qing-rewrite',
     _version: 2,
@@ -1141,6 +1230,14 @@ document.addEventListener('click', async (e) => {
       return;
     }
     rwMenuClose(); rwCtxAction(a); return;
+  }
+  if(mi.hasAttribute('data-mv')){
+    const to = mi.getAttribute('data-mv') || '';
+    const ctx = rwSelCtx();
+    const ids = (ctx.kind === 'rule' && ctx.ids.length) ? ctx.ids : (state.rwMenuId ? [state.rwMenuId] : []);
+    rwMenuClose();
+    rwMoveToFolder(ids, to);
+    return;
   }
   if(mi.hasAttribute('data-m')){
     const a = mi.getAttribute('data-m');

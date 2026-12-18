@@ -330,8 +330,11 @@ async function sslDeleteBatch(ids){
     const p = sslCfg.profiles.find(function(x){ return x.id === id; });
     return p && !p.internal;
   });
+  const skipped = uniq.length - removable.length;
   if(!removable.length){ toast('选中的均为内置策略，不可删除'); return; }
-  const ok = await openConfirm({ text: '确定删除选中的 ' + removable.length + ' 条 SSL 策略？', okText: '删除' });
+  const tip = '确定删除选中的 ' + removable.length + ' 条自定义 SSL 策略？'
+    + (skipped ? ('（将跳过 ' + skipped + ' 条内置策略）') : '');
+  const ok = await openConfirm({ text: tip, okText: '删除' });
   if(!ok) return;
   const rmSet = new Set(removable);
   const activeId = (sslCfg.index >= 0 && sslCfg.profiles[sslCfg.index]) ? sslCfg.profiles[sslCfg.index].id : null;
@@ -344,8 +347,10 @@ async function sslDeleteBatch(ids){
   }
   sslRender();
   if(window.QLIST && QLIST.clearSelected) QLIST.clearSelected('sslRows');
-  try{ await sslSave(); toast('已删除 ' + removable.length + ' 条策略'); }
-  catch(e){ toast('保存失败：' + (e.message || e)); }
+  try{
+    await sslSave();
+    toast('已删除 ' + removable.length + ' 条策略' + (skipped ? ('（跳过 ' + skipped + ' 条内置策略）') : ''));
+  }catch(e){ toast('保存失败：' + (e.message || e)); }
 }
 
 async function sslDuplicate(id){
@@ -387,6 +392,11 @@ function sslMenuClose(){
   const m = document.getElementById('sslMenu');
   if(m){ m.classList.remove('show'); m.innerHTML = ''; }
 }
+function sslVisibleSelectedIds(fallbackId){
+  const list = (window.QLIST && QLIST.getVisibleSelected) ? QLIST.getVisibleSelected('sslRows') : [];
+  if(list.length) return list;
+  return fallbackId ? [fallbackId] : [];
+}
 function sslRowMenu(x, y, id){
   if(!sslCfg) return;
   const i = sslCfg.profiles.findIndex(function(p){ return p.id === id; });
@@ -395,43 +405,60 @@ function sslRowMenu(x, y, id){
   const m = document.getElementById('sslMenu');
   if(!m) return;
   sslState.menuId = id;
+  const selIds = sslVisibleSelectedIds(id);
+  const multi = selIds.length > 1;
+  const removable = selIds.filter(function(sid){
+    const item = sslCfg.profiles.find(function(x){ return x.id === sid; });
+    return item && !item.internal;
+  });
   const on = (i === sslCfg.index);
   m.innerHTML = menuRender([
     { label:'新建',     sc:'Ctrl+N',     attr:{'data-act':'new'},    always:true },
-    { label:'复制新建', sc:'Ctrl+D',     attr:{'data-act':'copy'},   always:true },
+    { label:'复制副本', sc:'Ctrl+D',     attr:{'data-act':'copy'},   always:true,
+      disabled: multi, why:'多选时不支持复制副本' },
     { sep:true },
-    { label: on ? '禁用' : '启用', sc:'Space', attr:{'data-act':'toggle'}, always:true },
+    { label: on ? '停用' : '启用', sc:'Space', attr:{'data-act':'toggle'}, always:true,
+      disabled: multi, why:'SSL 策略仅支持单条生效' },
     { sep:true },
     { label:'编辑',     sc:'Ctrl+Enter', attr:{'data-act':'edit'},   always:true,
-      disabled: p.internal, why:'内置策略不可编辑' },
+      disabled: multi || p.internal, why: multi ? '多选时不支持编辑' : '内置策略不可编辑' },
     { label:'删除',     sc:'Delete',     attr:{'data-act':'del'},    always:true,
-      disabled: p.internal, why:'内置策略不可删除' },
+      disabled: !removable.length, why: multi ? '选中的均为内置策略，不可删除' : '内置策略不可删除' },
     { sep:true },
     { label:'上移',     sc:'Ctrl+\u2191', attr:{'data-act':'up'},     always:true,
-      disabled: i <= 0, why:'已经是第一条' },
+      disabled: multi || i <= 0, why: multi ? '多选时不支持上移' : '已经是第一条' },
     { label:'下移',     sc:'Ctrl+\u2193', attr:{'data-act':'down'},   always:true,
-      disabled: i >= sslCfg.profiles.length - 1, why:'已经是最后一条' },
+      disabled: multi || i >= sslCfg.profiles.length - 1, why: multi ? '多选时不支持下移' : '已经是最后一条' },
     { sep:true },
     { label:'导入',     sc:'Ctrl+I',     attr:{'data-act':'import'}, always:true },
     { label:'导出',     sc:'Ctrl+E',     attr:{'data-act':'export'}, always:true }
   ], {}, { cls:'mi', noTick:true, scClass:'sc', disClass:'dis' }).html;
-  // ⚠ 置灰项不能加 pointer-events:none（历史 bug：点了收不到事件、连 why 都弹不出来）；
-  //   .bpmenu .mi.dis 只改颜色与 cursor，点击照收。
   m.classList.add('show');
   ctxPlace(m, x, y, 6);
 }
 async function sslMenuAct(act){
   const id = sslState.menuId;
+  const selIds = sslVisibleSelectedIds(id);
+  const multi = selIds.length > 1;
   const list = sslCfg ? sslCfg.profiles : [];
   const i = id ? list.findIndex(function(p){ return p.id === id; }) : -1;
   sslMenuClose();
   if(act === 'new'){ sslDlgOpen(null); return; }
   if(act === 'import'){ sslImportPick(); return; }
-  if(act === 'export'){ await sslExport(id); return; }
+  if(act === 'export'){ await sslExport(selIds.length ? selIds : id); return; }
+  if(act === 'del'){
+    if(multi) await sslDeleteBatch(selIds);
+    else if(i >= 0) await sslDelete(id);
+    return;
+  }
+  if(multi){
+    const whyMap = { copy:'多选时不支持复制副本', toggle:'SSL 策略仅支持单条生效', edit:'多选时不支持编辑', up:'多选时不支持上移', down:'多选时不支持下移' };
+    if(whyMap[act]) toast(whyMap[act]);
+    return;
+  }
   if(i < 0) return;
   if(act === 'toggle'){ await sslSetActive(i === sslCfg.index ? -1 : i); return; }
   if(act === 'edit'){ sslDlgOpen(id); return; }
-  if(act === 'del'){ await sslDelete(id); return; }
   if(act === 'copy'){ await sslDuplicate(id); return; }
   if(act === 'up'){ await sslMove(id, -1); return; }
   if(act === 'down'){ await sslMove(id, 1); return; }
@@ -481,16 +508,26 @@ function sslB64(str){
   for(let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
   return btoa(bin);
 }
-async function sslExport(id){
+async function sslExport(idsOrId){
   if(!sslCfg) return;
-  let p = id ? sslCfg.profiles.find(function(x){ return x.id === id; }) : null;
-  if(!p && sslCfg.index >= 0) p = sslCfg.profiles[sslCfg.index];
-  if(!p){ toast('没有可导出的策略'); return; }
+  const raw = Array.isArray(idsOrId) ? idsOrId : (idsOrId ? [idsOrId] : []);
+  const seen = new Set();
+  const picked = [];
+  raw.forEach(function(id){
+    if(!id || seen.has(id)) return;
+    seen.add(id);
+    const hit = sslCfg.profiles.find(function(x){ return x.id === id; });
+    if(hit) picked.push(hit);
+  });
+  if(!picked.length && sslCfg.index >= 0 && sslCfg.profiles[sslCfg.index]) picked.push(sslCfg.profiles[sslCfg.index]);
+  if(!picked.length){ toast('没有可导出的策略'); return; }
   const payload = {
     version: 1, tool: 'qing', exportedAt: new Date().toISOString(),
-    profiles: [{ name: p.name, mode: p.mode, rules: p.rules, silent: !!p.silent }]
+    profiles: picked.map(function(p){ return { name: p.name, mode: p.mode, rules: p.rules, silent: !!p.silent }; })
   };
-  const name = String(p.name || 'ssl-proxying').replace(/[\\/:*?"<>|]/g, '_') + '.config';
+  const name = picked.length === 1
+    ? (String(picked[0].name || 'ssl-proxying').replace(/[\\/:*?"<>|]/g, '_') + '.config')
+    : 'qing-ssl-proxying.config';
   try{
     const r = await fetch(CORE + '/api/savefile', {
       method:'POST', headers:{'Content-Type':'application/json'},
@@ -502,7 +539,7 @@ async function sslExport(id){
       toast('导出失败：' + ((d && (d.error || d.reason)) || ('HTTP ' + r.status))); return;
     }
     if(d.canceled) return;
-    toast('已导出到 ' + d.path);
+    toast('已导出 ' + picked.length + ' 条策略到 ' + d.path);
   }catch(e){ toast('导出失败：' + (e.message || e)); }
 }
 
@@ -1332,20 +1369,23 @@ function sslBind(){
       if(sslState.tab !== 'policies') return;
       // 选中行优先，其次右键菜单行，再退回当前生效行
       const cur = (sslCfg && sslCfg.index >= 0) ? sslCfg.profiles[sslCfg.index] : null;
-      const id = sslState.selId || sslState.menuId || (cur ? cur.id : null);
+      const visSel = (window.QLIST && QLIST.getVisibleSelected) ? QLIST.getVisibleSelected('sslRows') : [];
+      const multi = visSel.length > 1;
+      const id = (visSel.length === 1 ? visSel[0] : '') || sslState.selId || sslState.menuId || (cur ? cur.id : null);
       const i = (sslCfg && id) ? sslCfg.profiles.findIndex(function(p){ return p.id === id; }) : -1;
       const k = String(e.key);
       const kl = k.toLowerCase();
       const mod = e.ctrlKey || e.metaKey;
       if(mod && !e.shiftKey && !e.altKey){
         if(kl === 'n'){ e.preventDefault(); sslDlgOpen(null); return; }
-        if(kl === 'd'){ e.preventDefault(); if(id) sslDuplicate(id); return; }
+        if(kl === 'd'){ e.preventDefault(); if(multi){ toast('多选时不支持复制副本'); return; } if(id) sslDuplicate(id); return; }
         if(kl === 'i'){ e.preventDefault(); sslImportPick(); return; }
-        if(kl === 'e'){ e.preventDefault(); sslExport(id); return; }
-        if(k === 'ArrowUp'){ e.preventDefault(); if(id) sslMove(id, -1); return; }
-        if(k === 'ArrowDown'){ e.preventDefault(); if(id) sslMove(id, 1); return; }
+        if(kl === 'e'){ e.preventDefault(); sslExport(visSel.length ? visSel : id); return; }
+        if(k === 'ArrowUp'){ e.preventDefault(); if(multi){ toast('多选时不支持上移'); return; } if(id) sslMove(id, -1); return; }
+        if(k === 'ArrowDown'){ e.preventDefault(); if(multi){ toast('多选时不支持下移'); return; } if(id) sslMove(id, 1); return; }
         if(k === 'Enter'){
           e.preventDefault();
+          if(multi){ toast('多选时不支持编辑'); return; }
           const p = i >= 0 ? sslCfg.profiles[i] : null;
           if(!p) return;
           if(p.internal){ toast('内置策略不可编辑'); return; }
@@ -1357,6 +1397,7 @@ function sslBind(){
       if(isTypingEl(document.activeElement)) return;
       if(k === ' ' || k === 'Spacebar'){
         e.preventDefault();
+        if(multi){ toast('SSL 策略仅支持单条生效'); return; }
         if(i < 0) return;
         sslSetActive(i === sslCfg.index ? -1 : i);
         return;
