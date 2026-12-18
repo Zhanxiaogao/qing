@@ -554,10 +554,19 @@ function bindUiFontPicker(){
   if(window.LAYER && LAYER.regEsc){
     LAYER.regEsc({ id: 'uiFontPop', priority: 60, isOpen: uiFontPopOpen, onEscape: closeUiFontPop });
   }
-  const closeOnMove = () => { if(uiFontPopOpen()) closeUiFontPop(); };
-  const drawerBody = document.querySelector('#setDrawer .drawer-body');
-  if(drawerBody) drawerBody.addEventListener('scroll', closeOnMove, { passive:true });
-  window.addEventListener('resize', closeOnMove);
+  if(window.LAYER && typeof LAYER.bindTransientGuard === 'function'){
+    LAYER.bindTransientGuard({
+      isOpen: uiFontPopOpen,
+      contains: (target, path) => !!(pop && ((path && path.indexOf(pop) >= 0) || (target && pop.contains(target)))),
+      onDismiss: closeUiFontPop,
+      closeOnBlur: false
+    });
+  } else {
+    const closeOnMove = () => { if(uiFontPopOpen()) closeUiFontPop(); };
+    const drawerBody = document.querySelector('#setDrawer .drawer-body');
+    if(drawerBody) drawerBody.addEventListener('scroll', closeOnMove, { passive:true });
+    window.addEventListener('resize', closeOnMove);
+  }
 }
 
 // 读取本地偏好 + 绑定下拉。主窗口 init 与设置窗口 initSettingsWindow 各调一次；

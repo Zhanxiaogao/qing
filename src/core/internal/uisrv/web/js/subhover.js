@@ -281,12 +281,23 @@ var SUBHOVER = (function(){
       }
     }
   }
-  // 一级菜单内部滚动 ⇒ 二级菜单已经对不上位置，直接收起（滚动发生在子/三级菜单自身不算）
+  // 一级菜单内部滚动或外部真实用户滚动 ⇒ 二级菜单已错位，收起；放行实时列表等外部程序化滚动
+  function isInParentRoot(r, target){
+    if(!r || !target) return false;
+    var roots = rootsOf(r);
+    for(var i = 0; i < roots.length; i++){
+      if(roots[i] && (roots[i] === target || (roots[i].contains && roots[i].contains(target)))) return true;
+    }
+    return false;
+  }
   function onMenuScroll(e){
     if(!active) return;
     if(isInSubOrExtras(active.reg, active.item, e.target)){
       scrollGuardUntil = Date.now() + 280;
       cancelClose();
+      return;
+    }
+    if(!isInParentRoot(active.reg, e.target) && window.LAYER && typeof LAYER.isUserScrollActive === 'function' && !LAYER.isUserScrollActive()){
       return;
     }
     closeSub();

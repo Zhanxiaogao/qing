@@ -297,9 +297,36 @@
     _decActiveIdx = -1;
   }
 
-  function closePopovers(){
+  function closePopovers(scopeEl){
+    if(scopeEl){
+      if(!_decAnchorBtn || !_decAnchorBtn.isConnected || scopeEl.contains(_decAnchorBtn)){
+        closeDecodePopover();
+      }
+      if(!_ipAnchorBtn || !_ipAnchorBtn.isConnected || scopeEl.contains(_ipAnchorBtn)){
+        closeIpPopover();
+      }
+      return;
+    }
     closeDecodePopover();
     closeIpPopover();
+  }
+
+  function hasOpenDetailPopover(){
+    const dec = $id('qdDecodePopover');
+    const ip = $id('qdIpPopover');
+    return !!((dec && dec.classList.contains('show')) || (ip && ip.classList.contains('show')));
+  }
+
+  function inDetailPopover(target, path){
+    const dec = $id('qdDecodePopover');
+    if(dec && dec.classList.contains('show')){
+      if((path && path.indexOf(dec) >= 0) || (target && dec.contains(target))) return true;
+    }
+    const ip = $id('qdIpPopover');
+    if(ip && ip.classList.contains('show')){
+      if((path && path.indexOf(ip) >= 0) || (target && ip.contains(target))) return true;
+    }
+    return false;
   }
 
   function bindDetailPopoverDismiss(){
@@ -319,28 +346,30 @@
         }
       }
     }, true);
-    document.addEventListener('keydown', (e) => {
-      if(e.key !== 'Escape') return;
-      const dec = $id('qdDecodePopover');
-      const ip = $id('qdIpPopover');
-      const anyOpen = (dec && dec.classList.contains('show')) || (ip && ip.classList.contains('show'));
-      if(!anyOpen) return;
-      e.preventDefault();
-      e.stopImmediatePropagation();
-      closePopovers();
-    }, true);
-    document.addEventListener('scroll', (e) => {
-      const dec = $id('qdDecodePopover');
-      if(dec && dec.classList.contains('show') && !(e.target && dec.contains(e.target))){
-        closeDecodePopover();
-      }
-      const ip = $id('qdIpPopover');
-      if(ip && ip.classList.contains('show') && !(e.target && ip.contains(e.target))){
-        closeIpPopover();
-      }
-    }, true);
-    window.addEventListener('resize', () => { closePopovers(); });
-    window.addEventListener('blur', () => { closePopovers(); });
+    if(window.LAYER && typeof LAYER.regEsc === 'function'){
+      LAYER.regEsc({
+        id: 'qdDetailPopovers',
+        priority: 95,
+        isOpen: hasOpenDetailPopover,
+        onEscape: () => { closePopovers(); }
+      });
+    } else {
+      document.addEventListener('keydown', (e) => {
+        if(e.key !== 'Escape' || !hasOpenDetailPopover()) return;
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        closePopovers();
+      }, true);
+    }
+    if(window.LAYER && typeof LAYER.bindTransientGuard === 'function'){
+      LAYER.bindTransientGuard({
+        isOpen: hasOpenDetailPopover,
+        contains: inDetailPopover,
+        onDismiss: () => { closePopovers(); }
+      });
+    } else {
+      window.addEventListener('resize', () => { closePopovers(); });
+    }
   }
 
   function ensureDecodePopover(){

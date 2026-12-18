@@ -583,6 +583,7 @@ function bindMenuBar(){
     sub.querySelectorAll('.md-item.has-sub').forEach(b => b.classList.toggle('on', b === rowEl));
   };
 
+  let subScrollSuppressUntil = 0;
   // renderSub 渲染当前父项的子菜单（opts.preserveScroll 为真时原地保留滚动位置与三级展开态）
   const renderSub = (it, opts)=>{
     const preserve = !!(opts && opts.preserveScroll);
@@ -597,7 +598,10 @@ function bindMenuBar(){
       });
       subList = normalized;
       sub.innerHTML = renderSubItemsHTML(normalized);
-      if(preserve && prevScroll > 0) sub.scrollTop = prevScroll;
+      if(preserve && prevScroll > 0){
+        subScrollSuppressUntil = Date.now() + 80;
+        sub.scrollTop = prevScroll;
+      }
       if(preserve && prevFolder){
         const fIdx = normalized.findIndex(s => s && s.id === prevFolder && Array.isArray(s.sub) && !s.dis);
         const fRow = fIdx >= 0 ? sub.querySelector(`[data-ms3="${fIdx}"]`) : null;
@@ -869,7 +873,10 @@ function bindMenuBar(){
       hideSub3();
     }
   });
-  sub.addEventListener('scroll', hideSub3);
+  sub.addEventListener('scroll', ()=>{
+    if(Date.now() < subScrollSuppressUntil) return;
+    hideSub3();
+  });
   const handleSubItemClick = (e)=>{
     const grp = e.target.closest('[data-ms3]');
     if(grp){

@@ -584,10 +584,16 @@
   function renderSide(side, f){
     if(!f) return;
     cleanupPreviewResources(side);
-    closePopovers();
-    if(window.QKVOverlay) window.QKVOverlay.close(true);
     const bodyEl = $id(side === 'req' ? 'reqBody' : 'respBody');
     if(!bodyEl) return;
+    // 仅关闭锚点位于当前重绘侧（或已脱离文档）的浮窗，避免响应侧分帧渲染/异步补全误关请求侧已打开的 IP 预览等浮窗。
+    closePopovers(bodyEl);
+    if(window.QKVOverlay){
+      const kvAnchor = typeof window.QKVOverlay.anchor === 'function' ? window.QKVOverlay.anchor() : null;
+      if(!kvAnchor || !kvAnchor.isConnected || bodyEl.contains(kvAnchor)){
+        window.QKVOverlay.close(true);
+      }
+    }
     const tab = side === 'req' ? state.reqTab : state.respTab;
     const wrapCls = (typeof isSideWrapped === 'function' ? isSideWrapped(side) : !!state.wrapDet) ? ' wrap' : '';
 

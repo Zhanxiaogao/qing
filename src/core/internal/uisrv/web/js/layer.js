@@ -352,6 +352,103 @@ var LAYER = (function(){
   function onFocus(){
     clearBlurTimer();
   }
+  function isUserScrollActive(){
+    return Date.now() <= userScrollUntil;
+  }
+  // 供非模态轻浮窗复用与 LAYER 一致的真实滚动手势窗、浮层内滚轮防穿透与失焦防抖，
+  // 屏蔽实时列表视口补偿、面板重绘等程序化滚动及瞬间失焦抖动引发的误收起。
+  function bindTransientGuard(opts){
+    if(!opts || typeof opts.isOpen !== 'function' || typeof opts.onDismiss !== 'function'){
+      return function(){};
+    }
+    var closeOnScroll = opts.closeOnScroll !== false;
+    var closeOnBlur = opts.closeOnBlur !== false;
+    var closeOnResize = opts.closeOnResize !== false;
+    var localUserScrollUntil = 0;
+    var localWheelInUntil = 0;
+    var localBlurT = 0;
+    var inTarget = function(target, path){
+      try{ return !!(opts.contains && opts.contains(target, path)); }catch(e){ return false; }
+    };
+    var clearLocalBlur = function(){
+      if(localBlurT){ clearTimeout(localBlurT); localBlurT = 0; }
+    };
+    var onLocalWheel = function(e){
+      if(!opts.isOpen()) return;
+      var path = [];
+      try{ path = e.composedPath ? e.composedPath() : []; }catch(err){ path = []; }
+      if(inTarget(e.target, path)){
+        localWheelInUntil = Date.now() + 200;
+        return;
+      }
+      localUserScrollUntil = Date.now() + USER_SCROLL_WINDOW_MS;
+    };
+    var onLocalTouchMove = function(e){
+      if(!opts.isOpen()) return;
+      var path = [];
+      try{ path = e.composedPath ? e.composedPath() : []; }catch(err){ path = []; }
+      if(inTarget(e.target, path)) return;
+      localUserScrollUntil = Date.now() + USER_SCROLL_WINDOW_MS;
+    };
+    var onLocalScrollKey = function(e){
+      if(!opts.isOpen() || !e || e.defaultPrevented || e.isComposing || e.keyCode === 229) return;
+      if(!isScrollKey(e.key) || isTypingTarget(e.target)) return;
+      var path = [];
+      try{ path = e.composedPath ? e.composedPath() : []; }catch(err){ path = []; }
+      if(inTarget(e.target, path)) return;
+      localUserScrollUntil = Date.now() + USER_SCROLL_WINDOW_MS;
+    };
+    var onLocalScroll = function(e){
+      if(!opts.isOpen()) return;
+      var path = [];
+      try{ path = e.composedPath ? e.composedPath() : []; }catch(err){ path = []; }
+      if(inTarget(e.target, path)) return;
+      var now = Date.now();
+      if(now < localWheelInUntil) return;
+      if(now > localUserScrollUntil) return;
+      opts.onDismiss('scroll', e.target);
+    };
+    var onLocalResize = function(){
+      if(!opts.isOpen()) return;
+      clearLocalBlur();
+      opts.onDismiss('resize', window);
+    };
+    var onLocalBlur = function(){
+      clearLocalBlur();
+      if(!opts.isOpen()) return;
+      localBlurT = setTimeout(function(){
+        localBlurT = 0;
+        if(!opts.isOpen()) return;
+        try{ if(document.hasFocus && document.hasFocus()) return; }catch(e){}
+        opts.onDismiss('blur', window);
+      }, BLUR_DEBOUNCE_MS);
+    };
+    if(closeOnScroll){
+      window.addEventListener('wheel', onLocalWheel, { capture: true, passive: true });
+      window.addEventListener('touchmove', onLocalTouchMove, { capture: true, passive: true });
+      document.addEventListener('keydown', onLocalScrollKey, false);
+      window.addEventListener('scroll', onLocalScroll, true);
+    }
+    if(closeOnResize) window.addEventListener('resize', onLocalResize);
+    if(closeOnBlur){
+      window.addEventListener('blur', onLocalBlur);
+      window.addEventListener('focus', clearLocalBlur);
+    }
+    return function(){
+      clearLocalBlur();
+      if(closeOnScroll){
+        window.removeEventListener('wheel', onLocalWheel, true);
+        window.removeEventListener('touchmove', onLocalTouchMove, true);
+        document.removeEventListener('keydown', onLocalScrollKey, false);
+        window.removeEventListener('scroll', onLocalScroll, true);
+      }
+      if(closeOnResize) window.removeEventListener('resize', onLocalResize);
+      if(closeOnBlur){
+        window.removeEventListener('blur', onLocalBlur);
+        window.removeEventListener('focus', clearLocalBlur);
+      }
+    };
+  }
   function boot(){
     if(window._layerBooted) return;
     window._layerBooted = true;
@@ -391,6 +488,7 @@ var syncT = 0;
   }
   return { reg: reg, regEsc: regEsc, boot: boot, sync: sync, closeById: closeById, closeAll: closeAll,
            closeAbove: closeAbove, closeTop: closeTop, escape: escape, hasOpen: hasOpen,
+           bindTransientGuard: bindTransientGuard, isUserScrollActive: isUserScrollActive,
            onClose: function(fn){ if(typeof fn === 'function') closeHooks.push(fn); },
            locked: function(){ return !!lockSaved; },
            ids: function(){ return stack.slice(); },

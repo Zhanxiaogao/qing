@@ -788,24 +788,40 @@ let _varPopDismissBound = false;
 function bindVarPopDismiss(){
   if(_varPopDismissBound) return;
   _varPopDismissBound = true;
+  const isVarPopOpen = () => {
+    const pop = q('restVarPop');
+    return !!(pop && pop.style.display !== 'none');
+  };
   document.addEventListener('pointerdown', (e) => {
     const pop = q('restVarPop');
     if(!pop || pop.style.display === 'none') return;
     if(pop.contains(e.target) || (_varPopAnchor && _varPopAnchor.contains(e.target))) return;
     hideVarPreview();
   }, true);
-  document.addEventListener('keydown', (e) => {
-    if(e.key !== 'Escape') return;
-    const pop = q('restVarPop');
-    if(!pop || pop.style.display === 'none') return;
-    hideVarPreview();
-  }, true);
-  document.addEventListener('scroll', (e) => {
-    const pop = q('restVarPop');
-    if(!pop || pop.style.display === 'none') return;
-    if(e.target && pop.contains(e.target)) return;
-    hideVarPreview();
-  }, true);
+  if(window.LAYER && typeof LAYER.regEsc === 'function'){
+    LAYER.regEsc({
+      id: 'restVarPop',
+      priority: 94,
+      isOpen: isVarPopOpen,
+      onEscape: hideVarPreview
+    });
+  } else {
+    document.addEventListener('keydown', (e) => {
+      if(e.key !== 'Escape' || !isVarPopOpen()) return;
+      hideVarPreview();
+    }, true);
+  }
+  if(window.LAYER && typeof LAYER.bindTransientGuard === 'function'){
+    LAYER.bindTransientGuard({
+      isOpen: isVarPopOpen,
+      contains: (target, path) => {
+        const pop = q('restVarPop');
+        return !!(pop && ((path && path.indexOf(pop) >= 0) || (target && pop.contains(target))));
+      },
+      onDismiss: hideVarPreview,
+      closeOnBlur: false
+    });
+  }
 }
 
 function hideVarPreview(){
