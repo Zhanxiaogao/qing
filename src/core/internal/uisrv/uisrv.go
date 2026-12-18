@@ -4,10 +4,13 @@ package uisrv
 import (
 	"io/fs"
 	"log"
+	"net"
 	"net/http"
+	"net/http/pprof"
 	"os"
 	"path/filepath"
 	"qing/core/internal/ai"
+	"qing/core/internal/appver"
 	"qing/core/internal/certmgr"
 	"qing/core/internal/history"
 	"qing/core/internal/proxy"
@@ -16,6 +19,7 @@ import (
 	"qing/core/internal/socks5"
 	"qing/core/internal/sysops"
 	"qing/core/internal/tun"
+	"runtime"
 	"strconv"
 	"strings"
 	"sync"
@@ -627,12 +631,24 @@ func (a *Server) routes() {
 		// 不必为此多起一个轮询。与「界面日志」开关无关：徽标要默认可见。
 		// nativeDialogs：当前进程有没有原生对话框能力（桌面壳 = true，内核/浏览器 = false）。
 		// 前端据此决定「选择…」「打开」按钮是否渲染 —— 能力缺失时不画死按钮。
+		hostArch, translated := detectHostArchFunc()
+		if strings.TrimSpace(hostArch) == "" {
+			hostArch = runtime.GOARCH
+		}
 		writeJSON(w, 200, map[string]any{
 			"status":        "ok",
+			"version":       appver.Current(),
+			"repoUrl":       appver.RepoURL(),
+			"releasesUrl":   appver.ReleasesURL(),
+			"issuesUrl":     appver.IssuesNewURL(),
+			"deviceLabel":   formatDeviceLabel(runtime.GOOS, runtime.GOARCH, hostArch, translated),
+			"goVersion":     runtime.Version(),
+			"license":       appver.License,
 			"uncaptured":    proxy.UncapturedCount(),
 			"nativeDialogs": NativeDialogsAvailable(),
 		})
 	})
+	a.mux.HandleFunc("/api/update/check", a.handleUpdateCheck)
 	// 启动分段计时：前端首屏打点上报（写入 startup.log，见 startup_log.go）。
 	a.mux.HandleFunc("/api/boot-mark", a.handleBootMark)
 	a.mux.HandleFunc("/api/perf-log", a.handlePerfLog)             // 抓包性能安全阀日志（降级/恢复，静默落 startup.log）
@@ -643,8 +659,13 @@ func (a *Server) routes() {
 	JankStart()                                                    // 后台采样：GC 停顿 / goroutine 数（5s 一次）
 	a.mux.HandleFunc("/api/perf-stats", a.handlePerfStats)         // SSE 推送健康度（订阅通道缓冲 / 累计丢弃条数）
 	a.mux.HandleFunc("/api/debug/memstats", a.handleDebugMemStats) // 只读内存诊断（runtime + proxy + 桌面壳计数）
-	a.mux.HandleFunc("/api/appicon", a.handleAppIcon)              // 工作台「应用程序」条目左侧的原始进程图标
-	a.mux.HandleFunc("/api/apppath", a.handleAppPath)              // 工作台「复制目录」：已登记进程的 exe 绝对路径
+	a.mux.HandleFunc("/debug/pprof/", loopbackOnly(pprof.Index))
+	a.mux.HandleFunc("/debug/pprof/cmdline", loopbackOnly(pprof.Cmdline))
+	a.mux.HandleFunc("/debug/pprof/profile", loopbackOnly(pprof.Profile))
+	a.mux.HandleFunc("/debug/pprof/symbol", loopbackOnly(pprof.Symbol))
+	a.mux.HandleFunc("/debug/pprof/trace", loopbackOnly(pprof.Trace))
+	a.mux.HandleFunc("/api/appicon", a.handleAppIcon) // 工作台「应用程序」条目左侧的原始进程图标
+	a.mux.HandleFunc("/api/apppath", a.handleAppPath) // 工作台「复制目录」：已登记进程的 exe 绝对路径
 	// 「另存为」桥：桌面壳注册系统对话框；内核模式不注册 ⇒ 501。
 	// 起前端不再回退浏览器下载，只提示「仅桌面版支持导出」。
 	a.mux.HandleFunc("/api/savefile", a.handleSaveFile)
@@ -789,5 +810,20 @@ func (a *Server) handleConfigStream(w http.ResponseWriter, r *http.Request) {
 			}
 			writeSSE(fl, w, ev)
 		}
+	}
+}
+
+func loopbackOnly(next http.HandlerFunc) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		host, _, err := net.SplitHostPort(r.RemoteAddr)
+		if err != nil {
+			host = r.RemoteAddr
+		}
+		ip := net.ParseIP(strings.Trim(host, "[]"))
+		if ip == nil || !ip.IsLoopback() {
+			http.Error(w, "forbidden", http.StatusForbidden)
+			return
+		}
+		next(w, r)
 	}
 }

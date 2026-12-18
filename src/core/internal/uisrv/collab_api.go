@@ -94,6 +94,11 @@ func (a *Server) registerCollabRoutes() {
 	a.mux.HandleFunc("/qing/collab/rewrite", a.handleCollabRewrite)
 	a.mux.HandleFunc("/qing/collab/rewrite/config", a.handleCollabRewriteConfig)
 	a.mux.HandleFunc("/qing/collab/rewrite/upload", a.handleCollabRewriteUpload)
+	a.mux.HandleFunc("/qing/collab/rewrite/dynamic/inspect", a.handleCollabDynamicInspect)
+	a.mux.HandleFunc("/qing/collab/rewrite/dynamic/recent", a.handleCollabDynamicRecent)
+	a.mux.HandleFunc("/qing/collab/rewrite/modify/inspect", a.handleCollabModifyInspect)
+	a.mux.HandleFunc("/qing/collab/rewrite/modify/preview", a.handleCollabModifyPreview)
+	a.mux.HandleFunc("/qing/collab/rewrite/modify/recent", a.handleCollabDynamicRecent)
 	a.mux.HandleFunc("/qing/collab/filter/validate", a.handleCollabFilterValidate)
 	a.mux.HandleFunc("/qing/collab/breakpoints", a.handleCollabBreakpoints)
 	a.mux.HandleFunc("/qing/collab/breakpoints/pending", a.handleCollabBreakpointsPending)
@@ -143,6 +148,21 @@ func (a *Server) serveCollabOnPortal(w http.ResponseWriter, r *http.Request) boo
 		return true
 	case "/qing/collab/rewrite/upload":
 		a.handleCollabRewriteUpload(w, r)
+		return true
+	case "/qing/collab/rewrite/dynamic/inspect":
+		a.handleCollabDynamicInspect(w, r)
+		return true
+	case "/qing/collab/rewrite/dynamic/recent":
+		a.handleCollabDynamicRecent(w, r)
+		return true
+	case "/qing/collab/rewrite/modify/inspect":
+		a.handleCollabModifyInspect(w, r)
+		return true
+	case "/qing/collab/rewrite/modify/preview":
+		a.handleCollabModifyPreview(w, r)
+		return true
+	case "/qing/collab/rewrite/modify/recent":
+		a.handleCollabDynamicRecent(w, r)
 		return true
 	case "/qing/collab/filter/validate":
 		a.handleCollabFilterValidate(w, r)
@@ -551,6 +571,34 @@ func (a *Server) handleCollabRewriteUpload(w http.ResponseWriter, r *http.Reques
 		return
 	}
 	a.handleRewriteUpload(w, r)
+}
+
+func (a *Server) handleCollabDynamicInspect(w http.ResponseWriter, r *http.Request) {
+	if !a.checkCollabAccess(w, r, true) {
+		return
+	}
+	a.handleDynamicInspect(w, r)
+}
+
+func (a *Server) handleCollabDynamicRecent(w http.ResponseWriter, r *http.Request) {
+	if !a.checkCollabAccess(w, r, true) {
+		return
+	}
+	a.handleDynamicRecent(w, r)
+}
+
+func (a *Server) handleCollabModifyInspect(w http.ResponseWriter, r *http.Request) {
+	if !a.checkCollabAccess(w, r, true) {
+		return
+	}
+	a.handleModifyInspect(w, r)
+}
+
+func (a *Server) handleCollabModifyPreview(w http.ResponseWriter, r *http.Request) {
+	if !a.checkCollabAccess(w, r, true) {
+		return
+	}
+	a.handleModifyPreview(w, r)
 }
 
 func (a *Server) handleCollabFilterValidate(w http.ResponseWriter, r *http.Request) {

@@ -38,6 +38,8 @@ class MainActivity : FlutterActivity() {
         private const val REQ_POST_NOTIF = 4002
         private const val REQ_PICK_FILE = 4003
         private const val REQ_PICK_BINARY_FILE = 4004
+        private const val REQ_BATTERY_OPT = 4005
+        private const val REQ_NOTIF_SETTINGS = 4006
 
         const val EXTRA_OPEN_ROUTE = "open_route"
     }
@@ -68,6 +70,28 @@ class MainActivity : FlutterActivity() {
         captureRouteFromIntent(intent)
     }
 
+    override fun onResume() {
+        super.onResume()
+        pushStateSnapshotAsync()
+    }
+
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (hasFocus) {
+            // 系统权限/电池优化对话框关闭时不一定完整触发 onResume，且部分 ROM 异步落盘有百毫秒延迟。
+            pushStateSnapshotAsync()
+            mainHandler.postDelayed({ pushStateSnapshotAsync() }, 400L)
+        }
+    }
+
+    private fun pushStateSnapshotAsync() {
+        if (eventSink == null) return
+        bgExec.execute {
+            val snap = QingVpnService.buildStateSnapshot(applicationContext)
+            mainHandler.post { eventSink?.success(snap) }
+        }
+    }
+
     private fun captureRouteFromIntent(intent: Intent?) {
         val r = intent?.getStringExtra(EXTRA_OPEN_ROUTE).orEmpty()
         if (r.isNotEmpty()) {
@@ -96,6 +120,9 @@ class MainActivity : FlutterActivity() {
                             eventSink?.success(snapshot)
                         }
                     }
+                    NetworkMonitor.setIdleListener {
+                        pushStateSnapshotAsync()
+                    }
                     bgExec.execute {
                         val snap = QingVpnService.buildStateSnapshot(applicationContext)
                         mainHandler.post { eventSink?.success(snap) }
@@ -105,6 +132,7 @@ class MainActivity : FlutterActivity() {
                 override fun onCancel(arguments: Any?) {
                     eventSink = null
                     QingVpnService.setStateListener(null)
+                    NetworkMonitor.setIdleListener(null)
                 }
             })
     }
@@ -561,9 +589,14 @@ class MainActivity : FlutterActivity() {
 
             "getBatteryOptimizationStatus" -> {
                 val ignoring = isIgnoringBatteryOptimizations()
+                val restricted = QingVpnService.isBackgroundRestricted(applicationContext)
+                val dismissed = QingPrefs.isBatteryOptDismissed(applicationContext)
                 result.success(
                     mapOf(
                         "ignoring" to ignoring,
+                        "backgroundRestricted" to restricted,
+                        "dismissed" to dismissed,
+                        "effectiveIgnored" to (ignoring || (!restricted && dismissed)),
                         "underlyingNetwork" to NetworkMonitor.activeNetworkLabel(),
                     )
                 )
@@ -575,6 +608,40 @@ class MainActivity : FlutterActivity() {
                     mapOf(
                         "ok" to ok,
                         "ignoring" to isIgnoringBatteryOptimizations(),
+                        "backgroundRestricted" to QingVpnService.isBackgroundRestricted(applicationContext),
+                        "dismissed" to QingPrefs.isBatteryOptDismissed(applicationContext),
+                    )
+                )
+            }
+
+            "setBatteryOptDismissed" -> {
+                val dismissed = call.argument<Boolean>("dismissed") ?: true
+                QingPrefs.setBatteryOptDismissed(applicationContext, dismissed)
+                pushStateSnapshotAsync()
+                result.success(
+                    mapOf(
+                        "ok" to true,
+                        "dismissed" to dismissed,
+                        "ignoring" to isIgnoringBatteryOptimizations(),
+                        "backgroundRestricted" to QingVpnService.isBackgroundRestricted(applicationContext),
+                    )
+                )
+            }
+
+            "getNotificationStatus" -> {
+                result.success(
+                    mapOf(
+                        "granted" to QingVpnService.areNotificationsEnabled(applicationContext),
+                    )
+                )
+            }
+
+            "openNotificationSettings" -> {
+                val ok = openAppNotificationSettings()
+                result.success(
+                    mapOf(
+                        "ok" to ok,
+                        "granted" to QingVpnService.areNotificationsEnabled(applicationContext),
                     )
                 )
             }
@@ -859,14 +926,8 @@ class MainActivity : FlutterActivity() {
         }
     }
 
-    private fun isIgnoringBatteryOptimizations(): Boolean {
-        return try {
-            val pm = getSystemService(PowerManager::class.java)
-            pm?.isIgnoringBatteryOptimizations(packageName) == true
-        } catch (_: Exception) {
-            true
-        }
-    }
+    private fun isIgnoringBatteryOptimizations(): Boolean =
+        QingVpnService.isIgnoringBatteryOptimizations(applicationContext)
 
     private fun openBatteryOptimizationSettings(): Boolean {
         return try {
@@ -874,11 +935,36 @@ class MainActivity : FlutterActivity() {
                 Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,
                 Uri.parse("package:$packageName"),
             )
-            startActivity(intent)
+            @Suppress("DEPRECATION")
+            startActivityForResult(intent, REQ_BATTERY_OPT)
             true
         } catch (_: Exception) {
             try {
-                startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
+                @Suppress("DEPRECATION")
+                startActivityForResult(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS), REQ_BATTERY_OPT)
+                true
+            } catch (_: Exception) {
+                false
+            }
+        }
+    }
+
+    private fun openAppNotificationSettings(): Boolean {
+        return try {
+            val intent = Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).apply {
+                putExtra(Settings.EXTRA_APP_PACKAGE, packageName)
+            }
+            @Suppress("DEPRECATION")
+            startActivityForResult(intent, REQ_NOTIF_SETTINGS)
+            true
+        } catch (_: Exception) {
+            try {
+                val intent = Intent(
+                    Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                    Uri.parse("package:$packageName"),
+                )
+                @Suppress("DEPRECATION")
+                startActivityForResult(intent, REQ_NOTIF_SETTINGS)
                 true
             } catch (_: Exception) {
                 false
@@ -961,6 +1047,10 @@ class MainActivity : FlutterActivity() {
                         }
                     }
                 }
+            }
+            REQ_BATTERY_OPT, REQ_NOTIF_SETTINGS -> {
+                pushStateSnapshotAsync()
+                mainHandler.postDelayed({ pushStateSnapshotAsync() }, 400L)
             }
             REQ_PICK_BINARY_FILE -> {
                 val cb = pendingPickBinaryResult

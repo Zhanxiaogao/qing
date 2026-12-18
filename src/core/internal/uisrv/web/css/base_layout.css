@@ -21,8 +21,17 @@
   input,textarea,[contenteditable="true"],[contenteditable=""]{caret-color:var(--fg)}
   /* 字面量（路径 / 命令 / 代码 / PEM）：一律可复制 */
   code,kbd,samp,pre{font-family:var(--font-mono);user-select:text;-webkit-user-select:text}
-/* 见 SPEC/ref §10 */
-body.zen #tbGroupLeft{display:none}
+/* 禅模式：隐藏标题/菜单栏、顶部操作栏、左侧工具栏、已展开侧边面板与底部状态栏，仅留抓包列表与详情核心区 */
+body.zen .menubar,
+body.zen .topbar,
+body.zen .toolrail,
+body.zen .statusbar,
+body.zen #workPane,
+body.zen #collPane,
+body.zen #envPane,
+body.zen #histPane,
+body.zen #statsPane,
+body.zen #histSplitter{display:none}
   /* ---------- 顶部菜单栏 / 自定义标题栏（需求8）---------- */
   /* 桌面壳中系统标题栏已移除，本行即窗口最顶行：左菜单 + 中标题 + 右窗口按钮 */
   .menubar{
@@ -110,6 +119,7 @@ body.zen #tbGroupLeft{display:none}
   .md-sub{
     position:fixed; min-width:156px; max-width:330px; z-index:calc(var(--z-popover) + 101);
     padding:5px; max-height:calc(100vh - 16px); overflow-y:auto; overflow-x:hidden;
+    overscroll-behavior:contain;
   }
   #menuSub3{z-index:calc(var(--z-popover) + 102)}
   .md-sub[hidden]{display:none}

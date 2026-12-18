@@ -456,21 +456,34 @@ func (s *Server) serveReverseProxyHTTP(w http.ResponseWriter, req *http.Request,
 		outReq.ContentLength = int64(len(bodyBytes))
 	}
 
+	ipt := &fetchTrace{}
+	outReq = outReq.WithContext(ipt.withTrace(outReq.Context()))
+	tracedCtx, getRespOrder := withRespOrderTrace(outReq.Context())
+	outReq = outReq.WithContext(tracedCtx)
+
 	resp, derr := s.roundTrip(s.throttleTransportFor(s.transport, f, f.Host), outReq, f)
 	if derr != nil {
+		ipt.apply(f)
 		f.Error = derr.Error()
 		f.DurationMs = time.Since(start).Milliseconds()
 		s.publish(f)
 		http.Error(w, "qing reverse proxy: "+derr.Error(), http.StatusBadGateway)
 		return
 	}
+	ipt.apply(f)
+	f.RespStartMs = time.Now().UnixMilli()
 	// WebSocket 升级（http/https 反向代理规则同样支持完整 WS 帧解析）
 	if resp.StatusCode == http.StatusSwitchingProtocols && isWebSocketRequest(req.Header.Get) {
+		if order := getRespOrder(); len(order) > 0 {
+			f.RespHeaders = headersToSliceOrdered(resp.Header, order)
+		} else {
+			f.RespHeaders = headersToSlice(resp.Header)
+		}
+		f.RespHeadersSize = headersByteSize(f.RespHeaders, resp.Proto+" "+resp.Status)
 		serverRW, rwOK := resp.Body.(io.ReadWriter)
 		hij, hijOK := w.(http.Hijacker)
 		if rwOK && hijOK {
 			f.WS = s.newWSSessionFor(f.ID)
-			f.RespHeaders = headersToSlice(resp.Header)
 			clientConn, brw, herr := hij.Hijack()
 			if herr == nil {
 				defer clientConn.Close()
@@ -654,6 +667,7 @@ func (s *Server) handleReverseProxyRawConn(client net.Conn, rule ReverseProxyRul
 		return
 	}
 	defer upstream.Close()
+	applyConnServerIP(f, upstream)
 
 	if !rule.PreserveHost {
 		req.Host = remote
@@ -674,9 +688,11 @@ func (s *Server) handleReverseProxyRawConn(client net.Conn, rule ReverseProxyRul
 		return
 	}
 
+	f.RespStartMs = time.Now().UnixMilli()
 	f.StatusCode = resp.StatusCode
 	f.StatusText = cleanStatusText(resp.StatusCode, resp.Status)
 	f.RespHeaders = headersToSlice(resp.Header)
+	f.RespHeadersSize = headersByteSize(f.RespHeaders, resp.Proto+" "+resp.Status)
 	f.RespContentType = resp.Header.Get("Content-Type")
 
 	// 101 升级成功：直接接入 relayWS，完整支持帧解析 / 消息列表 / permessage-deflate / 挂起改写！

@@ -92,7 +92,7 @@ var Specs = []Spec{
 	// 工具类窗口：与 cmd/desktop/toolwindows_windows.go 一一对应。
 	// 顺序也必须与 main.go 的 Bind 顺序一致（本表注释见文件头）。
 	{Name: "openTerminalWindow", Path: "/terminal", GeomKey: "terminal-window", DefaultW: 900, DefaultH: 620, Title: "代理终端 — qing"},
-	{Name: "openCodecWindow", Path: "/codec", GeomKey: "codec-window", DefaultW: 980, DefaultH: 700, Title: "编解码 — qing"},
+	{Name: "openCodecWindow", Path: "/codec", GeomKey: "codec-window", DefaultW: 980, DefaultH: 700, Title: "工具箱"},
 	{Name: "openDevToolsWindow", Path: "/devtools", GeomKey: "devtools-window", DefaultW: 820, DefaultH: 620, Title: "开发小工具 — qing"},
 	{Name: "openIPQueryWindow", Path: "/ipquery", GeomKey: "ipquery-window", DefaultW: 720, DefaultH: 560, Title: "IP 查询 — qing"},
 	{Name: "openCurlOptWindow", Path: "/curlopt", GeomKey: "curlopt-window", DefaultW: 560, DefaultH: 420, Title: "cURL 选项 — qing"},

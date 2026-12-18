@@ -507,6 +507,11 @@ func (s *wsSession) setStreamedBody(seq int, st wsStreamState) {
 		return
 	}
 	m.Text = string(st.preview)
+	if (m.Kind == "binary" || m.Opaque) && len(st.preview) > 0 {
+		m.RawB64 = base64.StdEncoding.EncodeToString(st.preview)
+	} else {
+		m.RawB64 = ""
+	}
 	m.Trunc = st.total > int64(len(st.preview))
 	if st.logLen > 0 {
 		m.FileOff, m.FileLen = st.logOff, st.logLen
@@ -630,12 +635,30 @@ func (s *Server) relayWS(clientW io.Writer, clientR io.Reader, serverRW io.ReadW
 		head.WriteString("\r\n")
 		if _, err := clientW.Write(head.Bytes()); err != nil {
 			f.Error = err.Error()
+			f.RespEndMs = time.Now().UnixMilli()
+			f.DurationMs = time.Since(start).Milliseconds()
+			f.Pending = false
+			f.WSClosed = true
+			if c, ok := serverRW.(io.Closer); ok {
+				_ = c.Close()
+			}
+			if sess != nil {
+				sess.setOpen(false)
+				sess.closeLog()
+			}
+			s.publish(cloneFlow(f))
 			return
 		}
 	}
 
 	// 2) 标记 + 上屏（101 状态先出现在列表里，消息随后增量拉取）
 	f.IsWebSocket = true
+	if f.RespStartMs == 0 {
+		f.RespStartMs = time.Now().UnixMilli()
+	}
+	if len(f.RespHeaders) == 0 && extraHeaders != nil {
+		f.RespHeaders = headersToSlice(extraHeaders)
+	}
 	if isH2 {
 		// 线上状态是 200（RFC 8441 §5.1），但会话列表按 **101** 记：
 		// 与 h1 的 WS 会话一致，用户按状态码 101 / 方法 GET 过滤两边都能命中。
@@ -646,6 +669,13 @@ func (s *Server) relayWS(clientW io.Writer, clientR io.Reader, serverRW io.ReadW
 		f.StatusCode = 101
 		f.StatusText = statusText
 		f.Protocol = "HTTP/1.1"
+	}
+	if f.RespHeadersSize == 0 && len(f.RespHeaders) > 0 {
+		stLine := "HTTP/1.1 101 " + statusText
+		if isH2 {
+			stLine = "HTTP/2 200 OK"
+		}
+		f.RespHeadersSize = headersByteSize(f.RespHeaders, stLine)
 	}
 	// 传深拷贝进索引：后续收尾仍会在本函数内修改 f 的字节数/Pending/Notes，
 	// 若直接把 f 指针交出去，并发 FlowByID（如定时保存）会与本函数产生数据竞争。

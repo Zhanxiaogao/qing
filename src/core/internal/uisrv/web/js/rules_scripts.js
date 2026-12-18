@@ -1282,18 +1282,24 @@
         m.querySelectorAll('.mi[data-a]').forEach(function(el){
           el.onclick = function(){
             var a = el.getAttribute('data-a');
-            // ：置灰项也能收到点击（CSS 已去掉 pointer-events:none）=> 在这里统一给原因。
+            // 置灰项仅提示原因，不关闭菜单
             if(el.classList.contains('dis')){
               if(a === 'unpin') toast('顶栏图标暂不支持解除固定');
-              m.classList.remove('on');
+              return;
+            }
+            if(a === 'toggle'){
+              toggleMasterFromTop().then(function(on){
+                if(typeof on === 'boolean' && m.classList.contains('on')){
+                  var lbl = el.querySelector('span:first-child');
+                  if(lbl) lbl.textContent = on ? '禁用' : '启用';
+                }
+              });
               return;
             }
             m.classList.remove('on');
-            if(a === 'toggle') toggleMasterFromTop();
             if(a === 'manage') openScriptList();
             if(a === 'add'){
-              // （#5）：意图必须**先写再开窗**。旧实现是开窗后 200ms 才写，
-              // 新窗口 mountList 早已跑完（读不到），而残留的意图会在下次开窗时误建一条。
+              // 意图必须先写再开窗，避免新窗口 mountList 早于写入读不到信号
               try{ localStorage.setItem('qing.script.add', String(Date.now())); }catch(err){}
               openScriptList();
             }
@@ -1305,7 +1311,7 @@
   }
 
   function toggleMasterFromTop(){
-    getInter().then(function(j){
+    return getInter().then(function(j){
       var on = !(j.config && j.config.scriptEnabled);
       return putInter({ config: { scriptEnabled: on } }).then(function(){
         // 顶栏图标的「已启用/已禁用」由 bindMirrorScriptEntries 绘制，
@@ -1317,6 +1323,7 @@
         }
         qtoast(on ? '脚本已启用' : '脚本已禁用');
         if(typeof refreshQuickIcons === 'function') refreshQuickIcons();
+        return on;
       });
     }).catch(function(e){ qtoast('切换失败：' + e.message); });
   }

@@ -92,14 +92,14 @@ const MENU_DEFS = {
     { t:'环境变量', k:'F3', act:()=>toggleEnvsPane() },
     { t:'历史', k:'F4', act:()=>toggleHistoryPane() },
     { t:'设备', k:'F5', disabled:true, why:'当前版本只有只读设备列表，没有独立设备面板' },
-    { t:'工具箱', k:'F6', disabled:true, why:'当前版本没有独立工具箱面板，工具可从工具菜单打开' },
+    { t:'工具箱', k:'F6', act:()=>openToolWindow('codec') },
     { sep:true },
-    // （用户验收 #4）：文案随状态变 + 真正收/开，不再只动历史面板
+    // 文案随侧栏状态变化并真正展开/收起
     { get t(){ return sideBarOpenName() ? '收起侧边栏' : '展开侧边栏'; },
       k:'Shift+Ctrl+[', act:()=>toggleSideBar() },
     { get t(){ return state.layout === 'horizontal' ? '垂直布局' : '水平布局'; },
       k:'Shift+Ctrl+]', act:()=>applyLayout(state.layout === 'horizontal' ? 'vertical' : 'horizontal', true) },
-    { t:'禅模式', k:'Shift+Ctrl+\\', tick:()=>!!(typeof zenOn !== 'undefined' && zenOn), act:()=>toggleZenMode() },
+    { t:'禅模式', k:'F11', tick:()=>!!(typeof zenOn !== 'undefined' && zenOn), act:()=>toggleZenMode() },
     { sep:true },
     { t:'自定义快捷栏', disabled:true, why:'当前版本没有自定义快捷栏（工具条图标自定义），暂不支持' },
     { t:'自定义快捷键', act:()=>{ if(typeof openShortcutDrawer==='function') openShortcutDrawer(); } },
@@ -112,37 +112,37 @@ const MENU_DEFS = {
     // ：原来 act 直接用 menuCfg.capturing 取反，
     // 但该值在首次点开菜单前可能是 undefined ⇒ !undefined = true ⇒ 永远只能「开始」，
     // 抓包中再点也不会暂停。改成**点的时候现取**（/api/proxy/config），拿不到才退回缓存。
-    { t:'运行', k:'Ctrl+G', tick:()=>!!menuCfg().capturing,
+    { t:'运行', k:'Ctrl+G', tick:()=>!!menuCfg().capturing, keepOpen:true,
       act:()=>{
         const cached = menuCfg().capturing;
-        fetch(CORE + '/api/proxy/config', { cache:'no-store' })
+        return fetch(CORE + '/api/proxy/config', { cache:'no-store' })
           .then(r => r.ok ? r.json() : null)
           .then(j => {
             const cur = (j && typeof j.capturing === 'boolean') ? j.capturing : !!cached;
-            setCapturing(!cur);
+            return setCapturing(!cur);
           })
           .catch(()=> setCapturing(!cached));
       } },
     { t:'SSL代理', k:'Ctrl+Alt+P', act:()=>openSSLWindowIfSupported() },
     { sep:true },
-    { get t(){ return ruleSubTitle('mirror'); }, subSource:()=>ruleSubItems('mirror'), onSub:(id)=>ruleSubAction('mirror', id) },
-    { get t(){ return ruleSubTitle('gateway'); }, subSource:()=>ruleSubItems('gateway'), onSub:(id)=>ruleSubAction('gateway', id) },
-    { get t(){ return ruleSubTitle('rewrite'); }, subSource:()=>ruleSubItems('rewrite'), onSub:(id)=>ruleSubAction('rewrite', id) },
-    { get t(){ return ruleSubTitle('breakpoint'); }, subSource:()=>ruleSubItems('breakpoint'), onSub:(id)=>ruleSubAction('breakpoint', id) },
-    { get t(){ return ruleSubTitle('script'); }, subSource:()=>ruleSubItems('script'), onSub:(id)=>ruleSubAction('script', id) },
+    { get t(){ return ruleSubTitle('mirror'); }, dot:()=>ruleEngineEnabled('mirror'), subSource:()=>ruleSubItems('mirror'), onSub:(id)=>ruleSubAction('mirror', id) },
+    { get t(){ return ruleSubTitle('gateway'); }, dot:()=>ruleEngineEnabled('gateway'), subSource:()=>ruleSubItems('gateway'), onSub:(id)=>ruleSubAction('gateway', id) },
+    { get t(){ return ruleSubTitle('rewrite'); }, dot:()=>ruleEngineEnabled('rewrite'), subSource:()=>ruleSubItems('rewrite'), onSub:(id)=>ruleSubAction('rewrite', id) },
+    { get t(){ return ruleSubTitle('breakpoint'); }, dot:()=>ruleEngineEnabled('breakpoint'), subSource:()=>ruleSubItems('breakpoint'), onSub:(id)=>ruleSubAction('breakpoint', id) },
+    { get t(){ return ruleSubTitle('script'); }, dot:()=>ruleEngineEnabled('script'), subSource:()=>ruleSubItems('script'), onSub:(id)=>ruleSubAction('script', id) },
     { sep:true },
-    { get t(){ return ruleSubTitle('reverseproxy'); }, subSource:()=>ruleSubItems('reverseproxy'), onSub:(id)=>ruleSubAction('reverseproxy', id) },
+    { get t(){ return ruleSubTitle('reverseproxy'); }, dot:()=>ruleEngineEnabled('reverseproxy'), subSource:()=>ruleSubItems('reverseproxy'), onSub:(id)=>ruleSubAction('reverseproxy', id) },
     { t:'访问控制', subSource:()=>accessControlItems(), onSub:(id)=>accessControlAction(id) },
-    { get t(){ return ruleSubTitle('throttle'); }, subSource:()=>ruleSubItems('throttle'), onSub:(id)=>ruleSubAction('throttle', id) },
-    { get t(){ return ruleSubTitle('hosts'); }, subSource:()=>ruleSubItems('hosts'), onSub:(id)=>ruleSubAction('hosts', id) },
+    { get t(){ return ruleSubTitle('throttle'); }, dot:()=>ruleEngineEnabled('throttle'), subSource:()=>ruleSubItems('throttle'), onSub:(id)=>ruleSubAction('throttle', id) },
+    { get t(){ return ruleSubTitle('hosts'); }, dot:()=>ruleEngineEnabled('hosts'), subSource:()=>ruleSubItems('hosts'), onSub:(id)=>ruleSubAction('hosts', id) },
     // （复核 P1#10）：SPEC §1.4 #11 与 §9.2 定板是**置灰**，
     // 不做成可点二级（可点会让人以为能用）。
     { t:'报告服务器', disabled:true, why:'报告服务器当前版本未实现（需把 HAR 主动 POST 到用户自建服务）' },
     { sep:true },
     { t:'设备', subSource:()=>deviceSubItems(), onSub:(id)=>deviceSubAction(id) },
     { t:'DNS缓存', disabled:true, why:'qing 的 DNS 解析走系统解析器、无独立缓存层，此开关收益接近零' },
-    { t:'极速模式', k:'F9', tick:()=>capturePerf === 'low', act:()=>toggleTurboMode() },
-    { t:'无痕模式', k:'F10', tick:()=>!!menuCfg().incognito, act:()=>toggleIncognito() },
+    { t:'极速模式', k:'F9', tick:()=>capturePerf === 'low', keepOpen:true, act:()=>toggleTurboMode() },
+    { t:'无痕模式', k:'F10', tick:()=>!!menuCfg().incognito, keepOpen:true, act:()=>toggleIncognito() },
   ]},
   proxy: { label:'代理', items:[
     { t:'系统代理', k:'F12', tick:()=>!!sysProxyOn, act:()=>setSystemProxy(!sysProxyOn) },
@@ -188,10 +188,10 @@ const MENU_DEFS = {
   help: { label:'帮助', items:[
     { t:'快捷键', act:()=>{ if(typeof openShortcutDrawer==='function') openShortcutDrawer(); } },
     { t:'文档', disabled:true, why:'正在检查文档目录', act:()=>openDocsFolder() },
-    { t:'问题反馈', act:()=>copyDiagnostics() },
+    { t:'问题反馈', act:()=>openFeedbackPage() },
     { sep:true },
-    { t:'关于 qing', act:()=>toast('qing — HTTP/HTTPS 抓包调试工具') },
-    { t:'检查更新…', disabled:true, why:'当前版本没有更新服务，请手动获取新版本' },
+    { t:'关于 qing', act:()=>openAboutDialog() },
+    { t:'检查更新…', act:()=>openUpdateCheckDialog() },
   ]},
 };
 
@@ -216,7 +216,7 @@ function openRulesDrawer(){ ensureRulesDrawerOpen(); }
 // 桌面壳 Bind 的函数名 → 路由。新增窗口时同步改 core/cmd/desktop/main.go 与 shellapi.Specs。
 const TOOL_WIN_BIND = {
   terminal:    { fn:'openTerminalWindow',     route:'/terminal',     title:'代理终端' },
-  codec:       { fn:'openCodecWindow',        route:'/codec',        title:'编解码' },
+  codec:       { fn:'openCodecWindow',        route:'/codec',        title:'工具箱' },
   devtools:    { fn:'openDevToolsWindow',     route:'/devtools',     title:'开发小工具' },
   ipquery:     { fn:'openIPQueryWindow',      route:'/ipquery',      title:'IP 查询' },
   curlopt:     { fn:'openCurlOptWindow',      route:'/curlopt',      title:'cURL 选项' },
@@ -257,7 +257,8 @@ function openToolWindow(kind, tab){
   const spec = TOOL_WIN_BIND[kind];
   if(!spec){ toast('未知工具窗口：' + kind); return false; }
   if(tab){
-    try{ localStorage.setItem('qing.tool.tab.' + kind, String(tab)); }catch(e){}
+    // 追加时间戳确保连续两次选择同一算法也能触发已开子窗的 storage 事件
+    try{ localStorage.setItem('qing.tool.tab.' + kind, String(tab) + '@' + Date.now()); }catch(e){}
   }
   const fn = window[spec.fn];
   if(typeof fn !== 'function'){
@@ -744,16 +745,10 @@ function toggleSideBar(){
   toggleWorkbench(true);
 }
 
-// switchToolRail 切左侧 rail 的面板。
-// 左栏实际只有 workbench / stats / log / history / settings 五个，
-// 「工具箱」映射到「统计」面板（qing 的工具类信息都在那里），不假装有独立工具箱。
+// switchToolRail 切换左侧工具轨面板。
 function switchToolRail(which){
   if(which === 'workbench'){
     if(typeof toggleWorkbench === 'function') toggleWorkbench();
-    return;
-  }
-  if(which === 'toolbox'){
-    if(typeof toggleStatsPane === 'function') toggleStatsPane();
     return;
   }
 }
@@ -791,6 +786,36 @@ const RULE_META = {
   hosts:        { label:'Hosts 管理', win:'/hostswin',     addKey:'qing.hosts.add',    shortcut:'',                 addShortcut:'',            manageShortcut:'' },
   reverseproxy: { label:'反向代理',   win:'/reverseproxy', addKey:'qing.rp.add',       shortcut:'',                 addShortcut:'',            manageShortcut:'' },
 };
+
+const _ruleEnabledCache = {};
+function ruleEngineEnabled(kind){
+  if(Object.prototype.hasOwnProperty.call(_ruleEnabledCache, kind)) return !!_ruleEnabledCache[kind];
+  if(kind === 'rewrite') return typeof state !== 'undefined' && state.rwEnabled !== false;
+  if(kind === 'breakpoint') return !!(typeof state !== 'undefined' && state.bp && state.bp.enabled === true);
+  if(kind === 'gateway') return !!(typeof state !== 'undefined' && state.gwQuickOn === true);
+  if(kind === 'throttle') return !!(typeof state !== 'undefined' && state.thEnabled === true);
+  if(kind === 'mirror'){ const b = document.getElementById('tbMirror'); return !!(b && b.classList.contains('on')); }
+  if(kind === 'script'){ const b = document.getElementById('tbScript'); return !!(b && b.classList.contains('on')); }
+  return false;
+}
+function refreshDebugRuleDots(){
+  const fetchJson = (url) => fetch(CORE + url, { cache:'no-store' }).then(r => r.ok ? r.json() : null).catch(() => null);
+  return Promise.all([
+    fetchJson('/api/interceptors').then(j => {
+      if(!j || !j.config) return;
+      _ruleEnabledCache.mirror = !!j.config.mirrorEnabled;
+      _ruleEnabledCache.script = !!j.config.scriptEnabled;
+    }),
+    fetchJson('/api/gateway').then(j => { if(j) _ruleEnabledCache.gateway = !!j.enabled; }),
+    fetchJson('/api/rewrite/config').then(j => { if(j && typeof j.enabled === 'boolean') _ruleEnabledCache.rewrite = j.enabled; }),
+    fetchJson('/api/breakpoints').then(j => { if(j) _ruleEnabledCache.breakpoint = !!j.enabled; }),
+    fetchJson('/api/throttle').then(j => { if(j) _ruleEnabledCache.throttle = !!j.enabled; }),
+    fetchJson('/api/hosts').then(j => { if(j) _ruleEnabledCache.hosts = !!j.enabled; }),
+    fetchJson('/api/reverseproxy').then(j => { if(j) _ruleEnabledCache.reverseproxy = !!j.enabled; }),
+  ]).then(() => {
+    if(typeof window.__menuBarRedraw === 'function') window.__menuBarRedraw('debug', { skipSub: true });
+  }).catch(() => {});
+}
 
 function ruleSubTitle(kind){
   const meta = RULE_META[kind];
@@ -866,10 +891,12 @@ async function ruleSubItems(kind){
     }
   }catch(e){ /* 内核未连接时按空清单渲染 */ }
 
+  _ruleEnabledCache[kind] = !!enabled;
   const out = [];
   const locked = !enabled;
   const lockedWhy = meta.label + '总开关已禁用，请先启用';
-  out.push({ id:'__toggle', t: enabled ? '禁用' : '启用', k: meta.shortcut || '', on: enabled });
+  // 总开关纯文字切换（不打勾），与右上角快捷菜单口径一致
+  out.push({ id:'__toggle', t: enabled ? '禁用' : '启用', k: meta.shortcut || '', keepOpen: true });
   out.push({ sep:true });
 
   let n = 0;
@@ -885,6 +912,7 @@ async function ruleSubItems(kind){
             on: rl.enabled !== false,
             dis: locked,
             why: lockedWhy,
+            keepOpen: true,
           }))
         : [{ id:'__empty_f', t:'（该文件夹为空）', dis:true }];
       out.push({ id:'__folder:' + fi, t:'规则' + n + ': ' + f, dis:locked, why:lockedWhy, sub:subItems });
@@ -898,6 +926,7 @@ async function ruleSubItems(kind){
         on: rl.enabled !== false,
         dis: locked,
         why: lockedWhy,
+        keepOpen: true,
       });
     });
   } else {
@@ -910,6 +939,7 @@ async function ruleSubItems(kind){
         on: on,
         dis: locked,
         why: lockedWhy,
+        keepOpen: true,
       });
     });
   }
@@ -1103,6 +1133,7 @@ async function toggleRuleEngine(kind){
       const pr = await fetch(CORE + '/api/gateway', { method:'PUT', headers:{'Content-Type':'application/json'}, body: JSON.stringify(j) });
       if(!pr.ok){ toast('切换失败：HTTP ' + pr.status); return; }
       state.gwQuickOn = !!j.enabled;
+      _ruleEnabledCache.gateway = !!j.enabled;
       // ：同步顶栏（同上，开关类状态必须收敛到图标）
       try{ if(typeof refreshQuickIcons === 'function') refreshQuickIcons(); }catch(e){}
       if(typeof signalCrossWindowSync === 'function') signalCrossWindowSync();
@@ -1118,6 +1149,7 @@ async function toggleRuleEngine(kind){
       cfg[field] = !cfg[field];
       const pr = await fetch(CORE + '/api/interceptors', { method:'PUT', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ config: cfg }) });
       if(!pr.ok){ toast('切换失败：HTTP ' + pr.status); return; }
+      _ruleEnabledCache[kind] = !!cfg[field];
       try{
         if(kind === 'mirror'){
           const tbM = document.getElementById('tbMirror');
@@ -1148,6 +1180,7 @@ async function toggleRuleEngine(kind){
       try{
         state.bp = state.bp || {};
         state.bp.enabled = !!j.enabled;
+        _ruleEnabledCache.breakpoint = !!j.enabled;
         const tbB = document.getElementById('tbBreakpoint');
         if(tbB){
           tbB.classList.toggle('on', !!j.enabled);
@@ -1168,6 +1201,7 @@ async function toggleRuleEngine(kind){
       if(!pr.ok){ toast('切换失败：HTTP ' + pr.status); return; }
       try{
         state.thEnabled = !!j.enabled;
+        _ruleEnabledCache.throttle = !!j.enabled;
         const tbTh = document.getElementById('tbThrottle');
         if(tbTh){
           tbTh.classList.toggle('on', !!j.enabled);
@@ -1191,6 +1225,7 @@ async function toggleRuleEngine(kind){
         toast('切换失败：' + em);
         return;
       }
+      _ruleEnabledCache.hosts = !!j.enabled;
       if(typeof signalCrossWindowSync === 'function') signalCrossWindowSync();
       toast('Hosts 管理' + (j.enabled ? '已启用' : '已禁用'));
       return;
@@ -1204,6 +1239,7 @@ async function toggleRuleEngine(kind){
       if(!pr.ok) throw new Error('HTTP ' + pr.status);
       const d = await pr.json();
       if(d && d.ok === false){ toast(d.error || '切换失败'); return; }
+      _ruleEnabledCache.reverseproxy = !!j.enabled;
       try{
         if(typeof refreshQuickIcons === 'function') refreshQuickIcons();
       }catch(e){}
@@ -1223,6 +1259,7 @@ async function toggleRuleEngine(kind){
       if(!pr.ok){ toast('切换失败：HTTP ' + pr.status); return; }
       try{
         state.rwEnabled = !!next;
+        _ruleEnabledCache.rewrite = !!next;
         const tbR = document.getElementById('tbRewrite');
         if(tbR){
           tbR.classList.toggle('on', !!next);

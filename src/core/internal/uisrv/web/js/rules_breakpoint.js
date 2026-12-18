@@ -104,15 +104,120 @@ async function bpSave(silent){
 // 「管理列表」在菜单里（重写是「管理规则」，打开列表另走入口）。
 // 断点独有的「命中弹窗/执行器」不在这里，保持原样。
 
+let _bpQuickSaving = false;
+let _bpQuickDirty = false;
+let _bpQuickSeq = 0;
+let _bpQuickConfirmed = null;
+
+function bpCaptureQuickSnap(){
+  const items = new Map();
+  (state.bp && state.bp.items || []).forEach(b => { if(b && b.id) items.set(b.id, b.enabled !== false); });
+  return { enabled: !!(state.bp && state.bp.enabled === true), items };
+}
+
+function bpRestoreQuickSnap(snap){
+  if(!snap || !state.bp) return;
+  state.bp.enabled = !!snap.enabled;
+  (state.bp.items || []).forEach(b => {
+    if(b && b.id && snap.items.has(b.id)) b.enabled = snap.items.get(b.id);
+  });
+}
+
+// 原地同步顶栏断点快捷菜单的开关态与置灰态，避免重设 innerHTML 销毁节点吞掉快速连点。
+function bpCtxSyncDOM(){
+  const m = document.getElementById('bpCtx');
+  if(!m || !m.isConnected) return;
+  const on = !!(state.bp && state.bp.enabled === true);
+  const locked = !on;
+  const lockedWhy = '断点总开关已禁用，请先启用';
+  const tgl = m.querySelector('.mi[data-c="toggle"] > span:first-child');
+  if(tgl) tgl.textContent = on ? '禁用' : '启用';
+  if(locked){
+    const oldSub = document.getElementById('bpCtxSub');
+    if(oldSub){ if(window.QMOTION) QMOTION.leaveAndRemove(oldSub, 'menu'); else oldSub.remove(); }
+  }
+  m.querySelectorAll('.mi[data-bpgsub]').forEach(el => {
+    el.classList.toggle('dis', locked);
+    el.setAttribute('aria-disabled', locked ? 'true' : 'false');
+    if(locked) el.setAttribute('data-why', lockedWhy);
+    else el.removeAttribute('data-why');
+    const chev = el.querySelector('.chev');
+    if(chev) chev.textContent = locked ? '' : '›';
+  });
+  m.querySelectorAll('.mi[data-bptoggle]').forEach(el => {
+    el.classList.toggle('dis', locked);
+    el.setAttribute('aria-disabled', locked ? 'true' : 'false');
+    if(locked) el.setAttribute('data-why', lockedWhy);
+    else el.removeAttribute('data-why');
+    const b = bpFind(el.getAttribute('data-bptoggle'));
+    const chkEl = el.querySelector('.ctxchk');
+    if(chkEl && b) chkEl.textContent = (b.enabled !== false) ? '✓' : '';
+  });
+  const sub = document.getElementById('bpCtxSub');
+  if(sub && sub.isConnected){
+    sub.querySelectorAll('.mi[data-bptoggle]').forEach(el => {
+      el.classList.toggle('dis', locked);
+      el.setAttribute('aria-disabled', locked ? 'true' : 'false');
+      const b = bpFind(el.getAttribute('data-bptoggle'));
+      const chkEl = el.querySelector('.ctxchk');
+      if(chkEl && b) chkEl.textContent = (b.enabled !== false) ? '✓' : '';
+    });
+  }
+}
+
+function bpSyncQuickUI(){
+  if(typeof bpRender === 'function' && document.getElementById('bpRows')) bpRender();
+  if(typeof refreshQuickIcons === 'function') refreshQuickIcons();
+  bpCtxSyncDOM();
+}
+
+// 串行合并写回断点开关与单条启停，避免高频连点并发 PUT 乱序覆盖。
+async function bpFlushQuickSave(){
+  if(_bpQuickSaving){ _bpQuickDirty = true; return; }
+  _bpQuickSaving = true;
+  try{
+    while(_bpQuickDirty){
+      _bpQuickDirty = false;
+      const sentSeq = _bpQuickSeq;
+      const sentSnap = bpCaptureQuickSnap();
+      const ok = await bpSave(true);
+      if(ok){
+        _bpQuickConfirmed = sentSnap;
+      }else if(!_bpQuickDirty && _bpQuickSeq === sentSeq){
+        bpRestoreQuickSnap(_bpQuickConfirmed);
+        bpSyncQuickUI();
+        toast('未保存，已恢复原状态');
+      }
+    }
+  }finally{
+    _bpQuickSaving = false;
+  }
+}
+
 async function bpToggleEnabled(){
   if(!state.bpLoaded) await bpLoad();
   if(!state.bpLoaded){ toast('断点配置未载入，无法切换断点'); return; }
-  const was = state.bp.enabled === true;
-  state.bp.enabled = !was;
-  const ok = await bpSave();
-  if(!ok){ state.bp.enabled = was; toast('未保存，已恢复原状态'); return; }
-  if(typeof refreshQuickIcons === 'function') refreshQuickIcons();
-  toast(state.bp.enabled ? '断点已启用' : '断点已禁用');
+  if(!_bpQuickSaving) _bpQuickConfirmed = bpCaptureQuickSnap();
+  const want = !(state.bp.enabled === true);
+  state.bp.enabled = want;
+  _bpQuickSeq++;
+  _bpQuickDirty = true;
+  bpSyncQuickUI();
+  toast(want ? '断点已启用' : '断点已禁用');
+  return bpFlushQuickSave();
+}
+
+function bpToggleRuleQuick(id){
+  const b = bpFind(id);
+  if(!b) return Promise.resolve();
+  if(!_bpQuickSaving) _bpQuickConfirmed = bpCaptureQuickSnap();
+  const want = !(b.enabled !== false);
+  b.enabled = want;
+  _bpQuickSeq++;
+  _bpQuickDirty = true;
+  bpSyncQuickUI();
+  toast((want ? '已启用「' : '已停用「') + (b.name || '未命名') + '」');
+  return bpFlushQuickSave();
 }
 
 // 断点快捷菜单（顶栏右键）——**照 rwCtxHTML / rwCtxOpen 镜像**（用户给的图就是这个结构：
@@ -123,21 +228,21 @@ function bpCtxHTML(){
     '<div class="mi ' + (dis ? 'dis' : '') + '" data-c="' + act + '"><span>' + label + '</span><span class="sc">' + (sc || '') + '</span></div>';
   const chk = (on) => '<span class="ctxchk">' + (on ? '✓' : '') + '</span>';
   const locked = !(state.bp && state.bp.enabled === true);
+  const lockedWhy = locked ? ' data-why="断点总开关已禁用，请先启用"' : '';
 
-  // 与重写一致：Ctrl+Shift+B = 切总开关（图上就是这么标的），
-  // 「添加 / 管理」在禁用态也保持可点（禁用期间照样能进列表维护规则）。
+  // 与重写一致：Ctrl+Shift+B = 切总开关，「添加 / 管理」在禁用态也保持可点。
   let h = item('toggle', locked ? '启用' : '禁用', 'Ctrl+Shift+B');
   h += '<div class="sep"></div>';
 
   let n = 0;
   (state.bp.folders || []).forEach(f => {
     n++;
-    h += '<div class="mi' + (locked ? ' dis' : '') + '" data-bpgsub="' + bpEsc(f) + '"><span>规则' + n + ': ' + bpEsc(f) +
+    h += '<div class="mi' + (locked ? ' dis' : '') + '" data-bpgsub="' + bpEsc(f) + '"' + lockedWhy + '><span>规则' + n + ': ' + bpEsc(f) +
          '</span><span class="chev">' + (locked ? '' : '›') + '</span></div>';
   });
   (state.bp.items || []).filter(b => bpFolderOf(b) === '').forEach(b => {
     n++;
-    h += '<div class="mi' + (locked ? ' dis' : '') + '" data-bptoggle="' + bpEsc(b.id) + '">' + chk(b.enabled !== false) +
+    h += '<div class="mi' + (locked ? ' dis' : '') + '" data-bptoggle="' + bpEsc(b.id) + '"' + lockedWhy + '>' + chk(b.enabled !== false) +
          '<span>规则' + n + ': ' + bpEsc(b.name || '未命名') + '</span><span class="sc"></span></div>';
   });
   if(!n) h += '<div class="mi dis"><span>（暂无断点）</span><span class="sc"></span></div>';
@@ -173,28 +278,24 @@ function bpCtxOpen(x, y){
 function bpCtxBindHover(m){
   m.onclick = async (e) => {
     const mi = e.target.closest('.mi'); if(!mi) return;
-    const id = mi.getAttribute('data-bptoggle');
-    if(id){                                   // 单条规则：点一下开/关
-      const b = bpFind(id);
-      if(b){
-        const was = b.enabled !== false;
-        b.enabled = !was;
-        bpCtxClose();
-        const ok = await bpSave(true);
-        if(!ok){ b.enabled = was; toast('未保存，已恢复原状态'); return; }
-        toast((b.enabled ? '已启用「' : '已停用「') + (b.name || '未命名') + '」');
-      }
+    if(mi.classList.contains('dis')){
+      if(mi.dataset.why) toast(mi.dataset.why);
       return;
     }
-    // ：文件夹子菜单改为点击展开 / 再点同一文件夹收起（原为 mouseover 自动开）
+    const id = mi.getAttribute('data-bptoggle');
+    if(id){                                   // 单条规则：原地开/关，不关闭菜单
+      bpToggleRuleQuick(id);
+      return;
+    }
     const g = e.target.closest ? e.target.closest('.mi[data-bpgsub]') : null;
     if(g){ if(window.SUBHOVER && SUBHOVER.press) SUBHOVER.press(g); return; }
     const act = mi.getAttribute('data-c');
-    if(act === 'toggle'){ bpCtxClose(); await bpToggleEnabled(); }
+    if(act === 'toggle'){
+      bpToggleEnabled();
+    }
     else if(act === 'manage'){ bpCtxClose(); openBreakpointWin(); }
     else if(act === 'new'){ bpCtxClose(); bpCtxOpenNew(); }
   };
-  // ：hover 自动开/收的文件夹子菜单委托已删除，改由点击调 bpCtxFolderSub（见上）。
 }
 
 // 「添加断点」：打开列表窗口并让它直接把新建对话框弹出来（跨窗口用 localStorage 传令，
@@ -214,9 +315,12 @@ function bpPrefillFromSignal(){
 // bpCtxFolderSub 展开 / 收起顶栏「断点」菜单里的文件夹子菜单。
 function bpCtxFolderSub(mi){
   const f = mi.getAttribute('data-bpgsub') || '';
+  const parentMenu = document.getElementById('bpCtx');
+  if(parentMenu) parentMenu.querySelectorAll('.mi.sub-open').forEach(el => el.classList.remove('sub-open'));
   const old = document.getElementById('bpCtxSub');
   if(old && old.getAttribute('data-folder') === f){ old.remove(); return; }   // 再点一次 = 收起
   if(old) old.remove();
+  if(mi && mi.classList) mi.classList.add('sub-open');
   const list = (state.bp.items || []).filter(b => bpFolderOf(b) === f);
   const s = document.createElement('div');
   s.id = 'bpCtxSub';
@@ -229,17 +333,9 @@ function bpCtxFolderSub(mi){
   s.classList.add('show');      // .bpmenu 默认 display:none，只有 .show 才可见
   document.body.appendChild(s);
   ctxSubPlace(s, mi, -2);
-  s.onclick = async (e2) => {
+  s.onclick = (e2) => {
     const it = e2.target.closest('.mi[data-bptoggle]'); if(!it) return;
-    const b = bpFind(it.getAttribute('data-bptoggle'));
-    if(b){
-      const was = b.enabled !== false;
-      b.enabled = !was;
-      bpCtxClose();
-      const ok = await bpSave(true);
-      if(!ok){ b.enabled = was; toast('未保存，已恢复原状态'); return; }
-      toast((b.enabled ? '已启用「' : '已停用「') + (b.name || '未命名') + '」');
-    }
+    bpToggleRuleQuick(it.getAttribute('data-bptoggle'));
   };
 }
 

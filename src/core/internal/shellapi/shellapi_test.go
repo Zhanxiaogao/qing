@@ -220,7 +220,7 @@ var windowsTitleBaseline = map[string]string{
 	"openAIWindow":             "AI 助手 — qing",
 	// 工具类窗口：与 cmd/desktop/toolwindows_windows.go 的 SetTitle 一致。
 	"openTerminalWindow":     "代理终端 — qing",
-	"openCodecWindow":        "编解码 — qing",
+	"openCodecWindow":        "工具箱",
 	"openDevToolsWindow":     "开发小工具 — qing",
 	"openIPQueryWindow":      "IP 查询 — qing",
 	"openCurlOptWindow":      "cURL 选项 — qing",

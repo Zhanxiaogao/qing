@@ -1,5 +1,6 @@
 package com.qing.proxy
 
+import android.app.ActivityManager
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -12,6 +13,7 @@ import android.net.IpPrefix
 import android.net.VpnService
 import android.os.Build
 import android.os.ParcelFileDescriptor
+import android.os.PowerManager
 import android.system.OsConstants
 import android.util.Log
 import org.json.JSONObject
@@ -115,6 +117,34 @@ class QingVpnService : VpnService(), QingVpnCallbacks {
 
         fun setStateListener(listener: ((Map<String, Any>) -> Unit)?) {
             stateListener = listener
+        }
+
+        fun isIgnoringBatteryOptimizations(ctx: Context): Boolean {
+            return try {
+                val pm = ctx.applicationContext.getSystemService(PowerManager::class.java)
+                pm?.isIgnoringBatteryOptimizations(ctx.packageName) == true
+            } catch (_: Exception) {
+                true
+            }
+        }
+
+        fun isBackgroundRestricted(ctx: Context): Boolean {
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P) return false
+            return try {
+                val am = ctx.applicationContext.getSystemService(ActivityManager::class.java)
+                am?.isBackgroundRestricted == true
+            } catch (_: Exception) {
+                false
+            }
+        }
+
+        fun areNotificationsEnabled(ctx: Context): Boolean {
+            return try {
+                val nm = ctx.applicationContext.getSystemService(NotificationManager::class.java)
+                nm?.areNotificationsEnabled() != false
+            } catch (_: Exception) {
+                true
+            }
         }
 
         fun ensureCoreStarted(ctx: Context): String {
@@ -282,6 +312,10 @@ class QingVpnService : VpnService(), QingVpnCallbacks {
             } catch (_: Exception) {
                 JSONObject()
             }
+            val batteryIgnored = isIgnoringBatteryOptimizations(ctx)
+            val batteryRestricted = isBackgroundRestricted(ctx)
+            val batteryDismissed = QingPrefs.isBatteryOptDismissed(ctx)
+            val notifGranted = areNotificationsEnabled(ctx)
             return mapOf(
                 "capturing" to running.get(),
                 "coreRunning" to j.optBoolean("coreRunning", coreStarted),
@@ -311,6 +345,10 @@ class QingVpnService : VpnService(), QingVpnCallbacks {
                 "underlyingNetwork" to NetworkMonitor.activeNetworkLabel(),
                 "overlayRunning" to QingOverlayService.isRunning.get(),
                 "pendingBreakpoints" to pendingBpCount.get(),
+                "batteryOptIgnored" to batteryIgnored,
+                "batteryBackgroundRestricted" to batteryRestricted,
+                "batteryOptDismissed" to batteryDismissed,
+                "notificationGranted" to notifGranted,
                 "lastError" to lastError,
                 "openRoute" to openRoute,
             )
@@ -672,8 +710,10 @@ class QingVpnService : VpnService(), QingVpnCallbacks {
         running.set(true)
         QingPrefs.setCapturing(this, true)
         if (mode == QingPrefs.MODE_COLLABORATIVE) {
-            collabState = "connected"
-            collabMessage = ""
+            // Qing 桌面端在首次探活完成前先置为 connecting，避免启动瞬间未连通却误显绿灯「桌面端连接正常」。
+            val isQingDesktop = activeDesk == null || activeDesk.isQingDesktop
+            collabState = if (isQingDesktop) "connecting" else "connected"
+            collabMessage = if (isQingDesktop) "正在校验桌面端连接状态…" else ""
             collabNeedsRePair = false
         } else {
             clearCollabHealthState(this, dismissNotif = true)
@@ -683,7 +723,7 @@ class QingVpnService : VpnService(), QingVpnCallbacks {
         startBreakpointWatcher()
 
         if (mode == QingPrefs.MODE_COLLABORATIVE) {
-            startCollabSupervisor(initialDelayMs = 1500L, allowAutoWakeup = false)
+            startCollabSupervisor(initialDelayMs = 300L, allowAutoWakeup = false)
         } else {
             stopCollabSupervisor()
         }
@@ -849,6 +889,16 @@ class QingVpnService : VpnService(), QingVpnCallbacks {
                     )
                     return 8_000L
                 }
+                if (wake.needsRePair || wake.statusCode == 401) {
+                    updateCollabAlert(
+                        state = "token_invalid",
+                        title = "协同连接需要更新",
+                        message = wake.error.ifEmpty { "配对令牌已失效，请前往「协同」页重新扫码配对。" },
+                        needsRePair = true,
+                        postNotif = true,
+                    )
+                    return 10_000L
+                }
             }
 
             // 1. 探测当前已记录的桌面端控制地址
@@ -901,6 +951,16 @@ class QingVpnService : VpnService(), QingVpnCallbacks {
                             applyRecoveredDesktopTarget(ctx, nextProxy, ctrlAddr, wake.instanceId.ifEmpty { deskInstanceId })
                             return 8_000L
                         }
+                        if (wake.needsRePair || wake.statusCode == 401) {
+                            updateCollabAlert(
+                                state = "token_invalid",
+                                title = "协同连接需要更新",
+                                message = wake.error.ifEmpty { "桌面端配对令牌已失效，请前往「协同」页重新扫码配对。" },
+                                needsRePair = true,
+                                postNotif = true,
+                            )
+                            return 10_000L
+                        }
                     }
                     if (deskInstanceId.isNotEmpty()) {
                         lastDesktopInstanceId = deskInstanceId
@@ -927,6 +987,16 @@ class QingVpnService : VpnService(), QingVpnCallbacks {
                         }
                         applyRecoveredDesktopTarget(ctx, nextProxy, ctrlAddr, repair.instanceId.ifEmpty { deskInstanceId })
                         return 5_000L
+                    }
+                    if (repair.needsRePair || repair.statusCode == 401) {
+                        updateCollabAlert(
+                            state = "token_invalid",
+                            title = "协同连接需要更新",
+                            message = repair.error.ifEmpty { "桌面端配对令牌已失效，请前往「协同」页重新扫码配对。" },
+                            needsRePair = true,
+                            postNotif = true,
+                        )
+                        return 10_000L
                     }
                     val detail = if (tunLastErr.isNotEmpty()) "（$tunLastErr）" else ""
                     updateCollabAlert(
@@ -1358,6 +1428,7 @@ class QingVpnService : VpnService(), QingVpnCallbacks {
         val netLabel = NetworkMonitor.activeNetworkLabel()
         val title = if (mode == QingPrefs.MODE_COLLABORATIVE) {
             when (collabState) {
+                "connecting" -> "Qing 正在连接桌面端…"
                 "reconnecting" -> "Qing 协同重连中"
                 "desktop_stopped" -> "Qing 协同暂停（桌面端未开抓包）"
                 "unreachable", "token_invalid" -> "Qing 协同连接异常"
@@ -1408,7 +1479,11 @@ class QingVpnService : VpnService(), QingVpnCallbacks {
                     stopPi,
                 ).build()
             )
-        if (mode == QingPrefs.MODE_COLLABORATIVE && collabState != "connected" && collabState.isNotEmpty()) {
+        if (mode == QingPrefs.MODE_COLLABORATIVE &&
+            collabState != "connected" &&
+            collabState != "connecting" &&
+            collabState.isNotEmpty()
+        ) {
             val reconnIntent = Intent(this, CollabActionReceiver::class.java)
                 .setAction(CollabActionReceiver.ACTION_RECONNECT)
             val reconnPi = PendingIntent.getBroadcast(

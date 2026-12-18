@@ -286,10 +286,21 @@ func (s *Server) handlePlainTunnelRequest(clientConn net.Conn, req *http.Request
 
 	// WebSocket 升级：复用 relayWS（客户端连接即 clientConn，读端 br 含预读字节）
 	if resp.StatusCode == http.StatusSwitchingProtocols && isWebSocketRequest(req.Header.Get) {
+		ipt.apply(f)
+		f.RespStartMs = time.Now().UnixMilli()
+		if order := getRespOrder(); len(order) > 0 {
+			f.RespHeaders = headersToSliceOrdered(resp.Header, order)
+		} else {
+			f.RespHeaders = headersToSlice(resp.Header)
+		}
+		f.ReqHeadersSize = headersByteSize(f.ReqHeaders, req.Method+" "+req.URL.RequestURI()+" "+req.Proto)
+		f.RespHeadersSize = headersByteSize(f.RespHeaders, resp.Proto+" "+resp.Status)
 		serverRW, rwOK := resp.Body.(io.ReadWriter)
 		if !rwOK {
+			_ = resp.Body.Close()
 			f.Error = "101 响应不提供双向通道（Transport 层）"
 			s.writeError(clientConn, 502, "WebSocket Upgrade Failed")
+			f.DurationMs = time.Since(start).Milliseconds()
 			s.publish(f)
 			return
 		}

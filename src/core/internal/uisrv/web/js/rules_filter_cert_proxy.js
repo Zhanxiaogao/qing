@@ -604,12 +604,19 @@ function bindQuickBar(){
     const m = $('#sslQuickMenu');
     if(!m || m._bound) return;
     m._bound = true;
-    m.addEventListener('click', (ev) => {
+    m.addEventListener('click', async (ev) => {
       const it = ev.target.closest('[data-ssl]'); if(!it) return;
       const act = it.dataset.ssl;
+      if(act === 'toggle'){
+        await sslQuickToggle();
+        if(m.classList.contains('show')){
+          const lbl = m.querySelector('[data-ssl="toggle"] .lbl');
+          if(lbl) lbl.textContent = sslEnabled ? '禁用 SSL 解密' : '启用 SSL 解密';
+        }
+        return;
+      }
       sslQuickMenuClose();
-      if(act === 'toggle') sslQuickToggle();
-      else if(act === 'autobypass'){
+      if(act === 'autobypass'){
         if(typeof openSSLWindowOnTab === 'function') openSSLWindowOnTab('autobypass');
         else openSSLWindowIfSupported();
       }
@@ -757,7 +764,6 @@ function bindSysProxyMenu(){
     const c = _spmCfg || {};
     const lbl = sub.querySelector('[data-rulelbl="' + n + '"]');
     const txt = lbl ? lbl.textContent : String(n);
-    spmClose();
     if(c.sysProxyRule === n) return;          // 已经是这个写法，不重复下发
     await spmPost({sysProxyRule: n});
     toast('已切换代理规则：' + txt);

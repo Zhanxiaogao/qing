@@ -1,6 +1,7 @@
 package uisrv
 
 import (
+	"encoding/base64"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -633,6 +634,7 @@ func (a *Server) handleHistoryWSMsg(w http.ResponseWriter, r *http.Request, bid,
 	type histWSMsg struct {
 		Seq     int    `json:"seq"`
 		Text    string `json:"text"`
+		RawB64  string `json:"rawB64"`
 		Kind    string `json:"kind"`
 		Size    int    `json:"size"`
 		FileOff int64  `json:"fileOff"`
@@ -657,10 +659,19 @@ func (a *Server) handleHistoryWSMsg(w http.ResponseWriter, r *http.Request, bid,
 		return
 	}
 	if m.FileLen <= 0 {
+		var raw []byte
+		if m.RawB64 != "" {
+			if dec, derr := base64.StdEncoding.DecodeString(m.RawB64); derr == nil {
+				raw = dec
+			}
+		}
+		if raw == nil {
+			raw = []byte(m.Text)
+		}
 		w.Header().Set("Content-Type", "application/octet-stream")
-		w.Header().Set("Content-Length", strconv.Itoa(len(m.Text)))
+		w.Header().Set("Content-Length", strconv.Itoa(len(raw)))
 		w.Header().Set("Cache-Control", "no-store")
-		_, _ = io.WriteString(w, m.Text)
+		_, _ = w.Write(raw)
 		return
 	}
 	path, ok := a.hist.WSLogPath(bid, fid)

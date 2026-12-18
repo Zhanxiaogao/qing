@@ -11,6 +11,7 @@ import (
 	"strings"
 	"testing"
 
+	"qing/core/internal/appver"
 	"qing/core/internal/certmgr"
 	"qing/core/internal/proxy"
 	"qing/core/internal/sysnet"
@@ -194,6 +195,40 @@ func TestHealthEndpoint(t *testing.T) {
 	}
 	if !bytes.Contains(rec.Body.Bytes(), []byte(`"status":"ok"`)) {
 		t.Errorf("unexpected body: %s", rec.Body.String())
+	}
+	var out struct {
+		Status      string `json:"status"`
+		Version     string `json:"version"`
+		RepoURL     string `json:"repoUrl"`
+		ReleasesURL string `json:"releasesUrl"`
+		IssuesURL   string `json:"issuesUrl"`
+		DeviceLabel string `json:"deviceLabel"`
+		GoVersion   string `json:"goVersion"`
+		License     string `json:"license"`
+	}
+	if err := json.Unmarshal(rec.Body.Bytes(), &out); err != nil {
+		t.Fatalf("decode health json: %v", err)
+	}
+	if out.Version != appver.Current() {
+		t.Errorf("version = %q, want %q", out.Version, appver.Current())
+	}
+	if out.RepoURL != appver.RepoURL() {
+		t.Errorf("repoUrl = %q, want %q", out.RepoURL, appver.RepoURL())
+	}
+	if out.ReleasesURL != appver.ReleasesURL() {
+		t.Errorf("releasesUrl = %q, want %q", out.ReleasesURL, appver.ReleasesURL())
+	}
+	if out.IssuesURL != appver.IssuesNewURL() {
+		t.Errorf("issuesUrl = %q, want %q", out.IssuesURL, appver.IssuesNewURL())
+	}
+	if strings.TrimSpace(out.DeviceLabel) == "" {
+		t.Errorf("deviceLabel should not be empty")
+	}
+	if strings.TrimSpace(out.GoVersion) == "" {
+		t.Errorf("goVersion should not be empty")
+	}
+	if out.License != appver.License {
+		t.Errorf("license = %q, want %q", out.License, appver.License)
 	}
 }
 

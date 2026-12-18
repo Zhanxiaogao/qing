@@ -20,30 +20,19 @@ class SettingsPage extends StatefulWidget {
   State<SettingsPage> createState() => _SettingsPageState();
 }
 
-class _SettingsPageState extends State<SettingsPage>
-    with WidgetsBindingObserver {
+class _SettingsPageState extends State<SettingsPage> {
   late final TextEditingController _dnsCtrl;
   late final TextEditingController _upstreamCtrl;
 
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addObserver(this);
     _dnsCtrl = TextEditingController(text: widget.ctrl.prefs.dnsServer);
     _upstreamCtrl = TextEditingController(text: widget.ctrl.prefs.upstreamProxy);
   }
 
   @override
-  void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) {
-      widget.ctrl.refreshOverlayStatus();
-      widget.ctrl.refreshBatteryOptimizationStatus();
-    }
-  }
-
-  @override
   void dispose() {
-    WidgetsBinding.instance.removeObserver(this);
     _dnsCtrl.dispose();
     _upstreamCtrl.dispose();
     super.dispose();
@@ -151,18 +140,24 @@ class _SettingsPageState extends State<SettingsPage>
                       ListTile(
                         contentPadding: EdgeInsets.zero,
                         leading: Icon(
-                          widget.ctrl.batteryOptIgnored
+                          widget.ctrl.batteryOptEffectivelyOk
                               ? Icons.verified_rounded
                               : Icons.battery_saver_rounded,
-                          color: widget.ctrl.batteryOptIgnored
+                          color: widget.ctrl.batteryOptEffectivelyOk
                               ? const Color(0xFF16A34A)
-                              : const Color(0xFFD97706),
+                              : (widget.ctrl.batteryBackgroundRestricted
+                                  ? const Color(0xFFDC2626)
+                                  : const Color(0xFFD97706)),
                         ),
                         title: const Text('后台防断连（忽略电池优化）'),
                         subtitle: Text(
                           widget.ctrl.batteryOptIgnored
-                              ? '已允许后台持续运行 · 息屏与切应用不易断连'
-                              : '当前受系统省电限制，点击一键加入后台白名单',
+                              ? '已加入系统免优化白名单 · 息屏与切应用不易断连'
+                              : (widget.ctrl.batteryBackgroundRestricted
+                                  ? '系统已限制后台运行，请解除后台限制并加入免优化白名单'
+                                  : (widget.ctrl.batteryOptDismissed
+                                      ? '已手动确认系统省电放行（部分定制 ROM 不回写标准白名单）'
+                                      : '当前未在系统 Doze 白名单中，点击去设置；若已在手机耗电管理设为无限制可点「已开启」')),
                         ),
                         trailing: widget.ctrl.batteryOptIgnored
                             ? const Text(
@@ -173,10 +168,61 @@ class _SettingsPageState extends State<SettingsPage>
                                   color: Color(0xFF16A34A),
                                 ),
                               )
+                            : (widget.ctrl.batteryOptDismissed &&
+                                    !widget.ctrl.batteryBackgroundRestricted
+                                ? TextButton(
+                                    onPressed: () => widget.ctrl
+                                        .setBatteryOptDismissed(false),
+                                    child: const Text('恢复提醒'),
+                                  )
+                                : Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      if (!widget
+                                          .ctrl.batteryBackgroundRestricted)
+                                        TextButton(
+                                          onPressed: () => widget.ctrl
+                                              .setBatteryOptDismissed(true),
+                                          child: const Text('已开启'),
+                                        ),
+                                      FilledButton.tonal(
+                                        onPressed: () => widget.ctrl
+                                            .requestIgnoreBatteryOptimizations(),
+                                        child: const Text('去设置'),
+                                      ),
+                                    ],
+                                  )),
+                      ),
+                      const Divider(),
+                      ListTile(
+                        contentPadding: EdgeInsets.zero,
+                        leading: Icon(
+                          widget.ctrl.notificationGranted
+                              ? Icons.notifications_active_rounded
+                              : Icons.notifications_off_rounded,
+                          color: widget.ctrl.notificationGranted
+                              ? const Color(0xFF16A34A)
+                              : const Color(0xFFD97706),
+                        ),
+                        title: const Text('前台状态与断点通知权限'),
+                        subtitle: Text(
+                          widget.ctrl.notificationGranted
+                              ? '已开启 · 抓包常驻提醒、断点快捷放行与断流告警正常'
+                              : '未授权通知，后台断点放行与协同断流提醒将被系统静默拦截',
+                        ),
+                        trailing: widget.ctrl.notificationGranted
+                            ? const Text(
+                                '已开启',
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w600,
+                                  color: Color(0xFF16A34A),
+                                ),
+                              )
                             : FilledButton.tonal(
-                                onPressed: () => widget.ctrl
-                                    .requestIgnoreBatteryOptimizations(),
-                                child: const Text('去设置'),
+                                onPressed: () =>
+                                    widget.ctrl.openNotificationSettings(),
+                                child: const Text('去开启'),
                               ),
                       ),
                     ],

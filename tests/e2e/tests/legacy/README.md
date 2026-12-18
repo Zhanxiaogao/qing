@@ -17,7 +17,7 @@
 ## 特征测试纪律
 
 - 只读断言：绑定旧前端**现有**选择器（旧前端没有 `data-testid`），钉住迁移后不能变的行为；
-  不得为了加钩子而修改旧前端的任何文件（`core/internal/uisrv/index.html`、`web/css/*`、
+  不得为了加钩子而修改旧前端的任何文件（`src/core/internal/uisrv/index.html`、`web/css/*`、
   `web/js/*`，Phase 0–3 铁律）。
 - **external 模式显式跳过**：`QING_E2E_URL` 直连的 .app 只有单个内核实例、没有独立的旧前端内核。
   每条用例开头调用 `skipIfExternal()`（`helpers/kernels.ts`），跳过原因写在调用里。

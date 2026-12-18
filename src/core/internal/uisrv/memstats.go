@@ -5,9 +5,61 @@ import (
 	"os"
 	"runtime"
 	"runtime/debug"
+	"strconv"
+	"strings"
 	"sync"
 	"time"
 )
+
+const defaultGoMemLimitBytes int64 = 512 << 20 // 512 MiB
+
+// ApplyDefaultMemLimit 在进程启动早期设置 Go 软内存上限，避免长跑场景下默认 GOGC=100 导致堆持续膨胀。
+// 若进程已显式设置 GOMEMLIMIT 环境变量，则尊重外部配置不覆盖；支持 QING_GOMEMLIMIT（如 768 / 768MiB / 0）微调。
+func ApplyDefaultMemLimit() int64 {
+	if strings.TrimSpace(os.Getenv("GOMEMLIMIT")) != "" {
+		return debug.SetMemoryLimit(-1)
+	}
+	limit := defaultGoMemLimitBytes
+	if raw := strings.TrimSpace(os.Getenv("QING_GOMEMLIMIT")); raw != "" {
+		switch strings.ToLower(raw) {
+		case "0", "off", "none", "disable":
+			return debug.SetMemoryLimit(-1)
+		default:
+			if v, ok := parseMemLimitEnv(raw); ok && v > 0 {
+				limit = v
+			}
+		}
+	}
+	return debug.SetMemoryLimit(limit)
+}
+
+func parseMemLimitEnv(raw string) (int64, bool) {
+	s := strings.ToLower(strings.TrimSpace(raw))
+	mult := int64(1 << 20) // 纯数字默认按 MiB 解析
+	for _, suf := range []struct {
+		unit string
+		m    int64
+	}{
+		{"gib", 1 << 30},
+		{"gb", 1 << 30},
+		{"g", 1 << 30},
+		{"mib", 1 << 20},
+		{"mb", 1 << 20},
+		{"m", 1 << 20},
+		{"b", 1},
+	} {
+		if strings.HasSuffix(s, suf.unit) {
+			s = strings.TrimSpace(strings.TrimSuffix(s, suf.unit))
+			mult = suf.m
+			break
+		}
+	}
+	n, err := strconv.ParseInt(s, 10, 64)
+	if err != nil || n <= 0 {
+		return 0, false
+	}
+	return n * mult, true
+}
 
 var (
 	memProvidersMu sync.RWMutex

@@ -704,16 +704,567 @@ async function openDocsFolder(){
 }
 refreshDocsAvailability();
 
-function copyDiagnostics(){
+const QING_GH_BASE = 'https://' + 'github.com/qover12/qing';
+
+function openExternalHelpUrl(rawUrl){
+  const url = String(rawUrl || '').trim();
+  if(!url || !/^https?:\/\//i.test(url)) return;
+  fetch(CORE + '/api/open-url', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ url }),
+  }).then(r => r.json()).then(j => {
+    if(!j || !j.ok) window.open(url, '_blank', 'noopener,noreferrer');
+  }).catch(() => {
+    window.open(url, '_blank', 'noopener,noreferrer');
+  });
+}
+
+function openFeedbackPage(){
+  const url = window.__qingIssuesUrl || (QING_GH_BASE + '/issues/new/choose');
+  openExternalHelpUrl(url);
+}
+
+// ---------- 关于 qing 弹窗（复用 .rpd 外壳与 LAYER.regEsc） ----------
+let _aboutBound = false;
+
+function _aboutMetaSnapshot(){
+  const m = (window.__qingMeta && typeof window.__qingMeta === 'object') ? window.__qingMeta : {};
+  const version = String(m.version || window.QING_VERSION || '').trim() || 'dev';
+  const repoUrl = String(m.repoUrl || window.__qingRepoUrl || '').trim() || QING_GH_BASE;
+  const issuesUrl = String(m.issuesUrl || window.__qingIssuesUrl || '').trim() || (QING_GH_BASE + '/issues/new/choose');
+  const deviceLabel = String(m.deviceLabel || '').trim() || '-';
+  const goVersion = String(m.goVersion || '').trim() || '-';
+  const license = String(m.license || '').trim() || 'MIT License';
+  return { version, repoUrl, issuesUrl, deviceLabel, goVersion, license };
+}
+
+function renderAboutDialog(){
+  const info = _aboutMetaSnapshot();
+  const setText = (id, val) => {
+    const el = document.getElementById(id);
+    if(el) el.textContent = val;
+  };
+  setText('aboutVer', info.version);
+  setText('aboutMetaVer', info.version);
+  setText('aboutMetaPlatform', info.deviceLabel);
+  setText('aboutMetaRuntime', info.goVersion);
+  setText('aboutMetaLicense', info.license);
+}
+
+function closeAboutDialog(){
+  const dlg = document.getElementById('aboutDlg');
+  const ovl = document.getElementById('aboutOverlay');
+  if(dlg) dlg.classList.remove('show');
+  if(ovl) ovl.classList.remove('show');
+}
+
+function _copyAboutEnvInfo(){
+  const info = _aboutMetaSnapshot();
   const lines = [
-    'qing 诊断信息',
-    '时间：' + new Date().toISOString(),
-    '版本：' + (window.QING_VERSION || '未知'),
-    '内核：' + (state.coreOnline ? '已连接' : '未连接'),
-    '地址：' + (document.getElementById('captureAddr') ? document.getElementById('captureAddr').textContent : '-'),
-    '会话数：' + ((state.flows || []).length),
-    'UA：' + navigator.userAgent,
+    'qing: ' + info.version,
+    'Platform: ' + info.deviceLabel,
+    'Runtime: ' + info.goVersion,
+    'License: ' + info.license,
+    'Repo: ' + info.repoUrl,
   ];
-  const text = lines.join('\n');
-  qCopyText(text, '诊断信息已复制');
+  qCopyText(lines.join('\n'), '已复制版本与环境信息');
+}
+
+function _bindAboutDialog(){
+  if(_aboutBound) return;
+  _aboutBound = true;
+  const ovl = document.getElementById('aboutOverlay');
+  const closeBtn = document.getElementById('aboutClose');
+  const repoBtn = document.getElementById('aboutRepoBtn');
+  const issuesBtn = document.getElementById('aboutIssuesBtn');
+  const copyBtn = document.getElementById('aboutCopyBtn');
+  const updBtn = document.getElementById('aboutCheckUpdate');
+  if(ovl) ovl.addEventListener('click', closeAboutDialog);
+  if(closeBtn) closeBtn.addEventListener('click', closeAboutDialog);
+  if(repoBtn) repoBtn.addEventListener('click', () => openExternalHelpUrl(_aboutMetaSnapshot().repoUrl));
+  if(issuesBtn) issuesBtn.addEventListener('click', () => openFeedbackPage());
+  if(copyBtn) copyBtn.addEventListener('click', _copyAboutEnvInfo);
+  if(updBtn) updBtn.addEventListener('click', () => {
+    closeAboutDialog();
+    openUpdateCheckDialog();
+  });
+  if(window.LAYER && LAYER.regEsc){
+    LAYER.regEsc({
+      id: 'aboutDlg',
+      priority: 92,
+      isOpen: () => {
+        const d = document.getElementById('aboutDlg');
+        return !!(d && d.classList.contains('show'));
+      },
+      onEscape: closeAboutDialog,
+    });
+  }
+}
+
+function openAboutDialog(){
+  _bindAboutDialog();
+  const dlg = document.getElementById('aboutDlg');
+  const ovl = document.getElementById('aboutOverlay');
+  if(!dlg){
+    const info = _aboutMetaSnapshot();
+    toast('qing ' + info.version + ' — HTTP/HTTPS 抓包调试工具');
+    return;
+  }
+  renderAboutDialog();
+  if(ovl) ovl.classList.add('show');
+  dlg.classList.add('show');
+  // 刚启动尚未完成首轮健康探测时后台静默补拉，确保弹窗秒开且展示完整环境信息。
+  const m = window.__qingMeta;
+  if(!m || !m.deviceLabel || !m.goVersion){
+    fetch(CORE + '/api/health', { cache: 'no-store' })
+      .then(r => r.ok ? r.json() : null)
+      .then(hj => {
+        if(hj && typeof syncAppMetaFromHealth === 'function') syncAppMetaFromHealth(hj);
+      })
+      .catch(() => {});
+  }
+}
+
+// ---------- 检查更新弹窗（复用 .rpd 外壳与 LAYER.regEsc） ----------
+let _updBound = false;
+let _updReleasesUrl = QING_GH_BASE + '/releases';
+
+function _updFormatSize(bytes){
+  const n = Number(bytes || 0);
+  if(!(n > 0)) return '';
+  if(n >= 1024 * 1024) return (n / (1024 * 1024)).toFixed(1) + ' MB';
+  if(n >= 1024) return (n / 1024).toFixed(1) + ' KB';
+  return n + ' B';
+}
+
+function _updSafeUrl(raw){
+  const s = String(raw || '').trim();
+  if(/^(https?:\/\/|mailto:)/i.test(s)) return s;
+  return '';
+}
+
+function _updMdInline(text){
+  const codeSpans = [];
+  const linkSpans = [];
+  // 先抽出行内代码并转义，避免代码里的 `*` / `_` 破坏外层粗体或斜体匹配。
+  let s = String(text || '').replace(/`([^`\n]+)`/g, (_m, c) => {
+    const idx = codeSpans.length;
+    codeSpans.push('<code class="upd-md-code">' + esc(c) + '</code>');
+    return '\x00UC' + idx + '\x00';
+  });
+  s = esc(s);
+  // 出于安全与弹窗体积约束，不内联渲染远程图片，仅保留替代文案。
+  s = s.replace(/!\[([^\]]*)\]\(([^)\s]+)\)/g, '$1');
+  s = s.replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (_m, label, url) => {
+    const u = _updSafeUrl(url);
+    if(!u) return label;
+    const idx = linkSpans.length;
+    const styledLabel = label
+      .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
+      .replace(/__([^_]+)__/g, '<strong>$1</strong>')
+      .replace(/~~([^~]+)~~/g, '<del>$1</del>');
+    linkSpans.push(
+      '<a class="upd-md-a" href="' + esc(u) + '" data-upd-link="' + esc(u) + '">' + styledLabel + '</a>'
+    );
+    return '\x00UA' + idx + '\x00';
+  });
+  s = s.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+  s = s.replace(/__([^_]+)__/g, '<strong>$1</strong>');
+  s = s.replace(/(^|[^*])\*([^*\n]+)\*/g, '$1<em>$2</em>');
+  s = s.replace(/~~([^~]+)~~/g, '<del>$1</del>');
+  s = s.replace(/\bhttps?:\/\/[^\s<>"'\x00]+/gi, (rawUrl) => {
+    let clean = rawUrl;
+    let trail = '';
+    while(clean.length > 8 && /[.,;:!?)\]）。，；！？）】]$/.test(clean)){
+      trail = clean.slice(-1) + trail;
+      clean = clean.slice(0, -1);
+    }
+    const u = _updSafeUrl(clean);
+    if(!u) return rawUrl;
+    return '<a class="upd-md-a" href="' + esc(u) + '" data-upd-link="' + esc(u) + '">' + clean + '</a>' + trail;
+  });
+  s = s.replace(/\x00UA(\d+)\x00/g, (_m, n) => linkSpans[Number(n)] || '');
+  s = s.replace(/\x00UC(\d+)\x00/g, (_m, n) => codeSpans[Number(n)] || '');
+  return s;
+}
+
+function _updIndentWidth(line){
+  let n = 0;
+  for(let k = 0; k < line.length; k++){
+    if(line[k] === ' ') n += 1;
+    else if(line[k] === '\t') n += 2;
+    else break;
+  }
+  return n;
+}
+
+function _updStripIndent(line, count){
+  let removed = 0;
+  let idx = 0;
+  while(idx < line.length && removed < count){
+    if(line[idx] === ' '){ removed += 1; idx += 1; }
+    else if(line[idx] === '\t'){ removed += 2; idx += 1; }
+    else break;
+  }
+  return line.slice(idx);
+}
+
+function _updParseList(lines, startIdx, baseIndent, isOrdered){
+  const listRe = isOrdered ? /^([ \t]*)\d+\.\s+(.*)$/ : /^([ \t]*)[-*+]\s+(.*)$/;
+  const anyListRe = /^([ \t]*)(?:[-*+]|\d+\.)\s+(.*)$/;
+  const items = [];
+  let i = startIdx;
+
+  while(i < lines.length){
+    const m = lines[i].match(listRe);
+    if(!m || _updIndentWidth(m[1]) !== baseIndent) break;
+
+    let lead = m[2];
+    const chk = lead.match(/^\[( |x|X)\]\s+(.*)$/);
+    let itemHtml = chk
+      ? ('<input class="upd-md-chk" type="checkbox" disabled' + (chk[1].toLowerCase() === 'x' ? ' checked' : '') + '> ' + _updMdInline(chk[2]))
+      : _updMdInline(lead);
+    i += 1;
+
+    while(i < lines.length){
+      const cur = lines[i];
+      if(!cur.trim()){
+        // 若空行后仍是更深缩进的续行/代码块/子列表，则归属当前列表项，否则结束当前列表。
+        let peek = i + 1;
+        while(peek < lines.length && !lines[peek].trim()) peek += 1;
+        if(peek < lines.length && _updIndentWidth(lines[peek]) > baseIndent){
+          i = peek;
+          continue;
+        }
+        break;
+      }
+      const curIndent = _updIndentWidth(cur);
+      if(curIndent <= baseIndent) break;
+
+      const fenceM = cur.match(/^[ \t]*```+[ \t]*(\S*)[ \t]*$/);
+      if(fenceM){
+        const lang = fenceM[1] || '';
+        const codeLines = [];
+        i += 1;
+        while(i < lines.length && !/^[ \t]*```+[ \t]*$/.test(lines[i])){
+          codeLines.push(_updStripIndent(lines[i], curIndent));
+          i += 1;
+        }
+        if(i < lines.length) i += 1;
+        itemHtml += '<pre class="upd-md-pre"' + (lang ? ' data-lang="' + esc(lang) + '"' : '') +
+          '><code>' + esc(codeLines.join('\n')) + '</code></pre>';
+        continue;
+      }
+
+      const subListM = cur.match(anyListRe);
+      if(subListM){
+        const subOrdered = /^[ \t]*\d+\.\s+/.test(cur);
+        const subRes = _updParseList(lines, i, curIndent, subOrdered);
+        itemHtml += subRes.html;
+        i = subRes.nextIdx;
+        continue;
+      }
+
+      itemHtml += '<div class="upd-md-cont">' + _updMdInline(cur.trim()) + '</div>';
+      i += 1;
+    }
+
+    items.push('<li>' + itemHtml + '</li>');
+  }
+
+  const tag = isOrdered ? 'ol' : 'ul';
+  return {
+    html: '<' + tag + ' class="upd-md-' + tag + '">' + items.join('') + '</' + tag + '>',
+    nextIdx: i,
+  };
+}
+
+function _updRenderMarkdown(src){
+  const lines = String(src || '').replace(/\r\n?/g, '\n').split('\n');
+  const out = [];
+  let i = 0;
+
+  while(i < lines.length){
+    const ln = lines[i];
+    if(!ln.trim()){ i += 1; continue; }
+
+    const fence = ln.match(/^[ \t]*```+[ \t]*(\S*)[ \t]*$/);
+    if(fence){
+      const lang = fence[1] || '';
+      const baseInd = _updIndentWidth(ln);
+      const buf = [];
+      i += 1;
+      while(i < lines.length && !/^[ \t]*```+[ \t]*$/.test(lines[i])){
+        buf.push(_updStripIndent(lines[i], baseInd));
+        i += 1;
+      }
+      if(i < lines.length) i += 1;
+      out.push(
+        '<pre class="upd-md-pre"' + (lang ? ' data-lang="' + esc(lang) + '"' : '') +
+        '><code>' + esc(buf.join('\n')) + '</code></pre>'
+      );
+      continue;
+    }
+
+    const hm = ln.match(/^(#{1,6})\s+(.+?)\s*#*$/);
+    if(hm){
+      const lv = Math.min(6, hm[1].length);
+      out.push('<h' + lv + ' class="upd-md-h upd-md-h' + lv + '">' + _updMdInline(hm[2]) + '</h' + lv + '>');
+      i += 1;
+      continue;
+    }
+
+    if(/^\s*([-*_])(?:\s*\1){2,}\s*$/.test(ln)){
+      out.push('<hr class="upd-md-hr">');
+      i += 1;
+      continue;
+    }
+
+    if(/^\s*>\s?/.test(ln)){
+      const qLines = [];
+      while(i < lines.length && /^\s*>\s?/.test(lines[i])){
+        qLines.push(lines[i].replace(/^\s*>\s?/, ''));
+        i += 1;
+      }
+      out.push('<blockquote class="upd-md-q"><p>' + qLines.map(_updMdInline).join('<br>') + '</p></blockquote>');
+      continue;
+    }
+
+    if(ln.includes('|') && i + 1 < lines.length && /^\s*\|?[\s:-]+\|[\s|:-]*$/.test(lines[i + 1]) && lines[i + 1].includes('-')){
+      const splitCells = (row) => row.trim().replace(/^\|/, '').replace(/\|$/, '').split('|').map(c => c.trim());
+      const ths = splitCells(ln);
+      i += 2;
+      const bodyRows = [];
+      while(i < lines.length && lines[i].includes('|') && lines[i].trim()){
+        bodyRows.push(splitCells(lines[i]));
+        i += 1;
+      }
+      out.push(
+        '<div class="upd-md-tw"><table class="upd-md-table"><thead><tr>' +
+        ths.map(c => '<th>' + _updMdInline(c) + '</th>').join('') +
+        '</tr></thead><tbody>' +
+        bodyRows.map(r => '<tr>' + ths.map((_h, ci) => '<td>' + _updMdInline(r[ci] || '') + '</td>').join('') + '</tr>').join('') +
+        '</tbody></table></div>'
+      );
+      continue;
+    }
+
+    const ulM = ln.match(/^([ \t]*)[-*+]\s+(.*)$/);
+    if(ulM){
+      const res = _updParseList(lines, i, _updIndentWidth(ulM[1]), false);
+      out.push(res.html);
+      i = res.nextIdx;
+      continue;
+    }
+
+    const olM = ln.match(/^([ \t]*)\d+\.\s+(.*)$/);
+    if(olM){
+      const res = _updParseList(lines, i, _updIndentWidth(olM[1]), true);
+      out.push(res.html);
+      i = res.nextIdx;
+      continue;
+    }
+
+    const pLines = [];
+    while(
+      i < lines.length &&
+      lines[i].trim() &&
+      !/^(#{1,6}\s|[ \t]*```|[ \t]*>|[ \t]*[-*+]\s|[ \t]*\d+\.\s|\s*([-*_])(?:\s*\1){2,}\s*$)/.test(lines[i])
+    ){
+      pLines.push(lines[i]);
+      i += 1;
+    }
+    out.push('<p class="upd-md-p">' + pLines.map(_updMdInline).join('<br>') + '</p>');
+  }
+
+  return out.join('');
+}
+
+function _updFormatDeviceFallback(data){
+  if(data && data.deviceLabel) return data.deviceLabel;
+  const rawOs = String((data && data.os) || '').toLowerCase();
+  const osMap = { windows: 'Windows', darwin: 'macOS', linux: 'Linux', android: 'Android' };
+  const osLabel = osMap[rawOs] || rawOs;
+  const arch = String((data && (data.hostArch || data.arch)) || '');
+  if(!osLabel && !arch) return '';
+  return arch ? (osLabel + ' · ' + arch) : osLabel;
+}
+
+function _updClassifyAssetFallback(a){
+  if(a && a.kind) return a.kind;
+  const low = String((a && a.name) || '').toLowerCase();
+  if(/sha256|sha512|checksum|\.md5$/.test(low)) return 'checksum';
+  if(/\.(txt|md|asc|sig|json)$/.test(low) || /^(license|copying|notice|readme)/.test(low)) return 'meta';
+  return 'package';
+}
+
+function _updRenderAssetRow(a, emphasizeRec){
+  const rec = !!(emphasizeRec && a.recommended);
+  const sz = _updFormatSize(a.size);
+  return '<div class="upd-asset' + (rec ? ' is-rec' : '') + '">' +
+    '<span class="upd-asset-name">' + esc(a.name) + '</span>' +
+    (rec ? '<span class="upd-rec-tag">推荐</span>' : '') +
+    (sz ? '<span class="upd-asset-size">' + esc(sz) + '</span>' : '') +
+    '<button class="btn sm' + (rec ? ' primary' : '') + '" type="button" data-upd-dl="' + esc(a.downloadUrl) + '">下载</button>' +
+    '</div>';
+}
+
+function closeUpdateCheckDialog(){
+  const dlg = document.getElementById('updDlg');
+  const ovl = document.getElementById('updOverlay');
+  if(dlg) dlg.classList.remove('show');
+  if(ovl) ovl.classList.remove('show');
+}
+
+function _bindUpdateCheckDialog(){
+  if(_updBound) return;
+  _updBound = true;
+  const ovl = document.getElementById('updOverlay');
+  const closeBtn = document.getElementById('updClose');
+  const openBtn = document.getElementById('updOpenReleases');
+  const body = document.getElementById('updBody');
+  if(ovl) ovl.addEventListener('click', closeUpdateCheckDialog);
+  if(closeBtn) closeBtn.addEventListener('click', closeUpdateCheckDialog);
+  if(openBtn) openBtn.addEventListener('click', () => openExternalHelpUrl(_updReleasesUrl));
+  if(body){
+    body.addEventListener('click', (e) => {
+      const link = e.target && e.target.closest ? e.target.closest('a[data-upd-link]') : null;
+      if(link){
+        e.preventDefault();
+        const href = link.getAttribute('data-upd-link') || '';
+        if(href) openExternalHelpUrl(href);
+        return;
+      }
+      const btn = e.target && e.target.closest ? e.target.closest('[data-upd-dl]') : null;
+      if(!btn) return;
+      const dl = btn.getAttribute('data-upd-dl') || '';
+      if(dl) openExternalHelpUrl(dl);
+    });
+  }
+  if(window.LAYER && LAYER.regEsc){
+    LAYER.regEsc({
+      id: 'updDlg',
+      priority: 92,
+      isOpen: () => {
+        const d = document.getElementById('updDlg');
+        return !!(d && d.classList.contains('show'));
+      },
+      onEscape: closeUpdateCheckDialog,
+    });
+  }
+}
+
+function _renderUpdateResult(data){
+  const body = document.getElementById('updBody');
+  const openBtn = document.getElementById('updOpenReleases');
+  if(!body) return;
+  _updReleasesUrl = (data && (data.htmlUrl || data.releasesUrl)) || window.__qingReleasesUrl || (QING_GH_BASE + '/releases');
+  if(openBtn) openBtn.textContent = (data && data.ok && data.hasUpdate) ? '前往 Release 页面' : '前往 Releases 页面';
+
+  const curVer = esc((data && data.currentVersion) || window.QING_VERSION || 'dev');
+  const devLabel = _updFormatDeviceFallback(data);
+  if(!data || !data.ok){
+    const errMsg = esc((data && data.error) || '检查更新失败，请稍后重试');
+    body.innerHTML =
+      '<div class="upd-status is-err">' + errMsg + '</div>' +
+      '<div class="upd-ver-row">' +
+      '<span class="upd-ver-item">当前版本 <code>' + curVer + '</code></span>' +
+      (devLabel ? '<span class="upd-ver-item">当前设备 <code>' + esc(devLabel) + '</code></span>' : '') +
+      '</div>';
+    return;
+  }
+
+  const latestVer = esc(data.latestVersion || '-');
+  let statusCls = 'is-ok';
+  let statusText = '当前已是最新版本';
+  if(data.hasUpdate){
+    statusCls = 'is-new';
+    statusText = '发现新版本 ' + latestVer;
+  } else if(data.currentIsDev){
+    statusCls = 'is-new';
+    statusText = '当前为开发构建，最新正式版为 ' + latestVer;
+  }
+
+  let html = '<div class="upd-status ' + statusCls + '">' + statusText + '</div>';
+  html += '<div class="upd-ver-row">' +
+    '<span class="upd-ver-item">当前版本 <code>' + curVer + '</code></span>' +
+    '<span class="upd-ver-item">最新正式版 <code>' + latestVer + '</code></span>' +
+    (devLabel ? '<span class="upd-ver-item">当前设备 <code>' + esc(devLabel) + '</code></span>' : '') +
+    (data.usedUpstreamProxy ? '<span class="upd-ver-item">已通过二级代理查询</span>' : '') +
+    '</div>';
+
+  if(data.notes){
+    html += '<div class="upd-notes-lbl">更新说明</div><div class="upd-notes">' + _updRenderMarkdown(data.notes) + '</div>';
+  }
+
+  const assets = Array.isArray(data.assets) ? data.assets : [];
+  if(assets.length){
+    const pkgs = [];
+    const checksums = [];
+    for(const a of assets){
+      const kind = _updClassifyAssetFallback(a);
+      if(kind === 'checksum') checksums.push(a);
+      else if(kind === 'package') pkgs.push(a);
+    }
+    const recPkgs = pkgs.filter(a => !!a.recommended);
+    const otherPkgs = pkgs.filter(a => !a.recommended);
+
+    if(recPkgs.length){
+      html += '<div class="upd-notes-lbl">推荐下载（已匹配当前设备，点击用浏览器下载）</div><div class="upd-assets">';
+      for(const a of recPkgs) html += _updRenderAssetRow(a, true);
+      html += '</div>';
+      if(otherPkgs.length){
+        html += '<details class="upd-other"><summary class="upd-other-sum">其他平台产物（' + otherPkgs.length + ' 项）</summary><div class="upd-assets">';
+        for(const a of otherPkgs) html += _updRenderAssetRow(a, false);
+        html += '</div></details>';
+      }
+    } else if(pkgs.length){
+      html += '<div class="upd-notes-lbl">发行产物（未匹配到当前设备专属包，点击用浏览器下载）</div><div class="upd-assets">';
+      for(const a of pkgs) html += _updRenderAssetRow(a, false);
+      html += '</div>';
+    }
+
+    if(checksums.length){
+      html += '<div class="upd-checksum-row"><span class="upd-checksum-lbl">完整性校验</span>';
+      for(const c of checksums){
+        const sz = _updFormatSize(c.size);
+        html += '<button class="upd-checksum-btn" type="button" data-upd-dl="' + esc(c.downloadUrl) + '">' +
+          esc(c.name) + (sz ? '（' + esc(sz) + '）' : '') + '</button>';
+      }
+      html += '</div>';
+    }
+  }
+  body.innerHTML = html;
+}
+
+async function openUpdateCheckDialog(){
+  _bindUpdateCheckDialog();
+  const dlg = document.getElementById('updDlg');
+  const ovl = document.getElementById('updOverlay');
+  const body = document.getElementById('updBody');
+  if(!dlg || !body){
+    openExternalHelpUrl(window.__qingReleasesUrl || (QING_GH_BASE + '/releases'));
+    return;
+  }
+  _updReleasesUrl = window.__qingReleasesUrl || (QING_GH_BASE + '/releases');
+  const curVer = esc(window.QING_VERSION || 'dev');
+  body.innerHTML =
+    '<div class="upd-status">正在检查 GitHub 最新正式版本…</div>' +
+    '<div class="upd-ver-row"><span class="upd-ver-item">当前版本 <code>' + curVer + '</code></span></div>';
+  if(ovl) ovl.classList.add('show');
+  dlg.classList.add('show');
+  try{
+    const r = await fetch(CORE + '/api/update/check', { cache: 'no-store' });
+    const j = await r.json().catch(() => null);
+    if(!j) throw new Error('返回数据格式无效');
+    _renderUpdateResult(j);
+  }catch(e){
+    _renderUpdateResult({
+      ok: false,
+      currentVersion: window.QING_VERSION || 'dev',
+      releasesUrl: _updReleasesUrl,
+      error: '检查更新失败：' + (e && e.message ? e.message : String(e || '网络错误')),
+    });
+  }
 }

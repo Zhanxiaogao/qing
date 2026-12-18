@@ -215,7 +215,6 @@ document.addEventListener('contextmenu', function (e) { e.preventDefault(); }, f
 <!-- 编解码 -->
 <div class="tw-page" id="codecPage" hidden>
   <div class="tw-head">
-    <span class="tw-title">编解码</span>
     <span class="tw-spacer"></span>
     <div class="row" style="display:flex;gap:6px;align-items:center">
       <label class="u-muted-sm">操作</label>
@@ -974,6 +973,71 @@ document.addEventListener('contextmenu', function (e) { e.preventDefault(); }, f
 </div>
 
 <!-- 合并 HAR：文件标签右键入口；勾选后按标签栏顺序拼接全部会话，另存为一个 HAR 文件。 -->
+<!-- 关于 qing 弹窗（复用 .rpd 外壳） -->
+<div class="overlay" id="aboutOverlay"></div>
+<div class="rpd" id="aboutDlg" role="dialog" aria-modal="true" aria-labelledby="aboutDlgTitle">
+  <div class="rpd-head"><span id="aboutDlgTitle">关于 qing</span></div>
+  <div class="rpd-body about-body">
+    <div class="about-hero">
+      <img class="about-logo" src="/favicon.ico" alt="qing" draggable="false">
+      <div class="about-title-row">
+        <span class="about-name">qing</span>
+        <span class="about-ver" id="aboutVer">dev</span>
+      </div>
+      <p class="about-desc">开源跨平台 HTTP/HTTPS 抓包与网络调试工具</p>
+    </div>
+    <div class="about-meta" id="aboutMeta" data-sel-scope="about-meta">
+      <div class="about-meta-row">
+        <span class="about-meta-k">当前版本</span>
+        <span class="about-meta-v" id="aboutMetaVer">-</span>
+      </div>
+      <div class="about-meta-row">
+        <span class="about-meta-k">运行平台</span>
+        <span class="about-meta-v" id="aboutMetaPlatform">-</span>
+      </div>
+      <div class="about-meta-row">
+        <span class="about-meta-k">运行环境</span>
+        <span class="about-meta-v" id="aboutMetaRuntime">-</span>
+      </div>
+      <div class="about-meta-row">
+        <span class="about-meta-k">开源协议</span>
+        <span class="about-meta-v" id="aboutMetaLicense">MIT License</span>
+      </div>
+    </div>
+    <div class="about-links">
+      <button class="btn sm about-link-btn" id="aboutRepoBtn" type="button" data-tip="在默认浏览器中打开 GitHub 项目主页">
+        <svg class="qi" viewBox="0 0 24 24" fill="currentColor"><use href="/web/icons/sprite.svg#ic_state_link_on"/></svg>
+        <span>项目主页</span>
+      </button>
+      <button class="btn sm about-link-btn" id="aboutIssuesBtn" type="button" data-tip="前往 GitHub Issues 反馈问题或建议">
+        <svg class="qi" viewBox="0 0 24 24" fill="currentColor"><use href="/web/icons/sprite.svg#ic_editor_chat"/></svg>
+        <span>问题反馈</span>
+      </button>
+      <button class="btn sm about-link-btn" id="aboutCopyBtn" type="button" data-tip="复制版本与环境信息，便于提 Issue 时粘贴">
+        <svg class="qi" viewBox="0 0 24 24" fill="currentColor"><use href="/web/icons/sprite.svg#ic_action_copy"/></svg>
+        <span>复制环境信息</span>
+      </button>
+    </div>
+  </div>
+  <div class="rpd-foot">
+    <button class="btn" id="aboutCheckUpdate" type="button" data-tip="检测 GitHub 最新正式版本">检查更新</button>
+    <span class="spacer"></span>
+    <button class="btn primary" id="aboutClose" type="button">关闭</button>
+  </div>
+</div>
+
+<!-- 检查更新弹窗（复用 .rpd 外壳） -->
+<div class="overlay" id="updOverlay"></div>
+<div class="rpd" id="updDlg">
+  <div class="rpd-head"><span>检查更新</span></div>
+  <div class="rpd-body" id="updBody"></div>
+  <div class="rpd-foot">
+    <span class="spacer"></span>
+    <button class="btn" id="updClose" type="button">关闭</button>
+    <button class="btn primary" id="updOpenReleases" type="button">前往 Releases 页面</button>
+  </div>
+</div>
+
 <div class="overlay" id="mergeHarOverlay"></div>
 <div class="rpd" id="mergeHarDlg">
   <div class="rpd-head"><span>合并 HAR</span></div>
@@ -2048,7 +2112,7 @@ document.addEventListener('contextmenu', function (e) { e.preventDefault(); }, f
         <h4>版本信息</h4>
         <div class="set-about-head">
           <span class="set-about-name">qing 抓包工具</span>
-          <span class="set-about-ver">v1.0.0</span>
+          <span class="set-about-ver" id="setAboutVer">-</span>
         </div>
         <p class="set-about-sub">
           本地 HTTP/HTTPS 抓包与调试工具。第三方开源组件与字体许可声明见下方列表。

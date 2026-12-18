@@ -418,6 +418,7 @@ func (s *Server) publish(f *Flow) {
 			n := copy(s.flows, s.flows[drop:])
 			clear(s.flows[n:])
 			s.flows = s.flows[:n]
+			s.shrinkFlowsLocked()
 		}
 	}
 	// 推送给订阅者的是摘要（不含 Body），降低传输与前端渲染压力。
@@ -471,6 +472,7 @@ func (s *Server) publish(f *Flow) {
 			n := copy(s.flows, s.flows[drop:])
 			clear(s.flows[n:])
 			s.flows = s.flows[:n]
+			s.shrinkFlowsLocked()
 		}
 	}
 	// A12：会话粘性 —— 从这条已完成的会话里学习 Cookie / Authorization。
@@ -554,6 +556,7 @@ func (s *Server) DeleteByIDs(ids []string) int {
 	}
 	clear(s.flows[len(kept):])
 	s.flows = kept
+	s.shrinkFlowsLocked()
 	s.mu.Unlock()
 	// 正文文件与会话同生命周期：删会话必须删文件，否则 bodies 目录只会越长越大。
 	// 必须在 s.mu 之外做（文件 IO 不该占着列表锁）。

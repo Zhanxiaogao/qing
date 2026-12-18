@@ -40,7 +40,8 @@ function wsSyncPanels(){
 function wsEditorHTML(){
   const dir = wsPanel.editDir === 'down' ? 'down' : 'up';
   const kind = wsPanel.editKind === 'binary' ? 'binary' : 'text';
-  const title = wsPanel.editMode === 'modify'
+  const isModify = wsPanel.editMode === 'modify';
+  const title = isModify
     ? '改写放行（第 ' + (wsPanel.editSeq + 1) + ' 条，原消息未转发）'
     : (wsPanel.editSeq >= 0 ? '编辑并发送（基于第 ' + (wsPanel.editSeq + 1) + ' 条）' : '发送新消息');
   return `<div class="ws-editor" id="wsEditor">
@@ -48,10 +49,10 @@ function wsEditorHTML(){
       <span class="ws-ed-title" id="wsEdTitle">${title}</span>
       <span class="spacer"></span>
       <span class="edx-acts" id="wsEdActs"></span>
-      <select data-qsel id="wsEDir" title="发送方向"><option value="up"${dir === 'up' ? ' selected' : ''}>客户端 \u2192 服务端</option><option value="down"${dir === 'down' ? ' selected' : ''}>服务端 \u2192 客户端</option></select>
-      <select data-qsel id="wsEKind" title="消息类型"><option value="text"${kind === 'text' ? ' selected' : ''}>文本</option><option value="binary"${kind === 'binary' ? ' selected' : ''}>二进制（Base64）</option></select>
-      <button class="tb" id="wsESend" title="发送">发送</button>
-      <button class="tb" id="wsECancel" title="关闭">关闭</button>
+      <select data-qsel id="wsEDir" data-tip="发送方向"${isModify ? ' disabled' : ''}><option value="up"${dir === 'up' ? ' selected' : ''}>客户端 \u2192 服务端</option><option value="down"${dir === 'down' ? ' selected' : ''}>服务端 \u2192 客户端</option></select>
+      <select data-qsel id="wsEKind" data-tip="消息类型"><option value="text"${kind === 'text' ? ' selected' : ''}>文本</option><option value="binary"${kind === 'binary' ? ' selected' : ''}>二进制（Base64）</option></select>
+      <button type="button" class="btn sm" id="wsECancel" data-tip="关闭编辑器">取消</button>
+      <button type="button" class="btn sm primary" id="wsESend" data-tip="${isModify ? '按改写后的正文放行' : '立即发送消息'}">${isModify ? '改写放行' : '发送'}</button>
     </div>
     <textarea id="wsEText" spellcheck="false" placeholder="${kind === 'binary' ? '消息内容（Base64）…' : '消息内容…'}">${esc(wsPanel.editText || '')}</textarea>
   </div>`;
@@ -64,10 +65,10 @@ function wsHoldHTML(){
     <label><input type="checkbox" id="wsHOn"${h.on ? ' checked' : ''}> 挂起消息</label>
     <label><input type="checkbox" id="wsHUp"${h.up ? ' checked' : ''}> 客户端\u2192服务端</label>
     <label><input type="checkbox" id="wsHDown"${h.down ? ' checked' : ''}> 服务端\u2192客户端</label>
-    <input id="wsHPat" class="grow" placeholder="正则条件（留空 = 全部挂起）" value="${esc(h.pattern || '')}">
+    <input id="wsHPat" class="finput grow" placeholder="正则条件（留空 = 全部挂起）" value="${esc(h.pattern || '')}">
     <label>超时 <input class="finput ws-hto-in" type="number" id="wsHTo" min="1" max="600" value="${to}"> 秒后自动放行</label>
-    <button class="tb" id="wsHSave">保存</button>
-    <button class="tb" id="wsHCancel">关闭</button>
+    <button type="button" class="btn sm" id="wsHCancel" data-tip="关闭挂起配置">取消</button>
+    <button type="button" class="btn sm primary" id="wsHSave" data-tip="保存挂起配置">保存</button>
   </div>`;
 }
 
@@ -81,7 +82,10 @@ function wsBindPanelControls(){
   const dir = $id('wsEDir');
   if(dir) dir.addEventListener('change', () => { wsPanel.editDir = dir.value; });
   const kind = $id('wsEKind');
-  if(kind) kind.addEventListener('change', () => { wsPanel.editKind = kind.value; });
+  if(kind) kind.addEventListener('change', () => {
+    wsPanel.editKind = kind.value;
+    if(ta) ta.placeholder = (kind.value === 'binary') ? '消息内容（Base64）…' : '消息内容…';
+  });
   const snd = $id('wsESend');
   if(snd) snd.addEventListener('click', wsSendNow);
   const c1 = $id('wsECancel');
@@ -121,9 +125,13 @@ function wsReloadAll(){
       if(!wsPanel) return;
       wsPanel.msgs = d.messages || [];
       wsPanel.count = (typeof d.total === 'number') ? d.total : wsPanel.msgs.length;
+      wsPanel.dropped = (typeof d.dropped === 'number') ? d.dropped : 0;
       wsPanel.open = !!d.open;
+      wsPanel.loaded = true;
+      wsPanel.loadErr = '';
       wsApplyState(d);
       wsUpdateStat();
+      wsSyncActionButtons();
       wsRenderList();
       wsPanel.reloading = false;
     })
@@ -208,15 +216,17 @@ function wsSaveHold(){
 function wsHoldAct(id, action){
   const h = (wsPanel.holds || []).find(x => x.id === id);
   if(action === 'modify'){
-    // 去截断：挂起视图里的 text 只是预览，改写前先拉全文
+    // 去截断：挂起视图里的 text/rawB64 只是预览，改写前先拉全文
     const _m = h ? (wsPanel.msgs || []).find(x => x.seq === h.seq) : null;
+    const isBin = !!(h && h.kind === 'binary');
     if(_m && _m.fileLen > 0){
-      wsFullText(_m).then(t => wsOpenEditor(h.seq, h.dir,
-        h.kind === 'binary' ? 'binary' : 'text', t, 'modify', id));
+      wsFullEditPayload(_m).then(t => wsOpenEditor(h.seq, h.dir, isBin ? 'binary' : 'text', t, 'modify', id));
       return;
     }
-    wsOpenEditor(h ? h.seq : -1, h ? h.dir : 'up',
-      (h && h.kind === 'binary') ? 'binary' : 'text', h ? h.text : '', 'modify', id);
+    const initText = isBin
+      ? ((h && h.rawB64) || (_m && wsMsgBase64(_m)) || '')
+      : (h ? h.text : '');
+    wsOpenEditor(h ? h.seq : -1, h ? h.dir : 'up', isBin ? 'binary' : 'text', initText, 'modify', id);
     return;
   }
   wsPost('/act', { id: id, action: action }, (d) => {
@@ -241,37 +251,134 @@ function bindWSAddedEvents(){
   const list = document.getElementById('wsList');
   if(list && !list.dataset.wsAddedBound){
     list.dataset.wsAddedBound = '1';
-    // 行内动作按钮：放行 / 改写放行 / 丢弃 / 编辑并发送
+    const findMsgByItem = (item) => {
+      if(!item || !wsPanel) return null;
+      const seq = parseInt(item.dataset.seq, 10);
+      if(!Number.isNaN(seq)){
+        const hit = wsPanel.msgs.find(x => x.seq === seq);
+        if(hit) return hit;
+      }
+      return wsVisibleMsgs()[parseInt(item.dataset.wsidx, 10)] || null;
+    };
+    // 行内动作按钮：放行 / 改写放行 / 丢弃 / 编辑并发送 / 二进制视图切换 / 复制 / JSON 格式化 / 气泡展开
     list.addEventListener('click', (e) => {
+      const copyBtn = e.target.closest('[data-wscopy]');
+      if(copyBtn){
+        e.stopPropagation();
+        const m = findMsgByItem(e.target.closest('.ws-item'));
+        if(m){
+          const key = wsMsgKey(m, -1);
+          const doCopy = (txt) => {
+            if(typeof copyText === 'function') copyText(txt, '已复制消息内容');
+          };
+          if(wsIsBinaryLike(m)){
+            const mode = wsBinModeOf(m);
+            const load = (m.trunc && m.fileLen > 0) ? wsFullBytes(m) : Promise.resolve(wsMsgBytes(m));
+            load.then(u8 => {
+              if(mode === 'b64') doCopy(u8.length ? bytesToBase64(u8) : wsMsgBase64(m));
+              else if(mode === 'utf8') doCopy(m._fullText !== undefined ? m._fullText : utf8FromBytes(u8));
+              else doCopy(wsBytesToHexDump(u8, u8.length || 16384));
+            });
+          } else {
+            const load = (m.trunc && m.fileLen > 0) ? wsFullText(m) : Promise.resolve(m.text || '');
+            load.then(t => {
+              if(wsPanel && wsPanel.prettyJson && wsPanel.prettyJson.has(key)){
+                try{ doCopy(JSON.stringify(JSON.parse(t), null, 2)); return; }catch(err){}
+              }
+              doCopy(t);
+            });
+          }
+        }
+        return;
+      }
+      const jsonBtn = e.target.closest('[data-wsfmt-json]');
+      if(jsonBtn){
+        e.stopPropagation();
+        const seq = parseInt(jsonBtn.dataset.wsfmtJson, 10);
+        if(!Number.isNaN(seq) && wsPanel){
+          if(!wsPanel.prettyJson) wsPanel.prettyJson = new Set();
+          if(wsPanel.prettyJson.has(seq)){
+            wsPanel.prettyJson.delete(seq);
+          } else {
+            wsPanel.prettyJson.add(seq);
+            wsPanel.expanded.add(seq);
+          }
+          wsRenderList();
+        }
+        return;
+      }
+      const toggleBtn = e.target.closest('[data-wstoggle]');
+      if(toggleBtn){
+        e.stopPropagation();
+        const seq = parseInt(toggleBtn.dataset.wstoggle, 10);
+        if(!Number.isNaN(seq) && wsPanel){
+          if(wsPanel.expanded.has(seq)) wsPanel.expanded.delete(seq);
+          else wsPanel.expanded.add(seq);
+          wsRenderList();
+        }
+        return;
+      }
+      const fmtSet = e.target.closest('[data-wsfmt-set]');
+      if(fmtSet){
+        e.stopPropagation();
+        const seq = parseInt(fmtSet.dataset.wsfmtSeq, 10);
+        if(!Number.isNaN(seq) && wsPanel){
+          wsPanel.binModes.set(seq, fmtSet.dataset.wsfmtSet);
+          wsRenderList();
+        }
+        return;
+      }
+      const fmtPill = e.target.closest('[data-wsfmt]');
+      if(fmtPill){
+        e.stopPropagation();
+        const seq = parseInt(fmtPill.dataset.wsfmt, 10);
+        if(!Number.isNaN(seq) && wsPanel){
+          const cur = wsPanel.binModes.get(seq) || 'hex';
+          const next = WS_BIN_MODES[(WS_BIN_MODES.indexOf(cur) + 1) % WS_BIN_MODES.length];
+          wsPanel.binModes.set(seq, next);
+          wsRenderList();
+        }
+        return;
+      }
       const act = e.target.closest('[data-wsact]');
       if(act){ e.stopPropagation(); wsHoldAct(parseInt(act.dataset.hold, 10), act.dataset.wsact); return; }
       // 去截断：加载全文按钮
       if(e.target.closest('[data-wsfull]')){
         e.stopPropagation();
-        const _it = e.target.closest('.ws-item');
-        const _m = _it ? wsVisibleMsgs()[parseInt(_it.dataset.wsidx, 10)] : null;
-        if(_m) wsFullText(_m).then(t => { _m.text = t; _m.trunc = false; _m._hl = undefined; wsRenderList(); });
+        const _m = findMsgByItem(e.target.closest('.ws-item'));
+        if(_m){
+          wsFullBytes(_m).then(() => {
+            if(_m._fullText !== undefined) _m.text = _m._fullText;
+            if(_m._fullB64 !== undefined) _m.rawB64 = _m._fullB64;
+            _m.trunc = false;
+            _m._hl = undefined;
+            _m._isJson = undefined;
+            _m._prettyText = undefined;
+            _m._hlPretty = undefined;
+            wsRenderList();
+          });
+        }
         return;
       }
       if(!e.target.closest('[data-wsedit]')) return;
       e.stopPropagation();
-      const item = e.target.closest('.ws-item');
-      if(!item) return;
-      const m = wsVisibleMsgs()[parseInt(item.dataset.wsidx, 10)];
-      // 编辑前先取全文（预览文本编辑并发送会把正文发残）
-      if(m) wsFullText(m).then(t => wsOpenEditor(m.seq, m.dir, m.kind === 'binary' ? 'binary' : 'text', t, 'send', 0));
+      const m = findMsgByItem(e.target.closest('.ws-item'));
+      // 编辑前先取全文（预览文本编辑并发送会把正文发残；二进制取无损 Base64）
+      if(m) wsFullEditPayload(m).then(t => wsOpenEditor(m.seq, m.dir, m.kind === 'binary' ? 'binary' : 'text', t, 'send', 0));
     });
-    // 双击整行也是"编辑并发送"（与行内按钮等价，给习惯双击的人）
+    // 双击整行/气泡也是"编辑并发送"（与行内按钮等价，给习惯双击的人）
     list.addEventListener('dblclick', (e) => {
-      if(e.target.closest('.ws-acts')) return;
-      const item = e.target.closest('.ws-item');
-      if(!item) return;
-      const m = wsVisibleMsgs()[parseInt(item.dataset.wsidx, 10)];
+      if(e.target.closest('.ws-acts,.ws-chat-acts,.ws-fmt-pill,.ws-fmt-bar,.ws-chat-toggle')) return;
+      if(isBatchTab() || !wsPanel.open) return;
+      const m = findMsgByItem(e.target.closest('.ws-item'));
       // 去截断：先取全文再进编辑器（m.text 只是 8KB 预览，直接发出去就是残体）
-      if(m && m.editable && !WS_OP_LABEL[m.kind]) wsFullText(m).then(t => wsOpenEditor(m.seq, m.dir, m.kind === 'binary' ? 'binary' : 'text', t, 'send', 0));
+      if(m && m.editable && !WS_OP_LABEL[m.kind]){
+        wsFullEditPayload(m).then(t => wsOpenEditor(m.seq, m.dir, m.kind === 'binary' ? 'binary' : 'text', t, 'send', 0));
+      }
     });
   }
   wsSyncHoldBtn();
+  wsSyncActionButtons();
 }
 
 // ws 面板的事件绑定：在 bindDetailViewEvents 里调用（面板每次重渲染后重建 DOM）
@@ -287,6 +394,21 @@ function bindWSPanelEvents(){
   $id('wsFilter').addEventListener('input', (e) => {
     wsPanel.filter = e.target.value; wsRenderList();
   });
+  const modeBtn = $id('wsMode');
+  if(modeBtn) modeBtn.addEventListener('click', () => {
+    wsPanel.viewMode = (wsPanel.viewMode === 'chat') ? 'list' : 'chat';
+    wsSavePrefs();
+    wsSyncActionButtons();
+    rerender();
+  });
+  const hbBtn = $id('wsHeartbeat');
+  if(hbBtn) hbBtn.addEventListener('click', () => {
+    wsPanel.hideHeartbeat = !wsPanel.hideHeartbeat;
+    wsSavePrefs();
+    wsSyncActionButtons();
+    wsUpdateStat();
+    rerender();
+  });
   $id('wsAuto').addEventListener('click', (e) => {
     wsPanel.autoScroll = !wsPanel.autoScroll;
     e.currentTarget.classList.toggle('on', wsPanel.autoScroll);
@@ -300,34 +422,43 @@ function bindWSPanelEvents(){
     rerender();
   });
   $id('wsClear').addEventListener('click', () => {
-    // 清空显示与 1s 轮询存在竞态：先把 count 归零，等 fetch 校正回真实 total，
-    // 若轮询恰好落在中间就会以 after=0 全量拉回（实测会复现）。用 clearing
-    // 标记挡住校正期间的轮询，校正完成后 count 已对齐，轮询只会拉增量。
+    // 清空显示与 1s 轮询存在竞态：用 clearing 标记挡住校正期间的轮询，
+    // 校正完成后 count 已对齐为后端累计 total（nextSeq），轮询只会拉新增量。
     wsPanel.clearing = true;
-    wsPanel.msgs = []; wsPanel.count = 0; wsPanel.expanded.clear();
+    wsPanel.msgs = [];
+    wsPanel.expanded.clear();
+    if(wsPanel.prettyJson) wsPanel.prettyJson.clear();
+    wsPanel.binModes.clear();
     rerender();
+    wsUpdateStat();
     fetch(flowApiBase(wsPanel.id, wsPanel.source) + '/ws')
-      .then(r => r.json())
+      .then(r => r.ok ? r.json() : Promise.reject(r.status))
       .then(d => {
         if(!wsPanel) return;
-        wsPanel.count = d.total || 0;
+        wsPanel.count = typeof d.total === 'number' ? d.total : wsPanel.count;
+        wsPanel.dropped = typeof d.dropped === 'number' ? d.dropped : wsPanel.dropped;
         wsPanel.open = !!d.open;
+        wsPanel.loaded = true;
         wsPanel.clearing = false;
         wsUpdateStat();
+        wsSyncActionButtons();
       })
       .catch(() => { if(wsPanel) wsPanel.clearing = false; });
   });
-  // 点击消息：展开/收起完整内容（换行关着时单行省略，展开后多行完整显示）
+  // 点击消息行/气泡：按稳定序号 seq 展开/收起完整内容（筛选或追加新帧后不发生错位）
   list.addEventListener('click', (e) => {
-    // 行内动作按钮（放行/改写/丢弃/编辑）不参与「展开-收起」
-    if(e.target.closest('.ws-acts')) return;
+    if(e.target.closest('.ws-acts,.ws-chat-acts,.ws-fmt-pill,.ws-fmt-bar,.ws-chat-toggle')) return;
+    if(window.getSelection && String(window.getSelection())) return;
+    if(wsPanel.viewMode === 'chat' && !e.target.closest('.ws-bubble')) return;
     const item = e.target.closest('.ws-item');
     if(!item) return;
+    const seq = parseInt(item.dataset.seq, 10);
     const idx = parseInt(item.dataset.wsidx, 10);
-    const m = wsVisibleMsgs()[idx];
+    const m = (!Number.isNaN(seq) ? wsPanel.msgs.find(x => x.seq === seq) : null) || wsVisibleMsgs()[idx];
     if(!m || WS_OP_LABEL[m.kind]) return;   // PING/PONG/CLOSE 没有可展开的正文
-    if(wsPanel.expanded.has(idx)) wsPanel.expanded.delete(idx);
-    else wsPanel.expanded.add(idx);
+    const key = wsMsgKey(m, idx);
+    if(wsPanel.expanded.has(key)) wsPanel.expanded.delete(key);
+    else wsPanel.expanded.add(key);
     rerender();
   });
 }

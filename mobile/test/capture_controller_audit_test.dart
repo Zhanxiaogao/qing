@@ -156,4 +156,48 @@ void main() {
     expect(ctrl.flowsError, isNotNull);
     expect(ctrl.flowsError, contains('刷新流量列表失败'));
   });
+
+  test('CaptureStatus 与电池/通知/协同连接状态解析与有效判定正确', () {
+    final st = CaptureStatus.fromMap({
+      'capturing': true,
+      'coreRunning': true,
+      'tunRunning': true,
+      'mode': 'collaborative',
+      'collabState': 'connecting',
+      'batteryOptIgnored': false,
+      'batteryBackgroundRestricted': false,
+      'batteryOptDismissed': true,
+      'notificationGranted': false,
+    });
+    expect(st.batteryOptIgnored, false);
+    expect(st.batteryBackgroundRestricted, false);
+    expect(st.batteryOptDismissed, true);
+    expect(st.notificationGranted, false);
+    expect(st.collabState, 'connecting');
+
+    final ctrl = CaptureController();
+    addTearDown(ctrl.dispose);
+    // 默认未受限时，用户手动确认已开启即可视为就绪
+    ctrl.batteryOptIgnored = false;
+    ctrl.batteryBackgroundRestricted = false;
+    ctrl.batteryOptDismissed = false;
+    expect(ctrl.batteryOptEffectivelyOk, false);
+
+    ctrl.batteryOptDismissed = true;
+    expect(ctrl.batteryOptEffectivelyOk, true);
+
+    // 若系统已强制后台受限，即使曾手动关闭提醒也必须重新提示
+    ctrl.batteryBackgroundRestricted = true;
+    expect(ctrl.batteryOptEffectivelyOk, false);
+
+    // 系统标准白名单开启时恒为就绪
+    ctrl.batteryOptIgnored = true;
+    expect(ctrl.batteryOptEffectivelyOk, true);
+
+    // 协同 connecting 阶段不算告警但应标记 isCollabConnecting
+    ctrl.prefs = const CapturePrefs(mode: 'collaborative');
+    ctrl.status = st;
+    expect(ctrl.isCollabConnecting, true);
+    expect(ctrl.hasCollabAlert, false);
+  });
 }

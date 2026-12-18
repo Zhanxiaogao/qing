@@ -127,6 +127,21 @@ func (s *Server) dropSearchCacheLocked(id string) {
 	}
 }
 
+// shrinkFlowsLocked 在批量淘汰或删除后释放过度冗余的底层切片数组，避免长跑峰值容量长期驻留。
+// 调用方必须已持有 s.mu 写锁。
+func (s *Server) shrinkFlowsLocked() {
+	if cap(s.flows) <= 2048 || len(s.flows) >= cap(s.flows)/4 {
+		return
+	}
+	newCap := len(s.flows) * 2
+	if newCap < 256 {
+		newCap = 256
+	}
+	shrunk := make([]*Flow, len(s.flows), newCap)
+	copy(shrunk, s.flows)
+	s.flows = shrunk
+}
+
 // OnTunnelClose 隧道关闭时按 ID 更新字节数/时长并再次推送。
 // 会话若已因上限被淘汰则静默忽略。
 func (s *Server) OnTunnelClose(id string, up, down int64, d time.Duration, errMsg string) {

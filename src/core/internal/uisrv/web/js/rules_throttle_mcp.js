@@ -956,12 +956,15 @@ function thIconMenuHTML(){
   const item = (act, label, sc, dis) =>
     '<div class="mi' + (dis ? ' dis' : '') + '" data-a="' + act + '"><span>' + esc(label) + '</span><span class="sc">' + esc(sc || '') + '</span></div>';
   const chk = (on) => '<span class="ctxchk">' + (on ? '✓' : '') + '</span>';
-  let h = item('toggle', thShownEnabled() ? '禁用' : '启用', 'Alt+J');
+  const on = thShownEnabled();
+  const locked = !on;
+  const lockedWhy = locked ? ' data-why="网络限制总开关已禁用，请先启用"' : '';
+  let h = item('toggle', on ? '禁用' : '启用', 'Alt+J');
   h += '<div class="sep"></div>';
   let n = 0;
   (thState.profiles || []).forEach((p, i) => {
     n++;
-    h += '<div class="mi" data-rid="' + esc(p.id || '') + '" data-tidx="' + i + '">' + chk(i === thState.index)
+    h += '<div class="mi' + (locked ? ' dis' : '') + '" data-rid="' + esc(p.id || '') + '" data-tidx="' + i + '"' + lockedWhy + '>' + chk(i === thState.index)
       + '<span>规则' + n + ': ' + esc(p.name || '未命名') + '</span><span class="sc"></span></div>';
   });
   if(!n) h += '<div class="mi dis"><span>（暂无规则）</span><span class="sc"></span></div>';
@@ -976,33 +979,46 @@ function thOpenIconMenu(x, y){
   m.className = 'bpmenu rwctx';   // rwctx = 左侧勾选槽（✓ 落在固定留白里，不挤动文字）
   m.id = 'thIconMenu';            // 登记表按 id 取菜单，不赋 id 等于没登记
   m.innerHTML = thIconMenuHTML();
-  // 规则行 = 设为当前。
-  // 主窗口与限速窗口各持一份配置、PUT 又是整份覆盖 ⇒ 先取服务端真值再改，
-  // 否则会把另一个窗口刚删掉的规则写回来、或把刚打开的总开关写回关闭。
-  m.querySelectorAll('.mi[data-rid]').forEach(el => {
-    el.onclick = async (ev) => {
-      ev.stopPropagation();
+  // 使用容器级事件委托，支持原地重绘菜单内容并保留滚动位置
+  m.onclick = async (ev) => {
+    const el = ev.target.closest('.mi');
+    if(!el) return;
+    ev.stopPropagation();
+    if(el.classList.contains('dis')){
+      if(el.dataset.why) toast(el.dataset.why);
+      return;
+    }
+    if(el.hasAttribute('data-rid')){
       const rid = el.getAttribute('data-rid') || '';
       const idx = parseInt(el.getAttribute('data-tidx'), 10);
-      thIconMenuClose();
+      const prevScroll = m.scrollTop;
       if(!(await thFetch())){ toast('读取配置失败，请重试'); return; }
       const at = rid ? (thState.profiles || []).findIndex(x => x && x.id === rid) : idx;
       if(at < 0){ toast('这条规则已经不存在了'); return; }
-      if(at === thState.index) return;
-      thState.index = at;
-      thAfterChange();
-    };
-  });
-  m.querySelectorAll('.mi[data-a]').forEach(el => {
-    el.onclick = (ev) => {
-      ev.stopPropagation();
-      const a = el.getAttribute('data-a');
-      thIconMenuClose();
-      if(a === 'toggle') thToggleEnabled();
-      if(a === 'add'){ thOpenWindow(); setTimeout(() => { try{ localStorage.setItem('qing.throttle.add', '1'); }catch(e){} }, 250); }
-      if(a === 'manage') thOpenWindow();
-    };
-  });
+      if(at !== thState.index){
+        thState.index = at;
+        await thAfterChange();
+      }
+      if(_thIconMenu === m && m.isConnected){
+        m.innerHTML = thIconMenuHTML();
+        m.scrollTop = prevScroll;
+      }
+      return;
+    }
+    const a = el.getAttribute('data-a');
+    if(a === 'toggle'){
+      const prevScroll = m.scrollTop;
+      await thToggleEnabled();
+      if(_thIconMenu === m && m.isConnected){
+        m.innerHTML = thIconMenuHTML();
+        m.scrollTop = prevScroll;
+      }
+      return;
+    }
+    thIconMenuClose();
+    if(a === 'add'){ thOpenWindow(); setTimeout(() => { try{ localStorage.setItem('qing.throttle.add', '1'); }catch(e){} }, 250); }
+    if(a === 'manage') thOpenWindow();
+  };
   document.body.appendChild(m);
   m.classList.add('show');
   if(typeof ctxPlace === 'function') ctxPlace(m, x, y, 6);

@@ -1027,66 +1027,183 @@ async function gwQuickLoad(){
     return await r.json();
   }catch(e){ return null; }
 }
-async function gwQuickToggle(){
-  const j = await gwQuickLoad();
-  if(!j){ toast('网关配置未载入，无法切换网关'); return; }
-  j.enabled = !(j.enabled === true);
+let _gwQuickData = null;
+let _gwQuickSaving = false;
+let _gwQuickDirty = false;
+let _gwQuickSeq = 0;
+let _gwQuickConfirmed = null;
+
+function gwQuickCaptureSnap(j){
+  const ents = (j && Array.isArray(j.gateways)) ? j.gateways.map(e => !!(e && e.enabled)) : [];
+  return { enabled: !!(j && j.enabled === true), ents };
+}
+
+function gwQuickRestoreSnap(j, snap){
+  if(!j || !snap) return;
+  j.enabled = !!snap.enabled;
+  if(Array.isArray(j.gateways)){
+    j.gateways.forEach((e, i) => {
+      if(e && i < snap.ents.length) e.enabled = snap.ents[i];
+    });
+  }
+}
+
+// 原地同步顶栏网关快捷菜单的开关态与置灰态，避免重设 innerHTML 销毁节点吞掉快速连点。
+function gwQuickMenuSyncDOM(j){
+  const m = document.getElementById('gwQMenu');
+  if(!m || !m.isConnected || !j) return;
+  const on = j.enabled === true;
+  const locked = !on;
+  const lockedWhy = '网关总开关已禁用，请先启用';
+  const tgl = m.querySelector('.item[data-c="toggle"] > span:nth-child(2)');
+  if(tgl) tgl.textContent = on ? '禁用' : '启用';
+  const ents = j.gateways || [];
+  m.querySelectorAll('.item[data-i]').forEach(el => {
+    const e = ents[+el.dataset.i];
+    el.classList.toggle('disabled', locked);
+    el.setAttribute('aria-disabled', locked ? 'true' : 'false');
+    if(locked) el.setAttribute('data-why', lockedWhy);
+    else el.removeAttribute('data-why');
+    const tk = el.querySelector('.tick');
+    if(tk && e) tk.textContent = e.enabled ? '✓' : '';
+  });
+}
+
+function gwQuickSyncUI(j){
+  if(j) state.gwQuickOn = j.enabled === true;
+  if(typeof refreshQuickIcons === 'function') refreshQuickIcons();
+  gwQuickMenuSyncDOM(j);
+}
+
+// 串行合并写回网关配置：连点期间只保留最新终态，避免并发 PUT 乱序覆盖。
+async function gwQuickFlush(){
+  if(_gwQuickSaving){ _gwQuickDirty = true; return; }
+  _gwQuickSaving = true;
   try{
-    const resp = await coreFetch(CORE + '/api/gateway', { method:'PUT', headers:{'Content-Type':'application/json'}, body: JSON.stringify(j) });
-    if(!resp.ok){ toast('网关保存失败：HTTP ' + resp.status); return; }
-    // ：必须写回 state.gwQuickOn —— 顶栏图标就是读它决定颜色的。
-    // 此前只调 refreshQuickIcons 却从不赋值 ⇒ 图标永远是「已禁用」。
-    state.gwQuickOn = j.enabled === true;
-    try{ localStorage.setItem(SYNC_KEY, String(Date.now())); }catch(e2){}
-    if(typeof refreshQuickIcons === 'function') refreshQuickIcons();
-    toast(j.enabled ? '网关已启用' : '网关已禁用');
-  }catch(e){ toast('切换失败：' + coreErrText(e)); }
+    while(_gwQuickDirty){
+      _gwQuickDirty = false;
+      const j = _gwQuickData;
+      if(!j) break;
+      const sentSeq = _gwQuickSeq;
+      const sentSnap = gwQuickCaptureSnap(j);
+      let ok = false;
+      let errMsg = '';
+      try{
+        const resp = await coreFetch(CORE + '/api/gateway', {
+          method:'PUT', headers:{'Content-Type':'application/json'}, body: JSON.stringify(j),
+        });
+        if(resp.ok){
+          ok = true;
+          try{ localStorage.setItem(SYNC_KEY, String(Date.now())); }catch(e2){}
+        }else{
+          errMsg = 'HTTP ' + resp.status;
+        }
+      }catch(e){
+        errMsg = coreErrText(e);
+      }
+      if(ok){
+        _gwQuickConfirmed = sentSnap;
+      }else if(!_gwQuickDirty && _gwQuickSeq === sentSeq){
+        gwQuickRestoreSnap(j, _gwQuickConfirmed);
+        gwQuickSyncUI(j);
+        toast('网关保存失败：' + (errMsg || '已恢复原状态'));
+      }
+    }
+  }finally{
+    _gwQuickSaving = false;
+  }
+}
+
+async function gwQuickToggle(){
+  const menuOpen = !!(document.getElementById('gwQMenu') && document.getElementById('gwQMenu').isConnected);
+  let j = _gwQuickData;
+  if(!j || (!menuOpen && !_gwQuickSaving)){
+    const fresh = await gwQuickLoad();
+    if(!fresh){ toast('网关配置未载入，无法切换网关'); return; }
+    j = fresh;
+    _gwQuickData = j;
+  }
+  if(!_gwQuickSaving) _gwQuickConfirmed = gwQuickCaptureSnap(j);
+  const want = !(j.enabled === true);
+  j.enabled = want;
+  _gwQuickSeq++;
+  _gwQuickDirty = true;
+  gwQuickSyncUI(j);
+  toast(want ? '网关已启用' : '网关已禁用');
+  return gwQuickFlush();
 }
 async function gwQuickMenu(x, y){
   const j = await gwQuickLoad();
+  if(j){
+    _gwQuickData = j;
+    if(!_gwQuickSaving) _gwQuickConfirmed = gwQuickCaptureSnap(j);
+  }
   const old = document.getElementById('gwQMenu'); if(old) old.remove();
   const m = document.createElement('div');
   m.id = 'gwQMenu'; m.className = 'colmenu show';
   m.style.position = 'fixed'; m.style.zIndex = 'calc(var(--z-dialog2) + 10)';
-  const on = j && j.enabled === true;
-  let h = '<div class="item" data-c="toggle"><span class="tick">' + (on ? '✓' : '') + '</span><span>'
-        + (on ? '禁用' : '启用') + '</span><span class="arrow">Ctrl+Shift+G</span></div>';
-  const ents = (j && j.gateways) || [];
-  if(ents.length){
+  const paint = () => {
+    const cur = _gwQuickData || j;
+    const on = !!(cur && cur.enabled === true);
+    const locked = !on;
+    const lockedWhy = locked ? ' data-why="网关总开关已禁用，请先启用"' : '';
+    // 总开关纯文字切换（不打勾），与重写/断点/左上角调试菜单保持一致
+    let h = '<div class="item" data-c="toggle"><span class="tick"></span><span>'
+          + (on ? '禁用' : '启用') + '</span><span class="arrow">Ctrl+Shift+G</span></div>';
+    const ents = (cur && cur.gateways) || [];
     h += '<div class="sep"></div>';
-    ents.slice(0, 8).forEach((e, i) => {
-      h += '<div class="item" data-i="' + i + '"><span class="tick">' + (e.enabled ? '✓' : '') + '</span><span>规则'
-        + (i + 1) + ': ' + esc(e.name || '未命名') + '</span></div>';
-    });
-  }
-  h += '<div class="sep"></div>'
-    + '<div class="item" data-c="add"><span class="tick"></span><span>添加规则</span><span class="arrow">Shift+Alt+G</span></div>'
-    + '<div class="item" data-c="manage"><span class="tick"></span><span>管理规则</span><span class="arrow">Alt+G</span></div>';
-  m.innerHTML = h;
+    if(ents.length){
+      ents.forEach((e, i) => {
+        h += '<div class="item' + (locked ? ' disabled' : '') + '" data-i="' + i + '"' + lockedWhy + '><span class="tick">' + (e.enabled ? '✓' : '') + '</span><span>规则'
+          + (i + 1) + ': ' + esc(e.name || '未命名') + '</span></div>';
+      });
+    } else {
+      h += '<div class="item disabled"><span class="tick"></span><span>（暂无规则）</span></div>';
+    }
+    h += '<div class="sep"></div>'
+      + '<div class="item" data-c="add"><span class="tick"></span><span>添加规则</span><span class="arrow">Shift+Alt+G</span></div>'
+      + '<div class="item" data-c="manage"><span class="tick"></span><span>管理规则</span><span class="arrow">Alt+G</span></div>';
+    m.innerHTML = h;
+  };
+  paint();
   document.body.appendChild(m);
-  // ：改为 append 之后走 ctxPlace（原先在 append 前写死 230/220 估算）
   ctxPlace(m, x, y, 8);
-  // ：本菜单是**异步**上屏的（先 await gwQuickLoad）⇒ 补一次层同步，见 qsTopMenu 同款注释。
+  // 本菜单是异步上屏的（先 await gwQuickLoad）⇒ 补一次层同步，确保点外关闭与模态锁定立刻生效
   try{ LAYER.sync(); }catch(e){}
-  m.addEventListener('click', async (ev) => {
+  m.addEventListener('click', (ev) => {
     const it = ev.target.closest('.item'); if(!it) return;
+    if(it.classList.contains('disabled')){
+      if(it.dataset.why) toast(it.dataset.why);
+      return;
+    }
     const c = it.dataset.c;
-    if(window.QMOTION) QMOTION.leaveAndRemove(m, 'menu'); else m.remove();
-    if(c === 'toggle'){ await gwQuickToggle(); return; }
-    if(c === 'manage'){ if(typeof openGatewayWindow === 'function') openGatewayWindow(); else toast('当前环境不支持独立网关窗口'); return; }
+    if(c === 'toggle'){
+      gwQuickToggle();
+      return;
+    }
+    if(c === 'manage'){
+      if(window.QMOTION) QMOTION.leaveAndRemove(m, 'menu'); else m.remove();
+      if(typeof openGatewayWindow === 'function') openGatewayWindow(); else toast('当前环境不支持独立网关窗口');
+      return;
+    }
     if(c === 'add'){
+      if(window.QMOTION) QMOTION.leaveAndRemove(m, 'menu'); else m.remove();
       if(typeof openGatewayWindow === 'function'){ openGatewayWindow(); gwSetPendingNew(); }
       else toast('当前环境不支持独立网关窗口');
       return;
     }
-    if(it.dataset.i !== undefined && j){
-      const e = j.gateways[+it.dataset.i];
-      if(e){ e.enabled = !e.enabled;
-        try{
-          const resp = await coreFetch(CORE + '/api/gateway', { method:'PUT', headers:{'Content-Type':'application/json'}, body: JSON.stringify(j) });
-          if(!resp.ok){ toast('网关保存失败：HTTP ' + resp.status); return; }
-          toast((e.name || '规则') + (e.enabled ? ' 已启用' : ' 已禁用'));
-        }catch(err){ toast('网关保存失败：' + coreErrText(err)); } }
+    if(it.dataset.i !== undefined && _gwQuickData){
+      const e = (_gwQuickData.gateways || [])[+it.dataset.i];
+      if(e){
+        if(!_gwQuickSaving) _gwQuickConfirmed = gwQuickCaptureSnap(_gwQuickData);
+        const want = !e.enabled;
+        e.enabled = want;
+        _gwQuickSeq++;
+        _gwQuickDirty = true;
+        gwQuickSyncUI(_gwQuickData);
+        toast((e.name || '规则') + (want ? ' 已启用' : ' 已禁用'));
+        gwQuickFlush();
+      }
     }
   });
 }

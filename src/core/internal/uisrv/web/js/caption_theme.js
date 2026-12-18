@@ -160,7 +160,7 @@ const CHILD_TITLES = {
   // 注入 winMinimize/winToggleMaximize/winClose/winStartDrag），
   // 这里只补「哪个 body class 对应哪个标题」。
   terminalwin:    { title: '代理终端' },
-  codecwin:       { title: '编解码' },
+  codecwin:       { title: '工具箱' },
   devtoolswin:    { title: '开发小工具' },
   ipquerywin:     { title: 'IP 查询' },
   curloptwin:     { title: 'cURL 选项' },

@@ -26,6 +26,7 @@ object QingPrefs {
     private const val KEY_DNS_SERVER = "dns_server"
     private const val KEY_UPSTREAM_PROXY = "upstream_proxy"
     private const val KEY_CAPTURING = "capturing"
+    private const val KEY_BATTERY_OPT_DISMISSED = "battery_opt_dismissed"
 
     const val MODE_STANDALONE = "standalone"
     const val MODE_COLLABORATIVE = "collaborative"
@@ -511,6 +512,13 @@ object QingPrefs {
         sp(ctx).edit().putBoolean(KEY_CAPTURING, running).apply()
     }
 
+    fun isBatteryOptDismissed(ctx: Context): Boolean =
+        sp(ctx).getBoolean(KEY_BATTERY_OPT_DISMISSED, false)
+
+    fun setBatteryOptDismissed(ctx: Context, dismissed: Boolean) {
+        sp(ctx).edit().putBoolean(KEY_BATTERY_OPT_DISMISSED, dismissed).apply()
+    }
+
     fun toMap(ctx: Context): Map<String, Any> {
         val desktops = getDesktops(ctx)
         val activeId = getActiveDesktopId(ctx)
@@ -530,6 +538,7 @@ object QingPrefs {
             "dnsServer" to getDnsServer(ctx),
             "upstreamProxy" to getUpstreamProxy(ctx),
             "capturing" to isCapturing(ctx),
+            "batteryOptDismissed" to isBatteryOptDismissed(ctx),
         )
     }
 }

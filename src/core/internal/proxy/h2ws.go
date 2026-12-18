@@ -323,6 +323,7 @@ func (s *Server) handleH2WebSocket(w http.ResponseWriter, r *http.Request, connH
 		return
 	}
 	_ = upstream.SetDeadline(time.Time{})
+	f.RespStartMs = time.Now().UnixMilli()
 	// 响应头重写：与 h1 同一条链（这里是 101，没有正文）。
 	// 先落状态码再跑规则 —— 否则按 `~s 101` 过滤的响应规则永远不命中（与 h2 普通路径同理）。
 	f.StatusCode = resp.StatusCode
@@ -340,6 +341,7 @@ func (s *Server) handleH2WebSocket(w http.ResponseWriter, r *http.Request, connH
 		resp.Header["Sec-Websocket-Extensions"] = keepWSExt
 	}
 	f.RespHeaders = headersToSlice(resp.Header)
+	f.RespHeadersSize = headersByteSize(f.RespHeaders, resp.Proto+" "+resp.Status)
 
 	if resp.StatusCode != http.StatusSwitchingProtocols {
 		// 上游拒绝：状态码原样回给浏览器（401/403/404 对排查很重要），并留一条会话。
@@ -381,12 +383,14 @@ func (s *Server) handleH2WebSocket(w http.ResponseWriter, r *http.Request, connH
 	_ = rc.Flush()
 
 	setServerAddr(f, target, opt.portOr(443))
+	applyConnServerIP(f, upstream)
 	f.ReqStartMs = start.UnixMilli()
 	f.StatusCode = 101
 	f.StatusText = "Switching Protocols (RFC 8441)"
-	s.publish(f)
 	f.WS = s.newWSSessionFor(f.ID)
 
+	// 必须先挂 f.WS 再由 relayWS 统一 publish(cloneFlow(f))，避免前端收到 101 后
+	// 立即拉取 /api/flow/{id}/ws 偶发 404，也消除裸指针并发竞争。
 	s.relayWS(&flushWriter{w: w, rc: rc}, r.Body, &bufferedConn{Conn: upstream, r: br},
 		f, f.WS, start, "Switching Protocols", "", resp.Header, true)
 }

@@ -118,6 +118,7 @@ func (s *Server) StartHostsWatch(path string, interval time.Duration) {
 	go func() {
 		t := time.NewTicker(interval)
 		defer t.Stop()
+		netTick := 0
 		for {
 			select {
 			case <-w.stop:
@@ -136,14 +137,19 @@ func (s *Server) StartHostsWatch(path string, interval time.Duration) {
 				}
 				// 监测网卡 / TUN 虚拟网卡启停或 IP 切换：VPN/TUN 重建后连接池里绑定旧出口的
 				// 空闲连接会变成黑洞（发送后等待 TCP 重传约 21s 超时），需立即作废清池。
-				if curNet := netInterfacesFingerprint(); curNet != "" && lastNet != "" && curNet != lastNet {
-					if !cleared {
-						s.closeIdleUpstreams()
+				// GetAdaptersAddresses 开销较高，按每 5 个 tick（默认 10s）检查一次即可覆盖切网场景。
+				netTick++
+				if netTick >= 5 {
+					netTick = 0
+					if curNet := netInterfacesFingerprint(); curNet != "" && lastNet != "" && curNet != lastNet {
+						if !cleared {
+							s.closeIdleUpstreams()
+						}
+						log.Printf("检测到本机网络接口/IP 变化 ⇒ 已作废上游闲置连接，避免复用失效出口")
+						lastNet = curNet
+					} else if curNet != "" && lastNet == "" {
+						lastNet = curNet
 					}
-					log.Printf("检测到本机网络接口/IP 变化 ⇒ 已作废上游闲置连接，避免复用失效出口")
-					lastNet = curNet
-				} else if curNet != "" && lastNet == "" {
-					lastNet = curNet
 				}
 			}
 		}

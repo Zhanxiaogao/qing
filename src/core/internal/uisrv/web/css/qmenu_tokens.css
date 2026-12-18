@@ -6,6 +6,7 @@
   border:1px solid var(--glass-bd);border-radius:var(--qm-r);
   box-shadow:var(--qm-sh);padding:4px;color:var(--fg);font-size:var(--fs-2);
   min-width:200px;max-height:calc(100vh - 16px);overflow-y:auto;overflow-x:hidden;
+  overscroll-behavior:contain;
   isolation:isolate;
   /* 滚动条改隐式：改由全局 ::-webkit-scrollbar + .sb-shown 控制（原 scrollbar-width/scrollbar-color 会压过 webkit 定制） */
 }
@@ -99,5 +100,16 @@
 /* ---- 入场与退场：改用过渡（2026-12-05 第二批）——规则统一写在 dialogs_extra.css「浮层开合 · 过渡版」，
    这里只留各菜单的静态样式。悬停二级菜单（.colmenu.sub / .md-sub）在那边设成纯淡入淡出：
    它的安全区是用 getBoundingClientRect 量的，位移 / 缩放会把同一时刻的测量结果一起带偏。 ---- */
-/* hover 展开态与 hover 同色 */
-.menu-drop .md-item.has-sub.on,.md-sub .md-item.has-sub.on,#sysProxyMenu .item.sub-hover{background:var(--qm-hover);color:var(--fg)}
+/* hover 展开态与 hover 同色（一级、二级与顶栏右键菜单保持统一） */
+.menu-drop .md-item.has-sub.on,.md-sub .md-item.has-sub.on,#sysProxyMenu .item.sub-hover,
+.bpmenu .mi.sub-open,.colmenu .item.sub-open{
+  background:var(--qm-hover);
+  color:var(--fg);
+}
+/* 一级规则父项启用状态点（使用伪元素避免嵌套 span 干扰文案节点与对齐） */
+.md-tick.is-dot{
+  display:inline-flex;align-items:center;justify-content:center;
+}
+.md-tick.is-dot::before{
+  content:"";width:6px;height:6px;border-radius:50%;background:var(--green);
+}

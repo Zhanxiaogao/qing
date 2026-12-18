@@ -130,6 +130,26 @@ func isSelfServerIP(ip string) bool {
 	return p.IsLoopback() || p.IsUnspecified() || isLocalIP(ip)
 }
 
+// applyConnServerIP 从已建立的上游连接提取真实远端 IP（过滤本机/回环地址）。
+func applyConnServerIP(f *Flow, c net.Conn) {
+	if f == nil || c == nil || f.ServerIP != "" {
+		return
+	}
+	ra := c.RemoteAddr()
+	if ra == nil {
+		return
+	}
+	host, _, err := net.SplitHostPort(ra.String())
+	if err != nil {
+		host = ra.String()
+	}
+	host = strings.Trim(host, "[]")
+	if net.ParseIP(host) == nil || isSelfServerIP(host) {
+		return
+	}
+	f.ServerIP = host
+}
+
 // 工作台「设备」分组的标签：
 // - 本机来源 → "本机 127.0.0.1"
 // - 非本机来源 → "手机 192.168.21.75"

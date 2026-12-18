@@ -30,6 +30,10 @@ class CaptureStatus {
   final String lastError;
   final bool overlayRunning;
   final int pendingBreakpoints;
+  final bool batteryOptIgnored;
+  final bool batteryBackgroundRestricted;
+  final bool batteryOptDismissed;
+  final bool notificationGranted;
   final String openRoute;
 
   const CaptureStatus({
@@ -61,6 +65,10 @@ class CaptureStatus {
     this.lastError = '',
     this.overlayRunning = false,
     this.pendingBreakpoints = 0,
+    this.batteryOptIgnored = true,
+    this.batteryBackgroundRestricted = false,
+    this.batteryOptDismissed = false,
+    this.notificationGranted = true,
     this.openRoute = '',
   });
 
@@ -70,6 +78,10 @@ class CaptureStatus {
     bool? capturing,
     bool? overlayRunning,
     int? pendingBreakpoints,
+    bool? batteryOptIgnored,
+    bool? batteryBackgroundRestricted,
+    bool? batteryOptDismissed,
+    bool? notificationGranted,
   }) {
     return CaptureStatus(
       capturing: capturing ?? this.capturing,
@@ -100,6 +112,11 @@ class CaptureStatus {
       lastError: lastError,
       overlayRunning: overlayRunning ?? this.overlayRunning,
       pendingBreakpoints: pendingBreakpoints ?? this.pendingBreakpoints,
+      batteryOptIgnored: batteryOptIgnored ?? this.batteryOptIgnored,
+      batteryBackgroundRestricted:
+          batteryBackgroundRestricted ?? this.batteryBackgroundRestricted,
+      batteryOptDismissed: batteryOptDismissed ?? this.batteryOptDismissed,
+      notificationGranted: notificationGranted ?? this.notificationGranted,
       openRoute: openRoute,
     );
   }
@@ -134,6 +151,10 @@ class CaptureStatus {
       lastError: (m['lastError'] as String?) ?? '',
       overlayRunning: m['overlayRunning'] == true,
       pendingBreakpoints: (m['pendingBreakpoints'] as num?)?.toInt() ?? 0,
+      batteryOptIgnored: m['batteryOptIgnored'] != false,
+      batteryBackgroundRestricted: m['batteryBackgroundRestricted'] == true,
+      batteryOptDismissed: m['batteryOptDismissed'] == true,
+      notificationGranted: m['notificationGranted'] != false,
       openRoute: (m['openRoute'] as String?) ?? '',
     );
   }
@@ -905,6 +926,38 @@ class NativeBridge {
   static Future<Map<String, dynamic>> requestIgnoreBatteryOptimizations() async {
     try {
       final res = await _ch.invokeMethod<Map>('requestIgnoreBatteryOptimizations');
+      return Map<String, dynamic>.from(res ?? const {});
+    } catch (_) {
+      return const {'ok': false};
+    }
+  }
+
+  static Future<Map<String, dynamic>> setBatteryOptDismissed(
+    bool dismissed,
+  ) async {
+    try {
+      final res = await _ch.invokeMethod<Map>(
+        'setBatteryOptDismissed',
+        {'dismissed': dismissed},
+      );
+      return Map<String, dynamic>.from(res ?? const {});
+    } catch (_) {
+      return const {'ok': false};
+    }
+  }
+
+  static Future<Map<String, dynamic>> getNotificationStatus() async {
+    try {
+      final res = await _ch.invokeMethod<Map>('getNotificationStatus');
+      return Map<String, dynamic>.from(res ?? const {});
+    } catch (_) {
+      return const {'granted': true};
+    }
+  }
+
+  static Future<Map<String, dynamic>> openNotificationSettings() async {
+    try {
+      final res = await _ch.invokeMethod<Map>('openNotificationSettings');
       return Map<String, dynamic>.from(res ?? const {});
     } catch (_) {
       return const {'ok': false};

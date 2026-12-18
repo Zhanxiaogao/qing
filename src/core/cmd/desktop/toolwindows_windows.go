@@ -76,7 +76,7 @@ func openTerminalWindow(mainWin webview.WebView, mainHwnd uintptr, uiURL string,
 
 func openCodecWindow(mainWin webview.WebView, mainHwnd uintptr, uiURL string, dark bool) bool {
 	return codecWin.open(mainWin, mainHwnd, uiURL, "/codec",
-		"编解码 — qing", codecWinW, codecWinH, dark)
+		"工具箱", codecWinW, codecWinH, dark)
 }
 
 func openDevToolsWindow(mainWin webview.WebView, mainHwnd uintptr, uiURL string, dark bool) bool {

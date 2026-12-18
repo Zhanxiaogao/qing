@@ -37,7 +37,7 @@ const MENU_KEYS = [
   { key:'F3', ctrl:false, shift:false, alt:false, run:()=>toggleEnvsPane() },
   { key:'F4', ctrl:false, shift:false, alt:false, run:()=>toggleHistoryPane() },
   { key:'F5', ctrl:false, shift:false, alt:false, run:()=>toast('当前版本只有只读设备列表，没有独立设备面板') },
-  { key:'F6', ctrl:false, shift:false, alt:false, run:()=>toast('当前版本没有独立工具箱面板，工具可从工具菜单打开') },
+  { key:'F6', ctrl:false, shift:false, alt:false, run:()=>openToolWindow('codec') },
   // ---- 调试：极速模式 / 无痕模式 ----
   { key:'F9',  ctrl:false, shift:false, alt:false, run:()=>toggleTurboMode() },
   { key:'F10', ctrl:false, shift:false, alt:false, run:()=>toggleIncognito() },

@@ -362,6 +362,15 @@ func (s *Server) handleMITMRequest(conn net.Conn, req *http.Request, host string
 	// handleConnect 的循环用 bufio 读请求，升级后的 ws 帧很可能已被预读进
 	// 缓冲区，直接读底层 conn 会把这些字节丢掉。
 	if resp.StatusCode == http.StatusSwitchingProtocols && isWebSocketRequest(req.Header.Get) {
+		ipt.apply(f)
+		f.RespStartMs = time.Now().UnixMilli()
+		if order := getRespOrder(); len(order) > 0 {
+			f.RespHeaders = headersToSliceOrdered(resp.Header, order)
+		} else {
+			f.RespHeaders = headersToSlice(resp.Header)
+		}
+		f.ReqHeadersSize = headersByteSize(f.ReqHeaders, req.Method+" "+req.URL.RequestURI()+" "+req.Proto)
+		f.RespHeadersSize = headersByteSize(f.RespHeaders, resp.Proto+" "+resp.Status)
 		if serverRW, ok := resp.Body.(io.ReadWriter); ok {
 			f.WS = s.newWSSessionFor(f.ID)
 			accept := resp.Header.Get("Sec-WebSocket-Accept")
@@ -372,6 +381,7 @@ func (s *Server) handleMITMRequest(conn net.Conn, req *http.Request, host string
 				strings.TrimPrefix(resp.Status, "101 "), accept, resp.Header)
 			return
 		}
+		_ = resp.Body.Close()
 		f.Error = "101 响应不提供双向通道（Transport 层）"
 		s.writeError(conn, 502, "WebSocket Upgrade Failed")
 		f.DurationMs = time.Since(start).Milliseconds()

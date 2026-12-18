@@ -409,7 +409,15 @@ func edgeOverlayProc(hwnd uintptr, msg uint32, wParam, lParam uintptr) uintptr {
 	case wmEraseBkgnd:
 		return 1
 	case wmPaint:
-		procValidateRect.Call(hwnd, 0)
+		// 必须走 BeginPaint/EndPaint 清除系统内部绘制标志（RDW_INTERNALPAINT）；
+		// 仅调 ValidateRect 在 WS_EX_LAYERED 分层覆盖窗上可能无法清除该标志，导致 WM_PAINT 无限重投。
+		var ps paintStruct
+		hdc, _, _ := procBeginPaint.Call(hwnd, uintptr(unsafe.Pointer(&ps)))
+		if hdc != 0 {
+			procEndPaint.Call(hwnd, uintptr(unsafe.Pointer(&ps)))
+		} else {
+			procValidateRect.Call(hwnd, 0)
+		}
 		return 0
 	case wmMouseActivate:
 		// 覆盖窗绝不参与激活（坑 #397）。

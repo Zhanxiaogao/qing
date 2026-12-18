@@ -55,10 +55,15 @@ fi
 "$SCRIPT_DIR/build-frontend.sh"
 
 echo "==> 构建 macOS 壳（CGO_ENABLED=0 + purego，无 CGO 依赖，可跨芯片编译）"
+if [ -z "${QING_VERSION:-}" ] && [ -f "$REPO_DIR/VERSION" ]; then
+  QING_VERSION="$(grep -E -v '^[[:space:]]*(#|$)' "$REPO_DIR/VERSION" | head -n 1 | tr -d '\r\n ')"
+fi
+QING_VERSION="${QING_VERSION:-$(git -C "$REPO_DIR" describe --tags --abbrev=0 2>/dev/null || echo dev)}"
 mkdir -p "$OUT_DIR"
 cd "$CORE_DIR"
 CGO_ENABLED=0 GOOS=darwin GOARCH="$ARCH" \
   go build -tags "http2legacy purego" \
+  -ldflags "-s -w -X qing/core/internal/appver.Version=${QING_VERSION}" \
   -o "$OUT_DIR/qing" ./cmd/desktop-mac
 cd "$REPO_DIR"
 

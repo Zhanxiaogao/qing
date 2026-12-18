@@ -433,6 +433,7 @@ async function initSettingsWindow(){
       const hr = await fetch(CORE + '/api/health', { cache:'no-store' });
       if(hr.ok){
         const hj = await hr.json();
+        if(typeof syncAppMetaFromHealth === 'function') syncAppMetaFromHealth(hj);
         window.__nativeDialogs = !!hj.nativeDialogs;
         if(typeof refreshNativeDialogButtons === 'function') refreshNativeDialogButtons();
       }

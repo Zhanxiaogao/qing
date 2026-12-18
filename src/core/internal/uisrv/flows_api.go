@@ -2,6 +2,7 @@ package uisrv
 
 import (
 	"bytes"
+	"encoding/base64"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -313,11 +314,20 @@ func (a *Server) handleFlowWSMsg(w http.ResponseWriter, r *http.Request, id stri
 		return
 	}
 	if m.FileLen <= 0 {
-		// 没有日志副本：Text 就是全文
+		// 没有日志副本：优先按 RawB64 还原无损二进制，否则直接输出 Text
+		var raw []byte
+		if m.RawB64 != "" {
+			if dec, derr := base64.StdEncoding.DecodeString(m.RawB64); derr == nil {
+				raw = dec
+			}
+		}
+		if raw == nil {
+			raw = []byte(m.Text)
+		}
 		w.Header().Set("Content-Type", "application/octet-stream")
-		w.Header().Set("Content-Length", strconv.Itoa(len(m.Text)))
+		w.Header().Set("Content-Length", strconv.Itoa(len(raw)))
 		w.Header().Set("Cache-Control", "no-store")
-		_, _ = io.WriteString(w, m.Text)
+		_, _ = w.Write(raw)
 		return
 	}
 	path, ok := a.srv.WSLogFilePath(id)

@@ -35,7 +35,7 @@ npm test                                 # 自举 headless 双内核并跑全部
    前端所有 window.\* 探测都落空 ⇒ 回退路径天然激活）；`-tags http2legacy` 为强制项；
 2. 起**两个**内核实例（#23 双内核底座）：「新前端内核」`QING_NEW_UI=all` 与
    「旧前端内核」`QING_NEW_UI=0`，各自随机空闲端口、独立临时沙箱（`QING_CONFIG_DIR` +
-   `-certdir`）与独立日志（`e2e/.state/core-new.log` / `core-old.log`），互不串扰，
+   `-certdir`）与独立日志（`tests/e2e/.state/core-new.log` / `core-old.log`），互不串扰，
    **不碰真实 ~/.qing**（迁移期：内核读取 `QING_NEW_UI` 自 #21 生效，其合入前两实例都服务旧前端，属预期）；
 3. 轮询 `/api/health` 就绪后跑用例，teardown 停两个进程、删两个沙箱。
 
@@ -83,7 +83,7 @@ Safari 16.4 档，见 spec #18「浏览器引擎下限」）。首次使用先 `
 测试侧解决（授权、替代断言），不得改旧前端的任何文件。
 
 **双内核。** self 模式自举两个无壳内核（同上「运行」第 2 步），连接信息在
-`e2e/.state/server.json`（`newFrontend` / `oldFrontend` 各含 apiBase、proxyBase、pid、
+`tests/e2e/.state/server.json`（`newFrontend` / `oldFrontend` 各含 apiBase、proxyBase、pid、
 sandbox、log）：
 
 | 内核 | 环境变量 | 用途 |
@@ -128,7 +128,7 @@ node http 服务；必须用**非本地地址**作 Host —— 内核对「明�
 
 ## 约定与边界
 
-- **前端零改动**：`core/internal/uisrv/index.html` 与 `web/` 被 spec 冻结，本套件只适配它
+- **前端零改动**：`src/core/internal/uisrv/index.html` 与 `web/` 被 spec 冻结，本套件只适配它
   （选择器来自既有 DOM：`#toast.show`、`#setDrawer .set-zone`、`#themeRow .theme-btn`、
   `#flowBody tr[data-id]`、`#reName`、`#rtList .rt-item`；无 data-testid 可用）。
 - **toast 有 1.8s 自动隐藏**：回退断言用 `waitToast()`（1.5s 窗口内捕捉）。
@@ -137,7 +137,7 @@ node http 服务；必须用**非本地地址**作 Host —— 内核对「明�
   要到下一帧才派发，会被浮层的「滚动即关」关掉刚打开的弹层；`clickSettled()` 先等布局静止、
   滚到视口中部、等滚动静止再点（界面字体用例）。
 - 单 worker 串行：内核是共享被测对象（抓包开关/规则/主题为全局态）。
-- self 模式端口随机（`playwright.config.ts` 无固定端口依赖）；内核日志在 `e2e/.state/core.log`。
+- self 模式端口随机（`playwright.config.ts` 无固定端口依赖）；内核日志在 `tests/e2e/.state/core.log`。
 
 ## 底座用例
 

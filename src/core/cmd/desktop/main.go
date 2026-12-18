@@ -93,6 +93,7 @@ func main() {
 	}
 	// 单实例检查通过后再接管崩溃输出，避免重复实例抢写或误报 crash-prev。
 	uisrv.InitCrashLog()
+	uisrv.ApplyDefaultMemLimit()
 	// 进程树护栏：将当前进程纳入带 KILL_ON_JOB_CLOSE 的 Win32 Job Object，
 	// 确保 qing 崩溃或被任务管理器强杀时，WebView2 全家桶及残留子进程全部随内核自动清理。
 	// 必须在 webview.New 与后台 goroutine 之前完成；失败仅记日志、不阻断启动。

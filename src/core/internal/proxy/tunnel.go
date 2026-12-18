@@ -526,8 +526,10 @@ func (s *Server) prefixedMITM(clientConn net.Conn, target string, pre []byte, sn
 		default:
 			reason = "TLS 握手失败：" + herr.Error()
 		}
-		diagLog("BRANCH-4", "handshake-fail->close host=%s sni=%q leaf=%q dev=%q certReject=%v strike=%v autoBypassAdded=%v err=%v",
-			target, sni, leafHost, abDevID, certReject, strike, added, herr)
+		if shouldLogTLSHandshakeFail(abClientIP, leafHost) {
+			diagLog("BRANCH-4", "handshake-fail->close host=%s sni=%q leaf=%q dev=%q certReject=%v strike=%v autoBypassAdded=%v err=%v",
+				target, sni, leafHost, abDevID, certReject, strike, added, herr)
+		}
 		s.openFailFlowOpt(clientAddr, target, sni, reason, opt)
 		_ = clientConn.Close()
 		return
@@ -879,4 +881,39 @@ func (s *Server) rawTunnelWithPrefix(clientConn net.Conn, target string, prefix,
 	f.Pending = false
 	s.mu.Unlock()
 	s.publish(f)
+}
+
+const (
+	tlsFailLogWindow   = 10 * time.Second
+	tlsFailLogMaxEntry = 256
+)
+
+var (
+	tlsFailLogMu    sync.Mutex
+	tlsFailLogLast  = map[string]time.Time{}
+	tlsFailLogNowFn = time.Now
+)
+
+// shouldLogTLSHandshakeFail 对同一客户端与域名的连续握手失败日志做短窗节流，
+// 避免客户端高频重试时每分钟刷出上千条重复诊断日志。
+func shouldLogTLSHandshakeFail(clientIP, host string) bool {
+	key := clientIP + "|" + strings.ToLower(strings.TrimSpace(host))
+	now := tlsFailLogNowFn()
+	tlsFailLogMu.Lock()
+	defer tlsFailLogMu.Unlock()
+	if prev, ok := tlsFailLogLast[key]; ok && now.Sub(prev) < tlsFailLogWindow {
+		return false
+	}
+	if len(tlsFailLogLast) >= tlsFailLogMaxEntry {
+		for k, ts := range tlsFailLogLast {
+			if now.Sub(ts) >= tlsFailLogWindow {
+				delete(tlsFailLogLast, k)
+			}
+		}
+		if len(tlsFailLogLast) >= tlsFailLogMaxEntry {
+			clear(tlsFailLogLast)
+		}
+	}
+	tlsFailLogLast[key] = now
+	return true
 }

@@ -213,6 +213,18 @@ var (
 	wndSubclassLock sync.Mutex
 	// titlebarCb 是 titlebarWndProc 的 Windows 回调槽位，全进程只申请一次。
 	titlebarCb uintptr
+
+	// 诊断计数：统计 titlebarWndProc 各类消息的派发频次，定位消息泵异常空转源。
+	wndMsgTotal       atomic.Uint64
+	wndMsgPaint       atomic.Uint64
+	wndMsgErase       atomic.Uint64
+	wndMsgTimer       atomic.Uint64
+	wndMsgNCHitTest   atomic.Uint64
+	wndMsgSetCursor   atomic.Uint64
+	wndMsgSize        atomic.Uint64
+	wndMsgMove        atomic.Uint64
+	wndMsgEvalPending atomic.Uint64
+	wndMsgLast        atomic.Uint32
 )
 
 // isZoomed 包装 IsZoomed：窗口当前是否处于最大化状态。
@@ -226,6 +238,26 @@ func isZoomed(hwnd uintptr) bool {
 //
 // 多窗口：本过程被所有自绘窗口共用，故一切「属于哪个窗口」的状态都按 hwnd 查表。
 func titlebarWndProc(hwnd uintptr, msg uint32, wParam, lParam uintptr) uintptr {
+	wndMsgTotal.Add(1)
+	wndMsgLast.Store(msg)
+	switch msg {
+	case wmPaint:
+		wndMsgPaint.Add(1)
+	case wmEraseBkgnd:
+		wndMsgErase.Add(1)
+	case 0x0113: // wmTimer
+		wndMsgTimer.Add(1)
+	case wmNCHitTest:
+		wndMsgNCHitTest.Add(1)
+	case wmSetCursor:
+		wndMsgSetCursor.Add(1)
+	case wmSize:
+		wndMsgSize.Add(1)
+	case wmMove:
+		wndMsgMove.Add(1)
+	case wmEvalPending:
+		wndMsgEvalPending.Add(1)
+	}
 	// origProc 取该窗口自己的原始过程；取不到就直接返回 0（避免转发到别的窗口）。
 	origProc := func() uintptr {
 		wndSubclassLock.Lock()
@@ -372,7 +404,13 @@ func titlebarWndProc(hwnd uintptr, msg uint32, wParam, lParam uintptr) uintptr {
 		if wParam == sizeMinimized {
 			hideOverlays(hwnd)
 			postNotifyWinVisible(hwnd, false)
+			if !isMainWinHwnd(hwnd) {
+				scheduleSuspendMinimizedChild(hwnd)
+			}
 			return r
+		}
+		if !isMainWinHwnd(hwnd) {
+			resumeChildWebView(hwnd)
 		}
 		postNotifyWinVisible(hwnd, true)
 		if wParam == sizeMaximized {

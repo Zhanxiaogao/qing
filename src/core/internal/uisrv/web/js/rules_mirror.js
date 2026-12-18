@@ -929,12 +929,19 @@ function openInterceptWin(kind){
       { act:'manage', label:'管理规则', sc: it.keys[2] },
     ]);
     m.querySelectorAll('.mi[data-a]').forEach(el => {
-      el.onclick = (ev) => {
+      el.onclick = async (ev) => {
         ev.stopPropagation();
         const a = el.getAttribute('data-a');
+        if(a === 'toggle'){
+          await toggle(it);
+          if(_msMenu === m && m.isConnected){
+            const lbl = el.querySelector('span:first-child');
+            if(lbl) lbl.textContent = it.on ? '禁用' : '启用';
+          }
+          return;
+        }
         msMenuClose();
-        if(a === 'toggle') toggle(it);
-        else if(a === 'add') addRule(it);
+        if(a === 'add') addRule(it);
         else if(a === 'manage') manage(it);
       };
     });

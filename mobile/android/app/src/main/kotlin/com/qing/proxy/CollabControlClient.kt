@@ -127,7 +127,8 @@ object CollabControlClient {
                     401 -> WakeupResult(
                         ok = false,
                         statusCode = 401,
-                        error = serverErr.ifEmpty { "桌面端版本较旧需要配对令牌(HTTP 401)，请升级桌面端或扫描二维码" },
+                        needsRePair = true,
+                        error = serverErr.ifEmpty { "桌面端配对令牌已失效或版本不匹配(HTTP 401)，请前往「协同」页重新扫码配对" },
                     )
                     403 -> WakeupResult(
                         ok = false,

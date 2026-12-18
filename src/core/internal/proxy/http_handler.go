@@ -286,6 +286,15 @@ func (s *Server) handlePlainHTTP(w http.ResponseWriter, r *http.Request) {
 	// 101 之后是双向长连接，常规响应路径处理不了 —— Hijack 接管客户端连接，
 	// 服务器侧用 Go Transport 对 101 提供的双向通道，双向透传 + 记录消息。
 	if resp.StatusCode == http.StatusSwitchingProtocols && isWebSocketRequest(r.Header.Get) {
+		ipt.apply(f)
+		f.RespStartMs = time.Now().UnixMilli()
+		if order := getRespOrder(); len(order) > 0 {
+			f.RespHeaders = headersToSliceOrdered(resp.Header, order)
+		} else {
+			f.RespHeaders = headersToSlice(resp.Header)
+		}
+		f.ReqHeadersSize = headersByteSize(f.ReqHeaders, r.Method+" "+r.URL.RequestURI()+" "+r.Proto)
+		f.RespHeadersSize = headersByteSize(f.RespHeaders, resp.Proto+" "+resp.Status)
 		serverRW, rwOK := resp.Body.(io.ReadWriter)
 		hij, hijOK := w.(http.Hijacker)
 		if rwOK && hijOK {
@@ -308,6 +317,7 @@ func (s *Server) handlePlainHTTP(w http.ResponseWriter, r *http.Request) {
 		} else {
 			f.Error = "ResponseWriter 不支持 Hijack"
 		}
+		_ = resp.Body.Close()
 		s.finish(f, w, 502, "WebSocket Upgrade Failed", nil, start)
 		return
 	}

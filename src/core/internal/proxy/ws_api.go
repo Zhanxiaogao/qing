@@ -58,6 +58,7 @@ type WSHoldView struct {
 	Opcode   int    `json:"opcode"`
 	Size     int    `json:"size"`
 	Text     string `json:"text"`
+	RawB64   string `json:"rawB64,omitempty"`
 	Trunc    bool   `json:"trunc,omitempty"`
 	Deadline int64  `json:"deadline"`
 }
@@ -134,9 +135,17 @@ func (f *Flow) WSHolds() []WSHoldView {
 	for _, h := range s.holds {
 		// 挂起卡只显示预览；完整正文在挂起项的 Content 里（放行/改写用）。
 		txt := wsPreview(h.Content)
+		var rawB64 string
+		if h.Kind == "binary" && len(h.Content) > 0 {
+			preview := h.Content
+			if len(preview) > wsPreviewMax {
+				preview = preview[:wsPreviewMax]
+			}
+			rawB64 = base64.StdEncoding.EncodeToString(preview)
+		}
 		out = append(out, WSHoldView{
 			ID: h.ID, Seq: h.Seq, Dir: h.Dir, Kind: h.Kind, Opcode: h.Opcode,
-			Size: h.Size, Text: txt, Trunc: len(h.Content) > wsPreviewMax, Deadline: h.deadline,
+			Size: h.Size, Text: txt, RawB64: rawB64, Trunc: len(h.Content) > wsPreviewMax, Deadline: h.deadline,
 		})
 	}
 	sort.Slice(out, func(i, j int) bool { return out[i].ID < out[j].ID })

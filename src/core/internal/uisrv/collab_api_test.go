@@ -337,3 +337,77 @@ func TestCollabStartCaptureRebindsStaleListenIP(t *testing.T) {
 		t.Fatalf("listenIP after collab start-capture = %q, want 0.0.0.0", got)
 	}
 }
+
+func TestCollabRewriteAssistEndpoints(t *testing.T) {
+	s := newCollabTestServer(t)
+	h := s.Handler()
+	tok := s.collabPairToken()
+
+	// 公网来源访问协同助手端点必须被拒绝
+	pubReq := httptest.NewRequest(http.MethodPost, "http://192.168.1.10:9001/qing/collab/rewrite/dynamic/inspect", bytes.NewBufferString(`{"raw":"{\"id\":1}"}`))
+	pubReq.RemoteAddr = "203.0.113.5:50010"
+	pubReq.Header.Set("Content-Type", "application/json")
+	pubRec := httptest.NewRecorder()
+	h.ServeHTTP(pubRec, pubReq)
+	if pubRec.Code != http.StatusForbidden {
+		t.Fatalf("public dynamic/inspect = %d, want 403", pubRec.Code)
+	}
+
+	// 1. 协同变量助手 inspect
+	dynReq := httptest.NewRequest(http.MethodPost, "http://192.168.1.10:9001/qing/collab/rewrite/dynamic/inspect",
+		bytes.NewBufferString(`{"raw":"{\"waybill_no\":\"YT001\"}","scope":"json","target":"YT001","template":"{\"ok\":true,\"no\":\"{{req.json.waybill_no}}\"}"}`))
+	dynReq.RemoteAddr = "192.168.1.50:50011"
+	dynReq.Header.Set("Content-Type", "application/json")
+	dynReq.Header.Set("X-Qing-Collab-Token", tok)
+	dynRec := httptest.NewRecorder()
+	h.ServeHTTP(dynRec, dynReq)
+	if dynRec.Code != http.StatusOK {
+		t.Fatalf("collab dynamic/inspect = %d, body=%s", dynRec.Code, dynRec.Body.String())
+	}
+	var dynResp map[string]any
+	if err := json.Unmarshal(dynRec.Body.Bytes(), &dynResp); err != nil || dynResp["ok"] != true {
+		t.Fatalf("collab dynamic/inspect invalid: %v %s", err, dynRec.Body.String())
+	}
+	if dynResp["templatePreview"] == "" {
+		t.Fatalf("collab dynamic/inspect missing templatePreview: %s", dynRec.Body.String())
+	}
+
+	// 2. 协同变量助手 & 修改助手 recent
+	for _, ep := range []string{"/qing/collab/rewrite/dynamic/recent?limit=5", "/qing/collab/rewrite/modify/recent?limit=5"} {
+		recReq := httptest.NewRequest(http.MethodGet, "http://192.168.1.10:9001"+ep, nil)
+		recReq.RemoteAddr = "192.168.1.50:50012"
+		recReq.Header.Set("X-Qing-Collab-Token", tok)
+		recRec := httptest.NewRecorder()
+		h.ServeHTTP(recRec, recReq)
+		if recRec.Code != http.StatusOK {
+			t.Fatalf("collab %s = %d, body=%s", ep, recRec.Code, recRec.Body.String())
+		}
+	}
+
+	// 3. 协同修改助手 inspect + preview
+	modInReq := httptest.NewRequest(http.MethodPost, "http://192.168.1.10:9001/qing/collab/rewrite/modify/inspect",
+		bytes.NewBufferString(`{"side":"response","raw":"{\"code\":0,\"vip\":false}"}`))
+	modInReq.RemoteAddr = "192.168.1.50:50013"
+	modInReq.Header.Set("Content-Type", "application/json")
+	modInReq.Header.Set("X-Qing-Collab-Token", tok)
+	modInRec := httptest.NewRecorder()
+	h.ServeHTTP(modInRec, modInReq)
+	if modInRec.Code != http.StatusOK {
+		t.Fatalf("collab modify/inspect = %d, body=%s", modInRec.Code, modInRec.Body.String())
+	}
+
+	modPrevReq := httptest.NewRequest(http.MethodPost, "http://192.168.1.10:9001/qing/collab/rewrite/modify/preview",
+		bytes.NewBufferString(`{"side":"response","raw":"{\"code\":0,\"vip\":false}","mods":[{"scope":"body","action":"jsonSet","key":"vip","value":"true","valueType":"boolean","enabled":true}]}`))
+	modPrevReq.RemoteAddr = "192.168.1.50:50014"
+	modPrevReq.Header.Set("Content-Type", "application/json")
+	modPrevReq.Header.Set("X-Qing-Collab-Token", tok)
+	modPrevRec := httptest.NewRecorder()
+	h.ServeHTTP(modPrevRec, modPrevReq)
+	if modPrevRec.Code != http.StatusOK {
+		t.Fatalf("collab modify/preview = %d, body=%s", modPrevRec.Code, modPrevRec.Body.String())
+	}
+	var prevResp map[string]any
+	if err := json.Unmarshal(modPrevRec.Body.Bytes(), &prevResp); err != nil || prevResp["bodyChanged"] != true {
+		t.Fatalf("collab modify/preview invalid: %v %s", err, modPrevRec.Body.String())
+	}
+}

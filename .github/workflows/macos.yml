@@ -76,9 +76,14 @@ jobs:
           CGO_ENABLED: "0"
           GOARCH: ${{ matrix.arch }}
         run: |
+          QING_VER=""
+          if [ -f "../../VERSION" ]; then
+            QING_VER="$(grep -E -v '^[[:space:]]*(#|$)' ../../VERSION | head -n 1 | tr -d '\r\n ')"
+          fi
+          QING_VER="${QING_VER:-$(git describe --tags --abbrev=0 2>/dev/null || echo dev)}"
           mkdir -p ../../dist
-          go build -tags "http2legacy" -o ../../dist/qing-core ./cmd/core
-          go build -tags "http2legacy purego" -o ../../dist/qing ./cmd/desktop-mac
+          go build -tags "http2legacy" -ldflags "-X qing/core/internal/appver.Version=${QING_VER}" -o ../../dist/qing-core ./cmd/core
+          go build -tags "http2legacy purego" -ldflags "-X qing/core/internal/appver.Version=${QING_VER}" -o ../../dist/qing ./cmd/desktop-mac
           file ../../dist/qing
 
       - name: package .app

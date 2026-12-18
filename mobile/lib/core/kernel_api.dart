@@ -206,15 +206,25 @@ class HarImportOutcome {
 // ---- M3：重写规则模型（全量对齐桌面端 5 大重写类型 + 过滤表达式 + 文件夹） ----
 
 class RewriteModifyOp {
-  String kind; // addQuery | modifyQuery | removeQuery | addHeader | modifyHeader | removeHeader | modifyBody
-  String pattern;
-  String replace;
-  bool regex;
-  bool caseSensitive;
+  String scope; // query | header | body
+  String action; // set | replace | remove | jsonSet | jsonRemove | textReplace
+  String key; // 参数名 / Header 名 / JSON 路径
+  String value; // set 目标值 / remove 可选条件值 / jsonSet 值文本
+  String valueType; // string | number | boolean | null | json
+  bool createMissing; // jsonSet：父对象存在时缺失字段是否自动新增
+  String pattern; // replace / textReplace 匹配串
+  String replace; // replace / textReplace 替换串
+  bool regex; // 启用正则 .*
+  bool caseSensitive; // 区分大小写 Aa
   bool enabled;
 
   RewriteModifyOp({
-    this.kind = 'modifyBody',
+    this.scope = 'body',
+    this.action = 'jsonSet',
+    this.key = '',
+    this.value = '',
+    this.valueType = 'string',
+    this.createMissing = true,
     this.pattern = '',
     this.replace = '',
     this.regex = false,
@@ -222,23 +232,222 @@ class RewriteModifyOp {
     this.enabled = true,
   });
 
-  factory RewriteModifyOp.fromJson(Map<String, dynamic> j) => RewriteModifyOp(
-        kind: (j['kind'] ?? 'modifyBody').toString(),
+  factory RewriteModifyOp.blankForScope(String scope, {String? action}) {
+    if (scope == 'body') {
+      final act = action ?? 'jsonSet';
+      return RewriteModifyOp(
+        scope: 'body',
+        action: act,
+        valueType: 'string',
+        createMissing: true,
+        enabled: true,
+      );
+    }
+    return RewriteModifyOp(
+      scope: scope,
+      action: action ?? 'set',
+      valueType: '',
+      createMissing: true,
+      enabled: true,
+    );
+  }
+
+  RewriteModifyOp copy() => RewriteModifyOp(
+        scope: scope,
+        action: action,
+        key: key,
+        value: value,
+        valueType: valueType,
+        createMissing: createMissing,
+        pattern: pattern,
+        replace: replace,
+        regex: regex,
+        caseSensitive: caseSensitive,
+        enabled: enabled,
+      );
+
+  bool get isBlank {
+    final k = key.trim();
+    final v = value.trim();
+    final p = pattern.trim();
+    final r = replace.trim();
+    if (scope == 'body' && action == 'jsonSet') {
+      return k.isEmpty &&
+          v.isEmpty &&
+          (valueType.isEmpty || valueType == 'string');
+    }
+    return k.isEmpty && v.isEmpty && p.isEmpty && r.isEmpty;
+  }
+
+  String get summaryText {
+    final flags = '${regex ? ' .*' : ''}${caseSensitive ? ' Aa' : ''}';
+    if (scope == 'query') {
+      if (action == 'set') return '设置参数 $key=$value';
+      if (action == 'replace') {
+        return '替换参数 ${key.isNotEmpty ? '$key: ' : ''}$pattern -> $replace$flags';
+      }
+      if (action == 'remove') {
+        return '删除参数 $key${value.isNotEmpty ? '=$value' : ''}';
+      }
+    } else if (scope == 'header') {
+      if (action == 'set') return '设置头部 $key: $value';
+      if (action == 'replace') {
+        return '替换头部 $key: $pattern -> $replace$flags';
+      }
+      if (action == 'remove') {
+        return '删除头部 $key${value.isNotEmpty ? ': $value' : ''}';
+      }
+    } else if (scope == 'body') {
+      if (action == 'jsonSet') {
+        return 'JSON $key = ${valueType == 'null' ? 'null' : value}';
+      }
+      if (action == 'jsonRemove') return '删除 JSON $key';
+      if (action == 'textReplace') {
+        return '替换正文 $pattern -> $replace$flags';
+      }
+    }
+    return '$scope/$action';
+  }
+
+  factory RewriteModifyOp.fromJson(Map<String, dynamic> j) {
+    final rawScope = (j['scope'] ?? '').toString().trim();
+    final rawAction = (j['action'] ?? '').toString().trim();
+    if (rawScope.isNotEmpty && rawAction.isNotEmpty) {
+      return RewriteModifyOp(
+        scope: rawScope,
+        action: rawAction,
+        key: (j['key'] ?? '').toString(),
+        value: (j['value'] ?? '').toString(),
+        valueType: (j['valueType'] ?? (rawAction == 'jsonSet' ? 'string' : ''))
+            .toString(),
+        createMissing: j['createMissing'] != false,
         pattern: (j['pattern'] ?? '').toString(),
         replace: (j['replace'] ?? '').toString(),
         regex: j['regex'] == true,
         caseSensitive: j['caseSensitive'] == true,
         enabled: j['enabled'] != false,
       );
+    }
+    // 兼容早期手机端保存的 kind 字段，自动迁移到内核标准 scope/action 协议
+    final legacyKind = (j['kind'] ?? 'modifyBody').toString();
+    final pat = (j['pattern'] ?? '').toString();
+    final rep = (j['replace'] ?? '').toString();
+    final rx = j['regex'] == true;
+    final cs = j['caseSensitive'] == true;
+    final en = j['enabled'] != false;
 
-  Map<String, dynamic> toJson() => {
-        'kind': kind,
-        if (pattern.isNotEmpty) 'pattern': pattern,
-        if (replace.isNotEmpty) 'replace': replace,
-        if (regex) 'regex': true,
-        if (caseSensitive) 'caseSensitive': true,
-        'enabled': enabled,
-      };
+    String splitLeft(String s, String sep) {
+      final idx = s.indexOf(sep);
+      return idx >= 0 ? s.substring(0, idx).trim() : s.trim();
+    }
+
+    String splitRight(String s, String sep) {
+      final idx = s.indexOf(sep);
+      return idx >= 0 ? s.substring(idx + sep.length).trim() : '';
+    }
+
+    switch (legacyKind) {
+      case 'addQuery':
+        return RewriteModifyOp(
+          scope: 'query',
+          action: 'set',
+          key: splitLeft(pat, '='),
+          value: splitRight(pat, '='),
+          enabled: en,
+        );
+      case 'modifyQuery':
+        return RewriteModifyOp(
+          scope: 'query',
+          action: 'replace',
+          pattern: pat,
+          replace: rep,
+          regex: rx,
+          caseSensitive: cs,
+          enabled: en,
+        );
+      case 'removeQuery':
+        return RewriteModifyOp(
+          scope: 'query',
+          action: 'remove',
+          key: splitLeft(pat, '='),
+          value: splitRight(pat, '='),
+          enabled: en,
+        );
+      case 'addHeader':
+        return RewriteModifyOp(
+          scope: 'header',
+          action: 'set',
+          key: pat.trim(),
+          value: rep,
+          enabled: en,
+        );
+      case 'modifyHeader':
+        final hk = splitLeft(pat, ':');
+        final oldVal = splitRight(pat, ':');
+        if (oldVal.isEmpty) {
+          return RewriteModifyOp(
+            scope: 'header',
+            action: 'set',
+            key: hk,
+            value: rep,
+            enabled: en,
+          );
+        }
+        return RewriteModifyOp(
+          scope: 'header',
+          action: 'replace',
+          key: hk,
+          pattern: oldVal,
+          replace: rep,
+          regex: rx,
+          caseSensitive: cs,
+          enabled: en,
+        );
+      case 'removeHeader':
+        return RewriteModifyOp(
+          scope: 'header',
+          action: 'remove',
+          key: splitLeft(pat, ':'),
+          value: splitRight(pat, ':'),
+          enabled: en,
+        );
+      default:
+        return RewriteModifyOp(
+          scope: 'body',
+          action: 'textReplace',
+          pattern: pat,
+          replace: rep,
+          regex: rx,
+          caseSensitive: cs,
+          enabled: en,
+        );
+    }
+  }
+
+  Map<String, dynamic> toJson() {
+    final out = <String, dynamic>{
+      'scope': scope,
+      'action': action,
+      'enabled': enabled,
+    };
+    if (key.trim().isNotEmpty) out['key'] = key.trim();
+    if (action == 'set' || action == 'remove') {
+      if (value.isNotEmpty) out['value'] = value;
+    } else if (action == 'jsonSet') {
+      final vt = valueType.isEmpty ? 'string' : valueType;
+      out['valueType'] = vt;
+      out['createMissing'] = createMissing;
+      if (vt != 'null') {
+        out['value'] = value;
+      }
+    } else if (action == 'replace' || action == 'textReplace') {
+      if (pattern.isNotEmpty) out['pattern'] = pattern;
+      if (replace.isNotEmpty) out['replace'] = replace;
+      if (regex) out['regex'] = true;
+      if (caseSensitive) out['caseSensitive'] = true;
+    }
+    return out;
+  }
 }
 
 class RewriteConfigData {
@@ -291,6 +500,7 @@ class RewriteRule {
   String headersValue;
   String bodyValue;
   bool? statusOn;
+  bool? queryOn;
   bool? headersOn;
   bool? bodyOn;
   List<RewriteModifyOp> mods;
@@ -324,12 +534,21 @@ class RewriteRule {
     this.headersValue = '',
     this.bodyValue = '',
     this.statusOn,
+    this.queryOn,
     this.headersOn,
     this.bodyOn,
     this.mods = const [],
     this.folder = '',
     this.extra = const {},
   });
+
+  RewriteRule deepCopy({String? newId, String? newName}) {
+    final map = toJson();
+    final copied = RewriteRule.fromJson(jsonDecode(jsonEncode(map)) as Map<String, dynamic>);
+    if (newId != null) copied.id = newId;
+    if (newName != null) copied.name = newName;
+    return copied;
+  }
 
   String get effectiveType {
     if (type.isNotEmpty) return type;
@@ -377,6 +596,7 @@ class RewriteRule {
       headersValue: (j['headersValue'] ?? '').toString(),
       bodyValue: (j['bodyValue'] ?? '').toString(),
       statusOn: j['statusOn'] is bool ? j['statusOn'] as bool : null,
+      queryOn: j['queryOn'] is bool ? j['queryOn'] as bool : null,
       headersOn: j['headersOn'] is bool ? j['headersOn'] as bool : null,
       bodyOn: j['bodyOn'] is bool ? j['bodyOn'] as bool : null,
       mods: rawMods
@@ -436,6 +656,11 @@ class RewriteRule {
     } else {
       out.remove('statusOn');
     }
+    if (queryOn != null) {
+      out['queryOn'] = queryOn;
+    } else {
+      out.remove('queryOn');
+    }
     if (headersOn != null) {
       out['headersOn'] = headersOn;
     } else {
@@ -462,50 +687,88 @@ class RewriteRule {
     return '$m $mt$urlPattern';
   }
 
+  static bool _partActive(bool? flag, String value) {
+    if (flag != null) return flag;
+    return value.trim().isNotEmpty;
+  }
+
+  bool isModScopeActive(String scope) {
+    final flag = switch (scope) {
+      'query' => queryOn,
+      'header' => headersOn,
+      'body' => bodyOn,
+      _ => null,
+    };
+    if (flag != null) return flag;
+    return mods.any((m) => m.enabled && m.scope == scope && !m.isBlank);
+  }
+
   String get summaryText {
     if (type == 'redirect') {
       final ex = redirectExclude.isNotEmpty ? ' (排除 $redirectExclude)' : '';
-      return '重定向 → $redirectTo$ex';
+      final ph = preserveHost ? ' · 保留Host' : '';
+      return '重定向 → $redirectTo$ph$ex';
     }
     if (type == 'replaceRequest') {
       final parts = <String>[];
-      if (statusOn == true || reqMethod.isNotEmpty || reqPath.isNotEmpty) {
-        parts.add('请求行 ${reqMethod.isEmpty ? "" : "$reqMethod "}$reqPath'.trim());
+      if (_partActive(statusOn, '$reqMethod$reqPath')) {
+        final line = '${reqMethod.isEmpty ? '' : '$reqMethod '}$reqPath'.trim();
+        parts.add('请求行 ${line.isEmpty ? '—' : line}');
       }
-      if (headersOn == true || headersValue.isNotEmpty) parts.add('请求头');
-      if (bodyOn == true || bodyValue.isNotEmpty) {
-        parts.add(bodyType == 'file'
-            ? '文件正文'
-            : (bodyType == 'empty' ? '空正文' : '请求体'));
+      if (_partActive(headersOn, headersValue)) {
+        final cnt = headersValue
+            .split('\n')
+            .where((x) => x.trim().isNotEmpty)
+            .length;
+        parts.add(cnt > 0 ? '请求头 $cnt 条' : '请求头 清空');
       }
-      return '替换请求(${parts.isEmpty ? "未启用项" : parts.join(" / ")})';
-    }
-    if (type == 'replaceResponse') {
-      final parts = <String>[];
-      if (statusOn == true || statusValue.isNotEmpty) {
-        parts.add('状态 $statusValue');
-      }
-      if (headersOn == true || headersValue.isNotEmpty) parts.add('响应头');
-      if (bodyOn == true || bodyValue.isNotEmpty) {
+      if (_partActive(bodyOn, bodyValue)) {
         final bt = switch (bodyType) {
-          'file' => '本地文件',
-          'empty' => '空响应体',
-          'dynamic' => '动态模板',
-          _ => '响应体',
+          'file' => '文件正文',
+          'empty' => '空正文',
+          'dynamic' => '动态请求模板',
+          _ => bodyValue.isEmpty ? '置空请求体' : '请求体 ${bodyValue.length} 字符',
         };
         parts.add(bt);
       }
-      return '替换响应(${parts.isEmpty ? "未启用项" : parts.join(" / ")})';
+      return '替换请求(${parts.isEmpty ? '未启用项' : parts.join(' / ')})';
+    }
+    if (type == 'replaceResponse') {
+      final parts = <String>[];
+      if (_partActive(statusOn, statusValue)) {
+        parts.add('状态 ${statusValue.isEmpty ? '—' : statusValue}');
+      }
+      if (_partActive(headersOn, headersValue)) {
+        final cnt = headersValue
+            .split('\n')
+            .where((x) => x.trim().isNotEmpty)
+            .length;
+        parts.add(cnt > 0 ? '响应头 $cnt 条' : '响应头 清空');
+      }
+      if (_partActive(bodyOn, bodyValue)) {
+        final bt = switch (bodyType) {
+          'file' => '本地文件',
+          'empty' => '空响应体',
+          'dynamic' => '动态响应模板',
+          _ => bodyValue.isEmpty ? '置空响应体' : '响应体 ${bodyValue.length} 字符',
+        };
+        parts.add(bt);
+      }
+      return '替换响应(${parts.isEmpty ? '未启用项' : parts.join(' / ')})';
     }
     if (type == 'modifyRequest' || type == 'modifyResponse') {
-      final onCount = mods.where((m) => m.enabled).length;
+      final activeMods = mods
+          .where((m) => m.enabled && !m.isBlank && isModScopeActive(m.scope))
+          .toList();
       final label = type == 'modifyRequest' ? '修改请求' : '修改响应';
-      return '$label · $onCount/${mods.length} 条操作';
+      if (activeMods.isEmpty) return '$label · 未启用有效操作';
+      final preview = activeMods.take(2).map((m) => m.summaryText).join(' · ');
+      return '$label · ${activeMods.length} 项 · $preview';
     }
     final side = kind == 'request' ? '请求' : '响应';
     switch (target) {
       case 'header':
-        return '$side头 $op $headerName${op == "remove" ? "" : ": $value"}';
+        return '$side头 $op $headerName${op == 'remove' ? '' : ': $value'}';
       case 'status':
         return '响应状态码 → $value';
       case 'url':
@@ -516,6 +779,408 @@ class RewriteRule {
             : '替换$side体 "$bodyMatch" → "$bodyReplace"';
     }
   }
+}
+
+// ---- M3：重写变量助手 & 修改助手模型 ----
+
+class RewriteRecentFlowItem {
+  final String id;
+  final String method;
+  final String url;
+  final String path;
+  final int statusCode;
+  final String contentType;
+  final int reqSize;
+  final bool matched;
+
+  const RewriteRecentFlowItem({
+    required this.id,
+    this.method = '',
+    this.url = '',
+    this.path = '',
+    this.statusCode = 0,
+    this.contentType = '',
+    this.reqSize = 0,
+    this.matched = false,
+  });
+
+  factory RewriteRecentFlowItem.fromJson(Map<String, dynamic> j) =>
+      RewriteRecentFlowItem(
+        id: (j['id'] ?? '').toString(),
+        method: (j['method'] ?? '').toString(),
+        url: (j['url'] ?? '').toString(),
+        path: (j['path'] ?? '').toString(),
+        statusCode: (j['statusCode'] as num?)?.toInt() ?? 0,
+        contentType: (j['contentType'] ?? '').toString(),
+        reqSize: (j['reqSize'] as num?)?.toInt() ?? 0,
+        matched: j['matched'] == true,
+      );
+}
+
+class DynamicVarNode {
+  final String key;
+  final String path;
+  final String expr;
+  final String listExpr;
+  final String scope;
+  final String valueType;
+  final String preview;
+  final String rawValue;
+  final String rendered;
+  final String renderedList;
+  final bool selectable;
+  final List<DynamicVarNode> children;
+
+  const DynamicVarNode({
+    required this.key,
+    required this.path,
+    required this.expr,
+    this.listExpr = '',
+    this.scope = '',
+    this.valueType = 'string',
+    this.preview = '',
+    this.rawValue = '',
+    this.rendered = '',
+    this.renderedList = '',
+    this.selectable = true,
+    this.children = const [],
+  });
+
+  factory DynamicVarNode.fromJson(Map<String, dynamic> j) => DynamicVarNode(
+        key: (j['key'] ?? '').toString(),
+        path: (j['path'] ?? '').toString(),
+        expr: (j['expr'] ?? '').toString(),
+        listExpr: (j['listExpr'] ?? '').toString(),
+        scope: (j['scope'] ?? '').toString(),
+        valueType: (j['valueType'] ?? 'string').toString(),
+        preview: (j['preview'] ?? '').toString(),
+        rawValue: (j['rawValue'] ?? '').toString(),
+        rendered: (j['rendered'] ?? '').toString(),
+        renderedList: (j['renderedList'] ?? '').toString(),
+        selectable: j['selectable'] != false,
+        children: ((j['children'] as List?) ?? const [])
+            .whereType<Map<String, dynamic>>()
+            .map(DynamicVarNode.fromJson)
+            .toList(),
+      );
+}
+
+class DynamicVarGroup {
+  final String scope;
+  final String label;
+  final List<DynamicVarNode> nodes;
+
+  const DynamicVarGroup({
+    required this.scope,
+    required this.label,
+    this.nodes = const [],
+  });
+
+  factory DynamicVarGroup.fromJson(Map<String, dynamic> j) => DynamicVarGroup(
+        scope: (j['scope'] ?? '').toString(),
+        label: (j['label'] ?? '').toString(),
+        nodes: ((j['nodes'] as List?) ?? const [])
+            .whereType<Map<String, dynamic>>()
+            .map(DynamicVarNode.fromJson)
+            .toList(),
+      );
+}
+
+class DynamicMatchItem {
+  final String key;
+  final String path;
+  final String expr;
+  final String listExpr;
+  final String scope;
+  final String valueType;
+  final String matchKind;
+  final String preview;
+  final String rawValue;
+  final String rendered;
+  final String renderedList;
+  final int score;
+
+  const DynamicMatchItem({
+    required this.key,
+    required this.path,
+    required this.expr,
+    this.listExpr = '',
+    this.scope = '',
+    this.valueType = 'string',
+    this.matchKind = '',
+    this.preview = '',
+    this.rawValue = '',
+    this.rendered = '',
+    this.renderedList = '',
+    this.score = 0,
+  });
+
+  factory DynamicMatchItem.fromJson(Map<String, dynamic> j) => DynamicMatchItem(
+        key: (j['key'] ?? '').toString(),
+        path: (j['path'] ?? '').toString(),
+        expr: (j['expr'] ?? '').toString(),
+        listExpr: (j['listExpr'] ?? '').toString(),
+        scope: (j['scope'] ?? '').toString(),
+        valueType: (j['valueType'] ?? 'string').toString(),
+        matchKind: (j['matchKind'] ?? '').toString(),
+        preview: (j['preview'] ?? '').toString(),
+        rawValue: (j['rawValue'] ?? '').toString(),
+        rendered: (j['rendered'] ?? '').toString(),
+        renderedList: (j['renderedList'] ?? '').toString(),
+        score: (j['score'] as num?)?.toInt() ?? 0,
+      );
+}
+
+class DynamicInspectResult {
+  final bool ok;
+  final String error;
+  final String detectedFormat;
+  final String scopeUsed;
+  final String sampleSummary;
+  final String sampleRaw;
+  final List<DynamicVarGroup> groups;
+  final List<DynamicMatchItem> matches;
+  final int totalVars;
+  final bool truncated;
+  final String exprPreview;
+  final String exprError;
+  final String templatePreview;
+  final String templateError;
+
+  const DynamicInspectResult({
+    required this.ok,
+    this.error = '',
+    this.detectedFormat = '',
+    this.scopeUsed = 'auto',
+    this.sampleSummary = '',
+    this.sampleRaw = '',
+    this.groups = const [],
+    this.matches = const [],
+    this.totalVars = 0,
+    this.truncated = false,
+    this.exprPreview = '',
+    this.exprError = '',
+    this.templatePreview = '',
+    this.templateError = '',
+  });
+
+  factory DynamicInspectResult.fromJson(Map<String, dynamic> j) =>
+      DynamicInspectResult(
+        ok: j['ok'] == true,
+        error: (j['error'] ?? '').toString(),
+        detectedFormat: (j['detectedFormat'] ?? '').toString(),
+        scopeUsed: (j['scopeUsed'] ?? 'auto').toString(),
+        sampleSummary: (j['sampleSummary'] ?? '').toString(),
+        sampleRaw: (j['sampleRaw'] ?? '').toString(),
+        groups: ((j['groups'] as List?) ?? const [])
+            .whereType<Map<String, dynamic>>()
+            .map(DynamicVarGroup.fromJson)
+            .toList(),
+        matches: ((j['matches'] as List?) ?? const [])
+            .whereType<Map<String, dynamic>>()
+            .map(DynamicMatchItem.fromJson)
+            .toList(),
+        totalVars: (j['totalVars'] as num?)?.toInt() ?? 0,
+        truncated: j['truncated'] == true,
+        exprPreview: (j['exprPreview'] ?? '').toString(),
+        exprError: (j['exprError'] ?? '').toString(),
+        templatePreview: (j['templatePreview'] ?? '').toString(),
+        templateError: (j['templateError'] ?? '').toString(),
+      );
+}
+
+class ModifyKVItem {
+  final String key;
+  final String value;
+
+  const ModifyKVItem({required this.key, required this.value});
+
+  factory ModifyKVItem.fromJson(Map<String, dynamic> j) => ModifyKVItem(
+        key: (j['key'] ?? '').toString(),
+        value: (j['value'] ?? '').toString(),
+      );
+}
+
+class ModifyJSONNode {
+  final String key;
+  final String path;
+  final String wildPath;
+  final String valueType;
+  final String rawValue;
+  final String preview;
+  final List<ModifyJSONNode> children;
+
+  const ModifyJSONNode({
+    required this.key,
+    required this.path,
+    this.wildPath = '',
+    this.valueType = 'string',
+    this.rawValue = '',
+    this.preview = '',
+    this.children = const [],
+  });
+
+  factory ModifyJSONNode.fromJson(Map<String, dynamic> j) => ModifyJSONNode(
+        key: (j['key'] ?? '').toString(),
+        path: (j['path'] ?? '').toString(),
+        wildPath: (j['wildPath'] ?? '').toString(),
+        valueType: (j['valueType'] ?? 'string').toString(),
+        rawValue: (j['rawValue'] ?? '').toString(),
+        preview: (j['preview'] ?? '').toString(),
+        children: ((j['children'] as List?) ?? const [])
+            .whereType<Map<String, dynamic>>()
+            .map(ModifyJSONNode.fromJson)
+            .toList(),
+      );
+}
+
+class ModifyInspectResult {
+  final bool ok;
+  final String error;
+  final String side;
+  final String detectedFormat;
+  final String method;
+  final String url;
+  final int statusCode;
+  final String rawQuery;
+  final List<ModifyKVItem> query;
+  final List<ModifyKVItem> headers;
+  final String body;
+  final bool bodyIsJSON;
+  final List<ModifyJSONNode> jsonTree;
+
+  const ModifyInspectResult({
+    required this.ok,
+    this.error = '',
+    this.side = 'response',
+    this.detectedFormat = '',
+    this.method = '',
+    this.url = '',
+    this.statusCode = 0,
+    this.rawQuery = '',
+    this.query = const [],
+    this.headers = const [],
+    this.body = '',
+    this.bodyIsJSON = false,
+    this.jsonTree = const [],
+  });
+
+  factory ModifyInspectResult.fromJson(Map<String, dynamic> j) =>
+      ModifyInspectResult(
+        ok: j['ok'] == true,
+        error: (j['error'] ?? '').toString(),
+        side: (j['side'] ?? 'response').toString(),
+        detectedFormat: (j['detectedFormat'] ?? '').toString(),
+        method: (j['method'] ?? '').toString(),
+        url: (j['url'] ?? '').toString(),
+        statusCode: (j['statusCode'] as num?)?.toInt() ?? 0,
+        rawQuery: (j['rawQuery'] ?? '').toString(),
+        query: ((j['query'] as List?) ?? const [])
+            .whereType<Map<String, dynamic>>()
+            .map(ModifyKVItem.fromJson)
+            .toList(),
+        headers: ((j['headers'] as List?) ?? const [])
+            .whereType<Map<String, dynamic>>()
+            .map(ModifyKVItem.fromJson)
+            .toList(),
+        body: (j['body'] ?? '').toString(),
+        bodyIsJSON: j['bodyIsJSON'] == true,
+        jsonTree: ((j['jsonTree'] as List?) ?? const [])
+            .whereType<Map<String, dynamic>>()
+            .map(ModifyJSONNode.fromJson)
+            .toList(),
+      );
+}
+
+class ModifyOpHit {
+  final int index;
+  final String scope;
+  final String action;
+  final String summary;
+  final bool enabled;
+  final bool changed;
+  final String error;
+
+  const ModifyOpHit({
+    required this.index,
+    this.scope = '',
+    this.action = '',
+    this.summary = '',
+    this.enabled = true,
+    this.changed = false,
+    this.error = '',
+  });
+
+  factory ModifyOpHit.fromJson(Map<String, dynamic> j) => ModifyOpHit(
+        index: (j['index'] as num?)?.toInt() ?? 0,
+        scope: (j['scope'] ?? '').toString(),
+        action: (j['action'] ?? '').toString(),
+        summary: (j['summary'] ?? '').toString(),
+        enabled: j['enabled'] != false,
+        changed: j['changed'] == true,
+        error: (j['error'] ?? '').toString(),
+      );
+}
+
+class ModifyPreviewResult {
+  final bool ok;
+  final String error;
+  final String side;
+  final String beforeQuery;
+  final String afterQuery;
+  final List<ModifyKVItem> beforeHeaders;
+  final List<ModifyKVItem> afterHeaders;
+  final String beforeBody;
+  final String afterBody;
+  final List<ModifyOpHit> opHits;
+  final int changedCount;
+  final bool queryChanged;
+  final bool headerChanged;
+  final bool bodyChanged;
+
+  const ModifyPreviewResult({
+    required this.ok,
+    this.error = '',
+    this.side = 'response',
+    this.beforeQuery = '',
+    this.afterQuery = '',
+    this.beforeHeaders = const [],
+    this.afterHeaders = const [],
+    this.beforeBody = '',
+    this.afterBody = '',
+    this.opHits = const [],
+    this.changedCount = 0,
+    this.queryChanged = false,
+    this.headerChanged = false,
+    this.bodyChanged = false,
+  });
+
+  factory ModifyPreviewResult.fromJson(Map<String, dynamic> j) =>
+      ModifyPreviewResult(
+        ok: j['ok'] == true,
+        error: (j['error'] ?? '').toString(),
+        side: (j['side'] ?? 'response').toString(),
+        beforeQuery: (j['beforeQuery'] ?? '').toString(),
+        afterQuery: (j['afterQuery'] ?? '').toString(),
+        beforeHeaders: ((j['beforeHeaders'] as List?) ?? const [])
+            .whereType<Map<String, dynamic>>()
+            .map(ModifyKVItem.fromJson)
+            .toList(),
+        afterHeaders: ((j['afterHeaders'] as List?) ?? const [])
+            .whereType<Map<String, dynamic>>()
+            .map(ModifyKVItem.fromJson)
+            .toList(),
+        beforeBody: (j['beforeBody'] ?? '').toString(),
+        afterBody: (j['afterBody'] ?? '').toString(),
+        opHits: ((j['opHits'] as List?) ?? const [])
+            .whereType<Map<String, dynamic>>()
+            .map(ModifyOpHit.fromJson)
+            .toList(),
+        changedCount: (j['changedCount'] as num?)?.toInt() ?? 0,
+        queryChanged: j['queryChanged'] == true,
+        headerChanged: j['headerChanged'] == true,
+        bodyChanged: j['bodyChanged'] == true,
+      );
 }
 
 // ---- M3：断点模型（对齐桌面端） ----
@@ -1130,6 +1795,27 @@ class KernelApi {
     if (!collabMode) return path;
     if (path == '/api/rewrite/config') return '/qing/collab/rewrite/config';
     if (path == '/api/rewrite/upload') return '/qing/collab/rewrite/upload';
+    if (path == '/api/rewrite/dynamic/inspect') {
+      return '/qing/collab/rewrite/dynamic/inspect';
+    }
+    if (path.startsWith('/api/rewrite/dynamic/recent')) {
+      return path.replaceFirst(
+        '/api/rewrite/dynamic/recent',
+        '/qing/collab/rewrite/dynamic/recent',
+      );
+    }
+    if (path == '/api/rewrite/modify/inspect') {
+      return '/qing/collab/rewrite/modify/inspect';
+    }
+    if (path == '/api/rewrite/modify/preview') {
+      return '/qing/collab/rewrite/modify/preview';
+    }
+    if (path.startsWith('/api/rewrite/modify/recent')) {
+      return path.replaceFirst(
+        '/api/rewrite/modify/recent',
+        '/qing/collab/rewrite/modify/recent',
+      );
+    }
     if (path == '/api/filter/validate') return '/qing/collab/filter/validate';
     if (path == '/api/rules') return '/qing/collab/rewrite';
     if (path == '/api/breakpoints') return '/qing/collab/breakpoints';
@@ -1556,6 +2242,142 @@ class KernelApi {
       return body.trim().isEmpty ? '保存失败 (HTTP $code)' : body.trim();
     } catch (e) {
       return '网络异常：$e';
+    }
+  }
+
+  Future<List<RewriteRecentFlowItem>> fetchRewriteRecentFlows({
+    String url = '',
+    String method = '',
+    bool wildcard = true,
+    String query = '',
+    int limit = 20,
+    bool forModify = false,
+  }) async {
+    try {
+      final params = <String, String>{
+        'limit': '$limit',
+        'wildcard': wildcard ? '1' : '0',
+        if (url.trim().isNotEmpty) 'url': url.trim(),
+        if (method.trim().isNotEmpty) 'method': method.trim(),
+        if (query.trim().isNotEmpty) 'q': query.trim(),
+      };
+      final qs = Uri(queryParameters: params).query;
+      final ep = forModify
+          ? '/api/rewrite/modify/recent?$qs'
+          : '/api/rewrite/dynamic/recent?$qs';
+      final (code, body) = await _request('GET', ep);
+      if (code != 200) return const [];
+      final m = jsonDecode(body) as Map<String, dynamic>;
+      final raw = (m['items'] as List?) ?? const [];
+      return raw
+          .whereType<Map<String, dynamic>>()
+          .map(RewriteRecentFlowItem.fromJson)
+          .toList();
+    } catch (_) {
+      return const [];
+    }
+  }
+
+  Future<DynamicInspectResult> inspectDynamicSample({
+    String flowId = '',
+    String raw = '',
+    String scope = 'auto',
+    String method = '',
+    String url = '',
+    String target = '',
+    String expr = '',
+    String template = '',
+  }) async {
+    try {
+      final (code, body) = await _request(
+        'POST',
+        '/api/rewrite/dynamic/inspect',
+        jsonBody: {
+          if (flowId.trim().isNotEmpty) 'flowId': flowId.trim(),
+          if (raw.isNotEmpty) 'raw': raw,
+          'scope': scope,
+          if (method.trim().isNotEmpty) 'method': method.trim(),
+          if (url.trim().isNotEmpty) 'url': url.trim(),
+          if (target.trim().isNotEmpty) 'target': target.trim(),
+          if (expr.trim().isNotEmpty) 'expr': expr.trim(),
+          if (template.isNotEmpty) 'template': template,
+        },
+      );
+      if (code != 200) {
+        return DynamicInspectResult(
+          ok: false,
+          error: body.trim().isEmpty ? '解析失败 (HTTP $code)' : body.trim(),
+        );
+      }
+      return DynamicInspectResult.fromJson(
+        jsonDecode(body) as Map<String, dynamic>,
+      );
+    } catch (e) {
+      return DynamicInspectResult(ok: false, error: '请求失败：$e');
+    }
+  }
+
+  Future<ModifyInspectResult> inspectModifySample({
+    String flowId = '',
+    required String side, // request | response
+    String raw = '',
+    String rawType = 'auto',
+  }) async {
+    try {
+      final (code, body) = await _request(
+        'POST',
+        '/api/rewrite/modify/inspect',
+        jsonBody: {
+          if (flowId.trim().isNotEmpty) 'flowId': flowId.trim(),
+          'side': side,
+          if (raw.isNotEmpty) 'raw': raw,
+          'rawType': rawType,
+        },
+      );
+      if (code != 200) {
+        return ModifyInspectResult(
+          ok: false,
+          error: body.trim().isEmpty ? '解析失败 (HTTP $code)' : body.trim(),
+        );
+      }
+      return ModifyInspectResult.fromJson(
+        jsonDecode(body) as Map<String, dynamic>,
+      );
+    } catch (e) {
+      return ModifyInspectResult(ok: false, error: '请求失败：$e');
+    }
+  }
+
+  Future<ModifyPreviewResult> previewModifySample({
+    String flowId = '',
+    required String side,
+    String raw = '',
+    String rawType = 'auto',
+    required List<RewriteModifyOp> mods,
+  }) async {
+    try {
+      final (code, body) = await _request(
+        'POST',
+        '/api/rewrite/modify/preview',
+        jsonBody: {
+          if (flowId.trim().isNotEmpty) 'flowId': flowId.trim(),
+          'side': side,
+          if (raw.isNotEmpty) 'raw': raw,
+          'rawType': rawType,
+          'mods': mods.map((m) => m.toJson()).toList(),
+        },
+      );
+      if (code != 200) {
+        return ModifyPreviewResult(
+          ok: false,
+          error: body.trim().isEmpty ? '试算失败 (HTTP $code)' : body.trim(),
+        );
+      }
+      return ModifyPreviewResult.fromJson(
+        jsonDecode(body) as Map<String, dynamic>,
+      );
+    } catch (e) {
+      return ModifyPreviewResult(ok: false, error: '试算失败：$e');
     }
   }
 

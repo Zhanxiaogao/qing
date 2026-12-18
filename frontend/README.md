@@ -32,7 +32,7 @@ npm run dev:smoke # dev 代理冒烟：Origin 改写不被 CSRF 拦 + SSE 不缓
 
 **规则5 豁免**（判定口径都在 `shared.mjs`）：
 
-1. **目录豁免**：`e2e/tests/legacy/` 整目录（旧版特征测试只能绑旧前端现有选择器）；
+1. **目录豁免**：`tests/e2e/tests/legacy/` 整目录（旧版特征测试只能绑旧前端现有选择器）；
 2. **逐文件豁免**：`E2E_EXEMPT_FILES`——目录之外但测旧前端页面的存量 spec（`boot/theme/routes/fallback-toasts/settings/uifont`）；对应路由迁移改写为新前端 spec 时**必须从清单删除**；
 3. **行内标记**：`// qing-e2e-class-allow(理由)` 豁免本行，`qing-e2e-class-allow-begin(理由)`/`-end` 配对豁免区间；理由必填（空括号无效）。只该给「同一 spec 里混用旧页面」（跨窗口/令牌对照）的旧页行用，应保持罕见；
 4. **壳契约钩子白名单**（`CONTRACT_HOOK_SELECTORS`）：`#bootMask`、`#bootMask.hide`、`#bootText`、`#toast`、`#toast.show`、`body.booting`、`#winClose`、`#ctbClose`、`#ctbMin`、`#ctbMax`、`html.stale-hover`、`html.snap-hover`、`.stale-hover`、`.snap-hover`——任何 spec 可用；白名单是**选择器精确匹配**而非类名匹配（单独 `.show` 仍被拒）。

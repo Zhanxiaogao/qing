@@ -473,21 +473,37 @@
      改成 visible：内层只做包裹与内边距，滚动一律归 .detailbody。 */
   .empty-hdr{padding:20px;text-align:center;color:var(--fg3);font-size:var(--fs-2)}
 
-  /* 见 SPEC/ref §10 */
+  /* 见 SPEC/ref §10；工具栏按钮对齐全站纯图标 .tb 基线（标注见 docs/ui/UI-基础控件与动效规范.md） */
   .ws-view{flex:1;display:flex;flex-direction:column;min-height:0}
   .ws-bar{
-    display:flex;align-items:center;gap:6px;padding:6px 10px;
-    border-bottom:1px solid var(--line);background:var(--bg2);flex:0 0 auto;
+    display:flex;align-items:center;gap:4px;padding:5px 10px;
+    border-bottom:1px solid var(--line);background:var(--bg2);flex:0 0 auto;min-width:0;
   }
+  .ws-bar-sep{width:1px;height:14px;background:var(--line);margin:0 3px;flex:none}
   .ws-filter{
-    flex:0 0 210px;height:26px;box-sizing:border-box;padding:0 8px;border:1px solid var(--line);
-    border-radius:var(--r-xs);background:var(--bg);color:var(--fg);font-size:var(--fs-2);outline:none;
+    flex:0 1 210px;min-width:110px;height:24px;box-sizing:border-box;padding:0 8px;
+    border-radius:var(--r-sm);font-size:var(--fs-1);
   }
-  .ws-filter:focus{border-color:var(--accent);box-shadow:var(--ring-sm)}
-  .ws-bar .tb{padding:3px 8px;font-size:var(--fs-2)}
-  .ws-bar .tb.on{background:var(--btn-sel-bg);color:var(--btn-sel-fg);border-color:var(--btn-sel-bd)}
-  .ws-bar .tb.on:hover{background:var(--btn-sel-bg-hover);color:var(--btn-sel-fg);border-color:var(--btn-sel-bd)}
-  .ws-stat{margin-left:auto;color:var(--fg3);font-size:var(--fs-1);white-space:nowrap}
+  .ws-bar .tb{
+    width:24px;height:24px;padding:0;display:inline-flex;align-items:center;justify-content:center;
+    border-radius:var(--r-xs);background:transparent;border:none;cursor:pointer;color:var(--fg2);font-size:var(--fs-3);flex:none;
+  }
+  .ws-bar .tb:not(:disabled):not([aria-disabled="true"]):hover{background:var(--hover);color:var(--fg)}
+  .ws-bar .tb:not(:disabled):not([aria-disabled="true"]):active{background:var(--btn-press);color:var(--fg)}
+  .ws-bar .tb.on{background:var(--btn-icon-sel-bg);color:var(--btn-sel-fg)}
+  .ws-bar .tb.on:not(:disabled):not([aria-disabled="true"]):hover{background:var(--btn-icon-sel-bg-hover);color:var(--btn-sel-fg)}
+  .ws-bar .tb.on:not(:disabled):not([aria-disabled="true"]):active{background:var(--btn-press);color:var(--btn-sel-fg)}
+  .ws-bar .tb:disabled,.ws-bar .tb[aria-disabled="true"]{opacity:.45;cursor:not-allowed}
+  .ws-bar .tb .qi{width:14px;height:14px;display:block}
+  .ws-stat{
+    margin-left:auto;display:inline-flex;align-items:center;gap:5px;min-width:0;
+    color:var(--fg3);font-size:var(--fs-1);white-space:nowrap;font-variant-numeric:tabular-nums;
+  }
+  .ws-conn-dot{width:7px;height:7px;border-radius:50%;flex:none;background:var(--fg3)}
+  .ws-conn-dot.open{background:var(--rdot-ok,var(--green))}
+  .ws-conn-dot.closed{background:var(--fg3);opacity:.6}
+  .ws-conn-lbl{color:var(--fg2)}
+  .ws-conn-lbl.open{color:var(--green)}
   .ws-list{flex:1;overflow:auto;padding:4px 0;font-size:var(--fs-2)}
   .ws-item{
     position:relative;display:flex;align-items:baseline;gap:8px;padding:3px 12px;
@@ -497,44 +513,160 @@
   .ws-dir{flex:0 0 14px;text-align:center;font-weight:700}
   .ws-item.down .ws-dir{color:var(--green)}
   .ws-item.up .ws-dir{color:var(--accent)}
-  .ws-idx{flex:0 0 30px;color:var(--k-ln);font-size:var(--fs-1);text-align:right;font-family:var(--font-mono)}
+  .ws-idx{flex:0 0 34px;color:var(--k-ln);font-size:var(--fs-1);text-align:right;font-family:var(--font-mono);font-variant-numeric:tabular-nums}
+  .ws-body-col{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+  .ws-body-line{display:flex;align-items:baseline;gap:6px;min-width:0}
   .ws-text{
     flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding-block:1px;margin-block:-1px;
     font-family:var(--font-mono);color:var(--k-codefg);word-break:break-all;
   }
   .ws-text.wrap{white-space:pre-wrap;overflow-wrap:anywhere}
   .ws-text.expanded{white-space:pre-wrap;overflow-wrap:anywhere}
-  .ws-ctl{font-weight:700;letter-spacing:.5px}
+  .ws-text.ws-hex{white-space:pre;overflow-x:auto;text-overflow:clip;word-break:normal;line-height:1.45}
+  .ws-ctl{font-weight:600;letter-spacing:.4px;flex:none}
   .ws-ctl-ping,.ws-ctl-pong{color:var(--k-ln)}
-  .ws-ctl-close{color:var(--hl-number,inherit)}
-  .ws-size{flex:0 0 auto;color:var(--k-ln);font-size:var(--fs-0)}
-  .ws-time{flex:0 0 auto;color:var(--k-ln);font-size:var(--fs-0);font-family:var(--font-mono)}
-  .ws-trunc{color:var(--k-ln);font-style:italic}
+  .ws-ctl-close{color:var(--hl-number,var(--orange))}
+  .ws-close-code{
+    flex:none;font-family:var(--font-mono);font-size:var(--fs-0);font-variant-numeric:tabular-nums;
+    padding:0 5px;border-radius:var(--r-xs);background:var(--warn-bg);border:1px solid var(--warn-bd);color:var(--fg2);
+  }
+  .ws-close-code.ok{background:var(--ok-bg);border-color:var(--ok-bd);color:var(--green)}
+  .ws-close-code.err{background:var(--err-bg);border-color:var(--err-bd);color:var(--red)}
+  .ws-close-reason{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--fg2);font-family:var(--font-mono);font-size:var(--fs-1)}
+  .ws-fmt-pill{
+    flex:none;height:18px;padding:0 5px;border-radius:var(--r-xs);border:1px solid var(--line);
+    background:var(--bg);color:var(--fg2);font-size:var(--fs-0);font-family:var(--font-mono);
+    line-height:16px;cursor:pointer;box-sizing:border-box;
+    transition:background-color var(--m-micro) var(--ease-enter),border-color var(--m-micro) var(--ease-enter),color var(--m-micro) var(--ease-enter);
+  }
+  .ws-fmt-pill:hover{background:var(--hover);border-color:var(--accent);color:var(--accent-text)}
+  .ws-fmt-bar{display:inline-flex;align-items:center;gap:3px;margin-bottom:2px}
+  .ws-fmt-btn{
+    height:20px;padding:0 6px;border-radius:var(--r-xs);border:1px solid transparent;
+    background:transparent;color:var(--fg3);font-size:var(--fs-0);font-family:var(--font-mono);cursor:pointer;
+    transition:background-color var(--m-micro) var(--ease-enter),border-color var(--m-micro) var(--ease-enter),color var(--m-micro) var(--ease-enter);
+  }
+  .ws-fmt-btn:hover{background:var(--hover);color:var(--fg)}
+  .ws-fmt-btn.on{background:var(--btn-sel-bg);border-color:var(--btn-sel-bd);color:var(--btn-sel-fg)}
+  .ws-size{flex:0 0 auto;color:var(--k-ln);font-size:var(--fs-0);font-variant-numeric:tabular-nums}
+  .ws-time{flex:0 0 auto;color:var(--k-ln);font-size:var(--fs-0);font-family:var(--font-mono);font-variant-numeric:tabular-nums}
+  .ws-trunc{color:var(--k-ln);font-style:italic;margin-left:6px}
   .ws-ok{color:var(--green);font-weight:600}
   /* —— （A17）：挂起 / 改写 / 主动发送 —— */
-  .ws-badge{flex:0 0 auto;font-size:var(--fs-0);line-height:1.5;padding:0 4px;border-radius:3px;border:1px solid currentColor;letter-spacing:.3px}
+  .ws-badge{flex:0 0 auto;font-size:var(--fs-0);line-height:1.5;padding:0 4px;border-radius:var(--r-xs);border:1px solid currentColor;letter-spacing:.3px}
   .ws-badge-inj{color:var(--accent-text)}
   .ws-badge-zip{color:var(--green)}
   .ws-badge-opq{color:var(--hl-number,inherit)}
   .ws-badge-drop{color:var(--red)}
   .ws-item.dropped{opacity:.55;text-decoration:line-through 1px}
-  .ws-item.held{background:color-mix(in srgb,var(--accent) 14%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--accent) 45%,transparent)}
+  .ws-item.held{background:var(--btn-sel-bg);box-shadow:inset 0 0 0 1px var(--btn-sel-bd)}
   .ws-item .ws-acts{position:absolute;right:8px;top:0;bottom:0;display:flex;align-items:center;gap:4px;padding-left:14px;background:linear-gradient(90deg,transparent,var(--bg2) 14px);opacity:0;pointer-events:none;transition:opacity var(--m-micro) var(--ease-enter)}
   .ws-item:hover .ws-acts,.ws-item.held .ws-acts{opacity:1;pointer-events:auto}
-  .ws-item .ws-acts button{font-size:var(--fs-0);padding:1px 6px;border-radius:var(--r-xs);border:1px solid var(--line);background:var(--bg2);color:var(--fg2);cursor:pointer;font-family:inherit}
-  .ws-item .ws-acts button:hover{border-color:var(--accent);color:var(--accent-text)}
-  .ws-item .ws-acts button.danger:hover{border-color:var(--red);color:var(--red)}
+  .ws-item .ws-acts button{
+    height:20px;line-height:1;font-size:var(--fs-0);padding:0 7px;border-radius:var(--r-xs);
+    border:1px solid var(--btn-bd);background:var(--btn-bg);color:var(--fg2);cursor:pointer;font-family:inherit;
+    transition:background-color var(--m-micro) var(--ease-enter),border-color var(--m-micro) var(--ease-enter),color var(--m-micro) var(--ease-enter);
+  }
+  .ws-item .ws-acts button:hover{background:var(--btn-bg-hover);border-color:var(--accent);color:var(--accent-text)}
+  .ws-item .ws-acts button.danger:hover{background:var(--danger-hover-bg);border-color:var(--red);color:var(--red)}
   .ws-editor,.ws-holdbar{border-bottom:1px solid var(--line);background:var(--bg2);flex:none}
-  .ws-ed-head{display:flex;align-items:center;gap:6px;padding:5px 8px}
-  .ws-ed-head select,.ws-holdbar input[type=text],.ws-holdbar input[type=number],.ws-holdbar input:not([type]){background:var(--bg);border:1px solid var(--line);color:var(--fg);border-radius:var(--r-xs);padding:2px 6px;font-size:var(--fs-1);font-family:inherit}
-  .ws-ed-head .spacer{flex:1}
-  .ws-ed-title{color:var(--fg3);font-size:var(--fs-1)}
-  .ws-editor textarea{width:100%;box-sizing:border-box;min-height:88px;max-height:220px;resize:vertical;background:var(--bg);border:0;border-top:1px solid var(--line);color:var(--fg);padding:7px 9px;font-size:var(--fs-2);font-family:var(--font-mono);outline:none}
-  .ws-holdbar{display:flex;align-items:center;flex-wrap:wrap;gap:8px;padding:5px 8px;font-size:var(--fs-1);color:var(--fg2)}
-  .ws-holdbar label{display:flex;align-items:center;gap:3px;cursor:pointer}
-  .ws-holdbar input[type=checkbox]{margin:0}
-  .ws-holdbar .grow{flex:1;min-width:70px}
-  .ws-item .ws-acts .ws-live{color:var(--accent-text);border-color:color-mix(in srgb,var(--accent) 55%,transparent)}
+  .ws-ed-head{display:flex;align-items:center;gap:6px;padding:6px 10px;flex-wrap:wrap}
+  .ws-ed-head .spacer{flex:1;min-width:8px}
+  .ws-ed-title{color:var(--fg2);font-size:var(--fs-1);font-weight:500}
+  .ws-editor textarea{width:100%;box-sizing:border-box;min-height:88px;max-height:220px;resize:vertical;background:var(--bg);border:0;border-top:1px solid var(--line);color:var(--fg);padding:7px 10px;font-size:var(--fs-2);font-family:var(--font-mono);outline:none}
+  .ws-editor textarea:focus{box-shadow:inset 0 1px 0 var(--accent)}
+  .ws-holdbar{display:flex;align-items:center;flex-wrap:wrap;gap:8px;padding:6px 10px;font-size:var(--fs-1);color:var(--fg2)}
+  .ws-holdbar .finput{height:24px;padding:0 8px;font-size:var(--fs-1);box-sizing:border-box;border-radius:var(--r-sm)}
+  .ws-holdbar .ws-hto-in{width:64px;text-align:right;font-variant-numeric:tabular-nums}
+  .ws-holdbar .grow{flex:1;min-width:120px}
+  .ws-item .ws-acts .ws-live{color:var(--accent-text);border-color:var(--btn-sel-bd);background:var(--btn-sel-bg)}
+  .ws-item .ws-acts .ws-live:hover{background:var(--btn-sel-bg-hover)}
+  /* —— WebSocket 对话模式（气泡视图）与居中系统心跳/关闭提示 —— */
+  .ws-list.chat{
+    display:flex;flex-direction:column;gap:10px;padding:10px 14px;
+  }
+  .ws-chat-sys{
+    display:flex;justify-content:center;align-items:center;padding:2px 0;
+  }
+  .ws-sys-pill{
+    display:inline-flex;align-items:center;gap:6px;max-width:92%;
+    padding:2px 10px;border-radius:var(--r-pill);
+    background:var(--bg2);border:1px solid var(--divider);
+    color:var(--fg3);font-size:var(--fs-0);font-variant-numeric:tabular-nums;
+  }
+  .ws-sys-pill.close{border-color:var(--warn-bd);background:var(--warn-bg);color:var(--fg2)}
+  .ws-sys-pill .ws-sys-reason{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:300px;font-family:var(--font-mono)}
+  .ws-chat-row{
+    display:flex;flex-direction:column;gap:4px;min-width:0;
+  }
+  .ws-chat-row.up{align-items:flex-end}
+  .ws-chat-row.down{align-items:flex-start}
+  .ws-chat-row.dropped{opacity:.55}
+  .ws-chat-meta{
+    display:flex;align-items:center;gap:6px;max-width:min(86%, 760px);flex-wrap:wrap;
+    font-size:var(--fs-0);color:var(--fg3);font-variant-numeric:tabular-nums;
+  }
+  .ws-chat-row.up .ws-chat-meta{justify-content:flex-end}
+  .ws-chat-sender{font-weight:600}
+  .ws-chat-row.up .ws-chat-sender{color:var(--accent-text)}
+  .ws-chat-row.down .ws-chat-sender{color:var(--green)}
+  .ws-chat-acts{
+    display:inline-flex;align-items:center;gap:4px;
+    opacity:0;pointer-events:none;transition:opacity var(--m-micro) var(--ease-enter);
+  }
+  .ws-chat-row:hover .ws-chat-acts,.ws-chat-row.held .ws-chat-acts,.ws-chat-row:focus-within .ws-chat-acts{
+    opacity:1;pointer-events:auto;
+  }
+  .ws-chat-acts button{
+    height:20px;line-height:1;font-size:var(--fs-0);padding:0 7px;border-radius:var(--r-xs);
+    border:1px solid var(--btn-bd);background:var(--btn-bg);color:var(--fg2);cursor:pointer;font-family:inherit;
+    transition:background-color var(--m-micro) var(--ease-enter),border-color var(--m-micro) var(--ease-enter),color var(--m-micro) var(--ease-enter);
+  }
+  .ws-chat-acts button:hover{background:var(--btn-bg-hover);border-color:var(--accent);color:var(--accent-text)}
+  .ws-chat-acts button.on{background:var(--btn-sel-bg);border-color:var(--btn-sel-bd);color:var(--btn-sel-fg)}
+  .ws-chat-acts button.on:hover{background:var(--btn-sel-bg-hover)}
+  .ws-chat-acts button.danger:hover{background:var(--danger-hover-bg);border-color:var(--red);color:var(--red)}
+  .ws-chat-acts .ws-live{color:var(--accent-text);border-color:var(--btn-sel-bd);background:var(--btn-sel-bg)}
+  .ws-chat-acts .ws-live:hover{background:var(--btn-sel-bg-hover)}
+  .ws-bubble{
+    position:relative;max-width:min(82%, 720px);min-width:60px;box-sizing:border-box;
+    padding:7px 11px;border:1px solid var(--line);background:var(--bg2);
+    border-radius:var(--r-xs) var(--r-lg) var(--r-lg) var(--r-lg);
+    cursor:pointer;
+    transition:border-color var(--m-micro) var(--ease-enter),background-color var(--m-micro) var(--ease-enter);
+  }
+  .ws-chat-row.up .ws-bubble{
+    background:var(--accent-a10);
+    border-color:color-mix(in srgb,var(--accent) 34%,var(--line));
+    border-radius:var(--r-lg) var(--r-xs) var(--r-lg) var(--r-lg);
+  }
+  .ws-chat-row.held .ws-bubble{
+    background:var(--btn-sel-bg);border-color:var(--btn-sel-bd);
+  }
+  .ws-chat-row.dropped .ws-bubble{text-decoration:line-through 1px}
+  .ws-bubble:hover{border-color:color-mix(in srgb,var(--accent) 48%,var(--line))}
+  .ws-bubble-head{display:flex;align-items:center;gap:6px;margin-bottom:4px;flex-wrap:wrap}
+  .ws-bubble-body{min-width:0}
+  .ws-chat-text{
+    display:block;white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word;
+    line-height:1.5;font-size:var(--fs-2);padding:0;margin:0;text-overflow:clip;overflow:visible;
+  }
+  .ws-chat-text.clamped{
+    display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:6;overflow:hidden;
+  }
+  .ws-chat-text.ws-hex{
+    display:block;white-space:pre;overflow-x:auto;word-break:normal;font-size:var(--fs-1);line-height:1.45;
+  }
+  .ws-bubble-foot{
+    display:flex;align-items:center;justify-content:space-between;gap:8px;
+    margin-top:5px;padding-top:4px;border-top:1px solid var(--divider);
+    font-size:var(--fs-0);color:var(--fg3);
+  }
+  .ws-chat-toggle{
+    border:0;background:transparent;padding:0;color:var(--accent-text);font-size:var(--fs-0);
+    cursor:pointer;font-family:inherit;
+  }
+  .ws-chat-toggle:hover{text-decoration:underline}
   /* ==================== 断点====================
      两个独立窗口：/breakpoint（列表）与 /bpexec（执行器）。
      风格约定：浮层一律不加投影（与全站一致），层次靠 1px 描边区分。 */

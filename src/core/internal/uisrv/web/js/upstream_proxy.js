@@ -52,7 +52,7 @@ function toggleTurboMode(){
 // ⇒ 连点两次是 false → true → true，**关不掉**。
 // 现在改成：先现取内核真值，再取反提交。
 function toggleIncognito(){
-  coreFetch(CORE + '/api/proxy/config', { cache:'no-store' })
+  return coreFetch(CORE + '/api/proxy/config', { cache:'no-store' })
     .then(r => { if(!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
     .then(j => {
       const cur = (j && typeof j.incognito === 'boolean') ? j.incognito : !!menuCfg().incognito;
@@ -422,7 +422,7 @@ function upIconMenuHTML(){
   if(list.length === 0){
     h += '<div class="mi dis"><span>（暂无规则）</span><span class="sc"></span></div>';
   }else{
-    list.slice(0, 10).forEach((p, i) => {
+    list.forEach((p, i) => {
       const isAct = on && (_upState.activeId ? _upState.activeId === p.id : p.url === _upState.url);
       const title = p.name || upFormatAddrDisplay(p.url) || ('规则' + (i + 1));
       h += '<div class="mi" data-upid="' + upEsc(p.id) + '">' + chk(isAct)
@@ -455,17 +455,35 @@ function upIconMenuOpen(x, y){
     if(!mi || mi.classList.contains('dis')) return;
     const pid = mi.getAttribute('data-upid');
     const act = mi.getAttribute('data-a');
+    if(pid){
+      const prevScroll = m.scrollTop;
+      await activateUpstreamPreset(pid);
+      if(_upIconMenu === m && m.isConnected){
+        m.innerHTML = upIconMenuHTML();
+        m.scrollTop = prevScroll;
+      }
+      return;
+    }
+    if(act === 'toggle'){
+      const prevScroll = m.scrollTop;
+      await toggleUpstreamEnabledQuick();
+      if(_upIconMenu === m && m.isConnected){
+        m.innerHTML = upIconMenuHTML();
+        m.scrollTop = prevScroll;
+      }
+      return;
+    }
     upstreamQuickMenuClose();
-    if(pid){ await activateUpstreamPreset(pid); return; }
-    if(act === 'toggle') await toggleUpstreamEnabledQuick();
-    else if(act === 'retry') await retryUpstreamConnection();
+    if(act === 'retry') await retryUpstreamConnection();
     else if(act === 'add') openUpstreamManager(true);
     else if(act === 'manage') openUpstreamManager(false);
   };
   refreshUpstreamStatus(true).then(()=>{
     if(_upIconMenu === m){
+      const prevScroll = m.scrollTop;
       m.innerHTML = upIconMenuHTML();
       ctxPlace(m, x, y, 8);
+      if(prevScroll > 0) m.scrollTop = prevScroll;
     }
   });
 }

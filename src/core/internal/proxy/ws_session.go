@@ -1,6 +1,8 @@
 package proxy
 
 import (
+	"encoding/base64"
+	"encoding/binary"
 	"errors"
 	"io"
 	"regexp"
@@ -48,6 +50,12 @@ type wsMessage struct {
 	Opcode int    `json:"opcode,omitempty"`
 	Size   int    `json:"size"` // 原始 payload 字节数（解压后为明文长度）
 	Text   string `json:"text,omitempty"`
+	// RawB64 为二进制帧、解不开的压缩帧或带载荷的控制帧保留无损预览字节（Base64），
+	// 避免经 JSON string 序列化时非法 UTF-8 字节被替换为 U+FFFD。
+	RawB64 string `json:"rawB64,omitempty"`
+	// CloseCode/CloseReason 按 RFC 6455 §5.5.1 解析 Close 帧前 2 字节大端状态码与关闭原因。
+	CloseCode   int    `json:"closeCode,omitempty"`
+	CloseReason string `json:"closeReason,omitempty"`
 	// Trunc 为 true 时 Text 只是预览（前 wsPreviewMax 字节），完整正文在消息日志里
 	// （FileOff/FileLen）。 去截断：不再出现「正文只有一段」——
 	// 要么 Text 就是全文（Trunc=false），要么全文可按需拉取。
@@ -226,9 +234,40 @@ func (s *wsSession) add(m wsMessage, full []byte) int {
 // 调用方持锁（日志 Append 内部另有自己的锁，不冲突）。
 func (s *wsSession) fillBodyLocked(m *wsMessage, full []byte) {
 	m.Text, m.Trunc, m.FileOff, m.FileLen = wsBodyFields(full, s.log)
+	if m.Kind == "binary" || m.Opaque || (m.Opcode >= wsOpClose && len(full) > 0) {
+		preview := full
+		if len(preview) > wsPreviewMax {
+			preview = preview[:wsPreviewMax]
+		}
+		if len(preview) > 0 {
+			m.RawB64 = base64.StdEncoding.EncodeToString(preview)
+		} else {
+			m.RawB64 = ""
+		}
+	} else {
+		m.RawB64 = ""
+	}
+	if m.Kind == "close" {
+		m.CloseCode, m.CloseReason = parseWSClosePayload(full)
+	} else {
+		m.CloseCode, m.CloseReason = 0, ""
+	}
 	if s.log != nil && s.log.Capped() {
 		m.Capped = true // 日志撞单文件上限：本条只存了前一段（界面如实标注）
 	}
+}
+
+// parseWSClosePayload 按 RFC 6455 §5.5.1 解析 Close 控制帧的状态码（大端 uint16）与关闭原因。
+func parseWSClosePayload(payload []byte) (int, string) {
+	if len(payload) < 2 {
+		return 0, ""
+	}
+	code := int(binary.BigEndian.Uint16(payload[:2]))
+	reason := ""
+	if len(payload) > 2 {
+		reason = string(payload[2:])
+	}
+	return code, reason
 }
 
 // wsBodyFields 把一段完整正文拆成（预览, 是否只留了预览, 日志偏移, 日志长度）。
@@ -282,12 +321,12 @@ func (s *wsSession) updateMessageBody(seq, opcode int, content []byte) {
 	if m == nil {
 		return
 	}
-	s.fillBodyLocked(m, content)
 	m.Opcode = opcode
 	m.Kind = wsMessageKind(opcode)
 	m.Size = len(content)
 	m.Editable = true
 	m.Opaque = false
+	s.fillBodyLocked(m, content)
 }
 
 func (s *wsSession) setOpen(v bool) {
@@ -401,15 +440,35 @@ func (s *wsSession) closeLog() {
 	log.Close()
 }
 
-// snapshot 返回从 after 下标之后的消息（增量拉取用）。
+// snapshot 返回序号 >= after 的增量消息（按累计 Seq 游标而非切片下标，
+// 避免超过 wsMaxMessages 淘汰队首后增量拉取永远停在 len(messages) 处）。
 func (s *wsSession) snapshot(after int) ([]wsMessage, bool, int, int) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	out := []wsMessage{}
-	if after < len(s.messages) {
-		out = append(out, s.messages[after:]...)
+	if after < 0 {
+		after = 0
 	}
-	return out, s.open, len(s.messages), s.dropped
+	out := []wsMessage{}
+	if len(s.messages) > 0 && after < s.nextSeq {
+		firstSeq := s.messages[0].Seq
+		startIdx := 0
+		if after > firstSeq {
+			startIdx = after - firstSeq
+			if startIdx > len(s.messages) {
+				startIdx = len(s.messages)
+			}
+			for startIdx > 0 && s.messages[startIdx-1].Seq >= after {
+				startIdx--
+			}
+			for startIdx < len(s.messages) && s.messages[startIdx].Seq < after {
+				startIdx++
+			}
+		}
+		if startIdx < len(s.messages) {
+			out = append(out, s.messages[startIdx:]...)
+		}
+	}
+	return out, s.open, s.nextSeq, s.dropped
 }
 
 // isWebSocketRequest 判断请求是否为 WebSocket 升级。

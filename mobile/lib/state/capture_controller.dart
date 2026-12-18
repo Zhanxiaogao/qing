@@ -15,9 +15,23 @@ class CaptureController extends ChangeNotifier {
   bool overlayGranted = false;
   bool overlayRunning = false;
   bool batteryOptIgnored = true;
+  bool batteryBackgroundRestricted = false;
+  bool batteryOptDismissed = false;
+  bool notificationGranted = true;
   bool captureBusy = false;
+  Timer? _captureBusyGuard;
+  Timer? _resumeRecheckTimer;
   String? initError;
   String? flowsError;
+
+  /// 是否应视为后台保活已就绪：系统白名单已开启，或未受系统强制后台限制且用户已确认在 ROM 省电页放行。
+  bool get batteryOptEffectivelyOk =>
+      batteryOptIgnored || (!batteryBackgroundRestricted && batteryOptDismissed);
+
+  bool get isCollabConnecting =>
+      prefs.mode == 'collaborative' &&
+      status.capturing &&
+      status.collabState == 'connecting';
 
   // 协同模式断流检测与一键重连状态（以原生 QingVpnService 后台守护状态为权威真源）
   String collabAlertKind = ''; // '' | reconnecting | desktop_stopped | unreachable | token_invalid
@@ -161,12 +175,14 @@ class CaptureController extends ChangeNotifier {
       prefs = await NativeBridge.getPrefs();
       _syncDesktopApiFromPrefs();
       status = await NativeBridge.ensureCoreStarted();
+      _syncPermissionFlagsFromStatus(status);
       api.updateAddr(status.apiAddr);
       if (!status.coreRunning && status.apiAddr.isEmpty) {
         initError = '本地抓包内核未就绪，请点击重试';
       }
       await refreshOverlayStatus();
       await refreshBatteryOptimizationStatus();
+      await refreshNotificationStatus();
     } catch (e) {
       initError = '初始化本地内核失败：$e';
     }
@@ -182,7 +198,8 @@ class CaptureController extends ChangeNotifier {
                   st.collabApiAddr != prefs.collabApiAddr);
       status = st;
       overlayRunning = st.overlayRunning;
-      captureBusy = false;
+      _syncPermissionFlagsFromStatus(st);
+      _clearCaptureBusy();
       _applyNativeCollabState(st);
       if (st.pendingBreakpoints >= 0 &&
           st.pendingBreakpoints != pendingBpNotifier.value) {
@@ -221,16 +238,19 @@ class CaptureController extends ChangeNotifier {
       }
       try {
         var statusDirty = false;
-        if (status.capturing) {
-          final next = await NativeBridge.getStatus();
-          if (next.activeConns != status.activeConns ||
-              next.totalConns != status.totalConns ||
-              next.capturing != status.capturing ||
-              next.overlayRunning != status.overlayRunning) {
-            status = next;
-            overlayRunning = next.overlayRunning;
-            statusDirty = true;
-          }
+        final next = await NativeBridge.getStatus();
+        final permChanged = _syncPermissionFlagsFromStatus(next);
+        if (next.activeConns != status.activeConns ||
+            next.totalConns != status.totalConns ||
+            next.capturing != status.capturing ||
+            next.coreRunning != status.coreRunning ||
+            next.tunRunning != status.tunRunning ||
+            next.underlyingNetwork != status.underlyingNetwork ||
+            next.overlayRunning != status.overlayRunning ||
+            permChanged) {
+          status = next;
+          overlayRunning = next.overlayRunning;
+          statusDirty = true;
         }
         final pending = await api.fetchPendingBreakpoints();
         if (pending.length != pendingBpNotifier.value) {
@@ -247,6 +267,40 @@ class CaptureController extends ChangeNotifier {
       const Duration(seconds: 5),
       (_) => _syncNativeCollabSnapshot(),
     );
+  }
+
+  bool _syncPermissionFlagsFromStatus(CaptureStatus st) {
+    final changed = batteryOptIgnored != st.batteryOptIgnored ||
+        batteryBackgroundRestricted != st.batteryBackgroundRestricted ||
+        batteryOptDismissed != st.batteryOptDismissed ||
+        notificationGranted != st.notificationGranted;
+    batteryOptIgnored = st.batteryOptIgnored;
+    batteryBackgroundRestricted = st.batteryBackgroundRestricted;
+    batteryOptDismissed = st.batteryOptDismissed;
+    notificationGranted = st.notificationGranted;
+    return changed;
+  }
+
+  void _clearCaptureBusy() {
+    _captureBusyGuard?.cancel();
+    _captureBusyGuard = null;
+    captureBusy = false;
+  }
+
+  void _armCaptureBusyGuard() {
+    _captureBusyGuard?.cancel();
+    _captureBusyGuard = Timer(const Duration(seconds: 6), () async {
+      if (!captureBusy) return;
+      captureBusy = false;
+      try {
+        final st = await NativeBridge.getStatus();
+        status = st;
+        overlayRunning = st.overlayRunning;
+        _syncPermissionFlagsFromStatus(st);
+        _applyNativeCollabState(st);
+      } catch (_) {}
+      _bumpStatus();
+    });
   }
 
   Future<void> _refreshPrefsFromNative() async {
@@ -271,6 +325,7 @@ class CaptureController extends ChangeNotifier {
         collabAlertKind = st.collabState;
         collabAlertMessage = st.collabMessage;
       case 'connected':
+      case 'connecting':
       case '':
         collabAlertKind = '';
         collabAlertMessage = '';
@@ -310,12 +365,11 @@ class CaptureController extends ChangeNotifier {
     }
   }
 
-  Future<void> _syncNativeCollabSnapshot() async {
+  Future<void> _syncNativeCollabSnapshot({bool force = false}) async {
     if (_collabChecking ||
         captureBusy ||
         collabReconnecting ||
-        prefs.mode != 'collaborative' ||
-        !status.capturing) {
+        (!force && (prefs.mode != 'collaborative' || !status.capturing))) {
       return;
     }
     _collabChecking = true;
@@ -325,14 +379,20 @@ class CaptureController extends ChangeNotifier {
           (st.collabAddr.isNotEmpty && st.collabAddr != prefs.collabAddr) ||
               (st.collabApiAddr.isNotEmpty &&
                   st.collabApiAddr != prefs.collabApiAddr);
+      final permChanged = _syncPermissionFlagsFromStatus(st);
       final changed = st.capturing != status.capturing ||
+          st.coreRunning != status.coreRunning ||
+          st.tunRunning != status.tunRunning ||
           st.collabState != status.collabState ||
           st.collabMessage != status.collabMessage ||
           st.underlyingNetwork != status.underlyingNetwork ||
           st.collabConsecFailures != status.collabConsecFailures ||
           st.collabLastError != status.collabLastError ||
-          st.collabAddr != status.collabAddr;
+          st.collabAddr != status.collabAddr ||
+          st.overlayRunning != status.overlayRunning ||
+          permChanged;
       status = st;
+      overlayRunning = st.overlayRunning;
       _applyNativeCollabState(st);
       if (endpointChanged) {
         prefs = await NativeBridge.getPrefs();
@@ -514,8 +574,10 @@ class CaptureController extends ChangeNotifier {
       if (!status.coreRunning && status.apiAddr.isEmpty) {
         initError = '本地抓包内核未就绪，请稍后重试';
       }
+      _syncPermissionFlagsFromStatus(status);
       await refreshOverlayStatus();
       await refreshBatteryOptimizationStatus();
+      await refreshNotificationStatus();
     } catch (e) {
       initError = '初始化本地内核失败：$e';
     } finally {
@@ -561,21 +623,62 @@ class CaptureController extends ChangeNotifier {
   Future<void> refreshOverlayStatus() async {
     try {
       final m = await NativeBridge.getOverlayStatus();
-      overlayGranted = m['granted'] == true;
-      overlayRunning = m['running'] == true;
-      _bumpStatus();
+      final nextGranted = m['granted'] == true;
+      final nextRunning = m['running'] == true;
+      if (nextGranted != overlayGranted || nextRunning != overlayRunning) {
+        overlayGranted = nextGranted;
+        overlayRunning = nextRunning;
+        _bumpStatus();
+      }
     } catch (_) {}
   }
 
   Future<void> refreshBatteryOptimizationStatus() async {
     try {
       final m = await NativeBridge.getBatteryOptimizationStatus();
-      final next = m['ignoring'] != false;
-      if (next != batteryOptIgnored) {
-        batteryOptIgnored = next;
+      final nextIgnoring = m['ignoring'] != false;
+      final nextRestricted = m['backgroundRestricted'] == true;
+      final nextDismissed = m['dismissed'] == true;
+      if (nextIgnoring != batteryOptIgnored ||
+          nextRestricted != batteryBackgroundRestricted ||
+          nextDismissed != batteryOptDismissed) {
+        batteryOptIgnored = nextIgnoring;
+        batteryBackgroundRestricted = nextRestricted;
+        batteryOptDismissed = nextDismissed;
         _bumpStatus();
       }
     } catch (_) {}
+  }
+
+  Future<void> setBatteryOptDismissed(bool dismissed) async {
+    try {
+      final m = await NativeBridge.setBatteryOptDismissed(dismissed);
+      batteryOptDismissed = m['dismissed'] == true;
+      if (m.containsKey('ignoring')) {
+        batteryOptIgnored = m['ignoring'] != false;
+      }
+      if (m.containsKey('backgroundRestricted')) {
+        batteryBackgroundRestricted = m['backgroundRestricted'] == true;
+      }
+      _bumpStatus();
+    } catch (_) {}
+  }
+
+  Future<void> refreshNotificationStatus() async {
+    try {
+      final m = await NativeBridge.getNotificationStatus();
+      final next = m['granted'] != false;
+      if (next != notificationGranted) {
+        notificationGranted = next;
+        _bumpStatus();
+      }
+    } catch (_) {}
+  }
+
+  Future<bool> openNotificationSettings() async {
+    final res = await NativeBridge.openNotificationSettings();
+    await refreshNotificationStatus();
+    return res['ok'] == true;
   }
 
   Future<bool> requestIgnoreBatteryOptimizations() async {
@@ -586,13 +689,31 @@ class CaptureController extends ChangeNotifier {
 
   Future<void> syncOnResume() async {
     await refreshBatteryOptimizationStatus();
+    await refreshNotificationStatus();
     await refreshOverlayStatus();
-    await _syncNativeCollabSnapshot();
+    await _syncNativeCollabSnapshot(force: true);
+    // 部分定制 ROM 在系统权限/电池优化页返回后异步写盘存在百毫秒延迟，补做一次轻量复检。
+    _resumeRecheckTimer?.cancel();
+    _resumeRecheckTimer = Timer(const Duration(milliseconds: 450), () {
+      unawaited(refreshBatteryOptimizationStatus());
+      unawaited(refreshNotificationStatus());
+      unawaited(refreshOverlayStatus());
+    });
   }
 
   Future<Map<String, dynamic>> setOverlayEnabled(bool enabled) async {
     final res = await NativeBridge.setOverlayEnabled(enabled);
-    await refreshOverlayStatus();
+    if (res['ok'] == true) {
+      // startService 异步落盘期间直接采用原生预期值，避免抢跑 refreshOverlayStatus 导致开关瞬间弹回。
+      overlayGranted = res['granted'] == true || overlayGranted;
+      overlayRunning = res['running'] == true;
+      _bumpStatus();
+      Timer(const Duration(milliseconds: 350), () {
+        unawaited(refreshOverlayStatus());
+      });
+    } else {
+      await refreshOverlayStatus();
+    }
     return res;
   }
 
@@ -692,14 +813,15 @@ class CaptureController extends ChangeNotifier {
       final res = await NativeBridge.startCapture();
       if (res['ok'] != true) {
         status = status.copyWith(capturing: false);
-        captureBusy = false;
+        _clearCaptureBusy();
         _bumpStatus();
         return (res['error'] as String?) ?? '启动抓包失败';
       }
+      _armCaptureBusyGuard();
       return null;
     } catch (e) {
       status = status.copyWith(capturing: false);
-      captureBusy = false;
+      _clearCaptureBusy();
       _bumpStatus();
       return '启动抓包异常：$e';
     }
@@ -1081,6 +1203,8 @@ class CaptureController extends ChangeNotifier {
     _flowSub?.cancel();
     _statsTimer?.cancel();
     _collabHealthTimer?.cancel();
+    _captureBusyGuard?.cancel();
+    _resumeRecheckTimer?.cancel();
     _batchFlushTimer?.cancel();
     _iconFlushTimer?.cancel();
     _searchDebounce?.cancel();

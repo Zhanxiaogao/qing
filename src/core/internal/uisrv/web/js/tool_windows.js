@@ -47,29 +47,40 @@ const CODEC_ALGO_LABEL = {
 };
 let codecState = { op:'encode', algo:'base64' };
 
+function applyCodecTabIntent(){
+  const opSel = document.getElementById('codecOp');
+  const algoSel = document.getElementById('codecAlgo');
+  if(!opSel || !algoSel) return false;
+  let raw = '';
+  try{
+    raw = localStorage.getItem('qing.tool.tab.codec') || '';
+    if(raw) localStorage.removeItem('qing.tool.tab.codec');
+  }catch(e){ return false; }
+  if(!raw) return false;
+  const clean = raw.split('@')[0];
+  const parts = clean.split(':');
+  const wantOp = CODEC_OP_LABEL[parts[0]] ? parts[0] : codecState.op;
+  const wantAlgo = parts[1] || '';
+  opSel.value = wantOp;
+  codecState.op = wantOp;
+  fillCodecAlgo(wantAlgo);
+  syncCodecUI();
+  return true;
+}
+
 function initCodecWindow(){
   document.body.classList.add('codecwin');
   const opSel = document.getElementById('codecOp');
   const algoSel = document.getElementById('codecAlgo');
   if(!opSel || !algoSel) return;
 
-  // 从菜单带过来的意图：qing.tool.tab.codec = 'hash' 之类
-  let wantOp = 'encode', wantAlgo = '';
-  try{
-    const raw = localStorage.getItem('qing.tool.tab.codec') || '';
-    if(raw){
-      const parts = raw.split(':');
-      if(CODEC_OP_LABEL[parts[0]]) wantOp = parts[0];
-      if(parts[1]) wantAlgo = parts[1];
-      localStorage.removeItem('qing.tool.tab.codec');
-    }
-  }catch(e){}
-
   opSel.innerHTML = Object.keys(CODEC_OP_LABEL)
     .map(k => `<option value="${k}">${CODEC_OP_LABEL[k]}</option>`).join('');
-  opSel.value = wantOp;
-  codecState.op = wantOp;
-  fillCodecAlgo(wantAlgo);
+  if(!applyCodecTabIntent()){
+    opSel.value = 'encode';
+    codecState.op = 'encode';
+    fillCodecAlgo('');
+  }
 
   opSel.onchange = () => { codecState.op = opSel.value; fillCodecAlgo(''); syncCodecUI(); };
   algoSel.onchange = () => { codecState.algo = algoSel.value; syncCodecUI(); };
@@ -83,6 +94,14 @@ function initCodecWindow(){
   document.querySelectorAll('input[name=codecDir]').forEach(r => {
     r.onchange = () => { codecState.op = r.value; opSel.value = r.value; syncCodecUI(); };
   });
+
+  // 窗口已打开时，主窗口从「工具」菜单切算法通过 storage 事件实时联动
+  if(!window.__codecStorageBound){
+    window.__codecStorageBound = true;
+    window.addEventListener('storage', (e) => {
+      if(e && e.key === 'qing.tool.tab.codec' && e.newValue) applyCodecTabIntent();
+    });
+  }
 
   syncCodecUI();
   const inp = document.getElementById('codecIn');

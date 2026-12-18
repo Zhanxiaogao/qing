@@ -919,29 +919,28 @@ document.addEventListener('keydown', (e) => {
   e.preventDefault();
   applyLayout(state.layout === 'horizontal' ? 'vertical' : 'horizontal', true);
 });
+// 禅模式仅作用于当前会话（不持久化，避免重启后丢失标题栏陷入困死）；
+// 主窗口内由 F11 随时进入/退出（含输入框聚焦态，快捷键录制态除外）。
 let zenOn = false;
-const ZEN_KEY = 'qing.zen';
-function zenLoad(){
-  try{ zenOn = localStorage.getItem(ZEN_KEY) === '1'; }catch(e){ zenOn = false; }
-  document.body.classList.toggle('zen', zenOn);
-}
 function toggleZenMode(on){
-  zenOn = (on === undefined) ? !zenOn : !!on;
+  const next = (on === undefined) ? !zenOn : !!on;
+  if(next === zenOn && on !== undefined) return;
+  zenOn = next;
+  if(zenOn && window.LAYER && typeof LAYER.closeAll === 'function'){
+    try{ LAYER.closeAll(); }catch(e){}
+  }
   document.body.classList.toggle('zen', zenOn);
-  try{ localStorage.setItem(ZEN_KEY, zenOn ? '1' : '0'); }catch(e){}
-  if(typeof toast === 'function') toast(zenOn ? '禅模式：已开启（隐藏地址栏）' : '禅模式：已关闭');
+  try{ window.dispatchEvent(new Event('resize')); }catch(e){}
+  if(typeof toast === 'function') toast(zenOn ? '禅模式已开启，按 F11 退出' : '已退出禅模式');
 }
-// ⚠ qing 的可配置快捷键系统（`SC_DEFAULT`）**只覆盖「清空列表」**，不是通用注册表 ⇒ 这里用独立处理 ✓。
 document.addEventListener('keydown', (e) => {
-  if(!(e.ctrlKey && e.shiftKey) || e.altKey || e.metaKey) return;
-  if(e.key !== '\\' && e.key !== '|') return;
-  const t = e.target || {};
-  const tag = String(t.tagName || '').toLowerCase();
-  if(tag === 'input' || tag === 'textarea' || t.isContentEditable) return;   // 别抢输入框的按键
+  if(e.key !== 'F11' || e.ctrlKey || e.shiftKey || e.altKey || e.metaKey) return;
+  if(typeof whichChildWin === 'function' && whichChildWin()) return;
+  if(document.querySelector('#scDisplay.rec')) return;
   e.preventDefault();
+  e.stopPropagation();
   toggleZenMode();
-});
-zenLoad();
+}, true);
 const SC_DEFAULT = { ctrl:true, shift:true, alt:false, key:'r' };
 let scCurrent = { ...SC_DEFAULT };
 

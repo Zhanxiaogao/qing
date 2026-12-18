@@ -21,7 +21,10 @@ var SUBHOVER = (function(){
   var active = null;        // { reg, item, area:{item,sub} | null }
   var pending = null;       // 延迟展开中的 { reg, item }
   var openTimer = 0, closeTimer = 0;
-  var blockItem = null;     // ：被 Esc 收起的那一项——指针还停在它上面时不因 hover 重开
+  var blockItem = null;     // 被 Esc 收起的那一项——指针还停在它上面时不因 hover 重开
+  var draggingSub = false;  // 拖动子/三级菜单滚动条期间保持展开
+  var scrollGuardUntil = 0; // 子/三级菜单滚动或滚轮操作后的短暂保活窗
+  var lastPt = null;        // 上一次指针坐标，用于方向性安全三角判定
 
   function reg(o){ REGS.push(o); return o; }
   function elVisFast(el){
@@ -57,6 +60,41 @@ var SUBHOVER = (function(){
   function cancelClose(){ if(closeTimer){ clearTimeout(closeTimer); closeTimer = 0; } }
   function cancelOpen(){ if(openTimer){ clearTimeout(openTimer); openTimer = 0; } }
   function inRect(r, x, y){ return x >= r.left && x <= r.right && y >= r.top && y <= r.bottom; }
+  function inRectPad(r, x, y, pad){ return x >= r.left - pad && x <= r.right + pad && y >= r.top - pad && y <= r.bottom + pad; }
+  function extrasOf(reg){
+    if(!reg || !reg.extraEls) return [];
+    var raw = typeof reg.extraEls === 'function' ? reg.extraEls() : reg.extraEls;
+    if(!Array.isArray(raw)) return [];
+    var out = [];
+    for(var i = 0; i < raw.length; i++){
+      var ex = typeof raw[i] === 'string' ? document.getElementById(raw[i]) : raw[i];
+      if(ex && elVisFast(ex)) out.push(ex);
+    }
+    return out;
+  }
+  function isInSubOrExtras(reg, item, target){
+    if(!reg || !target) return false;
+    var sub = subOf(reg, item);
+    if(sub && (sub === target || (sub.contains && sub.contains(target)))) return true;
+    var extras = extrasOf(reg);
+    for(var i = 0; i < extras.length; i++){
+      if(extras[i] === target || (extras[i].contains && extras[i].contains(target))) return true;
+    }
+    return false;
+  }
+  // 方向性安全三角：指针朝子菜单方向斜向移动时，落在「上次坐标 → 子菜单近侧上下顶点」三角内则保活
+  function inMoveTri(prev, subRect, x, y, itemRect){
+    if(!prev || !subRect || !itemRect) return false;
+    var subOnRight = subRect.left >= itemRect.left;
+    if(subOnRight){
+      if(x <= prev.x) return false;
+      var rx = Math.max(subRect.left, prev.x + 1);
+      return inPoly([[prev.x, prev.y], [rx, subRect.top - 8], [rx, subRect.bottom + 8]], x, y);
+    }
+    if(x >= prev.x) return false;
+    var lx = Math.min(subRect.right, prev.x - 1);
+    return inPoly([[prev.x, prev.y], [lx, subRect.top - 8], [lx, subRect.bottom + 8]], x, y);
+  }
   // 安全三角：一级项靠子菜单的那条边 ↔ 子菜单靠一级项的那条边（左右两侧各一半）
   function bridge(a, b){
     if(b.left >= a.right - 4) return [[a.right, a.top], [a.right, a.bottom], [b.left, b.bottom], [b.left, b.top]];
@@ -85,6 +123,7 @@ var SUBHOVER = (function(){
     active = { reg: r, item: item, area: measure(r, item) };
   }
   function closeSub(){
+    draggingSub = false;
     if(!active) return;
     var a = active; active = null;
     try{ a.reg.close(a.item); }catch(e){}
@@ -126,27 +165,36 @@ var SUBHOVER = (function(){
     // 表现为「二级菜单悬停 300ms 后自动消失」。
     if(!active && !(t && t.closest && t.closest('.colmenu,.bpmenu,.menu-drop,.qsmenu,.md-sub,.colmenu .sub,.ai-plusmenu'))) return;
     var x = e.clientX, y = e.clientY;
+    var prevPt = lastPt;
+    lastPt = { x: x, y: y };
+    // 正在拖动子/三级菜单滚动条或刚在子菜单内滚动时，保持当前展开态不误关
+    if(active && (draggingSub || Date.now() < scrollGuardUntil)){
+      cancelClose();
+      return;
+    }
     var hit = findParent(t);
     if(active){
+      // 异步内容加载或窗口边界重排后，若缓存区域缺失或过扁则自动重测
+      if(!active.area || !active.area.sub || active.area.sub.height < 20){
+        active.area = measure(active.reg, active.item);
+      }
       var ar = active.area;
-      if(ar && (inRect(ar.item, x, y) || inRect(ar.sub, x, y))){ cancelClose(); return; }
+      if(ar && (inRect(ar.item, x, y) || inRectPad(ar.sub, x, y, 4))){ cancelClose(); return; }
       // 二级菜单自身展开的三级浮层（如顶栏菜单 #menuSub3）同样视为保活区，避免移向三级时误关二级
-      if(active.reg.extraEls){
-        var extras = typeof active.reg.extraEls === 'function' ? active.reg.extraEls() : active.reg.extraEls;
-        if(Array.isArray(extras)){
-          for(var ei = 0; ei < extras.length; ei++){
-            var ex = typeof extras[ei] === 'string' ? document.getElementById(extras[ei]) : extras[ei];
-            if(ex && elVisFast(ex) && ex.getClientRects().length > 0){
-              var exr = ex.getBoundingClientRect();
-              if(inRect(exr, x, y)){ cancelClose(); return; }
-              var exq = ar ? bridge(ar.sub, exr) : null;
-              if(exq && inPoly(exq, x, y)){ cancelClose(); return; }
-            }
-          }
+      var extras = extrasOf(active.reg);
+      for(var ei = 0; ei < extras.length; ei++){
+        var ex = extras[ei];
+        if(ex.getClientRects().length > 0){
+          var exr = ex.getBoundingClientRect();
+          if(inRectPad(exr, x, y, 4)){ cancelClose(); return; }
+          var exq = ar ? bridge(ar.sub, exr) : null;
+          if(exq && inPoly(exq, x, y)){ cancelClose(); return; }
+          if(ar && inMoveTri(prevPt, exr, x, y, ar.sub)){ cancelClose(); return; }
         }
       }
       var q = ar ? bridge(ar.item, ar.sub) : null;
       if(q && inPoly(q, x, y)){ cancelClose(); return; }
+      if(ar && inMoveTri(prevPt, ar.sub, x, y, ar.item)){ cancelClose(); return; }
       if(!ar && active.item.contains(t)){ cancelClose(); return; }
     }
     if(hit && !(active && hit.item === active.item && measure(hit.reg, hit.item))){
@@ -233,16 +281,41 @@ var SUBHOVER = (function(){
       }
     }
   }
-  // 一级菜单内部滚动 ⇒ 二级菜单已经对不上位置，直接收起（滚动发生在子菜单自身不算）
+  // 一级菜单内部滚动 ⇒ 二级菜单已经对不上位置，直接收起（滚动发生在子/三级菜单自身不算）
   function onMenuScroll(e){
     if(!active) return;
-    var sub = subOf(active.reg, active.item);
-    if(sub && sub.contains(e.target)) return;
+    if(isInSubOrExtras(active.reg, active.item, e.target)){
+      scrollGuardUntil = Date.now() + 280;
+      cancelClose();
+      return;
+    }
     closeSub();
+  }
+  function onSubWheel(e){
+    if(!active) return;
+    if(isInSubOrExtras(active.reg, active.item, e.target)){
+      scrollGuardUntil = Date.now() + 280;
+      cancelClose();
+    }
+  }
+  function onSubPointerDown(e){
+    if(!active) return;
+    if(isInSubOrExtras(active.reg, active.item, e.target)){
+      draggingSub = true;
+      cancelClose();
+    }
+  }
+  function onSubPointerUp(){
+    draggingSub = false;
   }
   function boot(){
     document.addEventListener('mousemove', onMove, true);
     document.addEventListener('scroll', onMenuScroll, true);
+    document.addEventListener('wheel', onSubWheel, { capture: true, passive: true });
+    document.addEventListener('pointerdown', onSubPointerDown, true);
+    document.addEventListener('pointerup', onSubPointerUp, true);
+    document.addEventListener('pointercancel', onSubPointerUp, true);
+    window.addEventListener('blur', onSubPointerUp);
 // ：删掉 SUBHOVER 自己那条 Esc 监听 —— 它注册在 QMENU 之前（同为 document 捕获），
     // 会先把 active 清空，导致 QMENU 里的 LAYER.escape 以为“没有展开的二级菜单”，
     // 于是一次 Esc 直接把整张菜单关掉。Esc 的层序现在只由 QMENU → LAYER 这一条路径负责。
@@ -309,7 +382,7 @@ var SUBHOVER = (function(){
         var want = String(item.t == null ? '' : item.t);
         for(var i = 0; i < rows.length; i++){
           var lead = rows[i].querySelector('.md-lead');
-          var label = lead ? lead.querySelector('span:last-child') : null;
+          var label = lead ? lead.querySelector(':scope > span:last-child') : null;
           var txt = label ? String(label.textContent || '').trim() : '';
           if(txt && txt === want) return rows[i];
         }

@@ -309,12 +309,15 @@ func takeConnReqHeaderOrder(ctx context.Context) []string {
 }
 
 // h1RespOrderConn 旁路记录 HTTP/1.x 上游连接返回的响应头顺序。
-// 每次 Write 发起新请求时重置状态，Read 遇到 1xx 临时响应头则跳过并继续等待最终响应头。
+// 每次 Write 发起新请求时重置状态，Read 遇到非 101 的 1xx 临时响应头则跳过并继续等待最终响应头；
+// 解析完 101 Switching Protocols 响应头后置 upgraded=true，后续升级后的双向流（如 WebSocket 帧）零锁直通。
 type h1RespOrderConn struct {
 	net.Conn
 	mu        sync.Mutex
 	inHeaders atomic.Bool
+	upgraded  atomic.Bool
 	sawStatus bool
+	saw101    bool
 	skip1xx   bool
 	lineBuf   []byte
 	curOrder  []string
@@ -326,14 +329,17 @@ func newH1RespOrderConn(c net.Conn) *h1RespOrderConn {
 }
 
 func (c *h1RespOrderConn) Write(p []byte) (int, error) {
-	if len(p) > 0 {
+	if len(p) > 0 && !c.upgraded.Load() {
 		c.mu.Lock()
-		c.inHeaders.Store(true)
-		c.sawStatus = false
-		c.skip1xx = false
-		c.lineBuf = c.lineBuf[:0]
-		c.curOrder = nil
-		c.lastOrder = nil
+		if !c.upgraded.Load() {
+			c.inHeaders.Store(true)
+			c.sawStatus = false
+			c.saw101 = false
+			c.skip1xx = false
+			c.lineBuf = c.lineBuf[:0]
+			c.curOrder = nil
+			c.lastOrder = nil
+		}
 		c.mu.Unlock()
 	}
 	return c.Conn.Write(p)
@@ -341,7 +347,7 @@ func (c *h1RespOrderConn) Write(p []byte) (int, error) {
 
 func (c *h1RespOrderConn) Read(p []byte) (int, error) {
 	n, err := c.Conn.Read(p)
-	if n > 0 && c.inHeaders.Load() {
+	if n > 0 && !c.upgraded.Load() && c.inHeaders.Load() {
 		c.feedResp(p[:n])
 	}
 	return n, err
@@ -350,7 +356,7 @@ func (c *h1RespOrderConn) Read(p []byte) (int, error) {
 func (c *h1RespOrderConn) feedResp(data []byte) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	if !c.inHeaders.Load() {
+	if c.upgraded.Load() || !c.inHeaders.Load() {
 		return
 	}
 	for _, b := range data {
@@ -372,7 +378,8 @@ func (c *h1RespOrderConn) feedResp(data []byte) {
 				return
 			}
 			c.sawStatus = true
-			c.skip1xx = isHTTP1xxStatusLine(line)
+			c.saw101 = isHTTP101StatusLine(line)
+			c.skip1xx = !c.saw101 && isHTTP1xxStatusLine(line)
 			c.curOrder = nil
 			continue
 		}
@@ -380,6 +387,7 @@ func (c *h1RespOrderConn) feedResp(data []byte) {
 			if c.skip1xx {
 				// 100/103 等临时响应后紧跟着真正的最终响应，重置状态继续解析。
 				c.sawStatus = false
+				c.saw101 = false
 				c.skip1xx = false
 				c.curOrder = nil
 				continue
@@ -389,6 +397,10 @@ func (c *h1RespOrderConn) feedResp(data []byte) {
 			c.lastOrder = cp
 			c.inHeaders.Store(false)
 			c.sawStatus = false
+			if c.saw101 {
+				c.upgraded.Store(true)
+				c.saw101 = false
+			}
 			c.curOrder = nil
 			return
 		}
@@ -398,6 +410,18 @@ func (c *h1RespOrderConn) feedResp(data []byte) {
 			}
 		}
 	}
+}
+
+func isHTTP101StatusLine(line string) bool {
+	sp := strings.IndexByte(line, ' ')
+	if sp < 0 || sp+1 >= len(line) {
+		return false
+	}
+	rest := strings.TrimLeft(line[sp+1:], " ")
+	if len(rest) < 3 || rest[:3] != "101" {
+		return false
+	}
+	return len(rest) == 3 || rest[3] == ' ' || rest[3] == '\t'
 }
 
 func isHTTP1xxStatusLine(line string) bool {

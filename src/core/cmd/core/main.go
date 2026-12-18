@@ -29,6 +29,7 @@ func main() {
 	apiAddr := flag.String("api", "127.0.0.1:9001", "本地管理 API 监听地址")
 	certDir := flag.String("certdir", defaultCertDir(), "CA 证书存放目录")
 	flag.Parse()
+	uisrv.ApplyDefaultMemLimit()
 
 	cm, err := certmgr.NewManager(*certDir)
 	if err != nil {

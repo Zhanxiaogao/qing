@@ -328,6 +328,41 @@ function coreErrText(e){
 // 主界面不调用它：主界面有自己的 probeOnline 自愈循环，在线标志与离线重连
 // 是一套状态机（见 rules_rewrite_list.js probeOnline 的 _wasOffline 分支），
 // 在这里改标志会绕过那条重连路径。
+// 统一缓存 /api/health 下发的应用版本、仓库地址与运行环境，并同步设置页与关于弹窗版本号。
+function syncAppMetaFromHealth(hj){
+  if(!hj || typeof hj !== 'object') return;
+  const meta = (window.__qingMeta && typeof window.__qingMeta === 'object') ? window.__qingMeta : {};
+  if(typeof hj.version === 'string' && hj.version){
+    window.QING_VERSION = hj.version;
+    meta.version = hj.version;
+  }
+  if(typeof hj.repoUrl === 'string' && hj.repoUrl){
+    window.__qingRepoUrl = hj.repoUrl;
+    meta.repoUrl = hj.repoUrl;
+  }
+  if(typeof hj.releasesUrl === 'string' && hj.releasesUrl){
+    window.__qingReleasesUrl = hj.releasesUrl;
+    meta.releasesUrl = hj.releasesUrl;
+  }
+  if(typeof hj.issuesUrl === 'string' && hj.issuesUrl){
+    window.__qingIssuesUrl = hj.issuesUrl;
+    meta.issuesUrl = hj.issuesUrl;
+  }
+  if(typeof hj.deviceLabel === 'string' && hj.deviceLabel) meta.deviceLabel = hj.deviceLabel;
+  if(typeof hj.goVersion === 'string' && hj.goVersion) meta.goVersion = hj.goVersion;
+  if(typeof hj.license === 'string' && hj.license) meta.license = hj.license;
+  window.__qingMeta = meta;
+  if(meta.version){
+    document.querySelectorAll('#setDrawer .set-about-ver').forEach(el => {
+      if(el.textContent !== meta.version) el.textContent = meta.version;
+    });
+  }
+  if(typeof renderAboutDialog === 'function'){
+    const aboutDlg = document.getElementById('aboutDlg');
+    if(aboutDlg && aboutDlg.classList.contains('show')) renderAboutDialog();
+  }
+}
+
 let _coreHealthAt = 0;
 let _coreHealthReq = null;
 function ensureCoreOnline(){
@@ -347,6 +382,7 @@ function ensureCoreOnline(){
       if(r.ok){
         // 独立子窗借此同步原生文件对话框能力，避免在桌面壳子窗内误判为无原生对话框。
         const hj = await r.json().catch(() => null);
+        syncAppMetaFromHealth(hj);
         if(hj && typeof hj.nativeDialogs === 'boolean'){
           const nd = !!hj.nativeDialogs;
           if(nd !== !!window.__nativeDialogs){

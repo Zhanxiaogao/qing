@@ -39,7 +39,9 @@ object CertManager {
     private const val MODULE_CTL = "/data/adb/modules/qing-cert-magisk/bin/ctl.sh"
     private const val MODULE_LIB = "/data/adb/modules/qing-cert-magisk/bin/lib.sh"
     private const val MODULE_STORE_DIR = "/data/adb/cacerts-store/certs"
+    private const val MODULE_PLACEHOLDER = "/data/adb/modules/qing-cert-magisk/bin/slot-placeholder.pem"
     private val CERT_FILE_REGEX = Regex("^[0-9a-fA-F]{8}\\.\\d{1,2}$")
+    private val HASH8_REGEX = Regex("^[0-9a-fA-F]{8}$")
 
     data class FetchedCert(
         val pemBytes: ByteArray,
@@ -83,12 +85,12 @@ object CertManager {
             }
         }
 
-        // 1. 检测 AndroidCAStore（用户 + 系统信任库）已安装证书的 SHA-256 集合
-        val userAndSystemStoreShas = loadAndroidCAStoreSha256Set()
-        val userInstalled = sha256Compact.isNotEmpty() && userAndSystemStoreShas.contains(sha256Compact)
+        // 1. 区分 AndroidCAStore 中的用户证书（user:）与系统证书（system:），避免把系统证书误算成用户级 CA
+        val (userStoreShas, systemStoreShas) = loadAndroidCAStoreShas()
+        val userInstalled = sha256Compact.isNotEmpty() && userStoreShas.contains(sha256Compact)
 
-        // 2. 严格按 SHA-256 指纹检测本机独立 CA 是否已安装进系统证书目录
-        val systemInstalled = checkSystemCertInstalled(effectiveHashFile, sha256Compact, hasRoot)
+        // 2. 严格按 SHA-256 指纹检测本机独立 CA 是否已真实生效于系统信任库（兼容 Android 14+ APEX 槽位错位 .1/.2）
+        val systemInstalled = checkSystemCertInstalled(effectiveHashFile, sha256Compact, hasRoot, systemStoreShas)
 
         // 3. 检测与桌面端一致的证书模块（/data/adb/modules/qing-cert-magisk + /data/adb/cacerts-store/certs）
         val modInfo = if (hasRoot) {
@@ -96,25 +98,32 @@ object CertManager {
         } else {
             ModuleInspectResult()
         }
-        val moduleShaSet = modInfo.certs
-            .filter { it["expired"] != true }
-            .mapNotNull { (it["sha256"] as? String)?.uppercase(Locale.US) }
-            .toHashSet()
+        val moduleShaToFile = HashMap<String, String>()
+        for (mc in modInfo.certs) {
+            if (mc["expired"] == true) continue
+            val sha = (mc["sha256"] as? String)?.uppercase(Locale.US).orEmpty()
+            val fn = (mc["fileName"] as? String).orEmpty()
+            if (sha.isNotEmpty() && fn.isNotEmpty() && !moduleShaToFile.containsKey(sha)) {
+                moduleShaToFile[sha] = fn
+            }
+        }
+        val moduleShaSet = moduleShaToFile.keys
 
-        // 4. 检测每台已保存桌面端根 CA 的安装状态
+        // 4. 检测每台已保存桌面端根 CA 的安装状态（仅在系统信任库真实命中时才算生效，避免模块未重启/挂载失败误报）
         val desktopCerts = knownDesktops.map { d ->
             val dSha = d.caSha256.replace(":", "").uppercase(Locale.US)
-            val dHash = d.caHashFile.trim()
+            val dHash = d.caHashFile.trim().ifBlank { moduleShaToFile[dSha].orEmpty() }
             val inMod = dSha.isNotEmpty() && moduleShaSet.contains(dSha)
             val sysOk = if (dSha.isNotEmpty()) {
-                checkSystemCertInstalled(dHash, dSha, hasRoot)
+                checkSystemCertInstalled(dHash, dSha, hasRoot, systemStoreShas)
             } else {
                 false
             }
-            val usrOk = dSha.isNotEmpty() && userAndSystemStoreShas.contains(dSha)
-            val effOk = sysOk || (modInfo.installed && modInfo.state == "active" && inMod)
+            val usrOk = dSha.isNotEmpty() && userStoreShas.contains(dSha)
+            val modActiveForDesk = modInfo.installed && modInfo.state == "active" && inMod && sysOk
+            val effOk = sysOk
             val effVia = when {
-                modInfo.installed && modInfo.state == "active" && inMod -> "module"
+                modActiveForDesk -> "module"
                 sysOk -> "system"
                 usrOk -> "user"
                 else -> "none"
@@ -156,12 +165,23 @@ object CertManager {
             }
         }
 
-        // 本机独立 CA 绝对可用判据：系统证书 SHA-256 匹配，或证书模块已激活且包含本机独立 CA
-        val effectiveInstalled = systemInstalled || (modInfo.installed && modInfo.state == "active" && modInfo.currentCAInModule)
+        // 若模块在磁盘为 active 且内含证书，但 ctl.sh status 或真实系统库均未检测到挂载生效，标注为 inactive_mount
+        val effectiveModState = if (modInfo.installed && modInfo.state == "active" &&
+            ((modInfo.ctlChecked && modInfo.inactiveCount > 0) ||
+                (modInfo.currentCAInModule && !systemInstalled))
+        ) {
+            "inactive_mount"
+        } else {
+            modInfo.state
+        }
+
+        // 本机独立 CA 绝对可用判据：证书未过期且系统信任库 SHA-256 实测命中（模块仅写入目录未挂载不算生效）
+        val curExpired = caExpired || (curCert != null && Date().after(curCert.notAfter))
+        val effectiveInstalled = !curExpired && systemInstalled
         val effectiveVia = when {
-            modInfo.installed && modInfo.state == "active" && modInfo.currentCAInModule -> "module"
-            systemInstalled -> "system"
-            userInstalled -> "user"
+            effectiveInstalled && modInfo.installed && effectiveModState == "active" && modInfo.currentCAInModule -> "module"
+            effectiveInstalled -> "system"
+            !curExpired && userInstalled -> "user"
             else -> "none"
         }
 
@@ -173,7 +193,7 @@ object CertManager {
             "caSource" to caSource,
             "caDesktopName" to caDesktopName,
             "caNotAfter" to caNotAfter,
-            "caExpired" to caExpired,
+            "caExpired" to curExpired,
             "userInstalled" to userInstalled,
             "systemInstalled" to systemInstalled,
             "effectiveInstalled" to effectiveInstalled,
@@ -181,7 +201,7 @@ object CertManager {
             "hasRoot" to hasRoot,
             "rootFramework" to rootFramework,
             "moduleInstalled" to modInfo.installed,
-            "moduleState" to modInfo.state,
+            "moduleState" to effectiveModState,
             "moduleVersion" to modInfo.version,
             "moduleVersionCode" to modInfo.versionCode,
             "moduleTargetVersion" to MODULE_TARGET_VERSION,
@@ -202,36 +222,95 @@ object CertManager {
         val versionCode: Int = 0,
         val currentCAInModule: Boolean = false,
         val certs: List<Map<String, Any>> = emptyList(),
+        val ctlChecked: Boolean = false,
+        val inactiveCount: Int = 0,
+        val inactiveNames: Set<String> = emptySet(),
     )
 
     /**
-     * 严格按 SHA-256 指纹核验系统证书目录中是否已真实安装了指定 CA（杜绝同名不同指纹误判）。
+     * 严格按 SHA-256 指纹核验系统证书目录中是否已真实安装了指定 CA：
+     * - 先查当前进程 AndroidCAStore 的 system: 信任库（零 Root 开销）；
+     * - 再遍历 /system 与 /apex 目录下同主题哈希的全部槽位（<hash8>.*），兼容 Android 14+ .0 占位 / .1 真证错位；
+     * - Android 14+ 有 Root 时同步校验全局 pid=1 命名空间下的 /apex/<hash8>.*。
      */
     private fun checkSystemCertInstalled(
         hashFileName: String,
         expectedSha256Compact: String,
         hasRoot: Boolean,
+        androidSystemShas: Set<String> = emptySet(),
     ): Boolean {
         if (expectedSha256Compact.isBlank()) return false
 
-        // 1. 优先直接校验 /system/etc/security/cacerts/<hash>
-        if (hashFileName.isNotBlank()) {
-            val legacyFile = File("/system/etc/security/cacerts/$hashFileName")
-            if (legacyFile.exists() && fileMatchesSha256(legacyFile, expectedSha256Compact)) {
-                return true
+        if (androidSystemShas.contains(expectedSha256Compact)) {
+            return true
+        }
+
+        val hash8 = hashFileName.trim().substringBefore(".").lowercase(Locale.US)
+        if (!HASH8_REGEX.matches(hash8)) return false
+
+        fun dirHasMatchingSlot(dirPath: String): Boolean {
+            val dir = File(dirPath)
+            val files = dir.listFiles { _, name ->
+                name.startsWith("$hash8.", ignoreCase = true) && CERT_FILE_REGEX.matches(name)
             }
-            // 2. Android 14+ APEX：先查当前命名空间，再通过 Root 查全局 pid=1 命名空间
-            val apexLocal = File("/apex/com.android.conscrypt/cacerts/$hashFileName")
-            if (apexLocal.exists() && fileMatchesSha256(apexLocal, expectedSha256Compact)) {
-                return true
-            }
-            if (hasRoot && Build.VERSION.SDK_INT >= 34 && CERT_FILE_REGEX.matches(hashFileName)) {
-                val (rc, out) = runRootCommand("nsenter -t 1 -m -- cat /apex/com.android.conscrypt/cacerts/$hashFileName 2>/dev/null")
-                if (rc == 0 && out.isNotBlank()) {
-                    val cert = parsePemCert(out.toByteArray())
-                    if (cert != null && certSha256(cert).replace(":", "").equals(expectedSha256Compact, ignoreCase = true)) {
+            if (files != null && files.isNotEmpty()) {
+                for (f in files) {
+                    if (f.isFile && fileMatchesSha256(f, expectedSha256Compact)) {
                         return true
                     }
+                }
+                return false
+            }
+            // 部分精简沙箱目录不支持 listFiles，回退探测常见前 4 个槽位。
+            for (slot in 0..3) {
+                val cand = File(dirPath, "$hash8.$slot")
+                if (cand.isFile && fileMatchesSha256(cand, expectedSha256Compact)) {
+                    return true
+                }
+            }
+            return false
+        }
+
+        // 1. 本地命名空间 /system 与 /apex 全槽位核验
+        if (dirHasMatchingSlot("/system/etc/security/cacerts")) return true
+        if (dirHasMatchingSlot("/apex/com.android.conscrypt/cacerts")) return true
+
+        // 2. Android 14+ APEX：通过 Root 查全局 pid=1 命名空间的全部 <hash8>.* 槽位
+        if (hasRoot && Build.VERSION.SDK_INT >= 34) {
+            val script = """
+                nsenter -t 1 -m -- /system/bin/sh -c '
+                  for f in /apex/com.android.conscrypt/cacerts/$hash8.*; do
+                    [ -f "${'$'}f" ] || continue
+                    echo "___SLOT_BEGIN___"
+                    cat "${'$'}f" 2>/dev/null || true
+                    echo ""
+                    echo "___SLOT_END___"
+                  done
+                ' 2>/dev/null
+            """.trimIndent()
+            val (rc, out) = runRootCommand(script)
+            if (rc == 0 && out.isNotBlank()) {
+                val buf = StringBuilder()
+                var inBlock = false
+                for (rawLine in out.lines()) {
+                    val line = rawLine.trimEnd('\r')
+                    if (line == "___SLOT_BEGIN___") {
+                        buf.clear()
+                        inBlock = true
+                        continue
+                    }
+                    if (line == "___SLOT_END___") {
+                        if (inBlock && buf.isNotEmpty()) {
+                            val cert = parsePemCert(buf.toString().toByteArray())
+                            if (cert != null && certSha256(cert).replace(":", "").equals(expectedSha256Compact, ignoreCase = true)) {
+                                return true
+                            }
+                        }
+                        buf.clear()
+                        inBlock = false
+                        continue
+                    }
+                    if (inBlock) buf.append(line).append('\n')
                 }
             }
         }
@@ -271,7 +350,14 @@ object CertManager {
               if [ -f "${'$'}MOD/remove" ]; then echo "MOD_STATE=pending_remove"
               elif [ -f "${'$'}MOD/disable" ]; then echo "MOD_STATE=disabled"
               elif [ -f "${'$'}MOD/update" ]; then echo "MOD_STATE=pending_reboot"
-              else echo "MOD_STATE=active"; fi
+              else
+                echo "MOD_STATE=active"
+                if [ -x "$MODULE_CTL" ]; then
+                  sh "$MODULE_CTL" status 2>/dev/null | while IFS= read -r l; do
+                    echo "CTL_${'$'}l"
+                  done
+                fi
+              fi
               if [ -f "${'$'}MOD/module.prop" ]; then
                 grep -E '^(version|versionCode)=' "${'$'}MOD/module.prop" 2>/dev/null || true
               fi
@@ -298,6 +384,9 @@ object CertManager {
         var state = "not_installed"
         var ver = ""
         var verCode = 0
+        var ctlChecked = false
+        var inactiveCount = 0
+        val inactiveNames = HashSet<String>()
         var curName = ""
         val pemBuf = StringBuilder()
         var currentInMod = false
@@ -332,6 +421,17 @@ object CertManager {
                 t.startsWith("MOD_STATE=") -> state = t.removePrefix("MOD_STATE=")
                 t.startsWith("version=") -> ver = t.removePrefix("version=")
                 t.startsWith("versionCode=") -> verCode = t.removePrefix("versionCode=").toIntOrNull() ?: 0
+                t.startsWith("CTL_inactive=") -> {
+                    ctlChecked = true
+                    inactiveCount = t.removePrefix("CTL_inactive=").trim().toIntOrNull() ?: 0
+                }
+                t.startsWith("CTL_inactive_names=") -> {
+                    ctlChecked = true
+                    val rawNames = t.removePrefix("CTL_inactive_names=").trim()
+                    if (rawNames.isNotEmpty()) {
+                        rawNames.split(Regex("\\s+")).filter { it.isNotEmpty() }.forEach { inactiveNames.add(it) }
+                    }
+                }
             }
         }
         certs.sortWith(
@@ -340,7 +440,7 @@ object CertManager {
                 .thenByDescending { it["stale"] == true }
                 .thenBy { (it["fileName"] as? String).orEmpty() }
         )
-        return ModuleInspectResult(installed, state, ver, verCode, currentInMod, certs)
+        return ModuleInspectResult(installed, state, ver, verCode, currentInMod, certs, ctlChecked, inactiveCount, inactiveNames)
     }
 
     /**
@@ -353,9 +453,13 @@ object CertManager {
         val dir = if (Build.VERSION.SDK_INT >= 34) "/apex/com.android.conscrypt/cacerts" else "/system/etc/security/cacerts"
         val script = """
             D="$dir"
+            PH="$MODULE_PLACEHOLDER"
             if [ -d "${'$'}D" ]; then
-              for f in "${'$'}D"/*.0; do
+              for f in "${'$'}D"/*.[0-9] "${'$'}D"/*.[0-9][0-9]; do
                 [ -f "${'$'}f" ] || continue
+                if [ -f "${'$'}PH" ] && cmp -s "${'$'}f" "${'$'}PH" 2>/dev/null; then
+                  continue
+                fi
                 if grep -qiE 'qing|Qing' "${'$'}f" 2>/dev/null; then
                   bn=${'$'}(basename "${'$'}f")
                   echo "___CERT_BEGIN___:${'$'}bn"
@@ -845,8 +949,9 @@ object CertManager {
         return "%08x.0".format(Locale.US, hash)
     }
 
-    private fun loadAndroidCAStoreSha256Set(): Set<String> {
-        val out = HashSet<String>()
+    private fun loadAndroidCAStoreShas(): Pair<Set<String>, Set<String>> {
+        val userOut = HashSet<String>()
+        val systemOut = HashSet<String>()
         try {
             val ks = KeyStore.getInstance("AndroidCAStore")
             ks.load(null)
@@ -854,11 +959,16 @@ object CertManager {
             while (aliases.hasMoreElements()) {
                 val alias = aliases.nextElement()
                 val cert = ks.getCertificate(alias) as? X509Certificate ?: continue
-                out.add(certSha256(cert).replace(":", "").uppercase(Locale.US))
+                val sha = certSha256(cert).replace(":", "").uppercase(Locale.US)
+                if (alias.startsWith("user:", ignoreCase = true)) {
+                    userOut.add(sha)
+                } else if (alias.startsWith("system:", ignoreCase = true)) {
+                    systemOut.add(sha)
+                }
             }
         } catch (_: Exception) {
         }
-        return out
+        return Pair(userOut, systemOut)
     }
 
     fun checkRootAvailable(): Boolean {

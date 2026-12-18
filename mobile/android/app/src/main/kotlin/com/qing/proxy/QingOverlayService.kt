@@ -374,6 +374,7 @@ class QingOverlayService : Service() {
         } catch (_: Exception) {
             rootView = null
             isRunning.set(false)
+            QingVpnService.notifyStateChanged(this)
             stopSelf()
         }
     }
@@ -421,76 +422,111 @@ class QingOverlayService : Service() {
     private fun fetchSnapshotAsync() {
         ioExec.execute {
             val capturing = QingVpnService.running.get()
+            val isCollab = QingPrefs.getMode(applicationContext) == QingPrefs.MODE_COLLABORATIVE
             var totalFlows = 0
             val recent = mutableListOf<String>()
-            var bpCount = latestBpCount
+            var bpCount = if (isCollab) 0 else latestBpCount
+            var collabState = ""
 
             try {
                 val snap = QingVpnService.buildStateSnapshot(applicationContext)
-                val apiAddr = (snap["apiAddr"] as? String).orEmpty().ifEmpty { "127.0.0.1:19001" }
+                collabState = (snap["collabState"] as? String).orEmpty()
+                if (isCollab) {
+                    // 协同模式流量直达桌面端，本机内核无流量记录，改用 TUN 实际转发连接总数展示。
+                    totalFlows = ((snap["totalConns"] as? Number)?.toInt() ?: 0)
+                    bpCount = 0
+                } else {
+                    val apiAddr = (snap["apiAddr"] as? String).orEmpty().ifEmpty { "127.0.0.1:19001" }
 
-                // 拉取最近会话摘要
-                val c1 = (URL("http://$apiAddr/api/flows?limit=20").openConnection(java.net.Proxy.NO_PROXY) as HttpURLConnection).apply {
-                    connectTimeout = 900
-                    readTimeout = 900
-                }
-                try {
-                    if (c1.responseCode == 200) {
-                        val txt = c1.inputStream.bufferedReader().readText()
-                        val arr: JSONArray? = if (txt.trimStart().startsWith("[")) {
-                            JSONArray(txt)
-                        } else {
-                            JSONObject(txt).optJSONArray("flows")
+                    // 从 /api/stats 获取真实会话总数，避免 /api/flows?limit=N 截断导致计数封顶。
+                    val cStats = (URL("http://$apiAddr/api/stats?by=status&top=1").openConnection(java.net.Proxy.NO_PROXY) as HttpURLConnection).apply {
+                        connectTimeout = 900
+                        readTimeout = 900
+                    }
+                    try {
+                        if (cStats.responseCode == 200) {
+                            val j = JSONObject(cStats.inputStream.bufferedReader().readText())
+                            totalFlows = j.optInt("totalFlows", 0)
                         }
-                        if (arr != null) {
-                            totalFlows = arr.length()
-                            val start = (arr.length() - 1).coerceAtLeast(0)
-                            val end = (arr.length() - 4).coerceAtLeast(0)
-                            for (i in start downTo end) {
-                                val f = arr.optJSONObject(i) ?: continue
-                                val m = f.optString("method", "REQ")
-                                val sc = f.optInt("statusCode", 0)
-                                val host = f.optString("host", "")
-                                val path = f.optString("path", "/")
-                                val scTxt = if (sc > 0) sc.toString() else "…"
-                                recent.add("$m $scTxt $host$path")
+                    } finally {
+                        cStats.disconnect()
+                    }
+
+                    // 仅拉取最近 4 条用于展开态预览，减少序列化与传输开销。
+                    val c1 = (URL("http://$apiAddr/api/flows?limit=4").openConnection(java.net.Proxy.NO_PROXY) as HttpURLConnection).apply {
+                        connectTimeout = 900
+                        readTimeout = 900
+                    }
+                    try {
+                        if (c1.responseCode == 200) {
+                            val txt = c1.inputStream.bufferedReader().readText()
+                            val arr: JSONArray? = if (txt.trimStart().startsWith("[")) {
+                                JSONArray(txt)
+                            } else {
+                                JSONObject(txt).optJSONArray("flows")
+                            }
+                            if (arr != null) {
+                                if (totalFlows < arr.length()) {
+                                    totalFlows = arr.length()
+                                }
+                                for (i in (arr.length() - 1) downTo 0) {
+                                    val f = arr.optJSONObject(i) ?: continue
+                                    val m = f.optString("method", "REQ")
+                                    val sc = f.optInt("statusCode", 0)
+                                    val host = f.optString("host", "")
+                                    val path = f.optString("path", "/")
+                                    val scTxt = if (sc > 0) sc.toString() else "…"
+                                    recent.add("$m $scTxt $host$path")
+                                }
                             }
                         }
+                    } finally {
+                        c1.disconnect()
                     }
-                } finally {
-                    c1.disconnect()
-                }
 
-                // 拉取挂起断点数
-                val c2 = (URL("http://$apiAddr/api/breakpoints/pending?lite=1").openConnection(java.net.Proxy.NO_PROXY) as HttpURLConnection).apply {
-                    connectTimeout = 900
-                    readTimeout = 900
-                }
-                try {
-                    if (c2.responseCode == 200) {
-                        val j = JSONObject(c2.inputStream.bufferedReader().readText())
-                        bpCount = j.optInt("count", 0)
+                    // 拉取挂起断点数
+                    val c2 = (URL("http://$apiAddr/api/breakpoints/pending?lite=1").openConnection(java.net.Proxy.NO_PROXY) as HttpURLConnection).apply {
+                        connectTimeout = 900
+                        readTimeout = 900
                     }
-                } finally {
-                    c2.disconnect()
+                    try {
+                        if (c2.responseCode == 200) {
+                            val j = JSONObject(c2.inputStream.bufferedReader().readText())
+                            bpCount = j.optInt("count", 0)
+                        }
+                    } finally {
+                        c2.disconnect()
+                    }
                 }
             } catch (_: Exception) {
             }
 
             latestBpCount = bpCount
             mainHandler.post {
-                refreshVisualState(capturing, totalFlows, recent)
+                refreshVisualState(capturing, totalFlows, recent, collabState)
             }
         }
     }
 
-    private fun refreshVisualState(capturing: Boolean, flowCount: Int?, recent: List<String>) {
+    private fun refreshVisualState(
+        capturing: Boolean,
+        flowCount: Int?,
+        recent: List<String>,
+        collabState: String = "",
+    ) {
+        val isCollab = QingPrefs.getMode(this) == QingPrefs.MODE_COLLABORATIVE
+        val dotColor = when {
+            !capturing -> Color.parseColor("#94A3B8")
+            isCollab && (collabState == "unreachable" || collabState == "token_invalid") -> Color.parseColor("#EF4444")
+            isCollab && (collabState == "desktop_stopped" || collabState == "reconnecting" || collabState == "connecting") -> Color.parseColor("#F59E0B")
+            else -> Color.parseColor("#22C55E")
+        }
         statusDot?.background = GradientDrawable().apply {
             shape = GradientDrawable.OVAL
-            setColor(if (capturing) Color.parseColor("#22C55E") else Color.parseColor("#94A3B8"))
+            setColor(dotColor)
         }
 
-        val modeLabel = if (QingPrefs.getMode(this) == QingPrefs.MODE_COLLABORATIVE) "协同" else "Qing"
+        val modeLabel = if (isCollab) "协同" else "Qing"
         if (flowCount != null) {
             countText?.text = "$modeLabel · $flowCount"
         }
@@ -507,8 +543,14 @@ class QingOverlayService : Service() {
         }
 
         summaryText?.text = if (capturing) {
-            if (QingPrefs.getMode(this) == QingPrefs.MODE_COLLABORATIVE) {
-                "协同转发：${QingPrefs.getCollabAddr(this)}"
+            if (isCollab) {
+                when (collabState) {
+                    "connecting" -> "正在连接桌面端：${QingPrefs.getCollabAddr(this)}"
+                    "reconnecting" -> "协同重连中：${QingPrefs.getCollabAddr(this)}"
+                    "desktop_stopped" -> "桌面端未开启抓包"
+                    "unreachable", "token_invalid" -> "协同连接异常，请打开主界面检查"
+                    else -> "协同转发：${QingPrefs.getCollabAddr(this)}"
+                }
             } else {
                 "本地 MITM 抓包中 · 最近会话"
             }
@@ -519,7 +561,13 @@ class QingOverlayService : Service() {
         if (expanded) {
             recentListBox?.let { box ->
                 box.removeAllViews()
-                if (recent.isEmpty()) {
+                if (isCollab) {
+                    box.addView(TextView(this).apply {
+                        text = "协同模式下流量请在桌面端查看"
+                        textSize = 11f
+                        setTextColor(Color.parseColor("#7D8590"))
+                    })
+                } else if (recent.isEmpty()) {
                     box.addView(TextView(this).apply {
                         text = "暂无最近请求"
                         textSize = 11f

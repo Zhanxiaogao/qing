@@ -19,7 +19,7 @@ class CertPage extends StatefulWidget {
   State<CertPage> createState() => _CertPageState();
 }
 
-class _CertPageState extends State<CertPage> {
+class _CertPageState extends State<CertPage> with WidgetsBindingObserver {
   CertStatus _cert = const CertStatus();
   bool _loading = true;
   bool _busy = false;
@@ -38,13 +38,23 @@ class _CertPageState extends State<CertPage> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _lastStatusKey = _computeStatusKey();
     widget.ctrl.statusVersion.addListener(_onStatusChanged);
     _refresh();
   }
 
   @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      // 从系统 KeyChain 安装用户证书或 Root 管理器返回时立即刷新真实信任库状态。
+      _refresh(silent: true);
+    }
+  }
+
+  @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     widget.ctrl.statusVersion.removeListener(_onStatusChanged);
     super.dispose();
   }
@@ -296,6 +306,10 @@ class _CertPageState extends State<CertPage> {
               children: [
                 if (_needsRebootBanner || _cert.moduleState == 'pending_reboot')
                   _buildRebootBanner(theme),
+                if (_cert.moduleState == 'inactive_mount')
+                  _buildInactiveMountBanner(theme),
+                if (_cert.caExpired)
+                  _buildExpiredBanner(theme),
 
                 // ① 手机本机独立根 CA 状态（仅用于独立模式抓包，与桌面端证书彻底解耦）
                 if (effectiveOk)
@@ -360,6 +374,60 @@ class _CertPageState extends State<CertPage> {
                         }
                       },
                 child: const Text('立即重启'),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildInactiveMountBanner(ThemeData theme) {
+    const warn = Color(0xFFD97706);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Card(
+        color: warn.withValues(alpha: 0.12),
+        child: Padding(
+          padding: const EdgeInsets.all(14),
+          child: Row(
+            children: [
+              const Icon(Icons.warning_amber_rounded, color: warn),
+              const SizedBox(width: 10),
+              const Expanded(
+                child: Text(
+                  '检测到证书模块目录已存在，但当前系统信任库未挂载生效。请重启设备或点击下方按钮重新热应用。',
+                  style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildExpiredBanner(ThemeData theme) {
+    const err = Color(0xFFDC2626);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Card(
+        color: err.withValues(alpha: 0.12),
+        child: const Padding(
+          padding: EdgeInsets.all(14),
+          child: Row(
+            children: [
+              Icon(Icons.error_outline_rounded, color: err),
+              SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  '本机独立根 CA 已过期，HTTPS 解密不可用，请重新生成并安装证书。',
+                  style: TextStyle(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w600,
+                    color: err,
+                  ),
+                ),
               ),
             ],
           ),

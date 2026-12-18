@@ -33,13 +33,17 @@ class _ToolsPageState extends State<ToolsPage> {
   int _thCount = 0;
   bool _syncing = false;
   bool _lastCollabMode = false;
+  bool _lastCoreRunning = false;
 
   @override
   void initState() {
     super.initState();
     _lastCollabMode = widget.ctrl.prefs.mode == 'collaborative';
+    _lastCoreRunning = widget.ctrl.status.coreRunning;
     widget.ctrl.statusVersion.addListener(_onStatusChanged);
-    _refreshSummary();
+    if (_lastCoreRunning) {
+      _refreshSummary();
+    }
   }
 
   @override
@@ -50,11 +54,13 @@ class _ToolsPageState extends State<ToolsPage> {
 
   void _onStatusChanged() {
     final nowCollab = widget.ctrl.prefs.mode == 'collaborative';
-    if (nowCollab != _lastCollabMode) {
-      _lastCollabMode = nowCollab;
-      if (!nowCollab) {
-        _refreshSummary();
-      }
+    final nowCore = widget.ctrl.status.coreRunning;
+    final modeChanged = nowCollab != _lastCollabMode;
+    final coreBecameReady = nowCore && !_lastCoreRunning;
+    _lastCollabMode = nowCollab;
+    _lastCoreRunning = nowCore;
+    if ((modeChanged || coreBecameReady) && !nowCollab && nowCore) {
+      _refreshSummary();
     }
   }
 
@@ -446,8 +452,18 @@ class _ToolsPageState extends State<ToolsPage> {
                         enabled: _rwEnabled,
                         disabled: isCollab,
                         onToggle: (v) async {
+                          final messenger = ScaffoldMessenger.of(context);
+                          final prev = _rwEnabled;
                           setState(() => _rwEnabled = v);
-                          await activeApi.setRewriteEnabled(v);
+                          final ok = await activeApi.setRewriteEnabled(v);
+                          if (!ok && mounted) {
+                            setState(() => _rwEnabled = prev);
+                            messenger.showSnackBar(
+                              const SnackBar(
+                                content: Text('保存重写总开关失败，请确认本地内核已就绪'),
+                              ),
+                            );
+                          }
                         },
                         onTap: () => _openAndRefresh(
                           RewritePage(ctrl: widget.ctrl),

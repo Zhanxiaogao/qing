@@ -729,6 +729,7 @@ async function probeOnline(){
       // 未捕获连接徽标 + 原生对话框能力：搭这次请求的车，不另起轮询（probeOnline 本来就 3 秒一次）。
       let hj = null;
       try{ hj = await res.json(); }catch(_e){}
+      if(typeof syncAppMetaFromHealth === 'function') syncAppMetaFromHealth(hj);
       try{ updateUncapBadge((hj && hj.uncaptured)|0); }catch(_e){}
       try{
         const nd = !!(hj && hj.nativeDialogs);

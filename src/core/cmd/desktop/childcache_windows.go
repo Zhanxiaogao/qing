@@ -119,6 +119,45 @@ func scheduleSuspendHiddenWebView(hwnd uintptr) {
 	})
 }
 
+// scheduleSuspendMinimizedChild 在独立子窗最小化后延迟挂起其 WebView2 实例，
+// 降低后台渲染进程内存与 CPU 占用；窗口仍保持存在，还原时即时唤醒。
+func scheduleSuspendMinimizedChild(hwnd uintptr) {
+	if hwnd == 0 || isMainWinHwnd(hwnd) {
+		return
+	}
+	time.AfterFunc(300*time.Millisecond, func() {
+		if mainWebView == nil {
+			return
+		}
+		mainWebView.Dispatch(func() {
+			if isMainWinHwnd(hwnd) {
+				return
+			}
+			if alive, _, _ := procIsWindow.Call(hwnd); alive == 0 {
+				return
+			}
+			if icon, _, _ := procIsIconic.Call(hwnd); icon == 0 {
+				return
+			}
+			if v := windowView(hwnd); v != nil {
+				v.SetVisible(false)
+				v.TrySuspend()
+			}
+		})
+	})
+}
+
+// resumeChildWebView 在子窗从最小化还原或恢复显示时唤醒挂起的 WebView2。
+func resumeChildWebView(hwnd uintptr) {
+	if hwnd == 0 || isMainWinHwnd(hwnd) {
+		return
+	}
+	if v := windowView(hwnd); v != nil {
+		v.Resume()
+		v.SetVisible(true)
+	}
+}
+
 // windowViews 记录 hwnd → WebView，供「隐藏前先给页面挂 stale-hover」使用。
 // 主窗口也登记，留给以后「关闭收进托盘再唤回」复用。
 var (
@@ -195,6 +234,18 @@ func desktopMemStats() map[string]any {
 		"overlays":         overlaysN,
 		"subclassed":       subclassedN,
 		"webviewBindings":  webview.BindingCount(),
+		"wndMsgs": map[string]any{
+			"total":       wndMsgTotal.Load(),
+			"paint":       wndMsgPaint.Load(),
+			"erase":       wndMsgErase.Load(),
+			"timer":       wndMsgTimer.Load(),
+			"ncHitTest":   wndMsgNCHitTest.Load(),
+			"setCursor":   wndMsgSetCursor.Load(),
+			"size":        wndMsgSize.Load(),
+			"move":        wndMsgMove.Load(),
+			"evalPending": wndMsgEvalPending.Load(),
+			"lastMsg":     wndMsgLast.Load(),
+		},
 	}
 }
 

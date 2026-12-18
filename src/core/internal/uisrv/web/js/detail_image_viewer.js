@@ -1009,49 +1009,283 @@ function renderResponseBody(f){
 }
 
 // 见 SPEC/ref §10
-// 工具条：搜索过滤 / 清空显示 / 自动滚动到最新 / 跳顶 / 跳底 / 换行。
+// 工具条：搜索过滤 / 自动滚动到最新 / 跳顶 / 跳底 / 换行 / 清空显示 / 主动发送 / 挂起。
 // 消息不在详情 JSON 里（长连接可持续产生上千条），由这里 1s 轮询
-// /api/flow/{id}/ws?after=N 增量拉取；切走会话或页签即停。
+// /api/flow/{id}/ws?after=N 按累计序号游标增量拉取；切走会话、切离页签或会话关闭即停。
 const WS_OP_LABEL = { ping:'PING', pong:'PONG', close:'CLOSE' };
+const WS_MAX_KEEP = 2000;
+const WS_CLOSE_CODES = {
+  1000: '正常关闭',
+  1001: '端点离开',
+  1002: '协议错误',
+  1003: '不支持的数据类型',
+  1005: '无状态码',
+  1006: '异常关闭',
+  1007: '载荷数据不合法',
+  1008: '违反策略',
+  1009: '消息过大',
+  1010: '缺少必需扩展',
+  1011: '服务端内部错误',
+  1012: '服务重启',
+  1013: '稍后重试',
+  1014: '网关错误',
+  1015: 'TLS 握手失败',
+};
+const WS_BIN_MODES = ['hex', 'b64', 'utf8'];
+const WS_BIN_LABELS = { hex: 'HEX', b64: 'B64', utf8: 'UTF-8' };
+const WS_VIEW_MODE_KEY = 'qing.ws.viewMode';
+const WS_HIDE_HB_KEY = 'qing.ws.hideHeartbeat';
 
-let wsPanel = null;   // { id, timer, count, msgs, open, filter, autoScroll, wrap, expanded:Set }
+let wsPanel = null;   // { id, source, timer, count, msgs, open, dropped, loaded, loadErr, filter, viewMode, hideHeartbeat, autoScroll, wrap, expanded:Set, prettyJson:Set, binModes:Map }
+
+function wsLoadPrefs(){
+  let viewMode = 'list';
+  let hideHeartbeat = true;
+  try{
+    const vm = localStorage.getItem(WS_VIEW_MODE_KEY);
+    if(vm === 'chat' || vm === 'list') viewMode = vm;
+    const hb = localStorage.getItem(WS_HIDE_HB_KEY);
+    if(hb === '0') hideHeartbeat = false;
+    else if(hb === '1') hideHeartbeat = true;
+  }catch(e){}
+  return { viewMode, hideHeartbeat };
+}
+
+function wsSavePrefs(){
+  if(!wsPanel) return;
+  try{
+    localStorage.setItem(WS_VIEW_MODE_KEY, wsPanel.viewMode === 'chat' ? 'chat' : 'list');
+    localStorage.setItem(WS_HIDE_HB_KEY, wsPanel.hideHeartbeat ? '1' : '0');
+  }catch(e){}
+}
+
+function wsIsHeartbeat(m){
+  return !!(m && (m.kind === 'ping' || m.kind === 'pong'));
+}
+
+function wsIsJsonText(m){
+  if(!m || WS_OP_LABEL[m.kind] || wsIsBinaryLike(m)) return false;
+  if(m._isJson !== undefined) return m._isJson;
+  const t = (m.text || '').trim();
+  if(!t || m.trunc || t.length > VIEW_MAX || (t[0] !== '{' && t[0] !== '[')){
+    m._isJson = false;
+    return false;
+  }
+  try{
+    m._jsonVal = JSON.parse(t);
+    m._isJson = true;
+  }catch(e){
+    m._isJson = false;
+  }
+  return m._isJson;
+}
+
+function wsPrettyJsonText(m){
+  if(!wsIsJsonText(m)) return m ? (m.text || '') : '';
+  if(m._prettyText === undefined){
+    try{ m._prettyText = JSON.stringify(m._jsonVal, null, 2); }
+    catch(e){ m._prettyText = m.text || ''; }
+  }
+  return m._prettyText;
+}
+
+function wsPrettyJsonHTML(m){
+  if(m._hlPretty !== undefined) return m._hlPretty;
+  const txt = wsPrettyJsonText(m);
+  m._hlPretty = txt.length > VIEW_MAX ? esc(txt) : txt.split('\n').map(syntaxLine).join('\n');
+  return m._hlPretty;
+}
+
+function wsTextMayOverflow(text){
+  const s = String(text || '');
+  if(s.length > 260) return true;
+  let nl = 0;
+  for(let i = 0; i < s.length; i++){
+    if(s.charCodeAt(i) === 10 && ++nl >= 6) return true;
+  }
+  return false;
+}
+
+function wsMsgKey(m, fallbackIdx){
+  return (m && typeof m.seq === 'number') ? m.seq : fallbackIdx;
+}
+
+function wsMsgBytes(m){
+  if(!m) return new Uint8Array(0);
+  if(m._rawBytes instanceof Uint8Array) return m._rawBytes;
+  if(m.rawB64){
+    try{
+      m._rawBytes = bytesFromBase64(m.rawB64);
+      return m._rawBytes;
+    }catch(e){}
+  }
+  if(m.text){
+    try{ return new TextEncoder().encode(m.text); }catch(e){}
+  }
+  return new Uint8Array(0);
+}
+
+function wsMsgBase64(m){
+  if(!m) return '';
+  if(m._fullB64 !== undefined) return m._fullB64;
+  if(m.rawB64) return m.rawB64;
+  const u8 = wsMsgBytes(m);
+  return u8.length ? bytesToBase64(u8) : '';
+}
+
+function wsBytesToHexInline(u8, maxBytes){
+  const lim = Math.min(u8.length, maxBytes || 64);
+  const parts = [];
+  for(let i = 0; i < lim; i++){
+    parts.push((u8[i] < 16 ? '0' : '') + u8[i].toString(16));
+  }
+  return parts.join(' ') + (u8.length > lim ? ' …' : '');
+}
+
+function wsBytesToHexDump(u8, maxBytes){
+  const lim = Math.min(u8.length, maxBytes || 16384);
+  const lines = [];
+  for(let off = 0; off < lim; off += 16){
+    const addr = off.toString(16).padStart(8, '0');
+    let hexL = '', hexR = '', ascii = '';
+    for(let j = 0; j < 16; j++){
+      const idx = off + j;
+      if(idx < lim){
+        const b = u8[idx];
+        const h = (b < 16 ? '0' : '') + b.toString(16);
+        if(j < 8) hexL += (j ? ' ' : '') + h;
+        else hexR += (j > 8 ? ' ' : '') + h;
+        ascii += (b >= 32 && b <= 126) ? String.fromCharCode(b) : '.';
+      } else {
+        if(j < 8) hexL += (j ? ' ' : '') + '  ';
+        else hexR += (j > 8 ? ' ' : '') + '  ';
+      }
+    }
+    lines.push(`${addr}  ${hexL}  ${hexR}  |${ascii}|`);
+  }
+  if(u8.length > lim) lines.push(`… 其余 ${fmtSize(u8.length - lim)} 已折叠`);
+  return lines.join('\n');
+}
+
+function wsParseClose(m){
+  if(!m || m.kind !== 'close') return { code: 0, desc: '', reason: '' };
+  let code = Number(m.closeCode || 0);
+  let reason = String(m.closeReason || '');
+  if(!code && m.rawB64){
+    const u8 = wsMsgBytes(m);
+    if(u8.length >= 2){
+      code = (u8[0] << 8) | u8[1];
+      if(u8.length > 2) reason = utf8FromBytes(u8.subarray(2));
+    }
+  }
+  let desc = WS_CLOSE_CODES[code] || '';
+  if(!desc && code >= 3000 && code <= 3999) desc = '库/框架保留';
+  else if(!desc && code >= 4000 && code <= 4999) desc = '应用自定义';
+  return { code, desc, reason };
+}
+
+function wsIsBinaryLike(m){
+  return !!(m && (m.kind === 'binary' || m.opaque));
+}
+
+function wsBinModeOf(m){
+  if(!wsPanel || !m) return 'hex';
+  const k = wsMsgKey(m, -1);
+  return (wsPanel.binModes && wsPanel.binModes.get(k)) || 'hex';
+}
+
+function wsSyncActionButtons(){
+  if(!wsPanel) return;
+  const sendBtn = document.getElementById('wsSend');
+  const holdBtn = document.getElementById('wsHold');
+  const modeBtn = document.getElementById('wsMode');
+  const hbBtn = document.getElementById('wsHeartbeat');
+  const wrapBtn = document.getElementById('wsWrap');
+  const isChat = wsPanel.viewMode === 'chat';
+  if(modeBtn){
+    modeBtn.classList.toggle('on', isChat);
+    const tip = isChat ? '当前为对话模式，点击切换回列表模式' : '切换为对话模式（气泡视图）';
+    modeBtn.setAttribute('data-tip', tip);
+    modeBtn.setAttribute('aria-label', tip);
+  }
+  if(hbBtn){
+    const showHb = !wsPanel.hideHeartbeat;
+    hbBtn.classList.toggle('on', showHb);
+    const tip = showHb ? '当前显示心跳帧（PING / PONG），点击隐藏' : '当前已隐藏心跳帧（PING / PONG），点击显示';
+    hbBtn.setAttribute('data-tip', tip);
+    hbBtn.setAttribute('aria-label', tip);
+  }
+  const batch = isBatchTab();
+  const closed = wsPanel.loaded && !wsPanel.open;
+  const apply = (btn, baseTip, reason) => {
+    if(!btn) return;
+    if(reason){
+      btn.setAttribute('data-tip', reason);
+      if(typeof setBtnDisabled === 'function') setBtnDisabled(btn, true, reason);
+      else btn.disabled = true;
+      btn.removeAttribute('title');
+    } else {
+      if(typeof setBtnDisabled === 'function') setBtnDisabled(btn, false);
+      else btn.disabled = false;
+      btn.removeAttribute('title');
+      btn.setAttribute('data-tip', baseTip);
+    }
+  };
+  apply(wrapBtn, '自动换行（开关）', isChat ? '对话模式下默认多行折行，无需手动开关' : '');
+  apply(sendBtn, '主动发送一条消息（方向可选）',
+    batch ? '历史记录中的 WebSocket 为只读快照，无法发送'
+    : (closed ? '该 WebSocket 连接已关闭，无法发送消息' : ''));
+  apply(holdBtn, '挂起消息：放行前可改写或丢弃',
+    batch ? '历史记录中的 WebSocket 为只读快照，无法挂起'
+    : (closed ? '该 WebSocket 连接已关闭，无法开启挂起' : ''));
+}
 
 function renderWSPanel(f){
-  // 换了会话 → 重置状态（同一会话重渲染保留筛选与滚动位置）
+  // 换了会话 → 重置状态（同一会话重渲染保留筛选与滚动位置；视图模式与心跳开关全局记忆）
   if(!wsPanel || wsPanel.id !== f.id || wsPanel.source !== flowSource(f)){
     wsStopPolling();
+    const prefs = wsLoadPrefs();
     wsPanel = {
-      id: f.id, source: flowSource(f), timer: 0, count: 0, msgs: [], open: true,
-      filter: '', autoScroll: true, wrap: false, expanded: new Set(),
+      id: f.id, source: flowSource(f), timer: 0, count: 0, msgs: [], open: !f.wsClosed,
+      dropped: 0, loaded: false, loadErr: '',
+      filter: '', viewMode: prefs.viewMode, hideHeartbeat: prefs.hideHeartbeat,
+      autoScroll: true, wrap: false, expanded: new Set(), prettyJson: new Set(), binModes: new Map(),
       holds: [], state: null, editorOpen: false, holdOpen: false,
       editMode: 'send', editHoldId: 0, editSeq: -1, editDir: 'up', editKind: 'text', editText: '',
       pending: false,
     };
   }
-  // 拉一次；实时会话才轮询（历史批次是静态快照，不轮询）。
+  // 拉一次；实时活跃会话才轮询（历史批次是静态快照，不轮询）。
   wsFetch();
-  if(!isBatchTab()){ if(!wsPanel.timer) wsPanel.timer = setInterval(wsFetch, 1000); }
+  if(!isBatchTab() && wsPanel.open){ if(!wsPanel.timer) wsPanel.timer = setInterval(wsFetch, 1000); }
   else wsStopPolling();
-  // 已有消息（切走再切回、或本会话之前拉过）时，不等 fetch 立即重画一遍 ——
-  // 否则 wsFetch 拉到 after=count 无增量就跳过 wsRenderList，列表会停在空白。
-  if(wsPanel.msgs.length) setTimeout(() => wsRenderList(), 0);
+  // 已完成首拉（含空消息会话）切走再切回时立即重画，避免停在「加载中…」占位。
+  if(wsPanel.loaded || wsPanel.msgs.length){
+    setTimeout(() => { wsRenderList(); wsUpdateStat(); wsSyncActionButtons(); }, 0);
+  }
+  const isChat = wsPanel.viewMode === 'chat';
+  const showHb = !wsPanel.hideHeartbeat;
 
   return `
     <div class="ws-view" id="wsView">
       <div class="ws-bar">
-        <input data-qsearch class="ws-filter" id="wsFilter" placeholder="筛选消息…" value="${esc(wsPanel.filter)}">
-        <button class="tb ${wsPanel.autoScroll?'on':''}" id="wsAuto" title="自动滚动到最新（开关）">${qSvg('ui_auto_scroll')}</button>
-        <button class="tb" id="wsTop" title="滚动到顶部">${qSvg('ui_scroll_top')}</button>
-        <button class="tb" id="wsBot" title="滚动到底部">${qSvg('ui_scroll_bottom')}</button>
-        <button class="tb ${wsPanel.wrap?'on':''}" id="wsWrap" title="换行（开关）">${qSvg('ic_action_word_wrap')}</button>
-        <button class="tb" id="wsClear" title="清空显示（不影响记录）">${qSvg('ic_action_cancel')}</button>
-        <button class="tb" id="wsSend" title="主动发送一条消息（方向可选）">${qSvg('ic_action_send')}</button>
-        <button class="tb" id="wsHold" title="挂起消息：放行前可改写或丢弃">${qSvg('ic_action_suspend_request')}</button>
+        <input data-qsearch class="finput ws-filter" id="wsFilter" placeholder="筛选消息…" value="${esc(wsPanel.filter)}">
+        <button type="button" class="tb ${isChat?'on':''}" id="wsMode" data-tip="${isChat ? '当前为对话模式，点击切换回列表模式' : '切换为对话模式（气泡视图）'}" aria-label="切换对话模式">${qSvg('ic_editor_chat')}</button>
+        <button type="button" class="tb ${showHb?'on':''}" id="wsHeartbeat" data-tip="${showHb ? '当前显示心跳帧（PING / PONG），点击隐藏' : '当前已隐藏心跳帧（PING / PONG），点击显示'}" aria-label="显示或隐藏心跳帧">${qSvg('ic_editor_event')}</button>
+        <span class="ws-bar-sep" aria-hidden="true"></span>
+        <button type="button" class="tb ${wsPanel.autoScroll?'on':''}" id="wsAuto" data-tip="自动滚动到最新（开关）" aria-label="自动滚动到最新">${qSvg('ui_auto_scroll')}</button>
+        <button type="button" class="tb" id="wsTop" data-tip="滚动到顶部" aria-label="滚动到顶部">${qSvg('ui_scroll_top')}</button>
+        <button type="button" class="tb" id="wsBot" data-tip="滚动到底部" aria-label="滚动到底部">${qSvg('ui_scroll_bottom')}</button>
+        <button type="button" class="tb ${wsPanel.wrap?'on':''}" id="wsWrap" data-tip="自动换行（开关）" aria-label="自动换行">${qSvg('ic_action_word_wrap')}</button>
+        <button type="button" class="tb" id="wsClear" data-tip="清空显示（不影响记录）" aria-label="清空显示">${qSvg('ic_action_clean')}</button>
+        <span class="ws-bar-sep" aria-hidden="true"></span>
+        <button type="button" class="tb" id="wsSend" data-tip="主动发送一条消息（方向可选）" aria-label="主动发送消息">${qSvg('ic_action_send')}</button>
+        <button type="button" class="tb" id="wsHold" data-tip="挂起消息：放行前可改写或丢弃" aria-label="挂起消息">${qSvg('ic_action_suspend_request')}</button>
         <span class="ws-stat" id="wsStat"></span>
       </div>
       ${detNotesBlockHTML(f, 'ws')}
       <div id="wsPanels"></div>
-      <div class="ws-list" id="wsList"><div class="empty-hdr">加载中…</div></div>
+      <div class="ws-list${isChat ? ' chat' : ''}" id="wsList"><div class="empty-hdr">加载中…</div></div>
     </div>`;
 }
 
@@ -1064,23 +1298,55 @@ function wsFetch(){
     .then(data => {
       if(wsPanel !== panel) return;
       wsPanel.pending = false;
-      if(data.messages && data.messages.length){
-        if(isBatchTab()){
-          wsPanel.msgs = data.messages.slice();
-          wsPanel.count = wsPanel.msgs.length;
-        } else {
-          wsPanel.msgs = wsPanel.msgs.concat(data.messages);
-          wsPanel.count += data.messages.length;
+      const firstLoad = !wsPanel.loaded;
+      wsPanel.loaded = true;
+      wsPanel.loadErr = '';
+      if(typeof data.dropped === 'number') wsPanel.dropped = data.dropped;
+      let needRender = firstLoad;
+      if(isBatchTab()){
+        wsPanel.msgs = (data.messages || []).slice();
+        wsPanel.count = (typeof data.total === 'number') ? data.total : wsPanel.msgs.length;
+        needRender = true;
+      } else {
+        if(data.messages && data.messages.length){
+          const seen = new Set();
+          wsPanel.msgs.forEach(x => { if(typeof x.seq === 'number') seen.add(x.seq); });
+          const added = data.messages.filter(x => typeof x.seq !== 'number' || !seen.has(x.seq));
+          if(added.length){
+            wsPanel.msgs = wsPanel.msgs.concat(added);
+            if(wsPanel.msgs.length > WS_MAX_KEEP){
+              wsPanel.msgs = wsPanel.msgs.slice(wsPanel.msgs.length - WS_MAX_KEEP);
+            }
+            needRender = true;
+          }
         }
-        wsRenderList();
-      } else if(isBatchTab()){
-        wsPanel.msgs = []; wsPanel.count = 0; wsRenderList();
+        if(typeof data.total === 'number' && data.total > wsPanel.count){
+          wsPanel.count = data.total;
+        } else if(wsPanel.msgs.length){
+          const last = wsPanel.msgs[wsPanel.msgs.length - 1];
+          if(typeof last.seq === 'number' && last.seq + 1 > wsPanel.count){
+            wsPanel.count = last.seq + 1;
+          }
+        }
       }
       if(typeof data.open === 'boolean') wsPanel.open = data.open;
+      if(needRender) wsRenderList();
       wsApplyState(data);
       wsUpdateStat();
+      wsSyncActionButtons();
+      if(!wsPanel.open && !(wsPanel.holds && wsPanel.holds.length)) wsStopPolling();
     })
-    .catch(() => { if(wsPanel === panel) wsPanel.pending = false; });
+    .catch(err => {
+      if(wsPanel !== panel) return;
+      wsPanel.pending = false;
+      if(!wsPanel.loaded){
+        wsPanel.loaded = true;
+        wsPanel.loadErr = (typeof err === 'number') ? ('HTTP ' + err) : '连接异常';
+        wsRenderList();
+        wsUpdateStat();
+        wsSyncActionButtons();
+      }
+    });
 }
 
 function wsStopPolling(){
@@ -1090,19 +1356,54 @@ function wsStopPolling(){
 function wsUpdateStat(){
   const el = document.getElementById('wsStat');
   if(!el || !wsPanel) return;
-  const up = wsPanel.msgs.filter(m => m.dir === 'up').length;
-  const down = wsPanel.msgs.length - up;
-  const state_ = wsPanel.open ? '' : '（已关闭）';
+  if(!wsPanel.loaded){
+    el.textContent = '加载中…';
+    el.removeAttribute('data-tip');
+    return;
+  }
+  let validUp = 0, validDown = 0, hbN = 0, closeN = 0, dropN = 0;
+  for(const m of wsPanel.msgs){
+    if(wsIsHeartbeat(m)){ hbN++; continue; }
+    if(m.kind === 'close'){ closeN++; continue; }
+    if(m.dropped){ dropN++; continue; }
+    if(m.dir === 'up') validUp++;
+    else validDown++;
+  }
+  const live = !!(wsPanel.open && !isBatchTab());
   const heldN = (wsPanel.holds || []).length;
-  el.textContent = `发送 ${up} · 接收 ${down}${heldN ? ' · 挂起 ' + heldN : ''}${state_}`;
+  const evictedN = Number(wsPanel.dropped || 0);
+  const dotCls = live ? 'open' : 'closed';
+  const connText = live ? '已连接' : '已关闭';
+  el.innerHTML = `<span class="ws-conn-dot ${dotCls}" aria-hidden="true"></span>`
+    + `<span class="ws-conn-lbl ${dotCls}">${connText}</span>`
+    + `<span>· 发送 ${validUp} · 接收 ${validDown}${heldN ? ' · 挂起 ' + heldN : ''}</span>`;
+  const parts = [`有效数据帧：发送 ${validUp}，接收 ${validDown}`];
+  if(hbN) parts.push(`心跳帧 ${hbN}（${wsPanel.hideHeartbeat ? '已隐藏，点脉冲图标可显' : '已显示'}，未计入收发）`);
+  if(closeN) parts.push(`关闭帧 ${closeN}`);
+  if(dropN) parts.push(`已丢弃 ${dropN}（未计入收发）`);
+  if(evictedN) parts.push(`超出上限已淘汰 ${evictedN} 条`);
+  el.setAttribute('data-tip', parts.join('；'));
 }
 
 function wsVisibleMsgs(){
   if(!wsPanel) return [];
   const q = wsPanel.filter.trim().toLowerCase();
-  if(!q) return wsPanel.msgs;
+  const hideHb = !!wsPanel.hideHeartbeat;
+  if(!q && !hideHb) return wsPanel.msgs;
   return wsPanel.msgs.filter(m => {
-    if(WS_OP_LABEL[m.kind]) return WS_OP_LABEL[m.kind].toLowerCase().includes(q);
+    if(hideHb && wsIsHeartbeat(m)) return false;
+    if(!q) return true;
+    if(m.kind === 'close'){
+      const cl = wsParseClose(m);
+      const hay = `close ${cl.code || ''} ${cl.desc} ${cl.reason}`.toLowerCase();
+      return hay.includes(q);
+    }
+    if(WS_OP_LABEL[m.kind]) return WS_OP_LABEL[m.kind].toLowerCase().includes(q) || (m.text || '').toLowerCase().includes(q);
+    if(wsIsBinaryLike(m)){
+      const u8 = wsMsgBytes(m);
+      const hex = wsBytesToHexInline(u8, 128);
+      return m.kind.includes(q) || hex.includes(q) || (m.rawB64 || '').toLowerCase().includes(q) || (m.text || '').toLowerCase().includes(q);
+    }
     return (m.text || '').toLowerCase().includes(q) || m.kind.includes(q);
   });
 }
@@ -1110,13 +1411,27 @@ function wsVisibleMsgs(){
 function wsRenderList(){
   const list = document.getElementById('wsList');
   if(!list || !wsPanel) return;
+  const isChat = wsPanel.viewMode === 'chat';
+  list.classList.toggle('chat', isChat);
+  if(!wsPanel.loaded && !wsPanel.msgs.length){
+    list.innerHTML = '<div class="empty-hdr">加载中…</div>';
+    return;
+  }
+  if(wsPanel.loadErr && !wsPanel.msgs.length){
+    list.innerHTML = `<div class="empty-hdr">消息加载失败（${esc(wsPanel.loadErr)}）</div>`;
+    return;
+  }
   const msgs = wsVisibleMsgs();
   const keep = list.scrollTop;   // 增量追加时不打断用户翻看
   const atBottom = list.scrollTop + list.clientHeight >= list.scrollHeight - 4;
   if(!msgs.length){
-    list.innerHTML = `<div class="empty-hdr">${wsPanel.filter ? '（无匹配消息）' : '暂无消息'}</div>`;
+    const hiddenHb = wsPanel.hideHeartbeat ? wsPanel.msgs.filter(wsIsHeartbeat).length : 0;
+    let emptyTxt = '暂无消息';
+    if(wsPanel.filter) emptyTxt = '（无匹配消息）';
+    else if(hiddenHb > 0) emptyTxt = `暂无业务消息（已隐藏 ${hiddenHb} 条心跳帧，点击工具栏脉冲图标可显示）`;
+    list.innerHTML = `<div class="empty-hdr">${emptyTxt}</div>`;
   } else {
-    list.innerHTML = msgs.map((m, i) => wsMsgHTML(m, i)).join('');
+    list.innerHTML = msgs.map((m, i) => isChat ? wsChatMsgHTML(m, i) : wsMsgHTML(m, i)).join('');
   }
   // 自动滚动：仅当开关打开且用户本来就贴着底部（或刚换了过滤条件）时才贴底
   if(wsPanel.autoScroll && (atBottom || wsPanel.filter)) list.scrollTop = list.scrollHeight;
@@ -1140,22 +1455,49 @@ function wsTextHTML(m){
   return html;
 }
 
-// 去截断：按需拉取 ws 消息完整正文（超过预览的部分在消息日志里）。
+// 去截断：按需拉取 ws 消息完整原始字节（超过预览的部分在消息日志里）。
+async function wsFullBytes(m){
+  if(!m) return new Uint8Array(0);
+  if(!m.trunc || !(m.fileLen > 0)) return wsMsgBytes(m);
+  if(m._fullBytes instanceof Uint8Array) return m._fullBytes;
+  const sz = Number(m.size || m.fileLen || 0);
+  if(sz > 32 * 1024 * 1024){ toast('该消息过大（' + fmtSize(sz) + '），不在界面展开'); return wsMsgBytes(m); }
+  try{
+    const r = await fetch(flowApiBase(wsPanel.id, wsPanel.source) + '/wsmsg?seq=' + encodeURIComponent(m.seq));
+    if(!r.ok){ const d = await r.json().catch(() => ({})); toast('加载全文失败：' + ((d && d.error) || ('HTTP ' + r.status))); return wsMsgBytes(m); }
+    const u8 = new Uint8Array(await r.arrayBuffer());
+    m._fullBytes = u8;
+    m._rawBytes = u8;
+    m._fullText = new TextDecoder('utf-8', { fatal: false }).decode(u8);
+    if(wsIsBinaryLike(m)) m._fullB64 = bytesToBase64(u8);
+    return u8;
+  }catch(e){ toast('加载全文失败：' + (e && e.message || e)); return wsMsgBytes(m); }
+}
+
+// 去截断：按需拉取 ws 消息完整正文（文本消息返回 UTF-8，二进制消息优先给 Base64 或 UTF-8）。
 async function wsFullText(m){
   if(!m) return '';
   if(!m.trunc || !(m.fileLen > 0)) return m.text || '';
   if(m._fullText !== undefined) return m._fullText;
-  const sz = Number(m.size || m.fileLen || 0);
-  if(sz > 32 * 1024 * 1024){ toast('该消息过大（' + fmtSize(sz) + '），不在界面展开'); return m.text || ''; }
-  try{
-    const r = await fetch(flowApiBase(wsPanel.id, wsPanel.source) + '/wsmsg?seq=' + encodeURIComponent(m.seq));
-    if(!r.ok){ const d = await r.json().catch(() => ({})); toast('加载全文失败：' + ((d && d.error) || ('HTTP ' + r.status))); return m.text || ''; }
-    m._fullText = new TextDecoder('utf-8').decode(new Uint8Array(await r.arrayBuffer()));
-    return m._fullText;
-  }catch(e){ toast('加载全文失败：' + (e && e.message || e)); return m.text || ''; }
+  await wsFullBytes(m);
+  return m._fullText !== undefined ? m._fullText : (m.text || '');
 }
+
+async function wsFullEditPayload(m){
+  if(!m) return '';
+  if(m.kind === 'binary'){
+    if(m.trunc && m.fileLen > 0){
+      const u8 = await wsFullBytes(m);
+      return u8.length ? bytesToBase64(u8) : wsMsgBase64(m);
+    }
+    return wsMsgBase64(m);
+  }
+  return wsFullText(m);
+}
+
 function wsMsgHTML(m, i){
   const label = WS_OP_LABEL[m.kind];
+  const key = wsMsgKey(m, i);
   const arrow = m.dir === 'up' ? '\u2191' : '\u2193';
   const t = new Date(m.ts || Date.now());
   const hh = String(t.getHours()).padStart(2,'0') + ':' + String(t.getMinutes()).padStart(2,'0') + ':' + String(t.getSeconds()).padStart(2,'0');
@@ -1163,37 +1505,196 @@ function wsMsgHTML(m, i){
   const held = (wsPanel.holds || []).find(h => h.seq === m.seq && m.seq !== undefined);
   let body;
   if(label){
-    body = `<span class="ws-ctl ws-ctl-${m.kind}">${label}</span>` + (m.kind === 'close' && m.size ? `<span class="ws-size">${m.size} B</span>` : '');
+    if(m.kind === 'close'){
+      const cl = wsParseClose(m);
+      const codeCls = cl.code === 1000 ? ' ok' : (cl.code >= 1002 && cl.code !== 1001 ? ' err' : '');
+      const codeHtml = cl.code
+        ? `<span class="ws-close-code${codeCls}" data-tip="RFC 6455 状态码 ${cl.code}${cl.desc ? ' · ' + esc(cl.desc) : ''}">${cl.code}${cl.desc ? ' · ' + esc(cl.desc) : ''}</span>`
+        : '';
+      const reasonHtml = cl.reason ? `<span class="ws-close-reason">${esc(cl.reason)}</span>` : '';
+      body = `<div class="ws-body-col"><div class="ws-body-line"><span class="ws-ctl ws-ctl-close">${label}</span>${codeHtml}${reasonHtml}</div></div>`;
+    } else {
+      const pTxt = m.size ? (m.text ? esc(m.text) : esc(wsBytesToHexInline(wsMsgBytes(m), 32))) : '';
+      body = `<div class="ws-body-col"><div class="ws-body-line"><span class="ws-ctl ws-ctl-${m.kind}">${label}</span>${pTxt ? `<span class="ws-close-reason">${pTxt}</span>` : ''}</div></div>`;
+    }
   } else {
-    // 解不开的压缩帧：正文其实是压缩字节，**必须标注**，否则用户会把乱码当业务内容
-    const opq = m.opaque ? '<span class="ws-badge ws-badge-opq" title="permessage-deflate 压缩，且压缩窗口跨消息延续，无法逐条独立解压 —— 下方是压缩字节">压缩·未解码</span>' : '';
-    const streamBadge = m.streamed ? '<span class="ws-badge ws-badge-opq" title="超大消息：流式转发，正文完整落盘但不驻留内存 ⇒ 不支持改写 / 挂起">流式</span>' : '';
-    const capBadge = m.capped ? '<span class="ws-badge ws-badge-opq" title="ws 消息日志达单文件上限（默认 512MB），本条正文只保存了前一段">日志达上限</span>' : '';
-    const text = m.text || '';
-    const expanded = wsPanel.expanded.has(i);
-    body = opq + streamBadge + capBadge + `<span class="ws-text${wsPanel.wrap ? ' wrap' : ''}${expanded ? ' expanded' : ''}">${wsTextHTML(m)}${m.trunc ? '<span class="ws-trunc">' + (m.capped ? '预览 · 日志达上限（仅前 ' + fmtSize(Number(m.fileLen || 0)) + '）' : '预览 · 全文 ' + fmtSize(Number(m.fileLen || m.size || 0))) + '</span>' : ''}</span>`;
+    // 解不开的压缩帧：正文其实是压缩字节，必须标注
+    const opq = m.opaque ? '<span class="ws-badge ws-badge-opq" data-tip="permessage-deflate 压缩，且压缩窗口跨消息延续，无法逐条独立解压，下方为原始压缩字节">压缩·未解码</span>' : '';
+    const streamBadge = m.streamed ? '<span class="ws-badge ws-badge-opq" data-tip="超大消息：流式转发，正文完整落盘但不驻留内存，不支持改写或挂起">流式</span>' : '';
+    const capBadge = m.capped ? '<span class="ws-badge ws-badge-opq" data-tip="ws 消息日志达单文件上限（默认 512MB），本条正文只保存了前一段">日志达上限</span>' : '';
+    const expanded = wsPanel.expanded.has(key);
+    const truncHint = m.trunc ? '<span class="ws-trunc">' + (m.capped ? '预览 · 日志达上限（仅前 ' + fmtSize(Number(m.fileLen || 0)) + '）' : '预览 · 全文 ' + fmtSize(Number(m.fileLen || m.size || 0))) + '</span>' : '';
+    if(wsIsBinaryLike(m)){
+      const mode = wsBinModeOf(m);
+      const u8 = wsMsgBytes(m);
+      let contentHtml = '';
+      let extraCls = '';
+      if(mode === 'hex'){
+        if(expanded){
+          contentHtml = esc(wsBytesToHexDump(u8, 16384));
+          extraCls = ' ws-hex';
+        } else {
+          contentHtml = esc(wsBytesToHexInline(u8, 64));
+        }
+      } else if(mode === 'b64'){
+        const b64 = wsMsgBase64(m);
+        contentHtml = esc(expanded ? b64 : b64.slice(0, 256) + (b64.length > 256 ? '…' : ''));
+      } else {
+        contentHtml = esc(m._fullText !== undefined ? m._fullText : (m.text || utf8FromBytes(u8)));
+      }
+      const modePill = !expanded
+        ? `<button type="button" class="ws-fmt-pill" data-wsfmt="${key}" data-tip="点击切换二进制视图（Hex / Base64 / UTF-8）">${WS_BIN_LABELS[mode]}</button>`
+        : '';
+      const modeBar = expanded
+        ? `<div class="ws-fmt-bar" data-wsfmt-bar="${key}">${WS_BIN_MODES.map(md => `<button type="button" class="ws-fmt-btn${md === mode ? ' on' : ''}" data-wsfmt-set="${md}" data-wsfmt-seq="${key}">${WS_BIN_LABELS[md]}</button>`).join('')}</div>`
+        : '';
+      body = `<div class="ws-body-col">${modeBar}<div class="ws-body-line">${opq}${streamBadge}${capBadge}${modePill}<span class="ws-text${wsPanel.wrap ? ' wrap' : ''}${expanded ? ' expanded' : ''}${extraCls}">${contentHtml}${truncHint}</span></div></div>`;
+    } else {
+      body = `<div class="ws-body-col"><div class="ws-body-line">${opq}${streamBadge}${capBadge}<span class="ws-text${wsPanel.wrap ? ' wrap' : ''}${expanded ? ' expanded' : ''}">${wsTextHTML(m)}${truncHint}</span></div></div>`;
+    }
   }
-  const inj = m.injected ? '<span class="ws-badge ws-badge-inj" title="由界面主动发送，不来自任何一端">注入</span>' : '';
-  const zip = m.zipped ? '<span class="ws-badge ws-badge-zip" title="permessage-deflate 压缩，已解出明文">压缩</span>' : '';
-  const drop = m.dropped ? '<span class="ws-badge ws-badge-drop" title="已丢弃，没有转发给对端">已丢弃</span>' : '';
+  const inj = m.injected ? '<span class="ws-badge ws-badge-inj" data-tip="由界面主动发送，不来自任何一端">注入</span>' : '';
+  const zip = m.zipped ? '<span class="ws-badge ws-badge-zip" data-tip="permessage-deflate 压缩，已解出明文">压缩</span>' : '';
+  const drop = m.dropped ? '<span class="ws-badge ws-badge-drop" data-tip="已丢弃，没有转发给对端">已丢弃</span>' : '';
   const acts = [];
   if(held){
-    acts.push(`<button data-wsact="allow" data-hold="${held.id}" title="原样放行（帧字节不变）">放行</button>`);
-    acts.push(`<button data-wsact="modify" data-hold="${held.id}" class="ws-live" title="改完正文再放行">改写放行</button>`);
-    acts.push(`<button data-wsact="drop" data-hold="${held.id}" class="danger" title="丢弃，不转发给对端">丢弃</button>`);
-  } else if(!label && m.editable){
-    acts.push(`<button data-wsedit="1" title="载入这条消息的正文，编辑后作为新消息发送">编辑并发送</button>`);
+    acts.push(`<button type="button" data-wsact="allow" data-hold="${held.id}" data-tip="原样放行（帧字节不变）">放行</button>`);
+    acts.push(`<button type="button" data-wsact="modify" data-hold="${held.id}" class="ws-live" data-tip="改完正文再放行">改写放行</button>`);
+    acts.push(`<button type="button" data-wsact="drop" data-hold="${held.id}" class="danger" data-tip="丢弃，不转发给对端">丢弃</button>`);
+  } else if(!label && m.editable && !isBatchTab() && wsPanel.open){
+    acts.push(`<button type="button" data-wsedit="1" data-tip="载入这条消息的正文，编辑后作为新消息发送">编辑并发送</button>`);
   }
   if(!label && m.trunc && m.fileLen > 0){
-    acts.push(`<button data-wsfull="${m.seq}" title="按需加载完整正文（落盘日志，分段读取）">加载全文</button>`);
+    acts.push(`<button type="button" data-wsfull="${key}" data-tip="按需加载完整正文（落盘日志）">加载全文</button>`);
   }
-  return `<div class="ws-item ${m.dir} ${m.kind}${m.dropped ? ' dropped' : ''}${held ? ' held' : ''}" data-wsidx="${i}" data-seq="${m.seq}">
+  return `<div class="ws-item ${m.dir} ${m.kind}${m.dropped ? ' dropped' : ''}${held ? ' held' : ''}" data-wsidx="${i}" data-seq="${key}">
     <span class="ws-dir">${arrow}</span>
-    <span class="ws-idx">${i + 1}</span>
+    <span class="ws-idx">${(typeof m.seq === 'number') ? (m.seq + 1) : (i + 1)}</span>
     ${inj}${zip}${drop}
     ${body}
     <span class="ws-size">${fmtSize(m.size || 0)}</span>
     <span class="ws-time">${hh}</span>
     <span class="ws-acts">${acts.join('')}</span>
+  </div>`;
+}
+
+// 对话模式：居中系统提示条（PING/PONG/CLOSE）+ 左右气泡（发送靠右浅强调色底，接收靠左中性底）
+function wsChatMsgHTML(m, i){
+  const label = WS_OP_LABEL[m.kind];
+  const key = wsMsgKey(m, i);
+  const seqNum = (typeof m.seq === 'number') ? (m.seq + 1) : (i + 1);
+  const arrow = m.dir === 'up' ? '\u2191' : '\u2193';
+  const t = new Date(m.ts || Date.now());
+  const hh = String(t.getHours()).padStart(2,'0') + ':' + String(t.getMinutes()).padStart(2,'0') + ':' + String(t.getSeconds()).padStart(2,'0');
+
+  if(label){
+    if(m.kind === 'close'){
+      const cl = wsParseClose(m);
+      const codeCls = cl.code === 1000 ? ' ok' : (cl.code >= 1002 && cl.code !== 1001 ? ' err' : '');
+      const codeHtml = cl.code
+        ? `<span class="ws-close-code${codeCls}" data-tip="RFC 6455 状态码 ${cl.code}${cl.desc ? ' · ' + esc(cl.desc) : ''}">${cl.code}${cl.desc ? ' · ' + esc(cl.desc) : ''}</span>`
+        : '';
+      const reasonHtml = cl.reason ? `<span class="ws-sys-reason">${esc(cl.reason)}</span>` : '';
+      return `<div class="ws-chat-sys ws-item ${m.dir} close" data-wsidx="${i}" data-seq="${key}">
+        <span class="ws-sys-pill close">${arrow} 连接关闭${codeHtml}${reasonHtml}<span>#${seqNum} · ${hh}</span></span>
+      </div>`;
+    }
+    const pTxt = m.size ? (m.text ? esc(m.text) : esc(wsBytesToHexInline(wsMsgBytes(m), 24))) : '';
+    return `<div class="ws-chat-sys ws-item ${m.dir} ${m.kind}" data-wsidx="${i}" data-seq="${key}">
+      <span class="ws-sys-pill">${arrow} 心跳 ${label}${pTxt ? `<span class="ws-sys-reason">${pTxt}</span>` : ''}<span>#${seqNum} · ${fmtSize(m.size || 0)} · ${hh}</span></span>
+    </div>`;
+  }
+
+  const held = (wsPanel.holds || []).find(h => h.seq === m.seq && m.seq !== undefined);
+  const expanded = wsPanel.expanded.has(key);
+  const isPretty = !!(wsPanel.prettyJson && wsPanel.prettyJson.has(key));
+  const isJson = wsIsJsonText(m);
+  const isBin = wsIsBinaryLike(m);
+  const sender = m.dir === 'up' ? '客户端 \u2191' : '服务端 \u2193';
+
+  const badges = [
+    m.injected ? '<span class="ws-badge ws-badge-inj" data-tip="由界面主动发送，不来自任何一端">注入</span>' : '',
+    m.zipped ? '<span class="ws-badge ws-badge-zip" data-tip="permessage-deflate 压缩，已解出明文">压缩</span>' : '',
+    m.opaque ? '<span class="ws-badge ws-badge-opq" data-tip="permessage-deflate 压缩，且压缩窗口跨消息延续，无法逐条独立解压，下方为原始压缩字节">压缩·未解码</span>' : '',
+    m.streamed ? '<span class="ws-badge ws-badge-opq" data-tip="超大消息：流式转发，正文完整落盘但不驻留内存，不支持改写或挂起">流式</span>' : '',
+    m.capped ? '<span class="ws-badge ws-badge-opq" data-tip="ws 消息日志达单文件上限（默认 512MB），本条正文只保存了前一段">日志达上限</span>' : '',
+    m.dropped ? '<span class="ws-badge ws-badge-drop" data-tip="已丢弃，没有转发给对端">已丢弃</span>' : '',
+  ].filter(Boolean).join('');
+
+  const acts = [];
+  if(held){
+    acts.push(`<button type="button" data-wsact="allow" data-hold="${held.id}" data-tip="原样放行（帧字节不变）">放行</button>`);
+    acts.push(`<button type="button" data-wsact="modify" data-hold="${held.id}" class="ws-live" data-tip="改完正文再放行">改写放行</button>`);
+    acts.push(`<button type="button" data-wsact="drop" data-hold="${held.id}" class="danger" data-tip="丢弃，不转发给对端">丢弃</button>`);
+  }
+  acts.push(`<button type="button" data-wscopy="${key}" data-tip="复制消息内容">复制</button>`);
+  if(isJson){
+    acts.push(`<button type="button" class="${isPretty ? 'on' : ''}" data-wsfmt-json="${key}" data-tip="${isPretty ? '切换回紧凑原文' : '按缩进格式化 JSON'}">JSON 格式化</button>`);
+  }
+  if(!held && m.editable && !isBatchTab() && wsPanel.open){
+    acts.push(`<button type="button" data-wsedit="1" data-tip="载入这条消息的正文，编辑后作为新消息发送">编辑并发送</button>`);
+  }
+  if(m.trunc && m.fileLen > 0){
+    acts.push(`<button type="button" data-wsfull="${key}" data-tip="按需加载完整正文（落盘日志）">加载全文</button>`);
+  }
+
+  let headHtml = '';
+  let contentHtml = '';
+  let textCls = 'ws-text ws-chat-text';
+  let mayFold = false;
+  if(isBin){
+    const mode = wsBinModeOf(m);
+    const u8 = wsMsgBytes(m);
+    headHtml = `<div class="ws-bubble-head"><div class="ws-fmt-bar" data-wsfmt-bar="${key}">${WS_BIN_MODES.map(md => `<button type="button" class="ws-fmt-btn${md === mode ? ' on' : ''}" data-wsfmt-set="${md}" data-wsfmt-seq="${key}">${WS_BIN_LABELS[md]}</button>`).join('')}</div></div>`;
+    if(mode === 'hex'){
+      if(expanded){
+        contentHtml = esc(wsBytesToHexDump(u8, 16384));
+        textCls += ' ws-hex';
+      } else {
+        const inlineHex = wsBytesToHexInline(u8, 96);
+        contentHtml = esc(inlineHex);
+        mayFold = u8.length > 32;
+        textCls += ' clamped';
+      }
+    } else if(mode === 'b64'){
+      const b64 = wsMsgBase64(m);
+      mayFold = wsTextMayOverflow(b64);
+      contentHtml = esc(b64);
+      if(!expanded) textCls += ' clamped';
+    } else {
+      const utf8Txt = m._fullText !== undefined ? m._fullText : (m.text || utf8FromBytes(u8));
+      mayFold = wsTextMayOverflow(utf8Txt);
+      contentHtml = esc(utf8Txt);
+      if(!expanded) textCls += ' clamped';
+    }
+  } else {
+    const rawTxt = isPretty ? wsPrettyJsonText(m) : (m.text || '');
+    mayFold = wsTextMayOverflow(rawTxt);
+    contentHtml = isPretty ? wsPrettyJsonHTML(m) : wsTextHTML(m);
+    if(!expanded) textCls += ' clamped';
+  }
+
+  const truncHint = m.trunc
+    ? (m.capped ? '预览 · 日志达上限（仅前 ' + fmtSize(Number(m.fileLen || 0)) + '）' : '预览 · 全文 ' + fmtSize(Number(m.fileLen || m.size || 0)))
+    : '';
+  const showFoot = mayFold || expanded || !!truncHint;
+  const footHtml = showFoot
+    ? `<div class="ws-bubble-foot"><span>${esc(truncHint || (expanded ? '已展开全文' : '最多预览 6 行'))}</span>${(mayFold || expanded) ? `<button type="button" class="ws-chat-toggle" data-wstoggle="${key}">${expanded ? '收起' : '展开全文'}</button>` : ''}</div>`
+    : '';
+
+  return `<div class="ws-chat-row ws-item ${m.dir} ${m.kind}${m.dropped ? ' dropped' : ''}${held ? ' held' : ''}" data-wsidx="${i}" data-seq="${key}">
+    <div class="ws-chat-meta">
+      <span class="ws-chat-sender">${sender}</span>
+      <span>#${seqNum}</span>
+      <span>${fmtSize(m.size || 0)}</span>
+      <span>${hh}</span>
+      ${badges}
+      <span class="ws-chat-acts">${acts.join('')}</span>
+    </div>
+    <div class="ws-bubble" data-sel-scope="ws-msg-${key}">
+      ${headHtml}
+      <div class="ws-bubble-body"><span class="${textCls}">${contentHtml}</span></div>
+      ${footHtml}
+    </div>
   </div>`;
 }

@@ -59,11 +59,15 @@ else
 fi
 
 echo "==> 构建 Windows GUI exe"
+if [ -z "${QING_VERSION:-}" ] && [ -f "$SCRIPT_DIR/../VERSION" ]; then
+  QING_VERSION="$(grep -E -v '^[[:space:]]*(#|$)' "$SCRIPT_DIR/../VERSION" | head -n 1 | tr -d '\r\n ')"
+fi
+QING_VERSION="${QING_VERSION:-$(git -C "$SCRIPT_DIR/.." describe --tags --abbrev=0 2>/dev/null || echo dev)}"
 mkdir -p "$OUT_DIR"
 cd "$CORE_DIR"
 GOOS=windows GOARCH=amd64 CGO_ENABLED=1 \
   CC=x86_64-w64-mingw32-gcc CXX=x86_64-w64-mingw32-g++ \
-  go build -tags http2legacy -ldflags "-H windowsgui -s -w" \
+  go build -tags http2legacy -ldflags "-H windowsgui -s -w -X qing/core/internal/appver.Version=${QING_VERSION}" \
   -o "$OUT_DIR/qing.exe" ./cmd/desktop
 
 echo "==> 打包 zip"

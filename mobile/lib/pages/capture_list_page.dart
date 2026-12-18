@@ -760,19 +760,27 @@ class _CaptureListPageState extends State<CaptureListPage> {
                   const SizedBox(height: 10),
                   Row(
                     children: [
-                      const Icon(
-                        Icons.check_circle_rounded,
+                      Icon(
+                        ctrl.isCollabConnecting
+                            ? Icons.sync_rounded
+                            : (isQingTarget
+                                ? Icons.check_circle_rounded
+                                : Icons.hub_outlined),
                         size: 15,
-                        color: Color(0xFF16A34A),
+                        color: ctrl.isCollabConnecting
+                            ? const Color(0xFF2563EB)
+                            : const Color(0xFF16A34A),
                       ),
                       const SizedBox(width: 6),
                       Expanded(
                         child: Text(
-                          '${ctrl.status.underlyingNetwork.isNotEmpty ? "${ctrl.status.underlyingNetwork} · " : ""}桌面端连接正常 · 后台自动守护中',
-                          style: const TextStyle(
+                          '${ctrl.status.underlyingNetwork.isNotEmpty ? "${ctrl.status.underlyingNetwork} · " : ""}${ctrl.isCollabConnecting ? "正在校验桌面端连接状态…" : (isQingTarget ? "桌面端连接正常 · 后台自动守护中" : "外部代理转发运行中（不探测目标在线状态）")}',
+                          style: TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.w600,
-                            color: Color(0xFF16A34A),
+                            color: ctrl.isCollabConnecting
+                                ? const Color(0xFF2563EB)
+                                : const Color(0xFF16A34A),
                           ),
                         ),
                       ),
@@ -789,7 +797,7 @@ class _CaptureListPageState extends State<CaptureListPage> {
                     ),
                   ),
                 ],
-                if (!ctrl.batteryOptIgnored) ...[
+                if (!ctrl.batteryOptEffectivelyOk) ...[
                   const SizedBox(height: 10),
                   Container(
                     padding: const EdgeInsets.symmetric(
@@ -806,16 +814,34 @@ class _CaptureListPageState extends State<CaptureListPage> {
                           color: Color(0xFFD97706),
                         ),
                         const SizedBox(width: 8),
-                        const Expanded(
+                        Expanded(
                           child: Text(
-                            '建议开启「忽略电池优化」，防止切后台或息屏时 VPN 被系统省电断开',
-                            style: TextStyle(fontSize: 11.8, height: 1.35),
+                            ctrl.batteryBackgroundRestricted
+                                ? '系统已限制后台运行，请解除后台限制并开启「忽略电池优化」'
+                                : '建议开启「忽略电池优化」，防止切后台或息屏时 VPN 被系统省电断开',
+                            style: const TextStyle(fontSize: 11.8, height: 1.35),
                           ),
                         ),
+                        if (!ctrl.batteryBackgroundRestricted)
+                          TextButton(
+                            style: TextButton.styleFrom(
+                              padding: const EdgeInsets.symmetric(horizontal: 6),
+                              minimumSize: Size.zero,
+                              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                            ),
+                            onPressed: () =>
+                                ctrl.setBatteryOptDismissed(true),
+                            child: const Text('已开启'),
+                          ),
                         TextButton(
+                          style: TextButton.styleFrom(
+                            padding: const EdgeInsets.symmetric(horizontal: 8),
+                            minimumSize: Size.zero,
+                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                          ),
                           onPressed: () =>
                               ctrl.requestIgnoreBatteryOptimizations(),
-                          child: const Text('去开启'),
+                          child: const Text('去设置'),
                         ),
                       ],
                     ),

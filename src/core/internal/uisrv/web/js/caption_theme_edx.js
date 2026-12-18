@@ -535,6 +535,7 @@ function bindMenuBar(){
   let subItem = null;      // 已展开子菜单对应的菜单项定义
   let subAnchor = null;    // 已展开二级菜单对应的父项元素
   let subList = [];        // 当前二级菜单渲染的数据列表（供三级子菜单索引）
+  let sub3FolderId = '';   // 当前展开的三级文件夹标识（用于原地刷新时恢复展开态）
 
   const placeMenuPop = (popEl, anchorEl)=>{
     if(!popEl || !anchorEl || popEl.hidden) return;
@@ -552,45 +553,65 @@ function bindMenuBar(){
       if(s && s.sep) return '<div class="md-sep"></div>';
       const cls = 'md-item' + (s.hasSub || Array.isArray(s.sub) ? ' has-sub' : '') + (s.dis ? ' dis' : '');
       const why = (s.dis && s.why) ? ` data-why="${esc(s.why)}"` : '';
+      const ko = s.keepOpen ? ' data-keepopen="1"' : '';
       if(Array.isArray(s.sub)){
-        return `<button class="${cls}" data-ms3="${idx}"${why}><span class="md-lead"><span class="md-tick"></span><span>${esc(s.t)}</span></span><span class="md-tail"><span class="chev">›</span></span></button>`;
+        return `<button class="${cls}" data-ms3="${idx}" data-fid="${esc(s.id || '')}"${why}><span class="md-lead"><span class="md-tick"></span><span>${esc(s.t)}</span></span><span class="md-tail"><span class="chev">›</span></span></button>`;
       }
       // 勾位永远占位，避免有勾/无勾的文字左边缘错位
       const tick = (s.on === true) ? '<span class="md-tick">✓</span>' : '<span class="md-tick"></span>';
       const k = s.k ? `<span class="md-key">${esc(s.k)}</span>` : '';
-      return `<button class="${cls}" data-ms="${esc(s.id)}"${why}><span class="md-lead">${tick}<span>${esc(s.t)}</span></span>${k}</button>`;
+      return `<button class="${cls}" data-ms="${esc(s.id)}"${ko}${why}><span class="md-lead">${tick}<span>${esc(s.t)}</span></span>${k}</button>`;
     }).join('');
   };
 
   const hideSub3 = ()=>{
+    sub3FolderId = '';
     if(!sub3) return;
     sub3.hidden = true;
     sub3.innerHTML = '';
     sub.querySelectorAll('.md-item.has-sub.on').forEach(b => b.classList.remove('on'));
   };
 
-  const openSub3 = (rowEl, groupItem)=>{
+  const openSub3 = (rowEl, groupItem, opts)=>{
     if(!sub3 || !rowEl || !groupItem || !Array.isArray(groupItem.sub)){ hideSub3(); return; }
+    const prevScroll = (opts && opts.preserveScroll) ? sub3.scrollTop : 0;
+    sub3FolderId = groupItem.id || '';
     sub3.innerHTML = renderSubItemsHTML(groupItem.sub);
     sub3.hidden = false;
     placeMenuPop(sub3, rowEl);
+    if(prevScroll > 0) sub3.scrollTop = prevScroll;
     sub.querySelectorAll('.md-item.has-sub').forEach(b => b.classList.toggle('on', b === rowEl));
   };
 
-  // renderSub 渲染当前父项的子菜单（当前档打 ✓）
-  const renderSub = (it)=>{
+  // renderSub 渲染当前父项的子菜单（opts.preserveScroll 为真时原地保留滚动位置与三级展开态）
+  const renderSub = (it, opts)=>{
+    const preserve = !!(opts && opts.preserveScroll);
     const cur = (typeof it.subActive === 'function') ? it.subActive() : '';
     const paint = (list)=>{
+      const prevScroll = preserve ? sub.scrollTop : 0;
+      const prevFolder = preserve ? sub3FolderId : '';
+      const prevSub3Scroll = (preserve && sub3 && !sub3.hidden) ? sub3.scrollTop : 0;
       const normalized = (list || []).map(s => {
         if(!s || s.sep) return s;
         return Object.assign({}, s, { on: (s.on === true || s.id === cur) });
       });
       subList = normalized;
       sub.innerHTML = renderSubItemsHTML(normalized);
+      if(preserve && prevScroll > 0) sub.scrollTop = prevScroll;
+      if(preserve && prevFolder){
+        const fIdx = normalized.findIndex(s => s && s.id === prevFolder && Array.isArray(s.sub) && !s.dis);
+        const fRow = fIdx >= 0 ? sub.querySelector(`[data-ms3="${fIdx}"]`) : null;
+        if(fRow){
+          openSub3(fRow, normalized[fIdx], { preserveScroll: false });
+          if(prevSub3Scroll > 0 && sub3) sub3.scrollTop = prevSub3Scroll;
+          return;
+        }
+      }
       hideSub3();
     };
     if(typeof it.subSource === 'function'){
-      paint(it.sub || []);
+      // 保留滚动原地刷新时跳过空列表预刷，避免列表闪烁与滚动条弹回顶部
+      if(!preserve) paint(it.sub || []);
       const key = it;
       Promise.resolve()
         .then(()=> it.subSource())
@@ -601,6 +622,9 @@ function bindMenuBar(){
           if(subAnchor && subAnchor.isConnected && !sub.hidden) placeMenuPop(sub, subAnchor);
           if(window.SUBHOVER && typeof SUBHOVER.remeasure === 'function'){
             try{ SUBHOVER.remeasure(key); }catch(e){}
+          }
+          if(curKey === 'debug' && typeof window.__menuBarRedraw === 'function'){
+            window.__menuBarRedraw('debug', { skipSub: true });
           }
         })
         .catch(err => {
@@ -647,8 +671,13 @@ function bindMenuBar(){
       // （如「运行 / 系统代理 / 无痕模式」等带 ✓ 勾选态的一级开关项）。
       if(it.sub || typeof it.subSource === 'function'){
         const cur = (typeof it.subText === 'function') ? it.subText() : '';
-        // 同上一级项：勾位永远占位，避免有勾/无勾的文字错位
-        const tk = (typeof it.tick === 'function' && it.tick()) ? '<span class="md-tick">✓</span>' : '<span class="md-tick"></span>';
+        // 同上一级项：勾位永远占位，使用伪元素类 .is-dot 避免嵌套 span 干扰文案节点
+        let tk = '<span class="md-tick"></span>';
+        if(typeof it.dot === 'function'){
+          tk = it.dot() ? '<span class="md-tick is-dot" aria-hidden="true"></span>' : '<span class="md-tick"></span>';
+        } else if(typeof it.tick === 'function' && it.tick()){
+          tk = '<span class="md-tick">✓</span>';
+        }
         return `<button class="md-item has-sub" data-misub="${i}">`
              + `<span class="md-lead">${tk}<span>${it.t}</span></span>`
              + `<span class="md-tail">${cur ? `<span class="md-key">${cur}</span>` : ''}<span class="md-caret">›</span></span>`
@@ -675,6 +704,7 @@ function bindMenuBar(){
   const openMenu = (key, btn)=>{
     curKey = key;
     if(key === 'help') refreshDocsAvailability().then(()=>{ if(curKey === 'help' && !drop.hidden) renderDrop('help'); });
+    if(key === 'debug' && typeof refreshDebugRuleDots === 'function') refreshDebugRuleDots();
     renderDrop(key);
     // 定位到对应菜单按钮下方
     const r = btn.getBoundingClientRect();
@@ -715,14 +745,31 @@ function bindMenuBar(){
     if(!it) return;
     const def = MENU_DEFS[curKey];
     const item = def && def.items[+it.dataset.mi];
-    closeMenu();
-    // 置灰项只提示原因，不执行 act。
+    // 置灰项只提示原因，不关闭菜单也不执行 act
     if(item && item.disabled){
       toast(it.dataset.why || '当前版本不支持');
       return;
     }
+    const keepOpen = !!(item && item.keepOpen);
+    const activeKey = curKey;
+    if(!keepOpen) closeMenu();
     if(item && typeof item.act === 'function'){
-      try{ item.act(); }catch(err){ toast('操作失败：' + err.message); }
+      try{
+        const ret = item.act();
+        if(keepOpen){
+          Promise.resolve(ret).finally(()=>{
+            if(typeof menuCfgRefresh === 'function'){
+              menuCfgRefresh().then(()=>{
+                if(curKey === activeKey && !drop.hidden && typeof window.__menuBarRedraw === 'function'){
+                  window.__menuBarRedraw(activeKey, { skipSub: true });
+                }
+              }).catch(()=>{});
+            } else if(curKey === activeKey && !drop.hidden && typeof window.__menuBarRedraw === 'function'){
+              window.__menuBarRedraw(activeKey, { skipSub: true });
+            }
+          });
+        }
+      }catch(err){ toast('操作失败：' + err.message); }
     }
   });
 
@@ -744,7 +791,7 @@ function bindMenuBar(){
   //
   // 正确做法：**原地只更新勾位与动态文案**，不替换任何节点。
   // 这样父项节点、SUBHOVER.active、二级菜单的关联全部保持不变。
-  window.__menuBarRedraw = (key)=>{
+  window.__menuBarRedraw = (key, opts)=>{
     if(!key || key !== curKey) return;
     const def = MENU_DEFS[key];
     if(!def) return;
@@ -754,19 +801,28 @@ function bindMenuBar(){
       // 找到这一项对应的行（data-mi / data-misub 都按 index 标）
       const row = rows.find(b => b.dataset.mi === String(i) || b.dataset.misub === String(i));
       if(!row) return;
-      // ① 更新勾位（有 tick() 的项才动）
-      if(typeof it.tick === 'function'){
+      // ① 更新勾位 / 状态点
+      if(typeof it.dot === 'function'){
+        const tickEl = row.querySelector('.md-tick');
+        if(tickEl){
+          let on = false;
+          try{ on = !!it.dot(); }catch(e){ on = false; }
+          tickEl.classList.toggle('is-dot', on);
+          if(tickEl.textContent) tickEl.textContent = '';
+        }
+      } else if(typeof it.tick === 'function'){
         const tickEl = row.querySelector('.md-tick');
         if(tickEl){
           let on = false;
           try{ on = !!it.tick(); }catch(e){ on = false; }
+          tickEl.classList.remove('is-dot');
           tickEl.textContent = on ? '✓' : '';
         }
       }
       // ② 更新动态文案（getter 项，如「展开/收起侧边栏」「垂直/水平布局」）
       if(typeof it.t === 'string' || (it.t !== undefined && it.t !== null)){
         const lead = row.querySelector('.md-lead');
-        const labelEl = lead ? lead.querySelector('span:last-child') : null;
+        const labelEl = lead ? lead.querySelector(':scope > span:last-child') : null;
         if(labelEl){
           let txt = '';
           try{ txt = String(it.t == null ? '' : it.t); }catch(e){ txt = ''; }
@@ -795,11 +851,9 @@ function bindMenuBar(){
         }
       }
     });
-    // 二级若正开着：只更新它的勾位（renderSub 会重建节点，但二级没有「父项关联」问题，
-    // 且 SUBHOVER.active.item 指的是一级父项，重建二级不影响它）。
-    if(subItem && !sub.hidden){
-      try{ renderSub(subItem); }catch(e){}
-      // renderSub 重建后 SUBHOVER 的 area 里 sub 矩形已过期，重新量一次
+    // 二级若正开着：保留滚动位置原地刷新（仅在未显式 skipSub 时刷新）
+    if(!(opts && opts.skipSub) && subItem && !sub.hidden){
+      try{ renderSub(subItem, { preserveScroll: true }); }catch(e){}
       if(window.SUBHOVER && typeof SUBHOVER.remeasure === 'function'){
         try{ SUBHOVER.remeasure(subItem); }catch(e){}
       }
@@ -820,7 +874,6 @@ function bindMenuBar(){
     const grp = e.target.closest('[data-ms3]');
     if(grp){
       if(grp.classList.contains('dis')){
-        closeMenu();
         toast(grp.dataset.why || '当前版本不支持');
         return;
       }
@@ -829,15 +882,29 @@ function bindMenuBar(){
     }
     const b = e.target.closest('[data-ms]');
     if(!b) return;
-    const it = subItem;
-    closeMenu();
-    // 子项置灰：只弹原因
+    // 子项置灰：仅提示原因，不关闭菜单（方便直接点顶部「启用」）
     if(b.classList.contains('dis')){
       toast(b.dataset.why || '当前版本不支持');
       return;
     }
+    const it = subItem;
+    const keepOpen = b.dataset.keepopen === '1';
+    const activeKey = curKey;
+    if(!keepOpen) closeMenu();
     if(it && typeof it.onSub === 'function'){
-      try{ it.onSub(b.dataset.ms); }catch(err){ toast('操作失败：' + err.message); }
+      try{
+        const ret = it.onSub(b.dataset.ms);
+        if(keepOpen){
+          Promise.resolve(ret).finally(()=>{
+            if(subItem === it && !sub.hidden){
+              renderSub(it, { preserveScroll: true });
+            }
+            if(curKey === activeKey && !drop.hidden && typeof window.__menuBarRedraw === 'function'){
+              window.__menuBarRedraw(activeKey, { skipSub: true });
+            }
+          });
+        }
+      }catch(err){ toast('操作失败：' + err.message); }
     }
   };
   sub.addEventListener('click', handleSubItemClick);

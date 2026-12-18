@@ -39,6 +39,8 @@ object NetworkMonitor {
     private var cm: ConnectivityManager? = null
     @Volatile
     private var listener: ((Snapshot) -> Unit)? = null
+    @Volatile
+    private var idleListener: ((Snapshot) -> Unit)? = null
 
     private val capsMap = ConcurrentHashMap<Network, NetworkCapabilities>()
     private val linkMap = ConcurrentHashMap<Network, LinkProperties>()
@@ -93,6 +95,11 @@ object NetworkMonitor {
 
     fun setListener(cb: ((Snapshot) -> Unit)?) {
         listener = cb
+    }
+
+    /** 供停抓态 UI 实时接收物理网卡变化，避免设置页底层网络停留在旧值或「检测中」。 */
+    fun setIdleListener(cb: ((Snapshot) -> Unit)?) {
+        idleListener = cb
     }
 
     private fun seedFromCurrentNetworks(manager: ConnectivityManager) {
@@ -219,8 +226,29 @@ object NetworkMonitor {
     }
 
     private fun orderedPhysicalEntries(): List<Pair<Network, NetworkCapabilities>> {
+        val manager = cm
         if (capsMap.isEmpty()) {
-            cm?.let { seedFromCurrentNetworks(it) }
+            manager?.let { seedFromCurrentNetworks(it) }
+        } else if (manager != null) {
+            // 部分定制系统偶发漏发 onLost 回调，按当前 ConnectivityManager 复核并剔除已失效网络句柄。
+            val iter = capsMap.entries.iterator()
+            while (iter.hasNext()) {
+                val entry = iter.next()
+                val live = try {
+                    manager.getNetworkCapabilities(entry.key)
+                } catch (_: Exception) {
+                    null
+                }
+                if (live == null || !live.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_VPN)) {
+                    iter.remove()
+                    linkMap.remove(entry.key)
+                } else {
+                    entry.setValue(live)
+                }
+            }
+            if (capsMap.isEmpty()) {
+                seedFromCurrentNetworks(manager)
+            }
         }
         return capsMap.entries
             .filter { it.value.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_VPN) }
@@ -239,9 +267,15 @@ object NetworkMonitor {
     }
 
     private fun dispatchSnapshot() {
-        val cb = listener ?: return
+        val cb = listener
+        val idleCb = idleListener
+        if (cb == null && idleCb == null) return
         try {
-            cb(snapshot())
+            val snap = snapshot()
+            cb?.invoke(snap)
+            if (cb == null) {
+                idleCb?.invoke(snap)
+            }
         } catch (e: Exception) {
             Log.w(TAG, "dispatchSnapshot failed: ${e.message}")
         }

@@ -400,6 +400,7 @@ async function rwLoadConfig(){
         state.rwEnabled = d.enabled !== false;
         state.rwFolders = Array.isArray(d.folders) ? d.folders.slice() : [];
         state.rwCfgLoaded = true; // 载入成功才允许 rwSaveConfig 写回
+        if(!_rwCfgSaving && !_rwCfgDirty) _rwCfgConfirmed = !!state.rwEnabled;
       }
     }catch(e){}
   }
@@ -444,25 +445,102 @@ async function rwReloadAll(){
   return true;
 }
 
-// 切换「启用重写」总开关（供勾选框与 Ctrl+Shift+K 共用）
-async function rwToggleEnabled(){
-  rwEnsureState();
-  const want = !state.rwEnabled;
-  state.rwEnabled = want;
-  renderRules();
-  const ok = await rwSaveConfig();
-  if(!ok){ state.rwEnabled = !want; renderRules(); toast('重写开关未保存，已恢复原状态'); return; }
-  toast(want ? '重写已启用' : '重写已禁用');
+let _rwCfgSaving = false;
+let _rwCfgDirty = false;
+let _rwCfgSeq = 0;
+let _rwCfgConfirmed = null;
+
+// 原地同步顶栏重写快捷菜单的开关态与置灰态，避免重设 innerHTML 销毁节点吞掉快速连点。
+function rwCtxSyncDOM(){
+  const m = $('#rwMenu');
+  if(!m || !m.classList.contains('show') || !m.classList.contains('rwctx')) return;
+  const locked = !state.rwEnabled;
+  const lockedWhy = '重写总开关已禁用，请先启用';
+  const tgl = m.querySelector('.mi[data-c="toggle"] > span:first-child');
+  if(tgl) tgl.textContent = state.rwEnabled ? '禁用' : '启用';
+  if(locked) hideRwMenuSub();
+  m.querySelectorAll('.mi[data-gsub]').forEach(el => {
+    el.classList.toggle('dis', locked);
+    el.setAttribute('aria-disabled', locked ? 'true' : 'false');
+    if(locked) el.setAttribute('data-why', lockedWhy);
+    else el.removeAttribute('data-why');
+    const chev = el.querySelector('.chev');
+    if(chev) chev.textContent = locked ? '' : '›';
+  });
+  m.querySelectorAll('.mi[data-rtoggle]').forEach(el => {
+    el.classList.toggle('dis', locked);
+    el.setAttribute('aria-disabled', locked ? 'true' : 'false');
+    if(locked) el.setAttribute('data-why', lockedWhy);
+    else el.removeAttribute('data-why');
+    const r = rwFind(el.getAttribute('data-rtoggle'));
+    const chkEl = el.querySelector('.ctxchk');
+    if(chkEl && r) chkEl.textContent = (r.enabled !== false) ? '✓' : '';
+  });
+  const sub = document.getElementById('rwMenuSub');
+  if(sub){
+    sub.querySelectorAll('.mi[data-rtoggle]').forEach(el => {
+      el.classList.toggle('dis', locked);
+      el.setAttribute('aria-disabled', locked ? 'true' : 'false');
+      const r = rwFind(el.getAttribute('data-rtoggle'));
+      const chkEl = el.querySelector('.rwsub-chk');
+      if(chkEl && r) chkEl.textContent = (r.enabled !== false) ? '✓' : '';
+    });
+  }
 }
 
-async function rwSetEnabled(on){
-  rwEnsureState();
-  if(state.rwEnabled === on){ renderRules(); return; }
-  state.rwEnabled = on;
+function rwSyncAllUI(){
   renderRules();
-  const ok = await rwSaveConfig();
-  if(!ok){ state.rwEnabled = !on; renderRules(); toast('重写开关未保存，已恢复原状态'); return; }
-  toast(on ? '重写已启用' : '重写已禁用');
+  if(typeof refreshQuickIcons === 'function') refreshQuickIcons();
+  rwCtxSyncDOM();
+}
+
+// 串行合并写回总开关配置：连点期间只保留最新终态，避免并发 PUT 乱序覆盖。
+async function rwFlushConfig(){
+  if(_rwCfgSaving){ _rwCfgDirty = true; return; }
+  _rwCfgSaving = true;
+  try{
+    while(_rwCfgDirty){
+      _rwCfgDirty = false;
+      const sentSeq = _rwCfgSeq;
+      const sentEnabled = !!state.rwEnabled;
+      const ok = await rwSaveConfig();
+      if(ok){
+        _rwCfgConfirmed = sentEnabled;
+      }else if(!_rwCfgDirty && _rwCfgSeq === sentSeq){
+        if(_rwCfgConfirmed !== null) state.rwEnabled = _rwCfgConfirmed;
+        rwSyncAllUI();
+        toast('重写开关未保存，已恢复原状态');
+      }
+    }
+  }finally{
+    _rwCfgSaving = false;
+  }
+}
+
+// 切换「启用重写」总开关（供勾选框、顶栏快捷菜单与 Ctrl+Shift+K 共用）
+function rwToggleEnabled(){
+  rwEnsureState();
+  if(!_rwCfgSaving) _rwCfgConfirmed = !!state.rwEnabled;
+  const want = !state.rwEnabled;
+  state.rwEnabled = want;
+  _rwCfgSeq++;
+  _rwCfgDirty = true;
+  rwSyncAllUI();
+  toast(want ? '重写已启用' : '重写已禁用');
+  return rwFlushConfig();
+}
+
+function rwSetEnabled(on){
+  rwEnsureState();
+  const want = !!on;
+  if(state.rwEnabled === want){ rwSyncAllUI(); return Promise.resolve(); }
+  if(!_rwCfgSaving) _rwCfgConfirmed = !!state.rwEnabled;
+  state.rwEnabled = want;
+  _rwCfgSeq++;
+  _rwCfgDirty = true;
+  rwSyncAllUI();
+  toast(want ? '重写已启用' : '重写已禁用');
+  return rwFlushConfig();
 }
 
 function rwAddFolder(){
@@ -679,6 +757,8 @@ function rwMenuClose(){
 }
 
 function hideRwMenuSub(){
+  const m = document.getElementById('rwMenu');
+  if(m) m.querySelectorAll('.mi.sub-open').forEach(el => el.classList.remove('sub-open'));
   const old = document.getElementById('rwMenuSub');
   if(old){ if(window.QMOTION) QMOTION.leaveAndRemove(old, 'menu'); else old.remove(); }
 }
@@ -900,6 +980,7 @@ function rwCtxHTML(){
   // **「添加规则 / 管理规则」不置灰**（用户明确要求）：禁用期间照样能进管理页维护规则，
   // 那边的列表走「视觉置灰但仍可勾选」（见 renderRules 的 rwoff），勾了也因总开关而不生效。
   const locked = !state.rwEnabled;
+  const lockedWhy = locked ? ' data-why="重写总开关已禁用，请先启用"' : '';
 
   let h = item('toggle', state.rwEnabled ? '禁用' : '启用', 'Ctrl+Shift+K');
   h += '<div class="sep"></div>';
@@ -910,11 +991,11 @@ function rwCtxHTML(){
   state.rwFolders.forEach(f => {
     n++;
     // 文件夹项整体置灰（locked 时）：其子菜单里有大量动作，置灰整体比逐项 dis 更清晰
-    h += '<div class="mi' + (locked ? ' dis' : '') + '" data-gsub="' + esc(f) + '"><span>规则' + n + ': ' + esc(f) + '</span><span class="chev">' + (locked ? '' : '›') + '</span></div>';
+    h += '<div class="mi' + (locked ? ' dis' : '') + '" data-gsub="' + esc(f) + '"' + lockedWhy + '><span>规则' + n + ': ' + esc(f) + '</span><span class="chev">' + (locked ? '' : '›') + '</span></div>';
   });
   (state.rules || []).filter(r => rwFolderOf(r) === '').forEach(r => {
     n++;
-    h += '<div class="mi' + (locked ? ' dis' : '') + '" data-rtoggle="' + esc(r.id) + '">' + chk(r.enabled !== false) +
+    h += '<div class="mi' + (locked ? ' dis' : '') + '" data-rtoggle="' + esc(r.id) + '"' + lockedWhy + '>' + chk(r.enabled !== false) +
          '<span>规则' + n + ': ' + esc(r.name || '未命名') + '</span><span class="sc"></span></div>';
   });
   if(!n) h += '<div class="mi dis"><span>（暂无规则）</span><span class="sc"></span></div>';
@@ -942,22 +1023,59 @@ function rwCtxOpen(x, y){
   ctxPlace(m, x, y, 6);
 }
 
-// 开关单条规则的启用状态（供右键菜单里的规则项调用）
-async function rwToggleRule(id){
+let _rwRulesSaving = false;
+let _rwRulesDirty = false;
+let _rwRulesSeq = 0;
+let _rwRulesConfirmed = null;
+
+function rwCaptureRuleEnabledMap(){
+  const map = new Map();
+  (state.rules || []).forEach(r => { if(r && r.id) map.set(r.id, r.enabled !== false); });
+  return map;
+}
+
+function rwRestoreRuleEnabledMap(map){
+  if(!map) return;
+  (state.rules || []).forEach(r => {
+    if(r && r.id && map.has(r.id)) r.enabled = map.get(r.id);
+  });
+}
+
+// 串行合并写回单条规则启停，避免快速连点并发 PUT /api/rules 乱序覆盖。
+async function rwFlushRulesToggle(){
+  if(_rwRulesSaving){ _rwRulesDirty = true; return; }
+  _rwRulesSaving = true;
+  try{
+    while(_rwRulesDirty){
+      _rwRulesDirty = false;
+      const sentSeq = _rwRulesSeq;
+      const sentSnap = rwCaptureRuleEnabledMap();
+      const ok = await syncRules();
+      if(ok){
+        _rwRulesConfirmed = sentSnap;
+      }else if(!_rwRulesDirty && _rwRulesSeq === sentSeq){
+        rwRestoreRuleEnabledMap(_rwRulesConfirmed);
+        rwSyncAllUI();
+        toast('规则开关未保存，已恢复原状态');
+      }
+    }
+  }finally{
+    _rwRulesSaving = false;
+  }
+}
+
+// 开关单条规则的启用状态（供右键菜单里的规则项与列表勾选框调用）
+function rwToggleRule(id){
   const r = rwFind(id);
-  if(!r) return;
+  if(!r) return Promise.resolve();
+  if(!_rwRulesSaving) _rwRulesConfirmed = rwCaptureRuleEnabledMap();
   const want = !(r.enabled !== false);
   r.enabled = want;
-  renderRules();
-  const ok = await syncRules();
-  if(!ok){
-    // 没保存成功 → 立刻回滚界面，绝不留下「看着关了、其实还开着」的假象
-    r.enabled = !want;
-    renderRules();
-    toast('「' + (r.name || '未命名') + '」未保存，已恢复原状态');
-    return;
-  }
+  _rwRulesSeq++;
+  _rwRulesDirty = true;
+  rwSyncAllUI();
   toast((want ? '已启用「' : '已停用「') + (r.name || '未命名') + '」');
+  return rwFlushRulesToggle();
 }
 
 // 每行一条规则名，已启用的前面带 ✓；点一下即开/关该条规则。
@@ -986,14 +1104,15 @@ function rwFolderSubMenu(folder, anchorEl){
   const mr = m.getBoundingClientRect();
   document.body.appendChild(sub);
   const sr = sub.getBoundingClientRect();
-  // ：贴文件夹那一项展开（原先贴主菜单整体右缘 + hover 驱动）
+  const anchor = anchorEl || m.querySelector('.mi[data-gsub]') || m;
+  if(anchor && anchor.classList && anchor.classList.contains('mi')) anchor.classList.add('sub-open');
   sub.setAttribute('data-folder', folder);
-  ctxSubPlace(sub, anchorEl || m.querySelector('.mi[data-gsub]') || m, -2);
+  ctxSubPlace(sub, anchor, -2);
 }
 
 function rwCtxAction(act){
   switch(act){
-    case 'toggle': rwToggleEnabled(); break;
+    case 'toggle': return rwToggleEnabled();
     case 'new':    if(!openRewriteRuleWindow('', '')){ if(typeof openTypePicker === 'function') openTypePicker(); } break;
     case 'manage': openRulesDrawer(); break;
   }
@@ -1002,22 +1121,27 @@ function rwCtxAction(act){
 // 菜单点击的统一委托（行级菜单 + 顶栏菜单共用）。
 // 必须挂在 document 上、而不是 #rwMenu 自身：本段脚本先于 HTML 执行，
 // 那一刻 #rwMenu 还不存在，挂自身会静默失效（表现为「菜单弹得出来但点不动」）。
-document.addEventListener('click', (e) => {
+document.addEventListener('click', async (e) => {
   const mi = (e.target && e.target.closest) ? e.target.closest('#rwMenu .mi, #rwMenuSub .mi') : null;
   if(!mi || mi.classList.contains('dis')){ if(mi && mi.dataset.why) toast(mi.dataset.why); return; }
-  // 单条规则（主菜单里的根目录规则 / 子菜单里的组内规则）：点一下开/关该条
+  // 单条规则（主菜单里的根目录规则 / 子菜单里的组内规则）：点一下原地开/关，不关闭菜单
   if(mi.hasAttribute('data-rtoggle')){
-    const id = mi.getAttribute('data-rtoggle');
-    rwMenuClose();
-    rwToggleRule(id);
+    rwToggleRule(mi.getAttribute('data-rtoggle'));
     return;
   }
   if(mi.hasAttribute('data-gsub')){
-    // ：点击父项 = 保持展开（展开/收起统一交给 SUBHOVER，不再原地 toggle）
+    // 点击父项 = 保持展开（展开/收起统一交给 SUBHOVER，不再原地 toggle）
     if(window.SUBHOVER && SUBHOVER.press) SUBHOVER.press(mi);
     return;
   }
-  if(mi.hasAttribute('data-c')){ const a = mi.getAttribute('data-c'); rwMenuClose(); rwCtxAction(a); return; }
+  if(mi.hasAttribute('data-c')){
+    const a = mi.getAttribute('data-c');
+    if(a === 'toggle'){
+      rwCtxAction(a);
+      return;
+    }
+    rwMenuClose(); rwCtxAction(a); return;
+  }
   if(mi.hasAttribute('data-m')){
     const a = mi.getAttribute('data-m');
     // 修 D：先量被点项的位置、且**不关主菜单**再展开「移动到」子菜单 ——
