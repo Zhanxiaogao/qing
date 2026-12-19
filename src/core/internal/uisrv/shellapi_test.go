@@ -357,8 +357,8 @@ func TestShell_RoutesWired(t *testing.T) {
 		t.Fatalf("经全链路 caps reason 应为 no-shell，实际 %v", got)
 	}
 
-	// 三个窗口端点同样已接：POST（带 csrfGuard 要求的 application/json）→ 501。
-	for _, u := range []string{shellapi.WindowOpenURL, shellapi.WindowCloseURL, shellapi.WindowActivateURL} {
+	// 三个窗口端点 + 菜单状态端点同样已接：POST（带 csrfGuard 要求的 application/json）→ 501。
+	for _, u := range []string{shellapi.WindowOpenURL, shellapi.WindowCloseURL, shellapi.WindowActivateURL, shellapi.MenuStateURL} {
 		req := httptest.NewRequest(http.MethodPost, u, bytes.NewBufferString(`{"name":"openSettingsWindow"}`))
 		loopback(req)
 		req.Header.Set("Content-Type", "application/json")
@@ -522,5 +522,102 @@ func TestShell_WindowDragZoom(t *testing.T) {
 	rec = postShellDragZoom(t, shellapi.WindowZoomURL, http.MethodPost, "tok-dz", `{"name":"openSettingsWindow","id":""}`)
 	if rec.Code != http.StatusInternalServerError || decodeBody(t, rec)["reason"] != "window-not-found" {
 		t.Fatalf("Ops 返回 false 应 500 window-not-found，实际 %d (%s)", rec.Code, rec.Body.String())
+	}
+}
+
+type fakeShellMenuStateOps struct {
+	calls int
+	last  shellapi.MenuUIState
+}
+
+func (f *fakeShellMenuStateOps) UpdateMenuUIState(st shellapi.MenuUIState) {
+	f.calls++
+	f.last = st
+}
+
+func postShellMenuState(t *testing.T, method, token, body string) *httptest.ResponseRecorder {
+	t.Helper()
+	req := httptest.NewRequest(method, shellapi.MenuStateURL, bytes.NewBufferString(body))
+	if token != "" {
+		req.Header.Set(shellapi.TokenHeader, token)
+	}
+	req.Header.Set("Content-Type", "application/json")
+	rec := httptest.NewRecorder()
+	(&Server{}).handleShellMenuState(rec, req)
+	return rec
+}
+
+func TestShell_MenuStateEndpoint(t *testing.T) {
+	defer SetShellMenuStateOps(nil)
+	defer SetShellToken("")
+
+	// 非 POST → 405
+	SetShellMenuStateOps(nil)
+	SetShellToken("tok-menu")
+	if rec := postShellMenuState(t, http.MethodGet, "tok-menu", ""); rec.Code != http.StatusMethodNotAllowed {
+		t.Fatalf("GET menu/state 应 405，实际 %d", rec.Code)
+	}
+
+	// 未注册 → 501 no-shell
+	rec := postShellMenuState(t, http.MethodPost, "tok-menu", `{"sidebarOpen":true}`)
+	if rec.Code != http.StatusNotImplemented || decodeBody(t, rec)["reason"] != "no-shell" {
+		t.Fatalf("未注册应 501 no-shell，实际 %d (%s)", rec.Code, rec.Body.String())
+	}
+
+	ops := &fakeShellMenuStateOps{}
+	SetShellMenuStateOps(ops)
+
+	// token 缺失 / 错误 / 未配置 → 401 bad-token，不触达 ops
+	for _, tok := range []string{"", "wrong-tok"} {
+		rec := postShellMenuState(t, http.MethodPost, tok, `{"sidebarOpen":true}`)
+		if rec.Code != http.StatusUnauthorized || decodeBody(t, rec)["reason"] != "bad-token" {
+			t.Fatalf("token=%q 应 401 bad-token，实际 %d (%s)", tok, rec.Code, rec.Body.String())
+		}
+	}
+	SetShellToken("")
+	if rec := postShellMenuState(t, http.MethodPost, "tok-menu", `{"sidebarOpen":true}`); rec.Code != http.StatusUnauthorized {
+		t.Fatalf("空 token 配置应 fail-closed 401，实际 %d", rec.Code)
+	}
+	if ops.calls != 0 {
+		t.Fatalf("鉴权失败不应调用 ops，实际 %d", ops.calls)
+	}
+
+	SetShellToken("tok-menu")
+
+	// 非法 JSON → 400
+	if rec := postShellMenuState(t, http.MethodPost, "tok-menu", `{invalid`); rec.Code != http.StatusBadRequest {
+		t.Fatalf("非法 JSON 应 400，实际 %d (%s)", rec.Code, rec.Body.String())
+	}
+	// 空 body → 400
+	if rec := postShellMenuState(t, http.MethodPost, "tok-menu", ``); rec.Code != http.StatusBadRequest {
+		t.Fatalf("空 body 应 400，实际 %d (%s)", rec.Code, rec.Body.String())
+	}
+	// 超过 32KB → 400
+	oversized := `{"layout":"` + string(bytes.Repeat([]byte("a"), (32<<10)+64)) + `"}`
+	if rec := postShellMenuState(t, http.MethodPost, "tok-menu", oversized); rec.Code != http.StatusBadRequest {
+		t.Fatalf("超 32KB 应 400，实际 %d", rec.Code)
+	}
+	if ops.calls != 0 {
+		t.Fatalf("400 错误不应调用 ops，实际 %d", ops.calls)
+	}
+
+	// 合法 payload → 200 ok:true 且完整传递字段
+	valid := `{"sidebarOpen":true,"layout":"vertical","zen":true,"turbo":true,"sysProxyOn":false,"recentFiles":[{"path":"/tmp/a.har","name":"a.har","abs":true}]}`
+	rec = postShellMenuState(t, http.MethodPost, "tok-menu", valid)
+	if rec.Code != http.StatusOK || decodeBody(t, rec)["ok"] != true {
+		t.Fatalf("合法 payload 应 200 ok:true，实际 %d (%s)", rec.Code, rec.Body.String())
+	}
+	if ops.calls != 1 {
+		t.Fatalf("应调用 1 次 ops，实际 %d", ops.calls)
+	}
+	got := ops.last
+	if !got.SidebarOpen || got.Layout != "vertical" || !got.Zen || !got.Turbo {
+		t.Fatalf("状态字段不一致: %+v", got)
+	}
+	if got.SysProxyOn == nil || *got.SysProxyOn != false {
+		t.Fatalf("SysProxyOn 应为 false 指针: %v", got.SysProxyOn)
+	}
+	if len(got.RecentFiles) != 1 || got.RecentFiles[0].Path != "/tmp/a.har" || got.RecentFiles[0].Name != "a.har" || !got.RecentFiles[0].Abs {
+		t.Fatalf("RecentFiles 不一致: %+v", got.RecentFiles)
 	}
 }

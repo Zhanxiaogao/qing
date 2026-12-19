@@ -186,3 +186,28 @@ type WindowDragZoomOps interface {
 	StartDrag(name, id string) bool
 	Zoom(name, id string) bool
 }
+
+// MenuStateURL 是 macOS 原生菜单栏的轻量前端 UI 状态上报端点。
+const MenuStateURL = "/api/shell/menu/state"
+
+// RecentFileItem 描述主窗 localStorage 中的一条最近打开文件记录。
+type RecentFileItem struct {
+	Path string `json:"path"`
+	Name string `json:"name"`
+	Abs  bool   `json:"abs"`
+}
+
+// MenuUIState 描述仅存在于主窗前端、需要同步给原生菜单栏的 UI 状态快照。
+type MenuUIState struct {
+	SidebarOpen bool             `json:"sidebarOpen"`
+	Layout      string           `json:"layout"` // "horizontal" | "vertical"
+	Zen         bool             `json:"zen"`
+	Turbo       bool             `json:"turbo"`
+	SysProxyOn  *bool            `json:"sysProxyOn,omitempty"`
+	RecentFiles []RecentFileItem `json:"recentFiles"`
+}
+
+// MenuStateOps 是可选的原生菜单 UI 状态接收接口，独立于 Ops 以保持既有契约不变。
+type MenuStateOps interface {
+	UpdateMenuUIState(st MenuUIState)
+}

@@ -52,6 +52,10 @@ body.zen #histSplitter{display:none}
   .menubar-right[hidden]{display:none}
   html.mac-shell .menubar{padding-left:78px}
   html.mac-shell .menubar .mb-icon,html.mac-shell #winControls{display:none}
+  html.mac-shell .menubar .menubar-left,
+  html.mac-shell #menuDrop,
+  html.mac-shell #menuSub,
+  html.mac-shell #menuSub3{display:none !important}
   /* 标题绝对居中，不受左右宽度影响；pointer-events:none 让拖拽可穿透到标题栏 */
   .menubar-title{
     position:absolute; left:50%; top:50%; transform:translate(-50%,-50%);

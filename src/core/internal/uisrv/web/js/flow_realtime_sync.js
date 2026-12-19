@@ -145,6 +145,7 @@ function setCapturePerf(id){
   if(!lv) return false;
   capturePerf = id;
   try{ localStorage.setItem(CAPTURE_PERF_KEY, id); }catch(e){}
+  if(typeof window.__qingScheduleMacMenuStateSync === 'function') window.__qingScheduleMacMenuStateSync();
   toast('抓包性能：' + lv.label + '（' + lv.hint + '）');
   return true;
 }

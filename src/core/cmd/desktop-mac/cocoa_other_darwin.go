@@ -2,10 +2,17 @@
 
 package main
 
-import "unsafe"
+import (
+	"unsafe"
 
-func setNativeWindowAppearance(func() unsafe.Pointer, string)  {}
-func installDocumentStartScript(func() unsafe.Pointer, string) {}
-func activateProcessByPID(int) bool                            { return false }
-func startNativeWindowDrag(func() unsafe.Pointer)              {}
-func clearWindowMouseDown(unsafe.Pointer)                      {}
+	"qing/core/internal/uisrv"
+	"qing/core/internal/winmgr"
+)
+
+func setNativeWindowAppearance(func() unsafe.Pointer, string)                          {}
+func installDocumentStartScript(func() unsafe.Pointer, string)                         {}
+func evalMainWindowJS(func() unsafe.Pointer, string)                                   {}
+func activateProcessByPID(int) bool                                                    { return false }
+func startNativeWindowDrag(func() unsafe.Pointer)                                      {}
+func clearWindowMouseDown(unsafe.Pointer)                                              {}
+func installNativeMacMenu(*uisrv.Server, *winmgr.Manager, *winPlatform, *macMenuStateStore) {}

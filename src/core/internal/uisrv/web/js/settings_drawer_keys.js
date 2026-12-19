@@ -800,6 +800,7 @@ async function syncSysProxyState(force){
     // 顶栏地球图标、「代理」菜单都从这里取，不再依赖设置里的 checkbox。
     // 注：后端仍会返回 systemProxyDrift，只是界面不再呈现。
     sysProxyOn = !!actual;
+    if(typeof window.__qingScheduleMacMenuStateSync === 'function') window.__qingScheduleMacMenuStateSync();
     if(typeof refreshQuickIcons === 'function') refreshQuickIcons();
     return actual;
   }catch(e){ return undefined; }
@@ -865,6 +866,7 @@ async function setSystemProxy(enable){
   // （需求1）：系统代理开关已不在设置面板里，状态改由模块变量 sysProxyOn 承载。
   const prev = sysProxyOn;
   sysProxyOn = !!enable;
+  if(typeof window.__qingScheduleMacMenuStateSync === 'function') window.__qingScheduleMacMenuStateSync();
   try{
     const res = await coreFetch(CORE + '/api/systemproxy', {
       method:'POST', headers:{'Content-Type':'application/json'},
@@ -875,10 +877,12 @@ async function setSystemProxy(enable){
       toast(enable ? (d.autoSwitchedWeb ? '已开启代理认证，系统代理自动使用 Web' : '系统代理已开启') : '系统代理已关闭');
     } else {
       sysProxyOn = prev;
+      if(typeof window.__qingScheduleMacMenuStateSync === 'function') window.__qingScheduleMacMenuStateSync();
       toast(d.error || '系统代理设置失败（请先开启抓包）');
     }
   }catch(e){
     sysProxyOn = prev;
+    if(typeof window.__qingScheduleMacMenuStateSync === 'function') window.__qingScheduleMacMenuStateSync();
     toast('系统代理设置失败：' + coreErrText(e));
   }
   if(typeof refreshQuickIcons === 'function') refreshQuickIcons();

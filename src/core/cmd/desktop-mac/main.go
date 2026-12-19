@@ -134,6 +134,8 @@ func main() {
 	platform.setSinks(mgr.Close, mgr.Remember)
 	uisrv.SetShellOps(mgr)
 	uisrv.SetShellDragZoomOps(platform)
+	menuStore := newMacMenuStateStore()
+	uisrv.SetShellMenuStateOps(menuStore)
 
 	uisrv.SetSaveFileHook(newSaveFileHook(app, platform.activeWindow))
 	uisrv.SetOpenFileHook(newOpenFileHook(app, platform.activeWindow))
@@ -145,6 +147,7 @@ func main() {
 	}))
 	app.Event.OnApplicationEvent(events.Mac.ApplicationDidFinishLaunching, func(_ *application.ApplicationEvent) {
 		sysproc.SetNativeIconMainThreadRunner(application.InvokeSync)
+		installNativeMacMenu(api, mgr, platform, menuStore)
 	})
 	app.Event.OnApplicationEvent(events.Mac.ApplicationShouldHandleReopen, func(_ *application.ApplicationEvent) {
 		go platform.reopenMainWindow()
@@ -194,6 +197,18 @@ func main() {
 		for effective := range themeCh {
 			platform.applyThemeBackground(effective)
 			uisrv.InvalidateSystemTheme()
+		}
+	}()
+
+	// 配置域变更订阅：proxy / sysproxy / network 变动时异步刷新系统代理真实状态缓存。
+	cfgDomCh, unsubCfgDom := api.SubscribeConfigDomain()
+	defer unsubCfgDom()
+	go func() {
+		for dom := range cfgDomCh {
+			switch dom {
+			case "proxy", "sysproxy", "network":
+				menuStore.SetSysProxyActual(api.SystemProxyActual())
+			}
 		}
 	}()
 
