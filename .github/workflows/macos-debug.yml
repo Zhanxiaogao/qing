@@ -111,6 +111,12 @@ jobs:
           authkey: ${{ secrets.TS_AUTHKEY }}
           hostname: qing-mac-debug
 
+      - name: 恢复 macOS 默认 DNS（防止 Tailscale 劫持 DNS 导致 Runner 断连）
+        run: |
+          sudo networksetup -setdnsservers Ethernet Empty 2>/dev/null || true
+          sudo networksetup -setdnsservers "Wi-Fi" Empty 2>/dev/null || true
+          scutil --dns | head -n 25 || true
+
       - name: 启用 macOS 内置 OpenSSH 与屏幕共享 (VNC)
         env:
           MAC_VNC_PASSWORD: ${{ secrets.MAC_VNC_PASSWORD }}
@@ -118,10 +124,10 @@ jobs:
         run: |
           set -euo pipefail
 
-          # 1. 设置 runner 账号密码（用于解锁桌面 / sudo / SSH 密码兜底）
-          sudo dscl . -passwd /Users/runner "$MAC_VNC_PASSWORD"
+          # 1. 创建临时管理员账号 debugmac（避免 macOS 15 修改 runner 密码触发 eDSAuthFailed，方便锁屏/授权框输入密码）
+          sudo sysadminctl -addUser debugmac -fullName "Debug Mac" -password "$MAC_VNC_PASSWORD" -admin 2>/dev/null || true
 
-          # 2. 注入本机 SSH 公钥，支持免密 SSH
+          # 2. 注入本机 SSH 公钥，支持 runner 与 debugmac 免密 SSH
           mkdir -p "$HOME/.ssh"
           chmod 700 "$HOME/.ssh"
           : > "$HOME/.ssh/authorized_keys"
@@ -130,6 +136,13 @@ jobs:
           fi
           curl -fsSL "https://github.com/${GITHUB_REPOSITORY_OWNER}.keys" >> "$HOME/.ssh/authorized_keys" 2>/dev/null || true
           chmod 600 "$HOME/.ssh/authorized_keys"
+          if [ -d /Users/debugmac ]; then
+            sudo mkdir -p /Users/debugmac/.ssh
+            sudo cp "$HOME/.ssh/authorized_keys" /Users/debugmac/.ssh/authorized_keys
+            sudo chown -R debugmac:staff /Users/debugmac/.ssh
+            sudo chmod 700 /Users/debugmac/.ssh
+            sudo chmod 600 /Users/debugmac/.ssh/authorized_keys
+          fi
 
           # 3. 启用系统 OpenSSH 服务
           sudo systemsetup -setremotelogin on 2>/dev/null || true
@@ -173,8 +186,8 @@ jobs:
           echo "  macOS 远程排障环境已就绪（通过 Tailscale 私有内网连接）"
           echo "  Runner 镜像 : ${{ inputs.runner }} ($(uname -m))"
           echo "  Tailscale IP: ${TS_IP:-请运行 tailscale status 查看 qing-mac-debug}"
-          echo "  SSH 连接    : ssh runner@${TS_IP:-qing-mac-debug}"
-          echo "  VNC 直连    : ${TS_IP:-qing-mac-debug}:5900（密码为 MAC_VNC_PASSWORD 前 8 位）"
+          echo "  SSH 连接    : ssh runner@${TS_IP:-qing-mac-debug}（备用管理员: debugmac）"
+          echo "  VNC 直连    : ${TS_IP:-qing-mac-debug}:5900（VNC 密码/系统登录密码均为 MAC_VNC_PASSWORD）"
           echo "  VNC 隧道兜底: ssh -L 5900:127.0.0.1:5900 runner@${TS_IP:-qing-mac-debug} 后连 127.0.0.1:5900"
           echo "  桌面产物    : ~/Desktop/qing.app"
           echo "  提前结束    : 在 SSH 里执行 touch /tmp/stop-debug 或在网页点 Cancel workflow"
