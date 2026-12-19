@@ -144,8 +144,14 @@ jobs:
             sudo chmod 600 /Users/debugmac/.ssh/authorized_keys
           fi
 
-          # 3. 启用系统 OpenSSH 服务
+          # 3. 启用系统 OpenSSH 服务并放行 com.apple.access_ssh 访问控制组（macOS 15 SACL 校验）
           sudo systemsetup -setremotelogin on 2>/dev/null || true
+          sudo dseditgroup -o delete com.apple.access_ssh-disabled 2>/dev/null || true
+          sudo dseditgroup -o create -q com.apple.access_ssh 2>/dev/null || true
+          sudo dseditgroup -o edit -a runner -t user com.apple.access_ssh
+          sudo dseditgroup -o edit -a debugmac -t user com.apple.access_ssh
+          dseditgroup -o checkmember -m runner com.apple.access_ssh || true
+          dseditgroup -o checkmember -m debugmac com.apple.access_ssh || true
           sudo launchctl enable system/com.openssh.sshd 2>/dev/null || true
           sudo launchctl bootstrap system /System/Library/LaunchDaemons/ssh.plist 2>/dev/null || \
             sudo launchctl load -w /System/Library/LaunchDaemons/ssh.plist 2>/dev/null || true
