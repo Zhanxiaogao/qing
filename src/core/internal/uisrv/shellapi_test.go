@@ -417,3 +417,110 @@ func TestShell_NoOpsReturns501(t *testing.T) {
 		}
 	}
 }
+
+type fakeShellDragZoomOps struct {
+	dragCalls, zoomCalls int
+	lastName, lastID     string
+	ok                   bool
+}
+
+func (f *fakeShellDragZoomOps) StartDrag(name, id string) bool {
+	f.dragCalls++
+	f.lastName, f.lastID = name, id
+	return f.ok
+}
+
+func (f *fakeShellDragZoomOps) Zoom(name, id string) bool {
+	f.zoomCalls++
+	f.lastName, f.lastID = name, id
+	return f.ok
+}
+
+func postShellDragZoom(t *testing.T, url, method, token, body string) *httptest.ResponseRecorder {
+	t.Helper()
+	var buf bytes.Buffer
+	buf.WriteString(body)
+	req := httptest.NewRequest(method, url, &buf)
+	if token != "" {
+		req.Header.Set(shellapi.TokenHeader, token)
+	}
+	req.Header.Set("Content-Type", "application/json")
+	rec := httptest.NewRecorder()
+	s := &Server{}
+	if url == shellapi.WindowZoomURL {
+		s.handleShellWindowZoom(rec, req)
+	} else {
+		s.handleShellWindowDrag(rec, req)
+	}
+	return rec
+}
+
+func TestShell_WindowDragZoom(t *testing.T) {
+	defer SetShellDragZoomOps(nil)
+	defer SetShellToken("")
+
+	// 未注册 → 501
+	SetShellDragZoomOps(nil)
+	SetShellToken("tok-dz")
+	rec := postShellDragZoom(t, shellapi.WindowDragURL, http.MethodPost, "tok-dz", `{"name":"","id":""}`)
+	if rec.Code != http.StatusNotImplemented || decodeBody(t, rec)["reason"] != "no-shell" {
+		t.Fatalf("drag 未注册应 501 no-shell，实际 %d (%s)", rec.Code, rec.Body.String())
+	}
+
+	ops := &fakeShellDragZoomOps{ok: true}
+	SetShellDragZoomOps(ops)
+
+	// 非 POST → 405
+	if rec := postShellDragZoom(t, shellapi.WindowDragURL, http.MethodGet, "tok-dz", ""); rec.Code != http.StatusMethodNotAllowed {
+		t.Fatalf("GET drag 应 405，实际 %d", rec.Code)
+	}
+
+	// token 缺失 / 错误 / 空配置 → 401 且不触发 ops
+	for _, tok := range []string{"", "wrong"} {
+		rec := postShellDragZoom(t, shellapi.WindowZoomURL, http.MethodPost, tok, `{"name":"","id":""}`)
+		if rec.Code != http.StatusUnauthorized || decodeBody(t, rec)["reason"] != "bad-token" {
+			t.Fatalf("token=%q 应 401 bad-token，实际 %d (%s)", tok, rec.Code, rec.Body.String())
+		}
+	}
+	SetShellToken("")
+	if rec := postShellDragZoom(t, shellapi.WindowDragURL, http.MethodPost, "tok-dz", `{"name":"","id":""}`); rec.Code != http.StatusUnauthorized {
+		t.Fatalf("空 token 配置应 fail-closed 401，实际 %d", rec.Code)
+	}
+	if ops.dragCalls != 0 || ops.zoomCalls != 0 {
+		t.Fatalf("鉴权失败不应调用 ops: drag=%d zoom=%d", ops.dragCalls, ops.zoomCalls)
+	}
+
+	SetShellToken("tok-dz")
+	// 非法 JSON → 400
+	if rec := postShellDragZoom(t, shellapi.WindowDragURL, http.MethodPost, "tok-dz", `{bad`); rec.Code != http.StatusBadRequest {
+		t.Fatalf("非法 JSON 应 400，实际 %d", rec.Code)
+	}
+	// 未知子窗 → 400 unknown-window
+	rec = postShellDragZoom(t, shellapi.WindowDragURL, http.MethodPost, "tok-dz", `{"name":"noSuchWin","id":""}`)
+	if rec.Code != http.StatusBadRequest || decodeBody(t, rec)["reason"] != "unknown-window" {
+		t.Fatalf("未知子窗应 400 unknown-window，实际 %d (%s)", rec.Code, rec.Body.String())
+	}
+
+	// 主窗（空 name）→ 放行并触发 StartDrag / Zoom
+	rec = postShellDragZoom(t, shellapi.WindowDragURL, http.MethodPost, "tok-dz", `{"name":"","id":""}`)
+	if rec.Code != http.StatusOK || ops.dragCalls != 1 || ops.lastName != "" {
+		t.Fatalf("主窗 drag 应 200 且调用 StartDrag(\"\",\"\")，实际 code=%d calls=%d name=%q", rec.Code, ops.dragCalls, ops.lastName)
+	}
+	rec = postShellDragZoom(t, shellapi.WindowZoomURL, http.MethodPost, "tok-dz", `{"name":"","id":""}`)
+	if rec.Code != http.StatusOK || ops.zoomCalls != 1 || ops.lastName != "" {
+		t.Fatalf("主窗 zoom 应 200 且调用 Zoom(\"\",\"\")，实际 code=%d calls=%d name=%q", rec.Code, ops.zoomCalls, ops.lastName)
+	}
+
+	// 已知子窗（含多实例 id）→ 原样透传
+	rec = postShellDragZoom(t, shellapi.WindowDragURL, http.MethodPost, "tok-dz", `{"name":"openRewriteEditWindow","id":"r1"}`)
+	if rec.Code != http.StatusOK || ops.lastName != "openRewriteEditWindow" || ops.lastID != "r1" {
+		t.Fatalf("子窗 drag 应透传 name/id，实际 code=%d name=%q id=%q", rec.Code, ops.lastName, ops.lastID)
+	}
+
+	// Ops 返回 false → 500 window-not-found
+	ops.ok = false
+	rec = postShellDragZoom(t, shellapi.WindowZoomURL, http.MethodPost, "tok-dz", `{"name":"openSettingsWindow","id":""}`)
+	if rec.Code != http.StatusInternalServerError || decodeBody(t, rec)["reason"] != "window-not-found" {
+		t.Fatalf("Ops 返回 false 应 500 window-not-found，实际 %d (%s)", rec.Code, rec.Body.String())
+	}
+}

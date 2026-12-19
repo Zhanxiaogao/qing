@@ -469,6 +469,14 @@ func (a *Server) handleHistoryFlow(w http.ResponseWriter, r *http.Request, bid s
 		a.handleHistoryWSMsg(w, r, bid, fid)
 	case "ws":
 		a.handleHistoryWS(w, r, bid, fid)
+	case "sse":
+		a.handleHistorySSE(w, r, bid, fid)
+	case "tcp":
+		a.handleHistoryTCP(w, r, bid, fid)
+	case "dns":
+		a.handleHistoryDNS(w, r, bid, fid)
+	case "cbor":
+		a.handleHistoryCBOR(w, r, bid, fid)
 	case "meta":
 		a.handleHistoryFlowMeta(w, r, bid, fid)
 	default:
@@ -610,6 +618,137 @@ func (a *Server) handleHistoryWS(w http.ResponseWriter, r *http.Request, bid, fi
 	w.Header().Set("Content-Type", "application/json; charset=utf-8")
 	w.Header().Set("Cache-Control", "no-store")
 	_, _ = w.Write(raw)
+}
+
+func (a *Server) readHistoryFlowRawBytes(bid string, f *proxy.Flow, side string) []byte {
+	const maxHistDecodeBytes = 8 * 1024 * 1024
+	if f == nil {
+		return nil
+	}
+	if side == "req" {
+		if p, ok := a.hist.ReqBodyPath(bid, f.ID); ok {
+			if b, err := readFilePrefix(p, maxHistDecodeBytes); err == nil && len(b) > 0 {
+				return b
+			}
+		}
+		for _, b64 := range []string{f.ReqBodyRawB64, f.ReqBodyBase64} {
+			if b64 != "" {
+				if b, err := base64.StdEncoding.DecodeString(b64); err == nil {
+					return b
+				}
+			}
+		}
+		return []byte(f.ReqBody)
+	}
+	if p, ok := a.hist.BodyPath(bid, f.ID); ok {
+		if b, err := readFilePrefix(p, maxHistDecodeBytes); err == nil && len(b) > 0 {
+			return b
+		}
+	}
+	if f.RespBodyBase64 != "" {
+		if b, err := base64.StdEncoding.DecodeString(f.RespBodyBase64); err == nil {
+			return b
+		}
+	}
+	return []byte(f.RespBody)
+}
+
+func (a *Server) handleHistorySSE(w http.ResponseWriter, r *http.Request, bid, fid string) {
+	if r.Method != http.MethodGet {
+		writeJSON(w, http.StatusMethodNotAllowed, map[string]string{"error": "method not allowed"})
+		return
+	}
+	if raw, err := a.hist.SSE(bid, fid); err == nil {
+		w.Header().Set("Content-Type", "application/json; charset=utf-8")
+		w.Header().Set("Cache-Control", "no-store")
+		_, _ = w.Write(raw)
+		return
+	}
+	f, err := a.hist.Flow(bid, fid)
+	if err != nil {
+		writeJSON(w, http.StatusNotFound, map[string]string{"error": "not found"})
+		return
+	}
+	// 兼容未落盘 sse.json 的旧批次：从归档正文回落返回空或已捕获事件。
+	events := proxy.ParseSSEBody(string(a.readHistoryFlowRawBytes(bid, f, "resp")))
+	if events == nil {
+		events = []proxy.SSEEvent{}
+	}
+	writeJSON(w, http.StatusOK, map[string]any{
+		"events":  events,
+		"open":    false,
+		"total":   len(events),
+		"dropped": 0,
+	})
+}
+
+func (a *Server) handleHistoryTCP(w http.ResponseWriter, r *http.Request, bid, fid string) {
+	if r.Method != http.MethodGet {
+		writeJSON(w, http.StatusMethodNotAllowed, map[string]string{"error": "method not allowed"})
+		return
+	}
+	if raw, err := a.hist.TCP(bid, fid); err == nil {
+		w.Header().Set("Content-Type", "application/json; charset=utf-8")
+		w.Header().Set("Cache-Control", "no-store")
+		_, _ = w.Write(raw)
+		return
+	}
+	f, err := a.hist.Flow(bid, fid)
+	if err != nil {
+		writeJSON(w, http.StatusNotFound, map[string]string{"error": "not found"})
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{
+		"chunks":   []proxy.TCPChunk{},
+		"open":     false,
+		"total":    0,
+		"dropped":  0,
+		"appProto": f.AppProto,
+	})
+}
+
+func (a *Server) handleHistoryDNS(w http.ResponseWriter, r *http.Request, bid, fid string) {
+	if r.Method != http.MethodGet {
+		writeJSON(w, http.StatusMethodNotAllowed, map[string]string{"error": "method not allowed"})
+		return
+	}
+	f, err := a.hist.Flow(bid, fid)
+	if err != nil {
+		writeJSON(w, http.StatusNotFound, map[string]string{"error": "not found"})
+		return
+	}
+	reqRaw := a.readHistoryFlowRawBytes(bid, f, "req")
+	respRaw := a.readHistoryFlowRawBytes(bid, f, "resp")
+	if len(reqRaw) == 0 {
+		if qBytes, ok := proxy.ExtractDoHQueryParam(f.URL); ok {
+			reqRaw = qBytes
+		}
+	}
+	isTCP := strings.EqualFold(f.Scheme, "tcp")
+	writeJSON(w, http.StatusOK, proxy.DecodeFlowDNS(reqRaw, respRaw, isTCP))
+}
+
+func (a *Server) handleHistoryCBOR(w http.ResponseWriter, r *http.Request, bid, fid string) {
+	if r.Method != http.MethodGet {
+		writeJSON(w, http.StatusMethodNotAllowed, map[string]string{"error": "method not allowed"})
+		return
+	}
+	f, err := a.hist.Flow(bid, fid)
+	if err != nil {
+		writeJSON(w, http.StatusNotFound, map[string]string{"error": "not found"})
+		return
+	}
+	side := strings.ToLower(strings.TrimSpace(r.URL.Query().Get("side")))
+	if side != "req" {
+		side = "resp"
+	}
+	raw := a.readHistoryFlowRawBytes(bid, f, side)
+	val, err := proxy.DecodeCBOR(raw)
+	if err != nil {
+		writeJSON(w, http.StatusOK, map[string]any{"ok": false, "error": err.Error()})
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"ok": true, "value": val})
 }
 
 // historySaveReq 是保存请求。前端只传会话 id，服务端从实时库取完整 Flow，

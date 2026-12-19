@@ -109,47 +109,95 @@ func windowName(name, id string) string {
 	return name + "#" + id
 }
 
+// themeMacAppearance 把生效主题映射为 macOS 原生 NSWindow 外观，使系统标题栏与深浅色同步。
+func themeMacAppearance(effective string) application.MacAppearanceType {
+	if effective == "light" {
+		return application.NSAppearanceNameAqua
+	}
+	return application.NSAppearanceNameDarkAqua
+}
+
+// macShellBridgeScript 生成注入 mac 窗口的幂等脚本：包含 shellapi 桥、html.mac-shell 标记
+// 以及一体标题栏所需的 __qingMacShell 拖拽/缩放入口。
+func macShellBridgeScript(token, selfName, selfID string) string {
+	base := bridgeForWindow(token, selfName, selfID)
+	extra := `(function () {
+  'use strict';
+  try {
+    if (document.documentElement) document.documentElement.classList.add('mac-shell');
+  } catch (e) {}
+  if (window.__qingBridgeToken === '` + token + `') return;
+  window.__qingBridgeToken = '` + token + `';
+  function postDZ(url) {
+    try {
+      var xhr = new XMLHttpRequest();
+      xhr.open('POST', url, true);
+      xhr.setRequestHeader('Content-Type', 'application/json');
+      xhr.setRequestHeader('` + shellapi.TokenHeader + `', '` + token + `');
+      xhr.send(JSON.stringify({ name: '` + selfName + `', id: '` + selfID + `' }));
+      return true;
+    } catch (e) {
+      return false;
+    }
+  }
+  window.__qingMacShell = {
+    drag: function () { return postDZ('` + shellapi.WindowDragURL + `'); },
+    zoom: function () { return postDZ('` + shellapi.WindowZoomURL + `'); }
+  };
+})();`
+	return base + "\n" + extra
+}
+
 // childWindowOptions 把 winmgr 的开窗决策产物映射为 Wails 子窗选项（纯函数）。
-// 系统标题栏（Frameless=false 默认值）；标题按 Spec.Title（多实例详情窗必须
-// 可区分，见 shellapi.Spec.Title 注释），未定义的窗口回退 "qing"；几何逐字段
-// 搬运；InitialPosition 必须显式 WindowXY，否则零值 WindowCentered 会让 Wails
-// 忽略 X/Y 直接居中；最小尺寸 400×300 与 shellgeom.Valid 的拒收阈值同源
-// （工单 #13）；底色按 effectiveTheme（工单 #11 批次⑥，消除建窗白闪）。
+// 采用 MacTitleBarHidden（透明一体标题栏 + 原生红绿灯，InvisibleTitleBarHeight 必须为 0
+// 以免 Wails 原生拖拽监视器吞掉菜单按钮点击）。
 func childWindowOptions(req winmgr.ShowRequest, spec shellapi.Spec, apiAddr, bridgeJS, effectiveTheme string) application.WebviewWindowOptions {
 	title := "qing"
 	if spec.Title != "" {
 		title = spec.Title
 	}
 	return application.WebviewWindowOptions{
-		Name:             windowName(req.Name, req.ID),
-		Title:            title,
-		Width:            int(req.Geom.W),
-		Height:           int(req.Geom.H),
-		X:                int(req.Geom.X),
-		Y:                int(req.Geom.Y),
-		MinWidth:         shellgeom.MinWidth,
-		MinHeight:        shellgeom.MinHeight,
-		InitialPosition:  application.WindowXY,
-		URL:              "http://" + apiAddr + req.Path,
-		JS:               bridgeJS,
-		BackgroundColour: themeBackgroundColour(effectiveTheme),
+		Name:                       windowName(req.Name, req.ID),
+		Title:                      title,
+		Width:                      int(req.Geom.W),
+		Height:                     int(req.Geom.H),
+		X:                          int(req.Geom.X),
+		Y:                          int(req.Geom.Y),
+		MinWidth:                   shellgeom.MinWidth,
+		MinHeight:                  shellgeom.MinHeight,
+		InitialPosition:            application.WindowXY,
+		URL:                        "http://" + apiAddr + req.Path,
+		JS:                         bridgeJS,
+		BackgroundColour:           themeBackgroundColour(effectiveTheme),
+		DefaultContextMenuDisabled: true,
+		Mac: application.MacWindow{
+			TitleBar:   application.MacTitleBarHidden,
+			Appearance: themeMacAppearance(effectiveTheme),
+			WebviewPreferences: application.MacWebviewPreferences{
+				ApplicationNameForUserAgent: "qing",
+			},
+		},
 	}
 }
 
-// mainWindowOptions 构造主窗启动选项（纯函数）：有几何记忆按记忆恢复（含最大化
-// 启动态），无记忆按 1440×900 交给 Wails 居中。主窗同样注入桥（SELF 名空串）；
-// 最小尺寸与子窗一致（shellgeom 阈值，工单 #13）——恢复的几何记忆本身已过
-// shellgeom.Load 的 Valid 校验，不会低于最小尺寸；底色按 effectiveTheme
-// （工单 #11 批次⑥：启动先取主题再建窗，首帧前底色与主题一致、无白闪）。
+// mainWindowOptions 构造主窗启动选项（纯函数）。
 func mainWindowOptions(apiAddr, bridgeJS string, geom shellgeom.Geom, hasGeom bool, effectiveTheme string) application.WebviewWindowOptions {
 	opts := application.WebviewWindowOptions{
-		Name:             mainWindowGeomKey,
-		Title:            "qing",
-		URL:              "http://" + apiAddr + "/",
-		JS:               bridgeJS,
-		MinWidth:         shellgeom.MinWidth,
-		MinHeight:        shellgeom.MinHeight,
-		BackgroundColour: themeBackgroundColour(effectiveTheme),
+		Name:                       mainWindowGeomKey,
+		Title:                      "qing",
+		URL:                        "http://" + apiAddr + "/",
+		JS:                         bridgeJS,
+		MinWidth:                   shellgeom.MinWidth,
+		MinHeight:                  shellgeom.MinHeight,
+		BackgroundColour:           themeBackgroundColour(effectiveTheme),
+		DefaultContextMenuDisabled: true,
+		Mac: application.MacWindow{
+			TitleBar:   application.MacTitleBarHidden,
+			Appearance: themeMacAppearance(effectiveTheme),
+			WebviewPreferences: application.MacWebviewPreferences{
+				ApplicationNameForUserAgent: "qing",
+			},
+		},
 	}
 	if hasGeom {
 		opts.Width = int(geom.W)
@@ -352,11 +400,16 @@ func (p *winPlatform) Show(req winmgr.ShowRequest) bool {
 	if !ok {
 		return false
 	}
-	js := bridgeForWindow(p.token, req.Name, req.ID)
+	js := macShellBridgeScript(p.token, req.Name, req.ID)
 	w := p.app.Window.NewWithOptions(childWindowOptions(req, spec, p.apiAddr, js, p.currentTheme()))
 	if w == nil {
 		return false
 	}
+	var cancelOnce func()
+	cancelOnce = w.OnWindowEvent(events.Mac.WebViewDidFinishNavigation, func(_ *application.WindowEvent) {
+		cancelOnce()
+		go installDocumentStartScript(w.NativeWindow(), js)
+	})
 	p.registerChild(req.Name, req.ID, w, spec.DestroyOnClose)
 	return true
 }
@@ -528,8 +581,13 @@ func windowGeom(w *application.WebviewWindow) (shellgeom.Geom, bool) {
 // winmgr——主窗不是 Spec）。
 func (p *winPlatform) createMainWindow() *application.WebviewWindow {
 	g, ok := loadMainGeom()
-	js := bridgeForWindow(p.token, "", "")
+	js := macShellBridgeScript(p.token, "", "")
 	w := p.app.Window.NewWithOptions(mainWindowOptions(p.apiAddr, js, g, ok, p.currentTheme()))
+	var cancelOnce func()
+	cancelOnce = w.OnWindowEvent(events.Mac.WebViewDidFinishNavigation, func(_ *application.WindowEvent) {
+		cancelOnce()
+		go installDocumentStartScript(w.NativeWindow(), js)
+	})
 
 	unhook := []func(){
 		w.RegisterHook(events.Common.WindowClosing, func(ev *application.WindowEvent) {
@@ -631,5 +689,83 @@ func (p *winPlatform) applyThemeBackground(effective string) {
 			continue
 		}
 		w.SetBackgroundColour(colour)
+		setNativeWindowAppearance(w.NativeWindow(), effective)
 	}
+}
+
+// StartDrag 实现 shellapi.WindowDragZoomOps，供一体标题栏触发原生窗口拖拽。
+func (p *winPlatform) StartDrag(name, id string) bool {
+	w := p.windowByTarget(name, id)
+	if w == nil {
+		return false
+	}
+	go startNativeWindowDrag(w.NativeWindow())
+	return true
+}
+
+// Zoom 实现 shellapi.WindowDragZoomOps，供一体标题栏双击触发原生缩放/还原。
+func (p *winPlatform) Zoom(name, id string) bool {
+	w := p.windowByTarget(name, id)
+	if w == nil {
+		return false
+	}
+	go w.Zoom()
+	return true
+}
+
+func (p *winPlatform) windowByTarget(name, id string) *application.WebviewWindow {
+	if name == "" {
+		p.mu.Lock()
+		w := p.mainWin
+		p.mu.Unlock()
+		if w != nil {
+			if _, alive := p.app.Window.GetByID(w.ID()); alive {
+				return w
+			}
+		}
+		return nil
+	}
+	if entry, ok := p.lookup(name, id); ok {
+		return entry.w
+	}
+	return nil
+}
+
+// activeWindow 返回当前聚焦窗口（供原生面板 Sheet 附着），回退主窗口。
+func (p *winPlatform) activeWindow() *application.WebviewWindow {
+	p.mu.Lock()
+	candidates := make([]*application.WebviewWindow, 0, len(p.registry))
+	for _, entry := range p.registry {
+		if entry.w != nil {
+			candidates = append(candidates, entry.w)
+		}
+	}
+	mainWin := p.mainWin
+	p.mu.Unlock()
+	for _, w := range candidates {
+		if w.IsFocused() {
+			return w
+		}
+	}
+	return mainWin
+}
+
+// reopenMainWindow 响应 Dock 图标点击事件，还原最小化或被遮挡的主窗口。
+func (p *winPlatform) reopenMainWindow() {
+	p.mu.Lock()
+	w := p.mainWin
+	p.mu.Unlock()
+	if w == nil {
+		return
+	}
+	if _, alive := p.app.Window.GetByID(w.ID()); !alive {
+		return
+	}
+	if w.IsMinimised() {
+		w.UnMinimise()
+	}
+	if !w.IsVisible() {
+		w.Show()
+	}
+	w.Focus()
 }

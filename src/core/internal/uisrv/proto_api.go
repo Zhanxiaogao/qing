@@ -87,6 +87,7 @@ func (a *Server) handleProtoConfig(w http.ResponseWriter, r *http.Request) {
 
 type protoDecodeReq struct {
 	FlowID       string `json:"flowId"`
+	BatchID      string `json:"batchId"`
 	Side         string `json:"side"` // "req" | "resp"
 	Message      string `json:"message"`
 	RawB64       string `json:"rawB64"`
@@ -125,7 +126,18 @@ func (a *Server) handleProtoDecode(w http.ResponseWriter, r *http.Request) {
 		}
 		raw = b
 	} else if req.FlowID != "" {
-		f := a.srv.FlowByID(req.FlowID)
+		var f *proxy.Flow
+		bid := strings.TrimSpace(req.BatchID)
+		if bid != "" && a.hist != nil {
+			hf, err := a.hist.Flow(bid, req.FlowID)
+			if err != nil {
+				writeJSON(w, 404, map[string]string{"error": "历史会话不存在"})
+				return
+			}
+			f = hf
+		} else {
+			f = a.srv.FlowByID(req.FlowID)
+		}
 		if f == nil {
 			writeJSON(w, 404, map[string]string{"error": "会话不存在"})
 			return
@@ -143,7 +155,11 @@ func (a *Server) handleProtoDecode(w http.ResponseWriter, r *http.Request) {
 			if grpcEnc == "" {
 				grpcEnc = headerValue(f.ReqHeaders, "Grpc-Encoding")
 			}
-			raw = a.readFlowRawBytes(f, "req")
+			if bid != "" && a.hist != nil {
+				raw = a.readHistoryFlowRawBytes(bid, f, "req")
+			} else {
+				raw = a.readFlowRawBytes(f, "req")
+			}
 		} else {
 			if ct == "" {
 				ct = f.RespContentType
@@ -154,7 +170,11 @@ func (a *Server) handleProtoDecode(w http.ResponseWriter, r *http.Request) {
 			if grpcEnc == "" {
 				grpcEnc = headerValue(f.RespHeaders, "Grpc-Encoding")
 			}
-			raw = a.readFlowRawBytes(f, "resp")
+			if bid != "" && a.hist != nil {
+				raw = a.readHistoryFlowRawBytes(bid, f, "resp")
+			} else {
+				raw = a.readFlowRawBytes(f, "resp")
+			}
 		}
 	}
 

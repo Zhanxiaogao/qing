@@ -1148,6 +1148,18 @@ func (s *Store) WS(batchID, flowID string) ([]byte, error) {
 	return os.ReadFile(filepath.Join(s.flowDir(batchID, flowID), "ws.json"))
 }
 
+// SSE 返回某会话归档的 sse.json 原文。
+func (s *Store) SSE(batchID, flowID string) ([]byte, error) {
+	defer s.readLock(batchID)()
+	return os.ReadFile(filepath.Join(s.flowDir(batchID, flowID), "sse.json"))
+}
+
+// TCP 返回某会话归档的 tcp.json 原文。
+func (s *Store) TCP(batchID, flowID string) ([]byte, error) {
+	defer s.readLock(batchID)()
+	return os.ReadFile(filepath.Join(s.flowDir(batchID, flowID), "tcp.json"))
+}
+
 // DeleteBatch 删除一个批次目录。
 func (s *Store) DeleteBatch(batchID string) error {
 	s.mu.Lock()

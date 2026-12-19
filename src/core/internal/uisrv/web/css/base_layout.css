@@ -12,7 +12,8 @@
     background:var(--bg); color:var(--fg);
     font:14px/1.5 var(--font-ui);
     display:flex; flex-direction:column; height:100vh; overflow:hidden;
-    user-select:none;-webkit-user-select:none;
+    overscroll-behavior:none;
+    -webkit-user-select:none;user-select:none;
   }
   /* 选区作用域隔离锁：拖选某一独立数据区时临时屏蔽其它作用域，避免跨区连选（由 QSELSCOPE 控制）。 */
   [data-sel-muted="1"],[data-sel-muted="1"] *{user-select:none !important;-webkit-user-select:none !important}
@@ -38,7 +39,7 @@ body.zen #histSplitter{display:none}
     position:relative;
     display:flex; align-items:stretch; height:36px; padding:0 0 0 6px;
     background:var(--surface-1); border-bottom:1px solid var(--hairline); flex:0 0 auto;
-    user-select:none; z-index:var(--z-panel); cursor:default;
+    -webkit-user-select:none;user-select:none; z-index:var(--z-panel); cursor:default;
   }
   /* 缺陷修复：任一蒙版打开时，顶栏不得再参与命中。
      .menubar 的 z-index:60 高于 .overlay 的 z-index:50 —— 蒙版盖不住它，点顶部 36px
@@ -49,6 +50,8 @@ body.zen #histSplitter{display:none}
   .menubar-left{display:flex;align-items:center;gap:2px;flex:0 0 auto}
   .menubar-right{flex:0 0 auto;display:flex;align-items:stretch;margin-left:auto}
   .menubar-right[hidden]{display:none}
+  html.mac-shell .menubar{padding-left:78px}
+  html.mac-shell .menubar .mb-icon,html.mac-shell #winControls{display:none}
   /* 标题绝对居中，不受左右宽度影响；pointer-events:none 让拖拽可穿透到标题栏 */
   .menubar-title{
     position:absolute; left:50%; top:50%; transform:translate(-50%,-50%);
@@ -196,7 +199,7 @@ body.zen #histSplitter{display:none}
   .btn{
     height:28px;gap:6px;padding:0 11px;
     background:var(--btn-bg);border-color:var(--btn-bd);box-shadow:var(--btn-sh);
-    user-select:none;
+    -webkit-user-select:none;user-select:none;
     transition:background-color var(--m-micro) var(--ease-enter),border-color var(--m-micro) var(--ease-enter),color var(--m-micro) var(--ease-enter),box-shadow var(--m-micro) var(--ease-enter);
   }
   .btn:not(:disabled):not([aria-disabled="true"]):hover{background:var(--btn-bg-hover);border-color:var(--btn-bd-hover);box-shadow:var(--btn-sh-hover)}
@@ -331,8 +334,8 @@ body.zen #histSplitter{display:none}
   .main[data-layout="vertical"] .det-splitter::before{top:0;bottom:0;left:50%;width:2px;transform:translateX(-50%)}
   .det-splitter:hover::before{opacity:.45}
   .det-splitter.drag::before{opacity:1}
-  body.row-resizing{cursor:row-resize!important;user-select:none}
-  body.row-resizing *{cursor:row-resize!important;user-select:none!important}
+  body.row-resizing{cursor:row-resize!important;-webkit-user-select:none;user-select:none}
+  body.row-resizing *{cursor:row-resize!important;-webkit-user-select:none;user-select:none!important}
 
   .pane-head{
     display:flex;align-items:center;gap:8px;padding:7px 12px;
@@ -502,7 +505,7 @@ body.zen #histSplitter{display:none}
     position:relative;display:flex;align-items:center;gap:6px;flex:none;
     padding:6px 10px 6px 11px;font-size:var(--fs-2);color:var(--fg2);cursor:pointer;white-space:nowrap;
     border-top:2px solid transparent;border-bottom:2px solid transparent;
-    border-right:1px solid var(--divider);user-select:none;
+    border-right:1px solid var(--divider);-webkit-user-select:none;user-select:none;
     transition:color var(--m-micro) var(--ease-enter),background-color var(--m-micro) var(--ease-enter),border-top-color var(--m-fast) var(--ease-enter);
   }
   .listtabs .ltab:last-child{border-right:none}
@@ -656,7 +659,7 @@ body.zen #histSplitter{display:none}
     position:absolute; bottom:26px; left:50%; transform:translateX(-50%);
     padding:6px 18px; cursor:pointer; font-size:var(--fs-3);
   }
-  #flowTable{user-select:none}
+  #flowTable{-webkit-user-select:none;user-select:none}
   /* （滚动错位）：总览滚动时偶现「文字重影 + 空白带」，负载高才出、停手即恢复 ——
      典型的滚动重绘/合成压力问题，不是布局错。这里照搬列表 .tablewrap 的处置（见上面 410 行那组注释）：
      contain:layout paint style 把重排/重绘圈在容器内，overflow-anchor:none 关掉浏览器自动滚动锚定，
@@ -695,7 +698,7 @@ body.zen #histSplitter{display:none}
   /* 配置自动高亮：颜色 tab 选中态统一收编至 --btn-sel-* */
   .ah-tabs{display:flex;gap:6px;flex-wrap:wrap;border-bottom:1px solid var(--line);padding-bottom:10px}
   .ah-tab{display:flex;align-items:center;gap:6px;padding:5px 10px;border-radius:var(--r-md);border:1px solid transparent;
-    font-size:var(--fs-2);color:var(--fg2);cursor:pointer;user-select:none;
+    font-size:var(--fs-2);color:var(--fg2);cursor:pointer;-webkit-user-select:none;user-select:none;
     transition:background-color var(--m-micro) var(--ease-enter),border-color var(--m-micro) var(--ease-enter),color var(--m-micro) var(--ease-enter)}
   .ah-tab:hover{background:var(--hover);color:var(--fg)}
   .ah-tab.on{background:var(--btn-sel-bg);border-color:var(--btn-sel-bd);color:var(--btn-sel-fg)}
@@ -708,7 +711,7 @@ body.zen #histSplitter{display:none}
   .ah-lbl{flex:none;width:64px;font-size:var(--fs-2);color:var(--fg2);padding-top:5px}
   .ah-chips{flex:1;display:flex;flex-wrap:wrap;gap:6px;min-height:28px;align-items:center}
   .ah-chip,.ah-add{display:inline-flex;align-items:center;gap:6px;padding:3px 8px;border-radius:var(--r-sm);
-    border:1px solid var(--chipbd);background:var(--chipbg);color:var(--chipfg);font-size:var(--fs-2);cursor:pointer;user-select:none}
+    border:1px solid var(--chipbd);background:var(--chipbg);color:var(--chipfg);font-size:var(--fs-2);cursor:pointer;-webkit-user-select:none;user-select:none}
   .ah-chip .x{opacity:.65;font-size:var(--fs-1)}
   .ah-chip:hover .x{opacity:1}
   .ah-add{border-style:dashed;border-color:var(--line);background:transparent;color:var(--fg3)}
@@ -881,7 +884,7 @@ body.zen #histSplitter{display:none}
   .cert-path-row{display:flex;align-items:center;gap:8px;padding:7px 9px;border-radius:var(--r-md);background:var(--glass-sub-bg, var(--bg));border:1px solid var(--glass-div, var(--line))}
   .cert-path-row code{flex:1;min-width:0;font-family:var(--font-mono);font-size:var(--fs-1);color:var(--fg2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .cert-fold{border:1px solid var(--glass-div, var(--line));border-radius:var(--r-lg);background:var(--glass-card-bg, var(--bg2));overflow:hidden}
-  .cert-fold summary{padding:9px 12px;font-size:var(--fs-2);font-weight:600;color:var(--fg2);cursor:pointer;user-select:none;list-style:none;display:flex;align-items:center;justify-content:space-between}
+  .cert-fold summary{padding:9px 12px;font-size:var(--fs-2);font-weight:600;color:var(--fg2);cursor:pointer;-webkit-user-select:none;user-select:none;list-style:none;display:flex;align-items:center;justify-content:space-between}
   .cert-fold summary::-webkit-details-marker{display:none}
   .cert-fold summary::after{content:'▸';font-size:var(--fs-1);color:var(--fg3);transition:transform var(--m-fast) var(--ease-enter)}
   .cert-fold[open] summary::after{transform:rotate(90deg)}
@@ -946,7 +949,7 @@ body.zen #histSplitter{display:none}
   #setDrawer .set-lic-sum:hover{background:var(--hover)}
   #setDrawer .set-lic-title{font-weight:600;color:var(--fg)}
   #setDrawer .set-lic-meta{font-size:var(--fs-1);color:var(--fg3);margin-left:auto;text-align:right}
-  #setDrawer .set-lic-body{margin:0;padding:10px 12px;border-top:1px solid var(--line);background:var(--panel);color:var(--fg2);font-family:var(--mono);font-size:var(--fs-1);line-height:1.55;white-space:pre-wrap;word-break:break-word;max-height:260px;overflow:auto;user-select:text}
+  #setDrawer .set-lic-body{margin:0;padding:10px 12px;border-top:1px solid var(--line);background:var(--panel);color:var(--fg2);font-family:var(--mono);font-size:var(--fs-1);line-height:1.55;white-space:pre-wrap;word-break:break-word;max-height:260px;overflow:auto;-webkit-user-select:text;user-select:text}
   @media (max-width: 640px){
     #setDrawer .set-grid-2{grid-template-columns:1fr}
   }

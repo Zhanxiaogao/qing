@@ -3,84 +3,175 @@
 package sysproc
 
 import (
+	"context"
 	"os/exec"
-	"path/filepath"
 	"strconv"
 	"strings"
 	"sync"
 	"time"
 )
 
-// macOS 版只实现「本地端口 → 进程」这一条主链路（会话列表里的客户端列要用），
-// 与 Windows 一样带 2s 缓存：HTTP/2 多路复用下同一端口会被连续问多次。
-//
-// 图标提取（AppIconByName）在 appicon_darwin.go：Info.plist → .icns → PNG 的
-// 纯 Go 链路；取不到时返回 nil，前端按「显示首字母」降级。
+// macOS 端口 → 进程归属采用与 Windows 对齐的 2s 整表 TCP 快照 + 未命中立即重建 +
+// 2s 负缓存策略，避免 HTTP/2 多路复用下反复拉起 lsof/ps 拖慢抓包主链路。
 
-const infoTTL = 2 * time.Second
+const (
+	tcpSnapshotTTL = 2 * time.Second
+	tcpMissTTL     = 2 * time.Second
+	lsofTimeout    = 2 * time.Second
+)
 
-type portInfo struct {
-	name string
-	path string
-	at   time.Time
+type tcpSnapshot struct {
+	at    time.Time
+	ports map[int]int
+
+	mu    sync.Mutex
+	paths map[int]string
 }
 
 var (
-	infoMu sync.Mutex
-	info   = map[int]portInfo{}
+	tcpBuildMu sync.Mutex
+	tcpSnapMu  sync.RWMutex
+	tcpSnap    *tcpSnapshot
+
+	tcpMissMu    sync.Mutex
+	tcpMissPorts = map[int]time.Time{}
 )
 
-// InfoByLocalPort 返回占用该本地端口的进程名与可执行文件路径。
+func tcpMissed(port int) bool {
+	tcpMissMu.Lock()
+	defer tcpMissMu.Unlock()
+	at, ok := tcpMissPorts[port]
+	if !ok {
+		return false
+	}
+	if time.Since(at) > tcpMissTTL {
+		delete(tcpMissPorts, port)
+		return false
+	}
+	return true
+}
+
+func tcpMarkMiss(port int) {
+	tcpMissMu.Lock()
+	defer tcpMissMu.Unlock()
+	if len(tcpMissPorts) > 4096 {
+		for p, at := range tcpMissPorts {
+			if time.Since(at) > tcpMissTTL {
+				delete(tcpMissPorts, p)
+			}
+		}
+	}
+	tcpMissPorts[port] = time.Now()
+}
+
+func currentSnapshot() *tcpSnapshot {
+	tcpSnapMu.RLock()
+	s := tcpSnap
+	tcpSnapMu.RUnlock()
+	return s
+}
+
+func storeSnapshot(s *tcpSnapshot) {
+	if s == nil {
+		return
+	}
+	tcpSnapMu.Lock()
+	tcpSnap = s
+	tcpSnapMu.Unlock()
+}
+
+func tcpSnapshotNow() *tcpSnapshot {
+	if s := currentSnapshot(); s != nil && time.Since(s.at) < tcpSnapshotTTL {
+		return s
+	}
+	tcpBuildMu.Lock()
+	defer tcpBuildMu.Unlock()
+	if s := currentSnapshot(); s != nil && time.Since(s.at) < tcpSnapshotTTL {
+		return s
+	}
+	return buildAndStoreSnapshot()
+}
+
+func rebuildTCPSnapshot() *tcpSnapshot {
+	tcpBuildMu.Lock()
+	defer tcpBuildMu.Unlock()
+	return buildAndStoreSnapshot()
+}
+
+func buildAndStoreSnapshot() *tcpSnapshot {
+	s := buildTCPSnapshot()
+	if s == nil {
+		return currentSnapshot()
+	}
+	storeSnapshot(s)
+	return s
+}
+
+func buildTCPSnapshot() *tcpSnapshot {
+	ctx, cancel := context.WithTimeout(context.Background(), lsofTimeout)
+	defer cancel()
+	out, err := exec.CommandContext(ctx, "lsof", "-nP", "-iTCP", "-Fpn").Output()
+	if err != nil && len(out) == 0 {
+		return nil
+	}
+	return &tcpSnapshot{
+		at:    time.Now(),
+		ports: parseLsofTCPPorts(out),
+		paths: make(map[int]string),
+	}
+}
+
+func (s *tcpSnapshot) pathFor(pid int) string {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if p, ok := s.paths[pid]; ok {
+		return p
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), lsofTimeout)
+	defer cancel()
+	out, err := exec.CommandContext(ctx, "ps", "-p", strconv.Itoa(pid), "-o", "comm=").Output()
+	p := ""
+	if err == nil {
+		p = strings.TrimSpace(string(out))
+	}
+	s.paths[pid] = p
+	return p
+}
+
+// InfoByLocalPort 返回占用该本地 TCP 端口的进程名与可执行文件路径。
 // 查不到返回空串（与 Windows 版一致，调用方按「未知」处理）。
 func InfoByLocalPort(port int) (name string, exePath string) {
-	if port <= 0 {
+	if port <= 0 || port > 65535 {
 		return "", ""
 	}
-	infoMu.Lock()
-	defer infoMu.Unlock()
-	if cached, ok := info[port]; ok && time.Since(cached.at) < infoTTL {
-		return cached.name, cached.path
+	s := tcpSnapshotNow()
+	if s == nil {
+		return "", ""
 	}
-	path := pathByPort(port)
-	name = ""
-	if path != "" {
-		name = filepath.Base(path)
+	if pid, ok := s.ports[port]; ok {
+		path := s.pathFor(pid)
+		return macDisplayNameFromPath(path), path
 	}
-	// 只保留最近 256 个端口，避免长跑后 map 无界增长
-	if len(info) > 256 {
-		info = map[int]portInfo{}
+	if tcpMissed(port) {
+		return "", ""
 	}
-	info[port] = portInfo{name: name, path: path, at: time.Now()}
-	return name, path
+	s = rebuildTCPSnapshot()
+	if s == nil {
+		return "", ""
+	}
+	pid, ok := s.ports[port]
+	if !ok {
+		tcpMarkMiss(port)
+		return "", ""
+	}
+	path := s.pathFor(pid)
+	return macDisplayNameFromPath(path), path
 }
 
 // NameByLocalPort 只取进程名（列表里显示用）。
 func NameByLocalPort(port int) string {
 	name, _ := InfoByLocalPort(port)
 	return name
-}
-
-func pathByPort(port int) string {
-	// -Fpc 输出机器可读格式：p<pid> / c<command>
-	out, err := exec.Command("lsof", "-nP", "-iTCP:"+strconv.Itoa(port), "-sTCP:LISTEN", "-Fpc").Output()
-	if err != nil {
-		return ""
-	}
-	pid := ""
-	for _, line := range strings.Split(string(out), "\n") {
-		if strings.HasPrefix(line, "p") {
-			pid = strings.TrimSpace(line[1:])
-			break
-		}
-	}
-	if pid == "" {
-		return ""
-	}
-	out2, err := exec.Command("ps", "-p", pid, "-o", "comm=").Output()
-	if err != nil {
-		return ""
-	}
-	return strings.TrimSpace(string(out2))
 }
 
 var (

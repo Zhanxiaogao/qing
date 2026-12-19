@@ -18,6 +18,7 @@
     background:var(--bg); color:var(--fg);
     font:14px/1.5 var(--font-ui);
     display:flex; flex-direction:column; height:100vh; overflow:hidden;
+    overscroll-behavior:none;
   }
 
   /* ---------- 可复制区域基线 ----------

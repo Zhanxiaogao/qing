@@ -75,30 +75,62 @@ func AppIconByName(name string) []byte {
 	return data
 }
 
-// ResolveAppIcon 在 macOS 暂不做运行外按需补查，由磁盘持久缓存兜底。
-func ResolveAppIcon(string) []byte { return nil }
+// ResolveAppIcon 在未登记运行路径时，按常见安装目录兜底解析 .app 图标。
+func ResolveAppIcon(name string) []byte {
+	key := strings.TrimSpace(name)
+	if key == "" {
+		return nil
+	}
+	if data := AppIconByName(key); len(data) > 0 {
+		return data
+	}
+	home, _ := os.UserHomeDir()
+	appName := key
+	if !strings.HasSuffix(strings.ToLower(appName), ".app") {
+		appName += ".app"
+	}
+	cands := []string{
+		filepath.Join("/Applications", appName),
+		filepath.Join("/System/Applications", appName),
+		filepath.Join("/System/Applications/Utilities", appName),
+	}
+	if home != "" {
+		cands = append(cands, filepath.Join(home, "Applications", appName))
+	}
+	for _, c := range cands {
+		if st, err := os.Stat(c); err == nil && st.IsDir() {
+			if data, err := appIconPNG(c); err == nil && len(data) > 0 {
+				return data
+			}
+		}
+	}
+	return nil
+}
 
-// appIconPNG 从 .app bundle 提取图标的完整链路。任何一步失败都返回错误（由
-// AppIconByName 折叠成负缓存 + nil）。
+// appIconPNG 从 .app bundle 提取图标的完整链路。优先纯 Go 解析 .icns；
+// 现代应用仅使用 Assets.car 时回退 NSWorkspace 原生图标提取。
 func appIconPNG(exePath string) ([]byte, error) {
 	bundle := appBundleRoot(exePath)
 	if bundle == "" {
+		if data := nsWorkspaceIconPNG(exePath); len(data) > 0 {
+			return data, nil
+		}
 		return nil, fmt.Errorf("路径不在 .app bundle 内: %s", exePath)
 	}
-	raw, err := os.ReadFile(filepath.Join(bundle, "Contents", "Info.plist"))
-	if err != nil {
-		return nil, fmt.Errorf("读 Info.plist: %w", err)
+	if raw, err := os.ReadFile(filepath.Join(bundle, "Contents", "Info.plist")); err == nil {
+		iconFile, execName := parseInfoPlist(raw)
+		if icnsPath := findIconFile(bundle, iconFile, execName); icnsPath != "" {
+			if data, err := os.ReadFile(icnsPath); err == nil {
+				if pngBytes, err := parseICNS(data); err == nil && len(pngBytes) > 0 {
+					return pngBytes, nil
+				}
+			}
+		}
 	}
-	iconFile, execName := parseInfoPlist(raw)
-	icnsPath := findIconFile(bundle, iconFile, execName)
-	if icnsPath == "" {
-		return nil, errors.New("Resources 下找不到 .icns 图标文件")
+	if data := nsWorkspaceIconPNG(bundle); len(data) > 0 {
+		return data, nil
 	}
-	data, err := os.ReadFile(icnsPath)
-	if err != nil {
-		return nil, fmt.Errorf("读 %s: %w", icnsPath, err)
-	}
-	return parseICNS(data)
+	return nil, errors.New("无法从 bundle 提取图标")
 }
 
 // appBundleRoot 从可执行路径向上找 .app bundle 根（最后一个以 .app 结尾的路径段，

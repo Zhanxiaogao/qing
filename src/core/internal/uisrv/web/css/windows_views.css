@@ -148,7 +148,7 @@
     position:absolute;inset:0;padding:0 14px;display:flex;align-items:center;justify-content:center;
     font-family:var(--font-mono);font-size:var(--fs-1);font-weight:600;letter-spacing:.35px;
     color:var(--fg);opacity:.82;white-space:nowrap;overflow:hidden;text-overflow:clip;
-    pointer-events:none;user-select:none;
+    pointer-events:none;-webkit-user-select:none;user-select:none;
   }
   .surface-preview-card{
     position:relative;overflow:hidden;
@@ -465,7 +465,7 @@
   /* j版修复：不能再写 position:relative —— 它会覆盖 thead th 的 position:sticky，
      导致带 sortable 的列（id/url/method 等）滚动时不吸顶，只剩 result/icon 两列粘住。
      sticky 本身就是定位元素，th 内绝对定位的排序箭头/列宽把手仍以 th 为包含块。 */
-  th.sortable{cursor:pointer;user-select:none}
+  th.sortable{cursor:pointer;-webkit-user-select:none;user-select:none}
   th.sortable:hover{color:var(--fg)}
   .cell-id{color:var(--fg3);font-family:var(--font-mono)}
   /* 最左结果点列（固定列、居中、不可调宽） */
@@ -518,7 +518,7 @@
   /* 需求5：拖拽柄悬停不高亮，仅显示系统 col-resize 光标 */
   th .col-resizer{
     position:absolute;right:0;top:0;bottom:0;width:6px;cursor:col-resize;
-    user-select:none;z-index:calc(var(--z-local) + 1);background:transparent;
+    -webkit-user-select:none;user-select:none;z-index:calc(var(--z-local) + 1);background:transparent;
   }
   th .col-resizer:hover,th .col-resizer.drag{background:transparent}
   th .sort-arrow,table.qlist-table thead th .qlist-sort-arrow{margin-left:5px;font-size:10px;color:var(--accent-text);font-weight:700}
@@ -542,8 +542,8 @@
   /* 垂直布局：row-resize，列表在上 */
   .main[data-layout="vertical"] .splitter{cursor:row-resize}
   .main[data-layout="vertical"] .splitter::after{left:0;right:0;top:-3px;bottom:-3px}
-  body.col-resizing{cursor:col-resize!important;user-select:none}
-  body.col-resizing *{cursor:col-resize!important;user-select:none!important}
+  body.col-resizing{cursor:col-resize!important;-webkit-user-select:none;user-select:none}
+  body.col-resizing *{cursor:col-resize!important;-webkit-user-select:none;user-select:none!important}
 
   /* ---------- 抓包状态（需求3，参照图1） ---------- */
   /* 状态胶囊仅作展示（灰点=暂停、绿点=调试中），不再支持点击开关；
@@ -551,7 +551,7 @@
   .pill-capture{
     display:inline-flex;align-items:center;gap:7px;padding:4px 12px;border-radius:16px;
     background:var(--pill);border:1px solid var(--pillbd);font-size:var(--fs-2);color:var(--pillfg);
-    cursor:default;user-select:none;
+    cursor:default;-webkit-user-select:none;user-select:none;
   }
   .pill-capture .dot-live{width:8px;height:8px;border-radius:50%;background:var(--green)}
   .pill-capture.paused{background:var(--bg3);border-color:var(--line);color:var(--fg2)}
@@ -749,7 +749,7 @@
   /* ---------- 工作台文件夹树 ----------
      收藏 / 书签 改为文件夹树：内置「我的收藏」「我的书签」+ 可新建文件夹；
      设备 / 应用程序 / 域名 / 结构 仍是条目列表（展开为空则什么都不渲染，只留箭头变化）。 */
-  .work-group-head{user-select:none}
+  .work-group-head{-webkit-user-select:none;user-select:none}
   .work-group-head .caret{
     width:12px;display:inline-flex;align-items:center;justify-content:center;
     color:var(--fg3);font-size:var(--fs-1);transition:transform var(--m-fast) var(--ease-enter);
@@ -814,7 +814,7 @@
   .hl-preview{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:4px 16px 12px;min-height:24px}
   .hl-none{font-size:var(--fs-1);color:var(--fg3)}
   .hl-list{padding:0 8px 4px 14px;display:flex;flex-direction:column}
-  .hl-item{display:flex;align-items:center;gap:10px;padding:7px 6px;font-size:var(--fs-2);color:var(--fg);cursor:pointer;user-select:none;border-radius:var(--r-md)}
+  .hl-item{display:flex;align-items:center;gap:10px;padding:7px 6px;font-size:var(--fs-2);color:var(--fg);cursor:pointer;-webkit-user-select:none;user-select:none;border-radius:var(--r-md)}
   .hl-item:hover{background:var(--hover)}
   .hl-box{
     position:relative;display:inline-block;width:15px;height:15px;flex:0 0 auto;box-sizing:border-box;
@@ -947,7 +947,7 @@
   .ac-mgr-count{padding:1px 7px;border-radius:var(--r-pill);background:var(--glass-sub-bg, var(--bg3));border:1px solid var(--glass-div, var(--line));color:var(--fg2);font-size:var(--fs-0);font-variant-numeric:tabular-nums;flex:0 0 auto}
   .ac-mgr-bar{display:flex;align-items:center;gap:8px;min-width:0;flex-wrap:nowrap;padding:2px 0}
   .ac-mgr-bar .spacer{margin-left:auto}
-  .ac-chk-all{display:inline-flex;align-items:center;gap:7px;font-size:var(--fs-1);color:var(--fg);cursor:pointer;user-select:none;flex:0 0 auto;white-space:nowrap}
+  .ac-chk-all{display:inline-flex;align-items:center;gap:7px;font-size:var(--fs-1);color:var(--fg);cursor:pointer;-webkit-user-select:none;user-select:none;flex:0 0 auto;white-space:nowrap}
   .ac-sel-meta{font-size:var(--fs-1);color:var(--fg3);font-variant-numeric:tabular-nums;white-space:nowrap;flex:0 0 auto}
   .ac-mgr-acts{display:inline-flex;align-items:center;gap:6px;flex:0 0 auto;flex-wrap:nowrap}
   .ac-mgr-acts .btn{flex:0 0 auto;white-space:nowrap}
@@ -980,7 +980,7 @@
   .rpd-row{display:flex;gap:8px;align-items:center}
   /* 重发 / 修改端口号弹窗的字段标签与勾选行 */
   .rp-lbl{flex:none;width:78px;font-size:var(--fs-2);color:var(--fg2)}
-  .rp-chk{display:flex;align-items:center;gap:7px;font-size:var(--fs-2);color:var(--fg2);cursor:pointer;user-select:none}
+  .rp-chk{display:flex;align-items:center;gap:7px;font-size:var(--fs-2);color:var(--fg2);cursor:pointer;-webkit-user-select:none;user-select:none}
   .rp-chk input{cursor:pointer}
   .port-quick{display:flex;gap:8px;flex-wrap:wrap}
   .port-quick .btn{flex:0 0 auto;width:70px;min-width:0}
@@ -988,12 +988,12 @@
   .rpd-hint{font-size:var(--fs-1);color:var(--fg3)}
   /* 合并 HAR：候选行沿用原生复选框，不另造控件；列表超高时内部滚动，标题与按钮常驻。 */
   .merge-har-list{display:flex;flex-direction:column;gap:2px;max-height:min(46vh,360px);overflow:auto;margin:0 -4px;padding:2px 4px}
-  .merge-har-row{display:flex;align-items:center;gap:7px;padding:7px 8px;border-radius:var(--r-sm);cursor:pointer;user-select:none;min-width:0}
+  .merge-har-row{display:flex;align-items:center;gap:7px;padding:7px 8px;border-radius:var(--r-sm);cursor:pointer;-webkit-user-select:none;user-select:none;min-width:0}
   .merge-har-row:hover{background:transparent}
   .merge-har-row input,.merge-har-all input{flex:none;cursor:pointer}
   .merge-har-name{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:var(--fs-2);color:var(--fg)}
   .merge-har-count{flex:none;font-size:var(--fs-1);color:var(--fg3);font-variant-numeric:tabular-nums}
-  .merge-har-all{display:flex;align-items:center;gap:7px;padding:2px 8px 4px;font-size:var(--fs-2);color:var(--fg2);cursor:pointer;user-select:none}
+  .merge-har-all{display:flex;align-items:center;gap:7px;padding:2px 8px 4px;font-size:var(--fs-2);color:var(--fg2);cursor:pointer;-webkit-user-select:none;user-select:none}
   .merge-har-hint{font-size:var(--fs-1);color:var(--fg3)}
   #mergeHarDlg{width:min(520px, calc(100vw - 40px))}
   .rpd-in,.rpd-ta{

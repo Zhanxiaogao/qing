@@ -3,17 +3,10 @@
 // Package sysops 在 macOS 上的实现。
 //
 // 设计口径与 Windows 版保持一致：
-// - 只改「当前活跃网络服务」的代理，不遍历所有服务；
+// - 只改「当前活跃网络服务」的代理，不遍历所有未启用服务；
+// - 记住本进程配置过的网络服务，切换网卡/VPN 后退出或停抓时同步清理旧服务；
 // - 退出时只还原「自己写进去的那一份」（ownership 判据）；
-// - 代理指向本机某端口、但该端口已经没有监听时，才认为是我们残留的配置。
-//
-// macOS 与 Windows 的模型差异（注释里逐条对齐过）：
-// - Windows 是单一 ProxyServer 文本 + ProxyEnable；macOS 是「每个网络服务 ×
-// 每种协议（web / secureweb / socks）」各自独立的 Server/Port/Enabled。
-// - Windows 的 ProxyOverride `<-loopback>` = 回环也走代理；macOS 用
-// networksetup -setproxybypassdomains 表达「哪些不走代理」，因此是相反的写法。
-// - WinHTTP / WinINET 是 Windows 专属概念，macOS 上没有对应层，相关函数保留
-// 签名（uisrv 共用）但只做系统代理这一层。
+// - 证书默认安装到用户级 login keychain（免提权），检测/列表/清理同时覆盖 login 与 System。
 package sysops
 
 import (
@@ -62,10 +55,39 @@ func SetSystemProxy(server string) error {
 	return SetSystemProxyEx(ProxyOptions{Server: server, Rule: 1, Loopback: true})
 }
 
+var (
+	managedSvcMu sync.Mutex
+	managedSvcs  = map[string]struct{}{}
+)
+
+func recordManagedService(svc string) {
+	if svc == "" {
+		return
+	}
+	managedSvcMu.Lock()
+	managedSvcs[svc] = struct{}{}
+	managedSvcMu.Unlock()
+}
+
+func targetServices(active string) []string {
+	seen := make(map[string]bool)
+	var out []string
+	add := func(s string) {
+		if s != "" && !seen[s] {
+			seen[s] = true
+			out = append(out, s)
+		}
+	}
+	add(active)
+	managedSvcMu.Lock()
+	for s := range managedSvcs {
+		add(s)
+	}
+	managedSvcMu.Unlock()
+	return out
+}
+
 // SetSystemProxyEx 设置当前活跃网络服务的系统代理。
-//
-// 切换协议族时会显式关闭另一族（Windows 是单一 ProxyServer 被覆盖，
-// macOS 上不关的话 HTTP 仍会走上一轮留下的旧代理）。
 func SetSystemProxyEx(opts ProxyOptions) error {
 	svc, err := activeService()
 	if err != nil {
@@ -90,24 +112,28 @@ func SetSystemProxyEx(opts ProxyOptions) error {
 		}
 		disableProxyKind("socks", svc)
 	}
-	// Loopback=true ⇒ 回环也走代理 ⇒ bypass 列表里不能出现 localhost/127.0.0.1。
+	recordManagedService(svc)
+	// Loopback=true ⇒ 回环也走代理 ⇒ bypass 列表里不能出现 localhost/127.0.0.1/::1。
 	bypass := []string{"*.local", "169.254/16"}
 	if !opts.Loopback {
-		bypass = append(bypass, "localhost", "127.0.0.1")
+		bypass = append(bypass, "localhost", "127.0.0.1", "::1")
 	}
 	setBypassDomains(svc, bypass)
 	proxyInvalidate()
 	return nil
 }
 
-// ClearSystemProxy 无条件关闭当前活跃服务的三种代理（与 Windows 版一致）。
+// ClearSystemProxy 无条件关闭当前活跃服务及本进程曾写过的所有服务的三种代理。
 func ClearSystemProxy() error {
 	svc, err := activeService()
-	if err != nil {
+	targets := targetServices(svc)
+	if err != nil && len(targets) == 0 {
 		return err
 	}
-	for _, kind := range []string{"web", "secureweb", "socks"} {
-		disableProxyKind(kind, svc)
+	for _, s := range targets {
+		for _, kind := range []string{"web", "secureweb", "socks"} {
+			disableProxyKind(kind, s)
+		}
 	}
 	proxyInvalidate()
 	return nil
@@ -115,24 +141,36 @@ func ClearSystemProxy() error {
 
 // ResetLocalSystemProxy 只在「代理指向本机且端口已死」时关闭。
 func ResetLocalSystemProxy() error {
-	if !SystemProxyEnabled() {
-		return nil
-	}
-	_, states, err := proxySnapshot()
+	svc, states, err := proxySnapshot()
 	if err != nil {
 		return err
 	}
 	hosts := localHostSet()
-	for _, st := range states {
-		if !st.enabled {
-			continue
+	cleared := false
+	for _, s := range targetServices(svc) {
+		stList := states
+		if s != svc {
+			var rerr error
+			stList, rerr = readProxyStates(s)
+			if rerr != nil {
+				continue
+			}
 		}
-		if _, ok := hosts[strings.ToLower(strings.Trim(st.server, "[]"))]; !ok {
-			continue
+		for _, st := range stList {
+			if !st.enabled {
+				continue
+			}
+			if _, ok := hosts[strings.ToLower(strings.Trim(st.server, "[]"))]; !ok {
+				continue
+			}
+			if !proxyEndpointAlive(net.JoinHostPort(st.server, st.port)) {
+				disableProxyKind(st.kind, s)
+				cleared = true
+			}
 		}
-		if !proxyEndpointAlive(net.JoinHostPort(st.server, st.port)) {
-			return ClearSystemProxy()
-		}
+	}
+	if cleared {
+		proxyInvalidate()
 	}
 	return nil
 }
@@ -147,42 +185,13 @@ func ResetOwnedSystemProxyFor(ownedHost string, port int) error {
 	if port <= 0 {
 		return ResetLocalSystemProxy()
 	}
-	if !SystemProxyEnabled() {
-		return nil
-	}
-	svc, states, err := proxySnapshot()
-	if err != nil {
-		return err
-	}
-	hosts := localHostSet()
-	addOwnedHost(hosts, ownedHost)
-	cleared := false
-	for _, st := range states {
-		if !st.enabled || st.port != strconv.Itoa(port) {
-			continue
-		}
-		if _, ok := hosts[strings.ToLower(strings.Trim(st.server, "[]"))]; !ok {
-			continue
-		}
-		// 端口还活着 ⇒ 可能用户自己在用（或是别的抓包工具），不动。
-		if proxyEndpointAlive(net.JoinHostPort(st.server, st.port)) {
-			continue
-		}
-		disableProxyKind(st.kind, svc)
-		cleared = true
-	}
-	if cleared {
-		proxyInvalidate()
-	}
-	return nil
+	_, err := ResetOwnedWinINETProxyFor(ownedHost, port)
+	return err
 }
 
-// ResetOwnedWinINETProxyFor 语义等同 ResetOwnedSystemProxyFor，额外返回「是否清了」。
+// ResetOwnedWinINETProxyFor 还原指向本机指定端口的残留代理，返回是否清理了至少一项。
 func ResetOwnedWinINETProxyFor(ownedHost string, port int) (bool, error) {
 	if port <= 0 {
-		return false, nil
-	}
-	if !SystemProxyEnabled() {
 		return false, nil
 	}
 	svc, states, err := proxySnapshot()
@@ -192,18 +201,32 @@ func ResetOwnedWinINETProxyFor(ownedHost string, port int) (bool, error) {
 	hosts := localHostSet()
 	addOwnedHost(hosts, ownedHost)
 	cleared := false
-	for _, st := range states {
-		if !st.enabled || st.port != strconv.Itoa(port) {
-			continue
+	for _, s := range targetServices(svc) {
+		stList := states
+		if s != svc {
+			var rerr error
+			stList, rerr = readProxyStates(s)
+			if rerr != nil {
+				continue
+			}
 		}
-		if _, ok := hosts[strings.ToLower(strings.Trim(st.server, "[]"))]; !ok {
-			continue
+		for _, st := range stList {
+			if !st.enabled || st.port != strconv.Itoa(port) {
+				continue
+			}
+			if _, ok := hosts[strings.ToLower(strings.Trim(st.server, "[]"))]; !ok {
+				continue
+			}
+			// 端口还活着 ⇒ 可能用户自己在用（或是别的抓包工具），不动。
+			if proxyEndpointAlive(net.JoinHostPort(st.server, st.port)) {
+				continue
+			}
+			disableProxyKind(st.kind, s)
+			cleared = true
 		}
-		if proxyEndpointAlive(net.JoinHostPort(st.server, st.port)) {
-			continue
-		}
-		disableProxyKind(st.kind, svc)
-		cleared = true
+	}
+	if cleared {
+		proxyInvalidate()
 	}
 	return cleared, nil
 }
@@ -214,22 +237,13 @@ func ResetOwnedWinHTTPProxyFor(string, int) error { return nil }
 // ResetOwnedWinHTTPProxyAsync macOS 没有 WinHTTP 这一层，保留签名。
 func ResetOwnedWinHTTPProxyAsync(string, int) {}
 
-// SystemProxyServer 返回当前生效的代理地址（host:port）；未开启返回空串。
+// SystemProxyServer 返回当前生效的代理地址（HTTP 返回 host:port，SOCKS5 返回 socks=host:port）；未开启返回空串。
 func SystemProxyServer() string {
 	_, states, err := proxySnapshot()
 	if err != nil {
 		return ""
 	}
-	// 优先 HTTP，其次 HTTPS，最后 SOCKS —— 与 Windows 读 ProxyServer 时
-	// 「http 优先」的直觉一致。
-	for _, want := range []string{"web", "secureweb", "socks"} {
-		for _, st := range states {
-			if st.kind == want && st.enabled && st.server != "" && st.port != "" {
-				return net.JoinHostPort(st.server, st.port)
-			}
-		}
-	}
-	return ""
+	return formatDarwinProxyServer(states)
 }
 
 // SystemProxyEnabled 任一代理协议启用即为 true。
@@ -270,57 +284,74 @@ func SystemProxyPointsTo(listenIP string, port int) bool {
 
 // ClearOwnedSystemProxyExact 只有在「当前启用的代理全部落在 expected 描述的
 // endpoint 集合里」时才清 —— 即确认这份配置就是自己写进去的那一份。
-//
-// 与 Windows 的字符串精确比较不同：macOS 把 http/https/socks 拆成三条，
-// 因此把 expected 解析成 endpoint 集合，要求「每一条启用的都在集合里」，
-// 避免 http=x;https=y 这种写法在 mac 上永远匹配不上。
 func ClearOwnedSystemProxyExact(expected string) (bool, error) {
 	want := proxyEndpoints(expected)
 	if len(want) == 0 {
 		return false, nil
 	}
-	_, states, err := proxySnapshot()
+	svc, states, err := proxySnapshot()
 	if err != nil {
 		return false, err
 	}
-	enabled := 0
-	for _, st := range states {
-		if !st.enabled {
-			continue
+	anyCleared := false
+	for _, s := range targetServices(svc) {
+		stList := states
+		if s != svc {
+			var rerr error
+			stList, rerr = readProxyStates(s)
+			if rerr != nil {
+				continue
+			}
 		}
-		enabled++
-		ep := net.JoinHostPort(st.server, st.port)
-		found := false
-		for _, w := range want {
-			if strings.EqualFold(w, ep) {
-				found = true
+		enabled := 0
+		owned := true
+		for _, st := range stList {
+			if !st.enabled {
+				continue
+			}
+			enabled++
+			ep := net.JoinHostPort(st.server, st.port)
+			found := false
+			for _, w := range want {
+				if strings.EqualFold(w, ep) {
+					found = true
+					break
+				}
+			}
+			if !found {
+				owned = false
 				break
 			}
 		}
-		if !found {
-			return false, nil // 有别人设置的代理项 ⇒ 不动
+		if enabled > 0 && owned {
+			for _, kind := range []string{"web", "secureweb", "socks"} {
+				disableProxyKind(kind, s)
+			}
+			anyCleared = true
 		}
 	}
-	if enabled == 0 {
-		return false, nil
+	if anyCleared {
+		proxyInvalidate()
 	}
-	if err := ClearSystemProxy(); err != nil {
-		return false, err
-	}
-	return true, nil
+	return anyCleared, nil
 }
 
-// ---- 证书：用户级 login keychain（免 sudo，只影响当前用户） ----
+// ---- 证书：用户级 login keychain（免 sudo）+ System keychain 检测与 SHA-1 精准清理 ----
+
+const systemKeychainPath = "/Library/Keychains/System.keychain"
 
 // InstallCert 把 CA 装进当前用户的 login keychain 并标记为受信任根。
-//
-// 注意：macOS 会弹一次钥匙串授权框（密码 / Touch ID），这是系统行为，
-// 无法在无人值守场景绕过 —— 所以调用方必须把它做成显式按钮，不能自动执行。
 func InstallCert(certPath string) error {
 	kc, err := loginKeychain()
 	if err != nil {
 		return err
 	}
+	fpBytes, err := certSHA1(certPath)
+	if err != nil {
+		return fmt.Errorf("读取证书失败: %w", err)
+	}
+	fpHex := fmt.Sprintf("%X", fpBytes)
+
 	out, err := exec.Command(
 		"security", "add-trusted-cert",
 		"-r", "trustRoot",
@@ -331,25 +362,34 @@ func InstallCert(certPath string) error {
 	if err != nil {
 		return fmt.Errorf("security add-trusted-cert 失败: %v\n%s", err, strings.TrimSpace(string(out)))
 	}
-	cn, err := certCommonName(certPath)
-	if err == nil && cn != "" {
-		if !certInKeychain(cn, kc) {
-			return errors.New("命令执行成功，但在 login keychain 中未找到该证书（可能被系统拒绝）")
-		}
+	if !certSHA1InKeychain(fpHex, kc) {
+		return errors.New("命令执行成功，但在 login keychain 中未找到对应指纹的证书（可能被系统拒绝）")
 	}
 	return nil
 }
 
-// UninstallCert 从当前用户 keychain 移除证书（连带信任设置）。
+// UninstallCert 按 SHA-1 指纹从用户/系统钥匙串移除证书（连带信任设置）。
 func UninstallCert(certPath string) error {
 	kc, _ := loginKeychain()
 	var firstErr error
-	if cn, err := certCommonName(certPath); err == nil && cn != "" && kc != "" {
-		out, e := exec.Command("security", "delete-certificate", "-c", cn, kc).CombinedOutput()
-		if e == nil {
-			return nil
+	if fpBytes, err := certSHA1(certPath); err == nil {
+		fpHex := fmt.Sprintf("%X", fpBytes)
+		if kc != "" && certSHA1InKeychain(fpHex, kc) {
+			out, e := exec.Command("security", "delete-certificate", "-Z", fpHex, kc).CombinedOutput()
+			if e == nil {
+				return nil
+			}
+			firstErr = fmt.Errorf("security delete-certificate 失败: %v\n%s", e, strings.TrimSpace(string(out)))
 		}
-		firstErr = fmt.Errorf("security delete-certificate 失败: %v\n%s", e, strings.TrimSpace(string(out)))
+		if certSHA1InKeychain(fpHex, systemKeychainPath) {
+			out, e := exec.Command("security", "delete-certificate", "-Z", fpHex, systemKeychainPath).CombinedOutput()
+			if e == nil {
+				return nil
+			}
+			if firstErr == nil {
+				firstErr = fmt.Errorf("System.keychain 需要管理员权限删除: %s", strings.TrimSpace(string(out)))
+			}
+		}
 	}
 	out, e := exec.Command("security", "remove-trusted-cert", certPath).CombinedOutput()
 	if e != nil {
@@ -361,61 +401,110 @@ func UninstallCert(certPath string) error {
 	return nil
 }
 
-// CheckCertInstalled 检测当前用户/系统钥匙串中是否已安装并信任该根 CA 证书。
+// CheckCertInstalled 检测当前用户/系统钥匙串中是否已安装并信任当前根 CA 证书（SHA-1 指纹精确匹配）。
 func CheckCertInstalled(certPath string) CertTrustStatus {
-	if _, err := certSHA1(certPath); err != nil {
+	fpBytes, err := certSHA1(certPath)
+	if err != nil {
 		return CertTrustStatus{Installed: false, Verified: false, Error: err.Error()}
 	}
-	cn, err := certCommonName(certPath)
-	if err != nil || cn == "" {
-		return CertTrustStatus{Installed: false, Verified: false, Error: "无法读取证书主体名称"}
-	}
-	if kc, err := loginKeychain(); err == nil && kc != "" && certInKeychain(cn, kc) {
-		// 进一步验证 SSL 策略是否被设为信任（避免仅导入未信任造成假绿）
-		if exec.Command("security", "verify-cert", "-c", certPath, "-p", "ssl").Run() == nil {
-			return CertTrustStatus{Installed: true, Verified: true, Store: "keychain"}
+	fpHex := fmt.Sprintf("%X", fpBytes)
+	verified := exec.Command("security", "verify-cert", "-c", certPath, "-p", "ssl").Run() == nil
+
+	if kc, err := loginKeychain(); err == nil && kc != "" && certSHA1InKeychain(fpHex, kc) {
+		if verified {
+			return CertTrustStatus{Installed: true, Verified: true, Store: "login"}
 		}
 	}
-	if exec.Command("security", "verify-cert", "-c", certPath, "-p", "ssl").Run() == nil {
+	if certSHA1InKeychain(fpHex, systemKeychainPath) && verified {
+		return CertTrustStatus{Installed: true, Verified: true, Store: "system"}
+	}
+	if verified {
 		return CertTrustStatus{Installed: true, Verified: true, Store: "keychain"}
 	}
 	return CertTrustStatus{Installed: false, Verified: true}
 }
 
-// ListQingRootCerts 返回 macOS 钥匙串中的 qing 根证书（暂提供基础空列表占位）。
-func ListQingRootCerts(string) ([]InstalledRootCert, error) { return nil, nil }
+// ListQingRootCerts 扫描 login 与 System 钥匙串中所有 qing 根证书，标记过期与旧版遗留状态。
+func ListQingRootCerts(currentCertPath string) ([]InstalledRootCert, error) {
+	curFP := ""
+	if currentCertPath != "" {
+		if fp, err := certSHA1(currentCertPath); err == nil {
+			curFP = fmt.Sprintf("%X", fp)
+		}
+	}
+	seen := make(map[string]bool)
+	var all []InstalledRootCert
 
-// DeleteRootCerts 删除指定指纹的根证书（macOS 暂返回不支持）。
-func DeleteRootCerts([]string) (int, error) {
-	return 0, errors.New("macOS 请通过钥匙串访问删除旧证书")
+	scan := func(kc, store string) {
+		if kc == "" {
+			return
+		}
+		out, err := exec.Command("security", "find-certificate", "-a", "-Z", "-p", kc).Output()
+		if err != nil && len(out) == 0 {
+			return
+		}
+		for _, c := range parseSecurityCertDump(out, curFP, store) {
+			if seen[c.Thumbprint] {
+				continue
+			}
+			seen[c.Thumbprint] = true
+			all = append(all, c)
+		}
+	}
+	if kc, err := loginKeychain(); err == nil {
+		scan(kc, "login")
+	}
+	scan(systemKeychainPath, "system")
+	return all, nil
+}
+
+// DeleteRootCerts 按 SHA-1 指纹批量清理过期或旧版 qing 根证书。
+func DeleteRootCerts(thumbprints []string) (int, error) {
+	kc, _ := loginKeychain()
+	removed := 0
+	var errs []string
+	for _, raw := range thumbprints {
+		fp := strings.ToUpper(strings.TrimSpace(raw))
+		if !isValidSHA1Hex(fp) {
+			continue
+		}
+		deleted := false
+		if kc != "" && certSHA1InKeychain(fp, kc) {
+			out, err := exec.Command("security", "delete-certificate", "-Z", fp, kc).CombinedOutput()
+			if err == nil {
+				removed++
+				deleted = true
+			} else {
+				errs = append(errs, fmt.Sprintf("%s(login): %s", fp[:8], strings.TrimSpace(string(out))))
+			}
+		}
+		if !deleted && certSHA1InKeychain(fp, systemKeychainPath) {
+			out, err := exec.Command("security", "delete-certificate", "-Z", fp, systemKeychainPath).CombinedOutput()
+			if err == nil {
+				removed++
+			} else {
+				errs = append(errs, fmt.Sprintf("%s(system 需管理员权限请在钥匙串访问中删除): %s", fp[:8], strings.TrimSpace(string(out))))
+			}
+		}
+	}
+	if len(errs) > 0 {
+		return removed, errors.New(strings.Join(errs, "; "))
+	}
+	return removed, nil
 }
 
 // ---- 内部实现 ----
 
-type proxyState struct {
-	kind    string // web / secureweb / socks
-	enabled bool
-	server  string
-	port    string
-}
-
-// macOS 读一次代理状态要起 4 个子进程（route + networksetup 两次 + 三条 -get*），
-// 而 uisrv 的 /api/state 会在同一轮里连续问 SystemProxyEnabled / PointsTo / Server。
-// 不加缓存时一次状态刷新能起十几个进程，UI 轮询会把机器拖慢。
-//
-// 500ms TTL 足够覆盖「同一轮多个读」，又不会让用户手动改完代理后长时间看不到变化；
-// 任何写操作都会立刻 invalidate。
 const proxyStateTTL = 500 * time.Millisecond
 
 var (
 	stateMu   sync.Mutex
 	stateAt   time.Time
 	stateSvc  string
-	stateList []proxyState
+	stateList []darwinProxyState
 )
 
-// proxySnapshot 返回当前活跃服务与三种代理状态（带 500ms 缓存）。
-func proxySnapshot() (string, []proxyState, error) {
+func proxySnapshot() (string, []darwinProxyState, error) {
 	stateMu.Lock()
 	defer stateMu.Unlock()
 	if stateList != nil && time.Since(stateAt) < proxyStateTTL {
@@ -423,7 +512,6 @@ func proxySnapshot() (string, []proxyState, error) {
 	}
 	svc, err := activeService()
 	if err != nil {
-		// 失败不进缓存：下一次立刻重试（可能只是网络服务正在切换）
 		return "", nil, err
 	}
 	list, err := readProxyStates(svc)
@@ -441,62 +529,17 @@ func proxyInvalidate() {
 	stateMu.Unlock()
 }
 
-// activeService 找到「当前有默认路由」的网络服务名（Wi-Fi / Ethernet / …）。
-//
-// 不遍历所有服务：macOS 上同时存在 VPN、Thunderbolt Bridge、iPhone USB 等，
-// 全都改一遍既慢又会污染用户配置。
 func activeService() (string, error) {
 	dev := defaultRouteDevice()
 	out, err := exec.Command("networksetup", "-listnetworkserviceorder").Output()
 	if err != nil {
 		return "", fmt.Errorf("networksetup 不可用: %w", err)
 	}
-	type svc struct{ name, device string }
-	var list []svc
-	var cur string
-	for _, raw := range strings.Split(string(out), "\n") {
-		line := strings.TrimSpace(raw)
-		if line == "" {
-			continue
-		}
-		if strings.HasPrefix(line, "(Hardware Port:") {
-			device := ""
-			if i := strings.Index(line, "Device: "); i >= 0 {
-				device = strings.TrimRight(line[i+len("Device: "):], ")")
-				device = strings.TrimSpace(device)
-			}
-			if cur != "" {
-				list = append(list, svc{name: cur, device: device})
-			}
-			continue
-		}
-		if strings.HasPrefix(line, "(") {
-			if i := strings.Index(line, ") "); i >= 0 {
-				cur = strings.TrimSpace(line[i+2:])
-			}
-		}
+	services := parseNetworkServiceOrder(string(out))
+	if svc := pickActiveNetworkService(services, dev); svc != "" {
+		return svc, nil
 	}
-	if dev != "" {
-		for _, s := range list {
-			if s.device == dev {
-				return s.name, nil
-			}
-		}
-	}
-	for _, s := range list {
-		if s.name == "Wi-Fi" || s.device == "en0" {
-			return s.name, nil
-		}
-	}
-	for _, s := range list {
-		if strings.Contains(s.name, "Ethernet") {
-			return s.name, nil
-		}
-	}
-	if len(list) > 0 {
-		return list[0].name, nil
-	}
-	return "", errors.New("找不到可用的网络服务（networksetup -listnetworkserviceorder 为空）")
+	return "", errors.New("找不到可用的网络服务（networksetup -listnetworkserviceorder 无已启用服务）")
 }
 
 func defaultRouteDevice() string {
@@ -552,9 +595,9 @@ func setBypassDomains(svc string, domains []string) {
 	_ = exec.Command("networksetup", args...).Run()
 }
 
-func readProxyStates(svc string) ([]proxyState, error) {
+func readProxyStates(svc string) ([]darwinProxyState, error) {
 	kinds := []string{"web", "secureweb", "socks"}
-	states := make([]proxyState, 0, len(kinds))
+	states := make([]darwinProxyState, 0, len(kinds))
 	var firstErr error
 	for _, kind := range kinds {
 		st, err := readProxyState(kind, svc)
@@ -569,8 +612,8 @@ func readProxyStates(svc string) ([]proxyState, error) {
 	return states, nil
 }
 
-func readProxyState(kind, svc string) (proxyState, error) {
-	st := proxyState{kind: kind}
+func readProxyState(kind, svc string) (darwinProxyState, error) {
+	st := darwinProxyState{kind: kind}
 	var flag string
 	switch kind {
 	case "web":
@@ -606,7 +649,6 @@ func loginKeychain() (string, error) {
 		return "", err
 	}
 	dir := filepath.Join(home, "Library", "Keychains")
-	// Ventura 之后是 login.keychain-db；老系统是 login.keychain。存在哪个用哪个。
 	for _, name := range []string{"login.keychain-db", "login.keychain"} {
 		p := filepath.Join(dir, name)
 		if _, statErr := os.Stat(p); statErr == nil {
@@ -632,7 +674,13 @@ func certCommonName(certPath string) (string, error) {
 	return cert.Subject.CommonName, nil
 }
 
-func certInKeychain(cn, keychain string) bool {
-	out, err := exec.Command("security", "find-certificate", "-c", cn, "-a", keychain).Output()
-	return err == nil && strings.Contains(string(out), "keychain:")
+func certSHA1InKeychain(fpHex, keychain string) bool {
+	if fpHex == "" || keychain == "" {
+		return false
+	}
+	out, err := exec.Command("security", "find-certificate", "-a", "-Z", keychain).Output()
+	if err != nil {
+		return false
+	}
+	return parseSecuritySHA1Set(out)[strings.ToUpper(fpHex)]
 }

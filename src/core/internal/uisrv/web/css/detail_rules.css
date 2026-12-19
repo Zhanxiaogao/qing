@@ -29,11 +29,11 @@
   .badge-itc{
     padding:1px 7px;border-radius:9px;font-size:var(--fs-0);line-height:16px;font-weight:600;
     background:var(--chipbg);color:var(--chipfg);border:1px solid var(--chipbd);
-    cursor:pointer;user-select:none;white-space:nowrap;
+    cursor:pointer;-webkit-user-select:none;user-select:none;white-space:nowrap;
   }
   .badge-itc:hover{background:var(--hover);color:var(--fg)}
   /* 见 SPEC/ref §10 */
-  .det-more,.det-close{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:var(--r-sm);line-height:1;margin-left:6px;cursor:pointer;color:var(--fg3);font-size:var(--fs-2);user-select:none}
+  .det-more,.det-close{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:var(--r-sm);line-height:1;margin-left:6px;cursor:pointer;color:var(--fg3);font-size:var(--fs-2);-webkit-user-select:none;user-select:none}
   .det-more:hover,.det-close:hover{color:var(--fg)}
   .det-close{font-size:var(--fs-1)}
   .det-close:hover{color:var(--mdelf)}
@@ -78,7 +78,7 @@
   /* 可折叠的“连接”分组标题 */
   .conn-head{
     display:flex;align-items:center;gap:6px;background:var(--bg3);border:1px solid var(--line);border-radius:var(--r-md);
-    padding:7px 12px;font-size:var(--fs-2);font-weight:600;color:var(--fg);cursor:pointer;margin-top:12px;user-select:none;
+    padding:7px 12px;font-size:var(--fs-2);font-weight:600;color:var(--fg);cursor:pointer;margin-top:12px;-webkit-user-select:none;user-select:none;
   }
   .conn-head .cv{margin-left:auto;color:var(--fg3);font-size:var(--fs-1);}
   .conn-head.collapsed .cv{transform:rotate(-90deg)}
@@ -234,7 +234,7 @@
   /* ⚠ 不要给 .img-el 加 max-width/max-height：那会先把布局尺寸压到面板大小，
      transform 的 scale 再按原始像素算一次 → 两次缩小叠加（3000px 的图只剩 32px）。
      尺寸完全由 imgState.zoom 决定：适应窗口 = min(1, 面板/原图)，原始大小 = 1。 */
-  .img-el{transform-origin:center center;user-select:none;-webkit-user-drag:none;display:block}
+  .img-el{transform-origin:center center;-webkit-user-select:none;user-select:none;-webkit-user-drag:none;display:block}
   /* 「显示边界」在图片外沿绘制 1px 边框；content-box 保证不影响 1:1 原始像素尺寸 */
   .img-el.bordered{box-shadow:inset 0 0 0 1px var(--img-border)}
   /* 加载中 / 解码失败 / 没有字节：统一说明卡，不再把破图摆给用户 */
@@ -332,7 +332,7 @@
   .reqhdr-text{padding:6px 0;font-family:var(--font-mono);font-size:var(--fs-2);line-height:1.75}
   .reqhdr-text .rh-ln{display:flex;gap:10px;padding:0 12px;white-space:pre}
   .reqhdr-text.wrap .rh-ln{white-space:pre-wrap;word-break:break-all}
-  .reqhdr-text .rh-no{flex:0 0 30px;text-align:right;color:var(--k-ln);user-select:none}
+  .reqhdr-text .rh-no{flex:0 0 30px;text-align:right;color:var(--k-ln);-webkit-user-select:none;user-select:none}
   .reqhdr-text .rh-k{color:var(--hl-attribute,inherit)}
   .reqhdr-text .rh-v{color:inherit}
   .reqhdr-text .rh-c{color:inherit}
@@ -355,11 +355,11 @@
   .jrow:hover{background:var(--bg2)}
   .jln{
     flex:0 0 36px;text-align:right;padding-right:10px;color:var(--k-ln);
-    user-select:none;font-size:var(--fs-1);font-variant-numeric:tabular-nums;
+    -webkit-user-select:none;user-select:none;font-size:var(--fs-1);font-variant-numeric:tabular-nums;
   }
   .jcontent{flex:1;padding-right:0}
   .jfold{
-    display:inline-block;width:14px;cursor:pointer;color:var(--fg3);user-select:none;
+    display:inline-block;width:14px;cursor:pointer;color:var(--fg3);-webkit-user-select:none;user-select:none;
   }
   .jfold:hover{color:var(--accent-text)}
   .jfold.leaf{visibility:hidden;pointer-events:none}
@@ -417,7 +417,7 @@
   /* 默认单行不折行，折行行为统一由 .det-scroll.wrap 控制 */
   .rawrow{display:flex;align-items:flex-start;white-space:pre}
   .rawrow:hover{background:var(--bg2)}
-  .rawln{flex:0 0 36px;text-align:right;padding-right:10px;color:var(--k-ln);user-select:none;font-size:var(--fs-1);font-variant-numeric:tabular-nums}
+  .rawln{flex:0 0 36px;text-align:right;padding-right:10px;color:var(--k-ln);-webkit-user-select:none;user-select:none;font-size:var(--fs-1);font-variant-numeric:tabular-nums}
   .rawtext{flex:1;padding-right:0;color:var(--k-codefg)}
   .rawtext.hl-sep{color:inherit}
   .rh-method{color:var(--hl-keyword,var(--k-method));font-weight:600}
@@ -432,7 +432,7 @@
   /* 原来是写死的橙 rgba(255,140,0,…)：查找命中统一走强调色族（命中底 = 强调色@40%） */
   .hit.cur{background:var(--hitbg);outline:1px solid var(--accent)}
   /* ---- 共用查找跳转条（详情停靠行与代码编辑器浮层统一复用） ---- */
-  .qfind{font-size:var(--fs-2);user-select:none}
+  .qfind{font-size:var(--fs-2);-webkit-user-select:none;user-select:none}
   .qfind.qfind-dock{display:none;align-items:center;gap:8px;padding:5px 10px;
     background:var(--bg2);border-bottom:1px solid var(--line);flex:0 0 auto}
   .qfind.qfind-dock.show{display:flex}
@@ -448,7 +448,7 @@
   .qfind-opt{display:inline-flex;align-items:center;justify-content:center;height:20px;min-width:22px;
     padding:0 4px;border:1px solid transparent;border-radius:var(--r-xs);background:transparent;
     color:var(--fg3);font-size:var(--fs-1);font-family:var(--font-mono);line-height:1.35;cursor:pointer;
-    user-select:none;flex:none}
+    -webkit-user-select:none;user-select:none;flex:none}
   .qfind-opt:hover{background:var(--hover);color:var(--fg)}
   .qfind-opt:active{background:var(--btn-press);color:var(--fg)}
   .qfind-opt.on{color:var(--accent-text);background:transparent;border-color:transparent}
@@ -937,7 +937,7 @@ body.mirrorwin #itcTabs{display:none !important}
      结构：brain 图标 + 标签（流式「正在思考」带扫光 / 结束「已思考 · 持续 X 秒」）+ 单行丝滑预览 + chevron。
      整行可点展开/收起；思考结束时立刻平滑收拢预览行并定格耗时。 */
   .ai-rsn{align-self:flex-start;max-width:min(760px,92%);font-size:var(--fs-2);min-width:0}
-  .ai-rsn-head{display:flex;align-items:center;gap:6px;cursor:pointer;color:var(--fg3);min-width:0;user-select:none}
+  .ai-rsn-head{display:flex;align-items:center;gap:6px;cursor:pointer;color:var(--fg3);min-width:0;-webkit-user-select:none;user-select:none}
   .ai-rsn-ico{flex:none;display:inline-flex}
   .ai-rsn-ico svg{width:16px;height:16px}
   .ai-rsn-shine{flex:none;font-weight:600;display:inline-block;
@@ -1167,7 +1167,7 @@ body.mirrorwin #itcTabs{display:none !important}
   .bpbar .ttl .dot{width:7px;height:7px;border-radius:2px;background:var(--accent)}
   .bpbar .sp{flex:1}
   /* ：外观继承全局复选框（未选=中性描边、选中=强调色实心+勾）。 */
-  .bpchklab{display:flex;align-items:center;gap:7px;color:var(--fg2);cursor:pointer;user-select:none;white-space:nowrap}
+  .bpchklab{display:flex;align-items:center;gap:7px;color:var(--fg2);cursor:pointer;-webkit-user-select:none;user-select:none;white-space:nowrap}
   /* （照图）：搜索框默认收起，点放大镜才展开。
      ⚠ 用**绝对定位**放在顶栏里 —— 否则展开时输入框会挤动右侧按钮（用户反馈「样式会有一些小变化」）。 */
   #bpPage .bpbar{position:relative}
@@ -1259,7 +1259,7 @@ body.mirrorwin #itcTabs{display:none !important}
   .bpinput:focus,.bpsel:focus{border-color:var(--accent)}
   .bphint{font-size:var(--fs-1);color:var(--fg3);margin-top:-2px}
   .bpseg{display:flex;gap:16px;align-items:center}
-  .bpseg label{display:flex;align-items:center;gap:6px;cursor:pointer;user-select:none;color:var(--fg)}
+  .bpseg label{display:flex;align-items:center;gap:6px;cursor:pointer;-webkit-user-select:none;user-select:none;color:var(--fg)}
   .bpempty{padding:40px 12px;text-align:center;font-size:var(--fs-2);color:var(--fg3)}
   .bp-stat-row{display:flex;gap:10px;align-items:center;margin-bottom:10px}
   .bp-stat-sel{width:220px}
@@ -1327,7 +1327,7 @@ body.mirrorwin #itcTabs{display:none !important}
     flex:0 0 auto;height:20px;padding:0 6px;border-radius:var(--r-xs);
     border:1px solid color-mix(in srgb, var(--accent) 35%, transparent);background:var(--accent-a15);
     color:var(--accent-text);font-family:var(--font-mono);font-size:var(--fs-0);font-weight:600;
-    cursor:pointer;user-select:none;
+    cursor:pointer;-webkit-user-select:none;user-select:none;
   }
   .kvt-json-btn:hover{border-color:var(--accent);background:color-mix(in srgb, var(--accent) 22%, transparent)}
   .kvt-json-btn[hidden]{display:none}
@@ -1359,7 +1359,7 @@ body.mirrorwin #itcTabs{display:none !important}
   #bpexecPage .bptab.dirty{box-shadow:inset 2px 0 0 var(--accent)}
   #bpexecPage .bpdirty{flex:0 0 auto;font-size:10px;line-height:1.5;padding:0 4px;border-radius:var(--r-xs);background:var(--accent);color:var(--accent-ink)}
   #bpexecPage .bpreset{flex:0 0 auto;font-size:10px;line-height:1.5;padding:0 4px;border-radius:var(--r-xs);
-    border:1px solid var(--hairline);color:var(--fg2);cursor:pointer;user-select:none}
+    border:1px solid var(--hairline);color:var(--fg2);cursor:pointer;-webkit-user-select:none;user-select:none}
   #bpexecPage .bpreset:hover{border-color:var(--accent);color:var(--fg)}
   /* 拆窗：左侧待办列表 + 右侧编辑区 */
   #bpexecPage .bpcols{display:flex;flex:1;min-height:0;min-width:0}

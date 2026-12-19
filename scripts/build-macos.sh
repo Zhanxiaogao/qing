@@ -68,7 +68,7 @@ CGO_ENABLED=0 GOOS=darwin GOARCH="$ARCH" \
 cd "$REPO_DIR"
 
 echo "==> 打包 .app（Info.plist + Resources/qing.icns + ad-hoc 签名 + zip）"
-PKG_ARGS=(--binary "$OUT_DIR/qing" --arch "$ARCH" --out "$OUT_DIR")
+PKG_ARGS=(--binary "$OUT_DIR/qing" --arch "$ARCH" --out "$OUT_DIR" --version "$QING_VERSION")
 if [ "$NO_ZIP" = 1 ]; then
   PKG_ARGS+=(--no-zip)
 fi

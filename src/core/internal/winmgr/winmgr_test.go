@@ -790,3 +790,31 @@ func TestOpenWithoutMemoryDefaultsCenteredOnMainWindow(t *testing.T) {
 		t.Error("开窗后 IsOpen 应为 true")
 	}
 }
+
+func TestCloseAllCoversAllSpecs(t *testing.T) {
+	plat := &fakePlatform{}
+	m := New(Config{Platform: plat, Geom: &fakeGeom{}})
+	for _, s := range shellapi.Specs {
+		id := ""
+		if s.MultiInstance {
+			id = "inst-1"
+		}
+		if !m.Open(s.Name, id) {
+			t.Fatalf("Open(%s) failed", s.Name)
+		}
+	}
+	m.CloseAll()
+	for _, s := range shellapi.Specs {
+		id := ""
+		if s.MultiInstance {
+			id = "inst-1"
+		}
+		if m.IsOpen(s.Name, id) {
+			t.Errorf("window %s/%s still open after CloseAll", s.Name, id)
+		}
+	}
+	destroyed := plat.actionsOf("destroy")
+	if len(destroyed) != len(shellapi.Specs) {
+		t.Fatalf("destroyed count = %d, want %d", len(destroyed), len(shellapi.Specs))
+	}
+}

@@ -350,6 +350,16 @@ func (s *Store) writeFlowFiles(batchID string, fi FlowInput) (*proxy.Flow, error
 			return nil, err
 		}
 	}
+	if len(fi.SSEJSON) > 0 {
+		if err := atomicWriteNoSync(filepath.Join(fdir, "sse.json"), fi.SSEJSON); err != nil {
+			return nil, err
+		}
+	}
+	if len(fi.TCPJSON) > 0 {
+		if err := atomicWriteNoSync(filepath.Join(fdir, "tcp.json"), fi.TCPJSON); err != nil {
+			return nil, err
+		}
+	}
 	// 批次索引里放「摘要+头」，正文不进索引；旧 spool 路径不能带进索引。
 	sum := f.ArchiveSummary()
 	return sum, nil

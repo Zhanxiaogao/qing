@@ -323,3 +323,17 @@ func TestHandleUI_WebAssets(t *testing.T) {
 		}
 	}
 }
+
+func TestResolveDefaultUIDir_DarwinBundlePrefersResources(t *testing.T) {
+	exe := "/Applications/qing.app/Contents/MacOS/qing"
+	got := resolveDefaultUIDir(exe, "darwin", func(dir string) bool {
+		return filepath.ToSlash(dir) == "/Applications/qing.app/Contents/Resources/ui"
+	})
+	if filepath.ToSlash(got) != "/Applications/qing.app/Contents/Resources/ui" {
+		t.Fatalf("resolveDefaultUIDir = %q, want Contents/Resources/ui", got)
+	}
+	fallback := resolveDefaultUIDir(exe, "darwin", func(string) bool { return false })
+	if filepath.ToSlash(fallback) != "/Applications/qing.app/Contents/MacOS/ui" {
+		t.Fatalf("fallback = %q, want Contents/MacOS/ui", fallback)
+	}
+}

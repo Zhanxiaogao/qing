@@ -28,6 +28,7 @@ import (
 	"time"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
+	"github.com/wailsapp/wails/v3/pkg/events"
 
 	"qing/core/internal/certmgr"
 	"qing/core/internal/proxy"
@@ -37,15 +38,11 @@ import (
 
 func main() {
 	addr := flag.String("addr", ":9000", "MITM 代理监听地址")
-	apiAddr := flag.String("api", "127.0.0.1:9001", "UI/API 监听地址")
+	apiAddr := flag.String("api", ":9001", "UI/API 监听地址")
 	flag.Parse()
 
-	// Finder / LaunchServices 启动的 GUI 进程只拿到最小 PATH（/usr/bin:/bin:/usr/sbin:/sbin），
-	// 启动最早期补齐 Homebrew、Android SDK 与 /etc/paths.d 目录，避免找不到 adb 等外部工具。
 	ensureMacPATH()
 
-	// 裸二进制（非 .app）运行提示（工单 #13）：数据目录照常工作，只提示不阻断
-	// ——开发/自用场景裸跑 dist 产物是常态，但用户往往不知道东西存在哪。
 	if execPath, err := os.Executable(); err == nil && isBareBinary(execPath) {
 		home, _ := os.UserHomeDir()
 		log.Print(bareBinaryNotice(home))
@@ -57,6 +54,9 @@ func main() {
 		return
 	}
 	defer release()
+
+	uisrv.InitCrashLog()
+	uisrv.ApplyDefaultMemLimit()
 
 	certDir, err := defaultCertDir()
 	if err != nil {
@@ -73,28 +73,28 @@ func main() {
 
 	ip, port := parseAddr(*addr)
 	api := uisrv.New(srv, cm, uisrv.Config{
-		ProxyType:   "http",
-		ListenIP:    ip,
-		Port:        port,
-		AutoDecrypt: true,
-		Theme:       "dark",
-		Capturing:   false,
-		AutoDebug:   false,
+		ProxyType:            "http",
+		ListenIP:             ip,
+		Port:                 port,
+		AutoDecrypt:          true,
+		Theme:                "dark",
+		Capturing:            false,
+		AutoDebug:            false,
+		EnforceCertTrustGate: true,
 	})
 	srv.SetDirectHandler(api.CertPortalHandler())
-
-	// 原生能力注入：保存/选择对话框 + Finder 定位（未注入时 uisrv 回 501）。
-	// 「界面字体」枚举不在 main 注册：fontlist_darwin.go 含 cgo，CGO_ENABLED=0
-	// 构建下整个文件被剔除，main 引用其符号会 undefined；由该文件 init 自注册。
-	uisrv.SetSaveFileHook(newSaveFileHook())
-	uisrv.SetPickHook(newPickHook())
-	uisrv.SetRevealHook(newRevealHook())
-
-	go func() {
-		if err := srv.Start(); err != nil {
-			log.Printf("代理服务结束: %v", err)
+	api.RecoverStaleSystemProxy()
+	api.ApplyInitialListen()
+	srv.AddSelfAddr(*apiAddr)
+	localAPI := localAPIAddr(*apiAddr)
+	api.SetAPIAddr(localAPI)
+	api.StartLANDiscovery()
+	uisrv.SetBootHook(func(_ string, marks map[string]float64) {
+		if _, ok := marks["firstPaint"]; ok {
+			uisrv.StartupLog("boot", "platform", "darwin", "firstPaint", true)
 		}
-	}()
+	})
+
 	go func() {
 		api.StartAIScheduler()
 		if err := api.ListenAndServe(*apiAddr); err != nil {
@@ -102,22 +102,16 @@ func main() {
 		}
 	}()
 
-	if !waitPort(*apiAddr, 10*time.Second) {
-		log.Printf("警告: %s 在 10s 内未就绪，窗口可能先显示连接失败页", *apiAddr)
+	if !waitPort(localAPI, 10*time.Second) {
+		log.Printf("警告: %s 在 10s 内未就绪，窗口可能先显示连接失败页", localAPI)
 	}
 
-	// 壳能力桥（工单 #8）：随机 token 先注册（先 Set 后开窗——桥请求带 token 头，
-	// 未配置一律 401 fail-closed），窗口管理器再注册进 uisrv。次序不可颠倒。
 	token, err := newShellToken()
 	if err != nil {
 		log.Fatalf("生成壳 token 失败: %v", err)
 	}
 	uisrv.SetShellToken(token)
 
-	// 退出链在 app 之后构造（quit seam 要调 app.Quit），而下面的应用级终止闸门
-	// （Options.ShouldQuit）要引用它：先声明、构造后赋值。applicationShouldTerminate:
-	// 只可能在 app.Run 的事件循环里回调，届时赋值早已完成（Run 与本函数同在主
-	// goroutine）。
 	var chain *exitChain
 
 	app := application.New(application.Options{
@@ -125,48 +119,37 @@ func main() {
 		Mac: application.MacOptions{
 			ApplicationShouldTerminateAfterLastWindowClosed: true,
 		},
-		// 应用级终止闸门（工单 #39）：Cmd+Q、Dock「退出」、AppleScript quit、注销/
-		// 关机不触发主窗的关闭事件，直接进 AppKit 的 applicationShouldTerminate:
-		// ——Wails 把它接到这里，不设则恒为「立即终止」，最近一个自动保存周期内的
-		// 会话随进程消失（#35 真机冒烟实测）。闸门同步落盘后才放行，语义与细节见
-		// exitchain_darwin.go 的 shouldQuit。
-		ShouldQuit: func() bool { return chain.shouldQuit() },
-		// 必须关掉 Wails 自带的 SIGINT/SIGTERM 默认处理器（其内部直接 app.Quit，
-		// 见 wails signal_handler_desktop.go）：否则它和下面的退出链信号路径赛跑
-		// ——SIGTERM 时一个开始落盘、一个立刻退出，进程在 flush 完成前就死了
-		// （GUI 冒烟实测复现：be-flush-recv 之后无 flush-done 直接退出）。
-		// 关掉后信号的唯一出路是退出链：落盘（20s 兜底）→ 级联 → app.Quit。
+		ShouldQuit:                  func() bool { return chain.shouldQuit() },
 		DisableDefaultSignalHandler: true,
-		// darwin 退出语义（GUI 冒烟实测）：AppKit [NSApp terminate:] 在
-		// applicationShouldTerminate 回调里跑完 cleanup 后**直接 exit 进程**，
-		// [NSApp run] 不返回 —— Windows 壳「w.Run 返回后 api.Shutdown」的接线
-		// 在 darwin 上永远不会执行。api.Shutdown（停抓包 + 还原系统代理 + 落盘
-		// 配置）因此注册进 OnShutdown：它在 terminate 的 cleanup 内同步执行，
-		// 任何退出路径（退出链的 app.Quit / 末窗自动 terminate / 应用级终止——后者
-		// 在 Options.ShouldQuit 落盘后放行）都保证跑到。
-		// 打点字面量对齐 Windows 关闭链路（cmd/desktop/main.go:498 run-return 的
-		// 平台等价物；darwin 上 Run 不返回，故落在 Shutdown 入口）。
 		OnShutdown: func() {
 			uisrv.StartupLog("close", "ev", "app-shutdown")
 			api.Shutdown()
 		},
 	})
 
-	// 窗口层：winmgr（纯 Go 策略核心，工单 #7）+ Wails 适配层（本包
-	// winplatform_darwin.go）。主窗几何记忆 main-window key 与 Windows 壳同名
-	// 同 schema；子窗开窗/关闭/置前/几何经 winmgr 决策、本适配层落 Wails。
-	// 主题提供者（工单 #11 批次⑥）：建窗前进程内直读 EffectiveThemeOrDefault
-	// （与 GET /api/theme 同源语义），先取主题再建窗，启动/开窗无白闪。
 	startupMainGeom, startupMainGeomOK := loadMainGeom()
-	platform := newWinPlatform(app, *apiAddr, token, startupMainGeom, startupMainGeomOK,
+	platform := newWinPlatform(app, localAPI, token, startupMainGeom, startupMainGeomOK,
 		api.EffectiveThemeOrDefault)
 	mgr := winmgr.New(winmgr.Config{
 		Platform:    platform,
 		MainGeom:    platform.mainGeometry,
-		HiddenLimit: 1, // 与 Windows 壳 childHiddenLimit = 1 一致
+		HiddenLimit: 1,
 	})
 	platform.setSinks(mgr.Close, mgr.Remember)
 	uisrv.SetShellOps(mgr)
+	uisrv.SetShellDragZoomOps(platform)
+
+	uisrv.SetSaveFileHook(newSaveFileHook(app, platform.activeWindow))
+	uisrv.SetOpenFileHook(newOpenFileHook(app, platform.activeWindow))
+	uisrv.SetPickHook(newPickHook(app, platform.activeWindow))
+	uisrv.SetRevealHook(newRevealHook())
+
+	app.Menu.SetApplicationMenu(buildMacAppMenu(app, func() {
+		mgr.Open("openSettingsWindow", "")
+	}))
+	app.Event.OnApplicationEvent(events.Mac.ApplicationShouldHandleReopen, func(_ *application.ApplicationEvent) {
+		go platform.reopenMainWindow()
+	})
 
 	// 退出链（工单 #12，与 Windows 壳退出链 notes §6 等价）：主窗红绿灯关闭与
 	// SIGINT/SIGTERM 都从 chain.Begin 进入同一条单次执行链——
@@ -211,6 +194,7 @@ func main() {
 	go func() {
 		for effective := range themeCh {
 			platform.applyThemeBackground(effective)
+			uisrv.InvalidateSystemTheme()
 		}
 	}()
 
@@ -254,6 +238,8 @@ func loadStartupConfigs(srv *proxy.Server) {
 	srv.LoadGatewayConfig()
 	// 网速限制：独立配置文件 throttle.json、默认关闭。
 	srv.LoadThrottleConfig()
+	// 反向代理：独立配置文件 reverse_proxy.json、默认关闭。
+	srv.LoadReverseProxyConfig()
 	// ：载入重写总开关与文件夹分组（必须在 LoadRules 之后）。
 	srv.LoadRewriteConfig()
 	// ：载入扩展拦截器（镜像 / 脚本）的配置与规则。
@@ -330,6 +316,22 @@ func parseAddr(addr string) (string, int) {
 		port = 9000
 	}
 	return host, port
+}
+
+// localAPIAddr 把服务端监听地址（如 ":9001" / "0.0.0.0:9001"）归一化为本机回环地址，供窗口加载。
+func localAPIAddr(listenAddr string) string {
+	host, portStr, err := net.SplitHostPort(listenAddr)
+	if err != nil {
+		return "127.0.0.1:9001"
+	}
+	switch host {
+	case "", "0.0.0.0", "::", "::0", "*":
+		host = "127.0.0.1"
+	}
+	if portStr == "" {
+		portStr = "9001"
+	}
+	return net.JoinHostPort(host, portStr)
 }
 
 func waitPort(addr string, d time.Duration) bool {

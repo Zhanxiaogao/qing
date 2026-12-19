@@ -174,3 +174,15 @@ type Ops interface {
 func OpsNames() []string {
 	return []string{"open", "close", "activate", "finishClose"}
 }
+
+// WindowDragURL / WindowZoomURL 是 macOS 原生一体标题栏的拖拽与双击缩放端点。
+const (
+	WindowDragURL = WindowBaseURL + "/drag"
+	WindowZoomURL = WindowBaseURL + "/zoom"
+)
+
+// WindowDragZoomOps 是可选的标题栏拖拽与缩放接口，独立于 Ops 以保持既有契约与测试不变。
+type WindowDragZoomOps interface {
+	StartDrag(name, id string) bool
+	Zoom(name, id string) bool
+}

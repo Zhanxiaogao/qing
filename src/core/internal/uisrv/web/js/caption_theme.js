@@ -99,9 +99,58 @@ window.__qingOnWinVis = function(visible){
   try{ window.dispatchEvent(new CustomEvent('qing:win-vis', { detail: { visible: !hidden } })); }catch(e){}
 };
 
+function bindMacCaptionGestures(bar){
+  if(!bar || bar._macCaptionBound) return;
+  bar._macCaptionBound = true;
+  const controls = 'button,a,input,select,textarea,.menu-drop,.md-sub,.ctb-win,.menubar-right';
+  let start = null;
+  const cancel = ()=>{ start = null; };
+  bar.addEventListener('mousedown', e=>{
+    start = e.button === 0 && !e.target.closest(controls) ? [e.screenX, e.screenY] : null;
+  });
+  window.addEventListener('mousemove', e=>{
+    if(!start) return;
+    if(!(e.buttons & 1)){ cancel(); return; }
+    if(Math.hypot(e.screenX - start[0], e.screenY - start[1]) <= 4) return;
+    cancel();
+    if(window.__qingMacShell && typeof window.__qingMacShell.drag === 'function'){
+      window.__qingMacShell.drag();
+    }
+  });
+  window.addEventListener('mouseup', cancel, true);
+  window.addEventListener('blur', cancel);
+  bar.addEventListener('dblclick', e=>{
+    if(e.button !== 0 || e.target.closest(controls)) return;
+    if(window.__qingMacShell && typeof window.__qingMacShell.zoom === 'function'){
+      window.__qingMacShell.zoom();
+    }
+  });
+}
+
+function mountMacShell(){
+  document.documentElement.classList.add('mac-shell');
+  bindMacCaptionGestures($('#menuBar'));
+  bindMacCaptionGestures($('#childTitleBar'));
+  if(!window.__qingMacCtxGuard){
+    window.__qingMacCtxGuard = true;
+    document.addEventListener('contextmenu', function(e){
+      if(e.defaultPrevented) return;
+      const t = e.target;
+      if(t && t.closest && t.closest('input,textarea,[contenteditable="true"],[contenteditable=""],.cm-content')) return;
+      const sel = window.getSelection ? String(window.getSelection() || '') : '';
+      if(sel) return;
+      e.preventDefault();
+    });
+  }
+}
+
 function initTitleBar(){
   if(typeof window.winMinimize === 'function'){
     mountTitleBar();
+    return;
+  }
+  if(window.QPLAT && QPLAT.isMacShell()){
+    mountMacShell();
     return;
   }
   // 兜底：极少数时序下绑定脚本晚于页面脚本注入，短暂轮询等待
@@ -110,6 +159,9 @@ function initTitleBar(){
     if(typeof window.winMinimize === 'function'){
       clearInterval(timer);
       mountTitleBar();
+    }else if(window.QPLAT && QPLAT.isMacShell()){
+      clearInterval(timer);
+      mountMacShell();
     }else if(++tries > 25){ // 约 5s 仍不可用则判定为浏览器环境
       clearInterval(timer);
     }
@@ -223,7 +275,11 @@ function childTitleBarInit(){
     }
   }
 
-  // ② 窗口按钮（仅桌面壳；浏览器里没有 winMinimize 就跳过绑定）
+  // ② 窗口按钮（仅桌面壳；mac 壳用原生红绿灯，绑定一体标题栏拖拽/缩放）
+  if(window.QPLAT && QPLAT.isMacShell()){
+    mountMacShell();
+    return;
+  }
   if(typeof window.winMinimize !== 'function') return;
   const btnMin = document.getElementById('ctbMin');
   const btnMax = document.getElementById('ctbMax');

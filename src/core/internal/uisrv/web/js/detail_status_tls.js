@@ -663,9 +663,28 @@ function setDetailEmpty(msg){
 // ---- 未响应 / 连接断开：整块覆盖响应面板----
 // 判定只看「有没有拿到响应」：有状态码就是正常响应（502/403 这类带正文的错误照常展示，
 // 原因由正文状态条说明）；没有状态码才用这张空态，避免把有用的错误正文盖掉。
+function isNonHttpOrTunnelFlow(f){
+  if(!f) return false;
+  if(f.tunnel || Number(f.tcpChunkCount || 0) > 0) return true;
+  const p = String(f.protocol || '').toUpperCase();
+  const s = String(f.scheme || '').toLowerCase();
+  if(p === 'TCP' || p === 'UDP' || p === 'DNS' || p === 'QUIC' || p === 'TLS' || p === 'SOCKS4' || p === 'SOCKS5') return true;
+  return s === 'tcp' || s === 'udp' || s === 'dns';
+}
+
 function respOverlayKind(f){
   if(!f) return '';
-  if(f.pending) return 'wait';
+  const hasStream = !!(f.isSSE || f.isWebSocket || Number(f.tcpChunkCount || 0) > 0);
+  if(f.pending){
+    // 流式会话（SSE/WS/TCP）有专属实时面板或状态码，不遮挡内容区。
+    if(hasStream || f.statusCode > 0) return '';
+    return 'wait';
+  }
+  if(isNonHttpOrTunnelFlow(f)){
+    const hasRespData = !!(f.respBody || f.respBodyBase64 || f.respBodyFile || Number(f.respSize || 0) > 0 || Number(f.tcpChunkCount || 0) > 0);
+    if(f.error && !hasRespData) return 'closed';
+    return '';
+  }
   if(!f.statusCode) return 'closed';
   return '';
 }
@@ -885,7 +904,8 @@ function isBinaryBody(f){
   // 保留旧口径：后端只下发原始字节（multipart 等）时，原始报文不尝试解码
   if(f && (f.reqBodyBase64 || (f._reqBytes instanceof Uint8Array && !f.reqBody))) return true;
   const ct = headerVal(f.reqHeaders, 'content-type') || '';
-  const sample = (f && f._reqBytes instanceof Uint8Array) ? f._reqBytes.subarray(0, 8192) : firstBytes(f.reqBodyRaw, 8192);
+  const sample = (f && f._reqBytes instanceof Uint8Array) ? f._reqBytes.subarray(0, 8192) : firstBytes(f.reqBodyRaw || f.reqBodyBase64, 8192);
+  if(f && !f.reqBody && f.reqBodyBase64) return true;
   const cls = classifyBody(f.reqBody || '', sample, ct, f.url);
   return cls.kind === 'binary';
 }

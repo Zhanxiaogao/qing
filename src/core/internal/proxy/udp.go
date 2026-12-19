@@ -77,13 +77,17 @@ func (b *udpBody) write(p []byte) {
 	b.n += int64(len(p))
 	if b.sp != nil {
 		_, _ = b.sp.Write(p)
-		return
 	}
 	if b.limit <= 0 {
 		b.limit = 512 * 1024
 	}
-	if len(b.buf) < b.limit {
-		remain := b.limit - len(b.buf)
+	memCap := b.limit
+	if b.sp != nil && memCap > 64*1024 {
+		// 已落盘时内存仅保留前 64KB，避免大 UDP 流双倍占用内存，同时保障小包可直接渲染与解码。
+		memCap = 64 * 1024
+	}
+	if len(b.buf) < memCap {
+		remain := memCap - len(b.buf)
 		if remain > len(p) {
 			remain = len(p)
 		}
@@ -114,7 +118,7 @@ func (b *udpBody) close() (file string, size int64, capped, ok bool, raw []byte)
 	}
 	if b.sp != nil {
 		name, n, capd, ok := b.sp.Close()
-		return name, n, capd, ok, nil
+		return name, n, capd, ok, b.buf
 	}
 	return "", int64(len(b.buf)), b.truncated, len(b.buf) > 0, b.buf
 }
@@ -379,8 +383,9 @@ func (r *udpRelay) session(host string, port int, target string) *udpSession {
 	// close 是「先看 flow、再用 body」，分两次赋值会留下 nil body 的窗口
 	// （实测会 nil pointer dereference，把整个进程打挂）。
 	sess.flow = f
-	sess.reqBody = &udpBody{sp: r.s.spool.open(f.ID), limit: int(r.s.maxBodyCapture)}
-	sess.respBody = &udpBody{sp: r.s.spool.open(reqKey(f.ID)), limit: int(r.s.maxBodyCapture)}
+	// reqKey(f.ID) 对应请求侧落盘，f.ID 对应响应侧落盘，与 bodydecoded.go 约定一致。
+	sess.reqBody = &udpBody{sp: r.s.spool.open(reqKey(f.ID)), limit: int(r.s.maxBodyCapture)}
+	sess.respBody = &udpBody{sp: r.s.spool.open(f.ID), limit: int(r.s.maxBodyCapture)}
 	sess.mu.Unlock()
 
 	// 关停检查必须**早于发布**：stop 一旦跑过，这条会话就不该再上屏。
@@ -678,7 +683,11 @@ func (s *udpSession) close(errMsg string) {
 		f.RespBodyOmitted = "spool_failed"
 	}
 	f.ReqSize = reqN
+	f.ReqBodySize = reqN
+	f.ReqBodyKept = int64(len(reqRaw))
 	f.RespSize = respN
+	f.RespBodySize = respN
+	f.RespBodyKept = int64(len(respRaw))
 	f.TotalSize = reqN + respN
 	f.DurationMs = time.Since(f.Time).Milliseconds()
 	f.RespEndMs = time.Now().UnixMilli()

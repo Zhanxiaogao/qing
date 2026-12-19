@@ -162,7 +162,12 @@ func (a *Server) importJavaCert(w http.ResponseWriter, r *http.Request, keytool,
 		"stderr":  strings.TrimSpace(stderr.String()),
 	}
 	if runErr != nil {
-		resp["error"] = "keytool 执行失败：" + runErr.Error()
+		errText := strings.ToLower(stderr.String() + stdout.String() + runErr.Error())
+		if runtime.GOOS == "darwin" && (strings.Contains(errText, "permission denied") || strings.Contains(errText, "operation not permitted")) {
+			resp["error"] = fmt.Sprintf("无权写入系统 Java 信任库（请用管理员权限执行）：sudo %q -importcert -noprompt -trustcacerts -alias qing-proxy-ca -file %q -keystore %q -storepass changeit", keytool, caPEM, cacerts)
+		} else {
+			resp["error"] = "keytool 执行失败：" + runErr.Error()
+		}
 		writeJSON(w, http.StatusOK, resp)
 		return
 	}
@@ -212,27 +217,53 @@ func findKeytool() (string, string, error) {
 			return p, home, nil
 		}
 	}
-	// ② PATH
-	if p, err := exec.LookPath("keytool"); err == nil {
-		return p, filepath.Dir(filepath.Dir(p)), nil
-	}
-	// ③ 常见安装目录
-	// （复核 P2#4）：不写死 C 盘 —— 本机实测 JDK 就装在
-	// D:\Program Files\Eclipse Adoptium。这里枚举 C~H 盘 × 两个 Program Files，
-	// 存在才读，不存在直接跳过（os.ReadDir 失败即 continue，代价可忽略）。
-	roots := make([]string, 0, 12)
-	for _, drv := range []string{"C", "D", "E", "F", "G", "H"} {
-		for _, pf := range []string{"Program Files", "Program Files (x86)"} {
-			roots = append(roots, drv+`:\`+pf+`\Java`,
-				drv+`:\`+pf+`\Eclipse Adoptium`,
-				drv+`:\`+pf+`\Microsoft`,
-				drv+`:\`+pf+`\Amazon Corretto`,
-				drv+`:\`+pf+`\Zulu`,
-				drv+`:\`+pf+`\AdoptOpenJDK`)
+	if runtime.GOOS == "darwin" {
+		if jh, err := exec.Command("/usr/libexec/java_home").Output(); err == nil {
+			home := strings.TrimSpace(string(jh))
+			if home != "" {
+				p := filepath.Join(home, "bin", exe)
+				if _, stErr := os.Stat(p); stErr == nil {
+					return p, home, nil
+				}
+			}
 		}
 	}
-	if runtime.GOOS != "windows" {
-		roots = []string{"/usr/lib/jvm", "/Library/Java/JavaVirtualMachines"}
+	// ② PATH（macOS 上 /usr/bin/keytool 是未装 JDK 时的系统占位桩，需跳过）
+	if p, err := exec.LookPath("keytool"); err == nil {
+		if runtime.GOOS != "darwin" || p != "/usr/bin/keytool" {
+			return p, filepath.Dir(filepath.Dir(p)), nil
+		}
+	}
+	// ③ 常见安装目录
+	roots := make([]string, 0, 12)
+	if runtime.GOOS == "windows" {
+		for _, drv := range []string{"C", "D", "E", "F", "G", "H"} {
+			for _, pf := range []string{"Program Files", "Program Files (x86)"} {
+				roots = append(roots, drv+`:\`+pf+`\Java`,
+					drv+`:\`+pf+`\Eclipse Adoptium`,
+					drv+`:\`+pf+`\Microsoft`,
+					drv+`:\`+pf+`\Amazon Corretto`,
+					drv+`:\`+pf+`\Zulu`,
+					drv+`:\`+pf+`\AdoptOpenJDK`)
+			}
+		}
+	} else if runtime.GOOS == "darwin" {
+		roots = []string{"/Library/Java/JavaVirtualMachines"}
+		if home, err := os.UserHomeDir(); err == nil && home != "" {
+			roots = append(roots, filepath.Join(home, "Library", "Java", "JavaVirtualMachines"))
+		}
+		for _, hb := range []string{"/opt/homebrew/opt", "/usr/local/opt"} {
+			if matches, gerr := filepath.Glob(filepath.Join(hb, "openjdk*", "libexec", "openjdk.jdk", "Contents", "Home")); gerr == nil {
+				for _, m := range matches {
+					p := filepath.Join(m, "bin", exe)
+					if _, stErr := os.Stat(p); stErr == nil {
+						return p, m, nil
+					}
+				}
+			}
+		}
+	} else {
+		roots = []string{"/usr/lib/jvm"}
 	}
 	var candidates []string
 	for _, root := range roots {

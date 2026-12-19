@@ -4,6 +4,7 @@ import (
 	"log"
 	"net"
 	"qing/core/internal/sysops"
+	"runtime"
 	"strings"
 	"time"
 )
@@ -38,10 +39,48 @@ func sysProxyDriftOf(cfg Config) bool {
 // 记录值为空（老配置 / 尚未写过）时一律返回 false —— 没有基准就不下结论，宁可不提示。
 // cur 为空（注册表项读不到）同样返回 false：那是"被关掉"而不是"被改写"，交给 actual 表达。
 func sysProxyDrift(cur string, cfg Config) bool {
+	return sysProxyDriftForOS(cur, cfg, runtime.GOOS)
+}
+
+func sysProxyDriftForOS(cur string, cfg Config, goos string) bool {
 	if !cfg.SystemProxy || cfg.SysProxyWritten == "" || cur == "" {
 		return false
 	}
-	return !strings.EqualFold(strings.TrimSpace(cur), strings.TrimSpace(cfg.SysProxyWritten))
+	if strings.EqualFold(strings.TrimSpace(cur), strings.TrimSpace(cfg.SysProxyWritten)) {
+		return false
+	}
+	if goos == "darwin" {
+		return !darwinProxyEquivalent(cur, cfg.SysProxyWritten)
+	}
+	return true
+}
+
+// darwinProxyEquivalent 在 macOS 下比较两个代理描述是否语义等价：
+// macOS 无 Windows 的 Rule 2/3 字符串写法（如 http=ip:port;https=ip:port），
+// 读回统一为 host:port 或 socks=host:port，需按「协议族 + endpoint」比对避免误报漂移。
+func darwinProxyEquivalent(cur, written string) bool {
+	curTrim := strings.TrimSpace(cur)
+	wTrim := strings.TrimSpace(written)
+	curSocks := strings.HasPrefix(strings.ToLower(curTrim), "socks=")
+	wSocks := strings.HasPrefix(strings.ToLower(wTrim), "socks=")
+	if curSocks != wSocks {
+		return false
+	}
+	curEPs := sysops.ProxyEndpoints(curTrim)
+	wEPs := sysops.ProxyEndpoints(wTrim)
+	if len(curEPs) == 0 || len(wEPs) == 0 {
+		return false
+	}
+	wSet := make(map[string]bool, len(wEPs))
+	for _, ep := range wEPs {
+		wSet[strings.ToLower(ep)] = true
+	}
+	for _, ep := range curEPs {
+		if !wSet[strings.ToLower(ep)] {
+			return false
+		}
+	}
+	return true
 }
 
 // ---- 代理配置（类型 / 端口 / 网卡 / 系统代理）----

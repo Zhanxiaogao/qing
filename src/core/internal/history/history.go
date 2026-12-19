@@ -46,6 +46,8 @@ type FlowInput struct {
 	// WSLogPath：ws 消息日志（复制成 ws.bin；ws.json 里的 FileOff/FileLen 直接沿用偏移）。
 	WSLogPath string
 	WSJSON    []byte
+	SSEJSON   []byte
+	TCPJSON   []byte
 }
 
 // SaveResult 汇总一次保存的新增/更新数量。

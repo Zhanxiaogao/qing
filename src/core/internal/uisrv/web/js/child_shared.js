@@ -231,7 +231,8 @@ var RCTIP = (function(){
     if(node.getAttribute && node.getAttribute('data-tip-k')){
       var k = document.createElement('span');
       k.className = 'tt-k';
-      k.textContent = node.getAttribute('data-tip-k');
+      var rawK = node.getAttribute('data-tip-k');
+      k.textContent = window.QPLAT ? QPLAT.formatShortcut(rawK) : rawK;
       t.appendChild(k);
     }
     t.classList.remove('scrollable');

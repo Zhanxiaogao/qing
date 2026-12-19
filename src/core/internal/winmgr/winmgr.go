@@ -277,6 +277,8 @@ var _ shellapi.Ops = (*Manager)(nil)
 var cascadeOrder = []string{
 	"openSettingsWindow",
 	"openRewriteWindow",
+	"openDynamicAssistWindow",
+	"openModifyAssistWindow",
 	"openDetailWindow",
 	"openBreakpointWindow",
 	"openBreakpointExecWindow",
@@ -292,6 +294,14 @@ var cascadeOrder = []string{
 	"openQRWindow",
 	"openAIWindow",
 	"openSSLWindow",
+	"openTerminalWindow",
+	"openCodecWindow",
+	"openDevToolsWindow",
+	"openIPQueryWindow",
+	"openCurlOptWindow",
+	"openReverseProxyWindow",
+	"openUpstreamWindow",
+	"openShortcutsWindow",
 	"openRewriteEditWindow",
 	"openBreakpointEditWindow",
 }
@@ -344,6 +354,23 @@ func (m *Manager) CloseAll() {
 	for _, key := range targets {
 		m.platform.Destroy(key.name, key.id)
 		delete(m.windows, key)
+	}
+	// 兜底销毁任何未列入 cascadeOrder 的残余活窗，保证退出时无泄漏窗口。
+	if len(m.windows) > 0 {
+		var rest []winKey
+		for key := range m.windows {
+			rest = append(rest, key)
+		}
+		sort.Slice(rest, func(i, j int) bool {
+			if rest[i].name != rest[j].name {
+				return rest[i].name < rest[j].name
+			}
+			return rest[i].id < rest[j].id
+		})
+		for _, key := range rest {
+			m.platform.Destroy(key.name, key.id)
+			delete(m.windows, key)
+		}
 	}
 	m.lru = nil
 	m.mu.Unlock()

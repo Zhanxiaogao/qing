@@ -48,7 +48,7 @@ body.scripttplwin #childTitleBar{
   position:relative;z-index:calc(var(--z-popover) + 20);
   align-items:stretch;height:36px;flex:0 0 auto;
   background:var(--bg3);border-bottom:1px solid var(--line);
-  user-select:none;cursor:default;
+  -webkit-user-select:none;user-select:none;cursor:default;
 }
 #childTitleBar .ctb-lead{display:flex;align-items:center;gap:6px;padding-left:8px;flex:0 0 auto}
 #childTitleBar .ctb-lead:empty{display:none}
@@ -84,6 +84,8 @@ html.stale-hover #childTitleBar .ctb-btn:hover, html.stale-hover #childTitleBar 
 html.stale-hover .win-btn.win-close:hover, html.stale-hover .win-btn.win-close:active,
 html.stale-hover #childTitleBar .ctb-btn.ctb-close:hover, html.stale-hover #childTitleBar .ctb-btn.ctb-close:active{background:transparent;color:var(--fg2)}
 #childTitleBar .ctb-btn svg{width:11px;height:11px;display:block;flex:0 0 auto}
+html.mac-shell #childTitleBar{padding-left:78px}
+html.mac-shell #childTitleBar .ctb-ico,html.mac-shell #childTitleBar .ctb-win{display:none}
 
 /* 子窗口的根容器原本是 height:100vh —— 有了 36px 标题栏后必须让位，
    否则总高 = 36 + 100vh，内容底部被挤出可视区（实测会多出一条滚动）。
@@ -218,7 +220,7 @@ body.motion-reduced #childSkeleton{transition:none}
 .cchk{
   display:inline-flex;align-items:center;gap:7px;
   color:var(--fg2);font-size:12.5px;cursor:pointer;
-  user-select:none;white-space:nowrap;flex:0 0 auto;
+  -webkit-user-select:none;user-select:none;white-space:nowrap;flex:0 0 auto;
 }
 .cchk input{cursor:pointer}
 
@@ -448,7 +450,7 @@ body.bpwin #bpPage .bpsearchwrap{
   .sslgutter{flex:0 0 38px;box-sizing:border-box;height:100%;padding:8px 6px 8px 0;text-align:right;color:var(--fg3);
     font-size:var(--fs-1);line-height:1.7;font-family:var(--font-mono);
     background:var(--bg3);border-right:1px solid var(--line);
-    overflow:hidden;user-select:none;white-space:pre}
+    overflow:hidden;-webkit-user-select:none;user-select:none;white-space:pre}
   .sslrules textarea{flex:1 1 auto;min-width:0;box-sizing:border-box;height:100%;border:0;outline:none;resize:none;
     padding:8px 10px;background:transparent;color:var(--fg);
     font-size:var(--fs-1);line-height:1.7;font-family:var(--font-mono)}

@@ -23,7 +23,7 @@ body.scriptwin #itcTabs{display:none}
 /* 工具条 */
 #qsRoot .qs-toolbar{height:40px;flex:0 0 auto;display:flex;align-items:center;gap:10px;padding:0 12px;
   border-bottom:1px solid var(--line)}
-#qsRoot .qs-master{display:flex;align-items:center;gap:7px;cursor:pointer;user-select:none;font-size:12.5px}
+#qsRoot .qs-master{display:flex;align-items:center;gap:7px;cursor:pointer;-webkit-user-select:none;user-select:none;font-size:12.5px}
 #qsRoot .qs-sp{flex:1}
 #qsRoot .qs-search{display:flex;align-items:center;gap:4px;border:1px solid transparent;border-radius:var(--r-md);padding:1px 3px}
 #qsRoot .qs-search.on{border-color:var(--accent);background:var(--bg2)}
@@ -136,7 +136,7 @@ body.motion-reduced #qsRoot tr.qs-row,body.motion-reduced #qsRoot tr.qs-row td.q
 #qsRoot .qs-code{flex:1;min-height:0;display:flex;border-top:1px solid var(--line)}
 #qsRoot .qs-gutter{width:48px;flex:0 0 auto;background:var(--bg2);border-right:1px solid var(--line);color:var(--fg3);
   font:12px/20px var(--font-mono);text-align:right;padding:8px 8px 8px 0;overflow:hidden;
-  user-select:none;white-space:pre}
+  -webkit-user-select:none;user-select:none;white-space:pre}
 #qsRoot .qs-codewrap{position:relative;flex:1;min-width:0}
 #qsRoot .qs-codewrap pre,#qsRoot .qs-codewrap textarea{margin:0;padding:8px 12px;
   font:12px/20px var(--font-mono);white-space:pre;tab-size:2;border:0;outline:0;scrollbar-gutter:stable}

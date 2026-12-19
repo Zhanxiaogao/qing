@@ -59,6 +59,7 @@ func (c Config) normalized() Config {
 
 // Status 是返回给 UI 与诊断接口的只读运行状态。
 type Status struct {
+	Supported     bool   `json:"supported"`
 	Running       bool   `json:"running"`
 	Admin         bool   `json:"admin"`
 	WintunFound   bool   `json:"wintunFound"`

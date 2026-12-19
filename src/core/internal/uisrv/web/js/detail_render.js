@@ -285,7 +285,7 @@
         return saveReq({ views: ['urlencode', 'text', 'hex'], spec: { kind: 'form', title: '疑似表单', guessed: true, rows: kvPairsRows(parseFormCharset(body, cs)) } });
       }
       const needReqBytes = typeof bodyCodecNeedsBytes === 'function' ? bodyCodecNeedsBytes(ct) : true;
-      if(typeof bodyCodecOf === 'function' && bodyCodecOf(ct, body, (needReqBytes && typeof decBodyBytes === 'function') ? decBodyBytes(f._reqBytes || f.reqBodyRaw, body) : null)){
+      if(typeof bodyCodecOf === 'function' && bodyCodecOf(ct, body, (needReqBytes && typeof decBodyBytes === 'function') ? decBodyBytes(f._reqBytes || f.reqBodyRaw || f.reqBodyBase64, body) : null, f, 'req')){
         return saveReq({ views: ['decoded', 'text', 'hex'], spec: null });
       }
       if(typeof isJsonText === 'function' && isJsonText(ct, body)){
@@ -297,7 +297,7 @@
       if(pvKind === 'html' || pvKind === 'markdown' || pvKind === 'xml'){
         return saveReq({ views: ['text', 'hex', 'preview'], spec: null });
       }
-      if(typeof isBinaryReqBody === 'function' && isBinaryReqBody(f)) return saveReq({ views: ['hex', 'text'], spec: null });
+      if((typeof isBinaryReqBody === 'function' && isBinaryReqBody(f)) || (!body && (f.reqBodyBase64 || f.reqBodyRaw || f.reqBodyFile))) return saveReq({ views: ['hex', 'text'], spec: null });
       return saveReq({ views: ['text', 'hex'], spec: null });
     }
 
@@ -315,7 +315,7 @@
       return saveResp({ views: ['image', 'hex'], spec: null });
     }
     const needRespBytes = typeof bodyCodecNeedsBytes === 'function' ? bodyCodecNeedsBytes(ct) : true;
-    const hasCodec = typeof bodyCodecOf === 'function' && bodyCodecOf(ct, body, (needRespBytes && typeof decBodyBytes === 'function') ? decBodyBytes(f._respBytes || f.respBodyBase64, body) : null);
+    const hasCodec = typeof bodyCodecOf === 'function' && bodyCodecOf(ct, body, (needRespBytes && typeof decBodyBytes === 'function') ? decBodyBytes(f._respBytes || f.respBodyBase64, body) : null, f, 'resp');
     if(pvKind === 'svg'){
       const vs = ['raw', 'hex', 'preview'];
       return saveResp({ views: hasCodec ? ['decoded'].concat(vs) : vs, spec: null });
@@ -338,6 +338,7 @@
     if(isJsonBody) views = ['json', 'tree', 'raw', 'hex'];
     else if(pvKind === 'pdf' || pvKind === 'audio' || pvKind === 'video' || pvKind === 'font') views = ['hex', 'preview'];
     else if(pvKind === 'html' || pvKind === 'markdown' || pvKind === 'xml') views = ['raw', 'hex', 'preview'];
+    else if(!body && (f.respBodyBase64 || f._respBytes || f.respBodyFile || f.respBodyOmitted === 'binary_type')) views = ['hex', 'raw'];
     else views = ['raw', 'hex'];
     if(hasCodec){
       views = ['decoded'].concat(views);
@@ -599,6 +600,8 @@
 
     if(side === 'resp'){
       if(typeof renderRespOverlay === 'function') renderRespOverlay(f);
+      if(tab !== 'sse' && typeof stopSsePoll === 'function') stopSsePoll();
+      if(tab !== 'tcp' && typeof stopTcpPoll === 'function') stopTcpPoll();
       if(typeof wsPanel !== 'undefined' && wsPanel){
         if(wsPanel.id !== f.id || wsPanel.source !== (typeof flowSource === 'function' ? flowSource(f) : '')){
           if(typeof wsStopPolling === 'function') wsStopPolling();
@@ -784,6 +787,11 @@
       postBindTextViews(bodyEl, 'resp', f);
       return;
     }
+    if(tab === 'tcp'){
+      bodyEl.innerHTML = typeof renderTcpTab === 'function' ? renderTcpTab(f) : '<div class="qd-empty">非 TCP 会话</div>';
+      postBindTextViews(bodyEl, 'resp', f);
+      return;
+    }
     if(tab === 'intercept'){
       bodyEl.innerHTML = typeof renderInterceptorPanel === 'function' ? renderInterceptorPanel(f, 'resp') : '<div class="qd-empty">无拦截器命中</div>';
       return;
@@ -855,6 +863,10 @@
       return;
     }
     if(curView === 'hex'){
+      if(!respBody && !f._respBytes && !f.respBodyBase64 && f.respBodyFile){
+        bodyEl.innerHTML = `<div class="det-scroll"><div class="hex-view-inner" data-bodyfile-hex="${esc(f.id)}"></div><div class="u-muted-pad6">来自原始文件的前 256KB（完整文件请用「另存为」）</div></div>`;
+        return;
+      }
       mountHexViewer(bodyEl, getRawBytesForHex('resp', f, false));
       return;
     }

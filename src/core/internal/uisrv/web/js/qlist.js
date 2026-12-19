@@ -1129,7 +1129,7 @@ var QLIST = (function(){
         ctrl.onEnter(targetId, tr);
         return;
       }
-      if(!e.ctrlKey && !e.metaKey && !e.altKey && e.key === 'Delete'){
+      if(!e.ctrlKey && !e.metaKey && !e.altKey && (window.QPLAT ? QPLAT.isDeleteKey(e) : e.key === 'Delete')){
         if(!ctrl.sel.size || !ctrl.onDelete) return;
         var visDel = ids.filter(function(id){ return ctrl.sel.has(id); });
         if(!visDel.length) return;

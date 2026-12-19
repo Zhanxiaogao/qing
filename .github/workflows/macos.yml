@@ -53,7 +53,7 @@ jobs:
         working-directory: src/core
         env:
           CGO_ENABLED: "0"
-        run: go test -tags "http2legacy" ./internal/...
+        run: go test -tags "http2legacy purego" ./internal/... ./cmd/desktop-mac/...
 
       - uses: actions/setup-node@v4
         with:
@@ -87,7 +87,11 @@ jobs:
           file ../../dist/qing
 
       - name: package .app
-        run: python3 scripts/build-macos-app.py --binary dist/qing --arch ${{ matrix.arch }} --out dist
+        run: |
+          QING_VER="${QING_VER:-$(grep -E -v '^[[:space:]]*(#|$)' VERSION | head -n 1 | tr -d '\r\n ')}"
+          python3 scripts/build-macos-app.py --binary dist/qing --arch ${{ matrix.arch }} --out dist --version "$QING_VER"
+          python3 tests/test_macos_packaging.py
+          codesign --verify --deep --strict --verbose=2 dist/qing.app
 
       - name: 起 .app（后台，等 /api/health 就绪）
         if: ${{ inputs.run_smoke }}

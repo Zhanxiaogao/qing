@@ -669,13 +669,24 @@ function bodyCodecNeedsBytes(ct){
   const c = String(ct || '').toLowerCase().trim();
   return c === '' || c.indexOf('octet-stream') >= 0 || c.indexOf('application/binary') >= 0;
 }
-function bodyCodecOf(ct, text, bytes){
+function isDnsFlow(flow, side){
+  if(!flow) return false;
+  const proto = String(flow.protocol || '').toUpperCase();
+  const scheme = String(flow.scheme || '').toLowerCase();
+  if(proto === 'DNS' || scheme === 'dns' || Number(flow.serverPort) === 53) return true;
+  if(side === 'req'){
+    const u = String(flow.url || '');
+    if(/[?&]dns=[A-Za-z0-9_-]+/i.test(u)) return true;
+  }
+  return false;
+}
+function bodyCodecOf(ct, text, bytes, flow, side){
   const c = String(ct || '').toLowerCase();
   // 显式 Content-Type 优先 —— 它比任何「猜文本」都可靠（例如一条 msgpack 响应的
   // 展示文本恰好长得像 GraphQL 时，绝不能被文本启发抢走）
   if(c.indexOf('msgpack') >= 0) return 'msgpack';
   if(c.indexOf('cbor') >= 0) return 'cbor';
-  if(c.indexOf('dns-message') >= 0) return 'dns';
+  if(c.indexOf('dns-message') >= 0 || isDnsFlow(flow, side)) return 'dns';
   if(c.indexOf('protobuf') >= 0 || c.indexOf('grpc') >= 0) return 'protobuf';
   if(c.indexOf('graphql') >= 0) return graphqlParse(text) ? 'graphql' : '';
   if(graphqlParse(text)) return 'graphql';
@@ -703,7 +714,7 @@ function renderDecodedBody(b64, text, ct, side, flow){
     setTimeout(() => loadServerCBORDecode(boxId, flow, side || 'resp'), 0);
     return `<div class="det-scroll" id="${boxId}"><div class="det-note u-muted-pad8">正在解析 CBOR…</div></div>`;
   }
-  const isDNSFlow = cLower.indexOf('dns-message') >= 0 || (flow && (String(flow.protocol||'').toUpperCase()==='DNS' || flow.serverPort===53));
+  const isDNSFlow = cLower.indexOf('dns-message') >= 0 || isDnsFlow(flow, side);
   if(isDNSFlow && flow && flow.id){
     const boxId = 'dnsDec_' + (side || 'resp') + '_' + Math.random().toString(36).slice(2, 8);
     setTimeout(() => loadServerDNSDecode(boxId, flow), 0);
@@ -730,7 +741,7 @@ async function loadServerProtoDecode(boxId, flow, side, explicitMsg){
     const resp = await fetch('/api/proto/decode', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ flowId: flow.id, side: side, message: explicitMsg || '' })
+      body: JSON.stringify({ flowId: flow.id, batchId: typeof flowSource === 'function' ? (flowSource(flow) || '') : '', side: side, message: explicitMsg || '' })
     });
     const d = await resp.json();
     if(!document.body.contains(el)) return;
@@ -879,7 +890,8 @@ async function loadServerCBORDecode(boxId, flow, side){
   const el = document.getElementById(boxId);
   if(!el) return;
   try{
-    const r = await fetch(`/api/flow/${encodeURIComponent(flow.id)}/cbor?side=${encodeURIComponent(side || 'resp')}`);
+    const base = typeof flowApiBase === 'function' ? flowApiBase(flow.id, typeof flowSource === 'function' ? flowSource(flow) : '') : `/api/flow/${encodeURIComponent(flow.id)}`;
+    const r = await fetch(`${base}/cbor?side=${encodeURIComponent(side || 'resp')}`);
     const d = await r.json();
     if(!document.body.contains(el)) return;
     if(!d.ok){
@@ -899,7 +911,8 @@ async function loadServerDNSDecode(boxId, flow){
   const el = document.getElementById(boxId);
   if(!el) return;
   try{
-    const r = await fetch(`/api/flow/${encodeURIComponent(flow.id)}/dns`);
+    const base = typeof flowApiBase === 'function' ? flowApiBase(flow.id, typeof flowSource === 'function' ? flowSource(flow) : '') : `/api/flow/${encodeURIComponent(flow.id)}`;
+    const r = await fetch(`${base}/dns`);
     const d = await r.json();
     if(!document.body.contains(el)) return;
     if(d.error && !d.query && !d.response){

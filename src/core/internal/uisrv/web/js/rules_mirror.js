@@ -1248,13 +1248,14 @@ function openInterceptWin(kind){
     if(e.repeat || isChildWin()) return;
     const tag = (document.activeElement && document.activeElement.tagName) || '';
     if(tag === 'INPUT' || tag === 'TEXTAREA' || (document.activeElement && document.activeElement.isContentEditable)) return;
-    const k = String(e.key || '').toLowerCase();
+    const k = window.QPLAT ? QPLAT.eventKey(e) : String(e.key || '').toLowerCase();
+    const mod = window.QPLAT ? QPLAT.modKey(e) : e.ctrlKey;
     for(const it of map){
       if(it.ownMenu) continue;          // 脚本的 P 键由脚本功能块处理
       if(k !== it.letter) continue;
-      if(e.ctrlKey && e.shiftKey && !e.altKey){ e.preventDefault(); toggle(it); return; }
-      if(e.altKey && e.shiftKey && !e.ctrlKey){ e.preventDefault(); addRule(it); return; }
-      if(e.altKey && !e.shiftKey && !e.ctrlKey){ e.preventDefault(); manage(it); return; }
+      if(mod && e.shiftKey && !e.altKey){ e.preventDefault(); toggle(it); return; }
+      if(e.altKey && e.shiftKey && !mod){ e.preventDefault(); addRule(it); return; }
+      if(e.altKey && !e.shiftKey && !mod){ e.preventDefault(); manage(it); return; }
     }
   });
 

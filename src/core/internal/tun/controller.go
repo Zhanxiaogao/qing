@@ -4,6 +4,7 @@ package tun
 
 import (
 	"io"
+	"runtime"
 	"sync"
 	"syscall"
 
@@ -68,6 +69,7 @@ func (c *Controller) Status() Status {
 
 	dllPath, dllOK := FindWintunDLL()
 	st := Status{
+		Supported:     runtime.GOOS == "windows",
 		Running:       running,
 		Admin:         IsAdmin(),
 		WintunFound:   dllOK,

@@ -64,6 +64,16 @@ func (a *Server) historyFlowInputs(ids []string) []history.FlowInput {
 				fi.WSJSON = raw
 			}
 		}
+		if f.SSE != nil {
+			if raw, err := marshalSSESnapshot(f); err == nil {
+				fi.SSEJSON = raw
+			}
+		}
+		if f.TCP != nil {
+			if raw, err := marshalTCPSnapshot(f); err == nil {
+				fi.TCPJSON = raw
+			}
+		}
 		flows = append(flows, fi)
 	}
 	return flows
@@ -251,6 +261,34 @@ func marshalWSSnapshot(f *proxy.Flow) ([]byte, error) {
 		"dropped":  dropped,
 		"holds":    f.WSHolds(),
 		"state":    f.WSState(),
+	})
+}
+
+func marshalSSESnapshot(f *proxy.Flow) ([]byte, error) {
+	events, _, total, dropped := f.SnapshotSSE(0)
+	if events == nil {
+		events = []proxy.SSEEvent{}
+	}
+	return json.Marshal(map[string]any{
+		"events":  events,
+		"open":    false,
+		"total":   total,
+		"dropped": dropped,
+	})
+}
+
+func marshalTCPSnapshot(f *proxy.Flow) ([]byte, error) {
+	chunks, _, total, dropped, appProto, appSummary := f.SnapshotTCP(0)
+	if chunks == nil {
+		chunks = []proxy.TCPChunk{}
+	}
+	return json.Marshal(map[string]any{
+		"chunks":     chunks,
+		"open":       false,
+		"total":      total,
+		"dropped":    dropped,
+		"appProto":   appProto,
+		"appSummary": appSummary,
 	})
 }
 

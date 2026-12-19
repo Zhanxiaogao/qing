@@ -540,21 +540,22 @@ function bindQuickBar(){
   $('#tbGateway').onclick = () => { if(typeof gwQuickToggle === 'function') gwQuickToggle(); };
   $('#tbGateway').oncontextmenu = (ev) => { ev.preventDefault(); gwQuickMenu(ev.clientX, ev.clientY); };
   document.addEventListener('keydown', (e) => {
-    const k = String(e.key).toLowerCase();
+    const k = window.QPLAT ? QPLAT.eventKey(e) : String(e.key).toLowerCase();
     if(k !== 'g') return;
     const tag = (document.activeElement && document.activeElement.tagName) || '';
     if(tag === 'INPUT' || tag === 'TEXTAREA') return;
-    if(e.ctrlKey && e.shiftKey && !e.altKey){
+    const mod = window.QPLAT ? QPLAT.modKey(e) : e.ctrlKey;
+    if(mod && e.shiftKey && !e.altKey){
       e.preventDefault();
       if(typeof gwQuickToggle === 'function') gwQuickToggle();
       return;
     }
-    if(e.altKey && e.shiftKey && !e.ctrlKey){
+    if(e.altKey && e.shiftKey && !mod){
       e.preventDefault();
       if(typeof openGatewayWindow === 'function'){ openGatewayWindow(); gwSetPendingNew(); }
       return;
     }
-    if(e.altKey && !e.shiftKey && !e.ctrlKey){
+    if(e.altKey && !e.shiftKey && !mod){
       e.preventDefault();
       if(typeof openGatewayWindow === 'function') openGatewayWindow();
       else toast('当前环境不支持独立网关窗口');
@@ -582,12 +583,13 @@ function bindQuickBar(){
   // 原先按钮提示里写着 Ctrl+Shift+B，但从未绑定——
   // 按图对齐后语义改成"切总开关"，打开列表交给 Alt+B。
   document.addEventListener('keydown', (e)=>{
-    const k = String(e.key).toLowerCase();
+    const k = window.QPLAT ? QPLAT.eventKey(e) : String(e.key).toLowerCase();
     if(k !== 'b') return;
     if(document.body.classList.contains('bpwin') || document.body.classList.contains('bpexecwin')) return;
-    if(e.ctrlKey && e.shiftKey && !e.altKey){ e.preventDefault(); bpToggleEnabled(); return; }
-    if(e.altKey && e.shiftKey && !e.ctrlKey){ e.preventDefault(); bpCtxOpenNew(); return; }
-    if(e.altKey && !e.shiftKey && !e.ctrlKey){ e.preventDefault(); openBreakpointWin(); return; }
+    const mod = window.QPLAT ? QPLAT.modKey(e) : e.ctrlKey;
+    if(mod && e.shiftKey && !e.altKey){ e.preventDefault(); bpToggleEnabled(); return; }
+    if(e.altKey && e.shiftKey && !mod){ e.preventDefault(); bpCtxOpenNew(); return; }
+    if(e.altKey && !e.shiftKey && !mod){ e.preventDefault(); openBreakpointWin(); return; }
   });
   // 系统代理（F12）
   $('#tbSysproxy').onclick = async ()=>{
@@ -720,11 +722,18 @@ function spmRepaint(){
   // Socks 代理下「代理规则」无意义，置灰；**三类规则均可用**
   // 见 SPEC/ref §10
   const ruleItem = $('#spRuleItem');
-  ruleItem.classList.toggle('disabled', isSocks);
+  const isMacPlat = !!(window.QPLAT && QPLAT.isMac);
+  if(ruleItem){
+    ruleItem.hidden = isMacPlat;
+    if(ruleItem.previousElementSibling && ruleItem.previousElementSibling.classList.contains('sep')){
+      ruleItem.previousElementSibling.hidden = isMacPlat;
+    }
+    ruleItem.classList.toggle('disabled', isSocks);
+  }
   sub.querySelectorAll('.item').forEach(it=>{
     it.classList.toggle('disabled', isSocks);
   });
-  if(isSocks) sub.classList.remove('show');
+  if(isSocks || isMacPlat) sub.classList.remove('show');
 }
 function spmClose(){
   $('#sysProxyMenu').classList.remove('show');

@@ -383,6 +383,7 @@ function ensureCoreOnline(){
       if(r.ok){
         // 独立子窗借此同步原生文件对话框能力，避免在桌面壳子窗内误判为无原生对话框。
         const hj = await r.json().catch(() => null);
+        if(hj && hj.os && window.QPLAT) QPLAT.setOS(hj.os);
         syncAppMetaFromHealth(hj);
         if(hj && typeof hj.nativeDialogs === 'boolean'){
           const nd = !!hj.nativeDialogs;

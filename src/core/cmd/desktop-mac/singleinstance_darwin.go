@@ -19,7 +19,6 @@ import (
 	"io"
 	"log"
 	"os"
-	"os/exec"
 	"strconv"
 	"strings"
 )
@@ -70,8 +69,7 @@ func focusFirstInstance(lockPath string) {
 	if pid <= 0 {
 		return
 	}
-	out, err := exec.Command("osascript", "-e", focusScript(pid)).CombinedOutput()
-	if err != nil {
-		log.Printf("聚焦首实例失败（pid=%d）: %v\n%s", pid, err, strings.TrimSpace(string(out)))
+	if !activateProcessByPID(pid) {
+		log.Printf("聚焦首实例失败（pid=%d）", pid)
 	}
 }

@@ -22,8 +22,8 @@ table:not(.qlist-has-filler) .qlist-filler{display:none !important}
 #flowTable tbody tr:not(.vpad) td.qlist-filler,table.qlist-table tbody td.qlist-filler{padding:0 !important;max-width:none !important}
 
 table.qlist-table thead th:hover{background-color:var(--th-hover)}
-table.qlist-table thead th.qlist-sortable{cursor:pointer;user-select:none}
-table.qlist-table thead th[draggable="true"]{user-select:none}
+table.qlist-table thead th.qlist-sortable{cursor:pointer;-webkit-user-select:none;user-select:none}
+table.qlist-table thead th[draggable="true"]{-webkit-user-select:none;user-select:none}
 table.qlist-table tbody td{
   box-sizing:border-box;border-bottom:1px solid var(--divider);padding:0 12px;height:30px;font-weight:350;
   color:var(--fg-row);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;vertical-align:middle;
@@ -213,7 +213,7 @@ table.qlist-table.qlist-table th.c-mt,table.qlist-table.qlist-table td.c-mt{
 .qlist-chk input{accent-color:var(--accent);cursor:pointer;vertical-align:middle;margin:0}
 .qlist-resizer{
   position:absolute;top:0;right:0;width:6px;height:100%;
-  cursor:col-resize;z-index:3;background:transparent;user-select:none;
+  cursor:col-resize;z-index:3;background:transparent;-webkit-user-select:none;user-select:none;
 }
 .qlist-resizer:hover,.qlist-resizer.drag{background:transparent}
 .qlist-empty{display:none;padding:20px;text-align:center;color:var(--fg3);font-size:var(--fs-2)}

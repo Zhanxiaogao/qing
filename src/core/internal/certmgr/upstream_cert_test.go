@@ -59,9 +59,9 @@ func TestLeafCert_ParentSANFallback(t *testing.T) {
 
 	for _, host := range []string{
 		"demo-bucket.oss-cn-hangzhou.aliyuncs.com", // 精确主机
-		"oss-cn-hangzhou.aliyuncs.com",        // 直接父域（OSS SDK 校验的就是它）
-		"other.oss-cn-hangzhou.aliyuncs.com",  // 父域通配
-		"aliyuncs.com",                        // 再上一级
+		"oss-cn-hangzhou.aliyuncs.com",             // 直接父域（OSS SDK 校验的就是它）
+		"other.oss-cn-hangzhou.aliyuncs.com",       // 父域通配
+		"aliyuncs.com",                             // 再上一级
 	} {
 		if err := cert.VerifyHostname(host); err != nil {
 			t.Errorf("VerifyHostname(%q) 应通过，实际 %v；DNSNames=%v", host, err, cert.DNSNames)

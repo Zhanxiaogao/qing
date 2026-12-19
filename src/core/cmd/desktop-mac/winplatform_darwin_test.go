@@ -475,3 +475,28 @@ func TestOnMainWindowClosingPassesThroughWithoutExitChain(t *testing.T) {
 		t.Error("未接线退出链时必须放行默认关闭（销毁主窗 → 末窗自动退出的旧行为）")
 	}
 }
+
+func TestWindowOptionsMacTitleBarAndAppearance(t *testing.T) {
+	mainOpts := mainWindowOptions("127.0.0.1:9001", "JS", shellgeom.Geom{}, false, "light")
+	if !mainOpts.Mac.TitleBar.AppearsTransparent || !mainOpts.Mac.TitleBar.FullSizeContent {
+		t.Errorf("主窗应启用 MacTitleBarHidden 一体标题栏: %+v", mainOpts.Mac.TitleBar)
+	}
+	if mainOpts.Mac.InvisibleTitleBarHeight != 0 {
+		t.Errorf("InvisibleTitleBarHeight 必须为 0 以免吞掉菜单栏点击，got %d", mainOpts.Mac.InvisibleTitleBarHeight)
+	}
+	if mainOpts.Mac.Appearance != application.NSAppearanceNameAqua {
+		t.Errorf("浅色主题 Appearance = %q, want NSAppearanceNameAqua", mainOpts.Mac.Appearance)
+	}
+	if !mainOpts.DefaultContextMenuDisabled {
+		t.Error("应禁用默认浏览器右键菜单")
+	}
+	spec, _ := shellapi.ByName("openSettingsWindow")
+	childOpts := childWindowOptions(winmgr.ShowRequest{Name: spec.Name, Path: spec.Path, Geom: shellgeom.Geom{W: 800, H: 600}}, spec, "127.0.0.1:9001", "JS", "dark")
+	if childOpts.Mac.Appearance != application.NSAppearanceNameDarkAqua {
+		t.Errorf("深色主题子窗 Appearance = %q, want NSAppearanceNameDarkAqua", childOpts.Mac.Appearance)
+	}
+	js := macShellBridgeScript("tok-abc", "", "")
+	if !strings.Contains(js, "__qingMacShell") || !strings.Contains(js, "mac-shell") {
+		t.Error("macShellBridgeScript 应注入 __qingMacShell 与 mac-shell 类")
+	}
+}

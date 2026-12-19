@@ -69,3 +69,15 @@ func TestLoadStartupConfigsEmptyConfigDirOK(t *testing.T) {
 		t.Errorf("空目录应得到空配置：enabled=%v items=%d", st.Enabled, len(st.Items))
 	}
 }
+
+func TestLocalAPIAddr(t *testing.T) {
+	if got := localAPIAddr(":9001"); got != "127.0.0.1:9001" {
+		t.Errorf("localAPIAddr(:9001) = %q", got)
+	}
+	if got := localAPIAddr("0.0.0.0:9001"); got != "127.0.0.1:9001" {
+		t.Errorf("localAPIAddr(0.0.0.0:9001) = %q", got)
+	}
+	if got := localAPIAddr("127.0.0.1:9201"); got != "127.0.0.1:9201" {
+		t.Errorf("localAPIAddr(127.0.0.1:9201) = %q", got)
+	}
+}

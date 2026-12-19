@@ -203,7 +203,7 @@ body.rewritewin #drawer .bpbar #btnCloseDrawer{
   body.throttlewin #setOverlay,body.throttlewin .bodyrow{display:none !important}
   #throttlePage{flex-direction:column;height:calc(100vh - 36px);min-height:0}
   .thbar{display:flex;align-items:center;gap:10px;min-height:44px;padding:0 14px;border-bottom:1px solid var(--hairline);box-shadow:var(--hl-inset);background:var(--bg);flex:none}
-  .thbar label{display:inline-flex;align-items:center;gap:7px;font-size:var(--fs-2);color:var(--fg2);cursor:pointer;user-select:none;white-space:nowrap}
+  .thbar label{display:inline-flex;align-items:center;gap:7px;font-size:var(--fs-2);color:var(--fg2);cursor:pointer;-webkit-user-select:none;user-select:none;white-space:nowrap}
   .thbar label input{accent-color:var(--accent);cursor:pointer}
   .thbar-sep{width:1px;height:16px;background:var(--line);flex:0 0 auto}
   .thbar .sp{flex:1}

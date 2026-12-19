@@ -32,6 +32,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"runtime"
 	"strings"
 	"sync"
 	"time"
@@ -123,7 +124,23 @@ func uiDirFromEnv() string {
 	if err != nil {
 		return "ui"
 	}
-	return filepath.Join(filepath.Dir(exe), "ui")
+	return resolveDefaultUIDir(exe, runtime.GOOS, func(dir string) bool {
+		fi, stErr := os.Stat(dir)
+		return stErr == nil && fi.IsDir()
+	})
+}
+
+// resolveDefaultUIDir 解析默认外置 UI 目录：macOS .app 包优先查找符合 Apple Bundle
+// 规范的 Contents/Resources/ui，其余场景回退 exe 同级 ui 目录。
+func resolveDefaultUIDir(exePath, goos string, dirExists func(string) bool) string {
+	exeDir := filepath.Dir(exePath)
+	if goos == "darwin" && strings.HasSuffix(filepath.ToSlash(exeDir), ".app/Contents/MacOS") {
+		resUI := filepath.Join(filepath.Dir(exeDir), "Resources", "ui")
+		if dirExists != nil && dirExists(resUI) {
+			return resUI
+		}
+	}
+	return filepath.Join(exeDir, "ui")
 }
 
 // uiDiskEnabled 解析 QING_UI_DISK：显式的否定值才关闭磁盘，其余（含空）都开启。

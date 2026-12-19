@@ -62,8 +62,9 @@ async function qingSaveFile(name, blob){
   if(j && j.dir) qingSetSavedir(j.dir);
   _qingLastSaved = (j && j.path) || '';
   if(_qingLastSaved){
+    const label = (window.QPLAT && QPLAT.isMac) ? '在 Finder 中显示' : '打开文件夹';
     toast('已保存到 ' + _qingLastSaved, {
-      act: { label: '打开文件夹', onClick: function(){ qingReveal(_qingLastSaved); } }
+      act: { label: label, onClick: function(){ qingReveal(_qingLastSaved); } }
     });
   }
   return 'ok';

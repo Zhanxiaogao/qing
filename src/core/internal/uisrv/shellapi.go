@@ -56,9 +56,10 @@ import (
 const shellMaxBody = 8 << 10 // body 是 {name,id} 两个短字符串，8KB 上限纯防滥用
 
 var (
-	shellMu    sync.Mutex
-	shellOps   shellapi.Ops
-	shellToken string
+	shellMu          sync.Mutex
+	shellOps         shellapi.Ops
+	shellDragZoomOps shellapi.WindowDragZoomOps
+	shellToken       string
 )
 
 // SetShellOps 注册窗口操作实现；传 nil = 取消注册（回到 501 行为）。
@@ -67,6 +68,19 @@ func SetShellOps(ops shellapi.Ops) {
 	shellMu.Lock()
 	shellOps = ops
 	shellMu.Unlock()
+}
+
+// SetShellDragZoomOps 注册可选的标题栏拖拽与缩放实现（macOS 一体标题栏使用）。
+func SetShellDragZoomOps(ops shellapi.WindowDragZoomOps) {
+	shellMu.Lock()
+	shellDragZoomOps = ops
+	shellMu.Unlock()
+}
+
+func currentShellDragZoomOps() shellapi.WindowDragZoomOps {
+	shellMu.Lock()
+	defer shellMu.Unlock()
+	return shellDragZoomOps
 }
 
 // SetShellToken 注册 /api/shell/window/* 的 token；空串 = 未配置。
@@ -154,6 +168,53 @@ func (a *Server) handleShellWindowClose(w http.ResponseWriter, r *http.Request) 
 
 func (a *Server) handleShellWindowActivate(w http.ResponseWriter, r *http.Request) {
 	a.handleShellWindow(w, r, shellOpActivate)
+}
+
+func (a *Server) handleShellWindowDrag(w http.ResponseWriter, r *http.Request) {
+	a.handleShellDragZoom(w, r, false)
+}
+
+func (a *Server) handleShellWindowZoom(w http.ResponseWriter, r *http.Request) {
+	a.handleShellDragZoom(w, r, true)
+}
+
+func (a *Server) handleShellDragZoom(w http.ResponseWriter, r *http.Request, isZoom bool) {
+	if r.Method != http.MethodPost {
+		writeJSON(w, http.StatusMethodNotAllowed, map[string]any{"ok": false, "error": "只支持 POST"})
+		return
+	}
+	ops := currentShellDragZoomOps()
+	if ops == nil {
+		writeJSON(w, http.StatusNotImplemented, map[string]any{"ok": false, "reason": "no-shell"})
+		return
+	}
+	if !shellTokenOK(r) {
+		writeJSON(w, http.StatusUnauthorized, map[string]any{"ok": false, "reason": "bad-token"})
+		return
+	}
+	var req shellWindowRequest
+	dec := json.NewDecoder(http.MaxBytesReader(w, r.Body, shellMaxBody))
+	if err := dec.Decode(&req); err != nil {
+		writeJSON(w, http.StatusBadRequest, map[string]any{"ok": false, "error": "请求体不是合法 JSON（或超过上限）：" + err.Error()})
+		return
+	}
+	if req.Name != "" {
+		if _, ok := shellapi.ByName(req.Name); !ok {
+			writeJSON(w, http.StatusBadRequest, map[string]any{"ok": false, "reason": "unknown-window"})
+			return
+		}
+	}
+	var ok bool
+	if isZoom {
+		ok = ops.Zoom(req.Name, req.ID)
+	} else {
+		ok = ops.StartDrag(req.Name, req.ID)
+	}
+	if !ok {
+		writeJSON(w, http.StatusInternalServerError, map[string]any{"ok": false, "reason": "window-not-found"})
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"ok": true})
 }
 
 type shellOp int

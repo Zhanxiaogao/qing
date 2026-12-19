@@ -106,6 +106,11 @@ func localHostSet() map[string]struct{} {
 	return m
 }
 
+// ProxyEndpoints 导出 proxyEndpoints 供跨包比较代理 endpoint 集合。
+func ProxyEndpoints(server string) []string {
+	return proxyEndpoints(server)
+}
+
 // proxyEndpoints 解析 WinINET ProxyServer 中出现的全部 host:port，兼容：
 // - "10.0.0.88:8888"
 // - "socks=10.0.0.88:8888"

@@ -637,6 +637,7 @@ func (a *Server) routes() {
 		}
 		writeJSON(w, 200, map[string]any{
 			"status":        "ok",
+			"os":            runtime.GOOS,
 			"version":       appver.Current(),
 			"repoUrl":       appver.RepoURL(),
 			"releasesUrl":   appver.ReleasesURL(),
@@ -686,6 +687,8 @@ func (a *Server) routes() {
 	a.mux.HandleFunc(shellapi.WindowOpenURL, a.handleShellWindowOpen)
 	a.mux.HandleFunc(shellapi.WindowCloseURL, a.handleShellWindowClose)
 	a.mux.HandleFunc(shellapi.WindowActivateURL, a.handleShellWindowActivate)
+	a.mux.HandleFunc(shellapi.WindowDragURL, a.handleShellWindowDrag)
+	a.mux.HandleFunc(shellapi.WindowZoomURL, a.handleShellWindowZoom)
 	// 「保存路径」占用统计：改路径前弹确认框时告诉用户要搬多少数据。
 	a.mux.HandleFunc("/api/storage/stats", a.handleStorageStats)
 	// 工具类端点：编解码 / 代理终端 / 反向代理 / Java 证书 / IP 查询。

@@ -1221,6 +1221,7 @@ function registerModals(){
     const t = activeTab();
     if(!t || t.kind !== 'api' || !app().state || app().state.listTab !== t.key) return;
     const k = e.key;
+    const ek = window.QPLAT ? QPLAT.eventKey(e) : String(k || '').toLowerCase();
     if((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && k === 'Enter'){
       e.preventDefault(); sendApiTab(t); return;
     }
@@ -1235,7 +1236,7 @@ function registerModals(){
       if(t.originApi){ t.api = normalizeApiItem(t.originApi); t.dirty = false; renderApiTab(q('restStage'), t); app().renderListTabs(); }
       return;
     }
-    if(!e.ctrlKey && !e.metaKey && e.altKey && (k === 's' || k === 'S')){
+    if(!e.ctrlKey && !e.metaKey && e.altKey && ek === 's'){
       e.preventDefault();
       if(app().codegenOpen){
         app().codegenOpen({
@@ -1247,18 +1248,18 @@ function registerModals(){
       }
       return;
     }
-    if(!e.ctrlKey && !e.metaKey && e.altKey && (k === 'c' || k === 'C')){
+    if(!e.ctrlKey && !e.metaKey && e.altKey && ek === 'c'){
       e.preventDefault(); t.api.settings.autoCookie = !t.api.settings.autoCookie; markDirty(t); toast('自动 Cookie：' + (t.api.settings.autoCookie ? '已开启' : '已关闭')); return;
     }
-    if(!e.ctrlKey && !e.metaKey && e.altKey && (k === 'h' || k === 'H')){
+    if(!e.ctrlKey && !e.metaKey && e.altKey && ek === 'h'){
       e.preventDefault(); t.api.settings.autoSave = !t.api.settings.autoSave; markDirty(t); toast('自动保存历史：' + (t.api.settings.autoSave ? '已开启' : '已关闭')); return;
     }
-    if(!e.ctrlKey && !e.metaKey && e.altKey && (k === 'i' || k === 'I')){
+    if(!e.ctrlKey && !e.metaKey && e.altKey && ek === 'i'){
       e.preventDefault(); t.api.settings.autoId = !t.api.settings.autoId; markDirty(t); toast('自动 Request ID：' + (t.api.settings.autoId ? '已开启' : '已关闭')); return;
     }
-    if(!e.ctrlKey && !e.metaKey && e.altKey && /^[1-7]$/.test(k)){
+    if(!e.ctrlKey && !e.metaKey && e.altKey && /^[1-7]$/.test(ek)){
       const map = ['params','headers','body','auth','script','doc','settings'];
-      t.requestTab = map[Number(k) - 1];
+      t.requestTab = map[Number(ek) - 1];
       e.preventDefault();
       renderApiTab(q('restStage'), t);
       return;

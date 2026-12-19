@@ -10,7 +10,7 @@
   //   document.hidden 时停）；
   // - 提示不落原生 title（#27 铁律）：改挂共享悬停提示的 data-tip（与旧前端
   //   adoptTitle 后的等效形态一致；#30 验收列的两处有意差异之一）。
-  import { hasShellFn, shellWindow } from '../shell';
+  import { hasMacShell, hasShellFn, shellWindow } from '../shell';
   import { bindCaptionGestures, installSnapHover } from './caption';
 
   let { title }: { title: string } = $props();
@@ -22,6 +22,7 @@
   let showMin = $state(false);
   let showMax = $state(false);
   let showClose = $state(false);
+  let isMacShell = $state(false);
 
   // 最大化状态（winIsMaximized 最近一次结果；初始 false ⇒ 图标与提示为「最大化」）
   let maximized = $state(false);
@@ -66,7 +67,8 @@
       showMin = hasShellFn('winMinimize');
       showMax = hasShellFn('winToggleMaximize');
       showClose = hasShellFn('winClose');
-      if ((showMin && showMax && showClose) || ++tries > 25) clearInterval(probeTimer);
+      isMacShell = hasMacShell() || document.documentElement.classList.contains('mac-shell');
+      if ((showMin && showMax && showClose) || isMacShell || ++tries > 25) clearInterval(probeTimer);
     };
     const probeTimer = setInterval(probe, 200);
     probe();
@@ -93,7 +95,7 @@
   });
 </script>
 
-<div id="childTitleBar" data-testid="title-bar" bind:this={barEl}>
+<div id="childTitleBar" class:mac-shell={isMacShell} data-testid="title-bar" bind:this={barEl}>
   <div class="ctb-nm">
     <img class="ctb-ico" src="/favicon.ico" alt="" draggable="false" />
     <span class="ctb-title" data-testid="title-text">{title}</span>
@@ -157,3 +159,12 @@
     {/if}
   </div>
 </div>
+
+<style>
+  #childTitleBar.mac-shell {
+    padding-left: 78px;
+  }
+  #childTitleBar.mac-shell .ctb-ico {
+    display: none;
+  }
+</style>

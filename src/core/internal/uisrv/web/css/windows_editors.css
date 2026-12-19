@@ -196,7 +196,7 @@
   .re-tabs{position:relative;display:flex;gap:2px;border-bottom:1px solid var(--line)}
   .re-tab{
     position:relative;padding:8px 16px;cursor:pointer;font-size:var(--fs-3);font-weight:500;color:var(--fg2);
-    border-bottom:2px solid transparent;white-space:nowrap;user-select:none;
+    border-bottom:2px solid transparent;white-space:nowrap;-webkit-user-select:none;user-select:none;
     transition:color var(--m-micro) var(--ease-enter);
   }
   .re-tab:hover{color:var(--fg)}
@@ -225,7 +225,7 @@
   .code-gutter{
     flex:0 0 44px;background:var(--bg2);border-right:1px solid var(--line);
     padding:10px 8px 10px 0;text-align:right;font-family:var(--font-mono);
-    font-size:var(--fs-2);line-height:1.55;color:var(--k-ln);user-select:none;overflow:hidden;
+    font-size:var(--fs-2);line-height:1.55;color:var(--k-ln);-webkit-user-select:none;user-select:none;overflow:hidden;
     /* （问题1）：行号是 syncGutter 用 textContent 拼的 "1\n2\n3…"，
        没 pre 时换行被当普通空白折叠、整串按 44px 宽度折行 —— 个位数一行挤两个
        （1 2 / 3 4 …），到两位数才一行一个，正是用户截图里的样子。 */
@@ -339,7 +339,7 @@
   .re-field>label .re-opt{color:var(--fg3);font-weight:400}
   .re-chk{
     display:inline-flex;align-items:center;gap:8px;align-self:flex-start;
-    font-size:var(--fs-2);color:var(--fg);cursor:pointer;user-select:none;
+    font-size:var(--fs-2);color:var(--fg);cursor:pointer;-webkit-user-select:none;user-select:none;
   }
   .re-chk input{margin:0;cursor:pointer}
   /* 修改请求 / 修改响应：行内分标签页编辑器与「修改助手」独立窗 */
@@ -358,7 +358,7 @@
     display:inline-flex;align-items:center;justify-content:center;
     font-size:var(--fs-0);font-weight:600;line-height:1;
     color:var(--fg3);border:1px solid var(--line);background:transparent;
-    cursor:help;user-select:none;
+    cursor:help;-webkit-user-select:none;user-select:none;
     transition:color var(--m-micro) var(--ease-enter),border-color var(--m-micro) var(--ease-enter),background-color var(--m-micro) var(--ease-enter);
   }
   .re-mod-help:hover,.re-mod-help:focus-visible{color:var(--fg);border-color:var(--hb);background:var(--hover);outline:none}
@@ -405,7 +405,7 @@
   .re-mod-batch-acts .btn{white-space:nowrap;flex:0 0 auto}
   .re-mod-colhead{
     display:grid;align-items:center;gap:6px;padding:0 14px 4px;flex:0 0 auto;
-    font-size:var(--fs-0);font-weight:500;color:var(--fg3);user-select:none;
+    font-size:var(--fs-0);font-weight:500;color:var(--fg3);-webkit-user-select:none;user-select:none;
   }
   .re-mod-colhead[hidden]{display:none}
   .re-mod-colhead.is-kv{
@@ -443,7 +443,7 @@
   }
   .re-mod-grip{
     flex:0 0 auto;cursor:grab;color:var(--fg3);font-size:var(--fs-1);letter-spacing:-1px;
-    padding:0 2px;user-select:none;text-align:center;
+    padding:0 2px;-webkit-user-select:none;user-select:none;text-align:center;
   }
   .re-mod-grip:active{cursor:grabbing}
   .re-mod-grip.disabled{opacity:.32;cursor:not-allowed}
@@ -542,7 +542,7 @@
   .re-mod-cm-inline{
     display:inline-flex;align-items:center;gap:5px;flex:0 0 auto;margin-right:4px;
     padding:2px 6px;border-radius:var(--r-sm);
-    font-size:var(--fs-0);color:var(--fg2);cursor:pointer;user-select:none;white-space:nowrap;
+    font-size:var(--fs-0);color:var(--fg2);cursor:pointer;-webkit-user-select:none;user-select:none;white-space:nowrap;
     transition:background-color var(--m-micro) var(--ease-enter),color var(--m-micro) var(--ease-enter);
   }
   .re-mod-cm-inline:hover{background:var(--hover);color:var(--fg)}
@@ -557,7 +557,7 @@
     display:inline-flex;align-items:center;justify-content:center;
     font-family:var(--font-mono);font-size:var(--fs-1);font-weight:600;
     border-radius:var(--r-sm);border:1px solid var(--line);
-    background:var(--bg);color:var(--fg3);cursor:pointer;user-select:none;
+    background:var(--bg);color:var(--fg3);cursor:pointer;-webkit-user-select:none;user-select:none;
     transition:background-color var(--m-micro) var(--ease-enter),border-color var(--m-micro) var(--ease-enter),color var(--m-micro) var(--ease-enter);
   }
   .re-mod-flag.sm{height:22px;min-width:24px;font-size:var(--fs-0);padding:0 5px}
@@ -752,7 +752,7 @@
   .ma-builder-foot-left{display:flex;align-items:center;min-width:0;overflow:hidden}
   .ma-foot-chk{
     display:inline-flex;align-items:center;gap:5px;
-    font-size:var(--fs-0);color:var(--fg2);cursor:pointer;white-space:nowrap;user-select:none;
+    font-size:var(--fs-0);color:var(--fg2);cursor:pointer;white-space:nowrap;-webkit-user-select:none;user-select:none;
   }
   .ma-foot-chk input[type=checkbox]{margin:0;accent-color:var(--accent);cursor:pointer}
   .ma-builder-hint{font-size:var(--fs-0);color:var(--fg3);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -1006,7 +1006,7 @@
   }
   .da-grp-h{
     display:flex;align-items:center;gap:5px;padding:4px 8px;cursor:pointer;
-    font-size:var(--fs-1);font-weight:600;color:var(--fg2);user-select:none;
+    font-size:var(--fs-1);font-weight:600;color:var(--fg2);-webkit-user-select:none;user-select:none;
     transition:background-color var(--m-micro) var(--ease-enter),color var(--m-micro) var(--ease-enter);
   }
   .da-grp-h:hover{background:var(--qm-hover);color:var(--fg)}
@@ -1094,7 +1094,7 @@
   .da-expr-code{
     flex:1;min-width:0;font-family:var(--font-mono);font-size:var(--fs-2);font-weight:600;
     color:var(--accent-text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
-    user-select:all;
+    -webkit-user-select:all;user-select:all;
   }
   .da-opts-row{
     display:flex;align-items:center;gap:8px;margin-top:7px;flex-wrap:wrap;
@@ -1186,7 +1186,7 @@
   }
   .ssl-ab-toggle{
     display:inline-flex;align-items:center;gap:7px;cursor:pointer;
-    font-size:var(--fs-1);color:var(--fg);user-select:none;white-space:nowrap;flex:0 0 auto;
+    font-size:var(--fs-1);color:var(--fg);-webkit-user-select:none;user-select:none;white-space:nowrap;flex:0 0 auto;
   }
   .ssl-ab-toggle.disabled{
     opacity:.52;cursor:not-allowed;

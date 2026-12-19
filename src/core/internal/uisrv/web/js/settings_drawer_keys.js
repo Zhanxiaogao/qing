@@ -292,7 +292,12 @@ function bindSettingsDrawer(){
     const btnSave = document.getElementById('setTunSaveBtn');
     const incEl = document.getElementById('setTunInc');
     const excEl = document.getElementById('setTunExc');
+    const tunBox = document.getElementById('setTunBox');
     if(!stEl || !btnToggle) return;
+    if(tunBox && window.QPLAT && QPLAT.isMac){
+      tunBox.hidden = true;
+      return;
+    }
     if(!_tunPanelBound){
       _tunPanelBound = true;
       btnToggle.addEventListener('click', async () => {
@@ -340,6 +345,11 @@ function bindSettingsDrawer(){
       if(!r.ok) return;
       const d = await r.json();
       const st = d.status || {};
+      if(tunBox && st.supported === false){
+        tunBox.hidden = true;
+        return;
+      }
+      if(tunBox) tunBox.hidden = false;
       const cfg = d.config || {};
       btnToggle.dataset.running = st.running ? '1' : '0';
       btnToggle.textContent = st.running ? '停止 TUN' : '开启 TUN';
@@ -1053,8 +1063,20 @@ function bindScTable(){
   });
 }
 
-// 把快捷键对象格式化成可读文本，如 Ctrl+Shift+R
+// 把快捷键对象格式化成可读文本，如 Ctrl+Shift+R（macOS 下为 ⇧⌘R）
 function scText(sc){
+  if(window.QPLAT && QPLAT.isMac){
+    let p = '';
+    if(sc.ctrl) p += '⌃';
+    if(sc.alt) p += '⌥';
+    if(sc.shift) p += '⇧';
+    if(sc.meta) p += '⌘';
+    if(sc.key){
+      const k = sc.key === 'Space' ? 'Space' : sc.key.toUpperCase();
+      p += k;
+    }
+    return p || '（未设置）';
+  }
   const parts = [];
   if(sc.ctrl) parts.push('Ctrl');
   if(sc.alt) parts.push('Alt');
@@ -1071,6 +1093,7 @@ function scFromEvent(e){
   if(['Control','Shift','Alt','Meta'].includes(k)) return null;
   let key = k;
   if(key === ' ') key = 'Space';
+  else if(e.altKey && window.QPLAT) key = QPLAT.eventKey(e);
   else if(key.length === 1) key = key.toLowerCase();
   return { ctrl:e.ctrlKey, shift:e.shiftKey, alt:e.altKey, meta:e.metaKey, key };
 }
@@ -1078,10 +1101,14 @@ function scFromEvent(e){
 // 判断事件是否匹配当前快捷键
 function scMatch(e){
   const sc = scCurrent;
-  const key = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+  const key = (e.altKey && window.QPLAT) ? QPLAT.eventKey(e) : (e.key.length === 1 ? e.key.toLowerCase() : e.key);
+  const keyOK = (sc.key === key || (sc.key==='Space' && e.key===' '));
+  if(!keyOK) return false;
+  if(window.QPLAT && QPLAT.isMac && sc.ctrl && !sc.meta && e.metaKey && !e.ctrlKey){
+    return !!sc.shift === e.shiftKey && !!sc.alt === e.altKey;
+  }
   return !!sc.ctrl === e.ctrlKey && !!sc.shift === e.shiftKey &&
-         !!sc.alt === e.altKey && !!sc.meta === e.metaKey &&
-         (sc.key === key || (sc.key==='Space' && e.key===' '));
+         !!sc.alt === e.altKey && !!sc.meta === e.metaKey;
 }
 
 function loadShortcut(){

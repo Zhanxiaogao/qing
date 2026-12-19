@@ -4,6 +4,7 @@ import (
 	"bufio"
 	"bytes"
 	"context"
+	"errors"
 	"fmt"
 	"io"
 	"net"
@@ -384,29 +385,96 @@ func (s *Server) handlePlainTunnelRequest(clientConn net.Conn, req *http.Request
 		return
 	}
 	f.RespStartMs = time.Now().UnixMilli()
-	var n int64
-	var copyErr error
+	ct := resp.Header.Get("Content-Type")
+	enc := contentEncodingOf(resp.Header)
+	var (
+		n       int64
+		seen    int64
+		copyErr error
+	)
 	if noBody {
 		_, _ = io.Copy(io.Discard, resp.Body)
-	} else if useChunked {
-		cw := newChunkedWriter(clientConn)
-		n, copyErr = io.Copy(cw, resp.Body)
-		// 仅在完整读尽上游响应时才写 0\r\n\r\n 终止块，避免上游断流被伪装成完整响应。
-		if copyErr == nil {
+	} else {
+		capture, omitReason := shouldCaptureBodyReason(ct, resp.ContentLength)
+		var captured []byte
+		spool := s.newRespSpoolRun(f, ct, resp.ContentLength, func() []byte { return captured })
+		sseSess, sseLive := f.attachSSE(ct, enc, nil)
+		if sseSess != nil {
+			f.StatusCode = resp.StatusCode
+			// 流尚未结束，保持 Pending=true 上屏，避免被提前判定为已完成状态。
+			s.publishStarted(f)
+		}
+		var cw *chunkedWriter
+		var dst io.Writer = clientConn
+		if useChunked {
+			cw = newChunkedWriter(clientConn)
+			dst = cw
+		}
+		bufPtr := blindTunnelBufPool.Get().(*[]byte)
+		buf := *bufPtr
+		for {
+			rn, rerr := resp.Body.Read(buf)
+			if rn > 0 {
+				seen += int64(rn)
+				if capture && int64(len(captured)) < s.maxBodyCapture {
+					captured = append(captured, buf[:rn]...)
+				}
+				if sseLive {
+					sseSess.Feed(buf[:rn])
+				}
+				spool.Write(buf[:rn])
+				wn, werr := dst.Write(buf[:rn])
+				n += int64(wn)
+				if werr != nil {
+					copyErr = werr
+					break
+				}
+			}
+			if rerr != nil {
+				if !errors.Is(rerr, io.EOF) {
+					copyErr = rerr
+				}
+				break
+			}
+		}
+		blindTunnelBufPool.Put(bufPtr)
+		if cw != nil && copyErr == nil {
 			copyErr = cw.CloseWithTrailers(resp.Trailer)
 		}
-	} else {
-		n, copyErr = io.Copy(clientConn, resp.Body)
+		spool.Close()
+		if capture {
+			if int64(len(captured)) > s.maxBodyCapture {
+				captured = captured[:s.maxBodyCapture]
+			}
+			f.RespBody = decodeContent(captured, enc)
+			f.captureImageBody(ct, enc, captured)
+			f.RespBodyKept = int64(len(captured))
+			if seen > int64(len(captured)) {
+				f.RespTruncated = true
+			}
+		} else {
+			f.RespBody = ""
+			if f.RespBodyOmitted == "" {
+				f.RespBodyOmitted = omitReason
+			}
+		}
+		f.finishSSE(sseSess, sseLive, f.RespBody)
 	}
 	if copyErr != nil {
 		f.Error = copyErr.Error()
 	}
 	f.RespTrailers = headersToSlice(realTrailers(resp.Trailer))
 	noteDroppedRespTrailers("plainTunnel", !useChunked && !noBody, resp)
+	f.RespContentType = ct
+	f.RespHeaders = headersToSliceOrdered(resp.Header, headerOrderFromSlice(f.RespHeaders))
 	f.RespSize = int(n)
 	f.RespBodySize = int(n)
 	f.StatusCode = resp.StatusCode
 	f.StatusText = cleanStatusText(resp.StatusCode, resp.Status)
+	f.ReqHeadersSize = headersByteSize(f.ReqHeaders, req.Method+" "+req.URL.RequestURI()+" "+req.Proto)
+	f.RespHeadersSize = headersByteSize(f.RespHeaders, resp.Proto+" "+resp.Status)
+	f.ReqSize = f.ReqHeadersSize + f.ReqBodySize
+	f.TotalSize = f.ReqHeadersSize + f.ReqBodySize + f.RespHeadersSize + f.RespBodySize
 	f.RespEndMs = time.Now().UnixMilli()
 	f.DurationMs = time.Since(start).Milliseconds()
 	s.publish(f)

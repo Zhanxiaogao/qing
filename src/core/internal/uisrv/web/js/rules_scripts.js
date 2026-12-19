@@ -1727,15 +1727,17 @@
     document.addEventListener('keydown', function(e){
       var tag = (e.target && e.target.tagName) || '';
       if(tag === 'INPUT' || tag === 'TEXTAREA' || e.target.isContentEditable) return;
-      if(e.ctrlKey && e.shiftKey && !e.altKey && e.key.toLowerCase() === 'p'){ e.preventDefault(); toggleMasterFromTop(); return; }
-      if(e.shiftKey && e.altKey && !e.ctrlKey && e.key.toLowerCase() === 'p'){
+      var k = window.QPLAT ? QPLAT.eventKey(e) : String(e.key || '').toLowerCase();
+      var mod = window.QPLAT ? QPLAT.modKey(e) : e.ctrlKey;
+      if(mod && e.shiftKey && !e.altKey && k === 'p'){ e.preventDefault(); toggleMasterFromTop(); return; }
+      if(e.shiftKey && e.altKey && !mod && k === 'p'){
         e.preventDefault();
         // 与右键菜单「添加规则」同语义：先写意图再开窗（窗口 mountList 读得到）
         try{ localStorage.setItem('qing.script.add', String(Date.now())); }catch(err){}
         openScriptList();
         return;
       }
-      if(e.altKey && !e.shiftKey && !e.ctrlKey && e.key.toLowerCase() === 'p'){ e.preventDefault(); openScriptList(); return; }
+      if(e.altKey && !e.shiftKey && !mod && k === 'p'){ e.preventDefault(); openScriptList(); return; }
     });
   }
 })();

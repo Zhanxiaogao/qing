@@ -143,7 +143,7 @@ function reqBodyPlan(f){
       } else if((!ct || /^text\/plain/i.test(ct)) && looksLikeForm(body)){
         spec = { kind:'form', title:'疑似表单（无 Content-Type）', guessed:true, rows: kvPairsRows(parseFormCharset(body, cs)) };
         views = ['urlencode','text','hex'];
-      } else if(bodyCodecOf(ct, body, bodyCodecNeedsBytes(ct) ? decBodyBytes(f._reqBytes || f.reqBodyRaw, body) : null)){
+      } else if(bodyCodecOf(ct, body, bodyCodecNeedsBytes(ct) ? decBodyBytes(f._reqBytes || f.reqBodyRaw || f.reqBodyBase64, body) : null, f, 'req')){
         views = ['decoded','text','hex'];
       } else if(isJsonText(ct, body)){
         views = ['json','text','hex'];
@@ -188,7 +188,7 @@ function respBodyPlan(f){
     } else {
       const isJsonBody = /json/i.test(ct) || /^[[{]/.test(bodySniffHead(body));
       views = isJsonBody ? ['json','tree','raw','hex'] : ['raw','hex'];
-      if(bodyCodecOf(ct, body, bodyCodecNeedsBytes(ct) ? decBodyBytes(f._respBytes || f.respBodyBase64, body) : null)) views.unshift('decoded');
+      if(bodyCodecOf(ct, body, bodyCodecNeedsBytes(ct) ? decBodyBytes(f._respBytes || f.respBodyBase64, body) : null, f, 'resp')) views.unshift('decoded');
     }
   }
   const plan = { views, spec };
@@ -1310,7 +1310,7 @@ function renderReqBody(f){
   }
   // A18：请求体的「解码」视图（protobuf / msgpack / GraphQL）
   const wrapped = isSideWrapped('req');
-  if(view === 'decoded') return renderDecodedBody(f._reqBytes || f.reqBodyRaw, f.reqBody || '', headerVal(f.reqHeaders, 'content-type') || '', 'req', f);
+  if(view === 'decoded') return renderDecodedBody(f._reqBytes || f.reqBodyRaw || f.reqBodyBase64, f.reqBody || '', headerVal(f.reqHeaders, 'content-type') || '', 'req', f);
   const _ctReqV = headerVal(f.reqHeaders, 'content-type') || '';
   const _bytesReqV = (f._reqBytes instanceof Uint8Array) ? f._reqBytes.subarray(0, 8192) : firstBytes(f.reqBodyRaw || f.reqBodyBase64, 8192);
   const _clsReqV = classifyBody(f.reqBody || '', _bytesReqV, _ctReqV, f.url);
@@ -1322,7 +1322,11 @@ function renderReqBody(f){
   }
   if(isBinaryReqBody(f)) return binPlaceholder(_clsReqV.reason || '二进制内容');
   const raw = f.reqBody || '';
-  if(!raw && raw !== '0') return `<div class="det-scroll"><div class="empty-hdr">（无请求体）</div></div>`;
+  if(!raw && raw !== '0'){
+    if(f.isWebSocket) return `<div class="det-scroll"><div class="empty-hdr">（WebSocket 升级会话，上行消息请切换至「WebSocket」页签查看）</div></div>`;
+    if(f.tunnel && !f.reqBodyBase64 && !f.reqBodyFile) return `<div class="det-scroll"><div class="empty-hdr">（未解密隧道，无法查看明文请求内容）</div></div>`;
+    return `<div class="det-scroll"><div class="empty-hdr">（无请求体）</div></div>`;
+  }
   return `<div class="det-scroll${wrapped?' wrap':''}"><div class="raw-view-inner">${renderRawViewInline(raw, _clsReqV.lang, { bytes: _bytesReqV, ct: _ctReqV, url: f.url, id: f.id, part: 'reqtext', wrap: wrapped })}</div></div>`;
 }
 

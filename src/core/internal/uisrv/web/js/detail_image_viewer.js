@@ -474,14 +474,14 @@ function bindImageView(){
       if(!e.altKey) return;
       const v = document.querySelector('#respBody .img-view');
       if(!v) return;
-      const k = e.key;
+      const k = window.QPLAT ? QPLAT.eventKey(e) : String(e.key || '').toLowerCase();
       let act = null;
-      if(k === '+' || k === '=') act = 'out';
-      else if(k === '-' || k === '_') act = 'in';
+      if(k === '+' || k === '=' || e.code === 'Equal') act = 'out';
+      else if(k === '-' || k === '_' || e.code === 'Minus') act = 'in';
       else if(k === '1') act = 'actual';
       else if(k === '0') act = 'fit';
-      else if(k === 'b' || k === 'B') act = 'bound';
-      else if(k === 'r' || k === 'R') act = e.shiftKey ? 'rotl' : 'rotr';
+      else if(k === 'b') act = 'bound';
+      else if(k === 'r') act = e.shiftKey ? 'rotl' : 'rotr';
       if(!act) return;
       e.preventDefault();
       const btn = v.querySelector('[data-imgact="' + act + '"]');
@@ -835,7 +835,8 @@ async function pollSseEvents(f, host, rawBody){
   if(!_ssePanel || _ssePanel.flowId !== f.id || !document.body.contains(host)) return;
   const after = _ssePanel.events.length ? (_ssePanel.events[_ssePanel.events.length - 1].seq + 1) : 0;
   try{
-    const resp = await fetch(`/api/flow/${encodeURIComponent(f.id)}/sse?after=${after}`);
+    const base = typeof flowApiBase === 'function' ? flowApiBase(f.id, typeof flowSource === 'function' ? flowSource(f) : '') : `/api/flow/${encodeURIComponent(f.id)}`;
+    const resp = await fetch(`${base}/sse?after=${after}`);
     if(resp.ok){
       const d = await resp.json();
       if(!_ssePanel || _ssePanel.flowId !== f.id || !document.body.contains(host)) return;
@@ -852,7 +853,39 @@ async function pollSseEvents(f, host, rawBody){
       return;
     }
   }catch(_){}
+  // 历史旧批次或接口回落：若内存已有原始 SSE 文本，直接在前端解析出事件表，避免空白。
+  if(_ssePanel && !_ssePanel.events.length && rawBody){
+    const parsed = parseSseBodyClient(rawBody);
+    if(parsed.length){
+      _ssePanel.events = parsed;
+      _ssePanel.total = parsed.length;
+      _ssePanel.open = false;
+    }
+  }
   paintSseContent(host, rawBody);
+}
+function parseSseBodyClient(raw){
+  const lines = String(raw || '').replace(/\r\n/g, '\n').replace(/\r/g, '\n').split('\n');
+  const out = [];
+  let ev = '', id = '', data = [];
+  const flush = () => {
+    if(!data.length && !ev && !id) return;
+    out.push({ seq: out.length, id, event: ev || (data.length ? 'message' : ''), data: data.join('\n'), timeMs: 0 });
+    ev = ''; id = ''; data = [];
+  };
+  for(const ln of lines){
+    if(ln === ''){ flush(); continue; }
+    if(ln.startsWith(':')) continue;
+    const idx = ln.indexOf(':');
+    const k = idx < 0 ? ln : ln.slice(0, idx);
+    let v = idx < 0 ? '' : ln.slice(idx + 1);
+    if(v.startsWith(' ')) v = v.slice(1);
+    if(k === 'data') data.push(v);
+    else if(k === 'event') ev = v;
+    else if(k === 'id') id = v;
+  }
+  flush();
+  return out;
 }
 function paintSseContent(host, rawBody){
   if(!_ssePanel) return;
@@ -929,9 +962,121 @@ function renderSseRawFallback(body){
   return `<div class="raw-view">${rows.join('')}</div>`;
 }
 
+var _tcpPanel = null;
+function stopTcpPoll(){
+  if(_tcpPanel && _tcpPanel.timer){ clearTimeout(_tcpPanel.timer); _tcpPanel.timer = 0; }
+}
+function renderTcpTab(f){
+  stopTcpPoll();
+  if(!f) return '<div class="det-scroll"><div class="empty-hdr">（非 TCP 隧道会话）</div></div>';
+  const fid = f.id;
+  const keepMode = (_tcpPanel && _tcpPanel.flowId === fid) ? _tcpPanel.mode : 'text';
+  const keepFilter = (_tcpPanel && _tcpPanel.flowId === fid) ? (_tcpPanel.filter || '') : '';
+  _tcpPanel = { flowId: fid, mode: keepMode, filter: keepFilter, chunks: [], open: !!f.pending, total: 0, dropped: 0, appProto: f.appProto || '', timer: 0 };
+  const html = `
+    <div class="sse-wrap" data-tcp-flow="${esc(fid)}">
+      <div class="sse-bar">
+        <span class="sse-badge" id="tcpStatusBadge">正在加载 TCP 数据流…</span>
+        <span class="u-flex1"></span>
+        <input id="tcpFilterInp" class="sse-filter-in" type="text" data-qsearch value="${esc(keepFilter)}" placeholder="过滤分块内容…">
+        <button class="tb ${keepMode==='text'?'on':''}" id="tcpModeText" type="button">文本</button>
+        <button class="tb ${keepMode==='hex'?'on':''}" id="tcpModeHex" type="button">HEX</button>
+      </div>
+      <div id="tcpContent" class="sse-content"></div>
+    </div>`;
+  setTimeout(() => mountTcpPanel(f), 0);
+  return html;
+}
+function mountTcpPanel(f){
+  if(!_tcpPanel || _tcpPanel.flowId !== f.id) return;
+  const host = document.querySelector(`.sse-wrap[data-tcp-flow="${CSS.escape(f.id)}"]`);
+  if(!host) return;
+  const inp = host.querySelector('#tcpFilterInp');
+  const bTxt = host.querySelector('#tcpModeText');
+  const bHex = host.querySelector('#tcpModeHex');
+  if(inp) inp.addEventListener('input', () => { if(_tcpPanel){ _tcpPanel.filter = inp.value; paintTcpContent(host); } });
+  if(bTxt) bTxt.addEventListener('click', () => { if(_tcpPanel){ _tcpPanel.mode = 'text'; bTxt.classList.add('on'); bHex && bHex.classList.remove('on'); paintTcpContent(host); } });
+  if(bHex) bHex.addEventListener('click', () => { if(_tcpPanel){ _tcpPanel.mode = 'hex'; bHex.classList.add('on'); bTxt && bTxt.classList.remove('on'); paintTcpContent(host); } });
+  pollTcpChunks(f, host);
+}
+async function pollTcpChunks(f, host){
+  if(!_tcpPanel || _tcpPanel.flowId !== f.id || !document.body.contains(host)) return;
+  const after = _tcpPanel.chunks.length ? (_tcpPanel.chunks[_tcpPanel.chunks.length - 1].seq + 1) : 0;
+  try{
+    const base = typeof flowApiBase === 'function' ? flowApiBase(f.id, typeof flowSource === 'function' ? flowSource(f) : '') : `/api/flow/${encodeURIComponent(f.id)}`;
+    const resp = await fetch(`${base}/tcp?after=${after}`);
+    if(resp.ok){
+      const d = await resp.json();
+      if(!_tcpPanel || _tcpPanel.flowId !== f.id || !document.body.contains(host)) return;
+      if(Array.isArray(d.chunks) && d.chunks.length){
+        _tcpPanel.chunks = _tcpPanel.chunks.concat(d.chunks);
+      }
+      _tcpPanel.open = !!d.open;
+      _tcpPanel.total = d.total || _tcpPanel.chunks.length;
+      _tcpPanel.dropped = d.dropped || 0;
+      if(d.appProto) _tcpPanel.appProto = d.appProto;
+      paintTcpContent(host);
+      if(_tcpPanel.open){
+        _tcpPanel.timer = setTimeout(() => pollTcpChunks(f, host), 600);
+      }
+      return;
+    }
+  }catch(_){}
+  paintTcpContent(host);
+}
+function paintTcpContent(host){
+  if(!_tcpPanel) return;
+  const badge = host.querySelector('#tcpStatusBadge');
+  const box = host.querySelector('#tcpContent');
+  if(!box) return;
+  if(badge){
+    const stText = _tcpPanel.open ? '● 传输中' : '已关闭';
+    const protoTag = _tcpPanel.appProto ? ` · ${_tcpPanel.appProto}` : '';
+    const dropText = _tcpPanel.dropped ? `（已淘汰最旧 ${_tcpPanel.dropped} 块）` : '';
+    badge.textContent = `${stText}${protoTag} · 共 ${_tcpPanel.total} 块${dropText}`;
+    badge.style.color = _tcpPanel.open ? 'var(--green, #22c55e)' : 'var(--fg3)';
+  }
+  const kw = (_tcpPanel.filter || '').trim().toLowerCase();
+  const list = kw ? _tcpPanel.chunks.filter(c => (c.text || '').toLowerCase().includes(kw) || (c.hex || '').toLowerCase().includes(kw) || (c.summary || '').toLowerCase().includes(kw)) : _tcpPanel.chunks;
+  if(!list.length){
+    box.innerHTML = `<div class="empty-hdr">${_tcpPanel.open ? '等待 TCP 数据块…' : '（无 TCP 数据块）'}</div>`;
+    return;
+  }
+  const rows = list.map(ch => {
+    const dt = ch.timeMs ? new Date(ch.timeMs).toTimeString().slice(0, 8) : '';
+    const dirLbl = ch.dir === 'up' ? '↑ 客户端' : '↓ 服务端';
+    let bodyText = '';
+    if(_tcpPanel.mode === 'hex'){
+      if(ch.hex) bodyText = ch.hex;
+      else if(ch.b64 && typeof bytesFromBase64 === 'function'){
+        bodyText = Array.from(bytesFromBase64(ch.b64)).map(b => b.toString(16).padStart(2, '0')).join(' ');
+      }
+    } else {
+      bodyText = ch.text || ch.summary || '';
+      if(!bodyText && ch.b64 && typeof bytesFromBase64 === 'function'){
+        try{ bodyText = new TextDecoder('utf-8').decode(bytesFromBase64(ch.b64)); }catch(_){ bodyText = ch.hex || ''; }
+      }
+    }
+    return `<tr>
+      <td class="m">#${(ch.seq || 0) + 1}</td>
+      <td class="m">${esc(dt)}</td>
+      <td class="acc">${dirLbl}</td>
+      <td class="m">${ch.size || 0} B</td>
+      <td class="mono">${esc(bodyText)}</td>
+    </tr>`;
+  }).join('');
+  box.innerHTML = `<table class="qdec-table">
+    <thead><tr>
+      <th>#</th><th>时间</th><th>方向</th><th>大小</th><th>数据</th>
+    </tr></thead>
+    <tbody>${rows}</tbody>
+  </table>`;
+}
+
 function renderResponseBody(f){
   // 消息不在详情 JSON 里 —— 由 wsPanel 内部轮询 /api/flow/{id}/ws 增量拉取。
   if(state.respTab === 'sse') return renderSseTab(f);
+  if(state.respTab === 'tcp') return renderTcpTab(f);
   if(state.respTab === 'ws') return renderWSPanel(f);
   if(state.respTab === 'headers'){
   return renderRespHdrBlock(f);   // ：响应头补齐与请求头同构的工具条
@@ -977,12 +1122,26 @@ function renderResponseBody(f){
     if(plan.spec) return kvRenderTable(plan.spec, f, 'resp');
     return `<div class="det-scroll"><div class="empty-hdr">（无表单字段）</div></div>`;
   }
+  const _ctRespV = f.respContentType || headerVal(f.respHeaders, 'content-type') || '';
+  if(view === 'decoded') return renderDecodedBody(f._respBytes || f.respBodyBase64, body, _ctRespV, 'resp', f);
   const hasB64 = !!((f._respBytes instanceof Uint8Array && f._respBytes.length) || f.respBodyBase64);
   if(!body && !hasB64){
     // 内存副本为空但完整字节已落盘（二进制/超限）⇒ Hex 直接读文件前 256KB
     if(view === 'hex' && f.respBodyFile){
       return `<div class="det-scroll"><div class="hex-view-inner" data-bodyfile-hex="${esc(f.id)}"></div>`
         + `<div class="u-muted-pad6">来自原始文件的前 256KB（完整文件请用「另存为」）</div></div>`;
+    }
+    if(f.isWebSocket){
+      return `<div class="det-scroll"><div class="empty-hdr">（WebSocket 升级会话，消息帧请切换至「WebSocket」页签查看）</div></div>`;
+    }
+    if(f.tunnel){
+      return `<div class="det-scroll"><div class="empty-hdr">（未解密隧道，无法查看明文响应内容）</div></div>`;
+    }
+    if(Number(f.statusCode) === 204){
+      return `<div class="det-scroll"><div class="empty-hdr">（204 No Content，协议规定无响应体）</div></div>`;
+    }
+    if(String(f.method || '').toUpperCase() === 'HEAD'){
+      return `<div class="det-scroll"><div class="empty-hdr">（HEAD 请求，协议规定无响应体）</div></div>`;
     }
     const omit = String(f.respBodyOmitted || '');
     const omitText = omit === 'spool_evicted' ? '（原始正文文件已被清理）'
@@ -994,7 +1153,6 @@ function renderResponseBody(f){
   }
   const wrapped = isSideWrapped('resp');
   const wrapCls = wrapped ? ' wrap' : '';
-  const _ctRespV = f.respContentType || headerVal(f.respHeaders, 'content-type') || '';
   const _bytesRespV = (f._respBytes instanceof Uint8Array) ? f._respBytes.subarray(0, 8192) : firstBytes(f.respBodyBase64, 8192);
   const _clsRespV = classifyBody(body, _bytesRespV, _ctRespV, f.url);
   let inner;
@@ -1003,7 +1161,6 @@ function renderResponseBody(f){
   }
   else if(view === 'tree') inner = renderJSONView(body, { bytes: _bytesRespV, ct: _ctRespV, url: f.url, id: f.id, part: 'resptree', wrap: wrapped });
   else if(view === 'raw') inner = renderRawView(body, _clsRespV.lang, { bytes: _bytesRespV, ct: _ctRespV, url: f.url, id: f.id, part: 'respraw', wrap: wrapped });
-  else if(view === 'decoded') return renderDecodedBody(f._respBytes || f.respBodyBase64, body, f.respContentType, 'resp', f);
   else inner = renderJSONView(body, { bytes: _bytesRespV, ct: _ctRespV, url: f.url, id: f.id, part: 'respjson', wrap: wrapped });
   return `<div class="det-scroll${wrapCls}">${inner}</div>`;
 }

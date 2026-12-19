@@ -559,7 +559,8 @@ function bindMenuBar(){
       }
       // 勾位永远占位，避免有勾/无勾的文字左边缘错位
       const tick = (s.on === true) ? '<span class="md-tick">✓</span>' : '<span class="md-tick"></span>';
-      const k = s.k ? `<span class="md-key">${esc(s.k)}</span>` : '';
+      const kRaw = s.k ? (window.QPLAT ? QPLAT.formatShortcut(s.k) : s.k) : '';
+      const k = kRaw ? `<span class="md-key">${esc(kRaw)}</span>` : '';
       return `<button class="${cls}" data-ms="${esc(s.id)}"${ko}${why}><span class="md-lead">${tick}<span>${esc(s.t)}</span></span>${k}</button>`;
     }).join('');
   };
@@ -668,7 +669,8 @@ function bindMenuBar(){
     let html = `<div class="md-head">${def.label}</div>`;
     html += def.items.map((it, i)=>{
       if(it.sep) return `<div class="md-sep"></div>`;
-      const k = it.k ? `<span class="md-key">${it.k}</span>` : '';
+      const kRaw = it.k ? (window.QPLAT ? QPLAT.formatShortcut(it.k) : it.k) : '';
+      const k = kRaw ? `<span class="md-key">${kRaw}</span>` : '';
       // （需求4）：带 sub 的项是「两级菜单」的父项 —— 行尾给当前值 + › 箭头
       // （悬停/点击向右展开子菜单，见 openSub）。
       // ：sub 或 subSource 都算「有二级」；tick 是一级项自己的勾选态

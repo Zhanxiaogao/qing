@@ -1040,14 +1040,15 @@ function bindListKeyboard(){
       toast('查看 URL 弹窗暂未实现，敬请期待');
       return;
     }
-    if(e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey && (key === 's' || key === 'S')){
+    const ek = window.QPLAT ? QPLAT.eventKey(e) : String(key || '').toLowerCase();
+    if(e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey && ek === 's'){
       e.preventDefault();
       const _fscg = (typeof selectedVisibleFlows === 'function') ? selectedVisibleFlows() : [];
       if(_fscg.length > 1){ toast('仅支持单条会话操作'); return; }
       const fcg = _fscg[0] || curFlow(); if(fcg) codegenOpen(fcg);
       return;
     }
-    if(e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey && (key === 'u' || key === 'U')){
+    if(e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey && ek === 'u'){
       e.preventDefault();
       const _fsqr = (typeof selectedVisibleFlows === 'function') ? selectedVisibleFlows() : [];
       if(_fsqr.length > 1){ toast('仅支持单条会话操作'); return; }

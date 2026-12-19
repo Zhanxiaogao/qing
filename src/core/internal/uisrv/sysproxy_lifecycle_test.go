@@ -99,6 +99,14 @@ func TestSysProxyDrift(t *testing.T) {
 			}
 		})
 	}
+	// macOS 下 Rule 2/3 读回为 host:port，不应误报为被改写
+	macCfg := Config{SystemProxy: true, SysProxyWritten: "http=http://127.0.0.1:9000;https=http://127.0.0.1:9000"}
+	if sysProxyDriftForOS("127.0.0.1:9000", macCfg, "darwin") {
+		t.Error("macOS 下 Rule 2 读回 127.0.0.1:9000 不应误报漂移")
+	}
+	if !sysProxyDriftForOS("127.0.0.1:7890", macCfg, "darwin") {
+		t.Error("macOS 下指向不同端口 7890 应报漂移")
+	}
 }
 
 // sysProxyDriftOf 是薄封装，但必须保证「配置里根本没开系统代理」时不去读注册表也能给 false

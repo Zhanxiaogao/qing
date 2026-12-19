@@ -18,7 +18,7 @@
 //   mac 壳注入晚于绑定，绑定时快照会漏）；
 // - 桥函数缺失时包装函数返回 false、不发起调用（旧前端裸调用 window.winStartDrag()）。
 // ============================================================
-import { hasShellFn, shellWindow } from '../shell';
+import { hasMacShell, hasShellFn, macShell, shellWindow } from '../shell';
 import { hideTip, showTip } from './tip';
 
 /** 拖拽 / 手势排除的交互控件选择器（verbatim，caption_theme_edx.js:781） */
@@ -62,11 +62,17 @@ export function bindCaptionGestures(
     const dy = e.screenY - start[1] || e.clientY - start[3];
     if (Math.hypot(dx, dy) <= DRAG_THRESHOLD) return;
     cancel(); // 一次性：之后到下次 mousedown 前不再触发
-    void shellWindow.startDrag();
+    void shellWindow.startDrag().then((ok) => {
+      if (!ok) macShell.drag();
+    });
   };
   const onDblClick = (e: MouseEvent): void => {
     if (e.button !== 0 || hitControls(e)) return;
-    void shellWindow.toggleMaximize().then(syncMaxState).catch(() => {});
+    if (hasShellFn('winToggleMaximize')) {
+      void shellWindow.toggleMaximize().then(syncMaxState).catch(() => {});
+    } else if (hasMacShell()) {
+      macShell.zoom();
+    }
   };
   const onContextMenu = (e: MouseEvent): void => {
     if (hitControls(e) || !hasShellFn('winShowSystemMenu')) return;

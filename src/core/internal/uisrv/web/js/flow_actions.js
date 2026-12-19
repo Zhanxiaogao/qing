@@ -659,7 +659,7 @@ const REQ_TAB_ITEMS  = [['overview','总览'],['raw','原始'],['query','参数'
 // 「拦截器」页签登记在这两张表里，
 // 只为让右键「自定义选项卡」菜单能勾选/取消它；它**默认不出现**，按会话内容决定 ——
 // 统一走 tabTierVisible/tabHasContentFor 的 `key === 'intercept'` → hasInterceptorHits(f)。
-const RESP_TAB_ITEMS = [['raw','原始'],['earlyHint','早期提示'],['headers','响应头'],['body','响应体'],['setCookie','Set-Cookie'],['trailers','尾部'],['ws','WebSocket'],['sse','SSE'],['intercept','拦截器'],['console','控制台']];
+const RESP_TAB_ITEMS = [['raw','原始'],['earlyHint','早期提示'],['headers','响应头'],['body','响应体'],['setCookie','Set-Cookie'],['trailers','尾部'],['ws','WebSocket'],['sse','SSE'],['tcp','TCP'],['intercept','拦截器'],['console','控制台']];
 
 function hasReqTrailers(f){ return !!(f && (f.reqTrailers || []).length); }
 function hasRespTrailers(f){ return !!(f && (f.respTrailers || []).length); }

@@ -75,8 +75,25 @@ def main() -> int:
             "CFBundleIconFile" in plist,
             f"keys={sorted(plist)}",
         )
+        for req_key in ("NSPrincipalClass", "NSSupportsAutomaticGraphicsSwitching", "NSLocalNetworkUsageDescription", "NSAppTransportSecurity"):
+            check(f"Info.plist 带 {req_key}", req_key in plist, f"keys={sorted(plist)}")
         src = packer.read_text(encoding="utf-8")
         check("打包时拷贝 icon.icns 进 Contents/Resources", "Resources" in src and "icon.icns" in src)
+        check("默认不向 Contents/MacOS/ui 写入非法外置 UI", 'macos_dir / "ui"' not in src)
+
+        import tempfile
+        with tempfile.TemporaryDirectory() as td:
+            td_p = Path(td)
+            fake_bin = td_p / "qing-bin"
+            fake_bin.write_bytes(b"\xfe\xed\xfa\xcf")
+            rc = subprocess.run(
+                [sys.executable, str(packer), "--binary", str(fake_bin), "--arch", "arm64", "--out", str(td_p / "out"), "--version", "1.2.3", "--no-zip"],
+                capture_output=True, text=True,
+            )
+            check("build-macos-app.py 打包假二进制退出码 0", rc.returncode == 0, rc.stderr.strip())
+            app_dir = td_p / "out" / "qing.app"
+            check("qing.app 存在 Info.plist", (app_dir / "Contents" / "Info.plist").is_file())
+            check("qing.app 不含 Contents/MacOS/ui", not (app_dir / "Contents" / "MacOS" / "ui").exists())
 
     # 4. mac 构建脚本存在 + bash 语法
     build_sh = SCRIPTS / "build-macos.sh"
@@ -96,6 +113,7 @@ def main() -> int:
         src = build_sh.read_text(encoding="utf-8")
         check("build-macos.sh 构建 ./cmd/desktop-mac", "cmd/desktop-mac" in src)
         check("build-macos.sh 调用 build-macos-app.py 打包", "build-macos-app.py" in src)
+        check("build-macos.sh 传递 --version 参数", "--version" in src)
         check("build-macos.sh 带 -tags http2legacy（仓库强制）", "http2legacy" in src)
 
     print()

@@ -58,13 +58,17 @@ def build_info_plist(version: str) -> dict:
         "CFBundleVersion": version,
         "CFBundleInfoDictionaryVersion": "6.0",
         "CFBundleIconFile": BUNDLE_ICON_NAME,
+        "CFBundleIconName": BUNDLE_ICON_NAME,
         "LSMinimumSystemVersion": "13.0",
         "LSApplicationCategoryType": "public.app-category.developer-tools",
         "NSHighResolutionCapable": True,
+        "NSPrincipalClass": "NSApplication",
+        "NSSupportsAutomaticGraphicsSwitching": True,
         "NSRequiresAquaSystemAppearance": False,
         # WKWebView 加载 http://127.0.0.1:9001：localhost 一般已豁免，
-        # 这里显式声明本地网络许可，避免不同 macOS 版本上的 ATS 差异。
+        # 这里显式声明本地网络许可与 macOS 15+ 本地网络权限说明。
         "NSAppTransportSecurity": {"NSAllowsLocalNetworking": True},
+        "NSLocalNetworkUsageDescription": "qing 需要访问本地网络以支持手机扫码下载证书及局域网协同抓包。",
     }
 
 
@@ -92,6 +96,7 @@ def main() -> int:
     ap.add_argument("--out", required=True, help="输出目录")
     ap.add_argument("--version", default="1.0.0")
     ap.add_argument("--no-zip", action="store_true")
+    ap.add_argument("--external-ui", action="store_true", help="可选：拷贝外置 UI 至 Contents/Resources/ui")
     args = ap.parse_args()
 
     binary = Path(args.binary)
@@ -110,22 +115,23 @@ def main() -> int:
     shutil.copy2(binary, macos_dir / "qing")
     os.chmod(macos_dir / "qing", 0o755)
 
-    ui_dir = macos_dir / "ui"
-    ui_dir.mkdir()
-    for name in UI_FILES:
-        src = UISRV / name
-        if not src.exists():
-            print(f"警告：缺少 UI 资源 {src}", file=sys.stderr)
-            continue
-        shutil.copy2(src, ui_dir / name)
+    resources_dir = app / "Contents" / "Resources"
+    resources_dir.mkdir()
+    if args.external_ui:
+        ui_dir = resources_dir / "ui"
+        ui_dir.mkdir()
+        for name in UI_FILES:
+            src = UISRV / name
+            if not src.exists():
+                print(f"警告：缺少 UI 资源 {src}", file=sys.stderr)
+                continue
+            shutil.copy2(src, ui_dir / name)
 
     with open(app / "Contents" / "Info.plist", "wb") as fh:
         plistlib.dump(build_info_plist(args.version), fh, fmt=plistlib.FMT_XML)
     (app / "Contents" / "PkgInfo").write_text("APPL????", encoding="ascii")
 
     if ICNS.is_file():
-        resources_dir = app / "Contents" / "Resources"
-        resources_dir.mkdir()
         shutil.copy2(ICNS, resources_dir / f"{BUNDLE_ICON_NAME}.icns")
     else:
         print(f"警告：缺少图标 {ICNS}，.app 将无 Dock 图标（先跑 scripts/make_icns.py）", file=sys.stderr)

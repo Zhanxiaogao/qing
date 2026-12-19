@@ -75,3 +75,42 @@ export const shellWindow = {
   armSnap: (left: number, top: number, right: number, bottom: number): Promise<boolean> =>
     invoke('winArmSnap', left, top, right, bottom),
 };
+
+interface MacShellBridge {
+  drag?: () => unknown;
+  zoom?: () => unknown;
+}
+
+export function hasMacShell(): boolean {
+  const m = WIN['__qingMacShell'];
+  return typeof m === 'object' && m !== null;
+}
+
+export const macShell = {
+  drag: (): boolean => {
+    if (!hasMacShell()) return false;
+    try {
+      const m = WIN['__qingMacShell'] as MacShellBridge;
+      if (typeof m.drag === 'function') {
+        m.drag();
+        return true;
+      }
+    } catch {
+      return false;
+    }
+    return false;
+  },
+  zoom: (): boolean => {
+    if (!hasMacShell()) return false;
+    try {
+      const m = WIN['__qingMacShell'] as MacShellBridge;
+      if (typeof m.zoom === 'function') {
+        m.zoom();
+        return true;
+      }
+    } catch {
+      return false;
+    }
+    return false;
+  },
+};

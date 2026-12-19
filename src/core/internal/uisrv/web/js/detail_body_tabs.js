@@ -333,7 +333,7 @@ const TAB_TIER = {
           overview:'content', raw:'content', query:'content', trailers:'content',
           cookies:'content', console:'content', intercept:'content' },
   resp: { headers:'fixed', body:'fixed',   /* ：同上 */
-          raw:'content', trailers:'content', ws:'content', sse:'content',
+          raw:'content', trailers:'content', ws:'content', sse:'content', tcp:'content',
           earlyHint:'content', setCookie:'content', console:'content', intercept:'content' }
 };
 function tabTierOf(side, key){ return (TAB_TIER[side] || {})[key] || 'content'; }
@@ -350,6 +350,7 @@ function tabHasContentFor(side, key, f){
   if(key === 'trailers'){ return side === 'req' ? hasReqTrailers(f) : hasRespTrailers(f); }
   if(key === 'ws'){ return !!(f && f.isWebSocket); }
   if(key === 'sse'){ return !!(f && f.isSSE); }
+  if(key === 'tcp'){ return !!(f && (Number(f.tcpChunkCount || 0) > 0 || String(f.protocol || '').toUpperCase() === 'TCP')); }
   if(key === 'intercept'){
     if(interceptorSideHits(f, side).length) return true;   // ：按方向分侧
     // ：脚本失败等 notes 已改到「控制台」页签，不再让拦截器页签因它现身。
