@@ -148,3 +148,20 @@ func applyWindowIcon(hwnd uintptr, exePath string) bool {
 
 	return hSm != 0 || hBig != 0
 }
+
+// syncAllWindowsTheme 同步主窗与全部已登记存活子窗的原生标题栏/边框，
+// 并通知当前可见窗口向内核复核主题（隔离 Win32 原语，避免跨平台入口直引）。
+func syncAllWindowsTheme(mainHwnd uintptr, dark bool) {
+	applyWindowTheme(mainHwnd, dark)
+	for _, wh := range listWindowHwnds() {
+		if alive, _, _ := procIsWindow.Call(wh); alive == 0 {
+			continue
+		}
+		if wh != mainHwnd {
+			applyWindowTheme(wh, dark)
+		}
+		if vis, _, _ := procIsWindowVisible.Call(wh); vis != 0 {
+			postWindowEval(wh, "typeof syncThemeFromKernel==='function'&&syncThemeFromKernel()")
+		}
+	}
+}

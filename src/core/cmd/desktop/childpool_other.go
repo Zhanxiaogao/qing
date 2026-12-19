@@ -9,3 +9,5 @@ import (
 )
 
 func scheduleChildShellWarmup(_ webview.WebView, _ time.Duration) {}
+
+func invalidateChildPoolTheme(_ string) {}

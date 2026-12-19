@@ -24,7 +24,7 @@ const ACCENT_DEFAULT = '#fcb334';
 
 const CODE_THEMES = [
   'Atom One', 'Classic', 'Edge', 'Equilibrium', 'Github', 'Google',
-  'Harmonic16', 'Humanoid', 'Paper Color', 'Silk', 'StackOverflow',
+  'Harmonic16', 'Humanoid', 'Paper Color', 'Silk', 'Stack Overflow',
   'Summer Fruit', 'Tokyo Night', 'Unikitty', 'VS Code',
 ];
 const CODE_THEME_KEY = 'qing.codetheme';
@@ -39,7 +39,8 @@ function codeThemeSlug(name: string): string {
 
 /** 落 body[data-codetheme]（全窗口统一；令牌色由 --hl-* 驱动，无需重绘 DOM） */
 export function applyCodeTheme(name: string, persist: boolean): string {
-  const nm = CODE_THEMES.includes(name) ? name : CODE_THEME_DEFAULT;
+  const norm = name === 'StackOverflow' ? 'Stack Overflow' : name;
+  const nm = CODE_THEMES.includes(norm) ? norm : CODE_THEME_DEFAULT;
   document.body.setAttribute('data-codetheme', codeThemeSlug(nm));
   if (persist) {
     try {
@@ -265,9 +266,9 @@ export function applyAccent(hex: string, persist: boolean): void {
   st.setProperty('--list-sel', dark ? mixRgb(c, '#2b2b2b', 0.2) : mixRgb(c, '#ffffff', 0.13));
   st.setProperty(
     '--list-sel-press',
-    dark ? mixRgb(c, '#2b2b2b', 0.28) : mixRgb(c, '#ffffff', 0.2),
+    dark ? mixRgb(c, '#2b2b2b', 0.24) : mixRgb(c, '#ffffff', 0.16),
   );
-  st.setProperty('--list-sel-solid-press', shade(c, -0.16));
+  st.setProperty('--list-sel-solid-press', shade(c, -0.065));
   st.setProperty('--list-sel-ink', dark ? '#f0f0f2' : '#24272c');
   st.setProperty(
     '--list-sel-ink-muted',

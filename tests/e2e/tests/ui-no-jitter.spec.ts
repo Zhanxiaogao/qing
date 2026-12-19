@@ -103,12 +103,6 @@ test.describe('全站 UI 防像素抖动回归', () => {
     if (!(await hasShellBridge(page))) {
       await gotoBooted(page, '/settings');
       await expect(page.locator('#setDrawer')).toBeVisible();
-      const themeZone = page
-        .locator('#setDrawer .set-zone')
-        .filter({ has: page.locator('.set-zone-name', { hasText: /^主题$/ }) });
-      if (await themeZone.evaluate((el) => el.classList.contains('zonefold-closed'))) {
-        await themeZone.locator('.set-zone-head').click();
-      }
 
       const themeBtns = page.locator('#setDrawer .theme-btn:visible');
       const count = await themeBtns.count();

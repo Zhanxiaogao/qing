@@ -11,15 +11,10 @@ async function themeMode(request: import('@playwright/test').APIRequestContext):
 test.describe('主题切换与持久化', () => {
   test('设置页切浅色 → /api/theme mode=light；切回深色 → mode=dark', async ({ page, request }) => {
     await gotoBooted(page, '/settings');
-    // 设置抽屉的顶层分区默认全部折叠（首次使用，localStorage 无记录），
-    // 先展开「主题」分区再点外观模式按钮。
-    const themeZone = page
-      .locator('#setDrawer .set-zone')
-      .filter({ has: page.locator('.set-zone-name', { hasText: /^主题$/ }) });
-    await themeZone.locator('.set-zone-head').click();
-    await expect(themeZone).not.toHaveClass(/zonefold-closed/);
+    // 设置页双栏重构后默认激活「外观与主题」分组，#themeRow 首屏直接可见。
     const light = page.locator('#themeRow .theme-btn[data-theme="light"]');
     const dark = page.locator('#themeRow .theme-btn[data-theme="dark"]');
+    await expect(light).toBeVisible();
 
     await light.click();
     // 页内反馈：toast「主题：浅色」

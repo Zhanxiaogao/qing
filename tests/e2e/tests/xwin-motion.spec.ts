@@ -47,13 +47,9 @@ test.describe('动效档位跨窗口同步', () => {
     const settings = await context.newPage();
     await gotoBooted(settings, '/settings');
 
-    const zone = settings
-      // qing-e2e-class-allow-begin(旧前端 /settings 页现有选择器，无 data-testid 可用；该路由迁移改写本 spec 时删除)
-      .locator('#setDrawer .set-zone')
-      .filter({ has: settings.locator('.set-zone-name', { hasText: '视图' }) });
-    await zone.locator('.set-zone-head').click();
-    // qing-e2e-class-allow-end
-    await expect(zone).not.toHaveClass(/zonefold-closed/);
+    // 动效模式位于设置页双栏重构后的「界面与交互」左侧导航分组下
+    await settings.locator('#setNav [data-setnav="interface"]').click();
+    await expect(settings.locator('#setMotion-qsel')).toBeVisible();
 
     // —— 切「减弱」：新页面 body 带 motion-reduced、data-motion=reduced ——
     await selectMotion(settings, '减弱');

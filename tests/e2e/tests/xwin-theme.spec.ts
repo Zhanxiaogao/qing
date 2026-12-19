@@ -16,16 +16,10 @@ async function settledClick(locator: Locator): Promise<void> {
   await locator.click();
 }
 
-/** 展开设置抽屉的某个分区（首次使用全部折叠） */
-async function expandZone(page: Page, name: string): Promise<Locator> {
-  const zone = page
-    // qing-e2e-class-allow-begin(旧前端 /settings 页现有选择器，无 data-testid 可用；该路由迁移改写本 spec 时删除)
-    .locator('#setDrawer .set-zone')
-    .filter({ has: page.locator('.set-zone-name', { hasText: name }) });
-  await zone.locator('.set-zone-head').click();
-  // qing-e2e-class-allow-end
-  await expect(zone).not.toHaveClass(/zonefold-closed/);
-  return zone;
+/** 切换到设置页的「外观与主题」左侧分组（默认已激活，显式点击确保可见） */
+async function selectAppearanceNav(page: Page): Promise<Locator> {
+  await page.locator('#setNav [data-setnav="appearance"]').click();
+  return page.locator('#setDrawer');
 }
 
 /** 等到新页面全部令牌的 computed value 与旧页面逐名一致（真实 storage 同步完成后） */
@@ -62,7 +56,7 @@ test.describe('主题 / 强调色跨窗口同步', () => {
     const bodyLight = (p: Page) => p.evaluate(() => document.body.classList.contains('light'));
 
     // —— 浅色：旧设置页真实 UI 切换 → 新页面 body.light + 全部令牌跟随 ——
-    const zone = await expandZone(settings, '主题');
+    const zone = await selectAppearanceNav(settings);
     // qing-e2e-class-allow-begin(旧前端 /settings 页现有选择器；该路由迁移改写本 spec 时删除)
     await zone.locator('#themeRow .theme-btn[data-theme="light"]').click();
     await expect

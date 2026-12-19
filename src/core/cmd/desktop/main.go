@@ -444,18 +444,7 @@ func main() {
 			// 丢掉系统明暗的 2s 缓存：否则紧随其后的新子窗口可能按旧值取底色。
 			uisrv.InvalidateSystemTheme()
 			// 同步主窗与全部已登记存活子窗的原生标题栏/边框，并通知可见窗口复核内核主题。
-			applyWindowTheme(hwnd, dark)
-			for _, wh := range listWindowHwnds() {
-				if alive, _, _ := procIsWindow.Call(wh); alive == 0 {
-					continue
-				}
-				if wh != hwnd {
-					applyWindowTheme(wh, dark)
-				}
-				if vis, _, _ := procIsWindowVisible.Call(wh); vis != 0 {
-					postWindowEval(wh, "typeof syncThemeFromKernel==='function'&&syncThemeFromKernel()")
-				}
-			}
+			syncAllWindowsTheme(hwnd, dark)
 			invalidateChildPoolTheme(effective)
 		}
 	}()

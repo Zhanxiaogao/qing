@@ -25,16 +25,8 @@ test.describe('设置 · 界面字体', () => {
       );
     }
     await gotoBooted(page, '/settings');
-    // 设置页的顶层分区默认全部折叠（首次使用，localStorage 无记录），
-    // 先展开「主题」分区再点界面字体下拉（同 theme.spec.ts 口径）。
-    const themeZone = page
-      .locator('#setDrawer .set-zone')
-      .filter({ has: page.locator('.set-zone-name', { hasText: /^主题$/ }) });
-    await themeZone.locator('.set-zone-head').click();
-    await expect(themeZone).not.toHaveClass(/zonefold-closed/);
-
-    // 「主题」分区展开后字体按钮落在首屏之下：直接点会被下一次 scroll 事件把下拉关掉，
-    // 走 clickSettled（滚到视口中部、等滚动静止再点）。
+    // 设置页双栏重构后默认激活「外观与主题」分组，界面字体选择器直接挂载在当前可见面板内；
+    // 仍走 clickSettled（滚到视口中部、等滚动静止再点）避免容器滚动事件误关下拉。
     const fontBtn = page.locator('#setFontBtn');
 
     // 打开下拉：501 ⇒ 精选回退（置顶 2 项 + 定板精选 10 条）
@@ -56,7 +48,7 @@ test.describe('设置 · 界面字体', () => {
     expect(await page.evaluate(() => localStorage.getItem('qing.uifont'))).toBe('system');
 
     // 重开 → 搜索 → 点列表尾部选项（Times New Roman）：弹层门户到 body + fixed 定位，
-    // 不被 .set-zone 的 overflow:hidden 裁剪（原地 absolute 时尾部行点不中）。
+    // 不被设置卡片容器的 overflow 裁剪（原地 absolute 时尾部行点不中）。
     await clickSettled(fontBtn);
     await page.locator('#setFontSearch').fill('Times');
     await page.locator('#setFontList .fontpick-opt[data-val="Times New Roman"]').click();
