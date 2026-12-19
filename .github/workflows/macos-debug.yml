@@ -1,0 +1,196 @@
+name: macos-debug
+
+# 按需 macOS 远程排障工作流（仅手动触发 + 仅仓库所有者可运行）：
+#   - 通过 Tailscale 私有内网暴露内置 OpenSSH (22) 与屏幕共享 VNC (5900)，绝不暴露公网端口
+#   - 默认先编译最新前端与 dist/qing.app 并复制到 ~/Desktop/qing.app，连上即可直接双机联调/手测
+#   - 严格超时保护（默认 45 分钟，上限 60 分钟），排查完毕后在 SSH 执行 `touch /tmp/stop-debug` 或手动 Cancel 释放
+on:
+  workflow_dispatch:
+    inputs:
+      runner:
+        description: "macOS Runner 镜像"
+        type: choice
+        default: "macos-15"
+        options:
+          - "macos-15"
+          - "macos-26"
+          - "macos-15-intel"
+      duration_minutes:
+        description: "最长保活时间（分钟，排完请立刻结束）"
+        type: choice
+        default: "45"
+        options:
+          - "30"
+          - "45"
+          - "60"
+      build_app:
+        description: "连接前自动编译 dist/qing.app 并放到桌面"
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+jobs:
+  remote-debug:
+    if: ${{ github.actor == github.repository_owner }}
+    runs-on: ${{ inputs.runner }}
+    timeout-minutes: 75
+    steps:
+      - name: 校验必要 Secrets
+        env:
+          TS_AUTHKEY: ${{ secrets.TS_AUTHKEY }}
+          MAC_VNC_PASSWORD: ${{ secrets.MAC_VNC_PASSWORD }}
+        run: |
+          if [ -z "$TS_AUTHKEY" ]; then
+            echo "::error::缺少仓库 Secret: TS_AUTHKEY（请在 Tailscale 后台生成 Ephemeral + Reusable Auth Key 并写入 GitHub Secrets）"
+            exit 1
+          fi
+          if [ -z "$MAC_VNC_PASSWORD" ]; then
+            echo "::error::缺少仓库 Secret: MAC_VNC_PASSWORD（建议 8 位字母数字，用于 VNC 与 runner 密码）"
+            exit 1
+          fi
+
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        if: ${{ inputs.build_app }}
+        with:
+          go-version: "1.27.x"
+          cache-dependency-path: src/core/go.sum
+
+      - uses: actions/setup-node@v4
+        if: ${{ inputs.build_app }}
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: 编译前端与 qing.app（复制到桌面）
+        if: ${{ inputs.build_app }}
+        run: |
+          set -euo pipefail
+          ARCH="$(uname -m)"
+          if [ "$ARCH" = "arm64" ]; then
+            GOARCH_VAL="arm64"
+          else
+            GOARCH_VAL="amd64"
+          fi
+
+          (cd frontend && npm ci)
+          bash scripts/build-frontend.sh
+
+          QING_VER=""
+          if [ -f "VERSION" ]; then
+            QING_VER="$(grep -E -v '^[[:space:]]*(#|$)' VERSION | head -n 1 | tr -d '\r\n ')"
+          fi
+          QING_VER="${QING_VER:-$(git describe --tags --abbrev=0 2>/dev/null || echo dev)}"
+
+          mkdir -p dist
+          (
+            cd src/core
+            CGO_ENABLED=0 GOARCH="$GOARCH_VAL" go build \
+              -tags "http2legacy purego" \
+              -ldflags "-X qing/core/internal/appver.Version=${QING_VER}" \
+              -o ../../dist/qing ./cmd/desktop-mac
+          )
+
+          python3 scripts/build-macos-app.py \
+            --binary dist/qing \
+            --arch "$GOARCH_VAL" \
+            --out dist \
+            --version "$QING_VER"
+
+          rm -rf "$HOME/Desktop/qing.app"
+          cp -R dist/qing.app "$HOME/Desktop/qing.app"
+          echo "已生成并放置到桌面: $HOME/Desktop/qing.app ($GOARCH_VAL, $QING_VER)"
+
+      - name: 接入 Tailscale 私有内网
+        uses: tailscale/github-action@v4
+        with:
+          authkey: ${{ secrets.TS_AUTHKEY }}
+          hostname: qing-mac-debug
+
+      - name: 启用 macOS 内置 OpenSSH 与屏幕共享 (VNC)
+        env:
+          MAC_VNC_PASSWORD: ${{ secrets.MAC_VNC_PASSWORD }}
+          MAC_SSH_PUBKEY: ${{ secrets.MAC_SSH_PUBKEY }}
+        run: |
+          set -euo pipefail
+
+          # 1. 设置 runner 账号密码（用于解锁桌面 / sudo / SSH 密码兜底）
+          sudo dscl . -passwd /Users/runner "$MAC_VNC_PASSWORD"
+
+          # 2. 注入本机 SSH 公钥，支持免密 SSH
+          mkdir -p "$HOME/.ssh"
+          chmod 700 "$HOME/.ssh"
+          : > "$HOME/.ssh/authorized_keys"
+          if [ -n "${MAC_SSH_PUBKEY:-}" ]; then
+            printf '%s\n' "$MAC_SSH_PUBKEY" >> "$HOME/.ssh/authorized_keys"
+          fi
+          curl -fsSL "https://github.com/${GITHUB_REPOSITORY_OWNER}.keys" >> "$HOME/.ssh/authorized_keys" 2>/dev/null || true
+          chmod 600 "$HOME/.ssh/authorized_keys"
+
+          # 3. 启用系统 OpenSSH 服务
+          sudo systemsetup -setremotelogin on 2>/dev/null || true
+          sudo launchctl enable system/com.openssh.sshd 2>/dev/null || true
+          sudo launchctl bootstrap system /System/Library/LaunchDaemons/ssh.plist 2>/dev/null || \
+            sudo launchctl load -w /System/Library/LaunchDaemons/ssh.plist 2>/dev/null || true
+
+          # 4. 配置 macOS 内置 Screen Sharing (VNC)
+          KICKSTART="/System/Library/CoreServices/RemoteManagement/ARDAgent.app/Contents/Resources/kickstart"
+          sudo "$KICKSTART" -configure -allowAccessFor -allUsers -privs -all
+          sudo "$KICKSTART" -configure -clientopts -setvnclegacy -vnclegacy yes
+
+          python3 - <<'PY' | sudo tee /Library/Preferences/com.apple.VNCSettings.txt > /dev/null
+          import os
+          pw = os.environ["MAC_VNC_PASSWORD"][:8].encode("utf-8")
+          key = bytes.fromhex("1734516E8BA8C5E2FF1C39567390ADCA")
+          out = bytes((pw[i] if i < len(pw) else 0) ^ key[i] for i in range(len(key)))
+          print(out.hex().upper())
+          PY
+          sudo chmod 600 /Library/Preferences/com.apple.VNCSettings.txt
+
+          sudo defaults write /Library/Preferences/com.apple.RemoteManagement VNCAlwaysStartOnConsole -bool true
+          sudo "$KICKSTART" -activate -restart -agent -console
+          sudo launchctl enable system/com.apple.screensharing 2>/dev/null || true
+          sudo launchctl bootstrap system /System/Library/LaunchDaemons/com.apple.screensharing.plist 2>/dev/null || \
+            sudo launchctl load -w /System/Library/LaunchDaemons/com.apple.screensharing.plist 2>/dev/null || true
+
+          sleep 2
+          echo "=== 端口自检 ==="
+          nc -zv 127.0.0.1 22 || echo "警告: SSH 22 端口未监听"
+          nc -zv 127.0.0.1 5900 || echo "警告: VNC 5900 端口未监听"
+
+      - name: 输出连接信息并保活等待排障
+        env:
+          DURATION_MIN: ${{ inputs.duration_minutes }}
+        run: |
+          TS_BIN="$(command -v tailscale || echo /usr/local/bin/tailscale)"
+          TS_IP="$("$TS_BIN" ip -4 | head -n 1 || true)"
+
+          echo "================================================================"
+          echo "  macOS 远程排障环境已就绪（通过 Tailscale 私有内网连接）"
+          echo "  Runner 镜像 : ${{ inputs.runner }} ($(uname -m))"
+          echo "  Tailscale IP: ${TS_IP:-请运行 tailscale status 查看 qing-mac-debug}"
+          echo "  SSH 连接    : ssh runner@${TS_IP:-qing-mac-debug}"
+          echo "  VNC 直连    : ${TS_IP:-qing-mac-debug}:5900（密码为 MAC_VNC_PASSWORD 前 8 位）"
+          echo "  VNC 隧道兜底: ssh -L 5900:127.0.0.1:5900 runner@${TS_IP:-qing-mac-debug} 后连 127.0.0.1:5900"
+          echo "  桌面产物    : ~/Desktop/qing.app"
+          echo "  提前结束    : 在 SSH 里执行 touch /tmp/stop-debug 或在网页点 Cancel workflow"
+          echo "================================================================"
+
+          END_TS=$(( $(date +%s) + DURATION_MIN * 60 ))
+          while [ "$(date +%s)" -lt "$END_TS" ]; do
+            if [ -f /tmp/stop-debug ]; then
+              echo "检测到 /tmp/stop-debug，正常结束调试会话。"
+              break
+            fi
+            sleep 5
+          done
+
+      - name: 清理并退出 Tailscale 节点
+        if: always()
+        run: |
+          TS_BIN="$(command -v tailscale || echo /usr/local/bin/tailscale)"
+          "$TS_BIN" logout 2>/dev/null || true

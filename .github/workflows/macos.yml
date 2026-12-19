@@ -1,7 +1,7 @@
 name: macos-build
 
 # macOS 原生构建与冒烟回归（按需手动触发）：
-#   - 覆盖 Intel (amd64, macos-15-intel) 与 Apple Silicon (arm64, macos-14)
+#   - 覆盖 Intel (amd64, macos-15-intel) 与 Apple Silicon (arm64, macos-15)
 #   - 先建前端产物再编壳，保证 //go:embed 打包最新前端
 #   - 启动 .app 验证 /api/shell/caps 全量契约（paritydump caps-check）及 Playwright 冒烟
 on:
@@ -31,7 +31,7 @@ jobs:
         include:
           - runner: macos-15-intel
             arch: amd64
-          - runner: macos-14
+          - runner: macos-15
             arch: arm64
     runs-on: ${{ matrix.runner }}
     steps:
