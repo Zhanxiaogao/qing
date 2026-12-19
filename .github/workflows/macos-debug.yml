@@ -18,7 +18,7 @@ on:
       duration_minutes:
         description: "最长保活时间（分钟，排完请立刻结束）"
         type: choice
-        default: "45"
+        default: "60"
         options:
           - "30"
           - "45"
@@ -159,7 +159,7 @@ jobs:
           sudo launchctl bootstrap system /System/Library/LaunchDaemons/ssh.plist 2>/dev/null || \
             sudo launchctl load -w /System/Library/LaunchDaemons/ssh.plist 2>/dev/null || true
 
-          # 4. 注入屏幕录制与远程控制 TCC 权限（修复 macOS 15 ScreenCaptureKit/replayd 拒绝导致的 VNC 黑屏）
+          # 4. 注入屏幕录制与远程控制 TCC 权限（修复 macOS 15 ScreenCaptureKit/replayd 拒绝导致的 VNC 黑屏与鼠标失效）
           sudo sqlite3 "/Library/Application Support/com.apple.TCC/TCC.db" "
             INSERT OR REPLACE INTO access (service, client, client_type, auth_value, auth_reason, auth_version, csreq, policy_id, indirect_object_identifier_type, indirect_object_identifier, indirect_object_code_identity, flags)
             VALUES
@@ -167,13 +167,26 @@ jobs:
               ('kTCCServicePostEvent', 'com.apple.screensharing.agent', 0, 2, 4, 1, NULL, NULL, 0, 'UNUSED', NULL, 0),
               ('kTCCServiceAccessibility', 'com.apple.screensharing.agent', 0, 2, 4, 1, NULL, NULL, 0, 'UNUSED', NULL, 0),
               ('kTCCServiceScreenCapture', 'com.apple.screensharingd', 0, 2, 4, 1, NULL, NULL, 0, 'UNUSED', NULL, 0),
-              ('kTCCServiceScreenCapture', 'com.apple.RemoteDesktopAgent', 0, 2, 4, 1, NULL, NULL, 0, 'UNUSED', NULL, 0);
+              ('kTCCServicePostEvent', 'com.apple.screensharingd', 0, 2, 4, 1, NULL, NULL, 0, 'UNUSED', NULL, 0),
+              ('kTCCServiceAccessibility', 'com.apple.screensharingd', 0, 2, 4, 1, NULL, NULL, 0, 'UNUSED', NULL, 0),
+              ('kTCCServiceScreenCapture', 'com.apple.RemoteDesktopAgent', 0, 2, 4, 1, NULL, NULL, 0, 'UNUSED', NULL, 0),
+              ('kTCCServicePostEvent', 'com.apple.RemoteDesktopAgent', 0, 2, 4, 1, NULL, NULL, 0, 'UNUSED', NULL, 0),
+              ('kTCCServiceAccessibility', 'com.apple.RemoteDesktopAgent', 0, 2, 4, 1, NULL, NULL, 0, 'UNUSED', NULL, 0);
           " || true
 
-          # 降低远程桌面渲染开销（关闭半透明与窗口动画，缓解 VNC 卡顿）
+          # 降低远程桌面渲染开销（纯色暗底壁纸 + 关闭半透明与窗口动画，大幅缓解 VNC 卡顿）
           defaults write com.apple.universalaccess reduceTransparency -bool true || true
           defaults write com.apple.universalaccess reduceMotion -bool true || true
           defaults write NSGlobalDomain NSAutomaticWindowAnimationsEnabled -bool false || true
+          python3 - <<'PY' || true
+          import zlib, struct
+          w, h, rgb = 64, 64, (28, 30, 34)
+          raw = b''.join(b'\x00' + bytes(rgb) * w for _ in range(h))
+          def chunk(t, d): return struct.pack('!I', len(d)) + t + d + struct.pack('!I', zlib.crc32(t + d) & 0xffffffff)
+          png = b'\x89PNG\r\n\x1a\n' + chunk(b'IHDR', struct.pack('!IIBBBBB', w, h, 8, 2, 0, 0, 0)) + chunk(b'IDAT', zlib.compress(raw, 9)) + chunk(b'IEND', b'')
+          open('/tmp/solid_bg.png', 'wb').write(png)
+          PY
+          osascript -e 'tell application "System Events" to set picture of every desktop to POSIX file "/tmp/solid_bg.png"' 2>/dev/null || true
 
           # 5. 配置 macOS 内置 Screen Sharing (VNC)
           KICKSTART="/System/Library/CoreServices/RemoteManagement/ARDAgent.app/Contents/Resources/kickstart"
@@ -200,6 +213,10 @@ jobs:
           echo "=== 端口自检 ==="
           nc -zv 127.0.0.1 22 || echo "警告: SSH 22 端口未监听"
           nc -zv 127.0.0.1 5900 || echo "警告: VNC 5900 端口未监听"
+
+          if [ -d /Applications/qing.app ]; then
+            open -a /Applications/qing.app 2>/dev/null || true
+          fi
 
       - name: 输出连接信息并保活等待排障
         env:
