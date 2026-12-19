@@ -99,15 +99,19 @@ def main() -> int:
     build_sh = SCRIPTS / "build-macos.sh"
     check("scripts/build-macos.sh 存在（与 build-windows.sh 对等）", build_sh.is_file())
     if build_sh.is_file():
-        bash = shutil.which("bash")
-        if not bash and sys.platform == "win32":
+        bash = None
+        if sys.platform == "win32":
             for cand in (r"C:\Program Files\Git\bin\bash.exe", r"C:\Program Files\Git\usr\bin\bash.exe"):
                 if Path(cand).is_file():
                     bash = cand
                     break
+        if not bash:
+            found = shutil.which("bash")
+            if found and not (sys.platform == "win32" and found.lower().endswith(r"\system32\bash.exe")):
+                bash = found
         if bash:
-            r = subprocess.run([bash, "-n", str(build_sh)], capture_output=True, text=True)
-            check("build-macos.sh bash -n 语法通过", r.returncode == 0, r.stderr.strip())
+            r = subprocess.run([bash, "-n", str(build_sh)], capture_output=True, text=True, encoding="utf-8", errors="replace")
+            check("build-macos.sh bash -n 语法通过", r.returncode == 0, (r.stderr or "").strip())
         else:
             check("build-macos.sh bash -n 语法检查（未找到 bash，跳过语法解析）", True)
         src = build_sh.read_text(encoding="utf-8")

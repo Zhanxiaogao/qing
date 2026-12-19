@@ -17,6 +17,7 @@ import (
 	"qing/core/internal/rest"
 	"qing/core/internal/shellapi"
 	"qing/core/internal/socks5"
+	"qing/core/internal/sysnet"
 	"qing/core/internal/sysops"
 	"qing/core/internal/tun"
 	"runtime"
@@ -169,10 +170,11 @@ type Server struct {
 	// mcpSubs 是主窗口订阅 MCP 审批事件的 SSE 通道集合。
 	// 不能复用 AI 聊天那条：那条是请求级的，MCP 审批没有对应的浏览器请求。
 	mcpSubs mcpSubsState
-	// apiAddrMu / apiAddr 记下 ListenAndServe 实际用的地址，
-	// 让设置页能显示一个「可直接填进 MCP 客户端」的端点 URL。
+	// apiAddrMu / apiAddr 记下 ListenAndServe / StartUIServer 实际用的本机地址，
+	// 让设置页能显示一个「可直接填进 MCP 客户端」的端点 URL；uiSrv 供 Shutdown 优雅关闭。
 	apiAddrMu sync.Mutex
 	apiAddr   string
+	uiSrv     *http.Server
 
 	// ---- 手机应用信息同步与图标持久缓存----
 	// appMetaCache 缓存「Android 包名 → 应用名 / 图标」表：启动时从 app-icons/mobile/meta.json
@@ -474,20 +476,31 @@ func (a *Server) SocksServer() *socks5.Server { return a.socks }
 //
 // 顺序：lanGuard（来源 IP）→ cors（跨源许可）→ csrfGuard（写操作加固）→ mux。
 // cors 处理 OPTIONS 预检并直接返回，因此预检不会进到 csrfGuard。
-func (a *Server) Handler() http.Handler { return a.lanGuard(cors(csrfGuard(a.mux))) }
+func (a *Server) Handler() http.Handler {
+	return a.lanGuard(a.corsMiddleware(a.csrfMiddleware(a.mux)))
+}
 
-// ListenAndServe 在指定地址启动服务（阻塞）。
+// ListenAndServe 在指定地址启动服务（阻塞），内部使用防双栈分裂监听。
 func (a *Server) ListenAndServe(addr string) error {
-	// 记下来给 MCP 状态接口用：设置页要显示一个「可直接填进客户端」的端点 URL，
-	// 而监听地址由 cmd/core 的 -api 决定，Server 自己看不到。
-	a.apiAddrMu.Lock()
-	a.apiAddr = addr
-	a.apiAddrMu.Unlock()
+	ln, err := sysnet.ListenTCP(addr)
+	if err != nil {
+		return err
+	}
+	localAddr := normalizeLocalAPIAddr(ln.Addr().String(), addr)
+	a.SetAPIAddr(localAddr)
 	if a.srv != nil {
 		a.srv.AddSelfAddr(addr)
+		a.srv.AddSelfAddr(localAddr)
 	}
 	a.StartLANDiscovery()
-	return http.ListenAndServe(addr, a.Handler())
+	srv := &http.Server{
+		Addr:              addr,
+		Handler:           a.Handler(),
+		ReadHeaderTimeout: 10 * time.Second,
+		IdleTimeout:       120 * time.Second,
+	}
+	a.setUIServer(srv)
+	return srv.Serve(ln)
 }
 
 // SetAPIAddr 记录实际管理端口地址，供桌面壳等直接启服入口同步局域网发现与配对端口信息。
@@ -642,6 +655,7 @@ func (a *Server) routes() {
 		}
 		writeJSON(w, 200, map[string]any{
 			"status":        "ok",
+			"instanceId":    a.serverInstanceID(),
 			"os":            runtime.GOOS,
 			"version":       appver.Current(),
 			"repoUrl":       appver.RepoURL(),

@@ -17,6 +17,7 @@ import (
 	"errors"
 	"net"
 	"net/http"
+	"qing/core/internal/sysnet"
 	"strings"
 	"sync"
 	"time"
@@ -83,7 +84,7 @@ func (s *Server) StartAIProxy(addr string) error {
 	s.aiPortMu.Unlock()
 	s.StopAIProxy()
 
-	ln, err := net.Listen("tcp", addr)
+	ln, err := sysnet.ListenTCP(addr)
 	if err != nil {
 		return err
 	}

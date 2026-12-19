@@ -30,13 +30,31 @@ type lanDiscoverReply struct {
 }
 
 var (
-	lanDiscMu   sync.Mutex
-	lanDiscConn *net.UDPConn
+	lanDiscMu    sync.Mutex
+	lanDiscConn  *net.UDPConn
+	lanDiscOwner *Server
 )
 
-// StartLANDiscovery 启动局域网 UDP 发现应答器（端口被占时静默跳过，绝不阻塞主服务启动）。
+// StartLANDiscovery 启动局域网 UDP 发现应答器（幂等；端口被占时静默跳过，绝不阻塞主服务启动）。
 func (a *Server) StartLANDiscovery() {
+	lanDiscMu.Lock()
+	if lanDiscConn != nil && lanDiscOwner == a {
+		lanDiscMu.Unlock()
+		return
+	}
+	lanDiscMu.Unlock()
 	_, _ = a.startLANDiscoveryAt(lanDiscoveryPort)
+}
+
+// StopLANDiscovery 释放本实例持有的局域网 UDP 发现监听。
+func (a *Server) StopLANDiscovery() {
+	lanDiscMu.Lock()
+	if lanDiscOwner == a && lanDiscConn != nil {
+		_ = lanDiscConn.Close()
+		lanDiscConn = nil
+		lanDiscOwner = nil
+	}
+	lanDiscMu.Unlock()
 }
 
 func (a *Server) startLANDiscoveryAt(port int) (*net.UDPConn, error) {
@@ -50,6 +68,7 @@ func (a *Server) startLANDiscoveryAt(port int) (*net.UDPConn, error) {
 			_ = lanDiscConn.Close()
 		}
 		lanDiscConn = conn
+		lanDiscOwner = a
 		lanDiscMu.Unlock()
 	}
 

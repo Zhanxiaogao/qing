@@ -4,8 +4,10 @@ package main
 
 import (
 	"errors"
+	"runtime"
 	"sort"
 	"sync"
+	"time"
 	"unsafe"
 
 	"github.com/ebitengine/purego"
@@ -36,8 +38,15 @@ var (
 	ctCopyDispName func(uintptr) uintptr
 
 	mouseDownRecOnce   sync.Once
-	lastMouseDownByWin sync.Map // uintptr(NSWindow) -> objc.ID (retained NSEvent)
+	lastMouseDownByWin sync.Map // uintptr(NSWindow) -> cachedMouseDown
 )
+
+type cachedMouseDown struct {
+	ev objc.ID
+	at time.Time
+}
+
+const maxCachedMouseDownAge = 2 * time.Second
 
 func initMacFrameworks() bool {
 	macFWOnce.Do(func() {
@@ -76,9 +85,10 @@ func nsStringPurego(s string) objc.ID {
 	return objc.ID(objc.GetClass("NSString")).Send(objc.RegisterName("stringWithUTF8String:"), s)
 }
 
-// setNativeWindowAppearance 在主线程设置 NSWindow.appearance，使原生标题栏随应用主题切换。
-func setNativeWindowAppearance(nsWin unsafe.Pointer, effectiveTheme string) {
-	if nsWin == nil || !initMacFrameworks() {
+// setNativeWindowAppearance 在主线程解析存活窗口句柄并设置 NSWindow.appearance，
+// 使原生标题栏随应用主题切换，避免后台取裸指针再跨线程解引用导致的 UAF 闪退。
+func setNativeWindowAppearance(resolveNSWin func() unsafe.Pointer, effectiveTheme string) {
+	if resolveNSWin == nil || !initMacFrameworks() {
 		return
 	}
 	name := "NSAppearanceNameDarkAqua"
@@ -86,6 +96,10 @@ func setNativeWindowAppearance(nsWin unsafe.Pointer, effectiveTheme string) {
 		name = "NSAppearanceNameAqua"
 	}
 	application.InvokeSync(func() {
+		nsWin := resolveNSWin()
+		if nsWin == nil {
+			return
+		}
 		win := objc.ID(uintptr(nsWin))
 		if win == 0 {
 			return
@@ -97,14 +111,18 @@ func setNativeWindowAppearance(nsWin unsafe.Pointer, effectiveTheme string) {
 	})
 }
 
-// installDocumentStartScript 向窗口内 WKWebView 的 WKUserContentController 注册
-// AtDocumentStart 脚本，并禁用触控板左右滑前进后退与双指捏合缩放，保持桌面应用手感。
-func installDocumentStartScript(nsWin unsafe.Pointer, source string) {
-	if nsWin == nil || !initMacFrameworks() {
+// installDocumentStartScript 在主线程解析存活窗口并向 WKWebView 的 WKUserContentController
+// 注册 AtDocumentStart 脚本，禁用触控板左右滑前进后退与双指捏合缩放。
+func installDocumentStartScript(resolveNSWin func() unsafe.Pointer, source string) {
+	if resolveNSWin == nil || !initMacFrameworks() {
 		return
 	}
 	application.InvokeSync(func() {
 		ensureMouseDownRecorderMainThread()
+		nsWin := resolveNSWin()
+		if nsWin == nil {
+			return
+		}
 		win := objc.ID(uintptr(nsWin))
 		if win == 0 {
 			return
@@ -163,9 +181,16 @@ func findWKWebView(view objc.ID, depth int) objc.ID {
 }
 
 // activateProcessByPID 通过 NSRunningApplication 激活已运行的同应用实例，避免触发 System Events 权限弹窗。
+// 该调用发生在 app.Run 之前（尚无主事件循环池），必须锁定 OS 线程并自带 NSAutoreleasePool。
 func activateProcessByPID(pid int) bool {
 	if pid <= 0 || !initMacFrameworks() {
 		return false
+	}
+	runtime.LockOSThread()
+	defer runtime.UnlockOSThread()
+	pool := objc.ID(objc.GetClass("NSAutoreleasePool")).Send(objc.RegisterName("new"))
+	if pool != 0 {
+		defer pool.Send(objc.RegisterName("drain"))
 	}
 	app := objc.ID(objc.GetClass("NSRunningApplication")).
 		Send(objc.RegisterName("runningApplicationWithProcessIdentifier:"), int32(pid))
@@ -174,6 +199,21 @@ func activateProcessByPID(pid int) bool {
 	}
 	const nsApplicationActivateIgnoringOtherApps = uint(1 << 1)
 	return objc.Send[bool](app, objc.RegisterName("activateWithOptions:"), nsApplicationActivateIgnoringOtherApps)
+}
+
+// clearWindowMouseDown 释放某窗口缓存的按下事件，防止窗口销毁后泄漏 retained NSEvent 或指针复用命中陈旧事件。
+func clearWindowMouseDown(nsWin unsafe.Pointer) {
+	if nsWin == nil || !initMacFrameworks() {
+		return
+	}
+	key := uintptr(nsWin)
+	if prev, loaded := lastMouseDownByWin.LoadAndDelete(key); loaded {
+		if c, ok := prev.(cachedMouseDown); ok && c.ev != 0 {
+			application.InvokeAsync(func() {
+				c.ev.Send(objc.RegisterName("release"))
+			})
+		}
+	}
 }
 
 // ensureMouseDownRecorderMainThread 注册纯记录型 NSEvent local monitor，
@@ -193,9 +233,10 @@ func ensureMouseDownRecorderMainThread() {
 				win := event.Send(selWin)
 				if win != 0 {
 					event.Send(selRetain)
-					if prev, loaded := lastMouseDownByWin.Swap(uintptr(win), event); loaded {
-						if prevID, ok := prev.(objc.ID); ok && prevID != 0 {
-							prevID.Send(selRelease)
+					item := cachedMouseDown{ev: event, at: time.Now()}
+					if prev, loaded := lastMouseDownByWin.Swap(uintptr(win), item); loaded {
+						if old, ok := prev.(cachedMouseDown); ok && old.ev != 0 {
+							old.ev.Send(selRelease)
 						}
 					}
 				}
@@ -210,8 +251,8 @@ func ensureMouseDownRecorderMainThread() {
 				win := event.Send(selWin)
 				if win != 0 {
 					if prev, loaded := lastMouseDownByWin.LoadAndDelete(uintptr(win)); loaded {
-						if prevID, ok := prev.(objc.ID); ok && prevID != 0 {
-							prevID.Send(selRelease)
+						if old, ok := prev.(cachedMouseDown); ok && old.ev != 0 {
+							old.ev.Send(selRelease)
 						}
 					}
 				}
@@ -223,13 +264,18 @@ func ensureMouseDownRecorderMainThread() {
 	})
 }
 
-// startNativeWindowDrag 在主线程触发 NSWindow.performWindowDragWithEvent: 实现原生标题栏拖拽。
-func startNativeWindowDrag(nsWin unsafe.Pointer) {
-	if nsWin == nil || !initMacFrameworks() {
+// startNativeWindowDrag 在主线程解析存活窗口并触发 NSWindow.performWindowDragWithEvent: 实现原生标题栏拖拽。
+// 额外校验当前左键确实处于按下态且缓存事件未过期，避免误传入陈旧 NSEvent 导致拖拽态卡死。
+func startNativeWindowDrag(resolveNSWin func() unsafe.Pointer) {
+	if resolveNSWin == nil || !initMacFrameworks() {
 		return
 	}
 	application.InvokeSync(func() {
 		ensureMouseDownRecorderMainThread()
+		nsWin := resolveNSWin()
+		if nsWin == nil {
+			return
+		}
 		win := objc.ID(uintptr(nsWin))
 		if win == 0 {
 			return
@@ -237,14 +283,24 @@ func startNativeWindowDrag(nsWin unsafe.Pointer) {
 		var ev objc.ID
 		fromCache := false
 		if cached, ok := lastMouseDownByWin.LoadAndDelete(uintptr(win)); ok {
-			if cachedID, okID := cached.(objc.ID); okID && cachedID != 0 {
-				ev = cachedID
-				fromCache = true
+			if c, okC := cached.(cachedMouseDown); okC && c.ev != 0 {
+				if time.Since(c.at) <= maxCachedMouseDownAge {
+					ev = c.ev
+					fromCache = true
+				} else {
+					c.ev.Send(objc.RegisterName("release"))
+				}
 			}
 		}
 		if fromCache {
 			defer ev.Send(objc.RegisterName("release"))
-		} else {
+		}
+		// 若鼠标左键已松开（例如异步请求到达晚于 mouseup），绝不发起拖拽，避免 AppKit 拖拽循环卡住。
+		nsEventCls := objc.ID(objc.GetClass("NSEvent"))
+		if objc.Send[uint](nsEventCls, objc.RegisterName("pressedMouseButtons"))&1 == 0 {
+			return
+		}
+		if ev == 0 {
 			ev = objc.ID(objc.GetClass("NSApplication")).
 				Send(objc.RegisterName("sharedApplication")).
 				Send(objc.RegisterName("currentEvent"))

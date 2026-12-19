@@ -28,6 +28,7 @@ import (
 	"time"
 
 	"qing/core/internal/certmgr"
+	"qing/core/internal/sysnet"
 )
 
 // FlowSink 用于把捕获到的流量上报给上层（与 proxy.Flow 的发布通道对接）。
@@ -186,7 +187,7 @@ func New(addr string, cm *certmgr.Manager, sink FlowSink) *Server {
 
 // StartAt 在指定地址启动监听（阻塞）。用于运行时切换端口/网卡。
 func (s *Server) StartAt(addr string) error {
-	ln, err := net.Listen("tcp", addr)
+	ln, err := sysnet.ListenTCP(addr)
 	if err != nil {
 		return fmt.Errorf("SOCKS5 监听 %s 失败: %w", addr, err)
 	}
@@ -224,7 +225,7 @@ func (s *Server) StartBackground(addr string) error {
 	var err error
 	deadline := time.Now().Add(3 * time.Second)
 	for {
-		ln, err = net.Listen("tcp", addr)
+		ln, err = sysnet.ListenTCP(addr)
 		if err == nil {
 			break
 		}
@@ -251,7 +252,7 @@ func (s *Server) StartBackground(addr string) error {
 
 // Start 启动监听（阻塞），使用构造时的地址。
 func (s *Server) Start() error {
-	ln, err := net.Listen("tcp", s.addr)
+	ln, err := sysnet.ListenTCP(s.addr)
 	if err != nil {
 		return fmt.Errorf("SOCKS5 监听 %s 失败: %w", s.addr, err)
 	}

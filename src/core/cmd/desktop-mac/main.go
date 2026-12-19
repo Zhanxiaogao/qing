@@ -32,6 +32,7 @@ import (
 
 	"qing/core/internal/certmgr"
 	"qing/core/internal/proxy"
+	"qing/core/internal/sysproc"
 	"qing/core/internal/uisrv"
 	"qing/core/internal/winmgr"
 )
@@ -85,26 +86,20 @@ func main() {
 	srv.SetDirectHandler(api.CertPortalHandler())
 	api.RecoverStaleSystemProxy()
 	api.ApplyInitialListen()
-	srv.AddSelfAddr(*apiAddr)
-	localAPI := localAPIAddr(*apiAddr)
-	api.SetAPIAddr(localAPI)
-	api.StartLANDiscovery()
 	uisrv.SetBootHook(func(_ string, marks map[string]float64) {
 		if _, ok := marks["firstPaint"]; ok {
 			uisrv.StartupLog("boot", "platform", "darwin", "firstPaint", true)
 		}
 	})
 
-	go func() {
-		api.StartAIScheduler()
-		if err := api.ListenAndServe(*apiAddr); err != nil {
-			log.Printf("API 服务结束: %v", err)
-		}
-	}()
-
-	if !waitPort(localAPI, 10*time.Second) {
-		log.Printf("警告: %s 在 10s 内未就绪，窗口可能先显示连接失败页", localAPI)
+	api.StartAIScheduler()
+	// 同步强绑定管理端口（强制 IPv4 独占 + 尽力 IPv6 V6ONLY）并校验回环 instanceId；
+	// 彻底消除 :9001 双栈分裂、占位黑屏与 ListenAndServe 覆盖 APIAddr / 重复启动 LAN 发现的问题。
+	bind, err := api.StartUIServer(*apiAddr, true)
+	if err != nil {
+		log.Fatalf("启动管理 API 服务失败: %v", err)
 	}
+	localAPI := bind.LocalAddr
 
 	token, err := newShellToken()
 	if err != nil {
@@ -122,6 +117,7 @@ func main() {
 		ShouldQuit:                  func() bool { return chain.shouldQuit() },
 		DisableDefaultSignalHandler: true,
 		OnShutdown: func() {
+			sysproc.SetNativeIconMainThreadRunner(nil)
 			uisrv.StartupLog("close", "ev", "app-shutdown")
 			api.Shutdown()
 		},
@@ -147,6 +143,9 @@ func main() {
 	app.Menu.SetApplicationMenu(buildMacAppMenu(app, func() {
 		mgr.Open("openSettingsWindow", "")
 	}))
+	app.Event.OnApplicationEvent(events.Mac.ApplicationDidFinishLaunching, func(_ *application.ApplicationEvent) {
+		sysproc.SetNativeIconMainThreadRunner(application.InvokeSync)
+	})
 	app.Event.OnApplicationEvent(events.Mac.ApplicationShouldHandleReopen, func(_ *application.ApplicationEvent) {
 		go platform.reopenMainWindow()
 	})

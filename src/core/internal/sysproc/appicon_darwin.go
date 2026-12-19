@@ -37,7 +37,24 @@ var (
 	iconMu    sync.Mutex
 	iconCache = map[string][]byte{}
 	iconTried = map[string]bool{} // 失败也记一笔：列表页反复渲染不能反复读盘
+
+	nativeIconRunnerMu sync.RWMutex
+	nativeIconRunner   func(func())
 )
+
+// SetNativeIconMainThreadRunner 注册将原生 AppKit 图标提取派发到主线程的执行器（由 mac 壳在事件循环就绪后注入、退出前清零）。
+func SetNativeIconMainThreadRunner(fn func(func())) {
+	nativeIconRunnerMu.Lock()
+	nativeIconRunner = fn
+	nativeIconRunnerMu.Unlock()
+}
+
+func currentNativeIconRunner() func(func()) {
+	nativeIconRunnerMu.RLock()
+	fn := nativeIconRunner
+	nativeIconRunnerMu.RUnlock()
+	return fn
+}
 
 // AppIconByName 返回该应用图标的 PNG 字节；识别不到则返回 nil。
 // name 必须是 RegisterApp 登记过的进程名（与 Windows 版同一契约）。

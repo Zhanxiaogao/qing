@@ -221,6 +221,8 @@ func (a *Server) Shutdown() {
 	// 也漏掉 StopHostsWatch / spool.Clear。这里补上 proxy 层的完整收尾。
 	_ = a.srv.Shutdown()
 	a.socks.Close()
+	a.StopLANDiscovery()
+	a.closeUIServer()
 	// jfix6：一并传入配置里的 listenIP —— 该 IP 可能已不是本机网卡地址，
 	// 只按「当前网卡 IP」匹配会认不出本程序的残留代理（详见 sysops 里的说明）。
 	// 起优先按「记录值精确匹配」认领，地址猜测退为兜底（P2-2）。

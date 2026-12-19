@@ -39,6 +39,7 @@ import (
 	"encoding/hex"
 	"sync"
 	"time"
+	"unsafe"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
 	"github.com/wailsapp/wails/v3/pkg/events"
@@ -408,7 +409,7 @@ func (p *winPlatform) Show(req winmgr.ShowRequest) bool {
 	var cancelOnce func()
 	cancelOnce = w.OnWindowEvent(events.Mac.WebViewDidFinishNavigation, func(_ *application.WindowEvent) {
 		cancelOnce()
-		go installDocumentStartScript(w.NativeWindow(), js)
+		go installDocumentStartScript(p.liveNativeWindowResolver(w), js)
 	})
 	p.registerChild(req.Name, req.ID, w, spec.DestroyOnClose)
 	return true
@@ -446,6 +447,7 @@ func (p *winPlatform) Destroy(name, id string) {
 	for _, un := range hooks {
 		un()
 	}
+	clearWindowMouseDown(entry.w.NativeWindow())
 	entry.intentClose = true
 	entry.w.Close()
 }
@@ -501,6 +503,7 @@ func (p *winPlatform) onChildWindowClosing(name, id string, destroyOnClose bool,
 
 	// 详情类：放行默认关闭 + 同步收尾（登记撤销 → mgr.Close 同步执行，
 	// winmgr 侧活窗登记先于内建销毁拆除，与 Windows 同步关窗语义对齐）。
+	clearWindowMouseDown(entry.w.NativeWindow())
 	p.retireChild(name, id, entry)
 	if closeSink != nil {
 		closeSink(name, id)
@@ -586,7 +589,7 @@ func (p *winPlatform) createMainWindow() *application.WebviewWindow {
 	var cancelOnce func()
 	cancelOnce = w.OnWindowEvent(events.Mac.WebViewDidFinishNavigation, func(_ *application.WindowEvent) {
 		cancelOnce()
-		go installDocumentStartScript(w.NativeWindow(), js)
+		go installDocumentStartScript(p.liveNativeWindowResolver(w), js)
 	})
 
 	unhook := []func(){
@@ -689,7 +692,22 @@ func (p *winPlatform) applyThemeBackground(effective string) {
 			continue
 		}
 		w.SetBackgroundColour(colour)
-		setNativeWindowAppearance(w.NativeWindow(), effective)
+		setNativeWindowAppearance(p.liveNativeWindowResolver(w), effective)
+	}
+}
+
+// liveNativeWindowResolver 返回一个在主线程上延迟解析存活 NSWindow* 的闭包：
+// 先校验窗口仍在 Wails 注册表存活再取 NativeWindow()，彻底消除异步派发期间窗口销毁导致的 UAF。
+func (p *winPlatform) liveNativeWindowResolver(w *application.WebviewWindow) func() unsafe.Pointer {
+	if w == nil {
+		return nil
+	}
+	wid := w.ID()
+	return func() unsafe.Pointer {
+		if _, alive := p.app.Window.GetByID(wid); !alive {
+			return nil
+		}
+		return w.NativeWindow()
 	}
 }
 
@@ -699,7 +717,7 @@ func (p *winPlatform) StartDrag(name, id string) bool {
 	if w == nil {
 		return false
 	}
-	go startNativeWindowDrag(w.NativeWindow())
+	go startNativeWindowDrag(p.liveNativeWindowResolver(w))
 	return true
 }
 

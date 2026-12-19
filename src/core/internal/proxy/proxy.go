@@ -10,6 +10,7 @@ import (
 	"net"
 	"net/http"
 	"qing/core/internal/certmgr"
+	"qing/core/internal/sysnet"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -477,7 +478,7 @@ func (s *Server) Start() error { return s.StartAt(s.Addr) }
 //
 // 每次调用都会创建独立的 listener 与 http.Server 实例，互不干扰。
 func (s *Server) StartAt(addr string) error {
-	ln, err := net.Listen("tcp", addr)
+	ln, err := sysnet.ListenTCP(addr)
 	if err != nil {
 		return fmt.Errorf("监听 %s 失败: %w", addr, err)
 	}
@@ -543,7 +544,7 @@ func (s *Server) StartBackground(addr string) error {
 	var err error
 	deadline := time.Now().Add(3 * time.Second)
 	for {
-		ln, err = net.Listen("tcp", addr)
+		ln, err = sysnet.ListenTCP(addr)
 		if err == nil {
 			break
 		}

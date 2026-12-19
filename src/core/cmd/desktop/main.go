@@ -16,7 +16,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"log"
-	"net/http"
 	"os"
 	"os/signal"
 	"path/filepath"
@@ -34,12 +33,11 @@ import (
 
 const (
 	proxyAddr = ":9000"
-	// UI/管理 API 监听地址。i 版起绑定所有网卡（":9001"），
+	// UI/管理 API 首选监听地址。绑定所有网卡（":9001"），
 	// 供手机通过局域网打开「证书二维码」页面（/cert）下载根 CA；
 	// 非本机来源由 uisrv 的局域网白名单中间件限制，只能访问证书页与证书下载。
+	// 若 9001 被其他进程占用或发生双栈分裂/回环劫持，StartUIServer 会自动顺延至空闲端口。
 	uiListenAddr = ":9001"
-	// 窗口/健康检查始终走本机回环地址。
-	uiLocalURL = "http://127.0.0.1:9001"
 )
 
 // mainWebView 是主窗口的 WebView 实例。
@@ -131,6 +129,9 @@ func main() {
 	// 各阶段时刻在 goroutine 内取 time.Since(t0)，随结果一起回传供启动日志使用。
 	type backendResult struct {
 		api        *uisrv.Server
+		uiURL      string
+		uiPort     int
+		uiFallback bool
 		err        error
 		tCert      int64
 		tProxyNew  int64
@@ -240,25 +241,19 @@ func main() {
 		api.ApplyInitialListen()
 		api.StartAIScheduler() // AI 定时任务调度器（幂等）
 		r.tListen = time.Since(t0).Milliseconds()
-		srv.AddSelfAddr(uiListenAddr)
-		api.SetAPIAddr(strings.TrimPrefix(uiLocalURL, "http://"))
-		api.StartLANDiscovery()
-		uiServer := &http.Server{
-			Addr:              uiListenAddr,
-			Handler:           api.Handler(),
-			ReadHeaderTimeout: 10 * time.Second,
-			IdleTimeout:       120 * time.Second,
+		// 同步强绑定管理端口（强制 IPv4 独占 + 尽力 IPv6 V6ONLY）并完成回环 instanceId 自检；
+		// 9001 被占位或被劫持时毫秒级自动顺延至空闲端口，彻底消除双栈分裂与 10 分钟假死。
+		bind, berr := api.StartUIServer(uiListenAddr, true)
+		if berr != nil {
+			r.err = fmt.Errorf("启动 UI 服务失败: %w", berr)
+			ch <- r
+			return
 		}
-		go func() {
-			if err := uiServer.ListenAndServe(); err != nil && err != http.ErrServerClosed {
-				log.Printf("UI 服务启动失败: %v", err)
-			}
-		}()
+		r.uiURL = bind.LocalURL
+		r.uiPort = bind.Port
+		r.uiFallback = bind.Fallback
 		r.tUIServer = time.Since(t0).Milliseconds()
-
-		// 等待 UI 端口就绪
-		waitReady(uiLocalURL + "/api/health")
-		r.tWaitReady = time.Since(t0).Milliseconds()
+		r.tWaitReady = r.tUIServer
 
 		r.api = api
 		r.tDone = time.Since(t0).Milliseconds()
@@ -328,14 +323,17 @@ func main() {
 	be := <-ch
 	tJoin := time.Since(t0).Milliseconds()
 	if be.err != nil {
+		finishBootScreen(hwnd)
 		w.Destroy()
-		fatal("启动后端失败", be.err)
+		showFatalError("启动后端失败", be.err)
+		return
 	}
 	api := be.api
+	uiURL := be.uiURL
 	uiServerRef = api
 	uisrv.RegisterMemStatsProvider("desktop", desktopMemStats)
 	uisrv.SetBreakpointPrewarmHook(func(wantReq, wantResp bool) {
-		syncBreakpointPrewarm(w, hwnd, uiLocalURL, wantReq, wantResp)
+		syncBreakpointPrewarm(w, hwnd, uiURL, wantReq, wantResp)
 	})
 
 	// 启动画面生命周期：**保留到「页面画出第一帧」再撤**（而不是窗口一显示就撤）。
@@ -363,7 +361,7 @@ func main() {
 			// 主窗首帧完成后错峰后台预热 1 个通用子窗挂起空壳（+15~35MB）与断点执行器窗口。
 			scheduleChildShellWarmup(w, 1200*time.Millisecond)
 			wantReq, wantResp := api.BreakpointPrewarmNeeds()
-			scheduleStartupBreakpointPrewarm(w, hwnd, uiLocalURL, wantReq, wantResp)
+			scheduleStartupBreakpointPrewarm(w, hwnd, uiURL, wantReq, wantResp)
 		}
 		if _, ok := marks["bootMaskHidden"]; ok {
 			uisrv.StartupLog("boot", "splashClosedBy", "bootMaskHidden")
@@ -388,7 +386,7 @@ func main() {
 
 	// 统一绑定全部独立窗口打开与断点激活函数（必须在 Navigate 之前 Bind）。
 	// 详见 winbinds_windows.go，与各子窗口共用同一套绑定集合。
-	bindAllWindowOpeners(w, w, hwnd, uiLocalURL, api.EffectiveThemeOrDefault() != "light")
+	bindAllWindowOpeners(w, w, hwnd, uiURL, api.EffectiveThemeOrDefault() != "light")
 	tBinds := time.Since(t0).Milliseconds()
 
 	// 关于窗口显示时机：早期实现是「等页面就绪回调后再显示」，但 WebView2 冷启动
@@ -396,7 +394,7 @@ func main() {
 	// 现在改为 Navigate 之后立即显示 —— 页面自带启动遮罩（#bootMask，纯 CSS），
 	// 所以用户看到的是「窗口立刻出现 + 居中加载动画」，内容就绪后遮罩淡出。
 
-	w.Navigate(uiLocalURL + "/")
+	w.Navigate(uiURL + "/")
 	tNav := time.Since(t0).Milliseconds()
 
 	// 立即显示窗口 —— 由 Go 侧负责，**不依赖 webview 库内部的任何路径**。
@@ -423,7 +421,8 @@ func main() {
 		"bootScreen", tSplash,
 		"cert", be.tCert, "proxyNew", be.tProxyNew, "loads", be.tLoads,
 		"uisrvNew", be.tUisrvNew, "recoverProxy", be.tRecover, "listen", be.tListen,
-		"uiServer", be.tUIServer, "waitReady", be.tWaitReady)
+		"uiServer", be.tUIServer, "waitReady", be.tWaitReady,
+		"uiPort", be.uiPort, "uiFallback", be.uiFallback)
 
 	// 5) 窗口边框跟随主题。
 	// PERF-8 优化：原实现每 800ms 轮询一次配置，既浪费 CPU 又有最多 0.8s 延迟。
@@ -563,29 +562,6 @@ func dir(p string) string {
 	return "."
 }
 
-// localHTTPClient 用于访问本机管理 API —— 显式禁用代理。
-//
-// Go 的默认 Transport 会读 HTTP_PROXY / HTTPS_PROXY 等环境变量，一旦环境里存在
-// 一个不可用的代理，连 127.0.0.1 的请求也会被导过去而失败。本程序只访问本机回环，
-// 永远不需要代理，所以这里写死 Proxy=nil。
-var localHTTPClient = &http.Client{
-	Timeout:   3 * time.Second,
-	Transport: &http.Transport{Proxy: nil},
-}
-
-func waitReady(url string) {
-	// 轮询粒度 15ms（原 60ms）：减少「UI 就绪」被四舍五入掉的空等；
-	// 迭代数相应放大到 200，保持总超时 ≈ 3s（语义不变）。
-	for i := 0; i < 200; i++ {
-		resp, err := localHTTPClient.Get(url)
-		if err == nil {
-			resp.Body.Close()
-			return
-		}
-		time.Sleep(15 * time.Millisecond)
-	}
-}
-
 // disableWebViewProxy 让 WebView2（也就是界面自身）彻底不走系统代理。
 //
 // 为什么必须这么做（实测故障链）：
@@ -625,11 +601,6 @@ func disableWebViewProxy() {
 		}
 	}
 	_ = os.Setenv(key, cur)
-}
-
-func fatal(msg string, err error) {
-	log.Fatalf("%s: %v", msg, err)
-	_ = fmt.Sprint() // 保持 fmt 引用
 }
 
 // adoptWebViewProfile 在创建 WebView2 窗口之前，认领旧的用户数据目录。

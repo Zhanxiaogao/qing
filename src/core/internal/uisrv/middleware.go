@@ -152,6 +152,14 @@ func writeFlowsJSON(w http.ResponseWriter, r *http.Request, flows []*proxy.Flow)
 // 豁免：/qing/* 是手机端（CMFA）的设备推送通道，不是浏览器写接口，且有独立的来源控制，
 // 不能要求它带 application/json。
 func csrfGuard(h http.Handler) http.Handler {
+	return csrfGuardWithOriginCheck(h, originIsSelfUI)
+}
+
+func (a *Server) csrfMiddleware(h http.Handler) http.Handler {
+	return csrfGuardWithOriginCheck(h, a.originAllowedForUI)
+}
+
+func csrfGuardWithOriginCheck(h http.Handler, allowOrigin func(origin, reqHost string) bool) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.Method {
 		case http.MethodGet, http.MethodHead, http.MethodOptions:
@@ -162,7 +170,7 @@ func csrfGuard(h http.Handler) http.Handler {
 			h.ServeHTTP(w, r)
 			return
 		}
-		if origin := r.Header.Get("Origin"); origin != "" && !originIsSelfUI(origin, r.Host) {
+		if origin := r.Header.Get("Origin"); origin != "" && !allowOrigin(origin, r.Host) {
 			http.Error(w, "cross-origin write rejected", http.StatusForbidden)
 			return
 		}
@@ -182,20 +190,34 @@ func csrfGuard(h http.Handler) http.Handler {
 	})
 }
 
-// originIsSelfUI 判断写请求的 Origin 是不是「本程序 UI 自己」。
-//
-// 为什么不能只用 isLocalOrigin（硬编码 127.0.0.1:9001）：管理端口的监听地址是可配的
-// （cmd/core 的 -api、以及将来改端口），一旦不是 9001，界面自己的写请求会被自己的
-// CSRF 防护拒掉 —— 整个界面点不动。
-//
-// 双条件，两者都要求「主机部分是回环字面量」，所以 DNS rebinding 过不去
-// （rebinding 场景下页面来自 evil.com，Host/Origin 的主机部分就是 evil.com）：
-// 1. 命中已知本机来源（默认端口 9001）—— 与既有 isLocalOrigin 行为一致；
-// 2. Origin 与本次请求的 Host 完全同源，且主机是回环字面量（127.x / ::1 / localhost）。
-func originIsSelfUI(origin, reqHost string) bool {
-	if isLocalOrigin(origin) {
-		return true
+// originAllowedForUI 在默认 9001 端口时保持与 originIsSelfUI 一致；
+// 当管理端口因冲突顺延至非 9001 端口（如 9002）时，仅信任实际端口与同源回环，
+// 不再信任 9001（避免占住 9001 的外部进程/网页借 9001 来源跨源访问本实例 API）。
+func (a *Server) originAllowedForUI(origin, reqHost string) bool {
+	if p := a.boundUIPort(); p > 0 && p != 9001 {
+		if isLoopbackOriginPort(origin, p) {
+			return true
+		}
+		return originMatchesLoopbackReqHost(origin, reqHost)
 	}
+	return originIsSelfUI(origin, reqHost)
+}
+
+func isLoopbackOriginPort(origin string, port int) bool {
+	u, err := url.Parse(origin)
+	if err != nil || u.Scheme != "http" || u.User != nil || u.Path != "" || u.RawQuery != "" || u.Fragment != "" {
+		return false
+	}
+	pStr := strconv.Itoa(port)
+	switch strings.ToLower(u.Host) {
+	case "127.0.0.1:" + pStr, "localhost:" + pStr, "[::1]:" + pStr:
+		return true
+	default:
+		return false
+	}
+}
+
+func originMatchesLoopbackReqHost(origin, reqHost string) bool {
 	u, err := url.Parse(origin)
 	if err != nil || u.Scheme != "http" || u.User != nil ||
 		u.Path != "" || u.RawQuery != "" || u.Fragment != "" {
@@ -214,11 +236,36 @@ func originIsSelfUI(origin, reqHost string) bool {
 	return false
 }
 
+// originIsSelfUI 判断写请求的 Origin 是不是「本程序 UI 自己」。
+//
+// 为什么不能只用 isLocalOrigin（硬编码 127.0.0.1:9001）：管理端口的监听地址是可配的
+// （cmd/core 的 -api、以及将来改端口），一旦不是 9001，界面自己的写请求会被自己的
+// CSRF 防护拒掉 —— 整个界面点不动。
+//
+// 双条件，两者都要求「主机部分是回环字面量」，所以 DNS rebinding 过不去
+// （rebinding 场景下页面来自 evil.com，Host/Origin 的主机部分就是 evil.com）：
+// 1. 命中已知本机来源（默认端口 9001）—— 与既有 isLocalOrigin 行为一致；
+// 2. Origin 与本次请求的 Host 完全同源，且主机是回环字面量（127.x / ::1 / localhost）。
+func originIsSelfUI(origin, reqHost string) bool {
+	if isLocalOrigin(origin) {
+		return true
+	}
+	return originMatchesLoopbackReqHost(origin, reqHost)
+}
+
 func cors(h http.Handler) http.Handler {
+	return corsWithOriginCheck(h, originIsSelfUI)
+}
+
+func (a *Server) corsMiddleware(h http.Handler) http.Handler {
+	return corsWithOriginCheck(h, a.originAllowedForUI)
+}
+
+func corsWithOriginCheck(h http.Handler, allowOrigin func(origin, reqHost string) bool) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		// 与 csrfGuard 同一判定：管理端口可配（cmd/core -api），只认 9001 会让
-		// 自定义端口下的界面自己的预检/同源读写都没有 CORS 头，界面直接读不到数据。
-		if origin := r.Header.Get("Origin"); origin != "" && originIsSelfUI(origin, r.Host) {
+		// 与 csrfGuard 同一判定：管理端口可配（cmd/core -api 或端口冲突顺延），只认 9001 会让
+		// 自定义/顺延端口下的界面自己的预检/同源读写都没有 CORS 头，界面直接读不到数据。
+		if origin := r.Header.Get("Origin"); origin != "" && allowOrigin(origin, r.Host) {
 			w.Header().Set("Access-Control-Allow-Origin", origin)
 			w.Header().Set("Vary", "Origin")
 			w.Header().Set("Access-Control-Allow-Methods", "GET, PUT, DELETE, POST, OPTIONS")

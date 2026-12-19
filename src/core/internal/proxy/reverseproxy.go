@@ -44,6 +44,7 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"qing/core/internal/sysnet"
 	"strconv"
 	"strings"
 	"sync/atomic"
@@ -281,13 +282,13 @@ func (s *Server) stopAllReverseProxyListeners() {
 // startReverseProxyListener 启动一条规则的监听。
 func (s *Server) startReverseProxyListener(r ReverseProxyRule) error {
 	addr := net.JoinHostPort("127.0.0.1", strconv.Itoa(r.ListenPort))
-	ln, err := net.Listen("tcp", addr)
+	ln, err := sysnet.ListenTCP(addr)
 	if err != nil && r.ListenPort != 0 {
 		// 指定端口被占用时不静默换端口 —— 用户明确指定了，换掉会让人找不到。
 		return fmt.Errorf("监听 %s 失败（端口可能被占用）: %w", addr, err)
 	}
 	if err != nil {
-		ln, err = net.Listen("tcp", "127.0.0.1:0")
+		ln, err = sysnet.ListenTCP("127.0.0.1:0")
 		if err != nil {
 			return fmt.Errorf("监听失败: %w", err)
 		}

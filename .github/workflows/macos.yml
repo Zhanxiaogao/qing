@@ -89,7 +89,8 @@ jobs:
       - name: package .app
         run: |
           QING_VER="${QING_VER:-$(grep -E -v '^[[:space:]]*(#|$)' VERSION | head -n 1 | tr -d '\r\n ')}"
-          python3 scripts/build-macos-app.py --binary dist/qing --arch ${{ matrix.arch }} --out dist --version "$QING_VER"
+          QING_VER_NUM="${QING_VER#v}"
+          python3 scripts/build-macos-app.py --binary dist/qing --arch ${{ matrix.arch }} --out dist --version "$QING_VER_NUM"
           python3 tests/test_macos_packaging.py
           codesign --verify --deep --strict --verbose=2 dist/qing.app
 

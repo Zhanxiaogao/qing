@@ -10,6 +10,7 @@
 package sysops
 
 import (
+	"context"
 	"crypto/x509"
 	"encoding/pem"
 	"errors"
@@ -338,7 +339,41 @@ func ClearOwnedSystemProxyExact(expected string) (bool, error) {
 
 // ---- 证书：用户级 login keychain（免 sudo）+ System keychain 检测与 SHA-1 精准清理 ----
 
-const systemKeychainPath = "/Library/Keychains/System.keychain"
+const (
+	systemKeychainPath    = "/Library/Keychains/System.keychain"
+	cmdTimeoutFast        = 5 * time.Second
+	cmdTimeoutInteractive = 60 * time.Second
+)
+
+func runCmdOutput(timeout time.Duration, name string, args ...string) ([]byte, error) {
+	ctx, cancel := context.WithTimeout(context.Background(), timeout)
+	defer cancel()
+	out, err := exec.CommandContext(ctx, name, args...).Output()
+	if errors.Is(ctx.Err(), context.DeadlineExceeded) {
+		return out, fmt.Errorf("%s 超时(%s): %w", name, timeout, ctx.Err())
+	}
+	return out, err
+}
+
+func runCmdCombined(timeout time.Duration, name string, args ...string) ([]byte, error) {
+	ctx, cancel := context.WithTimeout(context.Background(), timeout)
+	defer cancel()
+	out, err := exec.CommandContext(ctx, name, args...).CombinedOutput()
+	if errors.Is(ctx.Err(), context.DeadlineExceeded) {
+		return out, fmt.Errorf("%s 超时(%s): %w", name, timeout, ctx.Err())
+	}
+	return out, err
+}
+
+func runCmdStatus(timeout time.Duration, name string, args ...string) error {
+	ctx, cancel := context.WithTimeout(context.Background(), timeout)
+	defer cancel()
+	err := exec.CommandContext(ctx, name, args...).Run()
+	if errors.Is(ctx.Err(), context.DeadlineExceeded) {
+		return fmt.Errorf("%s 超时(%s): %w", name, timeout, ctx.Err())
+	}
+	return err
+}
 
 // InstallCert 把 CA 装进当前用户的 login keychain 并标记为受信任根。
 func InstallCert(certPath string) error {
@@ -352,13 +387,13 @@ func InstallCert(certPath string) error {
 	}
 	fpHex := fmt.Sprintf("%X", fpBytes)
 
-	out, err := exec.Command(
+	out, err := runCmdCombined(cmdTimeoutInteractive,
 		"security", "add-trusted-cert",
 		"-r", "trustRoot",
 		"-p", "ssl",
 		"-k", kc,
 		certPath,
-	).CombinedOutput()
+	)
 	if err != nil {
 		return fmt.Errorf("security add-trusted-cert 失败: %v\n%s", err, strings.TrimSpace(string(out)))
 	}
@@ -375,14 +410,14 @@ func UninstallCert(certPath string) error {
 	if fpBytes, err := certSHA1(certPath); err == nil {
 		fpHex := fmt.Sprintf("%X", fpBytes)
 		if kc != "" && certSHA1InKeychain(fpHex, kc) {
-			out, e := exec.Command("security", "delete-certificate", "-Z", fpHex, kc).CombinedOutput()
+			out, e := runCmdCombined(cmdTimeoutInteractive, "security", "delete-certificate", "-Z", fpHex, kc)
 			if e == nil {
 				return nil
 			}
 			firstErr = fmt.Errorf("security delete-certificate 失败: %v\n%s", e, strings.TrimSpace(string(out)))
 		}
 		if certSHA1InKeychain(fpHex, systemKeychainPath) {
-			out, e := exec.Command("security", "delete-certificate", "-Z", fpHex, systemKeychainPath).CombinedOutput()
+			out, e := runCmdCombined(cmdTimeoutInteractive, "security", "delete-certificate", "-Z", fpHex, systemKeychainPath)
 			if e == nil {
 				return nil
 			}
@@ -391,7 +426,7 @@ func UninstallCert(certPath string) error {
 			}
 		}
 	}
-	out, e := exec.Command("security", "remove-trusted-cert", certPath).CombinedOutput()
+	out, e := runCmdCombined(cmdTimeoutInteractive, "security", "remove-trusted-cert", certPath)
 	if e != nil {
 		if firstErr != nil {
 			return firstErr
@@ -408,7 +443,11 @@ func CheckCertInstalled(certPath string) CertTrustStatus {
 		return CertTrustStatus{Installed: false, Verified: false, Error: err.Error()}
 	}
 	fpHex := fmt.Sprintf("%X", fpBytes)
-	verified := exec.Command("security", "verify-cert", "-c", certPath, "-p", "ssl").Run() == nil
+	verr := runCmdStatus(cmdTimeoutFast, "security", "verify-cert", "-c", certPath, "-p", "ssl")
+	if errors.Is(verr, context.DeadlineExceeded) {
+		return CertTrustStatus{Installed: false, Verified: false, Error: verr.Error()}
+	}
+	verified := verr == nil
 
 	if kc, err := loginKeychain(); err == nil && kc != "" && certSHA1InKeychain(fpHex, kc) {
 		if verified {
@@ -439,7 +478,7 @@ func ListQingRootCerts(currentCertPath string) ([]InstalledRootCert, error) {
 		if kc == "" {
 			return
 		}
-		out, err := exec.Command("security", "find-certificate", "-a", "-Z", "-p", kc).Output()
+		out, err := runCmdOutput(cmdTimeoutFast, "security", "find-certificate", "-a", "-Z", "-p", kc)
 		if err != nil && len(out) == 0 {
 			return
 		}
@@ -470,7 +509,7 @@ func DeleteRootCerts(thumbprints []string) (int, error) {
 		}
 		deleted := false
 		if kc != "" && certSHA1InKeychain(fp, kc) {
-			out, err := exec.Command("security", "delete-certificate", "-Z", fp, kc).CombinedOutput()
+			out, err := runCmdCombined(cmdTimeoutInteractive, "security", "delete-certificate", "-Z", fp, kc)
 			if err == nil {
 				removed++
 				deleted = true
@@ -479,7 +518,7 @@ func DeleteRootCerts(thumbprints []string) (int, error) {
 			}
 		}
 		if !deleted && certSHA1InKeychain(fp, systemKeychainPath) {
-			out, err := exec.Command("security", "delete-certificate", "-Z", fp, systemKeychainPath).CombinedOutput()
+			out, err := runCmdCombined(cmdTimeoutInteractive, "security", "delete-certificate", "-Z", fp, systemKeychainPath)
 			if err == nil {
 				removed++
 			} else {
@@ -531,7 +570,7 @@ func proxyInvalidate() {
 
 func activeService() (string, error) {
 	dev := defaultRouteDevice()
-	out, err := exec.Command("networksetup", "-listnetworkserviceorder").Output()
+	out, err := runCmdOutput(cmdTimeoutFast, "networksetup", "-listnetworkserviceorder")
 	if err != nil {
 		return "", fmt.Errorf("networksetup 不可用: %w", err)
 	}
@@ -543,7 +582,7 @@ func activeService() (string, error) {
 }
 
 func defaultRouteDevice() string {
-	out, err := exec.Command("route", "-n", "get", "default").Output()
+	out, err := runCmdOutput(cmdTimeoutFast, "route", "-n", "get", "default")
 	if err != nil {
 		return ""
 	}
@@ -561,10 +600,10 @@ func setServiceProxy(kind, svc, host, port string) error {
 	if err != nil {
 		return err
 	}
-	if out, err := exec.Command("networksetup", setFlag, svc, host, port).CombinedOutput(); err != nil {
+	if out, err := runCmdCombined(cmdTimeoutFast, "networksetup", setFlag, svc, host, port); err != nil {
 		return fmt.Errorf("networksetup %s %s 失败: %v\n%s", setFlag, svc, err, strings.TrimSpace(string(out)))
 	}
-	if out, err := exec.Command("networksetup", stateFlag, svc, "on").CombinedOutput(); err != nil {
+	if out, err := runCmdCombined(cmdTimeoutFast, "networksetup", stateFlag, svc, "on"); err != nil {
 		return fmt.Errorf("networksetup %s %s on 失败: %v\n%s", stateFlag, svc, err, strings.TrimSpace(string(out)))
 	}
 	return nil
@@ -575,7 +614,7 @@ func disableProxyKind(kind, svc string) {
 	if err != nil {
 		return
 	}
-	_ = exec.Command("networksetup", stateFlag, svc, "off").Run()
+	_ = runCmdStatus(cmdTimeoutFast, "networksetup", stateFlag, svc, "off")
 }
 
 func proxyFlags(kind string) (setFlag, stateFlag string, err error) {
@@ -592,7 +631,7 @@ func proxyFlags(kind string) (setFlag, stateFlag string, err error) {
 
 func setBypassDomains(svc string, domains []string) {
 	args := append([]string{"-setproxybypassdomains", svc}, domains...)
-	_ = exec.Command("networksetup", args...).Run()
+	_ = runCmdStatus(cmdTimeoutFast, "networksetup", args...)
 }
 
 func readProxyStates(svc string) ([]darwinProxyState, error) {
@@ -625,7 +664,7 @@ func readProxyState(kind, svc string) (darwinProxyState, error) {
 	default:
 		return st, fmt.Errorf("未知代理类型 %q", kind)
 	}
-	out, err := exec.Command("networksetup", flag, svc).Output()
+	out, err := runCmdOutput(cmdTimeoutFast, "networksetup", flag, svc)
 	if err != nil {
 		return st, err
 	}
@@ -678,7 +717,7 @@ func certSHA1InKeychain(fpHex, keychain string) bool {
 	if fpHex == "" || keychain == "" {
 		return false
 	}
-	out, err := exec.Command("security", "find-certificate", "-a", "-Z", keychain).Output()
+	out, err := runCmdOutput(cmdTimeoutFast, "security", "find-certificate", "-a", "-Z", keychain)
 	if err != nil {
 		return false
 	}

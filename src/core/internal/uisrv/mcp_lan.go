@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"net"
 	"net/http"
+	"qing/core/internal/sysnet"
 	"sort"
 	"strings"
 	"sync"
@@ -110,7 +111,7 @@ func (a *Server) StartMCPLan(port int) (mcpLanStatus, error) {
 	}
 
 	listenAddr := fmt.Sprintf("0.0.0.0:%d", port)
-	ln, err := net.Listen("tcp", listenAddr)
+	ln, err := sysnet.ListenTCP(listenAddr)
 	if err != nil {
 		a.mcpLan.mu.Lock()
 		a.mcpLan.port = port

@@ -3,6 +3,7 @@
 package sysproc
 
 import (
+	"runtime"
 	"structs"
 	"sync"
 	"unsafe"
@@ -12,8 +13,9 @@ import (
 )
 
 var (
-	appKitOnce sync.Once
-	appKitOK   bool
+	appKitOnce   sync.Once
+	appKitOK     bool
+	nativeIconMu sync.Mutex
 )
 
 func ensureAppKitLoaded() bool {
@@ -37,10 +39,33 @@ type nsSize struct {
 
 // nsWorkspaceIconPNG 通过 AppKit NSWorkspace.iconForFile: 提取系统原生图标并编码为 PNG，
 // 覆盖使用 Assets.car 而不带传统 .icns 的现代 macOS 应用。
+//
+// 线程安全硬约束：
+// 1. 优先经桌面壳注册的主线程执行器派发至 AppKit 主线程，避免 macOS 14/15 后台线程触碰 AppKit 触发断言或死锁；
+// 2. 无论在主线程还是回退线程执行，均在锁定同一 OS 线程（runtime.LockOSThread）的闭包内压入并 drain NSAutoreleasePool，
+//    杜绝 Go goroutine 切线程后跨线程 drain AutoreleasePool 导致 SIGABRT/SIGSEGV 闪退。
 func nsWorkspaceIconPNG(path string) []byte {
 	if path == "" || !ensureAppKitLoaded() {
 		return nil
 	}
+	var out []byte
+	run := func() {
+		nativeIconMu.Lock()
+		defer nativeIconMu.Unlock()
+		out = extractNSWorkspaceIconPNGOnLockedThread(path)
+	}
+	if runner := currentNativeIconRunner(); runner != nil {
+		runner(run)
+		return out
+	}
+	run()
+	return out
+}
+
+func extractNSWorkspaceIconPNGOnLockedThread(path string) []byte {
+	runtime.LockOSThread()
+	defer runtime.UnlockOSThread()
+
 	pool := objc.ID(objc.GetClass("NSAutoreleasePool")).Send(objc.RegisterName("new"))
 	if pool == 0 {
 		return nil
