@@ -150,6 +150,9 @@ jobs:
       - name: 校验版本号与更新说明规范
         run: python3 scripts/release-notes.py --check
 
+      - name: 校验桌面壳跨平台符号对称性
+        run: python3 scripts/check-desktop-crossplatform.py
+
       - name: go test（linux 全量单测）
         working-directory: src/core
         env:
@@ -217,6 +220,10 @@ jobs:
       - name: icons check（SVG Sprite 双真源校验）
         working-directory: frontend
         run: npm run icons:check
+
+      - name: tokens check（前后端设计令牌双真源校验）
+        working-directory: frontend
+        run: npm run tokens:check
 
       - name: vite build（frontend -> src/core/internal/uisrv/dist/app/）
         working-directory: frontend

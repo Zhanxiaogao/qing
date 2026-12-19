@@ -141,7 +141,7 @@ function main() {
     ]) {
       let actual = null;
       try {
-        actual = readFileSync(outPath, 'utf8');
+        actual = readFileSync(outPath, 'utf8').replace(/\r\n/g, '\n');
       } catch {
         drifted.push(path.relative(repoRoot, outPath) + ' (missing)');
         continue;

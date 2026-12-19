@@ -50,6 +50,13 @@ Thank you for your interest in contributing to **qing**! Please read the notes b
 
 ## Pull Request Checklist
 
+- **Run unified preflight before push/release**:
+  ```bash
+  python3 scripts/preflight.py --with-test
+  ```
+  This verifies multi-platform version consistency, Magisk ZIP reproducibility, `cmd/desktop` cross-platform symbol parity (`*_windows.go` vs `*_other.go`), `go vet -tags http2legacy` across `darwin`/`linux`/`windows`, SVG sprite icons (`icons:check`), dual-source CSS/theme tokens (`tokens:check`), `svelte-check`, `tsc`, ESLint rules, and Go unit tests.
+- **Never use `[skip ci]`** in commits touching `src/`, `frontend/`, `tests/`, `scripts/`, or `.github/`, so `crosscheck` always validates cross-platform builds and Playwright E2E tests before tagging a release.
+- **Keep dual-source tokens & E2E selectors in sync**: Whenever modifying `src/core/internal/uisrv/web/css/{tokens,codethemes}.css`, `caption_theme.js`, or structural IDs/classes in `index.html`, update `frontend/src/styles/` and `tests/e2e/tests/` in the same commit.
 - Keep PRs focused on a single feature or bug fix.
 - Run `gofmt` on modified `.go` files and ensure `go test -tags http2legacy ./internal/...` passes.
 - Update `CHANGELOG.md` under an `Unreleased` heading if your change is user-facing.

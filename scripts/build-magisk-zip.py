@@ -53,8 +53,11 @@ def build_zip_bytes() -> bytes:
             info = zipfile.ZipInfo(rel, FIXED_DT)
             mode = 0o755 if is_executable(rel) else 0o644
             info.external_attr = mode << 16
-            # 统一使用 LF 换行写入 shell/文本类脚本以外的字节也原样保留，仅确保确定性时间戳与权限
-            zf.writestr(info, path.read_bytes())
+            # 统一使用 LF 换行写入文本文件（兼容 Windows core.autocrlf=true 检出），仅确保确定性时间戳与权限
+            raw_bytes = path.read_bytes()
+            if b"\x00" not in raw_bytes:
+                raw_bytes = raw_bytes.replace(b"\r\n", b"\n")
+            zf.writestr(info, raw_bytes)
     return buf.getvalue()
 
 

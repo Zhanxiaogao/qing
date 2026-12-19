@@ -5,14 +5,14 @@
 // ============================================================
 import { readdirSync } from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const rulesDir = path.join(path.dirname(fileURLToPath(import.meta.url)), 'rules');
 
 const rules = {};
 for (const f of readdirSync(rulesDir).sort()) {
   if (!f.endsWith('.mjs')) continue;
-  const mod = await import(path.join(rulesDir, f));
+  const mod = await import(pathToFileURL(path.join(rulesDir, f)).href);
   const rule = mod.default;
   const id = f.replace(/\.mjs$/, '');
   if (typeof rule !== 'function' && typeof rule?.create !== 'function') {

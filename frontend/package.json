@@ -9,6 +9,7 @@
     "dev:smoke": "node scripts/dev-smoke.mjs",
     "icons": "node scripts/build-icons.mjs",
     "icons:check": "node scripts/build-icons.mjs --check",
+    "tokens:check": "node scripts/check-token-parity.mjs",
     "build": "node scripts/build-icons.mjs && vite build && node scripts/size-report.mjs",
     "check": "svelte-check --tsconfig ./tsconfig.json",
     "typecheck": "tsc --noEmit",
