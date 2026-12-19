@@ -8,6 +8,7 @@ import 'breakpoint_page.dart';
 import 'composer_page.dart';
 import 'gateway_page.dart';
 import 'history_page.dart';
+import 'mcp_page.dart';
 import 'rewrite_page.dart';
 import 'ssl_proxying_page.dart';
 import 'throttle_page.dart';
@@ -679,6 +680,60 @@ class _ToolsPageState extends State<ToolsPage> {
                       ),
                     ],
                   ),
+                ),
+              ),
+              const SizedBox(height: 16),
+              _sectionLabel(context, 'AI 与自动化'),
+              const SizedBox(height: 8),
+              Card(
+                child: ListTile(
+                  leading: _iconBox(
+                    widget.ctrl.status.mcpLanEnabled
+                        ? const Color(0xFF10B981)
+                        : const Color(0xFF6366F1),
+                    Icons.hub_outlined,
+                  ),
+                  title: Row(
+                    children: [
+                      const Expanded(
+                        child: Text(
+                          'MCP 服务器',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(fontWeight: FontWeight.w600),
+                        ),
+                      ),
+                      if (widget.ctrl.status.mcpLanEnabled)
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 6,
+                            vertical: 2,
+                          ),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFF10B981).withValues(alpha: 0.16),
+                            borderRadius: BorderRadius.circular(6),
+                          ),
+                          child: const Text(
+                            '局域网已开',
+                            style: TextStyle(
+                              fontSize: 10,
+                              fontWeight: FontWeight.w600,
+                              color: Color(0xFF10B981),
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                  subtitle: Text(
+                    isCollab
+                        ? '协同模式：查看桌面端 MCP 配置与本机端点状态'
+                        : '暴露 18 个抓包/规则 MCP 工具，支持局域网、令牌与 AI 独立配置',
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontSize: 12),
+                  ),
+                  trailing: const Icon(Icons.chevron_right_rounded),
+                  onTap: () => _openAndRefresh(McpPage(ctrl: widget.ctrl)),
                 ),
               ),
             ],

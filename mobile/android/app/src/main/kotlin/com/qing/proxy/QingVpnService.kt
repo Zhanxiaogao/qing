@@ -88,11 +88,73 @@ class QingVpnService : VpnService(), QingVpnCallbacks {
         @Volatile
         private var activeServiceInstance: QingVpnService? = null
 
-        // VPN 未启动时也常驻注册的轻回调：让扫码配对/局域网发现/Ping 同样享有 Wi-Fi 物理网卡优先绑定
+        @Volatile
+        private var appContextRef: Context? = null
+
+        // VPN 未启动时也常驻注册的轻回调：让扫码配对/局域网发现/Ping 同样享有 Wi-Fi 物理网卡优先绑定，
+        // 同时让 Keystore 加解密与 MCP capture_control 在内核常驻期间始终可用。
         private val lanOnlyCallbacks = object : QingVpnCallbacks {
             override fun queryPackage(proto: Int, srcIp: String, srcPort: Int, dstIp: String, dstPort: Int): String = ""
             override fun protectFd(fd: Int): Boolean = false
             override fun protectLanFd(fd: Int): Boolean = NetworkMonitor.bindFdToLanNetwork(fd)
+            override fun encryptSecret(plain: String): String = safeEncryptSecret(plain)
+            override fun decryptSecret(cipher: String): String = safeDecryptSecret(cipher)
+            override fun controlCapture(action: String): String = handleRemoteCaptureControl(appContextRef, action)
+        }
+
+        private fun safeEncryptSecret(plain: String): String = try {
+            QingKeystoreCipher.encrypt(plain)
+        } catch (e: Exception) {
+            "err:${e.message ?: "encrypt failed"}"
+        }
+
+        private fun safeDecryptSecret(cipher: String): String = try {
+            QingKeystoreCipher.decrypt(cipher)
+        } catch (e: Exception) {
+            "err:${e.message ?: "decrypt failed"}"
+        }
+
+        private fun handleRemoteCaptureControl(ctx: Context?, action: String): String {
+            val c = ctx?.applicationContext
+                ?: return "err:Android 上下文未就绪，请在 App 内手动开关抓包"
+            return when (action.trim().lowercase()) {
+                "status" -> {
+                    if (running.get()) {
+                        "抓包状态: 进行中（Android VPN 运行中）"
+                    } else {
+                        "抓包状态: 已暂停（Android VPN 未启动）"
+                    }
+                }
+                "pause" -> {
+                    if (!running.get()) {
+                        "手机 VPN 抓包当前已处于暂停状态"
+                    } else {
+                        stopService(c)
+                        "已发起暂停手机 VPN 抓包"
+                    }
+                }
+                "start" -> {
+                    if (running.get()) {
+                        "手机 VPN 抓包已在运行中"
+                    } else {
+                        val prep = try {
+                            VpnService.prepare(c)
+                        } catch (e: Exception) {
+                            return "err:无法检查 VPN 权限：${e.message}"
+                        }
+                        if (prep != null) {
+                            return "err:尚未授予 VPN 权限，请先在手机上打开 Qing 点击开始抓包完成授权"
+                        }
+                        try {
+                            startService(c)
+                            "已发起开启手机 VPN 抓包"
+                        } catch (e: Exception) {
+                            "err:无法拉起后台 VPN 服务（${e.message}），请将 Qing 切到前台后重试"
+                        }
+                    }
+                }
+                else -> "err:未知抓包控制动作：$action"
+            }
         }
 
         // 专用单线程串行执行 VPN/TUN 启停，杜绝主线程卡顿与并发销毁竞态
@@ -148,9 +210,18 @@ class QingVpnService : VpnService(), QingVpnCallbacks {
         }
 
         fun ensureCoreStarted(ctx: Context): String {
-            NetworkMonitor.start(ctx.applicationContext)
+            val appCtx = ctx.applicationContext
+            appContextRef = appCtx
+            NetworkMonitor.start(appCtx)
             synchronized(coreLock) {
-                val dataDir = File(ctx.applicationContext.filesDir, "qing_core").apply { mkdirs() }.absolutePath
+                // 必须在 nativeStartCore（会读取 ai.json 解密 ks: 令牌）之前注册回调
+                if (!running.get() && activeServiceInstance == null) {
+                    try {
+                        QingCoreJni.nativeRegisterCallbacks(lanOnlyCallbacks)
+                    } catch (_: Exception) {
+                    }
+                }
+                val dataDir = File(appCtx.filesDir, "qing_core").apply { mkdirs() }.absolutePath
                 val res = QingCoreJni.nativeStartCore(dataDir, 19000, 19001)
                 lastStatusJson = res
                 coreStarted = try {
@@ -161,16 +232,16 @@ class QingVpnService : VpnService(), QingVpnCallbacks {
                 } catch (_: Exception) {
                     false
                 }
-                if (!running.get() && activeServiceInstance == null) {
-                    try {
-                        QingCoreJni.nativeRegisterCallbacks(lanOnlyCallbacks)
-                    } catch (_: Exception) {
-                    }
-                }
-                refreshRuntimeTargetCache(ctx)
-                val upstream = QingPrefs.getUpstreamProxy(ctx)
+                refreshRuntimeTargetCache(appCtx)
+                val upstream = QingPrefs.getUpstreamProxy(appCtx)
                 if (coreStarted && upstream.isNotEmpty()) {
                     QingCoreJni.nativeSetUpstreamProxy(upstream)
+                }
+                if (coreStarted && QingPrefs.isMcpLanEnabled(appCtx)) {
+                    try {
+                        QingCoreJni.nativeSetMCPLan(true, QingPrefs.getMcpLanPort(appCtx), false)
+                    } catch (_: Exception) {
+                    }
                 }
                 return res
             }
@@ -327,6 +398,8 @@ class QingVpnService : VpnService(), QingVpnCallbacks {
                 "activeDesktopId" to QingPrefs.getActiveDesktopId(ctx),
                 "apiAddr" to j.optString("apiAddr", "127.0.0.1:19001"),
                 "proxyAddr" to j.optString("proxyAddr", "127.0.0.1:19000"),
+                "mcpLanEnabled" to j.optBoolean("mcpLanEnabled", QingPrefs.isMcpLanEnabled(ctx)),
+                "mcpLanPort" to j.optInt("mcpLanPort", QingPrefs.getMcpLanPort(ctx)),
                 "caPath" to j.optString("caPath", ""),
                 "caHash" to j.optString("caHash", ""),
                 "caSource" to j.optString("caSource", "standalone"),
@@ -1321,6 +1394,12 @@ class QingVpnService : VpnService(), QingVpnCallbacks {
         val bound = NetworkMonitor.bindFdToLanNetwork(fd)
         return protected || bound
     }
+
+    override fun encryptSecret(plain: String): String = safeEncryptSecret(plain)
+
+    override fun decryptSecret(cipher: String): String = safeDecryptSecret(cipher)
+
+    override fun controlCapture(action: String): String = handleRemoteCaptureControl(applicationContext, action)
 
     override fun queryPackage(proto: Int, srcIp: String, srcPort: Int, dstIp: String, dstPort: Int): String {
         return try {

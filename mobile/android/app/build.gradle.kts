@@ -14,44 +14,8 @@ val keystoreProps = Properties().apply {
     }
 }
 
-val localPropsFile = rootProject.file("local.properties")
-val localProps = Properties().apply {
-    if (localPropsFile.exists()) {
-        FileInputStream(localPropsFile).use { load(it) }
-    }
-}
-val sdkDirPath = localProps.getProperty("sdk.dir")
-    ?: System.getenv("ANDROID_HOME")
-    ?: System.getenv("ANDROID_SDK_ROOT")
-val resolvedCompileSdk = run {
-    val preferred = 35
-    if (sdkDirPath != null) {
-        val sdkDir = File(sdkDirPath)
-        if (!File(sdkDir, "platforms/android-$preferred").exists() &&
-            File(sdkDir, "platforms/android-36").exists()
-        ) {
-            36
-        } else {
-            preferred
-        }
-    } else {
-        preferred
-    }
-}
-val resolvedNdkVersion = run {
-    val preferred = "29.0.14206865"
-    if (sdkDirPath != null) {
-        val ndkDir = File(sdkDirPath, "ndk")
-        if (File(ndkDir, preferred).exists()) {
-            preferred
-        } else {
-            ndkDir.listFiles()?.filter { it.isDirectory }?.map { it.name }?.sorted()?.lastOrNull()
-                ?: preferred
-        }
-    } else {
-        preferred
-    }
-}
+val resolvedCompileSdk = rootProject.extra["resolvedCompileSdk"] as Int
+val resolvedNdkVersion = rootProject.extra["resolvedNdkVersion"] as String
 
 android {
     namespace = "com.qing.proxy"

@@ -7,6 +7,7 @@ import 'pages/collab_page.dart';
 import 'pages/settings_page.dart';
 import 'pages/tools_page.dart';
 import 'state/capture_controller.dart';
+import 'state/update_controller.dart';
 import 'theme/qing_theme.dart';
 import 'widgets/glass_nav_bar.dart';
 
@@ -70,6 +71,7 @@ class _QingMobileAppState extends State<QingMobileApp>
   final GlobalKey<NavigatorState> _navKey = GlobalKey<NavigatorState>();
   final _routeObserver = _UnfocusOnRouteChangeObserver();
   final CaptureController _captureCtrl = CaptureController();
+  final UpdateController _updateCtrl = UpdateController();
 
   // 缓存 ThemeData，避免任何普通状态变化重算主题
   Color? _cachedAccent;
@@ -82,6 +84,9 @@ class _QingMobileAppState extends State<QingMobileApp>
     WidgetsBinding.instance.addObserver(this);
     _captureCtrl.onExternalRoute = _handleExternalRoute;
     _captureCtrl.init();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _updateCtrl.init(allowAutoCheck: true);
+    });
     NativeBridge.updateOverlayAccent(widget.themeCtrl.accent.toARGB32());
   }
 
@@ -116,6 +121,7 @@ class _QingMobileAppState extends State<QingMobileApp>
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    _updateCtrl.dispose();
     _captureCtrl.dispose();
     super.dispose();
   }
@@ -140,6 +146,7 @@ class _QingMobileAppState extends State<QingMobileApp>
           home: _MainShell(
             captureCtrl: _captureCtrl,
             themeCtrl: widget.themeCtrl,
+            updateCtrl: _updateCtrl,
           ),
         );
       },
@@ -150,10 +157,12 @@ class _QingMobileAppState extends State<QingMobileApp>
 class _MainShell extends StatefulWidget {
   final CaptureController captureCtrl;
   final ThemeController themeCtrl;
+  final UpdateController updateCtrl;
 
   const _MainShell({
     required this.captureCtrl,
     required this.themeCtrl,
+    required this.updateCtrl,
   });
 
   @override
@@ -190,12 +199,19 @@ class _MainShellState extends State<_MainShell> {
             SettingsPage(
               ctrl: widget.captureCtrl,
               themeCtrl: widget.themeCtrl,
+              updateCtrl: widget.updateCtrl,
             ),
           ],
         ),
-        bottomNavigationBar: ValueListenableBuilder<int>(
-          valueListenable: widget.captureCtrl.pendingBpNotifier,
-          builder: (context, pendingBp, _) {
+        bottomNavigationBar: ListenableBuilder(
+          listenable: Listenable.merge([
+            widget.captureCtrl.pendingBpNotifier,
+            widget.updateCtrl.badgeVersionNotifier,
+          ]),
+          builder: (context, _) {
+            final pendingBp = widget.captureCtrl.pendingBpNotifier.value;
+            final hasUpdateDot =
+                widget.updateCtrl.badgeVersionNotifier.value.isNotEmpty;
             return GlassFloatingNavBar(
               selectedIndex: _tabIndex,
               onSelected: _switchTab,
@@ -221,10 +237,11 @@ class _MainShellState extends State<_MainShell> {
                   selectedIcon: Icons.verified_user_rounded,
                   label: '证书',
                 ),
-                const GlassNavItem(
+                GlassNavItem(
                   icon: Icons.settings_outlined,
                   selectedIcon: Icons.settings_rounded,
                   label: '设置',
+                  showDot: hasUpdateDot,
                 ),
               ],
             );

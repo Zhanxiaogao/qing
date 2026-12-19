@@ -1,0 +1,277 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:qing_mobile/pages/settings/appearance_settings_page.dart';
+import 'package:qing_mobile/pages/settings/capture_settings_page.dart';
+import 'package:qing_mobile/pages/settings/engine_diagnostics_page.dart';
+import 'package:qing_mobile/pages/settings/network_settings_page.dart';
+import 'package:qing_mobile/pages/settings/system_permissions_settings_page.dart';
+import 'package:qing_mobile/pages/settings_page.dart';
+import 'package:qing_mobile/state/capture_controller.dart';
+import 'package:qing_mobile/state/update_controller.dart';
+import 'package:qing_mobile/theme/qing_theme.dart';
+
+const _nativeChannel = MethodChannel('com.qing.proxy/native');
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  late Map<String, dynamic>? lastSavedPrefs;
+  late bool mockBatteryIgnored;
+  late bool mockNotifGranted;
+
+  setUp(() {
+    SharedPreferences.setMockInitialValues({});
+    lastSavedPrefs = null;
+    mockBatteryIgnored = false;
+    mockNotifGranted = false;
+
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(_nativeChannel, (call) async {
+      switch (call.method) {
+        case 'getStatus':
+          return <String, dynamic>{
+            'coreRunning': false,
+            'capturing': false,
+            'tunRunning': false,
+            'apiAddr': '127.0.0.1:9001',
+            'proxyAddr': '127.0.0.1:8888',
+            'batteryOptIgnored': mockBatteryIgnored,
+            'notificationGranted': mockNotifGranted,
+          };
+        case 'getPrefs':
+          return <String, dynamic>{
+            'mode': 'standalone',
+            'blockQuic': true,
+            'dnsServer': '',
+            'upstreamProxy': '',
+            'filterMode': 'all',
+            'filterPackages': <String>[],
+          };
+        case 'savePrefs':
+          lastSavedPrefs = Map<String, dynamic>.from(call.arguments as Map);
+          return <String, dynamic>{
+            'mode': 'standalone',
+            'blockQuic': lastSavedPrefs?['blockQuic'] ?? true,
+            'dnsServer': lastSavedPrefs?['dnsServer'] ?? '',
+            'upstreamProxy': lastSavedPrefs?['upstreamProxy'] ?? '',
+            'filterMode': 'all',
+            'filterPackages': <String>[],
+          };
+        case 'updateOverlayAccent':
+          return <String, dynamic>{'ok': true};
+        default:
+          return <String, dynamic>{'ok': true};
+      }
+    });
+  });
+
+  tearDown(() {
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(_nativeChannel, null);
+  });
+
+  Future<void> pumpAndAssertNoOverflow(
+    WidgetTester tester,
+    Widget page, {
+    required Brightness brightness,
+  }) async {
+    tester.view.physicalSize = const Size(360, 800);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(() {
+      tester.view.resetPhysicalSize();
+      tester.view.resetDevicePixelRatio();
+    });
+
+    final errors = <FlutterErrorDetails>[];
+    final prevHandler = FlutterError.onError;
+    FlutterError.onError = (details) {
+      errors.add(details);
+    };
+    try {
+      await tester.pumpWidget(
+        MaterialApp(
+          debugShowCheckedModeBanner: false,
+          theme: buildQingTheme(kDefaultAccentColor, brightness),
+          home: page,
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 250));
+    } finally {
+      FlutterError.onError = prevHandler;
+    }
+
+    final layoutErrors = errors.where((e) {
+      final msg = e.exceptionAsString();
+      return msg.contains('overflowed') ||
+          msg.contains('RenderFlex') ||
+          msg.contains('hasSize');
+    }).toList();
+
+    expect(
+      layoutErrors,
+      isEmpty,
+      reason:
+          '发现布局溢出 (${brightness.name}): ${layoutErrors.map((e) => e.exceptionAsString()).join('\n')}',
+    );
+  }
+
+  group('一级 SettingsPage 导航目录行为', () {
+    testWidgets('权限缺失时显示置顶提醒条，且不包含重复上游代理输入框', (tester) async {
+      final ctrl = CaptureController()
+        ..batteryOptIgnored = false
+        ..batteryOptDismissed = false
+        ..notificationGranted = false;
+      final themeCtrl = ThemeController();
+      addTearDown(ctrl.dispose);
+      addTearDown(themeCtrl.dispose);
+
+      await pumpAndAssertNoOverflow(
+        tester,
+        SettingsPage(ctrl: ctrl, themeCtrl: themeCtrl),
+        brightness: Brightness.light,
+      );
+
+      expect(find.text('后台防断连与通知权限待配置'), findsOneWidget);
+      expect(find.text('去配置'), findsOneWidget);
+      expect(find.text('抓包与协议'), findsOneWidget);
+      expect(find.text('网络与 DNS'), findsOneWidget);
+      expect(find.text('分应用抓包过滤'), findsOneWidget);
+      expect(find.text('上游代理与预设'), findsOneWidget);
+      expect(find.text('外观与主题'), findsOneWidget);
+      expect(find.text('快捷方式与系统权限'), findsOneWidget);
+      expect(find.text('内核状态与诊断'), findsOneWidget);
+      expect(find.text('关于 Qing 抓包工具'), findsOneWidget);
+      // 移除重复的「单体模式上游代理」输入框
+      expect(find.textContaining('单体模式上游代理'), findsNothing);
+      expect(find.byType(TextField), findsNothing);
+    });
+
+    testWidgets('权限全部就绪时隐藏顶部提醒条并显示「已就绪」', (tester) async {
+      final ctrl = CaptureController()
+        ..batteryOptIgnored = true
+        ..notificationGranted = true;
+      final themeCtrl = ThemeController();
+      addTearDown(ctrl.dispose);
+      addTearDown(themeCtrl.dispose);
+
+      await pumpAndAssertNoOverflow(
+        tester,
+        SettingsPage(ctrl: ctrl, themeCtrl: themeCtrl),
+        brightness: Brightness.dark,
+      );
+
+      expect(find.text('去配置'), findsNothing);
+      expect(find.text('已就绪'), findsOneWidget);
+    });
+
+    testWidgets('点击一级页入口可正常跳转至对应二级页面', (tester) async {
+      final ctrl = CaptureController()
+        ..batteryOptIgnored = true
+        ..notificationGranted = true;
+      final themeCtrl = ThemeController();
+      addTearDown(ctrl.dispose);
+      addTearDown(themeCtrl.dispose);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: buildQingTheme(kDefaultAccentColor, Brightness.light),
+          home: SettingsPage(ctrl: ctrl, themeCtrl: themeCtrl),
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 200));
+
+      await tester.tap(find.text('抓包与协议'));
+      await tester.pumpAndSettle();
+      expect(find.byType(CaptureSettingsPage), findsOneWidget);
+      expect(find.text('基础抓包与阅读'), findsOneWidget);
+
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      expect(find.byType(SettingsPage), findsOneWidget);
+
+      await tester.tap(find.text('网络与 DNS'));
+      await tester.pumpAndSettle();
+      expect(find.byType(NetworkSettingsPage), findsOneWidget);
+      expect(find.text('上游 DNS 服务器'), findsOneWidget);
+    });
+  });
+
+  group('5 个新建二级设置页 360dp 亮暗双主题零溢出', () {
+    testWidgets('CaptureSettingsPage / NetworkSettingsPage / AppearanceSettingsPage / SystemPermissionsSettingsPage / EngineDiagnosticsPage',
+        (tester) async {
+      final ctrl = CaptureController()
+        ..batteryOptIgnored = false
+        ..notificationGranted = false;
+      final themeCtrl = ThemeController();
+      final updateCtrl = UpdateController();
+      addTearDown(ctrl.dispose);
+      addTearDown(themeCtrl.dispose);
+      addTearDown(updateCtrl.dispose);
+
+      final pages = <Widget>[
+        CaptureSettingsPage(ctrl: ctrl),
+        NetworkSettingsPage(ctrl: ctrl),
+        AppearanceSettingsPage(themeCtrl: themeCtrl),
+        SystemPermissionsSettingsPage(ctrl: ctrl),
+        EngineDiagnosticsPage(ctrl: ctrl, updateCtrl: updateCtrl),
+      ];
+
+      for (final page in pages) {
+        await pumpAndAssertNoOverflow(
+          tester,
+          page,
+          brightness: Brightness.light,
+        );
+        await pumpAndAssertNoOverflow(
+          tester,
+          page,
+          brightness: Brightness.dark,
+        );
+      }
+    });
+  });
+
+  group('二级页交互功能', () {
+    testWidgets('AppearanceSettingsPage 切换深色模式与强调色即时生效', (tester) async {
+      final themeCtrl = ThemeController();
+      addTearDown(themeCtrl.dispose);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: buildQingTheme(kDefaultAccentColor, Brightness.light),
+          home: AppearanceSettingsPage(themeCtrl: themeCtrl),
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 200));
+
+      await tester.tap(find.text('深色'));
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(themeCtrl.themeMode, ThemeMode.dark);
+
+      final blueTooltip = find.byTooltip('蓝色');
+      await tester.ensureVisible(blueTooltip);
+      await tester.tap(blueTooltip);
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(themeCtrl.accentHex, '#057aff');
+    });
+
+    testWidgets('NetworkSettingsPage 点击 DNS 预设芯片保存 dnsServer', (tester) async {
+      final ctrl = CaptureController();
+      addTearDown(ctrl.dispose);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: buildQingTheme(kDefaultAccentColor, Brightness.light),
+          home: NetworkSettingsPage(ctrl: ctrl),
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 200));
+
+      await tester.tap(find.text('阿里 223.5.5.5'));
+      await tester.pump(const Duration(milliseconds: 200));
+      expect(lastSavedPrefs?['dnsServer'], '223.5.5.5');
+    });
+  });
+}

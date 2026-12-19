@@ -7,6 +7,9 @@ interface QingVpnCallbacks {
     fun queryPackage(proto: Int, srcIp: String, srcPort: Int, dstIp: String, dstPort: Int): String
     fun protectFd(fd: Int): Boolean
     fun protectLanFd(fd: Int): Boolean
+    fun encryptSecret(plain: String): String
+    fun decryptSecret(cipher: String): String
+    fun controlCapture(action: String): String
 }
 
 /**
@@ -44,4 +47,6 @@ object QingCoreJni {
         desktopName: String,
     ): String
     external fun nativeClearCollabSubCA(regenerate: Boolean): String
+    external fun nativeSetMCPLan(enabled: Boolean, port: Int, autoEnableToken: Boolean): String
+    external fun nativeGetMCPLanStatus(): String
 }

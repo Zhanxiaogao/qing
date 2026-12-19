@@ -11,6 +11,8 @@ class CaptureStatus {
   final String collabName;
   final String apiAddr;
   final String proxyAddr;
+  final bool mcpLanEnabled;
+  final int mcpLanPort;
   final String caPath;
   final String caHash;
   final String caSource; // standalone | collab
@@ -46,6 +48,8 @@ class CaptureStatus {
     this.collabName = '',
     this.apiAddr = '127.0.0.1:19001',
     this.proxyAddr = '127.0.0.1:19000',
+    this.mcpLanEnabled = false,
+    this.mcpLanPort = 19002,
     this.caPath = '',
     this.caHash = '',
     this.caSource = 'standalone',
@@ -93,6 +97,8 @@ class CaptureStatus {
       collabName: collabName,
       apiAddr: apiAddr,
       proxyAddr: proxyAddr,
+      mcpLanEnabled: mcpLanEnabled,
+      mcpLanPort: mcpLanPort,
       caPath: caPath,
       caHash: caHash,
       caSource: caSource,
@@ -132,6 +138,8 @@ class CaptureStatus {
       collabName: (m['collabName'] as String?) ?? '',
       apiAddr: (m['apiAddr'] as String?) ?? '127.0.0.1:19001',
       proxyAddr: (m['proxyAddr'] as String?) ?? '127.0.0.1:19000',
+      mcpLanEnabled: m['mcpLanEnabled'] == true,
+      mcpLanPort: (m['mcpLanPort'] as num?)?.toInt() ?? 19002,
       caPath: (m['caPath'] as String?) ?? '',
       caHash: (m['caHash'] as String?) ?? '',
       caSource: (m['caSource'] as String?) ?? 'standalone',
@@ -271,6 +279,8 @@ class CapturePrefs {
   final bool blockQuic;
   final String dnsServer;
   final String upstreamProxy;
+  final bool mcpLanEnabled;
+  final int mcpLanPort;
 
   const CapturePrefs({
     this.mode = 'standalone',
@@ -286,6 +296,8 @@ class CapturePrefs {
     this.blockQuic = true,
     this.dnsServer = '223.5.5.5',
     this.upstreamProxy = '',
+    this.mcpLanEnabled = false,
+    this.mcpLanPort = 19002,
   });
 
   DesktopProfile? get activeDesktop {
@@ -335,6 +347,8 @@ class CapturePrefs {
       blockQuic: m['blockQuic'] != false,
       dnsServer: (m['dnsServer'] as String?) ?? '223.5.5.5',
       upstreamProxy: (m['upstreamProxy'] as String?) ?? '',
+      mcpLanEnabled: m['mcpLanEnabled'] == true,
+      mcpLanPort: (m['mcpLanPort'] as num?)?.toInt() ?? 19002,
     );
   }
 }
@@ -585,6 +599,100 @@ class CertStatus {
       staleCerts: parseList(m['staleCerts']),
       sdkInt: (m['sdkInt'] as num?)?.toInt() ?? 0,
       release: (m['release'] as String?) ?? '',
+    );
+  }
+}
+
+class AppMetadata {
+  final String versionName;
+  final int versionCode;
+  final String packageName;
+  final List<String> supportedAbis;
+  final String primaryAbi;
+  final String androidRelease;
+  final int sdkInt;
+  final String manufacturer;
+  final String brand;
+  final String model;
+  final bool isDebuggable;
+  final String signingKind; // release | debug | unknown
+  final String appIconPngBase64;
+
+  const AppMetadata({
+    this.versionName = '',
+    this.versionCode = 0,
+    this.packageName = '',
+    this.supportedAbis = const [],
+    this.primaryAbi = '',
+    this.androidRelease = '',
+    this.sdkInt = 0,
+    this.manufacturer = '',
+    this.brand = '',
+    this.model = '',
+    this.isDebuggable = false,
+    this.signingKind = 'unknown',
+    this.appIconPngBase64 = '',
+  });
+
+  String get versionLabel {
+    final v = versionName.trim().isEmpty ? 'dev' : versionName.trim();
+    final withV =
+        (v.startsWith('v') || v.startsWith('V') || v == 'dev') ? v : 'v$v';
+    return versionCode > 0 ? '$withV ($versionCode)' : withV;
+  }
+
+  String get deviceDisplayName {
+    final m = model.trim();
+    final mfr = manufacturer.trim();
+    if (m.isEmpty) return mfr.isEmpty ? 'Android 设备' : mfr;
+    if (mfr.isEmpty || m.toLowerCase().startsWith(mfr.toLowerCase())) return m;
+    return '$mfr $m';
+  }
+
+  String get platformLabel {
+    final parts = <String>[];
+    if (androidRelease.trim().isNotEmpty) {
+      parts.add('Android $androidRelease');
+    } else {
+      parts.add('Android');
+    }
+    if (sdkInt > 0) parts.add('API $sdkInt');
+    if (primaryAbi.trim().isNotEmpty) parts.add(primaryAbi.trim());
+    return parts.join(' · ');
+  }
+
+  String get signingLabel {
+    switch (signingKind) {
+      case 'release':
+        return '正式签名';
+      case 'debug':
+        return '调试签名';
+      default:
+        return isDebuggable ? '调试构建' : '未知';
+    }
+  }
+
+  factory AppMetadata.fromMap(Map<dynamic, dynamic> m) {
+    final abis = (m['supportedAbis'] as List?)
+            ?.map((e) => e.toString())
+            .where((e) => e.isNotEmpty)
+            .toList() ??
+        const <String>[];
+    return AppMetadata(
+      versionName: (m['versionName'] as String?) ?? '',
+      versionCode: (m['versionCode'] as num?)?.toInt() ?? 0,
+      packageName: (m['packageName'] as String?) ?? '',
+      supportedAbis: abis,
+      primaryAbi: (m['primaryAbi'] as String?) ??
+          (abis.isNotEmpty ? abis.first : ''),
+      androidRelease: (m['androidRelease'] as String?) ?? '',
+      sdkInt: (m['sdkInt'] as num?)?.toInt() ?? 0,
+      manufacturer: (m['manufacturer'] as String?) ?? '',
+      brand: (m['brand'] as String?) ?? '',
+      model: (m['model'] as String?) ?? '',
+      isDebuggable: m['isDebuggable'] == true,
+      signingKind: (m['signingKind'] as String?) ?? 'unknown',
+      appIconPngBase64: (m['appIconPng'] as String?) ?? '',
     );
   }
 }
@@ -989,5 +1097,46 @@ class NativeBridge {
     } catch (_) {
       return '';
     }
+  }
+
+  static Future<Map<String, dynamic>> setMcpLan({
+    required bool enabled,
+    int port = 19002,
+    bool autoEnableToken = true,
+  }) async {
+    final res = await _ch.invokeMethod<Map>('setMcpLan', {
+      'enabled': enabled,
+      'port': port,
+      'autoEnableToken': autoEnableToken,
+    });
+    return Map<String, dynamic>.from(res ?? const {});
+  }
+
+  static Future<AppMetadata> getAppInfo() async {
+    final res = await _ch.invokeMethod<Map>('getAppInfo');
+    return AppMetadata.fromMap(res ?? const {});
+  }
+
+  static Future<Map<String, dynamic>> readNoticeAsset(String fileName) async {
+    final res = await _ch.invokeMethod<Map>(
+      'readNoticeAsset',
+      {'fileName': fileName},
+    );
+    return Map<String, dynamic>.from(res ?? const {});
+  }
+
+  static Future<Map<String, dynamic>> openExternalUrl(String url) async {
+    final res = await _ch.invokeMethod<Map>('openExternalUrl', {'url': url});
+    return Map<String, dynamic>.from(res ?? const {});
+  }
+
+  static Future<Map<String, dynamic>> checkLatestRelease({
+    String currentVersion = 'dev',
+  }) async {
+    final res = await _ch.invokeMethod<Map>(
+      'checkLatestRelease',
+      {'currentVersion': currentVersion},
+    );
+    return Map<String, dynamic>.from(res ?? const {});
   }
 }

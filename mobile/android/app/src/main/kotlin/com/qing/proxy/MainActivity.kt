@@ -7,7 +7,10 @@ import android.content.ClipData
 import android.content.ComponentName
 import android.content.ContentValues
 import android.content.Intent
+import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
+import android.graphics.Bitmap
+import android.graphics.Canvas
 import android.graphics.drawable.Icon
 import android.net.Uri
 import android.net.VpnService
@@ -27,8 +30,18 @@ import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.EventChannel
 import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
+import org.json.JSONArray
+import org.json.JSONObject
+import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.io.File
+import java.net.HttpURLConnection
+import java.net.InetSocketAddress
+import java.net.Proxy
+import java.net.URI
+import java.net.URL
+import java.security.cert.CertificateFactory
+import java.security.cert.X509Certificate
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 
@@ -45,7 +58,14 @@ class MainActivity : FlutterActivity() {
         private const val REQ_NOTIF_SETTINGS = 4006
 
         const val EXTRA_OPEN_ROUTE = "open_route"
+        private const val LATEST_RELEASE_API_URL = "https://api.github.com/repos/qover12/qing/releases/latest"
+        private const val UPDATE_CHECK_TIMEOUT_MS = 10_000
+        private const val UPDATE_CHECK_MAX_BYTES = 2 * 1024 * 1024
+        private val ALLOWED_NOTICE_FILES = setOf("LICENSE", "THIRD_PARTY_NOTICES.md")
     }
+
+    @Volatile
+    private var cachedAppIconPngBase64: String? = null
 
     private val mainHandler = Handler(Looper.getMainLooper())
     private val bgExec = Executors.newCachedThreadPool()
@@ -161,6 +181,28 @@ class MainActivity : FlutterActivity() {
                 result.success(QingPrefs.toMap(applicationContext))
             }
 
+            "setMcpLan" -> bgExec.execute {
+                val args = call.arguments as? Map<*, *> ?: emptyMap<String, Any>()
+                val enabled = args["enabled"] as? Boolean ?: false
+                val port = (args["port"] as? Number)?.toInt() ?: QingPrefs.getMcpLanPort(applicationContext)
+                val autoToken = (args["autoEnableToken"] as? Boolean) ?: true
+                try {
+                    QingVpnService.ensureCoreStarted(applicationContext)
+                    val raw = QingCoreJni.nativeSetMCPLan(enabled, port, autoToken)
+                    val obj = try { org.json.JSONObject(raw) } catch (_: Exception) { org.json.JSONObject() }
+                    if (obj.optBoolean("ok", false)) {
+                        QingPrefs.setMcpLanEnabled(applicationContext, enabled)
+                        QingPrefs.setMcpLanPort(applicationContext, port)
+                    }
+                    val snap = QingVpnService.buildStateSnapshot(applicationContext)
+                    mainHandler.post {
+                        result.success(mapOf("raw" to raw, "status" to snap))
+                    }
+                } catch (e: Exception) {
+                    mainHandler.post { result.error("MCP_LAN_ERR", e.message, null) }
+                }
+            }
+
             "savePrefs" -> {
                 val args = call.arguments as? Map<*, *> ?: emptyMap<String, Any>()
                 (args["mode"] as? String)?.let { QingPrefs.setMode(this, it) }
@@ -174,6 +216,8 @@ class MainActivity : FlutterActivity() {
                 }
                 (args["blockQuic"] as? Boolean)?.let { QingPrefs.setBlockQuic(this, it) }
                 (args["dnsServer"] as? String)?.let { QingPrefs.setDnsServer(this, it) }
+                (args["mcpLanEnabled"] as? Boolean)?.let { QingPrefs.setMcpLanEnabled(this, it) }
+                (args["mcpLanPort"] as? Number)?.let { QingPrefs.setMcpLanPort(this, it.toInt()) }
                 (args["upstreamProxy"] as? String)?.let { u ->
                     QingPrefs.setUpstreamProxy(this, u)
                     bgExec.execute {
@@ -944,6 +988,28 @@ class MainActivity : FlutterActivity() {
                 result.success(r)
             }
 
+            "getAppInfo" -> bgExec.execute {
+                val info = buildAppInfoMap()
+                mainHandler.post { result.success(info) }
+            }
+
+            "readNoticeAsset" -> bgExec.execute {
+                val fileName = call.argument<String>("fileName").orEmpty().trim()
+                val res = readNoticeAssetSafe(fileName)
+                mainHandler.post { result.success(res) }
+            }
+
+            "openExternalUrl" -> {
+                val rawUrl = call.argument<String>("url").orEmpty().trim()
+                result.success(openExternalHttpUrl(rawUrl))
+            }
+
+            "checkLatestRelease" -> bgExec.execute {
+                val curVer = call.argument<String>("currentVersion").orEmpty().trim().ifEmpty { "dev" }
+                val res = fetchLatestRelease(curVer)
+                mainHandler.post { result.success(res) }
+            }
+
             else -> result.notImplemented()
         }
     }
@@ -1164,6 +1230,271 @@ class MainActivity : FlutterActivity() {
                     }
                 }
             }
+        }
+    }
+
+    private fun buildAppInfoMap(): Map<String, Any> {
+        val pm = packageManager
+        val pkgName = packageName
+        var versionName = "1.0.0"
+        var versionCode = 1L
+        var signingKind = "unknown"
+        try {
+            val pkgInfo = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                pm.getPackageInfo(
+                    pkgName,
+                    PackageManager.PackageInfoFlags.of(PackageManager.GET_SIGNING_CERTIFICATES.toLong()),
+                )
+            } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                @Suppress("DEPRECATION")
+                pm.getPackageInfo(pkgName, PackageManager.GET_SIGNING_CERTIFICATES)
+            } else {
+                @Suppress("DEPRECATION")
+                pm.getPackageInfo(pkgName, PackageManager.GET_SIGNATURES)
+            }
+            versionName = pkgInfo.versionName?.takeIf { it.isNotBlank() } ?: versionName
+            versionCode = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                pkgInfo.longVersionCode
+            } else {
+                @Suppress("DEPRECATION")
+                pkgInfo.versionCode.toLong()
+            }
+            val sigBytes = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                val si = pkgInfo.signingInfo
+                when {
+                    si == null -> null
+                    si.hasMultipleSigners() -> si.apkContentsSigners.firstOrNull()?.toByteArray()
+                    else -> si.signingCertificateHistory.firstOrNull()?.toByteArray()
+                }
+            } else {
+                @Suppress("DEPRECATION")
+                pkgInfo.signatures?.firstOrNull()?.toByteArray()
+            }
+            if (sigBytes != null && sigBytes.isNotEmpty()) {
+                val cf = CertificateFactory.getInstance("X.509")
+                val cert = cf.generateCertificate(ByteArrayInputStream(sigBytes)) as? X509Certificate
+                val dn = cert?.subjectX500Principal?.name.orEmpty()
+                signingKind = if (dn.contains("CN=Android Debug", ignoreCase = true)) {
+                    "debug"
+                } else {
+                    "release"
+                }
+            }
+        } catch (_: Exception) {
+        }
+
+        val abis = Build.SUPPORTED_ABIS?.filter { it.isNotBlank() } ?: emptyList()
+        val isDebuggable = (applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0
+
+        return mapOf(
+            "versionName" to versionName,
+            "versionCode" to versionCode,
+            "packageName" to pkgName,
+            "supportedAbis" to abis,
+            "primaryAbi" to (abis.firstOrNull() ?: ""),
+            "androidRelease" to (Build.VERSION.RELEASE ?: ""),
+            "sdkInt" to Build.VERSION.SDK_INT,
+            "manufacturer" to (Build.MANUFACTURER ?: ""),
+            "brand" to (Build.BRAND ?: ""),
+            "model" to (Build.MODEL ?: ""),
+            "isDebuggable" to isDebuggable,
+            "signingKind" to signingKind,
+            "appIconPng" to loadOwnAppIconBase64(),
+        )
+    }
+
+    private fun loadOwnAppIconBase64(): String {
+        cachedAppIconPngBase64?.let { return it }
+        return try {
+            val drawable = packageManager.getApplicationIcon(applicationInfo)
+            val size = 192
+            val bmp = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+            val canvas = Canvas(bmp)
+            drawable.setBounds(0, 0, size, size)
+            drawable.draw(canvas)
+            val out = ByteArrayOutputStream()
+            bmp.compress(Bitmap.CompressFormat.PNG, 100, out)
+            bmp.recycle()
+            Base64.encodeToString(out.toByteArray(), Base64.NO_WRAP).also {
+                cachedAppIconPngBase64 = it
+            }
+        } catch (_: Exception) {
+            ""
+        }
+    }
+
+    private fun readNoticeAssetSafe(fileName: String): Map<String, Any> {
+        if (fileName !in ALLOWED_NOTICE_FILES) {
+            return mapOf("ok" to false, "error" to "不支持的许可文件")
+        }
+        return try {
+            val text = assets.open("notices/$fileName").bufferedReader(Charsets.UTF_8).use {
+                it.readText()
+            }
+            mapOf("ok" to true, "fileName" to fileName, "content" to text)
+        } catch (e: Exception) {
+            mapOf("ok" to false, "error" to (e.message ?: "读取许可文件失败"))
+        }
+    }
+
+    private fun openExternalHttpUrl(rawUrl: String): Map<String, Any> {
+        val uri = try {
+            URI(rawUrl)
+        } catch (_: Exception) {
+            return mapOf("ok" to false, "error" to "链接格式无效")
+        }
+        val scheme = uri.scheme?.lowercase().orEmpty()
+        if (scheme != "https" && scheme != "http") {
+            return mapOf("ok" to false, "error" to "仅支持打开 http/https 链接")
+        }
+        return try {
+            val intent = Intent(Intent.ACTION_VIEW, Uri.parse(rawUrl)).apply {
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            startActivity(intent)
+            mapOf("ok" to true)
+        } catch (e: Exception) {
+            mapOf("ok" to false, "error" to (e.message ?: "未找到可用的浏览器应用"))
+        }
+    }
+
+    private fun resolveSafeUpstreamProxy(): Proxy? {
+        val raw = QingPrefs.getUpstreamProxy(applicationContext).trim()
+        if (raw.isEmpty() || raw.equals("none", ignoreCase = true) || raw.equals("direct", ignoreCase = true)) {
+            return null
+        }
+        val normalized = if (raw.contains("://")) raw else "http://$raw"
+        return try {
+            val uri = URI(normalized)
+            val host = uri.host?.trim().orEmpty()
+            if (host.isEmpty()) return null
+            val scheme = uri.scheme?.lowercase().orEmpty()
+            val proxyType = when (scheme) {
+                "http", "https" -> Proxy.Type.HTTP
+                "socks", "socks5", "socks5h" -> Proxy.Type.SOCKS
+                else -> return null
+            }
+            val port = if (uri.port > 0) {
+                uri.port
+            } else {
+                when (proxyType) {
+                    Proxy.Type.SOCKS -> 1080
+                    else -> if (scheme == "https") 443 else 80
+                }
+            }
+            // 防止指向本机自身监听端口造成死锁回环
+            val lowHost = host.lowercase()
+            if (lowHost == "127.0.0.1" || lowHost == "localhost" || lowHost == "::1" || lowHost == "0.0.0.0") {
+                return null
+            }
+            Proxy(proxyType, InetSocketAddress(host, port))
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    private fun fetchLatestRelease(currentVersion: String): Map<String, Any> {
+        var conn: HttpURLConnection? = null
+        return try {
+            val url = URL(LATEST_RELEASE_API_URL)
+            val proxy = resolveSafeUpstreamProxy() ?: Proxy.NO_PROXY
+            conn = (url.openConnection(proxy) as HttpURLConnection).apply {
+                requestMethod = "GET"
+                connectTimeout = UPDATE_CHECK_TIMEOUT_MS
+                readTimeout = UPDATE_CHECK_TIMEOUT_MS
+                instanceFollowRedirects = true
+                useCaches = false
+                setRequestProperty("Accept", "application/vnd.github+json")
+                setRequestProperty("User-Agent", "qing-android/$currentVersion")
+                setRequestProperty("X-GitHub-Api-Version", "2022-11-28")
+            }
+            val code = conn.responseCode
+            if (code == HttpURLConnection.HTTP_FORBIDDEN || code == 429) {
+                return mapOf(
+                    "ok" to false,
+                    "statusCode" to code,
+                    "rateLimited" to true,
+                    "error" to "GitHub API 访问频率受限（未认证每小时限 60 次），请稍后重试或直接前往 Releases 页面查看",
+                )
+            }
+            if (code == HttpURLConnection.HTTP_NOT_FOUND) {
+                return mapOf(
+                    "ok" to false,
+                    "statusCode" to code,
+                    "error" to "仓库尚未发布正式 Release，请前往 Releases 页面查看",
+                )
+            }
+            if (code != HttpURLConnection.HTTP_OK) {
+                return mapOf(
+                    "ok" to false,
+                    "statusCode" to code,
+                    "error" to "GitHub 更新服务返回异常状态（HTTP $code），请前往 Releases 页面查看",
+                )
+            }
+            val bytes = conn.inputStream.use { input ->
+                val out = ByteArrayOutputStream()
+                val buf = ByteArray(8192)
+                var total = 0
+                while (true) {
+                    val n = input.read(buf)
+                    if (n < 0) break
+                    total += n
+                    if (total > UPDATE_CHECK_MAX_BYTES) {
+                        return mapOf(
+                            "ok" to false,
+                            "error" to "更新信息响应体超出大小限制",
+                        )
+                    }
+                    out.write(buf, 0, n)
+                }
+                out.toByteArray()
+            }
+            val obj = JSONObject(String(bytes, Charsets.UTF_8))
+            mapOf(
+                "ok" to true,
+                "statusCode" to code,
+                "usedUpstreamProxy" to (proxy != Proxy.NO_PROXY),
+                "payload" to jsonToPlatformValue(obj),
+            )
+        } catch (e: Exception) {
+            val detail = e.message?.takeIf { it.isNotBlank() } ?: e.javaClass.simpleName
+            mapOf(
+                "ok" to false,
+                "error" to "无法连接 GitHub 更新服务（$detail），可点击下方按钮直接前往 Releases 页面查看",
+            )
+        } finally {
+            conn?.disconnect()
+        }
+    }
+
+    private fun jsonToPlatformValue(v: Any?): Any {
+        return when (v) {
+            null, JSONObject.NULL -> ""
+            is JSONObject -> {
+                val map = HashMap<String, Any>()
+                val keys = v.keys()
+                while (keys.hasNext()) {
+                    val k = keys.next()
+                    val item = v.opt(k)
+                    if (item != null && item !== JSONObject.NULL) {
+                        map[k] = jsonToPlatformValue(item)
+                    }
+                }
+                map
+            }
+            is JSONArray -> {
+                val list = ArrayList<Any>(v.length())
+                for (i in 0 until v.length()) {
+                    val item = v.opt(i)
+                    if (item != null && item !== JSONObject.NULL) {
+                        list.add(jsonToPlatformValue(item))
+                    }
+                }
+                list
+            }
+            is Boolean, is Int, is Long, is Double, is String -> v
+            is Number -> v.toDouble()
+            else -> v.toString()
         }
     }
 

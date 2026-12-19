@@ -8,12 +8,14 @@ class GlassNavItem {
   final IconData selectedIcon;
   final String label;
   final int badgeCount;
+  final bool showDot;
 
   const GlassNavItem({
     required this.icon,
     required this.selectedIcon,
     required this.label,
     this.badgeCount = 0,
+    this.showDot = false,
   });
 }
 
@@ -166,11 +168,19 @@ class GlassFloatingNavBar extends StatelessWidget {
                                     mainAxisAlignment: MainAxisAlignment.center,
                                     children: [
                                       Badge(
-                                        isLabelVisible: item.badgeCount > 0,
-                                        label: Text(
-                                          '${item.badgeCount}',
-                                          style: const TextStyle(fontSize: 10),
-                                        ),
+                                        isLabelVisible:
+                                            item.badgeCount > 0 || item.showDot,
+                                        label: item.badgeCount > 0
+                                            ? Text(
+                                                '${item.badgeCount}',
+                                                style: const TextStyle(
+                                                  fontSize: 10,
+                                                ),
+                                              )
+                                            : null,
+                                        backgroundColor: item.badgeCount > 0
+                                            ? null
+                                            : const Color(0xFFDC2626),
                                         child: AnimatedSwitcher(
                                           duration:
                                               const Duration(milliseconds: 180),

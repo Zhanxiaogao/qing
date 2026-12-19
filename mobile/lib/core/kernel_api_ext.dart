@@ -896,6 +896,19 @@ extension KernelApiDesktopExt on KernelApi {
     }
   }
 
+  /// 读取本地 Go 内核 `/api/health` 元信息（用于「关于」页展示 Go 运行时版本等）。
+  Future<KernelHealthMeta?> fetchHealthMeta() async {
+    try {
+      final (code, body) = await sendRaw('GET', '/api/health');
+      if (code != 200) return null;
+      return KernelHealthMeta.fromJson(
+        jsonDecode(body) as Map<String, dynamic>,
+      );
+    } catch (_) {
+      return null;
+    }
+  }
+
   Future<(bool ok, String error)> regenerateRootCA() async {
     try {
       final (code, body) = await sendRaw('POST', '/api/cert/regenerate');
@@ -1391,4 +1404,586 @@ extension KernelApiDesktopExt on KernelApi {
     } catch (_) {}
     return null;
   }
+
+  // ===========================================================================
+  // 5. MCP 服务器 / 令牌 / AI 独立功能 / 设备 / 调试会话
+  // ===========================================================================
+
+  Future<McpStatusData?> fetchMcpStatus() async {
+    final (code, body) = await sendRaw('GET', '/api/mcp');
+    if (code != 200) return null;
+    final m = _tryDecodeMap(body);
+    if (m == null) return null;
+    return McpStatusData.fromJson(m);
+  }
+
+  Future<DesktopMcpInfo?> fetchDesktopMcpInfo() async {
+    try {
+      final (code, body) = await sendRaw('GET', '/qing/collab/mcp-info');
+      if (code != 200) return null;
+      final m = _tryDecodeMap(body);
+      if (m == null || m['ok'] != true) return null;
+      return DesktopMcpInfo.fromJson(m);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<(bool, String, Map<String, dynamic>)> setMcpLan({
+    required bool enabled,
+    int port = 19002,
+    bool autoEnableToken = true,
+  }) async {
+    final (code, body) = await sendRaw(
+      'POST',
+      '/api/mcp/lan',
+      jsonBody: {
+        'enabled': enabled,
+        'port': port,
+        'autoEnableToken': autoEnableToken,
+      },
+    );
+    final m = _tryDecodeMap(body) ?? const <String, dynamic>{};
+    if (code != 200 || m['ok'] == false) {
+      return (false, _errOf(body, code), m);
+    }
+    return (true, '', m);
+  }
+
+  Future<(bool, List<McpTokenItem>)> fetchMcpTokens() async {
+    final (code, body) = await sendRaw('GET', '/api/mcp/tokens');
+    if (code != 200) return (false, const <McpTokenItem>[]);
+    final m = _tryDecodeMap(body);
+    if (m == null) return (false, const <McpTokenItem>[]);
+    final list = ((m['tokens'] as List?) ?? const [])
+        .whereType<Map>()
+        .map((e) => McpTokenItem.fromJson(Map<String, dynamic>.from(e)))
+        .toList();
+    return (m['enabled'] == true, list);
+  }
+
+  Future<(bool, String, String)> createMcpToken(String name) async {
+    final (code, body) = await sendRaw(
+      'POST',
+      '/api/mcp/tokens',
+      jsonBody: {'name': name.trim()},
+    );
+    final m = _tryDecodeMap(body);
+    if (code != 200 || m == null || m['token'] == null) {
+      return (false, '', _errOf(body, code));
+    }
+    return (true, m['token'].toString(), '');
+  }
+
+  Future<bool> setMcpTokenEnabled(bool enabled) async {
+    final (code, _) = await sendRaw(
+      'PUT',
+      '/api/mcp/tokens',
+      jsonBody: {'enabled': enabled},
+    );
+    return code == 200;
+  }
+
+  Future<bool> deleteMcpToken(String id) async {
+    final (code, _) = await sendRaw(
+      'DELETE',
+      '/api/mcp/tokens?id=${Uri.encodeQueryComponent(id)}',
+    );
+    return code == 200;
+  }
+
+  Future<String?> revealMcpToken(String id) async {
+    final (code, body) = await sendRaw(
+      'GET',
+      '/api/mcp/tokens/reveal?id=${Uri.encodeQueryComponent(id)}',
+    );
+    if (code != 200) return null;
+    final m = _tryDecodeMap(body);
+    return m?['token']?.toString();
+  }
+
+  Future<bool> clearMcpAudit() async {
+    final (code, _) = await sendRaw('DELETE', '/api/mcp/audit');
+    return code == 200;
+  }
+
+  Future<McpAiIndependent?> updateMcpAiIndependent({
+    bool? enabled,
+    String? feature,
+    bool? checked,
+  }) async {
+    final payload = <String, dynamic>{};
+    if (enabled != null) payload['enabled'] = enabled;
+    if (feature != null && checked != null) {
+      payload['feature'] = feature;
+      payload['checked'] = checked;
+    }
+    final (code, body) = await sendRaw(
+      'POST',
+      '/api/mcp/ai-independent',
+      jsonBody: payload,
+    );
+    if (code != 200) return null;
+    final m = _tryDecodeMap(body);
+    if (m == null) return null;
+    return McpAiIndependent.fromJson(m);
+  }
+
+  Future<List<McpAiRule>> fetchMcpAiRules({String feature = ''}) async {
+    final q = feature.isEmpty ? '' : '?feature=${Uri.encodeQueryComponent(feature)}';
+    final (code, body) = await sendRaw('GET', '/api/mcp/ai-independent/rules$q');
+    if (code != 200) return const [];
+    final dec = jsonDecode(body);
+    if (dec is! List) return const [];
+    return dec
+        .whereType<Map>()
+        .map((e) => McpAiRule.fromJson(Map<String, dynamic>.from(e)))
+        .toList();
+  }
+
+  Future<int> clearMcpAiRules({String feature = '', String id = ''}) async {
+    final params = <String>[];
+    if (feature.isNotEmpty) params.add('feature=${Uri.encodeQueryComponent(feature)}');
+    if (id.isNotEmpty) params.add('id=${Uri.encodeQueryComponent(id)}');
+    final q = params.isEmpty ? '' : '?${params.join('&')}';
+    final (code, body) = await sendRaw('DELETE', '/api/mcp/ai-independent/rules$q');
+    if (code != 200) return -1;
+    final m = _tryDecodeMap(body);
+    return (m?['cleared'] as num?)?.toInt() ?? 0;
+  }
+
+  Future<List<McpAiChange>> fetchMcpAiChanges() async {
+    final (code, body) = await sendRaw('GET', '/api/mcp/ai-touched');
+    if (code != 200) return const [];
+    final m = _tryDecodeMap(body);
+    if (m == null) return const [];
+    return ((m['changes'] as List?) ?? const [])
+        .whereType<Map>()
+        .map((e) => McpAiChange.fromJson(Map<String, dynamic>.from(e)))
+        .toList();
+  }
+
+  Future<(bool, String)> revertMcpAiChange(String id) async {
+    final (code, body) = await sendRaw(
+      'POST',
+      '/api/mcp/ai-independent/revert',
+      jsonBody: {'id': id},
+    );
+    if (code != 200) return (false, _errOf(body, code));
+    return (true, '');
+  }
+
+  Future<(bool, int, String)> fetchMcpAiProxy() async {
+    final (code, body) = await sendRaw('GET', '/api/mcp/ai-proxy');
+    if (code != 200) return (false, 0, '');
+    final m = _tryDecodeMap(body);
+    if (m == null) return (false, 0, '');
+    return (
+      m['enabled'] == true,
+      (m['port'] as num?)?.toInt() ?? 0,
+      (m['addr'] ?? '').toString(),
+    );
+  }
+
+  Future<(bool, String, String)> setMcpAiProxy({
+    required bool enabled,
+    required int port,
+  }) async {
+    final (code, body) = await sendRaw(
+      'POST',
+      '/api/mcp/ai-proxy',
+      jsonBody: {'enabled': enabled, 'port': port},
+    );
+    if (code != 200) return (false, '', _errOf(body, code));
+    final m = _tryDecodeMap(body);
+    return (true, (m?['addr'] ?? '').toString(), '');
+  }
+
+  Future<bool> endMcpAiSession(String id) async {
+    final (code, _) = await sendRaw(
+      'DELETE',
+      '/api/mcp/ai-sessions?id=${Uri.encodeQueryComponent(id)}',
+    );
+    return code == 200;
+  }
+
+  Future<List<McpAiDevice>> fetchMcpDevices() async {
+    final (code, body) = await sendRaw('GET', '/api/devices');
+    if (code != 200) return const [];
+    final dec = jsonDecode(body);
+    if (dec is! List) return const [];
+    return dec
+        .whereType<Map>()
+        .map((e) => McpAiDevice.fromJson(Map<String, dynamic>.from(e)))
+        .toList();
+  }
+
+  Future<List<McpAiDevice>> syncMcpDevices() async {
+    final (code, body) = await sendRaw('POST', '/api/devices/sync', jsonBody: const {});
+    if (code != 200) return const [];
+    final m = _tryDecodeMap(body);
+    return ((m?['devices'] as List?) ?? const [])
+        .whereType<Map>()
+        .map((e) => McpAiDevice.fromJson(Map<String, dynamic>.from(e)))
+        .toList();
+  }
+
+  Future<bool> updateMcpDevice(String id, {String? name, bool? pinned}) async {
+    final payload = <String, dynamic>{'id': id};
+    if (name != null) payload['name'] = name;
+    if (pinned != null) payload['pinned'] = pinned;
+    final (code, _) = await sendRaw('PUT', '/api/devices', jsonBody: payload);
+    return code == 200;
+  }
+}
+
+class McpLanStatus {
+  final bool enabled;
+  final int port;
+  final String addr;
+  final List<String> lanIps;
+  final List<String> endpoints;
+  final String error;
+
+  const McpLanStatus({
+    this.enabled = false,
+    this.port = 19002,
+    this.addr = '',
+    this.lanIps = const [],
+    this.endpoints = const [],
+    this.error = '',
+  });
+
+  factory McpLanStatus.fromJson(Map<String, dynamic> j) => McpLanStatus(
+        enabled: j['enabled'] == true,
+        port: (j['port'] as num?)?.toInt() ?? 19002,
+        addr: (j['addr'] ?? '').toString(),
+        lanIps: ((j['lanIps'] as List?) ?? const []).map((e) => '$e').toList(),
+        endpoints:
+            ((j['endpoints'] as List?) ?? const []).map((e) => '$e').toList(),
+        error: (j['error'] ?? '').toString(),
+      );
+}
+
+class McpTokenItem {
+  final String id;
+  final String name;
+  final String masked;
+  final String createdAt;
+  final String lastUsedAt;
+  final int useCount;
+
+  const McpTokenItem({
+    required this.id,
+    required this.name,
+    required this.masked,
+    this.createdAt = '',
+    this.lastUsedAt = '',
+    this.useCount = 0,
+  });
+
+  factory McpTokenItem.fromJson(Map<String, dynamic> j) => McpTokenItem(
+        id: (j['id'] ?? '').toString(),
+        name: (j['name'] ?? '').toString(),
+        masked: (j['masked'] ?? '').toString(),
+        createdAt: (j['createdAt'] ?? '').toString(),
+        lastUsedAt: (j['lastUsedAt'] ?? '').toString(),
+        useCount: (j['useCount'] as num?)?.toInt() ?? 0,
+      );
+}
+
+class McpCallRecord {
+  final String at;
+  final String tool;
+  final String result;
+  final int durationMs;
+  final List<String> args;
+
+  const McpCallRecord({
+    this.at = '',
+    this.tool = '',
+    this.result = '',
+    this.durationMs = 0,
+    this.args = const [],
+  });
+
+  factory McpCallRecord.fromJson(Map<String, dynamic> j) => McpCallRecord(
+        at: (j['at'] ?? '').toString(),
+        tool: (j['tool'] ?? '').toString(),
+        result: (j['result'] ?? '').toString(),
+        durationMs: (j['durationMs'] as num?)?.toInt() ?? 0,
+        args: ((j['args'] as List?) ?? const []).map((e) => '$e').toList(),
+      );
+}
+
+class McpAiFeature {
+  final String key;
+  final String nameCn;
+  final String tool;
+  final bool checked;
+  final int count;
+
+  const McpAiFeature({
+    required this.key,
+    required this.nameCn,
+    required this.tool,
+    this.checked = false,
+    this.count = 0,
+  });
+
+  factory McpAiFeature.fromJson(Map<String, dynamic> j) => McpAiFeature(
+        key: (j['key'] ?? '').toString(),
+        nameCn: (j['nameCn'] ?? '').toString(),
+        tool: (j['tool'] ?? '').toString(),
+        checked: j['checked'] == true,
+        count: (j['count'] as num?)?.toInt() ?? 0,
+      );
+}
+
+class McpAiDevice {
+  final String id;
+  final String name;
+  final String ip;
+  final String mac;
+  final String vendor;
+  final bool pinned;
+  final int rules;
+
+  const McpAiDevice({
+    required this.id,
+    this.name = '',
+    this.ip = '',
+    this.mac = '',
+    this.vendor = '',
+    this.pinned = false,
+    this.rules = 0,
+  });
+
+  String get displayName =>
+      name.trim().isNotEmpty ? name.trim() : (ip.isNotEmpty ? ip : id);
+
+  factory McpAiDevice.fromJson(Map<String, dynamic> j) => McpAiDevice(
+        id: (j['id'] ?? '').toString(),
+        name: (j['name'] ?? '').toString(),
+        ip: (j['ip'] ?? '').toString(),
+        mac: (j['mac'] ?? '').toString(),
+        vendor: (j['vendor'] ?? '').toString(),
+        pinned: j['pinned'] == true,
+        rules: (j['rules'] as num?)?.toInt() ?? 0,
+      );
+}
+
+class McpAiSession {
+  final String id;
+  final String deviceId;
+  final String note;
+
+  const McpAiSession({
+    required this.id,
+    this.deviceId = '',
+    this.note = '',
+  });
+
+  factory McpAiSession.fromJson(Map<String, dynamic> j) => McpAiSession(
+        id: (j['id'] ?? '').toString(),
+        deviceId: (j['deviceId'] ?? '').toString(),
+        note: (j['note'] ?? '').toString(),
+      );
+}
+
+class McpAiRule {
+  final String id;
+  final String feature;
+  final String name;
+  final String ip;
+  final String deviceId;
+
+  const McpAiRule({
+    required this.id,
+    required this.feature,
+    this.name = '',
+    this.ip = '',
+    this.deviceId = '',
+  });
+
+  factory McpAiRule.fromJson(Map<String, dynamic> j) => McpAiRule(
+        id: (j['id'] ?? '').toString(),
+        feature: (j['feature'] ?? '').toString(),
+        name: (j['name'] ?? '').toString(),
+        ip: (j['ip'] ?? '').toString(),
+        deviceId: (j['deviceId'] ?? '').toString(),
+      );
+}
+
+class McpAiChange {
+  final String id;
+  final String feature;
+  final String summary;
+  final String at;
+
+  const McpAiChange({
+    required this.id,
+    this.feature = '',
+    this.summary = '',
+    this.at = '',
+  });
+
+  factory McpAiChange.fromJson(Map<String, dynamic> j) => McpAiChange(
+        id: (j['id'] ?? '').toString(),
+        feature: (j['feature'] ?? '').toString(),
+        summary: (j['summary'] ?? j['name'] ?? j['action'] ?? '').toString(),
+        at: (j['at'] ?? '').toString(),
+      );
+}
+
+class McpAiIndependent {
+  final bool enabled;
+  final List<McpAiFeature> features;
+  final List<McpAiDevice> devices;
+  final String aiProxy;
+  final List<McpAiSession> sessions;
+  final int changes;
+
+  const McpAiIndependent({
+    this.enabled = false,
+    this.features = const [],
+    this.devices = const [],
+    this.aiProxy = '',
+    this.sessions = const [],
+    this.changes = 0,
+  });
+
+  factory McpAiIndependent.fromJson(Map<String, dynamic> j) => McpAiIndependent(
+        enabled: j['enabled'] == true,
+        features: ((j['features'] as List?) ?? const [])
+            .whereType<Map>()
+            .map((e) => McpAiFeature.fromJson(Map<String, dynamic>.from(e)))
+            .toList(),
+        devices: ((j['devices'] as List?) ?? const [])
+            .whereType<Map>()
+            .map((e) => McpAiDevice.fromJson(Map<String, dynamic>.from(e)))
+            .toList(),
+        aiProxy: (j['aiProxy'] ?? '').toString(),
+        sessions: ((j['sessions'] as List?) ?? const [])
+            .whereType<Map>()
+            .map((e) => McpAiSession.fromJson(Map<String, dynamic>.from(e)))
+            .toList(),
+        changes: (j['changes'] as num?)?.toInt() ?? 0,
+      );
+}
+
+class McpStatusData {
+  final bool available;
+  final String endpoint;
+  final int clients;
+  final bool tokenEnabled;
+  final int tokenCount;
+  final List<String> tools;
+  final Map<String, String> toolLabels;
+  final McpLanStatus lan;
+  final McpAiIndependent? aiIndependent;
+  final List<McpCallRecord> audit;
+  final String error;
+
+  const McpStatusData({
+    this.available = false,
+    this.endpoint = '',
+    this.clients = 0,
+    this.tokenEnabled = false,
+    this.tokenCount = 0,
+    this.tools = const [],
+    this.toolLabels = const {},
+    this.lan = const McpLanStatus(),
+    this.aiIndependent,
+    this.audit = const [],
+    this.error = '',
+  });
+
+  factory McpStatusData.fromJson(Map<String, dynamic> j) => McpStatusData(
+        available: j['available'] == true,
+        endpoint: (j['endpoint'] ?? '').toString(),
+        clients: (j['clients'] as num?)?.toInt() ?? 0,
+        tokenEnabled: j['tokenEnabled'] == true,
+        tokenCount: (j['tokenCount'] as num?)?.toInt() ?? 0,
+        tools: ((j['tools'] as List?) ?? const []).map((e) => '$e').toList(),
+        toolLabels: (j['toolLabels'] is Map)
+            ? (j['toolLabels'] as Map)
+                .map((k, v) => MapEntry(k.toString(), v.toString()))
+            : const {},
+        lan: j['lan'] is Map
+            ? McpLanStatus.fromJson(Map<String, dynamic>.from(j['lan'] as Map))
+            : const McpLanStatus(),
+        aiIndependent: j['aiIndependent'] is Map
+            ? McpAiIndependent.fromJson(
+                Map<String, dynamic>.from(j['aiIndependent'] as Map))
+            : null,
+        audit: ((j['audit'] as List?) ?? const [])
+            .whereType<Map>()
+            .map((e) => McpCallRecord.fromJson(Map<String, dynamic>.from(e)))
+            .toList(),
+        error: (j['error'] ?? '').toString(),
+      );
+}
+
+class KernelHealthMeta {
+  final String version;
+  final String goVersion;
+  final String os;
+  final String deviceLabel;
+  final String license;
+
+  const KernelHealthMeta({
+    this.version = '',
+    this.goVersion = '',
+    this.os = '',
+    this.deviceLabel = '',
+    this.license = '',
+  });
+
+  factory KernelHealthMeta.fromJson(Map<String, dynamic> j) => KernelHealthMeta(
+        version: (j['version'] ?? '').toString(),
+        goVersion: (j['goVersion'] ?? '').toString(),
+        os: (j['os'] ?? '').toString(),
+        deviceLabel: (j['deviceLabel'] ?? '').toString(),
+        license: (j['license'] ?? '').toString(),
+      );
+}
+
+class DesktopMcpInfo {
+  final String desktopName;
+  final bool available;
+  final String endpoint;
+  final int clients;
+  final bool tokenEnabled;
+  final int toolCount;
+  final List<String> tools;
+  final Map<String, String> toolLabels;
+  final String error;
+
+  const DesktopMcpInfo({
+    this.desktopName = '',
+    this.available = false,
+    this.endpoint = '',
+    this.clients = 0,
+    this.tokenEnabled = false,
+    this.toolCount = 0,
+    this.tools = const [],
+    this.toolLabels = const {},
+    this.error = '',
+  });
+
+  factory DesktopMcpInfo.fromJson(Map<String, dynamic> j) => DesktopMcpInfo(
+        desktopName: (j['desktopName'] ?? '').toString(),
+        available: j['available'] == true,
+        endpoint: (j['endpoint'] ?? '').toString(),
+        clients: (j['clients'] as num?)?.toInt() ?? 0,
+        tokenEnabled: j['tokenEnabled'] == true,
+        toolCount: (j['toolCount'] as num?)?.toInt() ?? 0,
+        tools: ((j['tools'] as List?) ?? const []).map((e) => '$e').toList(),
+        toolLabels: (j['toolLabels'] is Map)
+            ? (j['toolLabels'] as Map)
+                .map((k, v) => MapEntry(k.toString(), v.toString()))
+            : const {},
+        error: (j['error'] ?? '').toString(),
+      );
 }

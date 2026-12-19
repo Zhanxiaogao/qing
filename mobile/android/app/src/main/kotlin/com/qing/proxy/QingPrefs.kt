@@ -27,6 +27,8 @@ object QingPrefs {
     private const val KEY_UPSTREAM_PROXY = "upstream_proxy"
     private const val KEY_CAPTURING = "capturing"
     private const val KEY_BATTERY_OPT_DISMISSED = "battery_opt_dismissed"
+    private const val KEY_MCP_LAN_ENABLED = "mcp_lan_enabled"
+    private const val KEY_MCP_LAN_PORT = "mcp_lan_port"
 
     const val MODE_STANDALONE = "standalone"
     const val MODE_COLLABORATIVE = "collaborative"
@@ -519,6 +521,23 @@ object QingPrefs {
         sp(ctx).edit().putBoolean(KEY_BATTERY_OPT_DISMISSED, dismissed).apply()
     }
 
+    fun isMcpLanEnabled(ctx: Context): Boolean =
+        sp(ctx).getBoolean(KEY_MCP_LAN_ENABLED, false)
+
+    fun setMcpLanEnabled(ctx: Context, enabled: Boolean) {
+        sp(ctx).edit().putBoolean(KEY_MCP_LAN_ENABLED, enabled).apply()
+    }
+
+    fun getMcpLanPort(ctx: Context): Int {
+        val p = sp(ctx).getInt(KEY_MCP_LAN_PORT, 19002)
+        return if (p in 1..65535) p else 19002
+    }
+
+    fun setMcpLanPort(ctx: Context, port: Int) {
+        val p = if (port in 1..65535) port else 19002
+        sp(ctx).edit().putInt(KEY_MCP_LAN_PORT, p).apply()
+    }
+
     fun toMap(ctx: Context): Map<String, Any> {
         val desktops = getDesktops(ctx)
         val activeId = getActiveDesktopId(ctx)
@@ -539,6 +558,8 @@ object QingPrefs {
             "upstreamProxy" to getUpstreamProxy(ctx),
             "capturing" to isCapturing(ctx),
             "batteryOptDismissed" to isBatteryOptDismissed(ctx),
+            "mcpLanEnabled" to isMcpLanEnabled(ctx),
+            "mcpLanPort" to getMcpLanPort(ctx),
         )
     }
 }
