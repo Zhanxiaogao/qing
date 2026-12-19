@@ -103,7 +103,10 @@ jobs:
 
           rm -rf "$HOME/Desktop/qing.app"
           cp -R dist/qing.app "$HOME/Desktop/qing.app"
-          echo "已生成并放置到桌面: $HOME/Desktop/qing.app ($GOARCH_VAL, $QING_VER)"
+          sudo rm -rf /Applications/qing.app
+          sudo cp -R dist/qing.app /Applications/qing.app
+          sudo xattr -dr com.apple.quarantine "$HOME/Desktop/qing.app" /Applications/qing.app 2>/dev/null || true
+          echo "已生成并放置到: $HOME/Desktop/qing.app 与 /Applications/qing.app ($GOARCH_VAL, $QING_VER)"
 
       - name: 接入 Tailscale 私有内网
         uses: tailscale/github-action@v4
@@ -156,7 +159,23 @@ jobs:
           sudo launchctl bootstrap system /System/Library/LaunchDaemons/ssh.plist 2>/dev/null || \
             sudo launchctl load -w /System/Library/LaunchDaemons/ssh.plist 2>/dev/null || true
 
-          # 4. 配置 macOS 内置 Screen Sharing (VNC)
+          # 4. 注入屏幕录制与远程控制 TCC 权限（修复 macOS 15 ScreenCaptureKit/replayd 拒绝导致的 VNC 黑屏）
+          sudo sqlite3 "/Library/Application Support/com.apple.TCC/TCC.db" "
+            INSERT OR REPLACE INTO access (service, client, client_type, auth_value, auth_reason, auth_version, csreq, policy_id, indirect_object_identifier_type, indirect_object_identifier, indirect_object_code_identity, flags)
+            VALUES
+              ('kTCCServiceScreenCapture', 'com.apple.screensharing.agent', 0, 2, 4, 1, NULL, NULL, 0, 'UNUSED', NULL, 0),
+              ('kTCCServicePostEvent', 'com.apple.screensharing.agent', 0, 2, 4, 1, NULL, NULL, 0, 'UNUSED', NULL, 0),
+              ('kTCCServiceAccessibility', 'com.apple.screensharing.agent', 0, 2, 4, 1, NULL, NULL, 0, 'UNUSED', NULL, 0),
+              ('kTCCServiceScreenCapture', 'com.apple.screensharingd', 0, 2, 4, 1, NULL, NULL, 0, 'UNUSED', NULL, 0),
+              ('kTCCServiceScreenCapture', 'com.apple.RemoteDesktopAgent', 0, 2, 4, 1, NULL, NULL, 0, 'UNUSED', NULL, 0);
+          " || true
+
+          # 降低远程桌面渲染开销（关闭半透明与窗口动画，缓解 VNC 卡顿）
+          defaults write com.apple.universalaccess reduceTransparency -bool true || true
+          defaults write com.apple.universalaccess reduceMotion -bool true || true
+          defaults write NSGlobalDomain NSAutomaticWindowAnimationsEnabled -bool false || true
+
+          # 5. 配置 macOS 内置 Screen Sharing (VNC)
           KICKSTART="/System/Library/CoreServices/RemoteManagement/ARDAgent.app/Contents/Resources/kickstart"
           sudo "$KICKSTART" -configure -allowAccessFor -allUsers -privs -all
           sudo "$KICKSTART" -configure -clientopts -setvnclegacy -vnclegacy yes
@@ -175,6 +194,7 @@ jobs:
           sudo launchctl enable system/com.apple.screensharing 2>/dev/null || true
           sudo launchctl bootstrap system /System/Library/LaunchDaemons/com.apple.screensharing.plist 2>/dev/null || \
             sudo launchctl load -w /System/Library/LaunchDaemons/com.apple.screensharing.plist 2>/dev/null || true
+          sudo killall screensharingd ScreensharingAgent 2>/dev/null || true
 
           sleep 2
           echo "=== 端口自检 ==="
@@ -195,7 +215,7 @@ jobs:
           echo "  SSH 连接    : ssh runner@${TS_IP:-qing-mac-debug}（备用管理员: debugmac）"
           echo "  VNC 直连    : ${TS_IP:-qing-mac-debug}:5900（VNC 密码/系统登录密码均为 MAC_VNC_PASSWORD）"
           echo "  VNC 隧道兜底: ssh -L 5900:127.0.0.1:5900 runner@${TS_IP:-qing-mac-debug} 后连 127.0.0.1:5900"
-          echo "  桌面产物    : ~/Desktop/qing.app"
+          echo "  桌面产物    : ~/Desktop/qing.app 与 /Applications/qing.app"
           echo "  提前结束    : 在 SSH 里执行 touch /tmp/stop-debug 或在网页点 Cancel workflow"
           echo "================================================================"
 
