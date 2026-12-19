@@ -98,7 +98,7 @@ var Specs = []Spec{
 	{Name: "openCurlOptWindow", Path: "/curlopt", GeomKey: "curlopt-window", DefaultW: 560, DefaultH: 420, Title: "cURL 选项 — qing"},
 	{Name: "openReverseProxyWindow", Path: "/reverseproxy", GeomKey: "reverseproxy-window", DefaultW: 1020, DefaultH: 640, Title: "反向代理 — qing"},
 	{Name: "openUpstreamWindow", Path: "/upstream", GeomKey: "upstream-window", DefaultW: 980, DefaultH: 640, Title: "二级代理 — qing"},
-	{Name: "openShortcutsWindow", Path: "/shortcuts", GeomKey: "shortcuts-window", DefaultW: 720, DefaultH: 540, Title: "快捷键 — qing"},
+	{Name: "openShortcutsWindow", Path: "/shortcuts", GeomKey: "shortcuts-window", DefaultW: 860, DefaultH: 600, Title: "快捷键 — qing"},
 }
 
 // ByName 按 Bind 名查表（未知名返回 ok=false）。

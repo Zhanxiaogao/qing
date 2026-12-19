@@ -112,7 +112,7 @@ var windowsSpecBaseline = map[string]Spec{
 	"openCurlOptWindow":      {Path: "/curlopt", GeomKey: "curlopt-window", DefaultW: 560, DefaultH: 420},
 	"openReverseProxyWindow": {Path: "/reverseproxy", GeomKey: "reverseproxy-window", DefaultW: 1020, DefaultH: 640},
 	"openUpstreamWindow":     {Path: "/upstream", GeomKey: "upstream-window", DefaultW: 980, DefaultH: 640},
-	"openShortcutsWindow":    {Path: "/shortcuts", GeomKey: "shortcuts-window", DefaultW: 720, DefaultH: 540},
+	"openShortcutsWindow":    {Path: "/shortcuts", GeomKey: "shortcuts-window", DefaultW: 860, DefaultH: 600},
 }
 
 // TestSpecsMatchWindowsBindSet 锁定「表恰好覆盖 Windows 实际 Bind 集」：

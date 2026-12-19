@@ -46,8 +46,8 @@ const (
 	upstreamWinW = 980
 	upstreamWinH = 640
 
-	shortcutsWinW = 720
-	shortcutsWinH = 540
+	shortcutsWinW = 860
+	shortcutsWinH = 600
 )
 
 var (

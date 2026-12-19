@@ -56,6 +56,34 @@ type ListUI struct {
 	// Tables 是「共享层列表」(table.qlist-table) 的列宽，按表 id 分片。
 	// nil = 从未存过；合并语义：每个 PUT 只覆盖自己那几个 id，不会把别的表冲掉。
 	Tables map[string]ListUITable `json:"tables,omitempty"`
+
+	// QuickBar 是主窗口右上角快捷操作栏的排序与显隐配置。
+	QuickBar *ListUIQuickBar `json:"quickbar,omitempty"`
+
+	// Shortcuts 是主窗口快捷键自定义配置（高亮修饰键 + 覆盖映射）。
+	Shortcuts *ListUIShortcuts `json:"shortcuts,omitempty"`
+}
+
+// ListUIQuickBar 是主窗口右上角快捷操作栏的排序与显隐配置。
+type ListUIQuickBar struct {
+	Order  []string `json:"order"`
+	Hidden []string `json:"hidden"`
+}
+
+// ShortcutBinding 是一条可自定义快捷键的按键定义；Key 为空串表示显式解绑。
+type ShortcutBinding struct {
+	Ctrl  bool   `json:"ctrl"`
+	Shift bool   `json:"shift"`
+	Alt   bool   `json:"alt"`
+	Meta  bool   `json:"meta"`
+	Key   string `json:"key"`
+}
+
+// ListUIShortcuts 是主窗口快捷键自定义配置。
+// Bindings 仅保存与默认不同的项；不存在表示使用默认，Key 为空表示已解绑。
+type ListUIShortcuts struct {
+	HlMod    string                     `json:"hlMod,omitempty"`
+	Bindings map[string]ShortcutBinding `json:"bindings,omitempty"`
 }
 
 // ListUITable 是单张列表的完整列配置（QLIST 共享层：列宽 / 列序 / 显隐 / 排序）。
@@ -212,6 +240,22 @@ func (a *Server) listUISnapshot() *ListUI {
 		cols.Widths = widths
 		out.Columns = &cols
 	}
+	if cur.QuickBar != nil {
+		out.QuickBar = &ListUIQuickBar{
+			Order:  append([]string{}, cur.QuickBar.Order...),
+			Hidden: append([]string{}, cur.QuickBar.Hidden...),
+		}
+	}
+	if cur.Shortcuts != nil {
+		sc := &ListUIShortcuts{HlMod: cur.Shortcuts.HlMod}
+		if len(cur.Shortcuts.Bindings) > 0 {
+			sc.Bindings = make(map[string]ShortcutBinding, len(cur.Shortcuts.Bindings))
+			for k, v := range cur.Shortcuts.Bindings {
+				sc.Bindings[k] = v
+			}
+		}
+		out.Shortcuts = sc
+	}
 	return out
 }
 
@@ -232,10 +276,12 @@ func (a *Server) handleListUI(w http.ResponseWriter, r *http.Request) {
 		// 之所以敢用严格模式：index.html 是 embed 进 exe 的，前后端永远同一个版本发出去，
 		// 不存在「新前端配旧后端」的兼容窗口。
 		var in struct {
-			Columns  *ListUIColumns          `json:"columns"`
-			Filters  *[]SearchFilter         `json:"filters"`
-			MarkRead *bool                   `json:"markRead"`
-			Tables   *map[string]ListUITable `json:"tables"`
+			Columns   *ListUIColumns          `json:"columns"`
+			Filters   *[]SearchFilter         `json:"filters"`
+			MarkRead  *bool                   `json:"markRead"`
+			Tables    *map[string]ListUITable `json:"tables"`
+			QuickBar  *ListUIQuickBar         `json:"quickbar"`
+			Shortcuts *ListUIShortcuts        `json:"shortcuts"`
 		}
 		dec := json.NewDecoder(bytes.NewReader(raw))
 		dec.DisallowUnknownFields()
@@ -243,8 +289,12 @@ func (a *Server) handleListUI(w http.ResponseWriter, r *http.Request) {
 			http.Error(w, "invalid json: "+err.Error(), http.StatusBadRequest)
 			return
 		}
-		if in.Columns == nil && in.Filters == nil && in.MarkRead == nil && in.Tables == nil {
-			http.Error(w, "请求体必须至少包含 columns / filters / markRead / tables 之一", http.StatusBadRequest)
+		if in.Columns == nil && in.Filters == nil && in.MarkRead == nil && in.Tables == nil && in.QuickBar == nil && in.Shortcuts == nil {
+			http.Error(w, "请求体必须至少包含 columns / filters / markRead / tables / quickbar / shortcuts 之一", http.StatusBadRequest)
+			return
+		}
+		if in.Shortcuts != nil && in.Shortcuts.HlMod != "" && in.Shortcuts.HlMod != "alt" && in.Shortcuts.HlMod != "ctrl" {
+			http.Error(w, "shortcuts.hlMod 仅支持 alt 或 ctrl", http.StatusBadRequest)
 			return
 		}
 
@@ -293,18 +343,43 @@ func (a *Server) handleListUI(w http.ResponseWriter, r *http.Request) {
 			v := *in.MarkRead
 			cur.MarkRead = &v
 		}
+		if in.QuickBar != nil {
+			qb := *in.QuickBar
+			if qb.Order == nil {
+				qb.Order = []string{}
+			}
+			if qb.Hidden == nil {
+				qb.Hidden = []string{}
+			}
+			cur.QuickBar = &qb
+		}
+		if in.Shortcuts != nil {
+			sc := ListUIShortcuts{HlMod: in.Shortcuts.HlMod}
+			if sc.HlMod == "" {
+				sc.HlMod = "alt"
+			}
+			sc.Bindings = make(map[string]ShortcutBinding, len(in.Shortcuts.Bindings))
+			for k, v := range in.Shortcuts.Bindings {
+				sc.Bindings[k] = v
+			}
+			cur.Shortcuts = &sc
+		}
 		a.saveListUILocked()
 		out := *cur
 		if out.Filters == nil {
 			out.Filters = []SearchFilter{}
 		}
 		cols := out.Columns
+		qb := out.QuickBar
+		sc := out.Shortcuts
 		a.listuiMu.Unlock()
 
 		writeJSON(w, 200, map[string]interface{}{
-			"status":  "ok",
-			"columns": cols,
-			"filters": out.Filters,
+			"status":    "ok",
+			"columns":   cols,
+			"filters":   out.Filters,
+			"quickbar":  qb,
+			"shortcuts": sc,
 		})
 
 	default:

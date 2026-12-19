@@ -370,3 +370,45 @@ func TestListUI_TablesMergeAndPersist(t *testing.T) {
 		t.Errorf("清空排序后 Sort 应为 nil，得到 %+v", got)
 	}
 }
+
+func TestListUI_QuickBarAndShortcuts(t *testing.T) {
+	dir := t.TempDir()
+	srv := listUINewServer(t, dir)
+
+	listUIPut(t, srv, `{"quickbar":{"order":["tbSsl","tbAI"],"hidden":["tbQr"]}}`)
+	listUIPut(t, srv, `{"shortcuts":{"hlMod":"ctrl","bindings":{"flows.clear":{"ctrl":true,"shift":true,"alt":false,"meta":false,"key":"x"},"tools.ipquery":{"ctrl":false,"shift":false,"alt":false,"meta":false,"key":""}}}}`)
+
+	// 非法 hlMod 必须报错
+	if rec := jsonReq(t, srv, http.MethodPut, "/api/listui", `{"shortcuts":{"hlMod":"bogus"}}`); rec.Code != http.StatusBadRequest {
+		t.Fatalf("非法 hlMod 应返回 400，得到 %d", rec.Code)
+	}
+
+	// 写其他键不能冲掉 quickbar / shortcuts
+	listUIPut(t, srv, `{"markRead":false}`)
+
+	// 重启后仍在
+	srv2 := listUINewServer(t, dir)
+	rec := jsonReq(t, srv2, http.MethodGet, "/api/listui", "")
+	if rec.Code != 200 {
+		t.Fatalf("GET /api/listui = %d", rec.Code)
+	}
+	var doc struct {
+		QuickBar  *ListUIQuickBar  `json:"quickbar"`
+		Shortcuts *ListUIShortcuts `json:"shortcuts"`
+	}
+	if err := json.Unmarshal(rec.Body.Bytes(), &doc); err != nil {
+		t.Fatalf("parse json: %v", err)
+	}
+	if doc.QuickBar == nil || len(doc.QuickBar.Order) != 2 || doc.QuickBar.Order[0] != "tbSsl" || len(doc.QuickBar.Hidden) != 1 || doc.QuickBar.Hidden[0] != "tbQr" {
+		t.Fatalf("quickbar 未正确持久化: %+v", doc.QuickBar)
+	}
+	if doc.Shortcuts == nil || doc.Shortcuts.HlMod != "ctrl" {
+		t.Fatalf("shortcuts.hlMod 未正确持久化: %+v", doc.Shortcuts)
+	}
+	if b, ok := doc.Shortcuts.Bindings["flows.clear"]; !ok || b.Key != "x" || !b.Ctrl || !b.Shift {
+		t.Fatalf("shortcuts.bindings[flows.clear] 异常: %+v", doc.Shortcuts.Bindings)
+	}
+	if b, ok := doc.Shortcuts.Bindings["tools.ipquery"]; !ok || b.Key != "" {
+		t.Fatalf("shortcuts.bindings[tools.ipquery] 解绑异常: %+v", doc.Shortcuts.Bindings)
+	}
+}
