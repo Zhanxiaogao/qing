@@ -27,6 +27,7 @@ import (
 	"time"
 	"unsafe"
 
+	"qing/core/internal/ai"
 	"qing/core/internal/certmgr"
 	"qing/core/internal/proxy"
 	"qing/core/internal/tunbridge"
@@ -105,6 +106,57 @@ func protectLanFDFromJNI(fd int) bool {
 	return C.qing_jni_protect_lan_fd(C.int(fd)) != 0
 }
 
+func encryptSecretFromJNI(plain string) (string, error) {
+	cPlain := C.CString(plain)
+	defer C.free(unsafe.Pointer(cPlain))
+	res := C.qing_jni_encrypt_secret(cPlain)
+	if res == nil {
+		return "", fmt.Errorf("Android Keystore 加密回调不可用")
+	}
+	defer C.free(unsafe.Pointer(res))
+	out := C.GoString(res)
+	if strings.HasPrefix(out, "err:") {
+		return "", fmt.Errorf("Android Keystore 加密失败：%s", strings.TrimPrefix(out, "err:"))
+	}
+	if out == "" {
+		return "", fmt.Errorf("Android Keystore 返回空密文")
+	}
+	return out, nil
+}
+
+func decryptSecretFromJNI(cipher string) (string, error) {
+	cCipher := C.CString(cipher)
+	defer C.free(unsafe.Pointer(cCipher))
+	res := C.qing_jni_decrypt_secret(cCipher)
+	if res == nil {
+		return "", fmt.Errorf("Android Keystore 解密回调不可用")
+	}
+	defer C.free(unsafe.Pointer(res))
+	out := C.GoString(res)
+	if strings.HasPrefix(out, "err:") {
+		return "", fmt.Errorf("Android Keystore 解密失败：%s", strings.TrimPrefix(out, "err:"))
+	}
+	return out, nil
+}
+
+func controlCaptureFromJNI(action string) (string, error) {
+	cAct := C.CString(action)
+	defer C.free(unsafe.Pointer(cAct))
+	res := C.qing_jni_control_capture(cAct)
+	if res == nil {
+		return "", fmt.Errorf("Android VPN 控制回调不可用，请在 App 内手动开关抓包")
+	}
+	defer C.free(unsafe.Pointer(res))
+	out := C.GoString(res)
+	if strings.HasPrefix(out, "err:") {
+		return "", fmt.Errorf("%s", strings.TrimPrefix(out, "err:"))
+	}
+	if out == "" {
+		return "", fmt.Errorf("Android VPN 控制未响应，请在 App 内手动开关抓包")
+	}
+	return out, nil
+}
+
 func androidOutboundDialControl(network, address string, c syscall.RawConn) error {
 	_ = network
 	// 单体代理出站同样经由 VpnService.protect 保护（私网地址额外优先绑定物理局域网网卡），
@@ -168,6 +220,10 @@ func QingStartCore(cDataDir *C.char, proxyPort C.int, apiPort C.int) *C.char {
 	srv.LoadExtConfig()
 	srv.InitAutoHL()
 
+	// 必须在 uisrv.New（触发 initAI/initMCP 读取 ai.json）之前注入 Keystore 加解密钩子，
+	// 确保已落盘的 ks: 密文令牌可正常解密。
+	ai.SetSecretProtector(encryptSecretFromJNI, decryptSecretFromJNI)
+
 	api := uisrv.New(srv, cm, uisrv.Config{
 		ProxyType:   "http",
 		ListenIP:    "127.0.0.1",
@@ -178,6 +234,7 @@ func QingStartCore(cDataDir *C.char, proxyPort C.int, apiPort C.int) *C.char {
 		Theme:       "dark",
 		StoragePath: dataDir,
 	})
+	api.SetCaptureController(controlCaptureFromJNI)
 	srv.SetDirectHandler(api.CertPortalHandler())
 
 	if err := srv.StartBackground(proxyAddr); err != nil {
@@ -198,6 +255,7 @@ func QingStartCore(cDataDir *C.char, proxyPort C.int, apiPort C.int) *C.char {
 		}
 		apiAddr = ln.Addr().String()
 	}
+	api.SetAPIAddr(apiAddr)
 	srv.AddSelfAddr(apiAddr)
 
 	httpSrv := &http.Server{Handler: api.Handler()}
@@ -229,6 +287,9 @@ func QingStopCore() *C.char {
 		_ = rt.bridge.Close()
 		rt.bridge = nil
 		rt.tunRunning = false
+	}
+	if rt.uiSrv != nil {
+		rt.uiSrv.StopMCPLan()
 	}
 	if rt.apiServer != nil {
 		ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
@@ -469,6 +530,37 @@ func QingClearCollabSubCA(regenerate C.int) *C.char {
 	return jsonOut(rt.statusLocked())
 }
 
+//export QingSetMCPLan
+func QingSetMCPLan(enabled C.int, port C.int, autoEnableToken C.int) *C.char {
+	rt.mu.Lock()
+	api := rt.uiSrv
+	rt.mu.Unlock()
+	if api == nil {
+		return jsonErr(fmt.Errorf("core not running"))
+	}
+	if enabled == 0 {
+		st := api.StopMCPLan()
+		return jsonOut(map[string]any{"ok": true, "lan": st})
+	}
+	_ = autoEnableToken
+	st, err := api.StartMCPLan(int(port))
+	if err != nil {
+		return jsonOut(map[string]any{"ok": false, "error": err.Error(), "lan": st})
+	}
+	return jsonOut(map[string]any{"ok": true, "lan": st})
+}
+
+//export QingGetMCPLanStatus
+func QingGetMCPLanStatus() *C.char {
+	rt.mu.Lock()
+	api := rt.uiSrv
+	rt.mu.Unlock()
+	if api == nil {
+		return jsonOut(map[string]any{"ok": false, "error": "core not running"})
+	}
+	return jsonOut(map[string]any{"ok": true, "lan": api.MCPLanStatus()})
+}
+
 func (r *coreRuntime) statusLocked() map[string]any {
 	var stats tunbridge.Stats
 	if r.bridge != nil {
@@ -487,6 +579,13 @@ func (r *coreRuntime) statusLocked() map[string]any {
 		caNotAfter = info.NotAfter
 		caExpired = info.Expired
 	}
+	mcpLanEnabled := false
+	mcpLanPort := 19002
+	if r.uiSrv != nil {
+		lst := r.uiSrv.MCPLanStatus()
+		mcpLanEnabled = lst.Enabled
+		mcpLanPort = lst.Port
+	}
 	return map[string]any{
 		"ok":                   true,
 		"coreRunning":          r.running,
@@ -495,6 +594,8 @@ func (r *coreRuntime) statusLocked() map[string]any {
 		"collabAddr":           r.collabAddr,
 		"apiAddr":              r.apiAddr,
 		"proxyAddr":            r.proxyAddr,
+		"mcpLanEnabled":        mcpLanEnabled,
+		"mcpLanPort":           mcpLanPort,
 		"caPath":               r.caPath,
 		"caHash":               r.caHash,
 		"caSource":             caSource,

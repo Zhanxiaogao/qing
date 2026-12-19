@@ -22,6 +22,9 @@ static jobject g_cb_obj = NULL;
 static jmethodID g_mid_query_pkg = NULL;
 static jmethodID g_mid_protect_fd = NULL;
 static jmethodID g_mid_protect_lan_fd = NULL;
+static jmethodID g_mid_encrypt_secret = NULL;
+static jmethodID g_mid_decrypt_secret = NULL;
+static jmethodID g_mid_control_capture = NULL;
 
 // Go 线程首次回调 JNI 时附加到 JVM 并绑定线程私有析构，避免高并发短连接反复 Attach/Detach 拖慢协议栈。
 static void detach_jni_thread(void* arg) {
@@ -154,6 +157,49 @@ int qing_jni_protect_lan_fd(int fd) {
     return call_protect_method(fd, 1);
 }
 
+static char* call_string_callback(jmethodID* mid_ptr, const char* arg) {
+    JNIEnv* env = acquire_jni_env();
+    if (!env) return NULL;
+
+    pthread_mutex_lock(&g_cb_mu);
+    jmethodID mid = mid_ptr ? *mid_ptr : NULL;
+    jobject localCb = (g_cb_obj && mid) ? (*env)->NewLocalRef(env, g_cb_obj) : NULL;
+    pthread_mutex_unlock(&g_cb_mu);
+    if (!localCb || !mid) {
+        if (localCb) (*env)->DeleteLocalRef(env, localCb);
+        return NULL;
+    }
+
+    char* result = NULL;
+    jstring jArg = (*env)->NewStringUTF(env, arg ? arg : "");
+    jstring jRes = (jstring)(*env)->CallObjectMethod(env, localCb, mid, jArg);
+    if ((*env)->ExceptionCheck(env)) {
+        (*env)->ExceptionClear(env);
+    } else if (jRes) {
+        const char* utf = (*env)->GetStringUTFChars(env, jRes, NULL);
+        if (utf) {
+            result = strdup(utf);
+            (*env)->ReleaseStringUTFChars(env, jRes, utf);
+        }
+        (*env)->DeleteLocalRef(env, jRes);
+    }
+    if (jArg) (*env)->DeleteLocalRef(env, jArg);
+    (*env)->DeleteLocalRef(env, localCb);
+    return result;
+}
+
+char* qing_jni_encrypt_secret(const char* plain) {
+    return call_string_callback(&g_mid_encrypt_secret, plain);
+}
+
+char* qing_jni_decrypt_secret(const char* cipher) {
+    return call_string_callback(&g_mid_decrypt_secret, cipher);
+}
+
+char* qing_jni_control_capture(const char* action) {
+    return call_string_callback(&g_mid_control_capture, action);
+}
+
 // ---- Kotlin -> Go JNI 导出 ----
 
 JNIEXPORT void JNICALL
@@ -166,6 +212,9 @@ Java_com_qing_proxy_QingCoreJni_nativeRegisterCallbacks(JNIEnv* env, jobject thi
         g_mid_query_pkg = NULL;
         g_mid_protect_fd = NULL;
         g_mid_protect_lan_fd = NULL;
+        g_mid_encrypt_secret = NULL;
+        g_mid_decrypt_secret = NULL;
+        g_mid_control_capture = NULL;
     }
     if (cb) {
         jclass cls = (*env)->GetObjectClass(env, cb);
@@ -177,6 +226,21 @@ Java_com_qing_proxy_QingCoreJni_nativeRegisterCallbacks(JNIEnv* env, jobject thi
         if ((*env)->ExceptionCheck(env)) {
             (*env)->ExceptionClear(env);
             g_mid_protect_lan_fd = g_mid_protect_fd;
+        }
+        g_mid_encrypt_secret = (*env)->GetMethodID(env, cls, "encryptSecret", "(Ljava/lang/String;)Ljava/lang/String;");
+        if ((*env)->ExceptionCheck(env)) {
+            (*env)->ExceptionClear(env);
+            g_mid_encrypt_secret = NULL;
+        }
+        g_mid_decrypt_secret = (*env)->GetMethodID(env, cls, "decryptSecret", "(Ljava/lang/String;)Ljava/lang/String;");
+        if ((*env)->ExceptionCheck(env)) {
+            (*env)->ExceptionClear(env);
+            g_mid_decrypt_secret = NULL;
+        }
+        g_mid_control_capture = (*env)->GetMethodID(env, cls, "controlCapture", "(Ljava/lang/String;)Ljava/lang/String;");
+        if ((*env)->ExceptionCheck(env)) {
+            (*env)->ExceptionClear(env);
+            g_mid_control_capture = NULL;
         }
         (*env)->DeleteLocalRef(env, cls);
     }
@@ -193,6 +257,9 @@ Java_com_qing_proxy_QingCoreJni_nativeClearCallbacks(JNIEnv* env, jobject thiz) 
         g_mid_query_pkg = NULL;
         g_mid_protect_fd = NULL;
         g_mid_protect_lan_fd = NULL;
+        g_mid_encrypt_secret = NULL;
+        g_mid_decrypt_secret = NULL;
+        g_mid_control_capture = NULL;
     }
     pthread_mutex_unlock(&g_cb_mu);
 }
@@ -320,4 +387,19 @@ JNIEXPORT jstring JNICALL
 Java_com_qing_proxy_QingCoreJni_nativeClearCollabSubCA(JNIEnv* env, jobject thiz, jboolean regenerate) {
     (void)thiz;
     return cstr_to_jstring_and_free(env, QingClearCollabSubCA(regenerate == JNI_TRUE ? 1 : 0));
+}
+
+JNIEXPORT jstring JNICALL
+Java_com_qing_proxy_QingCoreJni_nativeSetMCPLan(
+    JNIEnv* env, jobject thiz, jboolean enabled, jint port, jboolean autoEnableToken) {
+    (void)thiz;
+    return cstr_to_jstring_and_free(
+        env,
+        QingSetMCPLan(enabled == JNI_TRUE ? 1 : 0, (int)port, autoEnableToken == JNI_TRUE ? 1 : 0));
+}
+
+JNIEXPORT jstring JNICALL
+Java_com_qing_proxy_QingCoreJni_nativeGetMCPLanStatus(JNIEnv* env, jobject thiz) {
+    (void)thiz;
+    return cstr_to_jstring_and_free(env, QingGetMCPLanStatus());
 }

@@ -109,6 +109,7 @@ func (a *Server) registerCollabRoutes() {
 	a.mux.HandleFunc("/qing/collab/gateway", a.handleCollabGateway)
 	a.mux.HandleFunc("/qing/collab/throttle", a.handleCollabThrottle)
 	a.mux.HandleFunc("/qing/collab/throttle/presets", a.handleCollabThrottlePresets)
+	a.mux.HandleFunc("/qing/collab/mcp-info", a.handleCollabMCPInfo)
 }
 
 // serveCollabOnPortal 供代理端口（9000）复用同一套协同路由。
@@ -193,6 +194,9 @@ func (a *Server) serveCollabOnPortal(w http.ResponseWriter, r *http.Request) boo
 		return true
 	case "/qing/collab/throttle/presets":
 		a.handleCollabThrottlePresets(w, r)
+		return true
+	case "/qing/collab/mcp-info":
+		a.handleCollabMCPInfo(w, r)
 		return true
 	}
 	return false
@@ -693,4 +697,32 @@ func (a *Server) handleCollabThrottlePresets(w http.ResponseWriter, r *http.Requ
 		return
 	}
 	a.handleThrottlePresets(w, r)
+}
+
+// handleCollabMCPInfo 向已配对的局域网手机端提供桌面端 MCP 只读元数据（绝不下发令牌明文/掩码或台账）。
+func (a *Server) handleCollabMCPInfo(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodGet {
+		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
+	if !a.checkCollabAccess(w, r, true) {
+		return
+	}
+	st := a.mcpStatusSnapshot()
+	hostName, _ := os.Hostname()
+	if strings.TrimSpace(hostName) == "" {
+		hostName = "qing Desktop"
+	}
+	writeJSON(w, http.StatusOK, map[string]any{
+		"ok":           true,
+		"desktopName":  hostName,
+		"available":    st.Available,
+		"endpoint":     st.Endpoint,
+		"clients":      st.Clients,
+		"tokenEnabled": st.TokenEnabled,
+		"toolCount":    len(st.Tools),
+		"tools":        st.Tools,
+		"toolLabels":   st.ToolLabels,
+		"error":        st.Error,
+	})
 }

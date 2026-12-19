@@ -151,6 +151,11 @@ func (a *Server) aiToolCapture() ai.Tool {
 			}
 			switch in.Action {
 			case "status":
+				if ctrl := a.captureController(); ctrl != nil {
+					if msg, err := ctrl("status"); err == nil && msg != "" {
+						return fmt.Sprintf("%s（会话数 %d）", msg, len(a.srv.Flows())), nil
+					}
+				}
 				a.cfgMu.Lock()
 				on := a.cfg.Capturing
 				a.cfgMu.Unlock()
@@ -161,6 +166,9 @@ func (a *Server) aiToolCapture() ai.Tool {
 				}
 				return fmt.Sprintf("抓包状态: %s（会话数 %d）", map[bool]string{true: "进行中", false: "已暂停"}[on], len(a.srv.Flows())), nil
 			case "start", "pause":
+				if ctrl := a.captureController(); ctrl != nil {
+					return ctrl(in.Action)
+				}
 				enable := in.Action == "start"
 				a.cfgMu.Lock()
 				a.cfg.Capturing = enable

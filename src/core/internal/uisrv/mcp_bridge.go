@@ -296,9 +296,12 @@ type mcpStatus struct {
 	Clients int `json:"clients"`
 	// TokenEnabled 是「访问令牌」开关；关闭 = 端点不校验令牌。
 	TokenEnabled bool     `json:"tokenEnabled"`
+	TokenCount   int      `json:"tokenCount"`
 	Tools        []string `json:"tools"`
 	// ToolLabels 是工具名 → 中文名。
 	ToolLabels map[string]string `json:"toolLabels,omitempty"`
+	// Lan 是独立局域网 MCP 监听器的运行时状态。
+	Lan *mcpLanStatus `json:"lan,omitempty"`
 	// AIIndependent 是「AI 独立功能」整块状态（勾选 / 设备 / 调试端口 / 会话）。
 	AIIndependent *aiIndependentStatus `json:"aiIndependent,omitempty"`
 	// Audit 是最近调用台账（最多 50 条，只含参数键名，不含值/body）。
@@ -313,11 +316,14 @@ func (a *Server) mcpStatusSnapshot() mcpStatus {
 	audit := append([]mcpCallRecord{}, a.mcp.audit...)
 	a.mcp.mu.RUnlock()
 
+	lan := a.MCPLanStatus()
 	st := mcpStatus{
 		Available:    srv != nil,
 		Error:        lastErr,
 		Endpoint:     mcpEndpoint(a.APIAddr()),
-		TokenEnabled: a.aiStore.MCPTokenEnabled(),
+		TokenEnabled: a.aiStore != nil && a.aiStore.MCPTokenEnabled(),
+		TokenCount:   a.mcpTokenCount(),
+		Lan:          &lan,
 		Audit:        audit,
 	}
 	if srv != nil {

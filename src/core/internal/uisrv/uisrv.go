@@ -159,6 +159,11 @@ type Server struct {
 	// ---- MCP server（供外部 AI 客户端调用）----
 	// mcp 是端点运行时状态（server 实例 / token / body 落盘器）。
 	mcp mcpState
+	// mcpLan 是独立局域网 MCP 监听器（仅挂载 /mcp，与管理 API 隔离）。
+	mcpLan mcpLanState
+	// captureCtrlMu / captureCtrl 是平台级抓包启停钩子（Android 注入 VpnService 控制）。
+	captureCtrlMu sync.RWMutex
+	captureCtrl   func(action string) (string, error)
 	// mcpApproval 是「单卡队列」审批状态（SPEC §2 #14）。
 	mcpApproval mcpApprovalState
 	// mcpSubs 是主窗口订阅 MCP 审批事件的 SSE 通道集合。
@@ -705,6 +710,7 @@ func (a *Server) routes() {
 	a.mux.HandleFunc("/api/mcp/audit", a.handleMCPAudit)
 	a.mux.HandleFunc("/api/mcp/tokens", a.handleMCPTokens)
 	a.mux.HandleFunc("/api/mcp/tokens/reveal", a.handleMCPTokenReveal)
+	a.mux.HandleFunc("/api/mcp/lan", a.handleMCPLan)
 	// AI 独立功能：功能勾选 / 独立规则 / 还原 / 设备 / AI 调试端口 / 调试会话。
 	a.mux.HandleFunc("/api/mcp/ai-independent", a.handleAIIndependent)
 	a.mux.HandleFunc("/api/mcp/ai-independent/rules", a.handleAIRules)
