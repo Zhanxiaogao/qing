@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import argparse
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -102,6 +103,119 @@ def run_step(title: str, cmd: list[str], cwd: Path = ROOT, extra_env: dict[str, 
         sys.exit(res.returncode)
 
 
+def check_linux_test_compile(go_bin: str, go_base_env: dict[str, str]) -> None:
+    """在任意宿主系统下交叉编译 Linux 全量测试包（拦截 !windows / linux 专属测试编译错误）。"""
+    title = "4d/6 Go test — Linux 全包测试交叉编译校验 (GOOS=linux CGO=0)"
+    print(f"\n==> {title}", flush=True)
+    env = os.environ.copy()
+    env.update({**go_base_env, "CGO_ENABLED": "0", "GOOS": "linux", "GOARCH": "amd64"})
+    lst = subprocess.run(
+        [go_bin, "list", "-tags", "http2legacy", "./internal/...", "./tools/paritydump/..."],
+        cwd=str(CORE_DIR),
+        env=env,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+    )
+    if lst.returncode != 0:
+        print(lst.stdout + lst.stderr, file=sys.stderr, flush=True)
+        print(f"\n[FAIL] 门禁阻断于：{title} (go list exit={lst.returncode})", file=sys.stderr, flush=True)
+        sys.exit(lst.returncode)
+
+    pkgs = [p.strip() for p in lst.stdout.splitlines() if p.strip()]
+    compiled = 0
+    for pkg in pkgs:
+        res = subprocess.run(
+            [go_bin, "test", "-tags", "http2legacy", "-c", "-o", os.devnull, pkg],
+            cwd=str(CORE_DIR),
+            env=env,
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+        )
+        if res.returncode != 0:
+            print(f"[FAIL] Linux 测试编译失败: {pkg}\n{res.stdout}{res.stderr}", file=sys.stderr, flush=True)
+            print(f"\n[FAIL] 门禁阻断于：{title} (exit={res.returncode})", file=sys.stderr, flush=True)
+            sys.exit(res.returncode)
+        compiled += 1
+    print(f"OK linux-test-compile — {compiled} 个包在 GOOS=linux 下测试编译全部通过", flush=True)
+
+
+def check_css_no_jitter() -> None:
+    """前置 tests/e2e/tests/ui-no-jitter.spec.ts 的静态 CSS 防抖巡检（四类抖动源 0 违规）。"""
+    title = "5g/6 静态 CSS 防像素抖动巡检 (ui-no-jitter 同源规则)"
+    print(f"\n==> {title}", flush=True)
+    uisrv_dir = CORE_DIR / "internal" / "uisrv"
+    css_files = sorted(uisrv_dir.rglob("*.css"))
+    if len(css_files) < 15:
+        print(f"\n[FAIL] 门禁阻断于：{title} (仅发现 {len(css_files)} 个 CSS 文件，预期 >=15)", file=sys.stderr, flush=True)
+        sys.exit(1)
+
+    rule_re = re.compile(r"([^{}@]+)\{([^{}]+)\}")
+    hover_filter_re = re.compile(r"\bfilter\s*:\s*(?!none\b)")
+    interactive_scale_re = re.compile(r"\btransform\s*:\s*[^;]*scale\(")
+    hover_display_re = re.compile(r"\bdisplay\s*:\s*(flex|inline-flex|block|grid)\b")
+    modal_sel_re = re.compile(r"\.(redlg|rpd|cgdlg|namedlg|qr-dialog)\b|#gwDlg\b")
+    modal_half_re = re.compile(r"translate\([^)]*-50%")
+
+    violations: list[str] = []
+    for f in css_files:
+        rel = f.relative_to(uisrv_dir).as_posix()
+        raw = f.read_text(encoding="utf-8", errors="replace")
+        clean = re.sub(r"/\*[\s\S]*?\*/", "", raw)
+        for m in rule_re.finditer(clean):
+            sel = re.sub(r"\s+", " ", m.group(1)).strip()
+            body = re.sub(r"\s+", " ", m.group(2)).strip()
+            if ":hover" in sel and hover_filter_re.search(body):
+                violations.append(f"[hover-filter] {rel} | {sel} => {body}")
+            if (":hover" in sel or ":active" in sel) and interactive_scale_re.search(body):
+                violations.append(f"[interactive-scale] {rel} | {sel} => {body}")
+            if ":hover" in sel and hover_display_re.search(body):
+                violations.append(f"[hover-display] {rel} | {sel} => {body}")
+            if modal_sel_re.search(sel) and modal_half_re.search(body):
+                violations.append(f"[modal-half-pixel] {rel} | {sel} => {body}")
+
+    if violations:
+        print("\n".join(violations), file=sys.stderr, flush=True)
+        print(f"\n[FAIL] 门禁阻断于：{title} (发现 {len(violations)} 处防抖违规)", file=sys.stderr, flush=True)
+        sys.exit(1)
+    print(f"OK css-no-jitter — 扫描 {len(css_files)} 个 CSS 文件，0 处防抖违规", flush=True)
+
+
+def check_no_tracked_frontend_dist() -> None:
+    """确认 Vite 前端构建产物 dist/app 未被 Git 误追踪，避免污染 CI 无产物态覆盖。"""
+    title = "5h/6 无前端构建产物入库校验 (uisrv/dist/app 未被 Git 追踪)"
+    print(f"\n==> {title}", flush=True)
+    git_bin = shutil.which("git")
+    if not git_bin:
+        for cand in (Path(r"C:\Program Files\Git\cmd\git.exe"), Path(r"D:\Program Files\Git\cmd\git.exe")):
+            if cand.is_file():
+                git_bin = str(cand)
+                break
+    if not git_bin:
+        print("WARN 跳过 git ls-files 检查（未找到 git 可执行文件）", flush=True)
+        return
+    res = subprocess.run(
+        [git_bin, "ls-files", "src/core/internal/uisrv/dist/app"],
+        cwd=str(ROOT),
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+    )
+    if res.returncode != 0:
+        print(res.stderr, file=sys.stderr, flush=True)
+        sys.exit(res.returncode)
+    tracked = [ln.strip() for ln in res.stdout.splitlines() if ln.strip()]
+    if tracked:
+        print("以下 Vite 构建产物被 Git 追踪（应保持仅 gitignore，勿提交入库）：\n  - " + "\n  - ".join(tracked), file=sys.stderr, flush=True)
+        print(f"\n[FAIL] 门禁阻断于：{title}", file=sys.stderr, flush=True)
+        sys.exit(1)
+    print("OK dist-clean — src/core/internal/uisrv/dist/app 无误追踪产物", flush=True)
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description="qing 推送与发版前统一预检门禁")
     ap.add_argument("--with-test", action="store_true", help="同时运行 Go 后端全量单测")
@@ -157,8 +271,9 @@ def main() -> int:
                 "CXX": "x86_64-w64-mingw32-g++",
             },
         )
+    check_linux_test_compile(go_bin, go_base_env)
 
-    # 5. 前端静态检查、双真源令牌对齐与规范铁律 lint
+    # 5. 前端静态检查、双真源令牌对齐、规范铁律 lint 与防抖静态巡检
     if (FRONTEND_DIR / "node_modules").is_dir():
         run_step("5a/6 SVG Sprite 图标双真源校验 (icons:check)", [npm_bin, "run", "icons:check"], cwd=FRONTEND_DIR)
         run_step("5b/6 前后端设计令牌双真源校验 (tokens:check)", [npm_bin, "run", "tokens:check"], cwd=FRONTEND_DIR)
@@ -167,7 +282,9 @@ def main() -> int:
         run_step("5e/6 ESLint 规范铁律全量校验 (lint)", [npm_bin, "run", "lint"], cwd=FRONTEND_DIR)
         run_step("5f/6 ESLint 反例样本校验 (lint:counterexamples)", [npm_bin, "run", "lint:counterexamples"], cwd=FRONTEND_DIR)
     else:
-        print("\n==> 5/6 跳过 frontend 检查（未安装 frontend/node_modules）", flush=True)
+        print("\n==> 5/6 跳过 frontend node 检查（未安装 frontend/node_modules）", flush=True)
+    check_css_no_jitter()
+    check_no_tracked_frontend_dist()
 
     # 6. 可选：后端 Go 全量单测
     if args.with_test:
@@ -175,7 +292,7 @@ def main() -> int:
             "6/6 Go 后端全量单测 (CGO=0, -tags http2legacy)",
             [go_bin, "test", "-tags", "http2legacy", "./internal/...", "./tools/paritydump/..."],
             cwd=CORE_DIR,
-            extra_env={"CGO_ENABLED": "0"},
+            extra_env={**go_base_env, "CGO_ENABLED": "0"},
         )
     else:
         print("\n==> 6/6 Go 单测未启用（需全量单测请加 --with-test 或跑 qingctl.py gotest）", flush=True)

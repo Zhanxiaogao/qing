@@ -102,11 +102,9 @@ func TestP2_H2C_PriorKnowledge_DirectProxy(t *testing.T) {
 		t.Fatalf("expected Grpc-Status trailer=0, got %q (trailers=%v)", got, resp.Trailer)
 	}
 
-	flows := s.Flows()
-	if len(flows) == 0 {
-		t.Fatalf("expected captured h2c flow, got 0")
-	}
-	f := s.FlowByID(flows[0].ID)
+	f := waitForFlow(t, s, func(fl *Flow) bool {
+		return fl.Path == "/pkg.Svc/Call" && strings.Contains(fl.RespBody, "h2c-upstream-ok")
+	})
 	if f.Protocol != "HTTP/2" || f.Scheme != "http" || f.ProxyProto != "h2c" {
 		t.Fatalf("unexpected flow meta: proto=%q scheme=%q proxyProto=%q", f.Protocol, f.Scheme, f.ProxyProto)
 	}
@@ -161,11 +159,9 @@ func TestP2_H2C_InsideConnectTunnel(t *testing.T) {
 	if got := resp.Trailer.Get("Grpc-Status"); got != "0" {
 		t.Fatalf("expected Grpc-Status=0, got %q", got)
 	}
-	flows := s.Flows()
-	if len(flows) == 0 {
-		t.Fatalf("expected captured flow for h2c inside CONNECT")
-	}
-	f := s.FlowByID(flows[0].ID)
+	f := waitForFlow(t, s, func(fl *Flow) bool {
+		return fl.Path == "/grpc.Test/Ping" && fl.Protocol == "HTTP/2"
+	})
 	if f.Protocol != "HTTP/2" || f.Scheme != "http" {
 		t.Fatalf("unexpected flow: proto=%q scheme=%q", f.Protocol, f.Scheme)
 	}
@@ -228,9 +224,7 @@ func TestP2_HTTPS_ForwardProxy_H1(t *testing.T) {
 		t.Fatalf("got %q, want via-https-proxy-connect", string(b2))
 	}
 
-	if got := len(s.Flows()); got < 2 {
-		t.Fatalf("expected >=2 captured flows, got %d", got)
-	}
+	waitForFlowCount(t, s, 2)
 }
 
 // TestP2_HTTP2_ForwardProxy_ConnectAndPlain 验证 HTTP/2 正向代理（ALPN=h2）：
@@ -322,17 +316,39 @@ func TestP2_HTTP2_ForwardProxy_ConnectAndPlain(t *testing.T) {
 		t.Fatalf("inner body = %q, want h2-connect-mitm-ok", string(b2))
 	}
 
-	// 验证内层解密流量已落入列表
-	foundInner := false
-	for _, sm := range s.Flows() {
-		f := s.FlowByID(sm.ID)
-		if f != nil && f.Path == "/inside-h2-connect" && strings.Contains(f.RespBody, "h2-connect-mitm-ok") {
-			foundInner = true
-			break
+	// 验证内层解密流量已落入列表（代理 goroutine 写完响应后异步 publish，短轮询避免时序竞态）
+	waitForFlow(t, s, func(f *Flow) bool {
+		return f.Path == "/inside-h2-connect" && strings.Contains(f.RespBody, "h2-connect-mitm-ok")
+	})
+}
+
+func waitForFlow(t *testing.T, s *Server, match func(*Flow) bool) *Flow {
+	t.Helper()
+	deadline := time.Now().Add(2 * time.Second)
+	for {
+		for _, sm := range s.Flows() {
+			if f := s.FlowByID(sm.ID); f != nil && match(f) {
+				return f
+			}
 		}
+		if time.Now().After(deadline) {
+			t.Fatalf("timed out waiting for expected flow in s.Flows() (total=%d)", len(s.Flows()))
+		}
+		time.Sleep(10 * time.Millisecond)
 	}
-	if !foundInner {
-		t.Fatalf("expected decrypted inner flow /inside-h2-connect in s.Flows()")
+}
+
+func waitForFlowCount(t *testing.T, s *Server, min int) {
+	t.Helper()
+	deadline := time.Now().Add(2 * time.Second)
+	for {
+		if got := len(s.Flows()); got >= min {
+			return
+		}
+		if time.Now().After(deadline) {
+			t.Fatalf("expected >=%d captured flows, got %d", min, len(s.Flows()))
+		}
+		time.Sleep(10 * time.Millisecond)
 	}
 }
 

@@ -50,7 +50,7 @@ test.describe('全协议会话详情显示', () => {
     await page.route('**/api/flows**', async (route) => {
       await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(flows) });
     });
-    await page.route('**/api/flow/e2e-tcp-1', async (route) => {
+    await page.route(/\/api\/flow\/e2e-tcp-1(?:\?.*)?$/, async (route) => {
       await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(flows[0]) });
     });
     await page.route('**/api/flow/e2e-tcp-1/tcp**', async (route) => {
@@ -69,31 +69,34 @@ test.describe('全协议会话详情显示', () => {
         }),
       });
     });
-    await page.route('**/api/flow/e2e-204-1', async (route) => {
+    await page.route(/\/api\/flow\/e2e-204-1(?:\?.*)?$/, async (route) => {
       await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(flows[1]) });
     });
-    await page.route('**/api/flow/e2e-ws-1', async (route) => {
+    await page.route(/\/api\/flow\/e2e-ws-1(?:\?.*)?$/, async (route) => {
       await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(flows[2]) });
     });
 
     await gotoBooted(page, '/');
     await expect(page.locator('#flowBody')).toContainText('tcp://tcp.example.test:6379');
 
-    // 1. TCP 会话：右侧遮罩应隐藏，TCP 页签可见并渲染分块数据
-    await page.getByText('tcp://tcp.example.test:6379').first().click();
+    // 1. TCP 会话：主列表单击仅选中、双击展开详情；右侧遮罩应隐藏，TCP 页签可见并渲染分块数据
+    await page.locator('#flowBody tr[data-id="e2e-tcp-1"]').getByText('tcp://tcp.example.test:6379').dblclick();
+    await expect(page.locator('#respTabs')).toBeVisible();
     await expect(page.locator('#respOverlay')).toBeHidden();
     const tcpTab = page.locator('#respTabs [data-stab="tcp"]');
     await expect(tcpTab).toBeVisible();
     await tcpTab.click();
     await expect(page.locator('#tcpContent')).toContainText('+PONG');
 
-    // 2. 204 会话：响应体给出明确语义提示
-    await page.getByText('http://api.example.test/item/1').first().click();
+    // 2. 204 会话：详情已展开时单击行即联动切换；响应体给出明确语义提示
+    await page.locator('#flowBody tr[data-id="e2e-204-1"]').getByText('http://api.example.test/item/1').click();
+    await expect(page.locator('#respStatus')).toHaveText('204');
     await page.locator('#respTabs [data-stab="body"]').click();
     await expect(page.locator('#respBody')).toContainText('204 No Content');
 
     // 3. WebSocket 会话：停在响应体页签时给出切换引导
-    await page.getByText('http://ws.example.test/chat').first().click();
+    await page.locator('#flowBody tr[data-id="e2e-ws-1"]').getByText('http://ws.example.test/chat').click();
+    await expect(page.locator('#respStatus')).toHaveText('101');
     await page.locator('#respTabs [data-stab="body"]').click();
     await expect(page.locator('#respBody')).toContainText('WebSocket');
 

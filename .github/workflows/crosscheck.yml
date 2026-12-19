@@ -14,6 +14,8 @@ on:
         type: boolean
         default: true
   push:
+    tags-ignore:
+      - "v*"
     paths:
       - "VERSION"
       - "CHANGELOG.md"
