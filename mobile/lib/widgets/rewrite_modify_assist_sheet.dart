@@ -54,6 +54,7 @@ class _RewriteModifyAssistSheetState extends State<RewriteModifyAssistSheet> {
   bool _useWildPath = false;
   String _draftValueType = 'string';
   bool _draftCreateMissing = true;
+  final TextEditingController _draftFieldCtrl = TextEditingController();
   final TextEditingController _draftKeyCtrl = TextEditingController();
   final TextEditingController _draftValCtrl = TextEditingController();
   final TextEditingController _draftPatCtrl = TextEditingController();
@@ -79,6 +80,7 @@ class _RewriteModifyAssistSheetState extends State<RewriteModifyAssistSheet> {
     _recentSearchCtrl.dispose();
     _rawSampleCtrl.dispose();
     _filterFieldCtrl.dispose();
+    _draftFieldCtrl.dispose();
     _draftKeyCtrl.dispose();
     _draftValCtrl.dispose();
     _draftPatCtrl.dispose();
@@ -177,6 +179,46 @@ class _RewriteModifyAssistSheetState extends State<RewriteModifyAssistSheet> {
     setState(() {
       _draftScope = 'body';
       _draftAction = 'jsonSet';
+      _draftFieldCtrl.clear();
+      _draftKey = node.path;
+      _draftWildPath = node.wildPath;
+      _useWildPath = false;
+      _draftValueType = vt;
+      _draftCreateMissing = true;
+      _draftKeyCtrl.text = node.path;
+      _draftValCtrl.text = vt == 'null' ? '' : node.rawValue;
+      _draftPatCtrl.text = node.rawValue;
+      _draftRepCtrl.text = node.rawValue;
+    });
+  }
+
+  void _selectFormField(ModifyFormField ff) {
+    setState(() {
+      _draftScope = 'body';
+      _draftAction = 'formSet';
+      _draftFieldCtrl.clear();
+      _draftKey = ff.key;
+      _draftWildPath = '';
+      _useWildPath = false;
+      _draftKeyCtrl.text = ff.key;
+      _draftValCtrl.text = ff.value;
+      _draftPatCtrl.text = ff.value;
+      _draftRepCtrl.text = ff.value;
+    });
+  }
+
+  void _selectFormJsonNode(String formFieldName, ModifyJSONNode node) {
+    final vt = switch (node.valueType) {
+      'number' => 'number',
+      'boolean' => 'boolean',
+      'null' => 'null',
+      'object' || 'array' => 'json',
+      _ => 'string',
+    };
+    setState(() {
+      _draftScope = 'body';
+      _draftAction = 'formJsonSet';
+      _draftFieldCtrl.text = formFieldName;
       _draftKey = node.path;
       _draftWildPath = node.wildPath;
       _useWildPath = false;
@@ -190,31 +232,48 @@ class _RewriteModifyAssistSheetState extends State<RewriteModifyAssistSheet> {
   }
 
   void _applyDraftOp() {
+    final fld = _draftFieldCtrl.text.trim();
     final key = _draftKeyCtrl.text.trim();
     final val = _draftValCtrl.text;
     final pat = _draftPatCtrl.text;
     final rep = _draftRepCtrl.text;
 
+    if ((_draftAction == 'formJsonSet' || _draftAction == 'formJsonRemove') &&
+        fld.isEmpty) {
+      _snack('请先填写外层表单字段名');
+      return;
+    }
     if ((_draftAction == 'set' ||
             _draftAction == 'remove' ||
             _draftAction == 'jsonSet' ||
-            _draftAction == 'jsonRemove') &&
+            _draftAction == 'jsonRemove' ||
+            _draftAction == 'formSet' ||
+            _draftAction == 'formRemove' ||
+            _draftAction == 'formReplace' ||
+            _draftAction == 'formJsonSet' ||
+            _draftAction == 'formJsonRemove') &&
         key.isEmpty) {
       _snack('请先选择或填写字段名 / JSON 路径');
       return;
     }
-    if ((_draftAction == 'replace' || _draftAction == 'textReplace') &&
+    if ((_draftAction == 'replace' ||
+            _draftAction == 'textReplace' ||
+            _draftAction == 'formReplace') &&
         pat.isEmpty) {
       _snack('请填写要查找的文本或正则');
       return;
     }
 
+    final isJsonVal = _draftAction == 'jsonSet' || _draftAction == 'formJsonSet';
     final op = RewriteModifyOp(
       scope: _draftScope,
       action: _draftAction,
+      field: (_draftAction == 'formJsonSet' || _draftAction == 'formJsonRemove')
+          ? fld
+          : '',
       key: key,
-      value: (_draftAction == 'jsonSet' && _draftValueType == 'null') ? '' : val,
-      valueType: _draftAction == 'jsonSet' ? _draftValueType : '',
+      value: (isJsonVal && _draftValueType == 'null') ? '' : val,
+      valueType: isJsonVal ? _draftValueType : '',
       createMissing: _draftCreateMissing,
       pattern: pat,
       replace: rep,
@@ -532,6 +591,8 @@ class _RewriteModifyAssistSheetState extends State<RewriteModifyAssistSheet> {
                       _buildKVList('query', ins.query, kw, accent)
                     else if (_activeScope == 'header')
                       _buildKVList('header', ins.headers, kw, accent)
+                    else if (ins.bodyIsForm && ins.formFields.isNotEmpty)
+                      _buildFormFieldsList(ins.formFields, kw, accent)
                     else if (ins.bodyIsJSON && ins.jsonTree.isNotEmpty)
                       Card(
                         margin: EdgeInsets.zero,
@@ -570,11 +631,22 @@ class _RewriteModifyAssistSheetState extends State<RewriteModifyAssistSheet> {
         ? const [('query', '参数'), ('header', '请求头'), ('body', '请求体')]
         : const [('header', '响应头'), ('body', '响应体')];
     final actionOpts = _draftScope == 'body'
-        ? const [
-            ('jsonSet', 'JSON 设置值'),
-            ('jsonRemove', 'JSON 删除'),
-            ('textReplace', '文本/正则替换'),
-          ]
+        ? (widget.isRequest
+            ? const [
+                ('jsonSet', 'JSON 设置值'),
+                ('jsonRemove', 'JSON 删除'),
+                ('formSet', '表单设置字段'),
+                ('formReplace', '表单替换字段值'),
+                ('formRemove', '表单删除字段'),
+                ('formJsonSet', '表单内嵌 JSON 设置'),
+                ('formJsonRemove', '表单内嵌 JSON 删除'),
+                ('textReplace', '文本/正则替换'),
+              ]
+            : const [
+                ('jsonSet', 'JSON 设置值'),
+                ('jsonRemove', 'JSON 删除'),
+                ('textReplace', '文本/正则替换'),
+              ])
         : const [
             ('set', '设置'),
             ('replace', '局部替换'),
@@ -657,14 +729,33 @@ class _RewriteModifyAssistSheetState extends State<RewriteModifyAssistSheet> {
             ),
             const SizedBox(height: 8),
 
-            if (validAction == 'jsonSet' || validAction == 'jsonRemove') ...[
+            if (validAction == 'jsonSet' ||
+                validAction == 'jsonRemove' ||
+                validAction == 'formJsonSet' ||
+                validAction == 'formJsonRemove') ...[
+              if (validAction == 'formJsonSet' ||
+                  validAction == 'formJsonRemove') ...[
+                TextField(
+                  controller: _draftFieldCtrl,
+                  style: const TextStyle(fontSize: 12, fontFamily: 'monospace'),
+                  decoration: const InputDecoration(
+                    labelText: '外层表单字段名（如 data / payload）',
+                    isDense: true,
+                    border: OutlineInputBorder(),
+                  ),
+                ),
+                const SizedBox(height: 8),
+              ],
               TextField(
                 controller: _draftKeyCtrl,
                 style: const TextStyle(fontSize: 12, fontFamily: 'monospace'),
-                decoration: const InputDecoration(
-                  labelText: 'JSON 路径（如 data.user.isVip 或 data.list[*].status）',
+                decoration: InputDecoration(
+                  labelText: (validAction == 'formJsonSet' ||
+                          validAction == 'formJsonRemove')
+                      ? '表单内嵌 JSON 路径（如 user.isVip 或 list[*].flag）'
+                      : 'JSON 路径（如 data.user.isVip 或 data.list[*].status）',
                   isDense: true,
-                  border: OutlineInputBorder(),
+                  border: const OutlineInputBorder(),
                 ),
               ),
               if (_draftWildPath.isNotEmpty && _draftWildPath != _draftKey)
@@ -683,7 +774,7 @@ class _RewriteModifyAssistSheetState extends State<RewriteModifyAssistSheet> {
                     },
                   ),
                 ),
-              if (validAction == 'jsonSet') ...[
+              if (validAction == 'jsonSet' || validAction == 'formJsonSet') ...[
                 const SizedBox(height: 8),
                 Row(
                   children: [
@@ -766,15 +857,18 @@ class _RewriteModifyAssistSheetState extends State<RewriteModifyAssistSheet> {
                 ),
               ],
             ] else if (validAction == 'textReplace' ||
-                validAction == 'replace') ...[
-              if (_draftScope != 'body') ...[
+                validAction == 'replace' ||
+                validAction == 'formReplace') ...[
+              if (_draftScope != 'body' || validAction == 'formReplace') ...[
                 TextField(
                   controller: _draftKeyCtrl,
                   style: const TextStyle(fontSize: 12, fontFamily: 'monospace'),
                   decoration: InputDecoration(
-                    labelText: _draftScope == 'query'
-                        ? '参数名（留空=整串）'
-                        : '头部名（必填）',
+                    labelText: validAction == 'formReplace'
+                        ? '表单字段名（必填）'
+                        : (_draftScope == 'query'
+                            ? '参数名（留空=整串）'
+                            : '头部名（必填）'),
                     isDense: true,
                     border: const OutlineInputBorder(),
                   ),
@@ -824,7 +918,10 @@ class _RewriteModifyAssistSheetState extends State<RewriteModifyAssistSheet> {
                 controller: _draftKeyCtrl,
                 style: const TextStyle(fontSize: 12, fontFamily: 'monospace'),
                 decoration: InputDecoration(
-                  labelText: _draftScope == 'query' ? '参数名' : '头部名',
+                  labelText: (validAction == 'formSet' ||
+                          validAction == 'formRemove')
+                      ? '表单字段名'
+                      : (_draftScope == 'query' ? '参数名' : '头部名'),
                   isDense: true,
                   border: const OutlineInputBorder(),
                 ),
@@ -834,7 +931,8 @@ class _RewriteModifyAssistSheetState extends State<RewriteModifyAssistSheet> {
                 controller: _draftValCtrl,
                 style: const TextStyle(fontSize: 12, fontFamily: 'monospace'),
                 decoration: InputDecoration(
-                  labelText: validAction == 'remove'
+                  labelText: (validAction == 'remove' ||
+                          validAction == 'formRemove')
                       ? '条件值（留空 = 无条件删除）'
                       : '目标值（存在即覆盖，不存在即新增）',
                   isDense: true,
@@ -975,25 +1073,67 @@ class _RewriteModifyAssistSheetState extends State<RewriteModifyAssistSheet> {
             ],
             if (prev.bodyChanged) ...[
               const Divider(height: 14),
-              const Text('修改后正文',
-                  style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700)),
-              const SizedBox(height: 4),
-              Container(
-                width: double.infinity,
-                constraints: const BoxConstraints(maxHeight: 160),
-                padding: const EdgeInsets.all(8),
-                decoration: BoxDecoration(
-                  color: const Color(0xFF16A34A).withValues(alpha: 0.08),
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: SingleChildScrollView(
-                  child: SelectableText(
-                    prev.afterBody,
-                    style: const TextStyle(
-                        fontSize: 11.5, fontFamily: 'monospace'),
-                  ),
+              Text(
+                prev.afterBodyIsForm && prev.afterFormFields.isNotEmpty
+                    ? '修改后表单字段 (${prev.afterFormFields.length})'
+                    : '修改后正文',
+                style: const TextStyle(
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w700,
                 ),
               ),
+              const SizedBox(height: 4),
+              if (prev.afterBodyIsForm && prev.afterFormFields.isNotEmpty)
+                Container(
+                  width: double.infinity,
+                  constraints: const BoxConstraints(maxHeight: 180),
+                  padding: const EdgeInsets.all(8),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF16A34A).withValues(alpha: 0.08),
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: SingleChildScrollView(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: prev.afterFormFields.map((af) {
+                        final before = prev.beforeFormFields
+                            .where((bf) => bf.key == af.key)
+                            .firstOrNull;
+                        final changed = before == null || before.value != af.value;
+                        return Padding(
+                          padding: const EdgeInsets.only(bottom: 4),
+                          child: Text(
+                            '${changed ? "* " : "  "}${af.key} = ${af.value}',
+                            style: TextStyle(
+                              fontSize: 11.5,
+                              fontFamily: 'monospace',
+                              fontWeight:
+                                  changed ? FontWeight.w700 : FontWeight.w400,
+                              color: changed ? const Color(0xFF16A34A) : null,
+                            ),
+                          ),
+                        );
+                      }).toList(),
+                    ),
+                  ),
+                )
+              else
+                Container(
+                  width: double.infinity,
+                  constraints: const BoxConstraints(maxHeight: 160),
+                  padding: const EdgeInsets.all(8),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF16A34A).withValues(alpha: 0.08),
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: SingleChildScrollView(
+                    child: SelectableText(
+                      prev.afterBody,
+                      style: const TextStyle(
+                          fontSize: 11.5, fontFamily: 'monospace'),
+                    ),
+                  ),
+                ),
             ],
           ],
         ),
@@ -1054,15 +1194,123 @@ class _RewriteModifyAssistSheetState extends State<RewriteModifyAssistSheet> {
     return n.children.any((c) => _nodeMatchesKw(c, kw));
   }
 
+  Widget _buildFormFieldsList(
+      List<ModifyFormField> fields, String kw, Color accent) {
+    final filtered = kw.isEmpty
+        ? fields
+        : fields
+            .where((f) =>
+                f.key.toLowerCase().contains(kw) ||
+                f.value.toLowerCase().contains(kw) ||
+                f.jsonTree.any((n) => _nodeMatchesKw(n, kw)))
+            .toList();
+    if (filtered.isEmpty) {
+      return Text(
+        '暂无匹配的表单字段',
+        style: TextStyle(
+          fontSize: 12,
+          color: Theme.of(context).colorScheme.onSurfaceVariant,
+        ),
+      );
+    }
+    return Card(
+      margin: EdgeInsets.zero,
+      child: Column(
+        children: filtered.map((ff) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              ListTile(
+                dense: true,
+                title: Row(
+                  children: [
+                    Flexible(
+                      child: Text(
+                        ff.key,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 12,
+                          fontFamily: 'monospace',
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                    if (ff.isJSON) ...[
+                      const SizedBox(width: 6),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 5, vertical: 1),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFF0EA5E9).withValues(alpha: 0.14),
+                          borderRadius: BorderRadius.circular(4),
+                        ),
+                        child: const Text(
+                          '内嵌 JSON',
+                          style: TextStyle(
+                            fontSize: 10,
+                            fontWeight: FontWeight.w700,
+                            color: Color(0xFF0EA5E9),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+                subtitle: Text(
+                  ff.value,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style:
+                      const TextStyle(fontSize: 11.5, fontFamily: 'monospace'),
+                ),
+                trailing: Icon(Icons.add_circle_outline_rounded,
+                    size: 18, color: accent),
+                onTap: () => _selectFormField(ff),
+              ),
+              if (ff.isJSON && ff.jsonTree.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.only(left: 10, bottom: 6),
+                  child: Column(
+                    children: ff.jsonTree
+                        .map((n) => _buildJsonNode(
+                              n,
+                              0,
+                              kw,
+                              accent,
+                              formFieldName: ff.key,
+                            ))
+                        .toList(),
+                  ),
+                ),
+              const Divider(height: 1),
+            ],
+          );
+        }).toList(),
+      ),
+    );
+  }
+
   Widget _buildJsonNode(
-      ModifyJSONNode node, int depth, String kw, Color accent) {
+    ModifyJSONNode node,
+    int depth,
+    String kw,
+    Color accent, {
+    String? formFieldName,
+  }) {
     if (!_nodeMatchesKw(node, kw)) return const SizedBox.shrink();
     final indent = 12.0 + depth * 14.0;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         InkWell(
-          onTap: () => _selectJsonNode(node),
+          onTap: () {
+            if (formFieldName != null && formFieldName.isNotEmpty) {
+              _selectFormJsonNode(formFieldName, node);
+            } else {
+              _selectJsonNode(node);
+            }
+          },
           child: Padding(
             padding: EdgeInsets.fromLTRB(indent, 7, 12, 7),
             child: Row(
@@ -1097,7 +1345,13 @@ class _RewriteModifyAssistSheetState extends State<RewriteModifyAssistSheet> {
             ),
           ),
         ),
-        ...node.children.map((c) => _buildJsonNode(c, depth + 1, kw, accent)),
+        ...node.children.map((c) => _buildJsonNode(
+              c,
+              depth + 1,
+              kw,
+              accent,
+              formFieldName: formFieldName,
+            )),
       ],
     );
   }

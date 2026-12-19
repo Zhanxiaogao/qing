@@ -244,6 +244,7 @@ ModifyOpsValidationResult validateAndCleanModifyOps({
         }
       }
     } else if (m.scope == 'body') {
+      final fieldName = m.field.trim();
       if (m.action == 'jsonSet' || m.action == 'jsonRemove') {
         if (key.isEmpty) {
           return ModifyOpsValidationResult(
@@ -277,6 +278,66 @@ ModifyOpsValidationResult validateAndCleanModifyOps({
             }
           }
         }
+      } else if (m.action == 'formSet' ||
+          m.action == 'formRemove' ||
+          m.action == 'formReplace') {
+        if (key.isEmpty) {
+          return ModifyOpsValidationResult(
+            ok: false,
+            error: '请填写表单字段名',
+            errorScope: 'body',
+            errorIndex: i,
+          );
+        }
+        if (m.action == 'formReplace' && pat.isEmpty) {
+          return ModifyOpsValidationResult(
+            ok: false,
+            error: '请填写表单字段「$key」要替换的匹配文本',
+            errorScope: 'body',
+            errorIndex: i,
+          );
+        }
+      } else if (m.action == 'formJsonSet' || m.action == 'formJsonRemove') {
+        if (fieldName.isEmpty) {
+          return ModifyOpsValidationResult(
+            ok: false,
+            error: '请填写外层表单字段名（如 data / payload）',
+            errorScope: 'body',
+            errorIndex: i,
+          );
+        }
+        if (key.isEmpty) {
+          return ModifyOpsValidationResult(
+            ok: false,
+            error: '请填写表单字段「$fieldName」内的 JSON 路径',
+            errorScope: 'body',
+            errorIndex: i,
+          );
+        }
+        if (m.action == 'formJsonSet') {
+          final vt = m.valueType.isEmpty ? 'string' : m.valueType;
+          if (vt == 'number' &&
+              (val.trim().isEmpty || num.tryParse(val.trim()) == null)) {
+            return ModifyOpsValidationResult(
+              ok: false,
+              error: '表单[$fieldName] JSON 路径「$key」的数字值不合法',
+              errorScope: 'body',
+              errorIndex: i,
+            );
+          }
+          if (vt == 'json') {
+            try {
+              jsonDecode(val);
+            } catch (_) {
+              return ModifyOpsValidationResult(
+                ok: false,
+                error: '表单[$fieldName] JSON 路径「$key」的 JSON 值语法有误',
+                errorScope: 'body',
+                errorIndex: i,
+              );
+            }
+          }
+        }
       } else if (m.action == 'textReplace') {
         if (pat.isEmpty) {
           return ModifyOpsValidationResult(
@@ -289,23 +350,25 @@ ModifyOpsValidationResult validateAndCleanModifyOps({
       }
     }
 
-    final vt = m.action == 'jsonSet'
-        ? (m.valueType.isEmpty ? 'string' : m.valueType)
-        : '';
+    final isJsonVal = m.action == 'jsonSet' || m.action == 'formJsonSet';
+    final isReplaceAct = m.action == 'replace' ||
+        m.action == 'textReplace' ||
+        m.action == 'formReplace';
+    final vt = isJsonVal ? (m.valueType.isEmpty ? 'string' : m.valueType) : '';
     cleanedEnabled.add(RewriteModifyOp(
       scope: m.scope,
       action: m.action,
+      field: (m.action == 'formJsonSet' || m.action == 'formJsonRemove')
+          ? m.field.trim()
+          : '',
       key: key,
-      value: (m.action == 'jsonSet' && vt == 'null') ? '' : val,
+      value: (isJsonVal && vt == 'null') ? '' : val,
       valueType: vt,
-      createMissing: m.action == 'jsonSet' ? m.createMissing : true,
-      pattern: (m.action == 'replace' || m.action == 'textReplace') ? pat : '',
-      replace: (m.action == 'replace' || m.action == 'textReplace') ? rep : '',
-      regex:
-          (m.action == 'replace' || m.action == 'textReplace') ? m.regex : false,
-      caseSensitive: (m.action == 'replace' || m.action == 'textReplace')
-          ? m.caseSensitive
-          : false,
+      createMissing: isJsonVal ? m.createMissing : true,
+      pattern: isReplaceAct ? pat : '',
+      replace: isReplaceAct ? rep : '',
+      regex: isReplaceAct ? m.regex : false,
+      caseSensitive: isReplaceAct ? m.caseSensitive : false,
       enabled: m.enabled,
     ));
   }

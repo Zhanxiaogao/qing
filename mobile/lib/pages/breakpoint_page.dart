@@ -1,23 +1,31 @@
 import 'dart:async';
+import 'dart:convert';
+import 'dart:typed_data';
 import 'package:flutter/material.dart';
+import '../core/code_generator.dart';
 import '../core/kernel_api.dart';
+import '../core/kernel_api_ext.dart';
 import '../core/native_bridge.dart';
 import '../state/capture_controller.dart';
 import '../theme/qing_theme.dart';
 import '../widgets/confirm_dialog.dart';
+import '../widgets/glass_nav_bar.dart';
+import '../widgets/qing_ui_kit.dart';
 
-/// 断点拦截与实时执行器页面（支持范围与桌面端一致）：
-/// - Tab 1「挂起队列」：支持修改请求 Method/URL/头/体 与响应 StatusCode/StatusText/头/体、
-///   大正文/图片/二进制识别与 64KB 文本预览、本地文件替换正文（单体与协同通用）、原样放行、延长 +60s、中止
-/// - Tab 2「断点规则」：完整 HTTP 方法、匹配类型/通配符、高级过滤表达式（Filter）、文件夹分组、全局超时设置
+/// 断点拦截与实时执行器页面（与桌面端对齐）：
+/// - Tab 1「挂起队列」：结构化 Query / Headers / 表单（含表单内嵌 JSON 格式化弹窗）与原始文本切换、
+///   本地文件替换正文、全部放行/中止批量操作、+60s 延长
+/// - Tab 2「断点规则」：实时搜索、文件夹分组与整组启停、多选批量管理、重命名/复制/排序/移动、`.config` 导入导出
 class BreakpointPage extends StatefulWidget {
   final CaptureController ctrl;
   final int initialTab; // 0 = 挂起队列, 1 = 断点规则
+  final FlowItem? prefillFlow;
 
   const BreakpointPage({
     super.key,
     required this.ctrl,
     this.initialTab = 0,
+    this.prefillFlow,
   });
 
   @override
@@ -27,14 +35,23 @@ class BreakpointPage extends StatefulWidget {
 class _BreakpointPageState extends State<BreakpointPage>
     with SingleTickerProviderStateMixin {
   late final TabController _tabCtrl;
+  final TextEditingController _searchCtrl = TextEditingController();
+
   BreakpointStoreData _store = BreakpointStoreData();
   List<PendingBreakpointItem> _pending = [];
+  List<BreakpointResolutionItem> _resolved = [];
+  bool _showResolved = false;
   int _timeoutSec = 0; // 0 = 默认 60s
   bool _loading = true;
   bool _loaded = false;
   String? _loadError;
   Timer? _pollTimer;
+
   String _selectedFolder = '__ALL__';
+  String _searchQuery = '';
+  bool _selectMode = false;
+  final Set<String> _selectedIds = <String>{};
+  bool _prefillHandled = false;
 
   @override
   void initState() {
@@ -42,8 +59,15 @@ class _BreakpointPageState extends State<BreakpointPage>
     _tabCtrl = TabController(
       length: 2,
       vsync: this,
-      initialIndex: widget.initialTab,
+      initialIndex: widget.prefillFlow != null ? 1 : widget.initialTab,
     );
+    _tabCtrl.addListener(() {
+      if (_tabCtrl.index == 0 && _selectMode) {
+        _selectMode = false;
+        _selectedIds.clear();
+      }
+      if (mounted) setState(() {});
+    });
     _loadAll();
     _pollTimer = Timer.periodic(
       const Duration(milliseconds: 900),
@@ -54,8 +78,14 @@ class _BreakpointPageState extends State<BreakpointPage>
   @override
   void dispose() {
     _pollTimer?.cancel();
+    _searchCtrl.dispose();
     _tabCtrl.dispose();
     super.dispose();
+  }
+
+  void _snack(String msg) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
   }
 
   Future<void> _loadAll() async {
@@ -77,7 +107,10 @@ class _BreakpointPageState extends State<BreakpointPage>
       List<PendingBreakpointItem> pend = const [];
       int timeoutSec = 0;
       try {
-        pend = await widget.ctrl.rulesApi.fetchPendingBreakpoints();
+        final (pendList, resList) =
+            await widget.ctrl.rulesApi.fetchPendingWithResolved();
+        pend = pendList;
+        if (mounted) _resolved = resList;
       } catch (_) {}
       try {
         timeoutSec = await widget.ctrl.rulesApi.fetchBreakpointTimeout();
@@ -94,8 +127,15 @@ class _BreakpointPageState extends State<BreakpointPage>
             !_store.folders.contains(_selectedFolder)) {
           _selectedFolder = '__ALL__';
         }
+        _selectedIds.removeWhere((id) => !_store.items.any((r) => r.id == id));
         _loading = false;
       });
+      if (!_prefillHandled && widget.prefillFlow != null && mounted) {
+        _prefillHandled = true;
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) _openRuleEditor(prefill: widget.prefillFlow);
+        });
+      }
     } catch (e) {
       if (!mounted) return;
       setState(() {
@@ -108,31 +148,278 @@ class _BreakpointPageState extends State<BreakpointPage>
 
   Future<void> _refreshPending() async {
     try {
-      final pend = await widget.ctrl.rulesApi.fetchPendingBreakpoints();
+      final (pend, res) = await widget.ctrl.rulesApi.fetchPendingWithResolved();
       if (!mounted) return;
-      setState(() => _pending = pend);
+      setState(() {
+        _pending = pend;
+        _resolved = res;
+      });
       widget.ctrl.pendingBreakpointCount = pend.length;
     } catch (_) {}
   }
 
   Future<bool> _saveStore() async {
     if (!_loaded) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('断点配置尚未成功载入，已禁止写回以防覆盖旧规则')),
-        );
-      }
+      _snack('断点配置尚未成功载入，已禁止写回以防覆盖旧规则');
       return false;
     }
     final err = await widget.ctrl.rulesApi.saveBreakpoints(_store);
     if (!mounted) return err == null;
     if (err != null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('保存断点配置失败：$err')),
-      );
+      _snack('保存断点配置失败：$err');
       return false;
     }
     return true;
+  }
+
+  // ---- 导入 / 导出 (.config) ----
+
+  Future<void> _exportRules({Set<String>? onlyIds}) async {
+    if (!_loaded) return;
+    final jsonStr = exportBreakpointsConfigJson(
+      folders: _store.folders,
+      items: _store.items,
+      selectedIds: onlyIds,
+    );
+    final count = onlyIds != null && onlyIds.isNotEmpty
+        ? _store.items.where((r) => onlyIds.contains(r.id)).length
+        : _store.items.length;
+    final res = await NativeBridge.exportAndShareFile(
+      fileName: 'qing-breakpoints.config',
+      content: jsonStr,
+      share: true,
+    );
+    if (!mounted) return;
+    _snack(
+      res['ok'] == true
+          ? '已导出 $count 条断点规则'
+          : '导出失败：${res['error'] ?? '未知错误'}',
+    );
+  }
+
+  Future<void> _importRules() async {
+    if (!_loaded) return;
+    final picked = await NativeBridge.pickTextFile();
+    if (!mounted) return;
+    if (picked['ok'] != true) {
+      if (picked['cancelled'] != true) {
+        _snack('读取文件失败：${picked['error'] ?? '未选择文件'}');
+      }
+      return;
+    }
+    final content = (picked['content'] as String?) ?? '';
+    final out = importBreakpointsConfigJson(
+      rawText: content,
+      existingFolders: _store.folders,
+      existingItems: _store.items,
+    );
+    if (!out.ok) {
+      _snack('导入失败：${out.error ?? '文件格式不支持'}');
+      return;
+    }
+    final prevFolders = List<String>.from(_store.folders);
+    final prevItems = List<BreakpointRule>.from(_store.items);
+    setState(() {
+      _store.folders = out.folders;
+      _store.items = out.items;
+    });
+    final ok = await _saveStore();
+    if (!ok && mounted) {
+      setState(() {
+        _store.folders = prevFolders;
+        _store.items = prevItems;
+      });
+      return;
+    }
+    _snack('已导入 ${out.importedCount} 条断点规则');
+  }
+
+  // ---- 规则单项 / 批量管理 ----
+
+  Future<void> _renameRule(BreakpointRule r) async {
+    final ctrl = TextEditingController(text: r.name);
+    final next = await showDialog<String>(
+      context: context,
+      builder: (dctx) => AlertDialog(
+        title: const Text('重命名断点规则'),
+        content: TextField(
+          controller: ctrl,
+          autofocus: true,
+          decoration: const InputDecoration(
+            labelText: '规则名称',
+            isDense: true,
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dctx),
+            child: const Text('取消'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dctx, ctrl.text.trim()),
+            child: const Text('保存'),
+          ),
+        ],
+      ),
+    );
+    ctrl.dispose();
+    if (next == null || next.isEmpty || next == r.name) return;
+    final prev = r.name;
+    setState(() => r.name = next);
+    if (!await _saveStore() && mounted) {
+      setState(() => r.name = prev);
+    }
+  }
+
+  Future<void> _duplicateRule(BreakpointRule r) async {
+    final base = '${r.name.isNotEmpty ? r.name : '断点'} 副本';
+    var name = base;
+    var n = 1;
+    while (_store.items.any((e) => e.name == name)) {
+      name = '$base（$n）';
+      n++;
+    }
+    final cp = BreakpointRule(
+      id: 'bp-${DateTime.now().millisecondsSinceEpoch}',
+      name: name,
+      enabled: r.enabled,
+      method: r.method,
+      urlPattern: r.urlPattern,
+      matchType: r.matchType,
+      wildcardEnabled: r.wildcardEnabled,
+      filter: r.filter,
+      onRequest: r.onRequest,
+      onResponse: r.onResponse,
+      folder: r.folder,
+      extra: Map<String, dynamic>.from(r.extra),
+    );
+    final idx = _store.items.indexOf(r);
+    setState(() {
+      if (idx >= 0) {
+        _store.items.insert(idx + 1, cp);
+      } else {
+        _store.items.add(cp);
+      }
+    });
+    if (!await _saveStore() && mounted) {
+      setState(() => _store.items.remove(cp));
+    } else {
+      _snack('已复制副本「$name」');
+    }
+  }
+
+  Future<void> _moveRulesToFolder(List<BreakpointRule> targets) async {
+    if (targets.isEmpty) return;
+    final dest = await showModalBottomSheet<String>(
+      context: context,
+      showDragHandle: true,
+      builder: (ctx) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+              child: Text(
+                '移动 ${targets.length} 条规则到文件夹',
+                style:
+                    const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700),
+              ),
+            ),
+            ListTile(
+              leading: const Icon(Icons.folder_open_rounded),
+              title: const Text('根目录（未分组）'),
+              onTap: () => Navigator.pop(ctx, ''),
+            ),
+            ..._store.folders.map(
+              (f) => ListTile(
+                leading: const Icon(Icons.folder_outlined),
+                title: Text(f),
+                onTap: () => Navigator.pop(ctx, f),
+              ),
+            ),
+            const SizedBox(height: 8),
+          ],
+        ),
+      ),
+    );
+    if (dest == null || !mounted) return;
+    final prev = {for (final r in targets) r.id: r.folder};
+    setState(() {
+      for (final r in targets) {
+        r.folder = dest;
+      }
+    });
+    if (!await _saveStore() && mounted) {
+      setState(() {
+        for (final r in targets) {
+          r.folder = prev[r.id] ?? '';
+        }
+      });
+    } else {
+      _snack('已移动到「${dest.isEmpty ? "根目录" : dest}」');
+    }
+  }
+
+  Future<void> _moveRuleOrder(BreakpointRule r, int delta) async {
+    final idx = _store.items.indexOf(r);
+    if (idx < 0) return;
+    final nextIdx = idx + delta;
+    if (nextIdx < 0 || nextIdx >= _store.items.length) return;
+    setState(() {
+      final item = _store.items.removeAt(idx);
+      _store.items.insert(nextIdx, item);
+    });
+    if (!await _saveStore() && mounted) {
+      setState(() {
+        final item = _store.items.removeAt(nextIdx);
+        _store.items.insert(idx, item);
+      });
+    }
+  }
+
+  Future<void> _batchSetEnabled(bool enabled) async {
+    final targets =
+        _store.items.where((r) => _selectedIds.contains(r.id)).toList();
+    if (targets.isEmpty) return;
+    final prev = {for (final r in targets) r.id: r.enabled};
+    setState(() {
+      for (final r in targets) {
+        r.enabled = enabled;
+      }
+    });
+    if (!await _saveStore() && mounted) {
+      setState(() {
+        for (final r in targets) {
+          r.enabled = prev[r.id] ?? true;
+        }
+      });
+    } else {
+      _snack('已${enabled ? "启用" : "停用"} ${targets.length} 条断点');
+    }
+  }
+
+  Future<void> _batchDeleteRules() async {
+    final targets =
+        _store.items.where((r) => _selectedIds.contains(r.id)).toList();
+    if (targets.isEmpty) return;
+    final ok = await showDangerConfirmDialog(
+      context,
+      title: '批量删除断点规则',
+      message: '确定删除已选中的 ${targets.length} 条断点规则吗？此操作无法撤销。',
+    );
+    if (!ok || !mounted) return;
+    final prev = List<BreakpointRule>.from(_store.items);
+    setState(() {
+      _store.items.removeWhere((r) => _selectedIds.contains(r.id));
+      _selectedIds.clear();
+      _selectMode = false;
+    });
+    if (!await _saveStore() && mounted) {
+      setState(() => _store.items = prev);
+    } else {
+      _snack('已删除 ${targets.length} 条断点规则');
+    }
   }
 
   Future<void> _openTimeoutDialog() async {
@@ -162,7 +449,6 @@ class _BreakpointPageState extends State<BreakpointPage>
                 labelText: '超时秒数',
                 suffixText: '秒',
                 isDense: true,
-                border: OutlineInputBorder(),
               ),
             ),
           ],
@@ -191,14 +477,10 @@ class _BreakpointPageState extends State<BreakpointPage>
     final err = await widget.ctrl.rulesApi.saveBreakpointTimeout(res);
     if (!mounted) return;
     if (err != null) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(err)));
+      _snack(err);
     } else {
       setState(() => _timeoutSec = res);
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(res == 0 ? '已恢复默认超时 60 秒' : '已设置断点超时为 $res 秒'),
-        ),
-      );
+      _snack(res == 0 ? '已恢复默认超时 60 秒' : '已设置断点超时为 $res 秒');
     }
   }
 
@@ -223,10 +505,9 @@ class _BreakpointPageState extends State<BreakpointPage>
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
-                      '断点文件夹管理',
-                      style:
-                          TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+                    const QingSheetHeader(
+                      title: '断点文件夹管理',
+                      subtitle: '支持新建、整组启停、重命名、排序与删除',
                     ),
                     const SizedBox(height: 10),
                     Row(
@@ -237,7 +518,6 @@ class _BreakpointPageState extends State<BreakpointPage>
                             decoration: const InputDecoration(
                               labelText: '新建文件夹名称',
                               isDense: true,
-                              border: OutlineInputBorder(),
                             ),
                           ),
                         ),
@@ -269,93 +549,156 @@ class _BreakpointPageState extends State<BreakpointPage>
                         ),
                       )
                     else
-                      ..._store.folders.map((f) {
-                        final cnt =
-                            _store.items.where((r) => r.folder == f).length;
-                        return ListTile(
-                          dense: true,
-                          contentPadding: EdgeInsets.zero,
-                          leading: const Icon(Icons.folder_outlined, size: 20),
-                          title: Text('$f ($cnt)'),
-                          trailing: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              IconButton(
-                                tooltip: '重命名',
-                                icon: const Icon(Icons.edit_outlined, size: 18),
-                                onPressed: () async {
-                                  final rc = TextEditingController(text: f);
-                                  final nn = await showDialog<String>(
-                                    context: ctx,
-                                    builder: (dctx) => AlertDialog(
-                                      title: const Text('重命名文件夹'),
-                                      content: TextField(
-                                        controller: rc,
-                                        autofocus: true,
-                                        decoration: const InputDecoration(
-                                          isDense: true,
-                                          border: OutlineInputBorder(),
+                      ConstrainedBox(
+                        constraints: BoxConstraints(
+                          maxHeight: MediaQuery.sizeOf(ctx).height * 0.42,
+                        ),
+                        child: ListView.builder(
+                          shrinkWrap: true,
+                          itemCount: _store.folders.length,
+                          itemBuilder: (_, idx) {
+                            final f = _store.folders[idx];
+                            final members = _store.items
+                                .where((r) => r.folder == f)
+                                .toList();
+                            final enabledCnt =
+                                members.where((r) => r.enabled).length;
+                            final anyOn = enabledCnt > 0;
+                            return ListTile(
+                              dense: true,
+                              contentPadding: EdgeInsets.zero,
+                              leading: Switch(
+                                value: anyOn,
+                                onChanged: members.isEmpty
+                                    ? null
+                                    : (v) async {
+                                        setState(() {
+                                          for (final m in members) {
+                                            m.enabled = v;
+                                          }
+                                        });
+                                        setSheetState(() {});
+                                        await _saveStore();
+                                      },
+                              ),
+                              title: Text(
+                                f,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                    fontWeight: FontWeight.w600),
+                              ),
+                              subtitle: Text(
+                                '$enabledCnt / ${members.length} 条启用',
+                                style: const TextStyle(fontSize: 11.5),
+                              ),
+                              trailing: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  IconButton(
+                                    tooltip: '上移',
+                                    visualDensity: VisualDensity.compact,
+                                    icon: const Icon(Icons.arrow_upward_rounded,
+                                        size: 17),
+                                    onPressed: idx == 0
+                                        ? null
+                                        : () async {
+                                            setState(() {
+                                              final list =
+                                                  List<String>.from(
+                                                      _store.folders);
+                                              final item = list.removeAt(idx);
+                                              list.insert(idx - 1, item);
+                                              _store.folders = list;
+                                            });
+                                            setSheetState(() {});
+                                            await _saveStore();
+                                          },
+                                  ),
+                                  IconButton(
+                                    tooltip: '重命名',
+                                    visualDensity: VisualDensity.compact,
+                                    icon: const Icon(Icons.edit_outlined,
+                                        size: 17),
+                                    onPressed: () async {
+                                      final rc = TextEditingController(text: f);
+                                      final nn = await showDialog<String>(
+                                        context: ctx,
+                                        builder: (dctx) => AlertDialog(
+                                          title: const Text('重命名文件夹'),
+                                          content: TextField(
+                                            controller: rc,
+                                            autofocus: true,
+                                            decoration: const InputDecoration(
+                                              isDense: true,
+                                            ),
+                                          ),
+                                          actions: [
+                                            TextButton(
+                                              onPressed: () =>
+                                                  Navigator.pop(dctx),
+                                              child: const Text('取消'),
+                                            ),
+                                            FilledButton(
+                                              onPressed: () => Navigator.pop(
+                                                  dctx, rc.text.trim()),
+                                              child: const Text('保存'),
+                                            ),
+                                          ],
                                         ),
-                                      ),
-                                      actions: [
-                                        TextButton(
-                                          onPressed: () => Navigator.pop(dctx),
-                                          child: const Text('取消'),
-                                        ),
-                                        FilledButton(
-                                          onPressed: () => Navigator.pop(
-                                              dctx, rc.text.trim()),
-                                          child: const Text('保存'),
-                                        ),
-                                      ],
+                                      );
+                                      rc.dispose();
+                                      if (nn == null ||
+                                          nn.isEmpty ||
+                                          nn == f ||
+                                          _store.folders.contains(nn)) {
+                                        return;
+                                      }
+                                      setState(() {
+                                        _store.folders = _store.folders
+                                            .map((x) => x == f ? nn : x)
+                                            .toList();
+                                        for (final r in _store.items) {
+                                          if (r.folder == f) r.folder = nn;
+                                        }
+                                        if (_selectedFolder == f) {
+                                          _selectedFolder = nn;
+                                        }
+                                      });
+                                      setSheetState(() {});
+                                      await _saveStore();
+                                    },
+                                  ),
+                                  IconButton(
+                                    tooltip: '删除文件夹（规则移回根目录）',
+                                    visualDensity: VisualDensity.compact,
+                                    icon: const Icon(
+                                      Icons.delete_outline_rounded,
+                                      size: 17,
+                                      color: Color(0xFFDC2626),
                                     ),
-                                  );
-                                  rc.dispose();
-                                  if (nn == null ||
-                                      nn.isEmpty ||
-                                      nn == f ||
-                                      _store.folders.contains(nn)) {
-                                    return;
-                                  }
-                                  setState(() {
-                                    _store.folders = _store.folders
-                                        .map((x) => x == f ? nn : x)
-                                        .toList();
-                                    for (final r in _store.items) {
-                                      if (r.folder == f) r.folder = nn;
-                                    }
-                                    if (_selectedFolder == f) {
-                                      _selectedFolder = nn;
-                                    }
-                                  });
-                                  setSheetState(() {});
-                                  await _saveStore();
-                                },
+                                    onPressed: () async {
+                                      setState(() {
+                                        _store.folders = _store.folders
+                                            .where((x) => x != f)
+                                            .toList();
+                                        for (final r in _store.items) {
+                                          if (r.folder == f) r.folder = '';
+                                        }
+                                        if (_selectedFolder == f) {
+                                          _selectedFolder = '__ALL__';
+                                        }
+                                      });
+                                      setSheetState(() {});
+                                      await _saveStore();
+                                    },
+                                  ),
+                                ],
                               ),
-                              IconButton(
-                                tooltip: '删除文件夹（规则移回根目录）',
-                                icon: const Icon(Icons.delete_outline_rounded,
-                                    size: 18),
-                                onPressed: () async {
-                                  setState(() {
-                                    _store.folders = _store.folders
-                                        .where((x) => x != f)
-                                        .toList();
-                                    for (final r in _store.items) {
-                                      if (r.folder == f) r.folder = '';
-                                    }
-                                    if (_selectedFolder == f) {
-                                      _selectedFolder = '__ALL__';
-                                    }
-                                  });
-                                  setSheetState(() {});
-                                  await _saveStore();
-                                },
-                              ),
-                            ],
-                          ),
-                        );
-                      }),
+                            );
+                          },
+                        ),
+                      ),
                   ],
                 ),
               ),
@@ -374,22 +717,40 @@ class _BreakpointPageState extends State<BreakpointPage>
       noEdits: true,
     );
     if (!mounted) return;
-    if (err != null) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(err)));
-    } else {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(action == 'abort' ? '已中止该请求' : '已原样放行')),
+    _snack(err ?? (action == 'abort' ? '已中止该请求' : '已原样放行'));
+    await _refreshPending();
+  }
+
+  Future<void> _resolveAllPending(String action) async {
+    final snapshot = List<PendingBreakpointItem>.from(_pending);
+    if (snapshot.isEmpty) return;
+    if (action == 'abort') {
+      final ok = await showDangerConfirmDialog(
+        context,
+        title: '全部中止挂起断点',
+        message: '确定中止当前全部 ${snapshot.length} 条挂起请求吗？',
+        confirmLabel: '全部中止',
       );
+      if (!ok || !mounted) return;
     }
+    var okCnt = 0;
+    for (final p in snapshot) {
+      final err = await widget.ctrl.rulesApi.resolveBreakpoint(
+        p.id,
+        action: action,
+        noEdits: true,
+      );
+      if (err == null) okCnt++;
+    }
+    if (!mounted) return;
+    _snack(action == 'abort' ? '已中止 $okCnt 条挂起断点' : '已原样放行 $okCnt 条挂起断点');
     await _refreshPending();
   }
 
   Future<void> _extend(PendingBreakpointItem p) async {
     final err = await widget.ctrl.rulesApi.extendBreakpoint(p.id);
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(err ?? '已延长挂起时间 +60 秒')),
-    );
+    _snack(err ?? '已延长挂起时间 +60 秒');
     await _refreshPending();
   }
 
@@ -401,7 +762,6 @@ class _BreakpointPageState extends State<BreakpointPage>
       showDragHandle: true,
       builder: (_) => _PendingBreakpointSheet(
         item: p,
-        // 修复：使用 rulesApi 以确保协同模式编辑桌面端挂起断点时发往桌面端
         api: widget.ctrl.rulesApi,
       ),
     );
@@ -410,7 +770,10 @@ class _BreakpointPageState extends State<BreakpointPage>
     }
   }
 
-  Future<void> _openRuleEditor({BreakpointRule? existing}) async {
+  Future<void> _openRuleEditor({
+    BreakpointRule? existing,
+    FlowItem? prefill,
+  }) async {
     final saved = await showModalBottomSheet<BreakpointRule>(
       context: context,
       isScrollControlled: true,
@@ -418,6 +781,7 @@ class _BreakpointPageState extends State<BreakpointPage>
       showDragHandle: true,
       builder: (_) => _BreakpointRuleSheet(
         existing: existing,
+        prefillFlow: prefill,
         api: widget.ctrl.rulesApi,
         folders: _store.folders,
         defaultFolder: _selectedFolder == '__ALL__' ? '' : _selectedFolder,
@@ -441,56 +805,108 @@ class _BreakpointPageState extends State<BreakpointPage>
   }
 
   List<BreakpointRule> get _visibleRules {
-    if (_selectedFolder == '__ALL__') return _store.items;
-    if (_selectedFolder.isEmpty) {
-      return _store.items
-          .where((r) => r.folder.isEmpty || !_store.folders.contains(r.folder))
-          .toList();
+    Iterable<BreakpointRule> cur = _store.items;
+    if (_selectedFolder != '__ALL__') {
+      if (_selectedFolder.isEmpty) {
+        cur = cur.where(
+          (r) => r.folder.isEmpty || !_store.folders.contains(r.folder),
+        );
+      } else {
+        cur = cur.where((r) => r.folder == _selectedFolder);
+      }
     }
-    return _store.items.where((r) => r.folder == _selectedFolder).toList();
+    final q = _searchQuery.trim().toLowerCase();
+    if (q.isNotEmpty) {
+      cur = cur.where((r) =>
+          r.name.toLowerCase().contains(q) ||
+          r.urlPattern.toLowerCase().contains(q) ||
+          r.filter.toLowerCase().contains(q) ||
+          r.folder.toLowerCase().contains(q) ||
+          r.method.toLowerCase().contains(q));
+    }
+    return cur.toList(growable: false);
   }
 
   @override
   Widget build(BuildContext context) {
     final accent = Theme.of(context).colorScheme.primary;
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('断点拦截'),
-        actions: [
-          IconButton(
-            tooltip: '超时设置 (${_timeoutSec > 0 ? _timeoutSec : 60}s)',
-            icon: const Icon(Icons.timer_outlined),
-            onPressed: _loaded ? _openTimeoutDialog : null,
-          ),
-          IconButton(
-            tooltip: '管理文件夹',
-            icon: const Icon(Icons.create_new_folder_outlined),
-            onPressed: _loaded ? _openFolderManager : null,
-          ),
-          Switch(
-            value: _store.enabled,
-            onChanged: _loaded
-                ? (v) async {
-                    final prev = _store.enabled;
-                    setState(() => _store.enabled = v);
-                    final ok = await _saveStore();
-                    if (!ok && mounted) {
-                      setState(() => _store.enabled = prev);
+      appBar: _selectMode
+          ? AppBar(
+              leading: IconButton(
+                icon: const Icon(Icons.close_rounded),
+                onPressed: () => setState(() {
+                  _selectMode = false;
+                  _selectedIds.clear();
+                }),
+              ),
+              title: Text('已选 ${_selectedIds.length} 条断点'),
+            )
+          : AppBar(
+              title: const Text('断点拦截'),
+              actions: [
+                Switch(
+                  value: _store.enabled,
+                  onChanged: _loaded
+                      ? (v) async {
+                          final prev = _store.enabled;
+                          setState(() => _store.enabled = v);
+                          final ok = await _saveStore();
+                          if (!ok && mounted) {
+                            setState(() => _store.enabled = prev);
+                          }
+                        }
+                      : null,
+                ),
+                PopupMenuButton<String>(
+                  enabled: _loaded,
+                  onSelected: (act) {
+                    switch (act) {
+                      case 'folders':
+                        _openFolderManager();
+                      case 'timeout':
+                        _openTimeoutDialog();
+                      case 'select':
+                        _tabCtrl.animateTo(1);
+                        setState(() {
+                          _selectMode = true;
+                          _selectedIds.clear();
+                        });
+                      case 'import':
+                        _importRules();
+                      case 'export':
+                        _exportRules();
                     }
-                  }
-                : null,
-          ),
-          const SizedBox(width: 8),
-        ],
-        bottom: TabBar(
-          controller: _tabCtrl,
-          tabs: [
-            Tab(text: '挂起队列 (${_pending.length})'),
-            Tab(text: '断点规则 (${_store.items.length})'),
-          ],
-        ),
-      ),
-      floatingActionButton: _loaded
+                  },
+                  itemBuilder: (_) => [
+                    const PopupMenuItem(value: 'folders', child: Text('管理文件夹')),
+                    PopupMenuItem(
+                      value: 'timeout',
+                      child:
+                          Text('挂起超时 (${_timeoutSec > 0 ? _timeoutSec : 60}s)'),
+                    ),
+                    const PopupMenuItem(value: 'select', child: Text('多选批量管理')),
+                    const PopupMenuDivider(),
+                    const PopupMenuItem(
+                      value: 'import',
+                      child: Text('导入断点 (.config)'),
+                    ),
+                    const PopupMenuItem(
+                      value: 'export',
+                      child: Text('导出断点 (.config)'),
+                    ),
+                  ],
+                ),
+              ],
+              bottom: TabBar(
+                controller: _tabCtrl,
+                tabs: [
+                  Tab(text: '挂起队列 (${_pending.length})'),
+                  Tab(text: '断点规则 (${_store.items.length})'),
+                ],
+              ),
+            ),
+      floatingActionButton: (_loaded && !_selectMode && _tabCtrl.index == 1)
           ? FloatingActionButton.extended(
               heroTag: 'qing_bp_fab',
               backgroundColor: accent,
@@ -513,12 +929,12 @@ class _BreakpointPageState extends State<BreakpointPage>
                   onRetry: _loadAll,
                 )
               : TabBarView(
-              controller: _tabCtrl,
-              children: [
-                _buildPendingTab(context),
-                _buildRulesTab(context),
-              ],
-            ),
+                  controller: _tabCtrl,
+                  children: [
+                    _buildPendingTab(context),
+                    _buildRulesTab(context),
+                  ],
+                ),
     );
   }
 
@@ -526,313 +942,560 @@ class _BreakpointPageState extends State<BreakpointPage>
     final theme = Theme.of(context);
     final accent = theme.colorScheme.primary;
 
-    if (_pending.isEmpty) {
-      return Center(
-        child: Padding(
-          padding: const EdgeInsets.all(28),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(
-                Icons.pause_circle_outline_rounded,
-                size: 52,
-                color: theme.colorScheme.outline,
-              ),
-              const SizedBox(height: 12),
-              Text(
-                _store.enabled ? '当前无挂起断点' : '断点总开关尚未开启',
-                style:
-                    const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
-              ),
-              const SizedBox(height: 6),
-              Text(
-                '当前默认挂起超时：${_timeoutSec > 0 ? _timeoutSec : 60} 秒（点右上角时钟可调）。\n后台命中断点时自动弹出高优通知并提供放行/中止操作。',
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: 12.5,
-                  height: 1.5,
-                  color: theme.colorScheme.onSurfaceVariant,
-                ),
-              ),
-            ],
-          ),
-        ),
+    if (_pending.isEmpty && _resolved.isEmpty) {
+      return QingEmptyState(
+        icon: Icons.pause_circle_outline_rounded,
+        title: _store.enabled ? '当前无挂起断点' : '断点总开关尚未开启',
+        subtitle:
+            '当前默认挂起超时：${_timeoutSec > 0 ? _timeoutSec : 60} 秒（右上角菜单可调）。\n后台命中断点时自动弹出高优通知并提供放行/中止操作。',
       );
     }
 
-    return ListView.builder(
-      padding: const EdgeInsets.fromLTRB(14, 10, 14, 96),
-      itemCount: _pending.length,
-      itemBuilder: (context, i) {
-        final p = _pending[i];
-        final isReq = p.phase == 'request';
-        final bodySize = isReq ? p.reqBodySize : p.respBodySize;
-        final bodyKind = isReq ? p.reqBodyKind : p.respBodyKind;
-        final hasRepl = isReq ? p.reqHasReplacement : p.respHasReplacement;
-        return Card(
-          margin: const EdgeInsets.only(bottom: 10),
-          child: Padding(
-            padding: const EdgeInsets.all(14),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+    if (_pending.isEmpty) {
+      return ListView(
+        padding: const EdgeInsets.fromLTRB(14, 16, 14, 96),
+        children: [
+          QingEmptyState(
+            icon: Icons.pause_circle_outline_rounded,
+            title: _store.enabled ? '当前无挂起断点' : '断点总开关尚未开启',
+            subtitle: '下方可查看最近已处置或已超时失效的断点记录。',
+            padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 12),
+          ),
+          const SizedBox(height: 10),
+          _buildResolvedSection(context),
+        ],
+      );
+    }
+
+    return Column(
+      children: [
+        if (_pending.length > 1)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(14, 10, 14, 2),
+            child: Row(
               children: [
-                Row(
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 7, vertical: 2),
-                      decoration: BoxDecoration(
-                        color: (isReq
-                                ? const Color(0xFFEF4444)
-                                : const Color(0xFF3B82F6))
-                            .withValues(alpha: 0.16),
-                        borderRadius: BorderRadius.circular(6),
-                      ),
-                      child: Text(
-                        isReq ? '请求阶段' : '响应阶段 (${p.statusCode})',
-                        style: TextStyle(
-                          fontSize: 11.5,
-                          fontWeight: FontWeight.w700,
-                          color: isReq
-                              ? const Color(0xFFEF4444)
-                              : const Color(0xFF3B82F6),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Text(
-                        p.ruleName.isNotEmpty ? p.ruleName : '断点 #${p.seq}',
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(fontWeight: FontWeight.w700),
-                      ),
-                    ),
-                    Text(
-                      '剩余 ${p.remainSeconds}s',
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w700,
-                        color: p.remainSeconds <= 15
-                            ? const Color(0xFFEF4444)
-                            : accent,
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 6),
                 Text(
-                  '${p.method} ${p.url}',
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style:
-                      const TextStyle(fontSize: 12.5, fontFamily: 'monospace'),
-                ),
-                if (bodySize > 0 || hasRepl) ...[
-                  const SizedBox(height: 4),
-                  Text(
-                    '正文：$bodyKind · ${_formatBytes(bodySize)}${hasRepl ? " · 已替换为本地文件" : ""}',
-                    style: TextStyle(
-                      fontSize: 11.5,
-                      color: hasRepl
-                          ? const Color(0xFF16A34A)
-                          : theme.colorScheme.onSurfaceVariant,
-                    ),
+                  '共 ${_pending.length} 条等待处置',
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    color: theme.colorScheme.onSurfaceVariant,
                   ),
-                ],
-                const SizedBox(height: 12),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: [
-                    FilledButton.icon(
-                      style: FilledButton.styleFrom(
-                        backgroundColor: accent,
-                        foregroundColor: inkOnAccent(accent),
-                        visualDensity: VisualDensity.compact,
-                      ),
-                      onPressed: () => _openPendingEditor(p),
-                      icon: const Icon(Icons.edit_rounded, size: 16),
-                      label: const Text('编辑并放行',
-                          style: TextStyle(fontWeight: FontWeight.w700)),
-                    ),
-                    FilledButton.tonal(
-                      style: FilledButton.styleFrom(
-                        visualDensity: VisualDensity.compact,
-                      ),
-                      onPressed: () => _quickResolve(p, 'resume'),
-                      child: const Text('原样放行'),
-                    ),
-                    OutlinedButton(
-                      style: OutlinedButton.styleFrom(
-                        visualDensity: VisualDensity.compact,
-                      ),
-                      onPressed: () => _extend(p),
-                      child: const Text('+60s'),
-                    ),
-                    OutlinedButton(
-                      style: OutlinedButton.styleFrom(
-                        foregroundColor: const Color(0xFFEF4444),
-                        visualDensity: VisualDensity.compact,
-                      ),
-                      onPressed: () => _quickResolve(p, 'abort'),
-                      child: const Text('中止'),
-                    ),
-                  ],
+                ),
+                const Spacer(),
+                FilledButton.tonal(
+                  style: FilledButton.styleFrom(
+                    visualDensity: VisualDensity.compact,
+                  ),
+                  onPressed: () => _resolveAllPending('resume'),
+                  child: const Text('全部放行', style: TextStyle(fontSize: 12)),
+                ),
+                const SizedBox(width: 6),
+                OutlinedButton(
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: const Color(0xFFEF4444),
+                    visualDensity: VisualDensity.compact,
+                  ),
+                  onPressed: () => _resolveAllPending('abort'),
+                  child: const Text('全部中止', style: TextStyle(fontSize: 12)),
                 ),
               ],
             ),
           ),
-        );
-      },
+        Expanded(
+          child: ListView.builder(
+            padding: const EdgeInsets.fromLTRB(14, 10, 14, 96),
+            itemCount: _pending.length + (_resolved.isNotEmpty ? 1 : 0),
+            itemBuilder: (context, i) {
+              if (i >= _pending.length) {
+                return Padding(
+                  padding: const EdgeInsets.only(top: 10),
+                  child: _buildResolvedSection(context),
+                );
+              }
+              final p = _pending[i];
+              final isReq = p.phase == 'request';
+              final bodySize = isReq ? p.reqBodySize : p.respBodySize;
+              final bodyKind = isReq ? p.reqBodyKind : p.respBodyKind;
+              final hasRepl =
+                  isReq ? p.reqHasReplacement : p.respHasReplacement;
+              return Card(
+                margin: const EdgeInsets.only(bottom: 10),
+                child: Padding(
+                  padding: const EdgeInsets.all(13),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          QingBadgeTag(
+                            text: isReq ? '请求阶段' : '响应 (${p.statusCode})',
+                            color: isReq
+                                ? const Color(0xFFEF4444)
+                                : const Color(0xFF3B82F6),
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              p.ruleName.isNotEmpty
+                                  ? p.ruleName
+                                  : '断点 #${p.seq}',
+                              overflow: TextOverflow.ellipsis,
+                              style:
+                                  const TextStyle(fontWeight: FontWeight.w700),
+                            ),
+                          ),
+                          QingBadgeTag(
+                            text: '${p.remainSeconds}s',
+                            color: p.remainSeconds <= 15
+                                ? const Color(0xFFEF4444)
+                                : readableAccentText(accent, theme.brightness),
+                            mono: true,
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        '${p.method} ${p.url}',
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 12.2,
+                          fontFamily: 'monospace',
+                        ),
+                      ),
+                      if (bodySize > 0 || hasRepl) ...[
+                        const SizedBox(height: 4),
+                        Text(
+                          '正文：$bodyKind · ${formatBytesCompact(bodySize)}${hasRepl ? " · 已替换文件" : ""}',
+                          style: TextStyle(
+                            fontSize: 11.5,
+                            color: hasRepl
+                                ? const Color(0xFF16A34A)
+                                : theme.colorScheme.onSurfaceVariant,
+                          ),
+                        ),
+                      ],
+                      const SizedBox(height: 10),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 6,
+                        children: [
+                          FilledButton.icon(
+                            style: FilledButton.styleFrom(
+                              backgroundColor: accent,
+                              foregroundColor: inkOnAccent(accent),
+                              visualDensity: VisualDensity.compact,
+                            ),
+                            onPressed: () => _openPendingEditor(p),
+                            icon: const Icon(Icons.edit_rounded, size: 15),
+                            label: const Text(
+                              '编辑并放行',
+                              style: TextStyle(
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
+                          FilledButton.tonal(
+                            style: FilledButton.styleFrom(
+                              visualDensity: VisualDensity.compact,
+                            ),
+                            onPressed: () => _quickResolve(p, 'resume'),
+                            child: const Text('原样放行',
+                                style: TextStyle(fontSize: 12.5)),
+                          ),
+                          OutlinedButton(
+                            style: OutlinedButton.styleFrom(
+                              visualDensity: VisualDensity.compact,
+                            ),
+                            onPressed: () => _extend(p),
+                            child: const Text('+60s',
+                                style: TextStyle(fontSize: 12.5)),
+                          ),
+                          OutlinedButton(
+                            style: OutlinedButton.styleFrom(
+                              foregroundColor: const Color(0xFFEF4444),
+                              visualDensity: VisualDensity.compact,
+                            ),
+                            onPressed: () => _quickResolve(p, 'abort'),
+                            child: const Text('中止',
+                                style: TextStyle(fontSize: 12.5)),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              );
+            },
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildResolvedSection(BuildContext context) {
+    final theme = Theme.of(context);
+    return Card(
+      child: ExpansionTile(
+        initiallyExpanded: _showResolved || _pending.isEmpty,
+        onExpansionChanged: (v) => _showResolved = v,
+        dense: true,
+        leading: const Icon(Icons.history_rounded, size: 19),
+        title: Text(
+          '最近已处置 / 超时失效 (${_resolved.length})',
+          style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
+        ),
+        children: [
+          for (final r in _resolved.take(20)) ...[
+            const Divider(height: 1),
+            ListTile(
+              dense: true,
+              leading: QingBadgeTag(
+                text: switch (r.action) {
+                  'resume' => '已放行',
+                  'abort' => '已中止',
+                  'timeout' => '已失效',
+                  _ => r.action,
+                },
+                color: switch (r.action) {
+                  'resume' => const Color(0xFF16A34A),
+                  'abort' => const Color(0xFFDC2626),
+                  _ => const Color(0xFFD97706),
+                },
+              ),
+              title: Text(
+                r.ruleName.isNotEmpty ? r.ruleName : r.id,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600),
+              ),
+              subtitle: Text(
+                '${r.flowId}${r.atMs > 0 ? " · ${formatTimeHms(DateTime.fromMillisecondsSinceEpoch(r.atMs))}" : ""}',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 11,
+                  fontFamily: 'monospace',
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+              ),
+            ),
+          ],
+        ],
+      ),
     );
   }
 
   Widget _buildRulesTab(BuildContext context) {
     final theme = Theme.of(context);
     final list = _visibleRules;
+    final rootCount = _store.items
+        .where((r) => r.folder.isEmpty || !_store.folders.contains(r.folder))
+        .length;
 
     return Column(
       children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(14, 10, 14, 4),
+          child: QingSearchField(
+            controller: _searchCtrl,
+            hintText: '搜索断点名称、URL、表达式或文件夹…',
+            onChanged: (v) => setState(() => _searchQuery = v),
+          ),
+        ),
         if (_store.folders.isNotEmpty)
-          SizedBox(
-            height: 44,
-            child: ListView(
-              scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
-              children: [
-                _folderChip('__ALL__', '全部 (${_store.items.length})'),
-                _folderChip('', '根目录'),
-                ..._store.folders.map((f) => _folderChip(f, f)),
-              ],
-            ),
+          QingFolderBar(
+            selectedFolder: _selectedFolder,
+            folders: _store.folders,
+            totalCount: _store.items.length,
+            rootCount: rootCount,
+            countOf: (f) => _store.items.where((r) => r.folder == f).length,
+            onSelected: (f) => setState(() => _selectedFolder = f),
+            onManageFolders: _openFolderManager,
           ),
         Expanded(
           child: list.isEmpty
-              ? Center(
-                  child: Padding(
-                    padding: const EdgeInsets.all(28),
-                    child: Text(
-                      '暂无断点规则。\n点击右下角「新建断点」添加 URL/域名/正则或高级过滤表达式（支持请求、响应或双阶段拦截）。',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        fontSize: 13.5,
-                        color: theme.colorScheme.onSurfaceVariant,
-                        height: 1.5,
-                      ),
-                    ),
-                  ),
+              ? QingEmptyState(
+                  icon: Icons.pause_circle_outline_rounded,
+                  title: _store.items.isEmpty ? '暂无断点规则' : '没有匹配的断点规则',
+                  subtitle: _store.items.isEmpty
+                      ? '点击右下角「新建断点」添加 URL/域名/正则或高级过滤表达式（支持请求、响应或双阶段拦截）。'
+                      : '可尝试清空搜索词或切换文件夹查看。',
                 )
               : ListView.builder(
-                  padding: const EdgeInsets.fromLTRB(14, 10, 14, 96),
+                  padding: EdgeInsets.fromLTRB(
+                    14,
+                    8,
+                    14,
+                    _selectMode ? 16 : 96,
+                  ),
                   itemCount: list.length,
                   itemBuilder: (context, i) {
                     final r = list[i];
-                    final stages = <String>[
-                      if (r.onRequest) '请求',
-                      if (r.onResponse) '响应',
-                    ].join(' + ');
+                    final checked = _selectedIds.contains(r.id);
                     return Card(
-                      margin: const EdgeInsets.only(bottom: 10),
-                      child: ListTile(
-                        title: Text(
-                          r.name.isNotEmpty
-                              ? r.name
-                              : (r.filter.isNotEmpty
-                                  ? r.filter
-                                  : r.urlPattern),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(fontWeight: FontWeight.w700),
-                        ),
-                        subtitle: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              r.matchSummary,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                  fontSize: 11.5, fontFamily: 'monospace'),
-                            ),
-                            Text(
-                              '${r.folder.isNotEmpty ? "[${r.folder}] " : ""}阶段：$stages',
-                              style: TextStyle(
-                                fontSize: 11.5,
-                                color: theme.colorScheme.onSurfaceVariant,
+                      margin: const EdgeInsets.only(bottom: 9),
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(14),
+                        onTap: () {
+                          if (_selectMode) {
+                            setState(() {
+                              if (checked) {
+                                _selectedIds.remove(r.id);
+                              } else {
+                                _selectedIds.add(r.id);
+                              }
+                            });
+                          } else {
+                            _openRuleEditor(existing: r);
+                          }
+                        },
+                        onLongPress: () {
+                          if (!_selectMode) {
+                            setState(() {
+                              _selectMode = true;
+                              _selectedIds.add(r.id);
+                            });
+                          }
+                        },
+                        child: Padding(
+                          padding: const EdgeInsets.fromLTRB(12, 10, 6, 10),
+                          child: Row(
+                            children: [
+                              if (_selectMode)
+                                Padding(
+                                  padding: const EdgeInsets.only(right: 8),
+                                  child: Icon(
+                                    checked
+                                        ? Icons.check_circle_rounded
+                                        : Icons.radio_button_unchecked_rounded,
+                                    color: checked
+                                        ? theme.colorScheme.primary
+                                        : theme.colorScheme.outline,
+                                  ),
+                                ),
+                              Expanded(
+                                child: Opacity(
+                                  opacity: r.enabled ? 1.0 : 0.56,
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Row(
+                                        children: [
+                                          if (r.onRequest) ...[
+                                            const QingBadgeTag(
+                                              text: '请求',
+                                              color: Color(0xFFEF4444),
+                                            ),
+                                            const SizedBox(width: 4),
+                                          ],
+                                          if (r.onResponse) ...[
+                                            const QingBadgeTag(
+                                              text: '响应',
+                                              color: Color(0xFF3B82F6),
+                                            ),
+                                            const SizedBox(width: 6),
+                                          ],
+                                          Expanded(
+                                            child: Text(
+                                              r.name.isNotEmpty
+                                                  ? r.name
+                                                  : (r.filter.isNotEmpty
+                                                      ? r.filter
+                                                      : r.urlPattern),
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
+                                              style: const TextStyle(
+                                                fontSize: 13.8,
+                                                fontWeight: FontWeight.w700,
+                                              ),
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                      const SizedBox(height: 4),
+                                      Text(
+                                        r.matchSummary,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: TextStyle(
+                                          fontSize: 11.8,
+                                          fontFamily: 'monospace',
+                                          color: theme
+                                              .colorScheme.onSurfaceVariant,
+                                        ),
+                                      ),
+                                      if (r.folder.isNotEmpty) ...[
+                                        const SizedBox(height: 4),
+                                        QingBadgeTag(
+                                          text: r.folder,
+                                          color: theme
+                                              .colorScheme.onSurfaceVariant,
+                                        ),
+                                      ],
+                                    ],
+                                  ),
+                                ),
                               ),
-                            ),
-                          ],
+                              if (!_selectMode) ...[
+                                Switch(
+                                  value: r.enabled,
+                                  onChanged: (v) async {
+                                    final prev = r.enabled;
+                                    setState(() => r.enabled = v);
+                                    if (!await _saveStore() && mounted) {
+                                      setState(() => r.enabled = prev);
+                                    }
+                                  },
+                                ),
+                                PopupMenuButton<String>(
+                                  padding: EdgeInsets.zero,
+                                  onSelected: (act) async {
+                                    switch (act) {
+                                      case 'edit':
+                                        await _openRuleEditor(existing: r);
+                                      case 'rename':
+                                        await _renameRule(r);
+                                      case 'dup':
+                                        await _duplicateRule(r);
+                                      case 'move':
+                                        await _moveRulesToFolder([r]);
+                                      case 'up':
+                                        await _moveRuleOrder(r, -1);
+                                      case 'down':
+                                        await _moveRuleOrder(r, 1);
+                                      case 'del':
+                                        final title = r.name.isNotEmpty
+                                            ? r.name
+                                            : r.matchSummary;
+                                        final confirmed =
+                                            await showDangerConfirmDialog(
+                                          context,
+                                          title: '删除断点规则',
+                                          message:
+                                              '确定删除断点规则「$title」吗？此操作无法撤销。',
+                                        );
+                                        if (!confirmed || !mounted) return;
+                                        final idx = _store.items.indexOf(r);
+                                        if (idx < 0) return;
+                                        setState(
+                                            () => _store.items.removeAt(idx));
+                                        if (!await _saveStore() && mounted) {
+                                          setState(() =>
+                                              _store.items.insert(idx, r));
+                                        }
+                                    }
+                                  },
+                                  itemBuilder: (_) => const [
+                                    PopupMenuItem(
+                                        value: 'edit', child: Text('编辑规则')),
+                                    PopupMenuItem(
+                                        value: 'rename', child: Text('重命名')),
+                                    PopupMenuItem(
+                                        value: 'dup', child: Text('复制副本')),
+                                    PopupMenuItem(
+                                        value: 'move', child: Text('移动到文件夹')),
+                                    PopupMenuItem(
+                                        value: 'up', child: Text('上移优先级')),
+                                    PopupMenuItem(
+                                        value: 'down', child: Text('下移优先级')),
+                                    PopupMenuDivider(),
+                                    PopupMenuItem(
+                                      value: 'del',
+                                      child: Text(
+                                        '删除规则',
+                                        style:
+                                            TextStyle(color: Color(0xFFDC2626)),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ],
+                            ],
+                          ),
                         ),
-                        trailing: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Switch(
-                              value: r.enabled,
-                              onChanged: (v) async {
-                                final prev = r.enabled;
-                                setState(() => r.enabled = v);
-                                final ok = await _saveStore();
-                                if (!ok && mounted) {
-                                  setState(() => r.enabled = prev);
-                                }
-                              },
-                            ),
-                            IconButton(
-                              tooltip: '删除规则',
-                              icon: const Icon(
-                                Icons.delete_outline_rounded,
-                                size: 20,
-                                color: Color(0xFFDC2626),
-                              ),
-                              onPressed: () async {
-                                final title = r.name.isNotEmpty
-                                    ? r.name
-                                    : r.matchSummary;
-                                final confirmed = await showDangerConfirmDialog(
-                                  context,
-                                  title: '删除断点规则',
-                                  message: '确定删除断点规则「$title」吗？此操作无法撤销。',
-                                );
-                                if (!confirmed || !mounted) return;
-                                final idx = _store.items.indexOf(r);
-                                if (idx < 0) return;
-                                setState(() => _store.items.removeAt(idx));
-                                final ok = await _saveStore();
-                                if (!ok && mounted) {
-                                  setState(() => _store.items.insert(idx, r));
-                                }
-                              },
-                            ),
-                          ],
-                        ),
-                        onTap: () => _openRuleEditor(existing: r),
                       ),
                     );
                   },
                 ),
         ),
+        if (_selectMode)
+          QingSelectionBar(
+            selectedCount: _selectedIds.length,
+            totalCount: list.length,
+            onToggleSelectAll: () {
+              setState(() {
+                if (_selectedIds.length >= list.length) {
+                  _selectedIds.clear();
+                } else {
+                  _selectedIds
+                    ..clear()
+                    ..addAll(list.map((e) => e.id));
+                }
+              });
+            },
+            onExit: () => setState(() {
+              _selectMode = false;
+              _selectedIds.clear();
+            }),
+            actions: [
+              QingSelectionAction(
+                icon: Icons.check_circle_outline_rounded,
+                label: '启用',
+                onTap: () => _batchSetEnabled(true),
+              ),
+              QingSelectionAction(
+                icon: Icons.pause_circle_outline_rounded,
+                label: '停用',
+                onTap: () => _batchSetEnabled(false),
+              ),
+              QingSelectionAction(
+                icon: Icons.drive_file_move_outlined,
+                label: '移动',
+                onTap: () => _moveRulesToFolder(
+                  _store.items
+                      .where((r) => _selectedIds.contains(r.id))
+                      .toList(),
+                ),
+              ),
+              QingSelectionAction(
+                icon: Icons.share_rounded,
+                label: '导出',
+                onTap: () => _exportRules(onlyIds: _selectedIds),
+              ),
+              QingSelectionAction(
+                icon: Icons.delete_outline_rounded,
+                label: '删除',
+                color: const Color(0xFFDC2626),
+                onTap: _batchDeleteRules,
+              ),
+            ],
+          ),
       ],
     );
   }
+}
 
-  Widget _folderChip(String key, String label) {
-    return Padding(
-      padding: const EdgeInsets.only(right: 6),
-      child: ChoiceChip(
-        label: Text(label, style: const TextStyle(fontSize: 12)),
-        selected: _selectedFolder == key,
-        onSelected: (_) => setState(() => _selectedFolder = key),
-      ),
-    );
-  }
+class _EditableKVRow {
+  final TextEditingController keyCtrl;
+  final TextEditingController valCtrl;
+  bool enabled;
 
-  static String _formatBytes(int n) {
-    if (n < 1024) return '$n B';
-    if (n < 1024 * 1024) return '${(n / 1024).toStringAsFixed(1)} KB';
-    return '${(n / (1024 * 1024)).toStringAsFixed(2)} MB';
+  _EditableKVRow(String k, String v)
+      : enabled = true,
+        keyCtrl = TextEditingController(text: k),
+        valCtrl = TextEditingController(text: v);
+
+  void dispose() {
+    keyCtrl.dispose();
+    valCtrl.dispose();
   }
 }
 
+/// 挂起断点结构化执行器（对齐桌面最新表单 JSON 格式化弹窗、Query 同步、Header 表格/原始双模式）。
 class _PendingBreakpointSheet extends StatefulWidget {
   final PendingBreakpointItem item;
   final KernelApi api;
@@ -856,11 +1519,20 @@ class _PendingBreakpointSheetState extends State<_PendingBreakpointSheet> {
   ];
 
   late final bool _isReq;
+  String _tab = 'basic'; // basic | headers | body
   late String _method;
   late final TextEditingController _firstCtrl; // URL 或 状态码
-  late final TextEditingController _statusTextCtrl; // 响应状态短语
-  late final TextEditingController _headersCtrl;
+  late final TextEditingController _statusTextCtrl;
+  late final TextEditingController _headersRawCtrl;
   late final TextEditingController _bodyCtrl;
+
+  final List<_EditableKVRow> _queryRows = [];
+  final List<_EditableKVRow> _headerRows = [];
+  final List<_EditableKVRow> _formRows = [];
+
+  bool _headersRawMode = false;
+  bool _bodyFormMode = false;
+  bool _syncingUrl = false;
   bool _submitting = false;
   bool _uploadingFile = false;
   bool _loadingPreview = false;
@@ -868,44 +1540,233 @@ class _PendingBreakpointSheetState extends State<_PendingBreakpointSheet> {
   String _replacedFileName = '';
   bool _bodyInline = true;
 
+  // Multipart 分段编辑 & 字节缓存
+  late List<BpPartItem> _parts;
+  final Map<int, Uint8List> _partBytesCache = <int, Uint8List>{};
+  final Set<int> _partBusy = <int>{};
+
+  // 整包非内联（图片/二进制）字节预览、只读文本预览与 Hex
+  Uint8List? _wholeBodyBytes;
+  String? _previewText;
+  bool _loadingBytes = false;
+  bool _showHex = false;
+
+  // 400ms 防抖草稿同步
+  Timer? _draftTimer;
+  String _draftState = ''; // '' | syncing | synced | gone
+
+  String get _side => _isReq ? 'req' : 'resp';
+
+  bool get _isImageBody {
+    final p = widget.item;
+    final kind = (_isReq ? p.reqBodyKind : p.respBodyKind).toLowerCase();
+    final ct = (_isReq ? p.reqContentType : p.respContentType).toLowerCase();
+    return kind == 'image' || ct.startsWith('image/');
+  }
+
   @override
   void initState() {
     super.initState();
     final p = widget.item;
     _isReq = p.phase == 'request';
-    _method = _methods.contains(p.method.toUpperCase())
-        ? p.method.toUpperCase()
-        : 'GET';
+    final m = p.method.toUpperCase();
+    _method = _methods.contains(m) ? m : 'GET';
     _firstCtrl = TextEditingController(
       text: _isReq ? p.url : p.statusCode.toString(),
     );
     _statusTextCtrl = TextEditingController(text: p.statusText);
     final hdrs = _isReq ? p.reqHeaders : p.respHeaders;
-    _headersCtrl = TextEditingController(
+    for (final h in hdrs) {
+      _headerRows.add(_EditableKVRow(h[0], h[1]));
+    }
+    _headersRawCtrl = TextEditingController(
       text: hdrs.map((h) => '${h[0]}: ${h[1]}').join('\n'),
     );
-    _bodyCtrl = TextEditingController(text: _isReq ? p.reqBody : p.respBody);
+    final bodyStr = _isReq ? p.reqBody : p.respBody;
+    _bodyCtrl = TextEditingController(text: bodyStr);
     _bodyInline = _isReq ? p.reqBodyInline : p.respBodyInline;
     _hasFileReplacement = _isReq ? p.reqHasReplacement : p.respHasReplacement;
+    _parts = List<BpPartItem>.from(_isReq ? p.reqParts : p.respParts);
+
+    if (_isReq) {
+      _rebuildQueryFromUrl(p.url);
+      if (_parts.isEmpty &&
+          _bodyInline &&
+          isUrlEncodedFormContentType(p.reqContentType) &&
+          bodyStr.trim().isNotEmpty) {
+        _loadFormRowsFromBody(bodyStr);
+        _bodyFormMode = _formRows.isNotEmpty;
+      }
+    }
+
+    if (_parts.isEmpty && !_bodyInline && _isImageBody) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _loadWholeBodyBytes();
+      });
+    }
   }
 
   @override
   void dispose() {
+    _draftTimer?.cancel();
     _firstCtrl.dispose();
     _statusTextCtrl.dispose();
-    _headersCtrl.dispose();
+    _headersRawCtrl.dispose();
     _bodyCtrl.dispose();
+    for (final r in _queryRows) {
+      r.dispose();
+    }
+    for (final r in _headerRows) {
+      r.dispose();
+    }
+    for (final r in _formRows) {
+      r.dispose();
+    }
     super.dispose();
   }
 
-  List<List<String>> _parseHeaders(String text) {
+  void _scheduleDraftSync() {
+    if (_draftState == 'gone' || _submitting) return;
+    _draftTimer?.cancel();
+    if (_draftState != 'syncing' && mounted) {
+      setState(() => _draftState = 'syncing');
+    }
+    _draftTimer = Timer(const Duration(milliseconds: 400), _runDraftSync);
+  }
+
+  Future<void> _runDraftSync() async {
+    if (!mounted || _draftState == 'gone' || _submitting) return;
+    final canSyncTextBody =
+        _parts.isEmpty && !_hasFileReplacement && _bodyInline;
+    final finalBody = _bodyFormMode ? _serializeFormRows() : _bodyCtrl.text;
+    final payload = <String, dynamic>{
+      'action': 'resume',
+      if (_isReq) ...{
+        'method': _method,
+        'url': _firstCtrl.text.trim(),
+        'reqHeaders': _collectHeaders(),
+        if (canSyncTextBody) 'reqBody': finalBody,
+      } else ...{
+        'statusCode':
+            int.tryParse(_firstCtrl.text.trim()) ?? widget.item.statusCode,
+        'statusText': _statusTextCtrl.text.trim(),
+        'respHeaders': _collectHeaders(),
+        if (canSyncTextBody) 'respBody': finalBody,
+      },
+    };
+    final res = await widget.api.syncBreakpointDraft(widget.item.id, payload);
+    if (!mounted) return;
+    if (res == 'gone') {
+      setState(() => _draftState = 'gone');
+    } else if (res == 'ok') {
+      setState(() => _draftState = 'synced');
+    } else if (_draftState == 'syncing') {
+      setState(() => _draftState = '');
+    }
+  }
+
+  void _rebuildQueryFromUrl(String url) {
+    for (final r in _queryRows) {
+      r.dispose();
+    }
+    _queryRows.clear();
+    final (_, params) = splitUrlQuery(url);
+    for (final p in params) {
+      _queryRows.add(_EditableKVRow(p.$1, p.$2));
+    }
+  }
+
+  void _syncUrlFromQuery() {
+    if (_syncingUrl) return;
+    _syncingUrl = true;
+    final next = composeUrlWithQuery(
+      _firstCtrl.text,
+      _queryRows
+          .map((r) => (r.keyCtrl.text, r.valCtrl.text, r.enabled))
+          .toList(),
+    );
+    _firstCtrl.text = next;
+    _syncingUrl = false;
+    _scheduleDraftSync();
+  }
+
+  void _loadFormRowsFromBody(String raw) {
+    for (final r in _formRows) {
+      r.dispose();
+    }
+    _formRows.clear();
+    for (final e in parseUrlEncodedForm(raw)) {
+      _formRows.add(_EditableKVRow(e.key, e.value));
+    }
+  }
+
+  String _serializeFormRows() {
+    return encodeUrlEncodedForm(
+      _formRows
+          .map((r) => (r.keyCtrl.text, r.valCtrl.text, r.enabled))
+          .toList(),
+    );
+  }
+
+  List<List<String>> _collectHeaders() {
+    if (_headersRawMode) {
+      final out = <List<String>>[];
+      for (final line in _headersRawCtrl.text.split('\n')) {
+        final idx = line.indexOf(':');
+        if (idx <= 0) continue;
+        out.add([line.substring(0, idx).trim(), line.substring(idx + 1).trim()]);
+      }
+      return out;
+    }
     final out = <List<String>>[];
-    for (final line in text.split('\n')) {
-      final idx = line.indexOf(':');
-      if (idx <= 0) continue;
-      out.add([line.substring(0, idx).trim(), line.substring(idx + 1).trim()]);
+    for (final r in _headerRows) {
+      if (!r.enabled) continue;
+      final k = r.keyCtrl.text.trim();
+      if (k.isEmpty) continue;
+      out.add([k, r.valCtrl.text]);
     }
     return out;
+  }
+
+  void _toggleHeadersMode() {
+    setState(() {
+      if (!_headersRawMode) {
+        _headersRawCtrl.text = _headerRows
+            .where((r) => r.enabled && r.keyCtrl.text.trim().isNotEmpty)
+            .map((r) => '${r.keyCtrl.text.trim()}: ${r.valCtrl.text}')
+            .join('\n');
+        _headersRawMode = true;
+      } else {
+        for (final r in _headerRows) {
+          r.dispose();
+        }
+        _headerRows.clear();
+        for (final line in _headersRawCtrl.text.split('\n')) {
+          final idx = line.indexOf(':');
+          if (idx <= 0) continue;
+          _headerRows.add(_EditableKVRow(
+            line.substring(0, idx).trim(),
+            line.substring(idx + 1).trim(),
+          ));
+        }
+        _headersRawMode = false;
+      }
+    });
+  }
+
+  void _formatBodyJson() {
+    final raw = _bodyCtrl.text.trim();
+    if (raw.isEmpty) return;
+    try {
+      final obj = jsonDecode(raw);
+      _bodyCtrl.text = const JsonEncoder.withIndent('  ').convert(obj);
+      setState(() {});
+      _scheduleDraftSync();
+    } catch (_) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('当前正文不是合法 JSON')),
+      );
+    }
   }
 
   Future<void> _loadBodyPreviewText() async {
@@ -917,10 +1778,8 @@ class _PendingBreakpointSheetState extends State<_PendingBreakpointSheet> {
       );
       if (!mounted) return;
       if (txt != null) {
-        setState(() {
-          _bodyCtrl.text = txt;
-          _bodyInline = true;
-        });
+        // 只读预览：绝不置 _bodyInline = true，防止改 Header 放行时用 64KB 截断文本覆盖真实报文
+        setState(() => _previewText = txt);
       } else {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('拉取正文预览失败（断点可能已超时）')),
@@ -928,6 +1787,339 @@ class _PendingBreakpointSheetState extends State<_PendingBreakpointSheet> {
       }
     } finally {
       if (mounted) setState(() => _loadingPreview = false);
+    }
+  }
+
+  Future<void> _loadWholeBodyBytes({bool force = false}) async {
+    if (_loadingBytes) return;
+    if (!force && _wholeBodyBytes != null) return;
+    setState(() => _loadingBytes = true);
+    try {
+      final bytes = await widget.api.fetchPendingBreakpointBodyBytes(
+        id: widget.item.id,
+        side: _side,
+      );
+      if (!mounted) return;
+      if (bytes != null) {
+        setState(() => _wholeBodyBytes = bytes);
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('拉取正文字节失败（断点可能已超时）')),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _loadingBytes = false);
+    }
+  }
+
+  String _formatHexDump(Uint8List bytes, {int maxBytes = 4096}) {
+    final len = bytes.length > maxBytes ? maxBytes : bytes.length;
+    final sb = StringBuffer();
+    for (var i = 0; i < len; i += 16) {
+      sb.write(i.toRadixString(16).padLeft(6, '0'));
+      sb.write('  ');
+      final ascii = StringBuffer();
+      for (var j = 0; j < 16; j++) {
+        if (i + j < len) {
+          final b = bytes[i + j];
+          sb.write(b.toRadixString(16).padLeft(2, '0'));
+          sb.write(' ');
+          ascii.write(b >= 32 && b < 127 ? String.fromCharCode(b) : '.');
+        } else {
+          sb.write('   ');
+          ascii.write(' ');
+        }
+        if (j == 7) sb.write(' ');
+      }
+      sb.write(' ');
+      sb.writeln(ascii.toString());
+    }
+    if (bytes.length > maxBytes) {
+      sb.writeln('…（仅展示前 ${formatBytesCompact(maxBytes)}，共 ${formatBytesCompact(bytes.length)}）');
+    }
+    return sb.toString();
+  }
+
+  Future<void> _exportBytes(Uint8List bytes, String fileName, String ct) async {
+    final res = await NativeBridge.exportAndShareBinaryFile(
+      fileName: fileName,
+      base64Content: base64Encode(bytes),
+      mimeType: ct.isNotEmpty ? ct : 'application/octet-stream',
+      share: true,
+    );
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          res['ok'] == true
+              ? '已导出 $fileName'
+              : '导出失败：${res['error'] ?? '未知错误'}',
+        ),
+      ),
+    );
+  }
+
+  void _showImageZoomDialog(Uint8List bytes, String title) {
+    showDialog<void>(
+      context: context,
+      builder: (dctx) => Dialog.fullscreen(
+        backgroundColor: Colors.black,
+        child: Stack(
+          children: [
+            Center(
+              child: InteractiveViewer(
+                minScale: 0.5,
+                maxScale: 5.0,
+                child: Image.memory(
+                  bytes,
+                  fit: BoxFit.contain,
+                  errorBuilder: (_, _, _) => const Text(
+                    '无法解码图片',
+                    style: TextStyle(color: Colors.white70),
+                  ),
+                ),
+              ),
+            ),
+            SafeArea(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                child: Row(
+                  children: [
+                    IconButton(
+                      onPressed: () => Navigator.pop(dctx),
+                      icon: const Icon(Icons.close_rounded, color: Colors.white),
+                    ),
+                    Expanded(
+                      child: Text(
+                        title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 14,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Future<void> _loadPartBytes(BpPartItem part, {bool force = false}) async {
+    if (_partBusy.contains(part.index)) return;
+    if (!force && _partBytesCache.containsKey(part.index)) return;
+    setState(() => _partBusy.add(part.index));
+    try {
+      final bytes = await widget.api.fetchPendingBreakpointBodyBytes(
+        id: widget.item.id,
+        side: _side,
+        part: part.index,
+      );
+      if (!mounted) return;
+      if (bytes != null) {
+        setState(() => _partBytesCache[part.index] = bytes);
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('拉取分段字节失败（断点可能已超时）')),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _partBusy.remove(part.index));
+    }
+  }
+
+  Future<void> _editTextPart(int listIndex, BpPartItem part) async {
+    if (_partBusy.contains(part.index)) return;
+    setState(() => _partBusy.add(part.index));
+    String? text;
+    try {
+      text = await widget.api.fetchPendingBreakpointBodyText(
+        id: widget.item.id,
+        side: _side,
+        part: part.index,
+      );
+    } finally {
+      if (mounted) setState(() => _partBusy.remove(part.index));
+    }
+    if (!mounted) return;
+    if (text == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('拉取分段文本失败（断点可能已超时）')),
+      );
+      return;
+    }
+    final ctrl = TextEditingController(text: text);
+    final saved = await showDialog<String>(
+      context: context,
+      builder: (dctx) => AlertDialog(
+        title: Text(
+          '编辑分段 #${part.index}${part.name.isNotEmpty ? " (${part.name})" : ""}',
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+        ),
+        content: SizedBox(
+          width: double.maxFinite,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              OutlinedButton(
+                style: OutlinedButton.styleFrom(
+                  visualDensity: VisualDensity.compact,
+                ),
+                onPressed: () {
+                  try {
+                    final obj = jsonDecode(ctrl.text.trim());
+                    ctrl.text = const JsonEncoder.withIndent('  ').convert(obj);
+                  } catch (_) {
+                    ScaffoldMessenger.of(dctx).showSnackBar(
+                      const SnackBar(content: Text('当前文本不是合法 JSON')),
+                    );
+                  }
+                },
+                child: const Text('JSON 格式化', style: TextStyle(fontSize: 11.5)),
+              ),
+              const SizedBox(height: 6),
+              Flexible(
+                child: TextField(
+                  controller: ctrl,
+                  minLines: 5,
+                  maxLines: 12,
+                  style: const TextStyle(fontSize: 12, fontFamily: 'monospace'),
+                ),
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dctx),
+            child: const Text('取消'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dctx, ctrl.text),
+            child: const Text('应用替换'),
+          ),
+        ],
+      ),
+    );
+    ctrl.dispose();
+    if (saved == null || !mounted) return;
+    final rawBytes = Uint8List.fromList(utf8.encode(saved));
+    setState(() => _partBusy.add(part.index));
+    try {
+      final err = await widget.api.uploadPendingBreakpointBody(
+        id: widget.item.id,
+        side: _side,
+        part: part.index,
+        base64Data: base64Encode(rawBytes),
+        filename: part.filename,
+        contentType: part.contentType,
+      );
+      if (!mounted) return;
+      if (err != null) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(err)));
+      } else {
+        setState(() {
+          _partBytesCache[part.index] = rawBytes;
+          _parts[listIndex] = part.copyWith(
+            replaced: true,
+            size: rawBytes.length,
+            replacedSize: rawBytes.length,
+            replacedName: part.filename.isNotEmpty ? part.filename : part.name,
+          );
+        });
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('已更新分段内容，点击放行后生效')),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _partBusy.remove(part.index));
+    }
+  }
+
+  Future<void> _replacePartWithFile(int listIndex, BpPartItem part) async {
+    if (_partBusy.contains(part.index)) return;
+    setState(() => _partBusy.add(part.index));
+    try {
+      final picked = await NativeBridge.pickBinaryFile();
+      if (!mounted) return;
+      if (picked['ok'] != true) {
+        if (picked['cancelled'] != true) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text((picked['error'] as String?) ?? '读取文件失败')),
+          );
+        }
+        return;
+      }
+      final fname = (picked['name'] as String?) ?? 'part.bin';
+      final b64 = (picked['base64'] as String?) ?? '';
+      final mime = (picked['mimeType'] as String?) ?? part.contentType;
+      final err = await widget.api.uploadPendingBreakpointBody(
+        id: widget.item.id,
+        side: _side,
+        part: part.index,
+        base64Data: b64,
+        filename: fname,
+        contentType: mime,
+      );
+      if (!mounted) return;
+      if (err != null) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(err)));
+      } else {
+        Uint8List decoded = Uint8List(0);
+        try {
+          decoded = base64Decode(b64.replaceAll(RegExp(r'\s+'), ''));
+        } catch (_) {}
+        setState(() {
+          if (decoded.isNotEmpty) _partBytesCache[part.index] = decoded;
+          _parts[listIndex] = part.copyWith(
+            replaced: true,
+            size: decoded.isNotEmpty ? decoded.length : part.size,
+            replacedSize: decoded.isNotEmpty ? decoded.length : part.size,
+            replacedName: fname,
+          );
+        });
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('已将分段 #${part.index} 替换为「$fname」')),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _partBusy.remove(part.index));
+    }
+  }
+
+  Future<void> _clearPartReplacement(int listIndex, BpPartItem part) async {
+    if (_partBusy.contains(part.index)) return;
+    setState(() => _partBusy.add(part.index));
+    try {
+      final err = await widget.api.clearPendingBreakpointBody(
+        id: widget.item.id,
+        side: _side,
+        part: part.index,
+      );
+      if (!mounted) return;
+      if (err != null) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(err)));
+      } else {
+        setState(() {
+          _partBytesCache.remove(part.index);
+          _parts[listIndex] = part.copyWith(
+            replaced: false,
+            size: part.origSize,
+            replacedSize: 0,
+            replacedName: '',
+          );
+        });
+      }
+    } finally {
+      if (mounted) setState(() => _partBusy.remove(part.index));
     }
   }
 
@@ -945,10 +2137,11 @@ class _PendingBreakpointSheetState extends State<_PendingBreakpointSheet> {
         return;
       }
       final fname = (picked['name'] as String?) ?? 'body.bin';
+      final b64 = (picked['base64'] as String?) ?? '';
       final err = await widget.api.uploadPendingBreakpointBody(
         id: widget.item.id,
-        side: _isReq ? 'req' : 'resp',
-        base64Data: (picked['base64'] as String?) ?? '',
+        side: _side,
+        base64Data: b64,
         filename: fname,
         contentType: (picked['mimeType'] as String?) ?? '',
       );
@@ -956,9 +2149,14 @@ class _PendingBreakpointSheetState extends State<_PendingBreakpointSheet> {
       if (err != null) {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(err)));
       } else {
+        Uint8List? nextBytes;
+        try {
+          nextBytes = base64Decode(b64);
+        } catch (_) {}
         setState(() {
           _hasFileReplacement = true;
           _replacedFileName = fname;
+          if (nextBytes != null) _wholeBodyBytes = nextBytes;
         });
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text('已将正文替换为文件「$fname」，点击放行后生效')),
@@ -972,7 +2170,7 @@ class _PendingBreakpointSheetState extends State<_PendingBreakpointSheet> {
   Future<void> _clearFileReplacement() async {
     final err = await widget.api.clearPendingBreakpointBody(
       id: widget.item.id,
-      side: _isReq ? 'req' : 'resp',
+      side: _side,
     );
     if (!mounted) return;
     if (err != null) {
@@ -981,12 +2179,19 @@ class _PendingBreakpointSheetState extends State<_PendingBreakpointSheet> {
       setState(() {
         _hasFileReplacement = false;
         _replacedFileName = '';
+        _wholeBodyBytes = null;
       });
+      if (_parts.isEmpty && !_bodyInline && _isImageBody) {
+        await _loadWholeBodyBytes(force: true);
+      }
     }
   }
 
   Future<void> _submit(String action) async {
+    _draftTimer?.cancel();
     setState(() => _submitting = true);
+    final finalBody = _bodyFormMode ? _serializeFormRows() : _bodyCtrl.text;
+    final omitBody = _parts.isNotEmpty || _hasFileReplacement || !_bodyInline;
     String? err;
     if (action == 'abort') {
       err = await widget.api.resolveBreakpoint(
@@ -1000,9 +2205,8 @@ class _PendingBreakpointSheetState extends State<_PendingBreakpointSheet> {
         action: 'resume',
         method: _method,
         url: _firstCtrl.text.trim(),
-        reqHeaders: _parseHeaders(_headersCtrl.text),
-        // 若已通过 /breakpoints/body 替换了文件，不再发送 reqBody 字符串以免覆盖二进制文件字节
-        reqBody: (_hasFileReplacement || !_bodyInline) ? null : _bodyCtrl.text,
+        reqHeaders: _collectHeaders(),
+        reqBody: omitBody ? null : finalBody,
       );
     } else {
       err = await widget.api.resolveBreakpoint(
@@ -1011,9 +2215,8 @@ class _PendingBreakpointSheetState extends State<_PendingBreakpointSheet> {
         statusCode:
             int.tryParse(_firstCtrl.text.trim()) ?? widget.item.statusCode,
         statusText: _statusTextCtrl.text.trim(),
-        respHeaders: _parseHeaders(_headersCtrl.text),
-        respBody:
-            (_hasFileReplacement || !_bodyInline) ? null : _bodyCtrl.text,
+        respHeaders: _collectHeaders(),
+        respBody: omitBody ? null : finalBody,
       );
     }
     if (!mounted) return;
@@ -1034,247 +2237,913 @@ class _PendingBreakpointSheetState extends State<_PendingBreakpointSheet> {
     final bodySize = _isReq ? p.reqBodySize : p.respBodySize;
     final bodyCt = _isReq ? p.reqContentType : p.respContentType;
 
-    return Padding(
-      padding: EdgeInsets.fromLTRB(
-        16,
-        0,
-        16,
-        MediaQuery.of(context).viewInsets.bottom + 20,
-      ),
-      child: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              _isReq ? '编辑请求断点' : '编辑响应断点',
-              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
-            ),
-            const SizedBox(height: 10),
-            if (_isReq)
-              Row(
-                children: [
-                  SizedBox(
-                    width: 104,
-                    child: DropdownButtonFormField<String>(
-                      initialValue: _method,
-                      isExpanded: true,
-                      decoration: const InputDecoration(
-                        labelText: '方法',
-                        isDense: true,
-                        border: OutlineInputBorder(),
-                      ),
-                      items: _methods
-                          .map(
-                              (m) => DropdownMenuItem(value: m, child: Text(m)))
-                          .toList(),
-                      onChanged: (v) {
-                        if (v != null) setState(() => _method = v);
-                      },
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: TextField(
-                      controller: _firstCtrl,
-                      style: const TextStyle(
-                          fontSize: 12.5, fontFamily: 'monospace'),
-                      decoration: const InputDecoration(
-                        labelText: '请求 URL',
-                        isDense: true,
-                        border: OutlineInputBorder(),
-                      ),
-                    ),
-                  ),
-                ],
-              )
-            else
-              Row(
-                children: [
-                  SizedBox(
-                    width: 112,
-                    child: TextField(
-                      controller: _firstCtrl,
-                      keyboardType: TextInputType.number,
-                      style: const TextStyle(
-                          fontSize: 12.5, fontFamily: 'monospace'),
-                      decoration: const InputDecoration(
-                        labelText: '状态码',
-                        isDense: true,
-                        border: OutlineInputBorder(),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: TextField(
-                      controller: _statusTextCtrl,
-                      style: const TextStyle(
-                          fontSize: 12.5, fontFamily: 'monospace'),
-                      decoration: const InputDecoration(
-                        labelText: '状态短语 (如 OK / Forbidden)',
-                        isDense: true,
-                        border: OutlineInputBorder(),
-                      ),
-                    ),
-                  ),
-                ],
+    return DraggableScrollableSheet(
+      expand: false,
+      initialChildSize: 0.88,
+      minChildSize: 0.52,
+      maxChildSize: 0.96,
+      builder: (ctx, scrollCtrl) {
+        return Padding(
+          padding: EdgeInsets.fromLTRB(
+            16,
+            0,
+            16,
+            MediaQuery.of(ctx).viewInsets.bottom + 16,
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              QingSheetHeader(
+                title: _isReq ? '断点执行器 · 请求阶段' : '断点执行器 · 响应阶段',
+                subtitle: p.ruleName.isNotEmpty ? p.ruleName : p.url,
+                trailing: _buildDraftPill(),
               ),
-            const SizedBox(height: 10),
-            TextField(
-              controller: _headersCtrl,
-              minLines: 3,
-              maxLines: 6,
-              style: const TextStyle(fontSize: 12, fontFamily: 'monospace'),
-              decoration: InputDecoration(
-                labelText:
-                    _isReq ? '请求头 (每行 Key: Value)' : '响应头 (每行 Key: Value)',
-                border: const OutlineInputBorder(),
-              ),
-            ),
-            const SizedBox(height: 10),
-
-            // 大正文/图片/二进制提示 + 本地文件替换正文
-            Row(
-              children: [
-                Text(
-                  _isReq ? '请求体' : '响应体',
-                  style: const TextStyle(
-                      fontSize: 13, fontWeight: FontWeight.w700),
-                ),
-                if (bodySize > 0) ...[
-                  const SizedBox(width: 6),
-                  Text(
-                    '($bodyKind · ${_BreakpointPageState._formatBytes(bodySize)})',
-                    style: TextStyle(
-                      fontSize: 11.5,
-                      color: theme.colorScheme.onSurfaceVariant,
-                    ),
-                  ),
+              const SizedBox(height: 10),
+              QingSegmentedTabs<String>(
+                items: [
+                  ('basic', _isReq ? 'URL/参数' : '状态'),
+                  ('headers', _isReq ? '请求头' : '响应头'),
+                  ('body', _isReq ? '请求体' : '响应体'),
                 ],
-                const Spacer(),
-                TextButton.icon(
-                  onPressed: _uploadingFile ? null : _replaceBodyWithFile,
-                  icon: _uploadingFile
-                      ? const SizedBox(
-                          width: 14,
-                          height: 14,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        )
-                      : const Icon(Icons.upload_file_rounded, size: 17),
-                  label: const Text('选文件替换正文'),
-                ),
-              ],
-            ),
-            if (_hasFileReplacement)
-              Container(
-                width: double.infinity,
-                margin: const EdgeInsets.only(bottom: 8),
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-                decoration: BoxDecoration(
-                  color: const Color(0xFF16A34A).withValues(alpha: 0.14),
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: Row(
+                selected: _tab,
+                onChanged: (v) => setState(() => _tab = v),
+              ),
+              const SizedBox(height: 12),
+              Expanded(
+                child: ListView(
+                  controller: scrollCtrl,
                   children: [
-                    const Icon(Icons.check_circle_rounded,
-                        color: Color(0xFF16A34A), size: 18),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Text(
-                        '已用本地文件替换正文${_replacedFileName.isNotEmpty ? "：$_replacedFileName" : ""}（放行后生效）',
-                        style: const TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w600,
-                          color: Color(0xFF16A34A),
+                    if (_tab == 'basic') ...[
+                      if (_isReq) ...[
+                        Row(
+                          children: [
+                            SizedBox(
+                              width: 104,
+                              child: DropdownButtonFormField<String>(
+                                initialValue: _method,
+                                isExpanded: true,
+                                decoration: const InputDecoration(
+                                  labelText: '方法',
+                                  isDense: true,
+                                ),
+                                items: _methods
+                                    .map((m) => DropdownMenuItem(
+                                        value: m, child: Text(m)))
+                                    .toList(),
+                                onChanged: (v) {
+                                  if (v != null) {
+                                    setState(() => _method = v);
+                                    _scheduleDraftSync();
+                                  }
+                                },
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: TextField(
+                                controller: _firstCtrl,
+                                onChanged: (v) {
+                                  if (!_syncingUrl) {
+                                    setState(() => _rebuildQueryFromUrl(v));
+                                  }
+                                  _scheduleDraftSync();
+                                },
+                                style: const TextStyle(
+                                  fontSize: 12.5,
+                                  fontFamily: 'monospace',
+                                ),
+                                decoration: const InputDecoration(
+                                  labelText: '请求 URL',
+                                  isDense: true,
+                                ),
+                              ),
+                            ),
+                          ],
                         ),
-                      ),
-                    ),
-                    TextButton(
-                      onPressed: _clearFileReplacement,
-                      child: const Text('撤销'),
-                    ),
-                  ],
-                ),
-              ),
-            if (!_bodyInline && !_hasFileReplacement)
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: theme.colorScheme.surfaceContainerHighest
-                      .withValues(alpha: 0.55),
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      '当前正文为非内联内容（类型：${bodyKind.isEmpty ? "binary" : bodyKind}${bodyCt.isNotEmpty ? " · $bodyCt" : ""}，共 ${_BreakpointPageState._formatBytes(bodySize)}）。',
-                      style: const TextStyle(fontSize: 12.5),
-                    ),
-                    const SizedBox(height: 8),
-                    Wrap(
-                      spacing: 8,
-                      children: [
-                        OutlinedButton.icon(
-                          onPressed:
-                              _loadingPreview ? null : _loadBodyPreviewText,
-                          icon: const Icon(Icons.visibility_outlined, size: 16),
-                          label: Text(
-                              _loadingPreview ? '加载中…' : '加载前 64KB 文本预览'),
+                        const SizedBox(height: 12),
+                        QingSectionHeader(
+                          title: 'Query 参数 (${_queryRows.length})',
+                          trailing: TextButton.icon(
+                            onPressed: () => setState(() {
+                              _queryRows.add(_EditableKVRow('', ''));
+                            }),
+                            icon: const Icon(Icons.add_rounded, size: 16),
+                            label: const Text('添加参数'),
+                          ),
                         ),
-                        FilledButton.tonalIcon(
-                          onPressed:
-                              _uploadingFile ? null : _replaceBodyWithFile,
-                          icon: const Icon(Icons.upload_file_rounded, size: 16),
-                          label: const Text('用本地文件替换'),
+                        if (_queryRows.isEmpty)
+                          Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 8),
+                            child: Text(
+                              '当前 URL 无 Query 参数，点右上角可添加。',
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: theme.colorScheme.onSurfaceVariant,
+                              ),
+                            ),
+                          )
+                        else
+                          for (var i = 0; i < _queryRows.length; i++)
+                            _buildKVInputRow(
+                              row: _queryRows[i],
+                              keyHint: 'Key',
+                              valHint: 'Value',
+                              onChanged: _syncUrlFromQuery,
+                              onDelete: () {
+                                setState(() {
+                                  _queryRows[i].dispose();
+                                  _queryRows.removeAt(i);
+                                  _syncUrlFromQuery();
+                                });
+                              },
+                            ),
+                      ] else ...[
+                        Row(
+                          children: [
+                            SizedBox(
+                              width: 112,
+                              child: TextField(
+                                controller: _firstCtrl,
+                                keyboardType: TextInputType.number,
+                                onChanged: (_) => _scheduleDraftSync(),
+                                style: const TextStyle(
+                                  fontSize: 12.5,
+                                  fontFamily: 'monospace',
+                                ),
+                                decoration: const InputDecoration(
+                                  labelText: '状态码',
+                                  isDense: true,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: TextField(
+                                controller: _statusTextCtrl,
+                                onChanged: (_) => _scheduleDraftSync(),
+                                style: const TextStyle(
+                                  fontSize: 12.5,
+                                  fontFamily: 'monospace',
+                                ),
+                                decoration: const InputDecoration(
+                                  labelText: '状态短语 (如 OK)',
+                                  isDense: true,
+                                ),
+                              ),
+                            ),
+                          ],
                         ),
                       ],
-                    ),
+                    ] else if (_tab == 'headers') ...[
+                      Row(
+                        children: [
+                          Text(
+                            '${_isReq ? "请求头" : "响应头"} (${_headersRawMode ? "文本" : _headerRows.length})',
+                            style: const TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          const Spacer(),
+                          TextButton(
+                            onPressed: _toggleHeadersMode,
+                            child: Text(_headersRawMode ? '切回键值表' : '原始文本'),
+                          ),
+                          if (!_headersRawMode)
+                            TextButton.icon(
+                              onPressed: () => setState(
+                                () => _headerRows.add(_EditableKVRow('', '')),
+                              ),
+                              icon: const Icon(Icons.add_rounded, size: 16),
+                              label: const Text('新增'),
+                            ),
+                        ],
+                      ),
+                      if (_headersRawMode)
+                        TextField(
+                          controller: _headersRawCtrl,
+                          onChanged: (_) => _scheduleDraftSync(),
+                          minLines: 6,
+                          maxLines: 14,
+                          style: const TextStyle(
+                            fontSize: 12,
+                            fontFamily: 'monospace',
+                          ),
+                          decoration: const InputDecoration(
+                            hintText: '每行格式 Key: Value',
+                          ),
+                        )
+                      else ...[
+                        for (var i = 0; i < _headerRows.length; i++)
+                          _buildKVInputRow(
+                            row: _headerRows[i],
+                            keyHint: 'Header',
+                            valHint: 'Value',
+                            onChanged: _scheduleDraftSync,
+                            onDelete: () {
+                              setState(() {
+                                _headerRows[i].dispose();
+                                _headerRows.removeAt(i);
+                              });
+                              _scheduleDraftSync();
+                            },
+                          ),
+                      ],
+                    ] else ...[
+                      if (_hasFileReplacement)
+                        Container(
+                          width: double.infinity,
+                          margin: const EdgeInsets.only(bottom: 8),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 8,
+                          ),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFF16A34A)
+                                .withValues(alpha: 0.14),
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                children: [
+                                  const Icon(Icons.check_circle_rounded,
+                                      color: Color(0xFF16A34A), size: 18),
+                                  const SizedBox(width: 8),
+                                  Expanded(
+                                    child: Text(
+                                      '已用本地文件替换正文${_replacedFileName.isNotEmpty ? "：$_replacedFileName" : ""}',
+                                      style: const TextStyle(
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.w600,
+                                        color: Color(0xFF16A34A),
+                                      ),
+                                    ),
+                                  ),
+                                  TextButton(
+                                    onPressed: _clearFileReplacement,
+                                    child: const Text('撤销'),
+                                  ),
+                                ],
+                              ),
+                              if (_isImageBody && _wholeBodyBytes != null)
+                                Padding(
+                                  padding: const EdgeInsets.only(top: 6),
+                                  child: GestureDetector(
+                                    onTap: () => _showImageZoomDialog(
+                                      _wholeBodyBytes!,
+                                      _replacedFileName.isNotEmpty
+                                          ? _replacedFileName
+                                          : '替换图片预览',
+                                    ),
+                                    child: ConstrainedBox(
+                                      constraints:
+                                          const BoxConstraints(maxHeight: 160),
+                                      child: Image.memory(
+                                        _wholeBodyBytes!,
+                                        fit: BoxFit.contain,
+                                        errorBuilder: (_, _, _) =>
+                                            const SizedBox.shrink(),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                            ],
+                          ),
+                        ),
+                      if (_parts.isNotEmpty) ...[
+                        Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                'Multipart 分段 (${_parts.length} · ${formatBytesCompact(bodySize)})',
+                                style: const TextStyle(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ),
+                            TextButton.icon(
+                              style: TextButton.styleFrom(
+                                visualDensity: VisualDensity.compact,
+                              ),
+                              onPressed:
+                                  _uploadingFile ? null : _replaceBodyWithFile,
+                              icon: const Icon(Icons.upload_file_rounded,
+                                  size: 16),
+                              label: const Text('整包替换',
+                                  style: TextStyle(fontSize: 12)),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 6),
+                        for (var i = 0; i < _parts.length; i++)
+                          _buildPartCard(i, _parts[i], theme, accent),
+                      ] else ...[
+                        Wrap(
+                          spacing: 6,
+                          runSpacing: 6,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          children: [
+                            Text(
+                              '${_isReq ? "请求体" : "响应体"} (${formatBytesCompact(bodySize)})',
+                              style: const TextStyle(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                            if (_isReq && _bodyInline && !_hasFileReplacement)
+                              FilterChip(
+                                label: Text(
+                                  _bodyFormMode ? '表单键值态' : '切为表单键值',
+                                  style: TextStyle(
+                                    fontSize: 11.5,
+                                    color: _bodyFormMode
+                                        ? inkOnAccent(accent)
+                                        : null,
+                                  ),
+                                ),
+                                selected: _bodyFormMode,
+                                selectedColor: accent,
+                                showCheckmark: false,
+                                visualDensity: VisualDensity.compact,
+                                onSelected: (v) {
+                                  setState(() {
+                                    if (v) {
+                                      _loadFormRowsFromBody(_bodyCtrl.text);
+                                      if (_formRows.isEmpty) {
+                                        _formRows.add(_EditableKVRow('', ''));
+                                      }
+                                      _bodyFormMode = true;
+                                    } else {
+                                      _bodyCtrl.text = _serializeFormRows();
+                                      _bodyFormMode = false;
+                                    }
+                                  });
+                                },
+                              ),
+                            if (_bodyInline &&
+                                !_hasFileReplacement &&
+                                !_bodyFormMode)
+                              OutlinedButton(
+                                style: OutlinedButton.styleFrom(
+                                  visualDensity: VisualDensity.compact,
+                                ),
+                                onPressed: _formatBodyJson,
+                                child: const Text('JSON 格式化',
+                                    style: TextStyle(fontSize: 11.5)),
+                              ),
+                            TextButton.icon(
+                              style: TextButton.styleFrom(
+                                visualDensity: VisualDensity.compact,
+                              ),
+                              onPressed:
+                                  _uploadingFile ? null : _replaceBodyWithFile,
+                              icon: _uploadingFile
+                                  ? const SizedBox(
+                                      width: 14,
+                                      height: 14,
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 2,
+                                      ),
+                                    )
+                                  : const Icon(Icons.upload_file_rounded,
+                                      size: 16),
+                              label: const Text('选文件替换',
+                                  style: TextStyle(fontSize: 12)),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 8),
+                        if (_hasFileReplacement)
+                          const SizedBox.shrink()
+                        else if (!_bodyInline)
+                          Container(
+                            width: double.infinity,
+                            padding: const EdgeInsets.all(12),
+                            decoration: BoxDecoration(
+                              color: theme.colorScheme.surfaceContainerHighest
+                                  .withValues(alpha: 0.55),
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  '当前正文为非内联内容（${bodyKind.isEmpty ? "binary" : bodyKind}${bodyCt.isNotEmpty ? " · $bodyCt" : ""}，${formatBytesCompact(bodySize)}）。',
+                                  style: const TextStyle(fontSize: 12.5),
+                                ),
+                                if (_isImageBody &&
+                                    _wholeBodyBytes != null) ...[
+                                  const SizedBox(height: 8),
+                                  GestureDetector(
+                                    onTap: () => _showImageZoomDialog(
+                                      _wholeBodyBytes!,
+                                      '图片预览 (${formatBytesCompact(_wholeBodyBytes!.length)})',
+                                    ),
+                                    child: ClipRRect(
+                                      borderRadius: BorderRadius.circular(8),
+                                      child: Container(
+                                        width: double.infinity,
+                                        color: theme.colorScheme.surface,
+                                        padding: const EdgeInsets.all(6),
+                                        child: ConstrainedBox(
+                                          constraints: const BoxConstraints(
+                                              maxHeight: 180),
+                                          child: Image.memory(
+                                            _wholeBodyBytes!,
+                                            fit: BoxFit.contain,
+                                            errorBuilder: (_, _, _) =>
+                                                const Padding(
+                                              padding: EdgeInsets.all(12),
+                                              child: Text(
+                                                '无法解码图片，可尝试 Hex 预览或导出查看。',
+                                                style: TextStyle(fontSize: 12),
+                                              ),
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(height: 4),
+                                  Text(
+                                    '轻触图片可全屏双指缩放预览',
+                                    style: TextStyle(
+                                      fontSize: 11,
+                                      color: theme.colorScheme.onSurfaceVariant,
+                                    ),
+                                  ),
+                                ],
+                                const SizedBox(height: 8),
+                                Wrap(
+                                  spacing: 8,
+                                  runSpacing: 6,
+                                  children: [
+                                    OutlinedButton.icon(
+                                      onPressed: _loadingPreview
+                                          ? null
+                                          : _loadBodyPreviewText,
+                                      icon: const Icon(
+                                          Icons.visibility_outlined,
+                                          size: 16),
+                                      label: Text(_loadingPreview
+                                          ? '加载中…'
+                                          : '前 64KB 文本'),
+                                    ),
+                                    OutlinedButton.icon(
+                                      onPressed: _loadingBytes
+                                          ? null
+                                          : () async {
+                                              await _loadWholeBodyBytes();
+                                              if (mounted &&
+                                                  _wholeBodyBytes != null) {
+                                                setState(
+                                                    () => _showHex = !_showHex);
+                                              }
+                                            },
+                                      icon: const Icon(Icons.data_object_rounded,
+                                          size: 16),
+                                      label: Text(_showHex ? '隐藏 Hex' : 'Hex 预览'),
+                                    ),
+                                    OutlinedButton.icon(
+                                      onPressed: _loadingBytes
+                                          ? null
+                                          : () async {
+                                              await _loadWholeBodyBytes();
+                                              final b = _wholeBodyBytes;
+                                              if (mounted && b != null) {
+                                                await _exportBytes(
+                                                  b,
+                                                  'bp_${p.id}_$_side.bin',
+                                                  bodyCt,
+                                                );
+                                              }
+                                            },
+                                      icon: const Icon(Icons.download_rounded,
+                                          size: 16),
+                                      label: const Text('导出二进制'),
+                                    ),
+                                    FilledButton.tonalIcon(
+                                      onPressed: _uploadingFile
+                                          ? null
+                                          : _replaceBodyWithFile,
+                                      icon: const Icon(
+                                          Icons.upload_file_rounded,
+                                          size: 16),
+                                      label: const Text('用本地文件替换'),
+                                    ),
+                                  ],
+                                ),
+                                if (_previewText != null) ...[
+                                  const SizedBox(height: 8),
+                                  Text(
+                                    '只读预览（前 64KB，放行不会覆盖原报文）：',
+                                    style: TextStyle(
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.w600,
+                                      color: theme.colorScheme.onSurfaceVariant,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 4),
+                                  Container(
+                                    width: double.infinity,
+                                    constraints:
+                                        const BoxConstraints(maxHeight: 220),
+                                    padding: const EdgeInsets.all(8),
+                                    decoration: BoxDecoration(
+                                      color: theme.colorScheme.surface,
+                                      borderRadius: BorderRadius.circular(8),
+                                    ),
+                                    child: SingleChildScrollView(
+                                      child: SelectableText(
+                                        _previewText!,
+                                        style: const TextStyle(
+                                          fontSize: 11.5,
+                                          fontFamily: 'monospace',
+                                          height: 1.38,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                                if (_showHex && _wholeBodyBytes != null) ...[
+                                  const SizedBox(height: 8),
+                                  Container(
+                                    width: double.infinity,
+                                    padding: const EdgeInsets.all(8),
+                                    decoration: BoxDecoration(
+                                      color: theme.colorScheme.surface,
+                                      borderRadius: BorderRadius.circular(8),
+                                    ),
+                                    child: SingleChildScrollView(
+                                      scrollDirection: Axis.horizontal,
+                                      child: SelectableText(
+                                        _formatHexDump(_wholeBodyBytes!),
+                                        style: const TextStyle(
+                                          fontSize: 10.5,
+                                          fontFamily: 'monospace',
+                                          height: 1.35,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ],
+                            ),
+                          )
+                        else if (_bodyFormMode) ...[
+                          Row(
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  '表单字段 (${_formRows.length}) · 内嵌 JSON 支持弹窗格式化编辑',
+                                  style: TextStyle(
+                                    fontSize: 11.5,
+                                    color: theme.colorScheme.onSurfaceVariant,
+                                  ),
+                                ),
+                              ),
+                              TextButton.icon(
+                                onPressed: () => setState(
+                                  () => _formRows.add(_EditableKVRow('', '')),
+                                ),
+                                icon: const Icon(Icons.add_rounded, size: 16),
+                                label: const Text('新增字段'),
+                              ),
+                            ],
+                          ),
+                          for (var i = 0; i < _formRows.length; i++)
+                            _buildKVInputRow(
+                              row: _formRows[i],
+                              keyHint: '字段名',
+                              valHint: '字段值',
+                              showJsonDialogBtn: true,
+                              onChanged: () {
+                                setState(() {});
+                                _scheduleDraftSync();
+                              },
+                              onDelete: () {
+                                setState(() {
+                                  _formRows[i].dispose();
+                                  _formRows.removeAt(i);
+                                });
+                                _scheduleDraftSync();
+                              },
+                            ),
+                        ] else
+                          TextField(
+                            controller: _bodyCtrl,
+                            onChanged: (_) => _scheduleDraftSync(),
+                            minLines: 8,
+                            maxLines: 16,
+                            style: const TextStyle(
+                              fontSize: 12,
+                              fontFamily: 'monospace',
+                              height: 1.4,
+                            ),
+                          ),
+                      ],
+                    ],
                   ],
                 ),
-              )
-            else if (!_hasFileReplacement)
-              TextField(
-                controller: _bodyCtrl,
-                minLines: 4,
-                maxLines: 8,
-                style: const TextStyle(fontSize: 12, fontFamily: 'monospace'),
-                decoration: const InputDecoration(
-                  border: OutlineInputBorder(),
-                ),
               ),
-            const SizedBox(height: 14),
-            Row(
-              children: [
-                Expanded(
-                  child: OutlinedButton(
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: const Color(0xFFEF4444),
+              const SizedBox(height: 10),
+              Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton(
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: const Color(0xFFEF4444),
+                      ),
+                      onPressed: _submitting ? null : () => _submit('abort'),
+                      child: const Text('中止请求'),
                     ),
-                    onPressed: _submitting ? null : () => _submit('abort'),
-                    child: const Text('中止请求'),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    flex: 2,
+                    child: FilledButton(
+                      style: FilledButton.styleFrom(
+                        backgroundColor: accent,
+                        foregroundColor: inkOnAccent(accent),
+                      ),
+                      onPressed: _submitting ? null : () => _submit('resume'),
+                      child: const Text(
+                        '应用修改并放行',
+                        style: TextStyle(fontWeight: FontWeight.w700),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  Widget? _buildDraftPill() {
+    if (_draftState.isEmpty) return null;
+    final (label, color) = switch (_draftState) {
+      'syncing' => ('同步中…', const Color(0xFF64748B)),
+      'synced' => ('草稿已同步', const Color(0xFF16A34A)),
+      'gone' => ('已超时或已放行', const Color(0xFFD97706)),
+      _ => ('', Colors.transparent),
+    };
+    if (label.isEmpty) return null;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.14),
+        borderRadius: BorderRadius.circular(999),
+      ),
+      child: Text(
+        label,
+        style: TextStyle(
+          fontSize: 10.5,
+          fontWeight: FontWeight.w600,
+          color: color,
+        ),
+      ),
+    );
+  }
+
+  Widget _buildPartCard(
+    int listIndex,
+    BpPartItem part,
+    ThemeData theme,
+    Color accent,
+  ) {
+    final busy = _partBusy.contains(part.index);
+    final cachedBytes = _partBytesCache[part.index];
+    final title = part.filename.isNotEmpty
+        ? '#${part.index} ${part.name} (${part.filename})'
+        : '#${part.index} ${part.name.isNotEmpty ? part.name : "part"}';
+    return Container(
+      margin: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.all(10),
+      decoration: BoxDecoration(
+        color: theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.45),
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(
+          color: part.replaced
+              ? const Color(0xFF16A34A).withValues(alpha: 0.45)
+              : theme.dividerColor.withValues(alpha: 0.25),
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w700,
                   ),
                 ),
-                const SizedBox(width: 10),
-                Expanded(
-                  flex: 2,
-                  child: FilledButton(
-                    style: FilledButton.styleFrom(
-                      backgroundColor: accent,
-                      foregroundColor: inkOnAccent(accent),
+              ),
+              if (part.replaced) ...[
+                const SizedBox(width: 6),
+                Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF16A34A).withValues(alpha: 0.14),
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                  child: const Text(
+                    '已替换',
+                    style: TextStyle(
+                      fontSize: 10,
+                      fontWeight: FontWeight.w700,
+                      color: Color(0xFF16A34A),
                     ),
-                    onPressed: _submitting ? null : () => _submit('resume'),
-                    child: const Text('应用修改并放行',
-                        style: TextStyle(fontWeight: FontWeight.w700)),
                   ),
                 ),
               ],
+            ],
+          ),
+          const SizedBox(height: 2),
+          Text(
+            '${part.contentType.isNotEmpty ? part.contentType : "application/octet-stream"} · ${formatBytesCompact(part.size)}',
+            style: TextStyle(
+              fontSize: 11,
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+          ),
+          if (part.isImage && cachedBytes != null) ...[
+            const SizedBox(height: 6),
+            GestureDetector(
+              onTap: () => _showImageZoomDialog(cachedBytes, title),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxHeight: 140),
+                child: Image.memory(
+                  cachedBytes,
+                  fit: BoxFit.contain,
+                  errorBuilder: (_, _, _) => const SizedBox.shrink(),
+                ),
+              ),
             ),
           ],
-        ),
+          const SizedBox(height: 6),
+          Wrap(
+            spacing: 6,
+            runSpacing: 4,
+            children: [
+              if (part.isImage)
+                OutlinedButton(
+                  style: OutlinedButton.styleFrom(
+                    visualDensity: VisualDensity.compact,
+                  ),
+                  onPressed: busy ? null : () => _loadPartBytes(part),
+                  child: const Text('预览图片', style: TextStyle(fontSize: 11.5)),
+                ),
+              if (part.isText)
+                OutlinedButton(
+                  style: OutlinedButton.styleFrom(
+                    visualDensity: VisualDensity.compact,
+                  ),
+                  onPressed: busy ? null : () => _editTextPart(listIndex, part),
+                  child: const Text('编辑文本', style: TextStyle(fontSize: 11.5)),
+                ),
+              OutlinedButton(
+                style: OutlinedButton.styleFrom(
+                  visualDensity: VisualDensity.compact,
+                ),
+                onPressed:
+                    busy ? null : () => _replacePartWithFile(listIndex, part),
+                child: const Text('替换文件', style: TextStyle(fontSize: 11.5)),
+              ),
+              OutlinedButton(
+                style: OutlinedButton.styleFrom(
+                  visualDensity: VisualDensity.compact,
+                ),
+                onPressed: busy
+                    ? null
+                    : () async {
+                        await _loadPartBytes(part);
+                        final b = _partBytesCache[part.index];
+                        if (mounted && b != null) {
+                          final fname = part.filename.isNotEmpty
+                              ? part.filename
+                              : 'part_${part.index}.bin';
+                          await _exportBytes(b, fname, part.contentType);
+                        }
+                      },
+                child: const Text('导出', style: TextStyle(fontSize: 11.5)),
+              ),
+              if (part.replaced)
+                TextButton(
+                  style: TextButton.styleFrom(
+                    visualDensity: VisualDensity.compact,
+                    foregroundColor: accent,
+                  ),
+                  onPressed: busy
+                      ? null
+                      : () => _clearPartReplacement(listIndex, part),
+                  child: const Text('撤销', style: TextStyle(fontSize: 11.5)),
+                ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildKVInputRow({
+    required _EditableKVRow row,
+    required String keyHint,
+    required String valHint,
+    required VoidCallback onChanged,
+    required VoidCallback onDelete,
+    bool showJsonDialogBtn = false,
+  }) {
+    final isJson = showJsonDialogBtn && looksLikeJsonText(row.valCtrl.text);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 7),
+      child: Row(
+        children: [
+          SizedBox(
+            width: 30,
+            child: Checkbox(
+              value: row.enabled,
+              visualDensity: VisualDensity.compact,
+              onChanged: (v) {
+                setState(() => row.enabled = v ?? true);
+                onChanged();
+              },
+            ),
+          ),
+          Expanded(
+            flex: 2,
+            child: TextField(
+              controller: row.keyCtrl,
+              onChanged: (_) => onChanged(),
+              style: const TextStyle(fontSize: 12, fontFamily: 'monospace'),
+              decoration: InputDecoration(
+                hintText: keyHint,
+                isDense: true,
+                contentPadding:
+                    const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+              ),
+            ),
+          ),
+          const SizedBox(width: 5),
+          Expanded(
+            flex: 3,
+            child: TextField(
+              controller: row.valCtrl,
+              onChanged: (_) => onChanged(),
+              style: const TextStyle(fontSize: 12, fontFamily: 'monospace'),
+              decoration: InputDecoration(
+                hintText: valHint,
+                isDense: true,
+                contentPadding:
+                    const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+              ),
+            ),
+          ),
+          if (showJsonDialogBtn)
+            IconButton(
+              tooltip: isJson ? '格式化编辑 JSON' : '作为 JSON 弹窗编辑',
+              visualDensity: VisualDensity.compact,
+              padding: EdgeInsets.zero,
+              constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+              icon: Icon(
+                Icons.data_object_rounded,
+                size: 17,
+                color: isJson ? const Color(0xFF0EA5E9) : null,
+              ),
+              onPressed: () async {
+                final edited = await showJsonFormatterDialog(
+                  context,
+                  title:
+                      '编辑表单 JSON「${row.keyCtrl.text.trim().isEmpty ? "字段" : row.keyCtrl.text.trim()}」',
+                  initialText: row.valCtrl.text,
+                );
+                if (edited != null && mounted) {
+                  setState(() => row.valCtrl.text = edited);
+                  onChanged();
+                }
+              },
+            ),
+          IconButton(
+            tooltip: '删除此行',
+            visualDensity: VisualDensity.compact,
+            padding: EdgeInsets.zero,
+            constraints: const BoxConstraints(minWidth: 30, minHeight: 32),
+            icon: const Icon(Icons.close_rounded, size: 17),
+            onPressed: onDelete,
+          ),
+        ],
       ),
     );
   }
@@ -1282,12 +3151,14 @@ class _PendingBreakpointSheetState extends State<_PendingBreakpointSheet> {
 
 class _BreakpointRuleSheet extends StatefulWidget {
   final BreakpointRule? existing;
+  final FlowItem? prefillFlow;
   final KernelApi api;
   final List<String> folders;
   final String defaultFolder;
 
   const _BreakpointRuleSheet({
     this.existing,
+    this.prefillFlow,
     required this.api,
     required this.folders,
     this.defaultFolder = '',
@@ -1328,19 +3199,26 @@ class _BreakpointRuleSheetState extends State<_BreakpointRuleSheet> {
   void initState() {
     super.initState();
     final e = widget.existing;
+    final pf = e == null ? widget.prefillFlow : null;
     _folder = e?.folder ?? widget.defaultFolder;
     if (_folder.isNotEmpty && !widget.folders.contains(_folder)) {
       _folder = '';
     }
     _useFilter = (e?.filter.trim().isNotEmpty ?? false);
-    _method = e?.method ?? '';
+    _method = e?.method ?? (pf?.method.toUpperCase() ?? '');
     if (!_methods.contains(_method)) _method = '';
     _matchType = (e?.matchType.isNotEmpty == true) ? e!.matchType : 'any';
     _wildcard = e?.wildcardEnabled ?? true;
     _onReq = e?.onRequest ?? true;
-    _onResp = e?.onResponse ?? false;
-    _nameCtrl = TextEditingController(text: e?.name ?? '');
-    _urlCtrl = TextEditingController(text: e?.urlPattern ?? '*example.com*');
+    _onResp = e?.onResponse ?? (pf != null);
+
+    final prefillUrl = pf == null
+        ? '*example.com*'
+        : (pf.url.contains('?') ? '${pf.url.split('?').first}*' : pf.url);
+    _nameCtrl = TextEditingController(
+      text: e?.name ?? (pf != null ? '断点 ${pf.host}${pf.path}' : ''),
+    );
+    _urlCtrl = TextEditingController(text: e?.urlPattern ?? prefillUrl);
     _filterCtrl = TextEditingController(text: e?.filter ?? '');
   }
 
@@ -1445,9 +3323,8 @@ class _BreakpointRuleSheetState extends State<_BreakpointRuleSheet> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              widget.existing == null ? '新建断点规则' : '编辑断点规则',
-              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+            QingSheetHeader(
+              title: widget.existing == null ? '新建断点规则' : '编辑断点规则',
             ),
             const SizedBox(height: 12),
             Row(
@@ -1459,7 +3336,6 @@ class _BreakpointRuleSheetState extends State<_BreakpointRuleSheet> {
                     decoration: const InputDecoration(
                       labelText: '规则名称',
                       isDense: true,
-                      border: OutlineInputBorder(),
                     ),
                   ),
                 ),
@@ -1472,7 +3348,6 @@ class _BreakpointRuleSheetState extends State<_BreakpointRuleSheet> {
                       decoration: const InputDecoration(
                         labelText: '文件夹',
                         isDense: true,
-                        border: OutlineInputBorder(),
                       ),
                       items: [
                         const DropdownMenuItem(value: '', child: Text('根目录')),
@@ -1487,28 +3362,15 @@ class _BreakpointRuleSheetState extends State<_BreakpointRuleSheet> {
               ],
             ),
             const SizedBox(height: 12),
-            Row(
-              children: [
-                const Text('匹配条件',
-                    style:
-                        TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700)),
-                const Spacer(),
-                ChoiceChip(
-                  label: const Text('标准匹配', style: TextStyle(fontSize: 11.5)),
-                  selected: !_useFilter,
-                  visualDensity: VisualDensity.compact,
-                  onSelected: (_) => setState(() => _useFilter = false),
-                ),
-                const SizedBox(width: 6),
-                ChoiceChip(
-                  label: const Text('高级表达式', style: TextStyle(fontSize: 11.5)),
-                  selected: _useFilter,
-                  visualDensity: VisualDensity.compact,
-                  onSelected: (_) => setState(() => _useFilter = true),
-                ),
+            QingSegmentedTabs<bool>(
+              items: const [
+                (false, '标准 URL 匹配'),
+                (true, '高级过滤表达式'),
               ],
+              selected: _useFilter,
+              onChanged: (v) => setState(() => _useFilter = v),
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: 10),
             if (!_useFilter) ...[
               Row(
                 children: [
@@ -1520,7 +3382,6 @@ class _BreakpointRuleSheetState extends State<_BreakpointRuleSheet> {
                       decoration: const InputDecoration(
                         labelText: '方法',
                         isDense: true,
-                        border: OutlineInputBorder(),
                       ),
                       items: _methods
                           .map((m) => DropdownMenuItem(
@@ -1537,7 +3398,6 @@ class _BreakpointRuleSheetState extends State<_BreakpointRuleSheet> {
                       decoration: const InputDecoration(
                         labelText: '匹配维度',
                         isDense: true,
-                        border: OutlineInputBorder(),
                       ),
                       items: const [
                         DropdownMenuItem(value: 'any', child: Text('默认(URL)')),
@@ -1558,7 +3418,6 @@ class _BreakpointRuleSheetState extends State<_BreakpointRuleSheet> {
                 decoration: const InputDecoration(
                   labelText: 'URL / 域名匹配',
                   isDense: true,
-                  border: OutlineInputBorder(),
                 ),
               ),
               if (_matchType != 'regex')
@@ -1579,7 +3438,6 @@ class _BreakpointRuleSheetState extends State<_BreakpointRuleSheet> {
                 decoration: const InputDecoration(
                   labelText: '过滤表达式 (Filter)',
                   hintText: '例：host == "api.example.com" && path contains "/pay"',
-                  border: OutlineInputBorder(),
                 ),
               ),
               const SizedBox(height: 6),
@@ -1606,23 +3464,22 @@ class _BreakpointRuleSheetState extends State<_BreakpointRuleSheet> {
                 ],
               ),
             ],
-            const SizedBox(height: 10),
-            Row(
-              children: [
-                FilterChip(
-                  label: const Text('拦截请求'),
-                  selected: _onReq,
-                  onSelected: (v) => setState(() => _onReq = v),
-                ),
-                const SizedBox(width: 10),
-                FilterChip(
-                  label: const Text('拦截响应'),
-                  selected: _onResp,
-                  onSelected: (v) => setState(() => _onResp = v),
-                ),
-              ],
+            const SizedBox(height: 8),
+            SwitchListTile(
+              dense: true,
+              contentPadding: EdgeInsets.zero,
+              title: const Text('拦截请求阶段 (Request)'),
+              value: _onReq,
+              onChanged: (v) => setState(() => _onReq = v),
             ),
-            const SizedBox(height: 16),
+            SwitchListTile(
+              dense: true,
+              contentPadding: EdgeInsets.zero,
+              title: const Text('拦截响应阶段 (Response)'),
+              value: _onResp,
+              onChanged: (v) => setState(() => _onResp = v),
+            ),
+            const SizedBox(height: 12),
             SizedBox(
               width: double.infinity,
               child: FilledButton(

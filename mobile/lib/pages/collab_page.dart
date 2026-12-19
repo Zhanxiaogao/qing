@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../core/native_bridge.dart';
 import '../state/capture_controller.dart';
 import '../theme/qing_theme.dart';
+import '../widgets/confirm_dialog.dart';
 import '../widgets/glass_nav_bar.dart';
 import 'qr_scan_page.dart';
 
@@ -46,6 +47,8 @@ class _CollabPageState extends State<CollabPage> {
     try {
       final list = await NativeBridge.discoverDesktops(timeoutMs: 1400);
       if (mounted) setState(() => _discovered = list);
+    } catch (_) {
+      // 局域网广播异常时保持当前列表，不抛出未捕获异步错误
     } finally {
       if (mounted) setState(() => _discovering = false);
     }
@@ -289,27 +292,13 @@ class _CollabPageState extends State<CollabPage> {
   }
 
   Future<void> _deleteDesktopConfirm(DesktopProfile desk) async {
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('移除已配对桌面端'),
-        content: Text('确定移除「${desk.displayName}」(${desk.proxyAddr}) 吗？'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('取消'),
-          ),
-          FilledButton(
-            style: FilledButton.styleFrom(
-              backgroundColor: const Color(0xFFDC2626),
-            ),
-            onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('移除'),
-          ),
-        ],
-      ),
+    final ok = await showDangerConfirmDialog(
+      context,
+      title: '移除已配对桌面端',
+      message: '确定移除「${desk.displayName}」(${desk.proxyAddr}) 吗？',
+      confirmLabel: '移除',
     );
-    if (ok != true || !mounted) return;
+    if (!ok || !mounted) return;
     try {
       final deleted = await widget.ctrl.deleteDesktop(desk.id);
       if (!mounted) return;
@@ -685,6 +674,7 @@ class _CollabPageState extends State<CollabPage> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
               children: [
                 Icon(
                   isCollabMode
@@ -696,57 +686,67 @@ class _CollabPageState extends State<CollabPage> {
                       : theme.colorScheme.onSurfaceVariant,
                 ),
                 const SizedBox(width: 6),
-                Text(
-                  '已保存目标（${desktops.length}）',
-                  style: const TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-                  decoration: BoxDecoration(
-                    color: (selected.isQingDesktop
-                            ? accent
-                            : const Color(0xFF0284C7))
-                        .withValues(alpha: 0.14),
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Text(
-                    selected.isQingDesktop ? 'Qing 桌面端' : '外部代理',
-                    style: TextStyle(
-                      fontSize: 10.5,
-                      fontWeight: FontWeight.w700,
-                      color: selected.isQingDesktop
-                          ? accent
-                          : const Color(0xFF0284C7),
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 6),
-                if (isCollabMode)
-                  Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-                    decoration: BoxDecoration(
-                      color: accent.withValues(alpha: 0.16),
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: Text(
-                      '当前启用',
-                      style: TextStyle(
-                        fontSize: 10.5,
-                        fontWeight: FontWeight.w700,
-                        color: accent,
+                Expanded(
+                  child: Wrap(
+                    spacing: 6,
+                    runSpacing: 4,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      Text(
+                        '已保存目标（${desktops.length}）',
+                        style: const TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w700,
+                        ),
                       ),
-                    ),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 7, vertical: 2),
+                        decoration: BoxDecoration(
+                          color: (selected.isQingDesktop
+                                  ? accent
+                                  : const Color(0xFF0284C7))
+                              .withValues(alpha: 0.14),
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Text(
+                          selected.isQingDesktop ? 'Qing 桌面端' : '外部代理',
+                          style: TextStyle(
+                            fontSize: 10.5,
+                            fontWeight: FontWeight.w700,
+                            color: selected.isQingDesktop
+                                ? readableAccentText(accent, theme.brightness)
+                                : const Color(0xFF0284C7),
+                          ),
+                        ),
+                      ),
+                      if (isCollabMode)
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 7, vertical: 2),
+                          decoration: BoxDecoration(
+                            color: accent.withValues(alpha: 0.16),
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: Text(
+                            '当前启用',
+                            style: TextStyle(
+                              fontSize: 10.5,
+                              fontWeight: FontWeight.w700,
+                              color:
+                                  readableAccentText(accent, theme.brightness),
+                            ),
+                          ),
+                        ),
+                    ],
                   ),
-                const Spacer(),
+                ),
                 IconButton(
                   tooltip: '自定义名称',
                   visualDensity: VisualDensity.compact,
+                  constraints:
+                      const BoxConstraints(minWidth: 34, minHeight: 34),
+                  padding: EdgeInsets.zero,
                   icon: const Icon(Icons.edit_outlined, size: 19),
                   onPressed:
                       _testing ? null : () => _renameDesktopDialog(selected),
@@ -754,6 +754,9 @@ class _CollabPageState extends State<CollabPage> {
                 IconButton(
                   tooltip: '移除桌面端',
                   visualDensity: VisualDensity.compact,
+                  constraints:
+                      const BoxConstraints(minWidth: 34, minHeight: 34),
+                  padding: EdgeInsets.zero,
                   icon: const Icon(Icons.delete_outline_rounded, size: 19),
                   onPressed:
                       _testing ? null : () => _deleteDesktopConfirm(selected),

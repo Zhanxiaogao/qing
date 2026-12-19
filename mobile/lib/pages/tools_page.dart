@@ -2,11 +2,14 @@ import 'package:flutter/material.dart';
 import '../state/capture_controller.dart';
 import '../theme/qing_theme.dart';
 import '../widgets/glass_nav_bar.dart';
+import '../widgets/qing_ui_kit.dart';
+import 'auto_highlight_page.dart';
 import 'breakpoint_page.dart';
 import 'composer_page.dart';
 import 'gateway_page.dart';
 import 'history_page.dart';
 import 'rewrite_page.dart';
+import 'ssl_proxying_page.dart';
 import 'throttle_page.dart';
 
 /// 调试与拦截工作台总入口：
@@ -139,6 +142,8 @@ class _ToolsPageState extends State<ToolsPage> {
     var syncBp = true;
     var syncGw = true;
     var syncTh = true;
+    var syncAutoHl = bundle.autoHighlightJson != null;
+    var syncSsl = bundle.sslProxyingJson != null;
     var overwrite = false;
 
     final confirmed = await showModalBottomSheet<bool>(
@@ -150,7 +155,7 @@ class _ToolsPageState extends State<ToolsPage> {
           builder: (ctx, setModalState) {
             final accent = Theme.of(ctx).colorScheme.primary;
             return SafeArea(
-              child: Padding(
+              child: SingleChildScrollView(
                 padding: const EdgeInsets.fromLTRB(18, 4, 18, 18),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
@@ -198,11 +203,29 @@ class _ToolsPageState extends State<ToolsPage> {
                       value: syncTh,
                       onChanged: (v) => setModalState(() => syncTh = v ?? false),
                     ),
+                    if (bundle.autoHighlightJson != null)
+                      CheckboxListTile(
+                        dense: true,
+                        contentPadding: EdgeInsets.zero,
+                        title: const Text('自动高亮规则'),
+                        value: syncAutoHl,
+                        onChanged: (v) =>
+                            setModalState(() => syncAutoHl = v ?? false),
+                      ),
+                    if (bundle.sslProxyingJson != null)
+                      CheckboxListTile(
+                        dense: true,
+                        contentPadding: EdgeInsets.zero,
+                        title: const Text('SSL 代理策略'),
+                        value: syncSsl,
+                        onChanged: (v) =>
+                            setModalState(() => syncSsl = v ?? false),
+                      ),
                     const SizedBox(height: 8),
                     QingSegmentedTabs<bool>(
                       items: const [
-                        (false, '合并追加（保留本机）'),
-                        (true, '覆盖本机规则'),
+                        (false, '合并追加'),
+                        (true, '覆盖本机'),
                       ],
                       selected: overwrite,
                       onChanged: (v) => setModalState(() => overwrite = v),
@@ -216,7 +239,7 @@ class _ToolsPageState extends State<ToolsPage> {
                           foregroundColor: inkOnAccent(accent),
                           padding: const EdgeInsets.symmetric(vertical: 12),
                         ),
-                        onPressed: (!syncRw && !syncBp && !syncGw && !syncTh)
+                        onPressed: (!syncRw && !syncBp && !syncGw && !syncTh && !syncAutoHl && !syncSsl)
                             ? null
                             : () => Navigator.pop(ctx, true),
                         icon: const Icon(Icons.download_done_rounded),
@@ -243,6 +266,8 @@ class _ToolsPageState extends State<ToolsPage> {
         syncBreakpoint: syncBp,
         syncGateway: syncGw,
         syncThrottle: syncTh,
+        syncAutoHighlight: syncAutoHl,
+        syncSslProxying: syncSsl,
         overwrite: overwrite,
       );
       if (!mounted) return;
@@ -405,9 +430,9 @@ class _ToolsPageState extends State<ToolsPage> {
                     ListTile(
                       leading: _iconBox(
                           const Color(0xFF3B82F6), Icons.history_rounded),
-                      title: const Text('历史记录与 HAR 导入导出',
+                      title: const Text('历史记录与归档互通',
                           style: TextStyle(fontWeight: FontWeight.w600)),
-                      subtitle: const Text('归档会话快照、导出 HAR 分享或导入外部 HAR 浏览'),
+                      subtitle: const Text('归档快照、星标管理、导出 HAR / .flow 或导入浏览'),
                       trailing: const Icon(Icons.chevron_right_rounded),
                       onTap: () => _openAndRefresh(
                         HistoryPage(ctrl: widget.ctrl),
@@ -417,7 +442,7 @@ class _ToolsPageState extends State<ToolsPage> {
                     SwitchListTile(
                       secondary: _iconBox(const Color(0xFF10B981),
                           Icons.picture_in_picture_alt_rounded),
-                      title: const Text('系统悬浮窗（实时计数与快捷开关）',
+                      title: const Text('系统悬浮窗',
                           style: TextStyle(fontWeight: FontWeight.w600)),
                       subtitle: Text(widget.ctrl.overlayRunning
                           ? '已开启 · 支持拖拽、展开最近请求及断点红点闪烁提醒'
@@ -445,7 +470,7 @@ class _ToolsPageState extends State<ToolsPage> {
                         context: context,
                         color: const Color(0xFFF59E0B),
                         icon: Icons.auto_fix_high_rounded,
-                        title: '重写规则 (Rewrite)',
+                        title: '重写规则',
                         subtitle: isCollab
                             ? '协同模式下由桌面端统一控制'
                             : '已配置 $_rwCount 条 · 实时改写请求/响应头、正文或重定向',
@@ -474,7 +499,7 @@ class _ToolsPageState extends State<ToolsPage> {
                         context: context,
                         color: const Color(0xFFEF4444),
                         icon: Icons.pause_circle_filled_rounded,
-                        title: '断点拦截 (Breakpoint)',
+                        title: '断点拦截',
                         subtitle: isCollab
                             ? '协同模式下由桌面端统一控制'
                             : (pendingBp > 0
@@ -484,14 +509,17 @@ class _ToolsPageState extends State<ToolsPage> {
                         disabled: isCollab,
                         badgeCount: isCollab ? 0 : pendingBp,
                         onToggle: (v) async {
+                          final messenger = ScaffoldMessenger.of(context);
                           final prev = _bpEnabled;
                           setState(() => _bpEnabled = v);
                           final st = await activeApi.fetchBreakpointsOrNull();
                           if (st == null) {
                             if (!mounted) return;
                             setState(() => _bpEnabled = prev);
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(content: Text('读取断点配置失败，已取消开关修改（防止覆盖既有规则）')),
+                            messenger.showSnackBar(
+                              const SnackBar(
+                                  content: Text(
+                                      '读取断点配置失败，已取消开关修改（防止覆盖既有规则）')),
                             );
                             return;
                           }
@@ -499,7 +527,7 @@ class _ToolsPageState extends State<ToolsPage> {
                           final err = await activeApi.saveBreakpoints(st);
                           if (err != null && mounted) {
                             setState(() => _bpEnabled = prev);
-                            ScaffoldMessenger.of(context).showSnackBar(
+                            messenger.showSnackBar(
                               SnackBar(content: Text('保存断点开关失败：$err')),
                             );
                           }
@@ -516,21 +544,24 @@ class _ToolsPageState extends State<ToolsPage> {
                         context: context,
                         color: const Color(0xFF8B5CF6),
                         icon: Icons.security_rounded,
-                        title: '网关控制 (Gateway)',
+                        title: '网关控制',
                         subtitle: isCollab
                             ? '协同模式下由桌面端统一控制'
                             : '已配置 $_gwCount 条 · 域名/IP/HTTP 绕行、屏蔽或挂起超时',
                         enabled: _gwEnabled,
                         disabled: isCollab,
                         onToggle: (v) async {
+                          final messenger = ScaffoldMessenger.of(context);
                           final prev = _gwEnabled;
                           setState(() => _gwEnabled = v);
                           final gw = await activeApi.fetchGatewayOrNull();
                           if (gw == null) {
                             if (!mounted) return;
                             setState(() => _gwEnabled = prev);
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(content: Text('读取网关配置失败，已取消开关修改（防止覆盖既有规则）')),
+                            messenger.showSnackBar(
+                              const SnackBar(
+                                  content: Text(
+                                      '读取网关配置失败，已取消开关修改（防止覆盖既有规则）')),
                             );
                             return;
                           }
@@ -538,7 +569,7 @@ class _ToolsPageState extends State<ToolsPage> {
                           final err = await activeApi.saveGateway(gw);
                           if (err != null && mounted) {
                             setState(() => _gwEnabled = prev);
-                            ScaffoldMessenger.of(context).showSnackBar(
+                            messenger.showSnackBar(
                               SnackBar(content: Text('保存网关开关失败：$err')),
                             );
                           }
@@ -552,21 +583,24 @@ class _ToolsPageState extends State<ToolsPage> {
                         context: context,
                         color: const Color(0xFF06B6D4),
                         icon: Icons.speed_rounded,
-                        title: '网速限制 / 弱网模拟 (Throttle)',
+                        title: '网速限制 / 弱网模拟',
                         subtitle: isCollab
                             ? '协同模式下由桌面端统一控制'
                             : '已配置 $_thCount 条 · 2G/3G/弱网/离线预设与接口延迟放行',
                         enabled: _thEnabled,
                         disabled: isCollab,
                         onToggle: (v) async {
+                          final messenger = ScaffoldMessenger.of(context);
                           final prev = _thEnabled;
                           setState(() => _thEnabled = v);
                           final th = await activeApi.fetchThrottleOrNull();
                           if (th == null) {
                             if (!mounted) return;
                             setState(() => _thEnabled = prev);
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(content: Text('读取网速限制配置失败，已取消开关修改（防止覆盖既有规则）')),
+                            messenger.showSnackBar(
+                              const SnackBar(
+                                  content: Text(
+                                      '读取网速限制配置失败，已取消开关修改（防止覆盖既有规则）')),
                             );
                             return;
                           }
@@ -574,7 +608,7 @@ class _ToolsPageState extends State<ToolsPage> {
                           final err = await activeApi.saveThrottle(th);
                           if (err != null && mounted) {
                             setState(() => _thEnabled = prev);
-                            ScaffoldMessenger.of(context).showSnackBar(
+                            messenger.showSnackBar(
                               SnackBar(content: Text('保存网速限制开关失败：$err')),
                             );
                           }
@@ -582,6 +616,66 @@ class _ToolsPageState extends State<ToolsPage> {
                         onTap: () => _openAndRefresh(
                           ThrottlePage(ctrl: widget.ctrl),
                         ),
+                      ),
+                      const Divider(),
+                      ListTile(
+                        enabled: !isCollab,
+                        leading: _iconBox(
+                          isCollab
+                              ? Theme.of(context).colorScheme.outline
+                              : const Color(0xFFEC4899),
+                          Icons.auto_awesome_rounded,
+                        ),
+                        title: const Text(
+                          '自动高亮规则',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(fontWeight: FontWeight.w600),
+                        ),
+                        subtitle: Text(
+                          isCollab
+                              ? '协同模式下由桌面端统一控制'
+                              : '按方法 / 状态码 / 类型 / 拦截器自动为会话上色或划线',
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(fontSize: 12),
+                        ),
+                        trailing: const Icon(Icons.chevron_right_rounded),
+                        onTap: isCollab
+                            ? null
+                            : () => _openAndRefresh(
+                                  AutoHighlightPage(ctrl: widget.ctrl),
+                                ),
+                      ),
+                      const Divider(),
+                      ListTile(
+                        enabled: !isCollab,
+                        leading: _iconBox(
+                          isCollab
+                              ? Theme.of(context).colorScheme.outline
+                              : const Color(0xFF14B8A6),
+                          Icons.lock_person_outlined,
+                        ),
+                        title: const Text(
+                          'SSL 代理与自动绕过',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(fontWeight: FontWeight.w600),
+                        ),
+                        subtitle: Text(
+                          isCollab
+                              ? '协同模式下由桌面端统一控制'
+                              : '域名包含/排除解密策略与 Pinning 拒认自动绕过表',
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(fontSize: 12),
+                        ),
+                        trailing: const Icon(Icons.chevron_right_rounded),
+                        onTap: isCollab
+                            ? null
+                            : () => _openAndRefresh(
+                                  SslProxyingPage(ctrl: widget.ctrl),
+                                ),
                       ),
                     ],
                   ),
@@ -595,14 +689,7 @@ class _ToolsPageState extends State<ToolsPage> {
   }
 
   Widget _sectionLabel(BuildContext context, String text) {
-    return Text(
-      text,
-      style: TextStyle(
-        fontSize: 13,
-        fontWeight: FontWeight.w700,
-        color: Theme.of(context).colorScheme.primary,
-      ),
-    );
+    return QingSectionHeader(title: text);
   }
 
   Widget _iconBox(Color color, IconData icon) {
@@ -638,8 +725,35 @@ class _ToolsPageState extends State<ToolsPage> {
         label: Text('$badgeCount'),
         child: _iconBox(effectiveColor, icon),
       ),
-      title: Text(title, style: const TextStyle(fontWeight: FontWeight.w600)),
-      subtitle: Text(subtitle, style: const TextStyle(fontSize: 12)),
+      title: Row(
+        children: [
+          Expanded(
+            child: Text(
+              title,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(fontWeight: FontWeight.w600),
+            ),
+          ),
+          if (!disabled && enabled) ...[
+            const SizedBox(width: 6),
+            Container(
+              width: 7,
+              height: 7,
+              decoration: BoxDecoration(
+                color: effectiveColor,
+                shape: BoxShape.circle,
+              ),
+            ),
+          ],
+        ],
+      ),
+      subtitle: Text(
+        subtitle,
+        maxLines: 2,
+        overflow: TextOverflow.ellipsis,
+        style: const TextStyle(fontSize: 12),
+      ),
       trailing: Switch(
         value: disabled ? false : enabled,
         activeTrackColor: effectiveColor.withValues(alpha: 0.45),

@@ -1,29 +1,38 @@
 import 'package:flutter/material.dart';
 import '../core/kernel_api.dart';
+import '../core/native_bridge.dart';
 import '../state/capture_controller.dart';
 import '../theme/qing_theme.dart';
 import '../widgets/confirm_dialog.dart';
+import '../widgets/qing_ui_kit.dart';
 
-/// 网关访问控制管理页（支持范围与桌面端完全一致）：
-/// - L4 网络层：仅允许 / 绕行 / 屏蔽；支持域名、IP/CIDR
-/// - L7 应用层：仅允许 / 绕行 / 屏蔽(出) / 屏蔽(入) / 挂起(出) / 挂起(入)；支持域名、IP/CIDR、HTTP、WebSocket
-/// - 单条匹配规则独立支持 Method、URL/目标、通配符开关、启停开关
-/// - 文件夹分组管理与全局挂起超时秒数设置
+/// 网关访问控制管理页（与桌面端全量对齐）：
+/// - 实时搜索、文件夹分组与整组启停/排序、多选批量管理、单条重命名/复制/移动/优先级上下移
+/// - 原生配置导入导出（与桌面端 100% 互通）
+/// - L4 / L7 动作策略与多目标规则编辑器
 class GatewayPage extends StatefulWidget {
   final CaptureController ctrl;
+  final FlowItem? prefillFlow;
 
-  const GatewayPage({super.key, required this.ctrl});
+  const GatewayPage({super.key, required this.ctrl, this.prefillFlow});
 
   @override
   State<GatewayPage> createState() => _GatewayPageState();
 }
 
 class _GatewayPageState extends State<GatewayPage> {
+  final TextEditingController _searchCtrl = TextEditingController();
+
   GatewayConfigData _cfg = GatewayConfigData();
   bool _loading = true;
   bool _loaded = false;
   String? _loadError;
+
   String _selectedFolder = '__ALL__';
+  String _searchQuery = '';
+  bool _selectMode = false;
+  final Set<String> _selectedIds = <String>{};
+  bool _prefillHandled = false;
 
   static const _actionLabels = {
     'allow': '仅允许',
@@ -45,6 +54,17 @@ class _GatewayPageState extends State<GatewayPage> {
   void initState() {
     super.initState();
     _load();
+  }
+
+  @override
+  void dispose() {
+    _searchCtrl.dispose();
+    super.dispose();
+  }
+
+  void _snack(String msg) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
   }
 
   Future<void> _load() async {
@@ -72,8 +92,16 @@ class _GatewayPageState extends State<GatewayPage> {
             !_cfg.folders.contains(_selectedFolder)) {
           _selectedFolder = '__ALL__';
         }
+        _selectedIds
+            .removeWhere((id) => !_cfg.gateways.any((g) => g.id == id));
         _loading = false;
       });
+      if (!_prefillHandled && widget.prefillFlow != null && mounted) {
+        _prefillHandled = true;
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) _openEditor(prefill: widget.prefillFlow);
+        });
+      }
     } catch (e) {
       if (!mounted) return;
       setState(() {
@@ -86,22 +114,239 @@ class _GatewayPageState extends State<GatewayPage> {
 
   Future<bool> _save() async {
     if (!_loaded) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('网关配置尚未成功载入，已禁止写回以防覆盖旧规则')),
-        );
-      }
+      _snack('网关配置尚未成功载入，已禁止写回以防覆盖旧规则');
       return false;
     }
     final err = await widget.ctrl.rulesApi.saveGateway(_cfg);
     if (!mounted) return err == null;
     if (err != null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('保存网关配置失败：$err')),
-      );
+      _snack('保存网关配置失败：$err');
       return false;
     }
     return true;
+  }
+
+  Future<void> _exportGateway() async {
+    final raw = await widget.ctrl.rulesApi.exportGatewayConfig(native: true);
+    if (!mounted) return;
+    if (raw == null || raw.isEmpty) {
+      _snack('导出网关规则失败');
+      return;
+    }
+    final res = await NativeBridge.exportAndShareFile(
+      fileName: 'qing-gateway.json',
+      content: raw,
+      share: true,
+    );
+    if (!mounted) return;
+    _snack(res['ok'] == true ? '已导出网关规则并调用系统分享' : '导出失败：${res['error']}');
+  }
+
+  Future<void> _importGateway() async {
+    final picked = await NativeBridge.pickTextFile();
+    if (!mounted) return;
+    if (picked['ok'] != true) {
+      if (picked['cancelled'] != true) {
+        _snack('读取文件失败：${picked['error'] ?? '未选择文件'}');
+      }
+      return;
+    }
+    final content = (picked['content'] as String?) ?? '';
+    final res = await widget.ctrl.rulesApi.importGatewayConfig(content);
+    if (!mounted) return;
+    if (res['ok'] == true) {
+      _snack('已导入 ${res['added'] ?? 0} 条网关规则');
+      await _load();
+    } else {
+      _snack('导入失败：${res['error'] ?? '格式不支持'}');
+    }
+  }
+
+  Future<void> _renameEntry(GatewayEntryItem g) async {
+    final ctrl = TextEditingController(text: g.name);
+    final next = await showDialog<String>(
+      context: context,
+      builder: (dctx) => AlertDialog(
+        title: const Text('重命名网关规则'),
+        content: TextField(
+          controller: ctrl,
+          autofocus: true,
+          decoration: const InputDecoration(labelText: '规则名称', isDense: true),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dctx),
+            child: const Text('取消'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dctx, ctrl.text.trim()),
+            child: const Text('保存'),
+          ),
+        ],
+      ),
+    );
+    ctrl.dispose();
+    if (next == null || next.isEmpty || next == g.name) return;
+    final prev = g.name;
+    setState(() => g.name = next);
+    if (!await _save() && mounted) {
+      setState(() => g.name = prev);
+    }
+  }
+
+  Future<void> _duplicateEntry(GatewayEntryItem g) async {
+    final base = '${g.name.isNotEmpty ? g.name : '网关'} 副本';
+    var name = base;
+    var n = 1;
+    while (_cfg.gateways.any((e) => e.name == name)) {
+      name = '$base（$n）';
+      n++;
+    }
+    final cp = GatewayEntryItem(
+      id: 'gw-${DateTime.now().millisecondsSinceEpoch}',
+      name: name,
+      layer: g.layer,
+      action: g.action,
+      ruleType: g.ruleType,
+      showInList: g.showInList,
+      enabled: g.enabled,
+      folder: g.folder,
+      rules: g.rules
+          .map((r) => GatewayMatchRule(
+                method: r.method,
+                url: r.url,
+                wildcard: r.wildcard,
+                enabled: r.enabled,
+              ))
+          .toList(),
+    );
+    final idx = _cfg.gateways.indexOf(g);
+    setState(() {
+      if (idx >= 0) {
+        _cfg.gateways.insert(idx + 1, cp);
+      } else {
+        _cfg.gateways.add(cp);
+      }
+    });
+    if (!await _save() && mounted) {
+      setState(() => _cfg.gateways.remove(cp));
+    } else {
+      _snack('已复制副本「$name」');
+    }
+  }
+
+  Future<void> _moveEntriesToFolder(List<GatewayEntryItem> targets) async {
+    if (targets.isEmpty) return;
+    final dest = await showModalBottomSheet<String>(
+      context: context,
+      showDragHandle: true,
+      builder: (ctx) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+              child: Text(
+                '移动 ${targets.length} 条网关规则到文件夹',
+                style:
+                    const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700),
+              ),
+            ),
+            ListTile(
+              leading: const Icon(Icons.folder_open_rounded),
+              title: const Text('根目录（未分组）'),
+              onTap: () => Navigator.pop(ctx, ''),
+            ),
+            ..._cfg.folders.map(
+              (f) => ListTile(
+                leading: const Icon(Icons.folder_outlined),
+                title: Text(f),
+                onTap: () => Navigator.pop(ctx, f),
+              ),
+            ),
+            const SizedBox(height: 8),
+          ],
+        ),
+      ),
+    );
+    if (dest == null || !mounted) return;
+    final prev = {for (final g in targets) g.id: g.folder};
+    setState(() {
+      for (final g in targets) {
+        g.folder = dest;
+      }
+    });
+    if (!await _save() && mounted) {
+      setState(() {
+        for (final g in targets) {
+          g.folder = prev[g.id] ?? '';
+        }
+      });
+    } else {
+      _snack('已移动到「${dest.isEmpty ? "根目录" : dest}」');
+    }
+  }
+
+  Future<void> _moveOrder(GatewayEntryItem g, int delta) async {
+    final idx = _cfg.gateways.indexOf(g);
+    if (idx < 0) return;
+    final nextIdx = idx + delta;
+    if (nextIdx < 0 || nextIdx >= _cfg.gateways.length) return;
+    setState(() {
+      final item = _cfg.gateways.removeAt(idx);
+      _cfg.gateways.insert(nextIdx, item);
+    });
+    if (!await _save() && mounted) {
+      setState(() {
+        final item = _cfg.gateways.removeAt(nextIdx);
+        _cfg.gateways.insert(idx, item);
+      });
+    }
+  }
+
+  Future<void> _batchSetEnabled(bool enabled) async {
+    final targets =
+        _cfg.gateways.where((g) => _selectedIds.contains(g.id)).toList();
+    if (targets.isEmpty) return;
+    final prev = {for (final g in targets) g.id: g.enabled};
+    setState(() {
+      for (final g in targets) {
+        g.enabled = enabled;
+      }
+    });
+    if (!await _save() && mounted) {
+      setState(() {
+        for (final g in targets) {
+          g.enabled = prev[g.id] ?? true;
+        }
+      });
+    } else {
+      _snack('已${enabled ? "启用" : "停用"} ${targets.length} 条网关规则');
+    }
+  }
+
+  Future<void> _batchDelete() async {
+    final targets =
+        _cfg.gateways.where((g) => _selectedIds.contains(g.id)).toList();
+    if (targets.isEmpty) return;
+    final ok = await showDangerConfirmDialog(
+      context,
+      title: '批量删除网关规则',
+      message: '确定删除已选中的 ${targets.length} 条网关规则吗？此操作无法撤销。',
+    );
+    if (!ok || !mounted) return;
+    final prev = List<GatewayEntryItem>.from(_cfg.gateways);
+    setState(() {
+      _cfg.gateways.removeWhere((g) => _selectedIds.contains(g.id));
+      _selectedIds.clear();
+      _selectMode = false;
+    });
+    if (!await _save() && mounted) {
+      setState(() => _cfg.gateways = prev);
+    } else {
+      _snack('已删除 ${targets.length} 条网关规则');
+    }
   }
 
   Future<void> _openSuspendSecDialog() async {
@@ -131,7 +376,6 @@ class _GatewayPageState extends State<GatewayPage> {
                 labelText: '挂起秒数',
                 suffixText: '秒',
                 isDense: true,
-                border: OutlineInputBorder(),
               ),
             ),
           ],
@@ -153,12 +397,14 @@ class _GatewayPageState extends State<GatewayPage> {
     );
     ctrl.dispose();
     if (res == null || !mounted) return;
+    final prevSec = _cfg.suspendSec;
     setState(() => _cfg.suspendSec = res);
-    await _save();
-    if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('已将网关挂起时长设为 $res 秒')),
-      );
+    final ok = await _save();
+    if (!mounted) return;
+    if (ok) {
+      _snack('已将网关挂起时长设为 $res 秒');
+    } else {
+      setState(() => _cfg.suspendSec = prevSec);
     }
   }
 
@@ -183,10 +429,9 @@ class _GatewayPageState extends State<GatewayPage> {
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
-                      '网关文件夹管理',
-                      style:
-                          TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+                    const QingSheetHeader(
+                      title: '网关文件夹管理',
+                      subtitle: '支持新建、整组启停、排序、重命名与删除',
                     ),
                     const SizedBox(height: 10),
                     Row(
@@ -197,7 +442,6 @@ class _GatewayPageState extends State<GatewayPage> {
                             decoration: const InputDecoration(
                               labelText: '新建文件夹名称',
                               isDense: true,
-                              border: OutlineInputBorder(),
                             ),
                           ),
                         ),
@@ -229,94 +473,155 @@ class _GatewayPageState extends State<GatewayPage> {
                         ),
                       )
                     else
-                      ..._cfg.folders.map((f) {
-                        final cnt = _cfg.gateways
-                            .where((g) => g.folder == f)
-                            .length;
-                        return ListTile(
-                          dense: true,
-                          contentPadding: EdgeInsets.zero,
-                          leading: const Icon(Icons.folder_outlined, size: 20),
-                          title: Text('$f ($cnt)'),
-                          trailing: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              IconButton(
-                                tooltip: '重命名',
-                                icon: const Icon(Icons.edit_outlined, size: 18),
-                                onPressed: () async {
-                                  final rc = TextEditingController(text: f);
-                                  final nn = await showDialog<String>(
-                                    context: ctx,
-                                    builder: (dctx) => AlertDialog(
-                                      title: const Text('重命名文件夹'),
-                                      content: TextField(
-                                        controller: rc,
-                                        autofocus: true,
-                                        decoration: const InputDecoration(
-                                          isDense: true,
-                                          border: OutlineInputBorder(),
+                      ConstrainedBox(
+                        constraints: BoxConstraints(
+                          maxHeight: MediaQuery.sizeOf(ctx).height * 0.42,
+                        ),
+                        child: ListView.builder(
+                          shrinkWrap: true,
+                          itemCount: _cfg.folders.length,
+                          itemBuilder: (_, idx) {
+                            final f = _cfg.folders[idx];
+                            final members = _cfg.gateways
+                                .where((g) => g.folder == f)
+                                .toList();
+                            final enabledCnt =
+                                members.where((g) => g.enabled).length;
+                            return ListTile(
+                              dense: true,
+                              contentPadding: EdgeInsets.zero,
+                              leading: Switch(
+                                value: enabledCnt > 0,
+                                onChanged: members.isEmpty
+                                    ? null
+                                    : (v) async {
+                                        setState(() {
+                                          for (final m in members) {
+                                            m.enabled = v;
+                                          }
+                                        });
+                                        setSheetState(() {});
+                                        await _save();
+                                      },
+                              ),
+                              title: Text(
+                                f,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                    fontWeight: FontWeight.w600),
+                              ),
+                              subtitle: Text(
+                                '$enabledCnt / ${members.length} 条启用',
+                                style: const TextStyle(fontSize: 11.5),
+                              ),
+                              trailing: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  IconButton(
+                                    tooltip: '上移',
+                                    visualDensity: VisualDensity.compact,
+                                    icon: const Icon(Icons.arrow_upward_rounded,
+                                        size: 17),
+                                    onPressed: idx == 0
+                                        ? null
+                                        : () async {
+                                            setState(() {
+                                              final list =
+                                                  List<String>.from(
+                                                      _cfg.folders);
+                                              final item = list.removeAt(idx);
+                                              list.insert(idx - 1, item);
+                                              _cfg.folders = list;
+                                            });
+                                            setSheetState(() {});
+                                            await _save();
+                                          },
+                                  ),
+                                  IconButton(
+                                    tooltip: '重命名',
+                                    visualDensity: VisualDensity.compact,
+                                    icon: const Icon(Icons.edit_outlined,
+                                        size: 17),
+                                    onPressed: () async {
+                                      final rc = TextEditingController(text: f);
+                                      final nn = await showDialog<String>(
+                                        context: ctx,
+                                        builder: (dctx) => AlertDialog(
+                                          title: const Text('重命名文件夹'),
+                                          content: TextField(
+                                            controller: rc,
+                                            autofocus: true,
+                                            decoration: const InputDecoration(
+                                              isDense: true,
+                                            ),
+                                          ),
+                                          actions: [
+                                            TextButton(
+                                              onPressed: () =>
+                                                  Navigator.pop(dctx),
+                                              child: const Text('取消'),
+                                            ),
+                                            FilledButton(
+                                              onPressed: () => Navigator.pop(
+                                                  dctx, rc.text.trim()),
+                                              child: const Text('保存'),
+                                            ),
+                                          ],
                                         ),
-                                      ),
-                                      actions: [
-                                        TextButton(
-                                          onPressed: () => Navigator.pop(dctx),
-                                          child: const Text('取消'),
-                                        ),
-                                        FilledButton(
-                                          onPressed: () => Navigator.pop(
-                                              dctx, rc.text.trim()),
-                                          child: const Text('保存'),
-                                        ),
-                                      ],
+                                      );
+                                      rc.dispose();
+                                      if (nn == null ||
+                                          nn.isEmpty ||
+                                          nn == f ||
+                                          _cfg.folders.contains(nn)) {
+                                        return;
+                                      }
+                                      setState(() {
+                                        _cfg.folders = _cfg.folders
+                                            .map((x) => x == f ? nn : x)
+                                            .toList();
+                                        for (final g in _cfg.gateways) {
+                                          if (g.folder == f) g.folder = nn;
+                                        }
+                                        if (_selectedFolder == f) {
+                                          _selectedFolder = nn;
+                                        }
+                                      });
+                                      setSheetState(() {});
+                                      await _save();
+                                    },
+                                  ),
+                                  IconButton(
+                                    tooltip: '删除文件夹',
+                                    visualDensity: VisualDensity.compact,
+                                    icon: const Icon(
+                                      Icons.delete_outline_rounded,
+                                      size: 17,
+                                      color: Color(0xFFDC2626),
                                     ),
-                                  );
-                                  rc.dispose();
-                                  if (nn == null ||
-                                      nn.isEmpty ||
-                                      nn == f ||
-                                      _cfg.folders.contains(nn)) {
-                                    return;
-                                  }
-                                  setState(() {
-                                    _cfg.folders = _cfg.folders
-                                        .map((x) => x == f ? nn : x)
-                                        .toList();
-                                    for (final g in _cfg.gateways) {
-                                      if (g.folder == f) g.folder = nn;
-                                    }
-                                    if (_selectedFolder == f) {
-                                      _selectedFolder = nn;
-                                    }
-                                  });
-                                  setSheetState(() {});
-                                  await _save();
-                                },
+                                    onPressed: () async {
+                                      setState(() {
+                                        _cfg.folders = _cfg.folders
+                                            .where((x) => x != f)
+                                            .toList();
+                                        for (final g in _cfg.gateways) {
+                                          if (g.folder == f) g.folder = '';
+                                        }
+                                        if (_selectedFolder == f) {
+                                          _selectedFolder = '__ALL__';
+                                        }
+                                      });
+                                      setSheetState(() {});
+                                      await _save();
+                                    },
+                                  ),
+                                ],
                               ),
-                              IconButton(
-                                tooltip: '删除文件夹',
-                                icon: const Icon(Icons.delete_outline_rounded,
-                                    size: 18),
-                                onPressed: () async {
-                                  setState(() {
-                                    _cfg.folders = _cfg.folders
-                                        .where((x) => x != f)
-                                        .toList();
-                                    for (final g in _cfg.gateways) {
-                                      if (g.folder == f) g.folder = '';
-                                    }
-                                    if (_selectedFolder == f) {
-                                      _selectedFolder = '__ALL__';
-                                    }
-                                  });
-                                  setSheetState(() {});
-                                  await _save();
-                                },
-                              ),
-                            ],
-                          ),
-                        );
-                      }),
+                            );
+                          },
+                        ),
+                      ),
                   ],
                 ),
               ),
@@ -328,7 +633,10 @@ class _GatewayPageState extends State<GatewayPage> {
     nameCtrl.dispose();
   }
 
-  Future<void> _openEditor({GatewayEntryItem? existing}) async {
+  Future<void> _openEditor({
+    GatewayEntryItem? existing,
+    FlowItem? prefill,
+  }) async {
     final saved = await showModalBottomSheet<GatewayEntryItem>(
       context: context,
       isScrollControlled: true,
@@ -336,6 +644,7 @@ class _GatewayPageState extends State<GatewayPage> {
       showDragHandle: true,
       builder: (_) => _GatewayEditorSheet(
         existing: existing,
+        prefillFlow: prefill,
         folders: _cfg.folders,
         defaultFolder: _selectedFolder == '__ALL__' ? '' : _selectedFolder,
       ),
@@ -358,13 +667,29 @@ class _GatewayPageState extends State<GatewayPage> {
   }
 
   List<GatewayEntryItem> get _visibleEntries {
-    if (_selectedFolder == '__ALL__') return _cfg.gateways;
-    if (_selectedFolder.isEmpty) {
-      return _cfg.gateways
-          .where((g) => g.folder.isEmpty || !_cfg.folders.contains(g.folder))
-          .toList();
+    Iterable<GatewayEntryItem> cur = _cfg.gateways;
+    if (_selectedFolder != '__ALL__') {
+      if (_selectedFolder.isEmpty) {
+        cur = cur.where(
+          (g) => g.folder.isEmpty || !_cfg.folders.contains(g.folder),
+        );
+      } else {
+        cur = cur.where((g) => g.folder == _selectedFolder);
+      }
     }
-    return _cfg.gateways.where((g) => g.folder == _selectedFolder).toList();
+    final q = _searchQuery.trim().toLowerCase();
+    if (q.isNotEmpty) {
+      cur = cur.where((g) {
+        final act = (_actionLabels[g.action] ?? g.action).toLowerCase();
+        final urls = g.rules.map((r) => r.url.toLowerCase()).join(' ');
+        return g.name.toLowerCase().contains(q) ||
+            g.folder.toLowerCase().contains(q) ||
+            g.layer.toLowerCase().contains(q) ||
+            act.contains(q) ||
+            urls.contains(q);
+      });
+    }
+    return cur.toList(growable: false);
   }
 
   @override
@@ -372,38 +697,73 @@ class _GatewayPageState extends State<GatewayPage> {
     final theme = Theme.of(context);
     final accent = theme.colorScheme.primary;
     final list = _visibleEntries;
+    final rootCount = _cfg.gateways
+        .where((g) => g.folder.isEmpty || !_cfg.folders.contains(g.folder))
+        .length;
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('网关控制'),
-        actions: [
-          IconButton(
-            tooltip: '挂起超时 (${_cfg.suspendSec > 0 ? _cfg.suspendSec : 60}s)',
-            icon: const Icon(Icons.timer_outlined),
-            onPressed: _loaded ? _openSuspendSecDialog : null,
-          ),
-          IconButton(
-            tooltip: '管理文件夹',
-            icon: const Icon(Icons.create_new_folder_outlined),
-            onPressed: _loaded ? _openFolderManager : null,
-          ),
-          Switch(
-            value: _cfg.enabled,
-            onChanged: _loaded
-                ? (v) async {
-                    final prev = _cfg.enabled;
-                    setState(() => _cfg.enabled = v);
-                    final ok = await _save();
-                    if (!ok && mounted) {
-                      setState(() => _cfg.enabled = prev);
+      appBar: _selectMode
+          ? AppBar(
+              leading: IconButton(
+                icon: const Icon(Icons.close_rounded),
+                onPressed: () => setState(() {
+                  _selectMode = false;
+                  _selectedIds.clear();
+                }),
+              ),
+              title: Text('已选 ${_selectedIds.length} 条网关'),
+            )
+          : AppBar(
+              title: const Text('网关控制'),
+              actions: [
+                Switch(
+                  value: _cfg.enabled,
+                  onChanged: _loaded
+                      ? (v) async {
+                          final prev = _cfg.enabled;
+                          setState(() => _cfg.enabled = v);
+                          if (!await _save() && mounted) {
+                            setState(() => _cfg.enabled = prev);
+                          }
+                        }
+                      : null,
+                ),
+                PopupMenuButton<String>(
+                  enabled: _loaded,
+                  onSelected: (act) {
+                    switch (act) {
+                      case 'folders':
+                        _openFolderManager();
+                      case 'suspend':
+                        _openSuspendSecDialog();
+                      case 'select':
+                        setState(() {
+                          _selectMode = true;
+                          _selectedIds.clear();
+                        });
+                      case 'import':
+                        _importGateway();
+                      case 'export':
+                        _exportGateway();
                     }
-                  }
-                : null,
-          ),
-          const SizedBox(width: 8),
-        ],
-      ),
-      floatingActionButton: _loaded
+                  },
+                  itemBuilder: (_) => [
+                    const PopupMenuItem(value: 'folders', child: Text('管理文件夹')),
+                    PopupMenuItem(
+                      value: 'suspend',
+                      child: Text(
+                        '挂起超时 (${_cfg.suspendSec > 0 ? _cfg.suspendSec : 60}s)',
+                      ),
+                    ),
+                    const PopupMenuItem(value: 'select', child: Text('多选批量管理')),
+                    const PopupMenuDivider(),
+                    const PopupMenuItem(value: 'import', child: Text('导入网关配置')),
+                    const PopupMenuItem(value: 'export', child: Text('导出网关配置')),
+                  ],
+                ),
+              ],
+            ),
+      floatingActionButton: (_loaded && !_selectMode)
           ? FloatingActionButton.extended(
               heroTag: 'qing_gw_fab',
               backgroundColor: accent,
@@ -423,172 +783,330 @@ class _GatewayPageState extends State<GatewayPage> {
                   onRetry: _load,
                 )
               : Column(
-              children: [
-                if (_cfg.folders.isNotEmpty)
-                  SizedBox(
-                    height: 44,
-                    child: ListView(
-                      scrollDirection: Axis.horizontal,
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 14, vertical: 4),
-                      children: [
-                        _folderChip('__ALL__', '全部 (${_cfg.gateways.length})'),
-                        _folderChip('', '根目录'),
-                        ..._cfg.folders.map((f) => _folderChip(f, f)),
-                      ],
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(14, 10, 14, 4),
+                      child: QingSearchField(
+                        controller: _searchCtrl,
+                        hintText: '搜索网关名称、域名/IP/URL、动作或文件夹…',
+                        onChanged: (v) => setState(() => _searchQuery = v),
+                      ),
                     ),
-                  ),
-                Expanded(
-                  child: list.isEmpty
-                      ? Center(
-                          child: Padding(
-                            padding: const EdgeInsets.all(28),
-                            child: Text(
-                              '暂无网关规则。\n支持 L4/L7 的「仅允许」「绕行」「屏蔽(出/入)」「挂起(出/入)」及域名、IP/CIDR、HTTP、WebSocket 匹配。\n优先级：仅允许 > 绕行 > 屏蔽 > 挂起。',
-                              textAlign: TextAlign.center,
-                              style: TextStyle(
-                                fontSize: 13.5,
-                                color: theme.colorScheme.onSurfaceVariant,
-                                height: 1.5,
+                    if (_cfg.folders.isNotEmpty)
+                      QingFolderBar(
+                        selectedFolder: _selectedFolder,
+                        folders: _cfg.folders,
+                        totalCount: _cfg.gateways.length,
+                        rootCount: rootCount,
+                        countOf: (f) =>
+                            _cfg.gateways.where((g) => g.folder == f).length,
+                        onSelected: (f) => setState(() => _selectedFolder = f),
+                        onManageFolders: _openFolderManager,
+                      ),
+                    Expanded(
+                      child: list.isEmpty
+                          ? QingEmptyState(
+                              icon: Icons.security_rounded,
+                              title: _cfg.gateways.isEmpty
+                                  ? '暂无网关规则'
+                                  : '没有匹配的网关规则',
+                              subtitle: _cfg.gateways.isEmpty
+                                  ? '支持 L4/L7 的「仅允许」「绕行」「屏蔽(出/入)」「挂起(出/入)」及域名、IP/CIDR、HTTP、WebSocket 匹配。\n优先级：仅允许 > 绕行 > 屏蔽 > 挂起。'
+                                  : '可尝试清空搜索词或切换文件夹。',
+                            )
+                          : ListView.builder(
+                              padding: EdgeInsets.fromLTRB(
+                                14,
+                                8,
+                                14,
+                                _selectMode ? 16 : 96,
                               ),
+                              itemCount: list.length,
+                              itemBuilder: (context, i) {
+                                final g = list[i];
+                                final checked = _selectedIds.contains(g.id);
+                                final urls = g.rules
+                                    .where((r) => r.enabled)
+                                    .map((e) =>
+                                        '${e.method.isNotEmpty ? "${e.method} " : ""}${e.url}')
+                                    .join(', ');
+                                final actLabel =
+                                    _actionLabels[g.action] ?? g.action;
+                                final typeLabel =
+                                    _ruleTypeLabels[g.ruleType] ?? g.ruleType;
+                                final isBlock = g.action.startsWith('block');
+                                final isSuspend =
+                                    g.action.startsWith('suspend');
+                                final tagColor = isBlock
+                                    ? const Color(0xFFEF4444)
+                                    : (isSuspend
+                                        ? const Color(0xFFF59E0B)
+                                        : readableAccentText(
+                                            accent, theme.brightness));
+
+                                return Card(
+                                  margin: const EdgeInsets.only(bottom: 9),
+                                  child: InkWell(
+                                    borderRadius: BorderRadius.circular(14),
+                                    onTap: () {
+                                      if (_selectMode) {
+                                        setState(() {
+                                          if (checked) {
+                                            _selectedIds.remove(g.id);
+                                          } else {
+                                            _selectedIds.add(g.id);
+                                          }
+                                        });
+                                      } else {
+                                        _openEditor(existing: g);
+                                      }
+                                    },
+                                    onLongPress: () {
+                                      if (!_selectMode) {
+                                        setState(() {
+                                          _selectMode = true;
+                                          _selectedIds.add(g.id);
+                                        });
+                                      }
+                                    },
+                                    child: Padding(
+                                      padding: const EdgeInsets.fromLTRB(
+                                          12, 10, 6, 10),
+                                      child: Row(
+                                        children: [
+                                          if (_selectMode)
+                                            Padding(
+                                              padding: const EdgeInsets.only(
+                                                  right: 8),
+                                              child: Icon(
+                                                checked
+                                                    ? Icons.check_circle_rounded
+                                                    : Icons
+                                                        .radio_button_unchecked_rounded,
+                                                color: checked
+                                                    ? accent
+                                                    : theme.colorScheme.outline,
+                                              ),
+                                            ),
+                                          Expanded(
+                                            child: Opacity(
+                                              opacity: g.enabled ? 1.0 : 0.56,
+                                              child: Column(
+                                                crossAxisAlignment:
+                                                    CrossAxisAlignment.start,
+                                                children: [
+                                                  Row(
+                                                    children: [
+                                                      QingBadgeTag(
+                                                        text:
+                                                            '${g.layer.toUpperCase()} · $actLabel',
+                                                        color: tagColor,
+                                                      ),
+                                                      const SizedBox(width: 7),
+                                                      Expanded(
+                                                        child: Text(
+                                                          g.name.isNotEmpty
+                                                              ? g.name
+                                                              : urls,
+                                                          maxLines: 1,
+                                                          overflow: TextOverflow
+                                                              .ellipsis,
+                                                          style:
+                                                              const TextStyle(
+                                                            fontSize: 13.8,
+                                                            fontWeight:
+                                                                FontWeight.w700,
+                                                          ),
+                                                        ),
+                                                      ),
+                                                    ],
+                                                  ),
+                                                  const SizedBox(height: 4),
+                                                  Text(
+                                                    '$typeLabel (${g.rules.length}) · $urls',
+                                                    maxLines: 1,
+                                                    overflow:
+                                                        TextOverflow.ellipsis,
+                                                    style: TextStyle(
+                                                      fontSize: 11.8,
+                                                      fontFamily: 'monospace',
+                                                      color: theme.colorScheme
+                                                          .onSurfaceVariant,
+                                                    ),
+                                                  ),
+                                                  if (g.folder.isNotEmpty) ...[
+                                                    const SizedBox(height: 4),
+                                                    QingBadgeTag(
+                                                      text: g.folder,
+                                                      color: theme.colorScheme
+                                                          .onSurfaceVariant,
+                                                    ),
+                                                  ],
+                                                ],
+                                              ),
+                                            ),
+                                          ),
+                                          if (!_selectMode) ...[
+                                            Switch(
+                                              value: g.enabled,
+                                              onChanged: (v) async {
+                                                final prev = g.enabled;
+                                                setState(() => g.enabled = v);
+                                                if (!await _save() && mounted) {
+                                                  setState(
+                                                      () => g.enabled = prev);
+                                                }
+                                              },
+                                            ),
+                                            PopupMenuButton<String>(
+                                              padding: EdgeInsets.zero,
+                                              onSelected: (act) async {
+                                                switch (act) {
+                                                  case 'edit':
+                                                    await _openEditor(
+                                                        existing: g);
+                                                  case 'rename':
+                                                    await _renameEntry(g);
+                                                  case 'dup':
+                                                    await _duplicateEntry(g);
+                                                  case 'move':
+                                                    await _moveEntriesToFolder(
+                                                        [g]);
+                                                  case 'up':
+                                                    await _moveOrder(g, -1);
+                                                  case 'down':
+                                                    await _moveOrder(g, 1);
+                                                  case 'del':
+                                                    final title =
+                                                        g.name.isNotEmpty
+                                                            ? g.name
+                                                            : urls;
+                                                    final confirmed =
+                                                        await showDangerConfirmDialog(
+                                                      context,
+                                                      title: '删除网关规则',
+                                                      message:
+                                                          '确定删除网关规则「$title」吗？此操作无法撤销。',
+                                                    );
+                                                    if (!confirmed ||
+                                                        !mounted) {
+                                                      return;
+                                                    }
+                                                    final idx =
+                                                        _cfg.gateways.indexOf(g);
+                                                    if (idx < 0) return;
+                                                    setState(() => _cfg.gateways
+                                                        .removeAt(idx));
+                                                    if (!await _save() &&
+                                                        mounted) {
+                                                      setState(() => _cfg
+                                                          .gateways
+                                                          .insert(idx, g));
+                                                    }
+                                                }
+                                              },
+                                              itemBuilder: (_) => const [
+                                                PopupMenuItem(
+                                                    value: 'edit',
+                                                    child: Text('编辑规则')),
+                                                PopupMenuItem(
+                                                    value: 'rename',
+                                                    child: Text('重命名')),
+                                                PopupMenuItem(
+                                                    value: 'dup',
+                                                    child: Text('复制副本')),
+                                                PopupMenuItem(
+                                                    value: 'move',
+                                                    child: Text('移动到文件夹')),
+                                                PopupMenuItem(
+                                                    value: 'up',
+                                                    child: Text('上移优先级')),
+                                                PopupMenuItem(
+                                                    value: 'down',
+                                                    child: Text('下移优先级')),
+                                                PopupMenuDivider(),
+                                                PopupMenuItem(
+                                                  value: 'del',
+                                                  child: Text(
+                                                    '删除规则',
+                                                    style: TextStyle(
+                                                        color:
+                                                            Color(0xFFDC2626)),
+                                                  ),
+                                                ),
+                                              ],
+                                            ),
+                                          ],
+                                        ],
+                                      ),
+                                    ),
+                                  ),
+                                );
+                              },
+                            ),
+                    ),
+                    if (_selectMode)
+                      QingSelectionBar(
+                        selectedCount: _selectedIds.length,
+                        totalCount: list.length,
+                        onToggleSelectAll: () {
+                          setState(() {
+                            if (_selectedIds.length >= list.length) {
+                              _selectedIds.clear();
+                            } else {
+                              _selectedIds
+                                ..clear()
+                                ..addAll(list.map((e) => e.id));
+                            }
+                          });
+                        },
+                        onExit: () => setState(() {
+                          _selectMode = false;
+                          _selectedIds.clear();
+                        }),
+                        actions: [
+                          QingSelectionAction(
+                            icon: Icons.check_circle_outline_rounded,
+                            label: '启用',
+                            onTap: () => _batchSetEnabled(true),
+                          ),
+                          QingSelectionAction(
+                            icon: Icons.pause_circle_outline_rounded,
+                            label: '停用',
+                            onTap: () => _batchSetEnabled(false),
+                          ),
+                          QingSelectionAction(
+                            icon: Icons.drive_file_move_outlined,
+                            label: '移动',
+                            onTap: () => _moveEntriesToFolder(
+                              _cfg.gateways
+                                  .where((g) => _selectedIds.contains(g.id))
+                                  .toList(),
                             ),
                           ),
-                        )
-                      : ListView.builder(
-                          padding: const EdgeInsets.fromLTRB(14, 10, 14, 96),
-                          itemCount: list.length,
-                          itemBuilder: (context, i) {
-                            final g = list[i];
-                            final urls = g.rules
-                                .where((r) => r.enabled)
-                                .map((e) =>
-                                    '${e.method.isNotEmpty ? "${e.method} " : ""}${e.url}')
-                                .join(', ');
-                            final actLabel = _actionLabels[g.action] ?? g.action;
-                            final typeLabel =
-                                _ruleTypeLabels[g.ruleType] ?? g.ruleType;
-                            final isBlock = g.action.startsWith('block');
-                            final isSuspend = g.action.startsWith('suspend');
-                            final tagColor = isBlock
-                                ? const Color(0xFFEF4444)
-                                : (isSuspend
-                                    ? const Color(0xFFF59E0B)
-                                    : accent);
-                            return Card(
-                              margin: const EdgeInsets.only(bottom: 10),
-                              child: ListTile(
-                                title: Row(
-                                  children: [
-                                    Container(
-                                      padding: const EdgeInsets.symmetric(
-                                          horizontal: 6, vertical: 2),
-                                      decoration: BoxDecoration(
-                                        color:
-                                            tagColor.withValues(alpha: 0.16),
-                                        borderRadius: BorderRadius.circular(6),
-                                      ),
-                                      child: Text(
-                                        '${g.layer.toUpperCase()} · $actLabel',
-                                        style: TextStyle(
-                                          fontSize: 10.5,
-                                          fontWeight: FontWeight.w700,
-                                          color: tagColor,
-                                        ),
-                                      ),
-                                    ),
-                                    const SizedBox(width: 7),
-                                    Expanded(
-                                      child: Text(
-                                        g.name.isNotEmpty ? g.name : urls,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: const TextStyle(
-                                            fontWeight: FontWeight.w700),
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                                subtitle: Text(
-                                  '${g.folder.isNotEmpty ? "[${g.folder}] " : ""}$typeLabel (${g.rules.length}) · $urls',
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(
-                                      fontSize: 12, fontFamily: 'monospace'),
-                                ),
-                                trailing: Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    Switch(
-                                      value: g.enabled,
-                                      onChanged: (v) async {
-                                        final prev = g.enabled;
-                                        setState(() => g.enabled = v);
-                                        final ok = await _save();
-                                        if (!ok && mounted) {
-                                          setState(() => g.enabled = prev);
-                                        }
-                                      },
-                                    ),
-                                    IconButton(
-                                      tooltip: '删除规则',
-                                      icon: const Icon(
-                                        Icons.delete_outline_rounded,
-                                        size: 20,
-                                        color: Color(0xFFDC2626),
-                                      ),
-                                      onPressed: () async {
-                                        final title =
-                                            g.name.isNotEmpty ? g.name : urls;
-                                        final confirmed =
-                                            await showDangerConfirmDialog(
-                                          context,
-                                          title: '删除网关规则',
-                                          message:
-                                              '确定删除网关规则「$title」吗？此操作无法撤销。',
-                                        );
-                                        if (!confirmed || !mounted) return;
-                                        final idx = _cfg.gateways.indexOf(g);
-                                        if (idx < 0) return;
-                                        setState(
-                                            () => _cfg.gateways.removeAt(idx));
-                                        final ok = await _save();
-                                        if (!ok && mounted) {
-                                          setState(() => _cfg.gateways
-                                              .insert(idx, g));
-                                        }
-                                      },
-                                    ),
-                                  ],
-                                ),
-                                onTap: () => _openEditor(existing: g),
-                              ),
-                            );
-                          },
-                        ),
+                          QingSelectionAction(
+                            icon: Icons.delete_outline_rounded,
+                            label: '删除',
+                            color: const Color(0xFFDC2626),
+                            onTap: _batchDelete,
+                          ),
+                        ],
+                      ),
+                  ],
                 ),
-              ],
-            ),
-    );
-  }
-
-  Widget _folderChip(String key, String label) {
-    return Padding(
-      padding: const EdgeInsets.only(right: 6),
-      child: ChoiceChip(
-        label: Text(label, style: const TextStyle(fontSize: 12)),
-        selected: _selectedFolder == key,
-        onSelected: (_) => setState(() => _selectedFolder = key),
-      ),
     );
   }
 }
 
 class _GatewayEditorSheet extends StatefulWidget {
   final GatewayEntryItem? existing;
+  final FlowItem? prefillFlow;
   final List<String> folders;
   final String defaultFolder;
 
   const _GatewayEditorSheet({
     this.existing,
+    this.prefillFlow,
     required this.folders,
     this.defaultFolder = '',
   });
@@ -621,25 +1139,43 @@ class _GatewayEditorSheetState extends State<_GatewayEditorSheet> {
   void initState() {
     super.initState();
     final e = widget.existing;
+    final pf = e == null ? widget.prefillFlow : null;
     _layer = e?.layer ?? 'l7';
     _action = e?.action ?? 'block';
-    _ruleType = e?.ruleType ?? 'domain';
+    _ruleType = e?.ruleType ?? (pf != null ? 'http' : 'domain');
     _folder = e?.folder ?? widget.defaultFolder;
     if (_folder.isNotEmpty && !widget.folders.contains(_folder)) {
       _folder = '';
     }
     _showInList = e?.showInList ?? false;
-    _nameCtrl = TextEditingController(text: e?.name ?? '');
-    _rules = e != null && e.rules.isNotEmpty
-        ? e.rules
-            .map((r) => GatewayMatchRule(
-                  method: r.method,
-                  url: r.url,
-                  wildcard: r.wildcard,
-                  enabled: r.enabled,
-                ))
-            .toList()
-        : [GatewayMatchRule(url: 'example.com', wildcard: true, enabled: true)];
+    _nameCtrl = TextEditingController(
+      text: e?.name ?? (pf != null ? '网关 ${pf.host}' : ''),
+    );
+    if (e != null && e.rules.isNotEmpty) {
+      _rules = e.rules
+          .map((r) => GatewayMatchRule(
+                method: r.method,
+                url: r.url,
+                wildcard: r.wildcard,
+                enabled: r.enabled,
+              ))
+          .toList();
+    } else if (pf != null) {
+      final cleanUrl =
+          pf.url.contains('?') ? '${pf.url.split('?').first}*' : pf.url;
+      _rules = [
+        GatewayMatchRule(
+          method: pf.method.toUpperCase(),
+          url: cleanUrl,
+          wildcard: true,
+          enabled: true,
+        ),
+      ];
+    } else {
+      _rules = [
+        GatewayMatchRule(url: 'example.com', wildcard: true, enabled: true),
+      ];
+    }
   }
 
   @override
@@ -683,6 +1219,24 @@ class _GatewayEditorSheetState extends State<_GatewayEditorSheet> {
     );
   }
 
+  Widget _chip(String label, bool sel, VoidCallback onTap, Color accent) {
+    return ChoiceChip(
+      label: Text(
+        label,
+        style: TextStyle(
+          fontSize: 12,
+          fontWeight: sel ? FontWeight.w700 : FontWeight.w500,
+          color: sel ? inkOnAccent(accent) : null,
+        ),
+      ),
+      selected: sel,
+      selectedColor: accent,
+      showCheckmark: false,
+      visualDensity: VisualDensity.compact,
+      onSelected: (_) => onTap(),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final accent = Theme.of(context).colorScheme.primary;
@@ -700,9 +1254,8 @@ class _GatewayEditorSheetState extends State<_GatewayEditorSheet> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              widget.existing == null ? '新建网关规则' : '编辑网关规则',
-              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+            QingSheetHeader(
+              title: widget.existing == null ? '新建网关规则' : '编辑网关规则',
             ),
             const SizedBox(height: 12),
             Row(
@@ -714,7 +1267,6 @@ class _GatewayEditorSheetState extends State<_GatewayEditorSheet> {
                     decoration: const InputDecoration(
                       labelText: '规则名称',
                       isDense: true,
-                      border: OutlineInputBorder(),
                     ),
                   ),
                 ),
@@ -727,7 +1279,6 @@ class _GatewayEditorSheetState extends State<_GatewayEditorSheet> {
                       decoration: const InputDecoration(
                         labelText: '文件夹',
                         isDense: true,
-                        border: OutlineInputBorder(),
                       ),
                       items: [
                         const DropdownMenuItem(value: '', child: Text('根目录')),
@@ -748,15 +1299,10 @@ class _GatewayEditorSheetState extends State<_GatewayEditorSheet> {
             Wrap(
               spacing: 8,
               children: [
-                ChoiceChip(
-                  label: const Text('应用层 L7'),
-                  selected: _layer == 'l7',
-                  onSelected: (_) => setState(() => _layer = 'l7'),
-                ),
-                ChoiceChip(
-                  label: const Text('网络层 L4'),
-                  selected: _layer == 'l4',
-                  onSelected: (_) => setState(() {
+                _chip('应用层 L7', _layer == 'l7',
+                    () => setState(() => _layer = 'l7'), accent),
+                _chip('网络层 L4', _layer == 'l4', () {
+                  setState(() {
                     _layer = 'l4';
                     if (_ruleType == 'http' || _ruleType == 'ws') {
                       _ruleType = 'domain';
@@ -764,8 +1310,8 @@ class _GatewayEditorSheetState extends State<_GatewayEditorSheet> {
                     if (_action == 'blockIn' || _action.startsWith('suspend')) {
                       _action = 'block';
                     }
-                  }),
-                ),
+                  });
+                }, accent),
               ],
             ),
             const SizedBox(height: 8),
@@ -776,37 +1322,19 @@ class _GatewayEditorSheetState extends State<_GatewayEditorSheet> {
               spacing: 6,
               runSpacing: 6,
               children: [
-                ChoiceChip(
-                  label: const Text('仅允许'),
-                  selected: _action == 'allow',
-                  onSelected: (_) => setState(() => _action = 'allow'),
-                ),
-                ChoiceChip(
-                  label: const Text('绕行(不抓包)'),
-                  selected: _action == 'bypass',
-                  onSelected: (_) => setState(() => _action = 'bypass'),
-                ),
-                ChoiceChip(
-                  label: Text(_layer == 'l7' ? '屏蔽(出)' : '屏蔽'),
-                  selected: _action == 'block',
-                  onSelected: (_) => setState(() => _action = 'block'),
-                ),
+                _chip('仅允许', _action == 'allow',
+                    () => setState(() => _action = 'allow'), accent),
+                _chip('绕行(不抓包)', _action == 'bypass',
+                    () => setState(() => _action = 'bypass'), accent),
+                _chip(_layer == 'l7' ? '屏蔽(出)' : '屏蔽', _action == 'block',
+                    () => setState(() => _action = 'block'), accent),
                 if (_layer == 'l7') ...[
-                  ChoiceChip(
-                    label: const Text('屏蔽(入)'),
-                    selected: _action == 'blockIn',
-                    onSelected: (_) => setState(() => _action = 'blockIn'),
-                  ),
-                  ChoiceChip(
-                    label: const Text('挂起(出)'),
-                    selected: _action == 'suspend',
-                    onSelected: (_) => setState(() => _action = 'suspend'),
-                  ),
-                  ChoiceChip(
-                    label: const Text('挂起(入)'),
-                    selected: _action == 'suspendIn',
-                    onSelected: (_) => setState(() => _action = 'suspendIn'),
-                  ),
+                  _chip('屏蔽(入)', _action == 'blockIn',
+                      () => setState(() => _action = 'blockIn'), accent),
+                  _chip('挂起(出)', _action == 'suspend',
+                      () => setState(() => _action = 'suspend'), accent),
+                  _chip('挂起(入)', _action == 'suspendIn',
+                      () => setState(() => _action = 'suspendIn'), accent),
                 ],
               ],
             ),
@@ -818,27 +1346,15 @@ class _GatewayEditorSheetState extends State<_GatewayEditorSheet> {
               spacing: 6,
               runSpacing: 6,
               children: [
-                ChoiceChip(
-                  label: const Text('域名'),
-                  selected: _ruleType == 'domain',
-                  onSelected: (_) => setState(() => _ruleType = 'domain'),
-                ),
-                ChoiceChip(
-                  label: const Text('IP / CIDR'),
-                  selected: _ruleType == 'ip',
-                  onSelected: (_) => setState(() => _ruleType = 'ip'),
-                ),
+                _chip('域名', _ruleType == 'domain',
+                    () => setState(() => _ruleType = 'domain'), accent),
+                _chip('IP / CIDR', _ruleType == 'ip',
+                    () => setState(() => _ruleType = 'ip'), accent),
                 if (_layer == 'l7') ...[
-                  ChoiceChip(
-                    label: const Text('HTTP URL'),
-                    selected: _ruleType == 'http',
-                    onSelected: (_) => setState(() => _ruleType = 'http'),
-                  ),
-                  ChoiceChip(
-                    label: const Text('WebSocket'),
-                    selected: _ruleType == 'ws',
-                    onSelected: (_) => setState(() => _ruleType = 'ws'),
-                  ),
+                  _chip('HTTP URL', _ruleType == 'http',
+                      () => setState(() => _ruleType = 'http'), accent),
+                  _chip('WebSocket', _ruleType == 'ws',
+                      () => setState(() => _ruleType = 'ws'), accent),
                 ],
               ],
             ),
@@ -863,6 +1379,7 @@ class _GatewayEditorSheetState extends State<_GatewayEditorSheet> {
             ...List.generate(_rules.length, (idx) {
               final r = _rules[idx];
               return Card(
+                key: ObjectKey(r),
                 margin: const EdgeInsets.only(bottom: 8),
                 child: Padding(
                   padding: const EdgeInsets.all(10),
@@ -878,7 +1395,7 @@ class _GatewayEditorSheetState extends State<_GatewayEditorSheet> {
                           ),
                           if (showMethod) ...[
                             SizedBox(
-                              width: 88,
+                              width: 84,
                               child: DropdownButtonFormField<String>(
                                 initialValue: _methods.contains(r.method)
                                     ? r.method
@@ -886,7 +1403,6 @@ class _GatewayEditorSheetState extends State<_GatewayEditorSheet> {
                                 isExpanded: true,
                                 decoration: const InputDecoration(
                                   isDense: true,
-                                  border: OutlineInputBorder(),
                                   contentPadding: EdgeInsets.symmetric(
                                       horizontal: 8, vertical: 8),
                                 ),
@@ -905,7 +1421,7 @@ class _GatewayEditorSheetState extends State<_GatewayEditorSheet> {
                           ],
                           Expanded(
                             child: TextFormField(
-                              key: ValueKey('gw_url_$idx'),
+                              key: ValueKey('gw_url_${idx}_${r.hashCode}'),
                               initialValue: r.url,
                               onChanged: (v) => r.url = v,
                               style: const TextStyle(
@@ -918,7 +1434,6 @@ class _GatewayEditorSheetState extends State<_GatewayEditorSheet> {
                                   _ => '*.example.com',
                                 },
                                 isDense: true,
-                                border: const OutlineInputBorder(),
                               ),
                             ),
                           ),
@@ -935,8 +1450,15 @@ class _GatewayEditorSheetState extends State<_GatewayEditorSheet> {
                         children: [
                           const SizedBox(width: 6),
                           FilterChip(
-                            label: const Text('通配符 * ?',
-                                style: TextStyle(fontSize: 11.5)),
+                            label: Text(
+                              '通配符 * ?',
+                              style: TextStyle(
+                                fontSize: 11.5,
+                                color: r.wildcard ? inkOnAccent(accent) : null,
+                              ),
+                            ),
+                            selectedColor: accent,
+                            showCheckmark: false,
                             visualDensity: VisualDensity.compact,
                             selected: r.wildcard,
                             onSelected: (v) => setState(() => r.wildcard = v),

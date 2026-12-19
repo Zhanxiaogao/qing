@@ -18,8 +18,9 @@ import '../widgets/rewrite_modify_assist_sheet.dart';
 /// - 内置同源「变量助手」（动态请求/动态响应）与「修改助手」（修改请求/修改响应 + Diff 试算）
 class RewritePage extends StatefulWidget {
   final CaptureController ctrl;
+  final FlowItem? prefillFlow;
 
-  const RewritePage({super.key, required this.ctrl});
+  const RewritePage({super.key, required this.ctrl, this.prefillFlow});
 
   @override
   State<RewritePage> createState() => _RewritePageState();
@@ -38,6 +39,7 @@ class _RewritePageState extends State<RewritePage> {
 
   bool _selectMode = false;
   final Set<String> _selectedIds = <String>{};
+  bool _prefillHandled = false;
 
   @override
   void initState() {
@@ -81,6 +83,12 @@ class _RewritePageState extends State<RewritePage> {
         _selectedIds.removeWhere((id) => !_rules.any((r) => r.id == id));
         _loading = false;
       });
+      if (!_prefillHandled && widget.prefillFlow != null && mounted) {
+        _prefillHandled = true;
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) _openEditor(prefill: widget.prefillFlow);
+        });
+      }
     } catch (e) {
       if (!mounted) return;
       setState(() {
@@ -678,7 +686,7 @@ class _RewritePageState extends State<RewritePage> {
     nameCtrl.dispose();
   }
 
-  Future<void> _openEditor({RewriteRule? existing}) async {
+  Future<void> _openEditor({RewriteRule? existing, FlowItem? prefill}) async {
     final saved = await showModalBottomSheet<RewriteRule>(
       context: context,
       isScrollControlled: true,
@@ -686,6 +694,7 @@ class _RewritePageState extends State<RewritePage> {
       showDragHandle: true,
       builder: (_) => _RewriteEditorSheet(
         existing: existing,
+        prefillFlow: prefill,
         api: widget.ctrl.rulesApi,
         folders: _cfg.folders,
         defaultFolder: _selectedFolder == '__ALL__' ? '' : _selectedFolder,
@@ -1130,14 +1139,29 @@ class _RewritePageState extends State<RewritePage> {
 
   Widget _folderChip(String key, String label, {bool hasEnabled = false}) {
     final selected = _selectedFolder == key;
+    final accent = Theme.of(context).colorScheme.primary;
     return Padding(
       padding: const EdgeInsets.only(right: 6),
       child: ChoiceChip(
         avatar: hasEnabled
-            ? const Icon(Icons.circle, size: 8, color: Color(0xFF16A34A))
+            ? Icon(
+                Icons.circle,
+                size: 8,
+                color: selected ? inkOnAccent(accent) : const Color(0xFF16A34A),
+              )
             : null,
-        label: Text(label, style: const TextStyle(fontSize: 12)),
+        label: Text(
+          label,
+          style: TextStyle(
+            fontSize: 12,
+            fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+            color: selected ? inkOnAccent(accent) : null,
+          ),
+        ),
         selected: selected,
+        selectedColor: accent,
+        showCheckmark: false,
+        visualDensity: VisualDensity.compact,
         onSelected: (_) => setState(() => _selectedFolder = key),
       ),
     );
@@ -1146,12 +1170,14 @@ class _RewritePageState extends State<RewritePage> {
 
 class _RewriteEditorSheet extends StatefulWidget {
   final RewriteRule? existing;
+  final FlowItem? prefillFlow;
   final KernelApi api;
   final List<String> folders;
   final String defaultFolder;
 
   const _RewriteEditorSheet({
     this.existing,
+    this.prefillFlow,
     required this.api,
     required this.folders,
     this.defaultFolder = '',
@@ -1248,21 +1274,27 @@ class _RewriteEditorSheetState extends State<_RewriteEditorSheet> {
   void initState() {
     super.initState();
     final e = widget.existing;
+    final pf = e == null ? widget.prefillFlow : null;
     _type = e != null
         ? (e.type.isNotEmpty ? e.type : '')
-        : 'replaceResponse';
+        : (pf != null ? 'modifyResponse' : 'replaceResponse');
     _folder = e?.folder ?? widget.defaultFolder;
     if (_folder.isNotEmpty && !widget.folders.contains(_folder)) {
       _folder = '';
     }
     _useFilter = (e?.filter.trim().isNotEmpty ?? false);
-    _method = e?.method ?? '';
+    _method = e?.method ?? (pf?.method.toUpperCase() ?? '');
     if (!_methods.contains(_method)) _method = '';
     _matchType = (e?.matchType.isNotEmpty == true) ? e!.matchType : 'any';
     _wildcard = e?.wildcardEnabled ?? true;
 
-    _nameCtrl = TextEditingController(text: e?.name ?? '');
-    _urlCtrl = TextEditingController(text: e?.urlPattern ?? '*');
+    final prefillUrl = pf == null
+        ? '*'
+        : (pf.url.contains('?') ? '${pf.url.split('?').first}*' : pf.url);
+    _nameCtrl = TextEditingController(
+      text: e?.name ?? (pf != null ? '重写 ${pf.host}${pf.path}' : ''),
+    );
+    _urlCtrl = TextEditingController(text: e?.urlPattern ?? prefillUrl);
     _filterCtrl = TextEditingController(text: e?.filter ?? '');
 
     _redirectToCtrl = TextEditingController(text: e?.redirectTo ?? '');
@@ -2483,6 +2515,28 @@ class _RewriteEditorSheetState extends State<_RewriteEditorSheet> {
                       label: const Text('添加 JSON 字段',
                           style: TextStyle(fontSize: 12)),
                     ),
+                    if (_type == 'modifyRequest') ...[
+                      FilledButton.tonalIcon(
+                        style: FilledButton.styleFrom(
+                            visualDensity: VisualDensity.compact),
+                        onPressed: () => setState(() => _mods.add(
+                            RewriteModifyOp.blankForScope('body',
+                                action: 'formSet'))),
+                        icon: const Icon(Icons.view_list_rounded, size: 16),
+                        label: const Text('添加表单字段',
+                            style: TextStyle(fontSize: 12)),
+                      ),
+                      FilledButton.tonalIcon(
+                        style: FilledButton.styleFrom(
+                            visualDensity: VisualDensity.compact),
+                        onPressed: () => setState(() => _mods.add(
+                            RewriteModifyOp.blankForScope('body',
+                                action: 'formJsonSet'))),
+                        icon: const Icon(Icons.schema_outlined, size: 16),
+                        label: const Text('表单内嵌 JSON',
+                            style: TextStyle(fontSize: 12)),
+                      ),
+                    ],
                     FilledButton.tonalIcon(
                       style: FilledButton.styleFrom(
                           visualDensity: VisualDensity.compact),
@@ -2549,12 +2603,24 @@ class _RewriteEditorSheetState extends State<_RewriteEditorSheet> {
     required VoidCallback onDel,
   }) {
     final isBody = op.scope == 'body';
+    final isReqRule = _type == 'modifyRequest';
     final actionOpts = isBody
-        ? const [
-            ('jsonSet', 'JSON 设置值'),
-            ('jsonRemove', 'JSON 删除'),
-            ('textReplace', '文本/正则替换'),
-          ]
+        ? (isReqRule
+            ? const [
+                ('jsonSet', 'JSON 设置值'),
+                ('jsonRemove', 'JSON 删除'),
+                ('formSet', '表单设置字段'),
+                ('formReplace', '表单替换字段值'),
+                ('formRemove', '表单删除字段'),
+                ('formJsonSet', '表单内嵌 JSON 设置'),
+                ('formJsonRemove', '表单内嵌 JSON 删除'),
+                ('textReplace', '文本/正则替换'),
+              ]
+            : const [
+                ('jsonSet', 'JSON 设置值'),
+                ('jsonRemove', 'JSON 删除'),
+                ('textReplace', '文本/正则替换'),
+              ])
         : const [
             ('set', '设置（覆盖/新增）'),
             ('replace', '局部替换'),
@@ -2563,9 +2629,9 @@ class _RewriteEditorSheetState extends State<_RewriteEditorSheet> {
     final validAct = actionOpts.any((a) => a.$1 == op.action)
         ? op.action
         : actionOpts.first.$1;
-    if (validAct != op.action) op.action = validAct;
 
     return Card(
+      key: ObjectKey(op),
       margin: const EdgeInsets.only(bottom: 10),
       child: Opacity(
         opacity: op.enabled ? 1.0 : 0.55,
@@ -2599,7 +2665,8 @@ class _RewriteEditorSheetState extends State<_RewriteEditorSheet> {
                         if (v == null) return;
                         setState(() {
                           op.action = v;
-                          if (v == 'jsonSet' && op.valueType.isEmpty) {
+                          if ((v == 'jsonSet' || v == 'formJsonSet') &&
+                              op.valueType.isEmpty) {
                             op.valueType = 'string';
                           }
                         });
@@ -2635,17 +2702,36 @@ class _RewriteEditorSheetState extends State<_RewriteEditorSheet> {
               const SizedBox(height: 8),
 
               if (isBody) ...[
-                if (op.action == 'jsonSet') ...[
+                if (op.action == 'jsonSet' || op.action == 'formJsonSet') ...[
+                  if (op.action == 'formJsonSet') ...[
+                    TextFormField(
+                      key: ValueKey('m_fld_${globalIndex}_${op.hashCode}'),
+                      initialValue: op.field,
+                      onChanged: (v) => op.field = v,
+                      style: const TextStyle(
+                        fontSize: 12,
+                        fontFamily: 'monospace',
+                      ),
+                      decoration: const InputDecoration(
+                        labelText: '外层表单字段名（如 data / payload / devDetail）',
+                        isDense: true,
+                        border: OutlineInputBorder(),
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                  ],
                   TextFormField(
                     key: ValueKey('m_k_${globalIndex}_${op.action}_${op.hashCode}'),
                     initialValue: op.key,
                     onChanged: (v) => op.key = v,
                     style:
                         const TextStyle(fontSize: 12, fontFamily: 'monospace'),
-                    decoration: const InputDecoration(
-                      labelText: 'JSON 路径（如 data.user.isVip 或 data.list[*].status）',
+                    decoration: InputDecoration(
+                      labelText: op.action == 'formJsonSet'
+                          ? '表单内嵌 JSON 路径（如 user.isVip 或 items[*].flag）'
+                          : 'JSON 路径（如 data.user.isVip 或 data.list[*].status）',
                       isDense: true,
-                      border: OutlineInputBorder(),
+                      border: const OutlineInputBorder(),
                     ),
                   ),
                   const SizedBox(height: 8),
@@ -2745,7 +2831,25 @@ class _RewriteEditorSheetState extends State<_RewriteEditorSheet> {
                     onChanged: (v) =>
                         setState(() => op.createMissing = v ?? true),
                   ),
-                ] else if (op.action == 'jsonRemove') ...[
+                ] else if (op.action == 'jsonRemove' ||
+                    op.action == 'formJsonRemove') ...[
+                  if (op.action == 'formJsonRemove') ...[
+                    TextFormField(
+                      key: ValueKey('m_fldr_${globalIndex}_${op.hashCode}'),
+                      initialValue: op.field,
+                      onChanged: (v) => op.field = v,
+                      style: const TextStyle(
+                        fontSize: 12,
+                        fontFamily: 'monospace',
+                      ),
+                      decoration: const InputDecoration(
+                        labelText: '外层表单字段名（如 data / payload）',
+                        isDense: true,
+                        border: OutlineInputBorder(),
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                  ],
                   TextFormField(
                     key: ValueKey('m_kr_${globalIndex}_${op.hashCode}'),
                     initialValue: op.key,
@@ -2758,7 +2862,55 @@ class _RewriteEditorSheetState extends State<_RewriteEditorSheet> {
                       border: OutlineInputBorder(),
                     ),
                   ),
+                ] else if (op.action == 'formSet' ||
+                    op.action == 'formRemove') ...[
+                  TextFormField(
+                    key: ValueKey('m_fk_${globalIndex}_${op.action}_${op.hashCode}'),
+                    initialValue: op.key,
+                    onChanged: (v) => op.key = v,
+                    style:
+                        const TextStyle(fontSize: 12, fontFamily: 'monospace'),
+                    decoration: const InputDecoration(
+                      labelText: '表单字段名（x-www-form-urlencoded）',
+                      isDense: true,
+                      border: OutlineInputBorder(),
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  TextFormField(
+                    key: ValueKey('m_fv_${globalIndex}_${op.action}_${op.hashCode}'),
+                    initialValue: op.value,
+                    minLines: 1,
+                    maxLines: 3,
+                    onChanged: (v) => op.value = v,
+                    style:
+                        const TextStyle(fontSize: 12, fontFamily: 'monospace'),
+                    decoration: InputDecoration(
+                      labelText: op.action == 'formRemove'
+                          ? '条件值（留空 = 无条件删除该表单字段）'
+                          : '目标表单值（自动保留其余字段原字节）',
+                      isDense: true,
+                      border: const OutlineInputBorder(),
+                    ),
+                  ),
                 ] else ...[
+                  if (op.action == 'formReplace') ...[
+                    TextFormField(
+                      key: ValueKey('m_frk_${globalIndex}_${op.hashCode}'),
+                      initialValue: op.key,
+                      onChanged: (v) => op.key = v,
+                      style: const TextStyle(
+                        fontSize: 12,
+                        fontFamily: 'monospace',
+                      ),
+                      decoration: const InputDecoration(
+                        labelText: '目标表单字段名（必填）',
+                        isDense: true,
+                        border: OutlineInputBorder(),
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                  ],
                   TextFormField(
                     key: ValueKey('m_pat_${globalIndex}_${op.hashCode}'),
                     initialValue: op.pattern,

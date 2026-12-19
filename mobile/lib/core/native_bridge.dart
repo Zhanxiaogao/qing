@@ -904,6 +904,24 @@ class NativeBridge {
     return Map<String, dynamic>.from(res ?? const {});
   }
 
+  static Future<Map<String, dynamic>> exportAndShareBinaryFile({
+    required String fileName,
+    required String base64Content,
+    String mimeType = 'application/octet-stream',
+    bool share = true,
+  }) async {
+    final res = await _ch.invokeMethod<Map>(
+      'exportAndShareFile',
+      {
+        'fileName': fileName,
+        'base64': base64Content,
+        'mimeType': mimeType,
+        'share': share,
+      },
+    );
+    return Map<String, dynamic>.from(res ?? const {});
+  }
+
   static Future<Map<String, dynamic>> pickTextFile() async {
     final res = await _ch.invokeMethod<Map>('pickTextFile');
     return Map<String, dynamic>.from(res ?? const {});

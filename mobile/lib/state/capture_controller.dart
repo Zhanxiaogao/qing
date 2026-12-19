@@ -1,7 +1,9 @@
 import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/foundation.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import '../core/kernel_api.dart';
+import '../core/kernel_api_ext.dart';
 import '../core/native_bridge.dart';
 
 class CaptureController extends ChangeNotifier {
@@ -83,15 +85,69 @@ class CaptureController extends ChangeNotifier {
   Timer? _batchFlushTimer;
   Timer? _iconFlushTimer;
   Timer? _searchDebounce;
+  Timer? _overlayRefreshTimer;
+  bool _disposed = false;
+  int _searchSeq = 0;
+  int _toggleOpSeq = 0;
+  bool _toggleInFlight = false;
+  final Set<String> _queriedAppMetaPkgs = <String>{};
+
+  int get pausedBufferCount => _pausedBuffer.length;
+  bool get pausedOverflow => _pausedOverflow;
 
   // 缓存筛选结果，避免每次 build 全量扫描 3000 条流量
   List<FlowItem>? _cachedFiltered;
   List<String>? _cachedPackages;
 
-  // 列表筛选条件
+  // 列表筛选条件与服务端全文搜索
   String searchQuery = '';
-  String quickFilter = 'all'; // all | https | http | json | 2xx | err
+  String quickFilter = 'all'; // all | https | http | ws | sse | json | 2xx | 3xx | err | intercepted | highlighted
   String appFilterPkg = ''; // 空表示不按单应用过滤
+  String methodFilter = ''; // 空表示全部方法
+
+  // 服务端全文搜索状态（支持按头/体/正则/大小写/取反搜索内核全量会话）
+  String searchField = 'all'; // all | url | reqHeader | reqBody | respHeader | respBody | remark
+  String searchOp = 'contains'; // contains | regex | wildcard
+  bool searchCaseSensitive = false;
+  bool searchNegate = false;
+  bool serverSearchActive = false;
+  bool serverSearchBusy = false;
+  bool serverSearchTruncated = false;
+  String? serverSearchError;
+  Set<String>? _serverSearchHitIds;
+
+  // 本地桌面端对齐偏好
+  static const _keyAutoMarkRead = 'qing.auto_mark_read';
+  bool autoMarkReadOnView = true;
+
+  // 组合筛选 / 排序 / Filter 表达式 / 域名树 / 已保存筛选 / Diff 基准
+  bool filterExprMode = false;
+  final Set<String> filterProtocols = <String>{};
+  final Set<String> filterContentTypes = <String>{};
+  final Set<String> filterStatusGroups = <String>{};
+  String sortMode = 'time_desc'; // time_desc|time_asc|duration_desc|size_desc|status_desc
+  bool groupByDomain = false;
+  List<SavedFilterPreset> savedFilters = const [];
+  String diffAnchorId = '';
+  FlowItem? diffAnchorFlow;
+
+  bool get hasComboFilters =>
+      filterProtocols.isNotEmpty ||
+      filterContentTypes.isNotEmpty ||
+      filterStatusGroups.isNotEmpty ||
+      sortMode != 'time_desc';
+
+  int get activeComboFilterCount =>
+      filterProtocols.length +
+      filterContentTypes.length +
+      filterStatusGroups.length +
+      (sortMode != 'time_desc' ? 1 : 0);
+
+  bool get hasAdvancedSearchOptions =>
+      searchField != 'all' ||
+      searchOp != 'contains' ||
+      searchCaseSensitive ||
+      searchNegate;
 
   StreamSubscription<CaptureStatus>? _statusSub;
   StreamSubscription<FlowItem>? _flowSub;
@@ -105,11 +161,13 @@ class CaptureController extends ChangeNotifier {
   }
 
   void _bumpFlows() {
+    if (_disposed) return;
     _invalidateFlowCaches();
     flowsVersion.value++;
   }
 
   void _bumpStatus() {
+    if (_disposed) return;
     statusVersion.value++;
     notifyListeners();
   }
@@ -125,36 +183,171 @@ class CaptureController extends ChangeNotifier {
     final cached = _cachedFiltered;
     if (cached != null) return cached;
     final q = searchQuery.trim().toLowerCase();
+    final hitSet = serverSearchActive ? _serverSearchHitIds : null;
     final res = _flows.where((f) {
       if (appFilterPkg.isNotEmpty && f.appPackage != appFilterPkg) {
+        return false;
+      }
+      if (methodFilter.isNotEmpty &&
+          f.method.toUpperCase() != methodFilter.toUpperCase()) {
         return false;
       }
       switch (quickFilter) {
         case 'https':
           if (!f.isHttps) return false;
         case 'http':
-          if (f.isHttps) return false;
+          if (f.scheme.toLowerCase() != 'http' || f.isWebSocket) return false;
+        case 'ws':
+          if (!f.isWebSocket) return false;
+        case 'sse':
+          if (!f.isSSE) return false;
         case 'json':
           if (!f.respContentType.toLowerCase().contains('json')) return false;
         case '2xx':
           if (f.statusCode < 200 || f.statusCode >= 300) return false;
+        case '3xx':
+          if (f.statusCode < 300 || f.statusCode >= 400) return false;
         case 'err':
           if (f.error.isEmpty && f.statusCode < 400) return false;
+        case 'intercepted':
+          if (!f.hasInterceptors) return false;
+        case 'highlighted':
+          if (f.highlight.isEmpty && f.remark.isEmpty) return false;
       }
-      if (q.isNotEmpty) {
-        final label = appLabels[f.appPackage]?.toLowerCase() ?? '';
-        final hit = f.url.toLowerCase().contains(q) ||
-            f.host.toLowerCase().contains(q) ||
-            f.method.toLowerCase().contains(q) ||
-            f.appPackage.toLowerCase().contains(q) ||
-            label.contains(q) ||
-            f.statusCode.toString().contains(q);
-        if (!hit) return false;
+      if (hitSet != null) {
+        if (!hitSet.contains(f.id)) return false;
+      } else if (q.isNotEmpty) {
+        if (filterExprMode) {
+          if (!_matchFilterExpr(f, q)) return false;
+        } else {
+          final label = appLabels[f.appPackage]?.toLowerCase() ?? '';
+          final hit = f.url.toLowerCase().contains(q) ||
+              f.host.toLowerCase().contains(q) ||
+              f.method.toLowerCase().contains(q) ||
+              f.appPackage.toLowerCase().contains(q) ||
+              f.remark.toLowerCase().contains(q) ||
+              label.contains(q) ||
+              f.statusCode.toString().contains(q);
+          if (!hit) return false;
+        }
+      }
+      if (filterProtocols.isNotEmpty) {
+        final okProto = filterProtocols.any((p) => switch (p) {
+              'https' => f.isHttps && !f.isWebSocket,
+              'http' => !f.isHttps && !f.isWebSocket && f.scheme.toLowerCase() == 'http',
+              'ws' => f.isWebSocket,
+              'sse' => f.isSSE,
+              'dns' => f.scheme.toLowerCase() == 'dns' || f.path.toLowerCase().contains('/dns-query'),
+              'tcp' => f.scheme.toLowerCase() == 'tcp',
+              _ => false,
+            });
+        if (!okProto) return false;
+      }
+      if (filterContentTypes.isNotEmpty) {
+        final ct = '${f.respContentType} ${f.reqContentType}'.toLowerCase();
+        final okCt = filterContentTypes.any((t) => switch (t) {
+              'json' => ct.contains('json'),
+              'html' => ct.contains('html'),
+              'js' => ct.contains('javascript'),
+              'css' => ct.contains('css'),
+              'image' => ct.contains('image/'),
+              'form' => ct.contains('x-www-form-urlencoded') || ct.contains('multipart/'),
+              'xml' => ct.contains('xml'),
+              'binary' => ct.contains('octet-stream') || ct.contains('protobuf') || ct.contains('grpc'),
+              _ => false,
+            });
+        if (!okCt) return false;
+      }
+      if (filterStatusGroups.isNotEmpty) {
+        final s = f.statusCode;
+        final okSt = filterStatusGroups.any((g) => switch (g) {
+              '1xx' => s >= 100 && s < 200,
+              '2xx' => s >= 200 && s < 300,
+              '3xx' => s >= 300 && s < 400,
+              '4xx' => s >= 400 && s < 500,
+              '5xx' => s >= 500 && s < 600,
+              'err' => f.error.isNotEmpty || s >= 400,
+              _ => false,
+            });
+        if (!okSt) return false;
       }
       return true;
-    }).toList(growable: false);
+    }).toList();
+    if (sortMode != 'time_desc') {
+      res.sort((a, b) => switch (sortMode) {
+            'time_asc' => (a.time?.millisecondsSinceEpoch ?? 0)
+                .compareTo(b.time?.millisecondsSinceEpoch ?? 0),
+            'duration_desc' => b.durationMs.compareTo(a.durationMs),
+            'size_desc' => b.respSize.compareTo(a.respSize),
+            'status_desc' => b.statusCode.compareTo(a.statusCode),
+            _ => 0,
+          });
+    }
     _cachedFiltered = res;
     return res;
+  }
+
+  bool _matchFilterExpr(FlowItem f, String expr) {
+    final tokens = expr.split(RegExp(r'\s+')).where((t) => t.isNotEmpty);
+    final label = appLabels[f.appPackage]?.toLowerCase() ?? '';
+    for (final raw in tokens) {
+      final neg = raw.startsWith('-') && raw.length > 1;
+      final tok = neg ? raw.substring(1) : raw;
+      bool matched;
+      final colon = tok.indexOf(':');
+      if (colon > 0) {
+        final k = tok.substring(0, colon);
+        final v = tok.substring(colon + 1);
+        matched = switch (k) {
+          'host' || 'domain' => f.host.toLowerCase().contains(v),
+          'method' || 'm' => f.method.toLowerCase() == v,
+          'path' => f.path.toLowerCase().contains(v),
+          'url' => f.url.toLowerCase().contains(v),
+          'type' || 'ct' => f.respContentType.toLowerCase().contains(v) ||
+              f.reqContentType.toLowerCase().contains(v),
+          'app' => f.appPackage.toLowerCase().contains(v) || label.contains(v),
+          'remark' => f.remark.toLowerCase().contains(v),
+          'status' || 'code' => _matchStatusExpr(f.statusCode, v),
+          _ => f.url.toLowerCase().contains(tok),
+        };
+      } else {
+        matched = f.url.toLowerCase().contains(tok) ||
+            f.host.toLowerCase().contains(tok) ||
+            f.method.toLowerCase().contains(tok) ||
+            f.remark.toLowerCase().contains(tok) ||
+            f.statusCode.toString().contains(tok);
+      }
+      if (neg ? matched : !matched) return false;
+    }
+    return true;
+  }
+
+  bool _matchStatusExpr(int code, String expr) {
+    if (expr.endsWith('xx') && expr.length == 3) {
+      final d = int.tryParse(expr[0]);
+      if (d != null) return code >= d * 100 && code < (d + 1) * 100;
+    }
+    if (expr.startsWith('>=')) {
+      final n = int.tryParse(expr.substring(2));
+      return n != null && code >= n;
+    }
+    if (expr.startsWith('<=')) {
+      final n = int.tryParse(expr.substring(2));
+      return n != null && code <= n;
+    }
+    if (expr.startsWith('!=')) {
+      final n = int.tryParse(expr.substring(2));
+      return n != null && code != n;
+    }
+    if (expr.startsWith('>')) {
+      final n = int.tryParse(expr.substring(1));
+      return n != null && code > n;
+    }
+    if (expr.startsWith('<')) {
+      final n = int.tryParse(expr.substring(1));
+      return n != null && code < n;
+    }
+    return code.toString() == expr;
   }
 
   List<String> get capturedPackages {
@@ -171,6 +364,10 @@ class CaptureController extends ChangeNotifier {
 
   Future<void> init() async {
     initError = null;
+    try {
+      final sp = await SharedPreferences.getInstance();
+      autoMarkReadOnView = sp.getBool(_keyAutoMarkRead) ?? true;
+    } catch (_) {}
     try {
       prefs = await NativeBridge.getPrefs();
       _syncDesktopApiFromPrefs();
@@ -199,7 +396,9 @@ class CaptureController extends ChangeNotifier {
       status = st;
       overlayRunning = st.overlayRunning;
       _syncPermissionFlagsFromStatus(st);
-      _clearCaptureBusy();
+      if (!_toggleInFlight) {
+        _clearCaptureBusy();
+      }
       _applyNativeCollabState(st);
       if (st.pendingBreakpoints >= 0 &&
           st.pendingBreakpoints != pendingBpNotifier.value) {
@@ -449,7 +648,7 @@ class CaptureController extends ChangeNotifier {
     }
   }
 
-  /// 解析 "f-<N>" 形式的会话序号；非标准 ID 返回 0。
+  /// 解析 `"f-<N>"` 形式的会话序号；非标准 ID 返回 0。
   static int parseFlowSeq(String id) {
     if (!id.startsWith('f-')) return 0;
     return int.tryParse(id.substring(2)) ?? 0;
@@ -515,7 +714,9 @@ class CaptureController extends ChangeNotifier {
     final toInsert = <FlowItem>[];
     for (final id in order) {
       final f = mergedById[id]!;
-      if (f.appPackage.isNotEmpty && !appLabels.containsKey(f.appPackage)) {
+      if (f.appPackage.isNotEmpty &&
+          !appLabels.containsKey(f.appPackage) &&
+          _queriedAppMetaPkgs.add(f.appPackage)) {
         needMeta = true;
       }
       final idx = _flowIndex[id];
@@ -557,6 +758,16 @@ class CaptureController extends ChangeNotifier {
     try {
       final list = await api.fetchFlows(limit: 500);
       applyIncomingBatch(list);
+      _flows.sort((a, b) {
+        final sb = parseFlowSeq(b.id);
+        final sa = parseFlowSeq(a.id);
+        if (sb != sa) return sb.compareTo(sa);
+        final tb = b.time?.millisecondsSinceEpoch ?? 0;
+        final ta = a.time?.millisecondsSinceEpoch ?? 0;
+        return tb.compareTo(ta);
+      });
+      _rebuildIndex();
+      _bumpFlows();
     } catch (_) {}
   }
 
@@ -708,8 +919,9 @@ class CaptureController extends ChangeNotifier {
       overlayGranted = res['granted'] == true || overlayGranted;
       overlayRunning = res['running'] == true;
       _bumpStatus();
-      Timer(const Duration(milliseconds: 350), () {
-        unawaited(refreshOverlayStatus());
+      _overlayRefreshTimer?.cancel();
+      _overlayRefreshTimer = Timer(const Duration(milliseconds: 350), () {
+        if (!_disposed) unawaited(refreshOverlayStatus());
       });
     } else {
       await refreshOverlayStatus();
@@ -733,12 +945,13 @@ class CaptureController extends ChangeNotifier {
     if (_appIcons.containsKey(pkg)) return _appIcons[pkg];
     if (_iconPending.add(pkg)) {
       NativeBridge.getAppIconBase64(pkg).then((b64) {
+        if (_disposed) return;
         _appIcons[pkg] = b64.isNotEmpty ? base64Decode(b64) : null;
         _iconPending.remove(pkg);
         // 合并 120ms 内的图标加载回调为一次刷新，避免逐个触发重绘
         _iconFlushTimer ??= Timer(const Duration(milliseconds: 120), () {
           _iconFlushTimer = null;
-          iconsVersion.value++;
+          if (!_disposed) iconsVersion.value++;
         });
       }).catchError((_) {
         _iconPending.remove(pkg);
@@ -761,6 +974,8 @@ class CaptureController extends ChangeNotifier {
 
     if (status.capturing) {
       final prevCapturing = status.capturing;
+      final mySeq = ++_toggleOpSeq;
+      _toggleInFlight = true;
       captureBusy = true;
       status = status.copyWith(capturing: false);
       _bumpStatus();
@@ -775,8 +990,11 @@ class CaptureController extends ChangeNotifier {
         } catch (_) {}
         return '停止抓包失败：$e';
       } finally {
-        captureBusy = false;
-        _bumpStatus();
+        if (mySeq == _toggleOpSeq) {
+          _toggleInFlight = false;
+          captureBusy = false;
+          _bumpStatus();
+        }
       }
     }
 
@@ -961,6 +1179,8 @@ class CaptureController extends ChangeNotifier {
     required bool syncBreakpoint,
     required bool syncGateway,
     required bool syncThrottle,
+    bool syncAutoHighlight = false,
+    bool syncSslProxying = false,
     required bool overwrite,
   }) async {
     if (!isCollabRulesActive) {
@@ -1123,6 +1343,20 @@ class CaptureController extends ChangeNotifier {
         }
       }
 
+      if (syncAutoHighlight && bundle.autoHighlightJson != null) {
+        final cfg = AutoHighlightConfigData.fromJson(bundle.autoHighlightJson!);
+        final err = await api.saveAutoHighlight(cfg);
+        if (err != null) return {'ok': false, 'error': '同步自动高亮失败：$err'};
+        summary.add('自动高亮');
+      }
+
+      if (syncSslProxying && bundle.sslProxyingJson != null) {
+        final cfg = SSLProxyingConfigData.fromJson(bundle.sslProxyingJson!);
+        final err = await api.saveSSLProxying(cfg);
+        if (err != null) return {'ok': false, 'error': '同步 SSL 代理失败：$err'};
+        summary.add('SSL 代理策略');
+      }
+
       return {
         'ok': true,
         'message': summary.isEmpty
@@ -1153,19 +1387,211 @@ class CaptureController extends ChangeNotifier {
     return true;
   }
 
+  Future<void> setAutoMarkReadOnView(bool enabled) async {
+    autoMarkReadOnView = enabled;
+    _bumpStatus();
+    try {
+      final sp = await SharedPreferences.getInstance();
+      await sp.setBool(_keyAutoMarkRead, enabled);
+    } catch (_) {}
+  }
+
+  /// 更新单条/多条会话高亮，立即本地生效并同步内核。
+  Future<bool> setFlowsHighlight(List<String> ids, String value) async {
+    if (ids.isEmpty) return true;
+    final idSet = ids.toSet();
+    final prev = <String, String>{};
+    for (var i = 0; i < _flows.length; i++) {
+      final f = _flows[i];
+      if (idSet.contains(f.id)) {
+        prev[f.id] = f.highlight;
+        _flows[i] = f.copyWith(highlight: value);
+      }
+    }
+    _bumpFlows();
+    final ok = await api.setFlowsHighlight(ids, value);
+    if (!ok) {
+      for (var i = 0; i < _flows.length; i++) {
+        final p = prev[_flows[i].id];
+        if (p != null) _flows[i] = _flows[i].copyWith(highlight: p);
+      }
+      _bumpFlows();
+    }
+    return ok;
+  }
+
+  /// 更新单条/多条会话已阅状态（失败时回滚乐观状态）。
+  Future<bool> setFlowsRead(List<String> ids, bool read) async {
+    if (ids.isEmpty) return true;
+    final idSet = ids.toSet();
+    final prevRead = <String, bool>{};
+    var changed = false;
+    for (var i = 0; i < _flows.length; i++) {
+      final f = _flows[i];
+      if (idSet.contains(f.id) && f.read != read) {
+        prevRead[f.id] = f.read;
+        _flows[i] = f.copyWith(read: read);
+        changed = true;
+      }
+    }
+    if (changed) _bumpFlows();
+    final ok = await api.setFlowsRead(ids, read);
+    if (!ok && prevRead.isNotEmpty) {
+      for (var i = 0; i < _flows.length; i++) {
+        final f = _flows[i];
+        if (prevRead.containsKey(f.id)) {
+          _flows[i] = f.copyWith(read: prevRead[f.id]!);
+        }
+      }
+      _bumpFlows();
+    }
+    return ok;
+  }
+
+  /// 更新单条/多条会话备注。
+  Future<String?> setFlowsRemark(List<String> ids, String remark) async {
+    if (ids.isEmpty) return null;
+    final trimmed = remark.trim();
+    final err = await api.setFlowsRemark(ids, trimmed);
+    if (err != null) return err;
+    final idSet = ids.toSet();
+    for (var i = 0; i < _flows.length; i++) {
+      if (idSet.contains(_flows[i].id)) {
+        _flows[i] = _flows[i].copyWith(remark: trimmed);
+      }
+    }
+    _bumpFlows();
+    return null;
+  }
+
+  /// 删除指定会话列表。
+  Future<int> deleteFlowsByIds(List<String> ids) async {
+    if (ids.isEmpty) return 0;
+    var deleted = 0;
+    final removedIds = <String>{};
+    for (final id in ids) {
+      if (await api.deleteFlowById(id)) {
+        deleted++;
+        removedIds.add(id);
+      }
+    }
+    if (removedIds.isNotEmpty) {
+      _flows.removeWhere((f) => removedIds.contains(f.id));
+      _pausedBuffer.removeWhere((f) => removedIds.contains(f.id));
+      if (removedIds.contains(diffAnchorId)) {
+        diffAnchorId = '';
+        diffAnchorFlow = null;
+      }
+      _rebuildIndex();
+      _bumpFlows();
+    }
+    return deleted;
+  }
+
+  void applySearchQueryImmediately(String v) {
+    _searchDebounce?.cancel();
+    _searchSeq++;
+    searchQuery = v;
+    if (v.trim().isEmpty || filterExprMode) {
+      serverSearchActive = false;
+      serverSearchBusy = false;
+      serverSearchTruncated = false;
+      serverSearchError = null;
+      _serverSearchHitIds = null;
+    }
+    _bumpFlows();
+  }
+
   void setSearchQuery(String v) {
     _searchDebounce?.cancel();
     if (v.isEmpty) {
+      _searchSeq++;
       searchQuery = '';
+      serverSearchActive = false;
+      serverSearchBusy = false;
+      serverSearchTruncated = false;
+      serverSearchError = null;
+      _serverSearchHitIds = null;
       _bumpFlows();
       return;
     }
-    _searchDebounce = Timer(const Duration(milliseconds: 140), () {
-      if (searchQuery != v) {
-        searchQuery = v;
+    _searchDebounce = Timer(const Duration(milliseconds: 160), () {
+      searchQuery = v;
+      if (!filterExprMode && (hasAdvancedSearchOptions || serverSearchActive)) {
+        unawaited(runServerSearch());
+      } else {
+        _searchSeq++;
+        serverSearchActive = false;
+        serverSearchBusy = false;
+        _serverSearchHitIds = null;
         _bumpFlows();
       }
     });
+  }
+
+  Future<void> runServerSearch({
+    String? field,
+    String? op,
+    bool? caseSensitive,
+    bool? negate,
+  }) async {
+    final mySeq = ++_searchSeq;
+    if (field != null) searchField = field;
+    if (op != null) searchOp = op;
+    if (caseSensitive != null) searchCaseSensitive = caseSensitive;
+    if (negate != null) searchNegate = negate;
+
+    final q = searchQuery.trim();
+    if (q.isEmpty || filterExprMode) {
+      serverSearchActive = false;
+      serverSearchBusy = false;
+      serverSearchTruncated = false;
+      serverSearchError = null;
+      _serverSearchHitIds = null;
+      _bumpFlows();
+      return;
+    }
+    serverSearchActive = true;
+    serverSearchBusy = true;
+    serverSearchError = null;
+    _bumpFlows();
+    final fields = searchField == 'all' ? const <String>[] : <String>[searchField];
+    final res = await api.searchFlows(
+      query: q,
+      fields: fields,
+      op: searchOp,
+      caseSensitive: searchCaseSensitive,
+      deep: searchField == 'reqBody' ||
+          searchField == 'respBody' ||
+          searchField == 'all',
+      negate: searchNegate,
+    );
+    if (_disposed || mySeq != _searchSeq) return;
+    serverSearchBusy = false;
+    if (res.error.isNotEmpty) {
+      serverSearchError = res.error;
+      _serverSearchHitIds = null;
+    } else {
+      serverSearchError = null;
+      serverSearchTruncated = res.truncated;
+      _serverSearchHitIds = res.ids.toSet();
+    }
+    _bumpFlows();
+  }
+
+  void clearAdvancedSearch() {
+    _searchDebounce?.cancel();
+    _searchSeq++;
+    searchField = 'all';
+    searchOp = 'contains';
+    searchCaseSensitive = false;
+    searchNegate = false;
+    serverSearchActive = false;
+    serverSearchBusy = false;
+    serverSearchTruncated = false;
+    serverSearchError = null;
+    _serverSearchHitIds = null;
+    _bumpFlows();
   }
 
   void setQuickFilter(String v) {
@@ -1178,6 +1604,117 @@ class CaptureController extends ChangeNotifier {
     if (appFilterPkg == pkg) return;
     appFilterPkg = pkg;
     _bumpFlows();
+  }
+
+  void setMethodFilter(String m) {
+    if (methodFilter == m) return;
+    methodFilter = m;
+    _bumpFlows();
+  }
+
+  void setFilterExprMode(bool on) {
+    if (filterExprMode == on) return;
+    filterExprMode = on;
+    if (on) {
+      _searchSeq++;
+      serverSearchActive = false;
+      serverSearchBusy = false;
+      _serverSearchHitIds = null;
+    }
+    _bumpFlows();
+  }
+
+  void setSortMode(String mode) {
+    if (sortMode == mode) return;
+    sortMode = mode;
+    _bumpFlows();
+  }
+
+  void toggleGroupByDomain() {
+    groupByDomain = !groupByDomain;
+    _bumpFlows();
+  }
+
+  void setComboFilters({
+    Set<String>? protocols,
+    Set<String>? contentTypes,
+    Set<String>? statusGroups,
+    String? nextSortMode,
+  }) {
+    if (protocols != null) {
+      filterProtocols
+        ..clear()
+        ..addAll(protocols);
+    }
+    if (contentTypes != null) {
+      filterContentTypes
+        ..clear()
+        ..addAll(contentTypes);
+    }
+    if (statusGroups != null) {
+      filterStatusGroups
+        ..clear()
+        ..addAll(statusGroups);
+    }
+    if (nextSortMode != null) sortMode = nextSortMode;
+    _bumpFlows();
+  }
+
+  void clearAllFilters() {
+    searchQuery = '';
+    quickFilter = 'all';
+    appFilterPkg = '';
+    methodFilter = '';
+    filterProtocols.clear();
+    filterContentTypes.clear();
+    filterStatusGroups.clear();
+    sortMode = 'time_desc';
+    clearAdvancedSearch();
+  }
+
+  void setDiffAnchor(String flowId, {FlowItem? flow}) {
+    diffAnchorId = flowId;
+    diffAnchorFlow = flow ?? flowByIdLocal(flowId);
+    _bumpFlows();
+  }
+
+  FlowItem? flowByIdLocal(String id) {
+    if (id.isEmpty) return null;
+    for (final f in _flows) {
+      if (f.id == id) return f;
+    }
+    if (diffAnchorFlow != null && diffAnchorFlow!.id == id) {
+      return diffAnchorFlow;
+    }
+    return null;
+  }
+
+  Future<void> loadSavedFilters() async {
+    savedFilters = await api.fetchSavedFilters();
+    _bumpStatus();
+  }
+
+  Future<bool> saveCurrentFilterPreset(String name, String expr) async {
+    final next = [
+      ...savedFilters.where((e) => e.name != name),
+      SavedFilterPreset(name: name, expression: expr),
+    ];
+    final ok = await api.saveSavedFilters(next);
+    if (ok) {
+      savedFilters = next;
+      _bumpStatus();
+    }
+    return ok;
+  }
+
+  Future<bool> removeSavedFilterPreset(String name) async {
+    final next = savedFilters.where((e) => e.name != name).toList();
+    final ok = await api.saveSavedFilters(next);
+    if (ok) {
+      savedFilters = next;
+      _bumpStatus();
+    }
+    return ok;
   }
 
   void togglePauseUi() {
@@ -1199,6 +1736,7 @@ class CaptureController extends ChangeNotifier {
 
   @override
   void dispose() {
+    _disposed = true;
     _statusSub?.cancel();
     _flowSub?.cancel();
     _statsTimer?.cancel();
@@ -1208,6 +1746,7 @@ class CaptureController extends ChangeNotifier {
     _batchFlushTimer?.cancel();
     _iconFlushTimer?.cancel();
     _searchDebounce?.cancel();
+    _overlayRefreshTimer?.cancel();
     pendingBpNotifier.dispose();
     flowsVersion.dispose();
     statusVersion.dispose();

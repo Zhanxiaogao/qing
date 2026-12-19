@@ -1,19 +1,25 @@
+import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import '../core/code_generator.dart';
 import '../core/kernel_api.dart';
+import '../core/kernel_api_ext.dart';
+import '../core/native_bridge.dart';
 import '../state/capture_controller.dart';
 import '../theme/qing_theme.dart';
-import 'flow_detail_page.dart';
+import '../widgets/confirm_dialog.dart';
+import '../widgets/glass_nav_bar.dart';
+import '../widgets/qing_ui_kit.dart';
 
-class _HeaderEntry {
+class _KvRow {
   final TextEditingController keyCtrl;
   final TextEditingController valCtrl;
   bool enabled;
 
-  _HeaderEntry(String k, String v)
-      : enabled = true,
-        keyCtrl = TextEditingController(text: k),
+  _KvRow(String k, String v, {this.enabled = true})
+      : keyCtrl = TextEditingController(text: k),
         valCtrl = TextEditingController(text: v);
 
   void dispose() {
@@ -22,9 +28,100 @@ class _HeaderEntry {
   }
 }
 
-/// REST Composer / 编辑并重发页面：
-/// - 支持从任意抓包详情预填（initialFlow），也可空白构造请求
-/// - 经由嵌入式 Go 内核 `POST /api/replay` 发送，结果自动记入抓包列表并在页内即时渲染
+class _MultipartRow {
+  final TextEditingController nameCtrl;
+  final TextEditingController valCtrl;
+  bool isFile;
+  String fileName;
+  String contentBase64;
+  bool enabled;
+
+  _MultipartRow({
+    String name = '',
+    String value = '',
+    this.isFile = false,
+    this.fileName = '',
+    this.contentBase64 = '',
+    this.enabled = true,
+  })  : nameCtrl = TextEditingController(text: name),
+        valCtrl = TextEditingController(text: value);
+
+  void dispose() {
+    nameCtrl.dispose();
+    valCtrl.dispose();
+  }
+}
+
+class _RestResult {
+  final bool ok;
+  final bool cancelled;
+  final int statusCode;
+  final String statusText;
+  final String protocol;
+  final List<List<String>> headers;
+  final String body;
+  final String bodyBase64;
+  final String mime;
+  final int size;
+  final int durationMs;
+  final String error;
+
+  const _RestResult({
+    required this.ok,
+    this.cancelled = false,
+    this.statusCode = 0,
+    this.statusText = '',
+    this.protocol = '',
+    this.headers = const [],
+    this.body = '',
+    this.bodyBase64 = '',
+    this.mime = '',
+    this.size = 0,
+    this.durationMs = 0,
+    this.error = '',
+  });
+
+  factory _RestResult.fromResponse(Map<String, dynamic> resp) {
+    final ok = resp['ok'] == true;
+    final res = resp['result'] is Map ? Map<String, dynamic>.from(resp['result'] as Map) : null;
+    if (res == null) {
+      return _RestResult(
+        ok: false,
+        error: (resp['error'] ?? '请求失败').toString(),
+      );
+    }
+    final rawHeaders = (res['headers'] as List?) ?? const [];
+    final hdrs = <List<String>>[];
+    for (final h in rawHeaders) {
+      if (h is List && h.length >= 2) {
+        hdrs.add([h[0].toString(), h[1].toString()]);
+      }
+    }
+    final metrics = (res['metrics'] as Map?) ?? const {};
+    final totalMs = (metrics['totalMs'] as num?)?.round() ??
+        (metrics['durationMs'] as num?)?.round() ??
+        0;
+    return _RestResult(
+      ok: ok && (res['error'] ?? '').toString().isEmpty,
+      cancelled: res['cancelled'] == true,
+      statusCode: (res['statusCode'] as num?)?.toInt() ?? 0,
+      statusText: (res['statusText'] ?? '').toString(),
+      protocol: (res['protocol'] ?? '').toString(),
+      headers: hdrs,
+      body: (res['body'] ?? '').toString(),
+      bodyBase64: (res['bodyBase64'] ?? '').toString(),
+      mime: (res['mime'] ?? '').toString(),
+      size: (res['size'] as num?)?.toInt() ?? 0,
+      durationMs: totalMs,
+      error: (res['error'] ?? resp['error'] ?? '').toString(),
+    );
+  }
+}
+
+/// REST 请求构造器（全面接入嵌入式内核 `/api/rest/*` 引擎）：
+/// - 集合/文件夹管理、Postman/OpenAPI 导入导出、发送历史、环境变量 `{{var}}` 与 Cookie Jar
+/// - Params / Headers / Auth (Bearer/Basic/API Key) / Body (JSON/Form/Multipart/Binary/Raw)
+/// - 支持发送中实时取消、批量发送 N 次、cURL 导入、21 语言代码生成与旧版收藏自动迁移
 class ComposerPage extends StatefulWidget {
   final CaptureController ctrl;
   final FlowItem? initialFlow;
@@ -49,166 +146,1102 @@ class _ComposerPageState extends State<ComposerPage> {
     'HEAD',
     'OPTIONS',
   ];
+  static const _kLegacyFavorites = 'qing_composer_favorites_v1';
+  static const _kMigratedFlag = 'qing_composer_migrated_v2';
 
   String _method = 'GET';
-  String _protocol = ''; // ''(自动) | HTTP/1.1 | HTTP/2.0
+  String _protocol = 'auto'; // auto | http1 | http2
+  String _reqTab = 'params'; // params | headers | auth | body
+  String _bodyMode = 'none'; // none | json | urlencode | multipart | binary | text
+  String _authMode = 'none'; // none | bearer | basic | apikey
+  int _apiKeyTarget = 0; // 0=Header, 1=Query
+  String _respTab = 'body'; // body | headers | cookies
+  String _respBodyView = 'pretty'; // pretty | tree | hex | image
+
   late final TextEditingController _urlCtrl;
   late final TextEditingController _bodyCtrl;
-  final List<_HeaderEntry> _headers = [];
+  late final TextEditingController _bearerCtrl;
+  late final TextEditingController _basicUserCtrl;
+  late final TextEditingController _basicPassCtrl;
+  late final TextEditingController _apiKeyNameCtrl;
+  late final TextEditingController _apiKeyValCtrl;
 
+  final List<_KvRow> _params = [];
+  final List<_KvRow> _headers = [];
+  final List<_KvRow> _formRows = [];
+  final List<_MultipartRow> _mpRows = [];
+  String _binaryFileName = '';
+  String _binaryBase64 = '';
+
+  bool _syncingUrl = false;
   bool _sending = false;
-  ReplayOutcome? _outcome;
-  String _rawBodyBase64 = '';
-  bool _bodyEdited = false;
-  bool _initialReqTruncated = false;
-
-  bool get _usingRawBody => _rawBodyBase64.isNotEmpty && !_bodyEdited;
+  String _activeReqId = '';
+  _RestResult? _result;
+  String _activeEnvName = '';
 
   @override
   void initState() {
     super.initState();
+    _bearerCtrl = TextEditingController();
+    _basicUserCtrl = TextEditingController();
+    _basicPassCtrl = TextEditingController();
+    _apiKeyNameCtrl = TextEditingController();
+    _apiKeyValCtrl = TextEditingController();
+
     final f = widget.initialFlow;
     if (f != null) {
-      // 保留非预置 HTTP 方法（如 PROPFIND/TRACE 等），避免编辑重发时被静默改写成 GET。
       final m = f.method.trim().toUpperCase();
       _method = m.isNotEmpty ? m : 'GET';
       _urlCtrl = TextEditingController(text: f.url);
       _bodyCtrl = TextEditingController(text: f.reqBody);
-      _rawBodyBase64 = f.effectiveReqBodyBase64;
-      _initialReqTruncated = f.reqTruncated;
       for (final h in f.reqHeaders) {
-        final k = h[0];
-        final kl = k.toLowerCase();
+        if (h.length < 2) continue;
+        final kl = h[0].trim().toLowerCase();
         if (kl == 'host' || kl == 'content-length') continue;
-        _headers.add(_HeaderEntry(k, h[1]));
+        _headers.add(_KvRow(h[0], h[1]));
       }
+      _bodyMode = _detectBodyMode(f.reqBody, f.reqContentType);
+      if (_bodyMode == 'urlencode') _populateForm(f.reqBody);
+      if (f.reqBody.isNotEmpty) _reqTab = 'body';
     } else {
       _urlCtrl = TextEditingController(text: 'https://httpbin.org/get');
       _bodyCtrl = TextEditingController();
-      _headers.add(_HeaderEntry('User-Agent', 'Qing-Mobile/1.0'));
-      _headers.add(_HeaderEntry('Accept', '*/*'));
+      _headers.add(_KvRow('User-Agent', 'Qing-Mobile/1.0'));
+      _headers.add(_KvRow('Accept', '*/*'));
     }
-    _bodyCtrl.addListener(_onBodyChanged);
-  }
-
-  void _onBodyChanged() {
-    if (_rawBodyBase64.isNotEmpty && !_bodyEdited) {
-      setState(() => _bodyEdited = true);
-    }
+    _syncParamsFromUrl(_urlCtrl.text);
+    _urlCtrl.addListener(_onUrlChanged);
+    _initEngineData();
   }
 
   @override
   void dispose() {
-    _bodyCtrl.removeListener(_onBodyChanged);
+    _urlCtrl.removeListener(_onUrlChanged);
     _urlCtrl.dispose();
     _bodyCtrl.dispose();
-    for (final h in _headers) {
-      h.dispose();
+    _bearerCtrl.dispose();
+    _basicUserCtrl.dispose();
+    _basicPassCtrl.dispose();
+    _apiKeyNameCtrl.dispose();
+    _apiKeyValCtrl.dispose();
+    for (final r in _params) {
+      r.dispose();
+    }
+    for (final r in _headers) {
+      r.dispose();
+    }
+    for (final r in _formRows) {
+      r.dispose();
+    }
+    for (final r in _mpRows) {
+      r.dispose();
     }
     super.dispose();
   }
 
-  Future<void> _send() async {
-    final url = _urlCtrl.text.trim();
-    if (url.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('请先输入请求 URL')),
-      );
+  Future<void> _initEngineData() async {
+    await _migrateLegacyFavoritesOnce();
+    await _refreshActiveEnvName();
+  }
+
+  Future<void> _migrateLegacyFavoritesOnce() async {
+    try {
+      final sp = await SharedPreferences.getInstance();
+      if (sp.getBool(_kMigratedFlag) == true) return;
+      final favRaw = sp.getString(_kLegacyFavorites);
+      if (favRaw != null && favRaw.isNotEmpty) {
+        final favs = (jsonDecode(favRaw) as List).whereType<Map>().toList();
+        if (favs.isNotEmpty) {
+          final existing = await widget.ctrl.api.fetchRestCollections();
+          final apiNodes = favs.map((m) {
+            final now = DateTime.now().millisecondsSinceEpoch;
+            final rawHeaders = ((m['headers'] as List?) ?? const [])
+                .whereType<List>()
+                .where((e) => e.length >= 2)
+                .map((e) => {'key': '${e[0]}', 'value': '${e[1]}'})
+                .toList();
+            return {
+              'id': 'api_${m['id'] ?? now}',
+              'name': (m['name'] ?? m['url'] ?? '收藏请求').toString(),
+              'type': 'api',
+              'api': {
+                'id': 'api_${m['id'] ?? now}',
+                'type': 'api',
+                'name': (m['name'] ?? m['url'] ?? '收藏请求').toString(),
+                'method': (m['method'] ?? 'GET').toString(),
+                'url': {'base': (m['url'] ?? '').toString()},
+                'headers': rawHeaders,
+                'body': {
+                  'mode': _mapLegacyBodyMode((m['bodyMode'] ?? 'none').toString()),
+                  'text': (m['body'] ?? '').toString(),
+                },
+                'auth': {'mode': 'none'},
+              },
+            };
+          }).toList();
+          final migrated = {
+            'id': 'col_legacy_migrated',
+            'name': '旧版迁移收藏',
+            'type': 'collection',
+            'items': apiNodes,
+          };
+          final next = [
+            ...existing.where((c) => c['id'] != 'col_legacy_migrated'),
+            migrated,
+          ];
+          final saved = await widget.ctrl.api.saveRestCollections(next);
+          if (!saved) return;
+        }
+      }
+      await sp.setBool(_kMigratedFlag, true);
+    } catch (_) {}
+  }
+
+  String _mapLegacyBodyMode(String m) => switch (m) {
+        'form' => 'urlencode',
+        'raw' => 'text',
+        'json' => 'json',
+        _ => 'none',
+      };
+
+  Future<void> _refreshActiveEnvName() async {
+    final envData = await widget.ctrl.api.fetchRestEnvironments();
+    if (!mounted || envData == null) return;
+    final activeId = (envData['activatedId'] ?? '').toString();
+    final envs = ((envData['environments'] as List?) ?? const []).whereType<Map>();
+    var name = '';
+    for (final e in envs) {
+      if (e['id']?.toString() == activeId && activeId != 'environment-global') {
+        name = (e['name'] ?? '').toString();
+        break;
+      }
+    }
+    setState(() => _activeEnvName = name);
+  }
+
+  String _detectBodyMode(String body, String ct) {
+    final c = ct.toLowerCase();
+    if (c.contains('application/x-www-form-urlencoded')) return 'urlencode';
+    if (c.contains('multipart/')) return 'multipart';
+    if (c.contains('json') || looksLikeJsonText(body)) return 'json';
+    if (body.trim().isEmpty) return 'none';
+    return 'text';
+  }
+
+  void _syncParamsFromUrl(String rawUrl) {
+    final (_, parsed) = splitUrlQuery(rawUrl);
+    for (final r in _params) {
+      r.dispose();
+    }
+    _params.clear();
+    for (final (k, v) in parsed) {
+      _params.add(_KvRow(k, v));
+    }
+  }
+
+  void _syncUrlFromParams() {
+    _syncingUrl = true;
+    final next = composeUrlWithQuery(
+      _urlCtrl.text.trim(),
+      _params.map((r) => (r.keyCtrl.text, r.valCtrl.text, r.enabled)).toList(),
+    );
+    _urlCtrl.value = TextEditingValue(
+      text: next,
+      selection: TextSelection.collapsed(offset: next.length),
+    );
+    _syncingUrl = false;
+  }
+
+  void _populateForm(String body) {
+    for (final r in _formRows) {
+      r.dispose();
+    }
+    _formRows.clear();
+    for (final e in parseUrlEncodedForm(body)) {
+      _formRows.add(_KvRow(e.key, e.value));
+    }
+    if (_formRows.isEmpty) _formRows.add(_KvRow('', ''));
+  }
+
+  void _onUrlChanged() {
+    if (_syncingUrl) return;
+    setState(() => _syncParamsFromUrl(_urlCtrl.text));
+  }
+
+  void _toast(String msg) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(msg), duration: const Duration(seconds: 2)),
+    );
+  }
+
+  Map<String, dynamic> _buildApiItem({String? customName}) {
+    final (baseUrl, _) = splitUrlQuery(_urlCtrl.text.trim());
+    final queryItems = _params
+        .where((r) => r.keyCtrl.text.trim().isNotEmpty)
+        .map((r) => {
+              'key': r.keyCtrl.text.trim(),
+              'value': r.valCtrl.text,
+              'disabled': !r.enabled,
+            })
+        .toList();
+    final headerItems = _headers
+        .where((r) => r.keyCtrl.text.trim().isNotEmpty)
+        .map((r) => {
+              'key': r.keyCtrl.text.trim(),
+              'value': r.valCtrl.text,
+              'disabled': !r.enabled,
+            })
+        .toList();
+
+    final bodyMap = <String, dynamic>{'mode': _bodyMode};
+    if (_bodyMode == 'json' || _bodyMode == 'text') {
+      bodyMap['text'] = _bodyCtrl.text;
+    } else if (_bodyMode == 'urlencode') {
+      bodyMap['urlencodes'] = _formRows
+          .where((r) => r.keyCtrl.text.trim().isNotEmpty)
+          .map((r) => {
+                'key': r.keyCtrl.text.trim(),
+                'value': r.valCtrl.text,
+                'disabled': !r.enabled,
+              })
+          .toList();
+    } else if (_bodyMode == 'multipart') {
+      bodyMap['multiparts'] = _mpRows
+          .where((r) => r.nameCtrl.text.trim().isNotEmpty)
+          .map((r) => {
+                'type': r.isFile ? 2 : 0,
+                'name': r.nameCtrl.text.trim(),
+                if (!r.isFile) 'payload': r.valCtrl.text,
+                if (r.isFile) 'fileName': r.fileName,
+                if (r.isFile) 'contentBase64': r.contentBase64,
+                'disabled': !r.enabled,
+              })
+          .toList();
+    } else if (_bodyMode == 'binary' && _binaryBase64.isNotEmpty) {
+      bodyMap['fileName'] = _binaryFileName;
+      bodyMap['contentBase64'] = _binaryBase64;
+    }
+
+    final authMap = <String, dynamic>{'mode': _authMode};
+    if (_authMode == 'bearer') {
+      authMap['bearer'] = {'token': _bearerCtrl.text.trim()};
+    } else if (_authMode == 'basic') {
+      authMap['basic'] = {
+        'key': _basicUserCtrl.text,
+        'value': _basicPassCtrl.text,
+      };
+    } else if (_authMode == 'apikey') {
+      authMap['apikey'] = {
+        'key': _apiKeyNameCtrl.text.trim(),
+        'value': _apiKeyValCtrl.text,
+        'type': _apiKeyTarget,
+      };
+    }
+
+    final now = DateTime.now().millisecondsSinceEpoch;
+    return {
+      'id': 'req_$now',
+      'type': 'api',
+      'name': customName ?? '$_method $baseUrl',
+      'method': _method,
+      'url': {
+        'base': baseUrl,
+        if (queryItems.isNotEmpty) 'query': queryItems,
+      },
+      'headers': headerItems,
+      'body': bodyMap,
+      'auth': authMap,
+      'settings': {
+        'protocol': _protocol,
+        'proxy': {'type': 'debug'},
+        'maxRedirect': 10,
+        'autoSave': true,
+        'autoCookie': true,
+        'sslVerify': false,
+        'timeoutMs': 30000,
+      },
+    };
+  }
+
+  Future<void> _sendOrCancel() async {
+    if (_sending) {
+      if (_activeReqId.isNotEmpty) {
+        await widget.ctrl.api.restCancelRequest(_activeReqId);
+      }
       return;
     }
+    final url = _urlCtrl.text.trim();
+    if (url.isEmpty) {
+      _toast('请先输入请求 URL');
+      return;
+    }
+    final reqId = 'mob_${DateTime.now().microsecondsSinceEpoch}';
     setState(() {
       _sending = true;
-      _outcome = null;
+      _activeReqId = reqId;
+      _result = null;
     });
-    final hdrs = <List<String>>[];
-    final useRaw = _usingRawBody;
-    for (final h in _headers) {
-      if (!h.enabled) continue;
-      final k = h.keyCtrl.text.trim();
-      if (k.isEmpty) continue;
-      // 转为明文文本发送时，自动剥离冲突的 Content-Encoding，避免服务端按旧压缩格式解码明文
-      if (!useRaw && _rawBodyBase64.isNotEmpty && k.toLowerCase() == 'content-encoding') {
-        continue;
-      }
-      hdrs.add([k, h.valCtrl.text]);
-    }
-    ReplayOutcome? res;
-    try {
-      res = await widget.ctrl.api.sendRequestSpec(
-        method: _method,
-        url: url,
-        headers: hdrs,
-        body: useRaw ? '' : _bodyCtrl.text,
-        bodyBase64: useRaw ? _rawBodyBase64 : '',
-        protocol: _protocol,
-      );
-    } catch (e) {
-      res = ReplayOutcome(ok: false, error: '$e');
-    } finally {
-      if (mounted) {
-        setState(() {
-          _sending = false;
-          _outcome = res;
-        });
-      }
-    }
+    final resp = await widget.ctrl.api.restSendSpec(
+      reqId: reqId,
+      apiItem: _buildApiItem(),
+    );
     if (!mounted) return;
+    final parsed = _RestResult.fromResponse(resp);
+    setState(() {
+      _sending = false;
+      _activeReqId = '';
+      _result = parsed;
+      _respTab = 'body';
+      _respBodyView = parsed.mime.toLowerCase().startsWith('image/') &&
+              parsed.bodyBase64.isNotEmpty
+          ? 'image'
+          : (looksLikeJsonText(parsed.body) ? 'pretty' : 'pretty');
+    });
     widget.ctrl.refreshFlows();
   }
 
-  void _formatBodyJson() {
-    final raw = _bodyCtrl.text.trim();
-    if (raw.isEmpty) return;
-    try {
-      final obj = jsonDecode(raw);
-      _bodyCtrl.text = const JsonEncoder.withIndent('  ').convert(obj);
-      setState(() {});
-    } catch (_) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('当前请求体不是合法 JSON')),
-      );
+  Future<void> _batchSendDialog() async {
+    if (_sending) return;
+    if (_urlCtrl.text.trim().isEmpty) {
+      _toast('请先填写请求 URL');
+      return;
     }
+    var count = 5;
+    final confirmed = await showDialog<int>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDlg) => AlertDialog(
+          title: const Text('批量发送请求'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text('连续发送当前请求 $count 次，统计成功率与平均耗时。'),
+              Slider(
+                min: 2,
+                max: 20,
+                divisions: 18,
+                value: count.toDouble(),
+                label: '$count 次',
+                onChanged: (v) => setDlg(() => count = v.round()),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('取消')),
+            FilledButton(onPressed: () => Navigator.pop(ctx, count), child: const Text('开始发送')),
+          ],
+        ),
+      ),
+    );
+    if (confirmed == null || !mounted) return;
+    setState(() => _sending = true);
+    var okCount = 0;
+    var doneCount = 0;
+    var totalMs = 0;
+    _RestResult? last;
+    for (var i = 0; i < confirmed; i++) {
+      if (!_sending) break;
+      final reqId = 'mob_b_${DateTime.now().microsecondsSinceEpoch}_$i';
+      _activeReqId = reqId;
+      final resp = await widget.ctrl.api.restSendSpec(
+        reqId: reqId,
+        apiItem: _buildApiItem(),
+      );
+      doneCount++;
+      last = _RestResult.fromResponse(resp);
+      if (last.ok) okCount++;
+      totalMs += last.durationMs;
+      if (!mounted) return;
+      if (!_sending) break;
+    }
+    _activeReqId = '';
+    setState(() {
+      _sending = false;
+      if (last != null) _result = last;
+    });
+    final avg = doneCount > 0 ? (totalMs / doneCount).round() : 0;
+    _toast('批量发送完成：$okCount/$doneCount 成功 · 平均 ${avg}ms');
+    unawaited(widget.ctrl.syncFlowsSnapshot());
+  }
+
+  void _applyApiItem(Map<String, dynamic> api) {
+    final urlObj = api['url'];
+    final base = urlObj is Map ? (urlObj['base'] ?? '').toString() : (urlObj ?? '').toString();
+    final qList = urlObj is Map && urlObj['query'] is List ? (urlObj['query'] as List) : const [];
+    final fullUrl = qList.isEmpty
+        ? base
+        : composeUrlWithQuery(
+            base,
+            qList
+                .whereType<Map>()
+                .map((q) => ('${q['key'] ?? ''}', '${q['value'] ?? ''}', q['disabled'] != true))
+                .toList(),
+          );
+    setState(() {
+      _method = (api['method'] ?? 'GET').toString().toUpperCase();
+      _syncingUrl = true;
+      _urlCtrl.text = fullUrl;
+      if (qList.isNotEmpty) {
+        for (final r in _params) {
+          r.dispose();
+        }
+        _params.clear();
+        for (final q in qList.whereType<Map>()) {
+          _params.add(_KvRow(
+            '${q['key'] ?? ''}',
+            '${q['value'] ?? ''}',
+            enabled: q['disabled'] != true,
+          ));
+        }
+      } else {
+        _syncParamsFromUrl(fullUrl);
+      }
+      _syncingUrl = false;
+
+      for (final r in _headers) {
+        r.dispose();
+      }
+      _headers.clear();
+      for (final h in ((api['headers'] as List?) ?? const []).whereType<Map>()) {
+        final k = '${h['key'] ?? ''}';
+        if (k.trim().isEmpty) continue;
+        _headers.add(_KvRow(k, '${h['value'] ?? ''}', enabled: h['disabled'] != true));
+      }
+
+      // 先彻底重置上一个请求的 Body 与 Auth 状态，防止串数据
+      for (final r in _formRows) {
+        r.dispose();
+      }
+      _formRows.clear();
+      for (final r in _mpRows) {
+        r.dispose();
+      }
+      _mpRows.clear();
+      _binaryBase64 = '';
+      _binaryFileName = '';
+      _bearerCtrl.clear();
+      _basicUserCtrl.clear();
+      _basicPassCtrl.clear();
+      _apiKeyNameCtrl.clear();
+      _apiKeyValCtrl.clear();
+      _apiKeyTarget = 0;
+
+      final bodyObj = (api['body'] as Map?) ?? const {};
+      _bodyMode = (bodyObj['mode'] ?? 'none').toString();
+      if (_bodyMode == 'raw') _bodyMode = 'text';
+      _bodyCtrl.text = (bodyObj['text'] ?? '').toString();
+      if (_bodyMode == 'urlencode') {
+        for (final f in ((bodyObj['urlencodes'] as List?) ?? const []).whereType<Map>()) {
+          _formRows.add(_KvRow('${f['key'] ?? ''}', '${f['value'] ?? ''}', enabled: f['disabled'] != true));
+        }
+      } else if (_bodyMode == 'multipart') {
+        for (final f in ((bodyObj['multiparts'] as List?) ?? const []).whereType<Map>()) {
+          _mpRows.add(
+            _MultipartRow(
+              name: '${f['key'] ?? ''}',
+              value: '${f['value'] ?? ''}',
+              enabled: f['disabled'] != true,
+              isFile: f['type'] == 'file' || '${f['fileName'] ?? ''}'.isNotEmpty,
+              fileName: '${f['fileName'] ?? ''}',
+              contentBase64: '${f['contentBase64'] ?? ''}',
+            ),
+          );
+        }
+      } else if (_bodyMode == 'binary') {
+        _binaryFileName = (bodyObj['fileName'] ?? '').toString();
+        _binaryBase64 = (bodyObj['contentBase64'] ?? '').toString();
+      }
+
+      final settingsObj = (api['settings'] as Map?) ?? const {};
+      final proto = (settingsObj['protocol'] ?? '').toString().toLowerCase();
+      if (proto == 'http1' || proto == 'http2' || proto == 'auto') {
+        _protocol = proto;
+      }
+
+      final authObj = (api['auth'] as Map?) ?? const {};
+      _authMode = (authObj['mode'] ?? 'none').toString();
+      if (_authMode == 'inherit') _authMode = 'none';
+      if (authObj['bearer'] is Map) {
+        _bearerCtrl.text = (authObj['bearer']['token'] ?? '').toString();
+      }
+      if (authObj['basic'] is Map) {
+        _basicUserCtrl.text = (authObj['basic']['key'] ?? '').toString();
+        _basicPassCtrl.text = (authObj['basic']['value'] ?? '').toString();
+      }
+      if (authObj['apikey'] is Map) {
+        _apiKeyNameCtrl.text = (authObj['apikey']['key'] ?? '').toString();
+        _apiKeyValCtrl.text = (authObj['apikey']['value'] ?? '').toString();
+        _apiKeyTarget = (authObj['apikey']['type'] as num?)?.toInt() ?? 0;
+      }
+    });
+  }
+
+  Future<void> _showImportCurlDialog() async {
+    final ctrl = TextEditingController();
+    final cmd = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('导入 cURL 命令'),
+        content: TextField(
+          controller: ctrl,
+          minLines: 4,
+          maxLines: 8,
+          style: const TextStyle(fontSize: 12, fontFamily: 'monospace'),
+          decoration: const InputDecoration(
+            hintText: "curl -X POST 'https://api.example.com' -d '{\"a\":1}'",
+            border: OutlineInputBorder(),
+          ),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('取消')),
+          FilledButton(onPressed: () => Navigator.pop(ctx, ctrl.text.trim()), child: const Text('解析填充')),
+        ],
+      ),
+    );
+    ctrl.dispose();
+    if (cmd == null || cmd.isEmpty || !mounted) return;
+    final p = await widget.ctrl.api.parseRestCurl(cmd);
+    if (!mounted) return;
+    if (!p.ok) {
+      _toast(p.error.isNotEmpty ? p.error : '解析 cURL 失败');
+      return;
+    }
+    if (p.rawApi != null) {
+      _applyApiItem(p.rawApi!);
+    } else {
+      _applyApiItem({
+        'method': p.method,
+        'url': {'base': p.url},
+        'headers': p.headers.map((h) => {'key': h[0], 'value': h[1]}).toList(),
+        'body': {
+          'mode': p.bodyMode == 'form'
+              ? 'urlencode'
+              : (p.bodyMode == 'raw' ? 'text' : p.bodyMode),
+          'text': p.body,
+        },
+      });
+    }
+    _toast('已导入 cURL');
+  }
+
+  Future<void> _showCollectionsAndHistorySheet() async {
+    var tab = 'collections';
+    var cols = await widget.ctrl.api.fetchRestCollections();
+    var hist = await widget.ctrl.api.fetchRestHistory();
+    if (!mounted) return;
+
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      showDragHandle: true,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setSheet) {
+          final accent = Theme.of(ctx).colorScheme.primary;
+          Future<void> reload() async {
+            cols = await widget.ctrl.api.fetchRestCollections();
+            hist = await widget.ctrl.api.fetchRestHistory();
+            setSheet(() {});
+          }
+
+          Future<void> saveCurrentToCol() async {
+            final nameCtrl = TextEditingController(
+              text: '$_method ${Uri.tryParse(_urlCtrl.text.trim())?.path ?? ""}',
+            );
+            final name = await showDialog<String>(
+              context: ctx,
+              builder: (dctx) => AlertDialog(
+                title: const Text('保存当前请求到集合'),
+                content: TextField(
+                  controller: nameCtrl,
+                  autofocus: true,
+                  decoration: const InputDecoration(labelText: '请求名称', isDense: true),
+                ),
+                actions: [
+                  TextButton(onPressed: () => Navigator.pop(dctx), child: const Text('取消')),
+                  FilledButton(onPressed: () => Navigator.pop(dctx, nameCtrl.text.trim()), child: const Text('保存')),
+                ],
+              ),
+            );
+            nameCtrl.dispose();
+            if (name == null || name.isEmpty) return;
+            final apiItem = _buildApiItem(customName: name);
+            final node = {
+              'id': apiItem['id'],
+              'name': name,
+              'type': 'api',
+              'api': apiItem,
+            };
+            if (cols.isEmpty) {
+              cols = [
+                {
+                  'id': 'col_default',
+                  'name': '默认集合',
+                  'type': 'collection',
+                  'items': [node],
+                },
+              ];
+            } else {
+              final first = Map<String, dynamic>.from(cols.first);
+              final items = List<dynamic>.from((first['items'] as List?) ?? const []);
+              items.insert(0, node);
+              first['items'] = items;
+              cols = [first, ...cols.skip(1)];
+            }
+            await widget.ctrl.api.saveRestCollections(cols);
+            await reload();
+            _toast('已保存到集合「$name」');
+          }
+
+          Future<void> importCollectionFile() async {
+            final picked = await NativeBridge.pickTextFile();
+            if (picked['ok'] != true) return;
+            final content = (picked['content'] as String?) ?? '';
+            final fileName = (picked['name'] as String?) ?? 'imported';
+            final res = await widget.ctrl.api.importRestCollection(content, name: fileName);
+            if (res['ok'] == true) {
+              _toast('导入集合成功');
+              await reload();
+            } else {
+              _toast('导入失败：${res['error'] ?? "格式不支持"}');
+            }
+          }
+
+          return DraggableScrollableSheet(
+            expand: false,
+            initialChildSize: 0.78,
+            minChildSize: 0.45,
+            maxChildSize: 0.94,
+            builder: (ctx, sc) => Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+              child: Column(
+                children: [
+                  QingSheetHeader(
+                    title: '集合与历史',
+                    subtitle: '数据直连内核 /api/rest 持久化存储',
+                    trailing: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        IconButton(
+                          tooltip: '导入 Postman / OpenAPI / Qing 集合',
+                          icon: const Icon(Icons.file_open_outlined, size: 19),
+                          onPressed: importCollectionFile,
+                        ),
+                        IconButton(
+                          tooltip: '保存当前请求',
+                          icon: Icon(Icons.bookmark_add_outlined, size: 20, color: accent),
+                          onPressed: saveCurrentToCol,
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  QingSegmentedTabs<String>(
+                    items: [
+                      ('collections', '集合 (${cols.length})'),
+                      ('history', '历史 (${hist.length})'),
+                    ],
+                    selected: tab,
+                    onChanged: (v) => setSheet(() => tab = v),
+                  ),
+                  const SizedBox(height: 8),
+                  Expanded(
+                    child: tab == 'collections'
+                        ? (cols.isEmpty
+                            ? const QingEmptyState(
+                                icon: Icons.folder_open_rounded,
+                                title: '暂无请求集合',
+                                subtitle: '点击右上角书签图标保存当前请求，或导入 Postman/OpenAPI 文件。',
+                              )
+                            : ListView(
+                                controller: sc,
+                                children: cols.map((col) {
+                                  final items = ((col['items'] as List?) ?? const []).whereType<Map>().toList();
+                                  return Card(
+                                    margin: const EdgeInsets.only(bottom: 8),
+                                    child: ExpansionTile(
+                                      initiallyExpanded: true,
+                                      title: Text(
+                                        '${col['name'] ?? "集合"} (${items.length})',
+                                        style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700),
+                                      ),
+                                      children: items.map((it) {
+                                        final api = it['api'] is Map
+                                            ? Map<String, dynamic>.from(it['api'] as Map)
+                                            : null;
+                                        if (api == null) return const SizedBox.shrink();
+                                        final m = (api['method'] ?? 'GET').toString();
+                                        return ListTile(
+                                          dense: true,
+                                          leading: QingBadgeTag(text: m, color: methodColor(m), mono: true),
+                                          title: Text(
+                                            (it['name'] ?? api['name'] ?? '').toString(),
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: const TextStyle(fontSize: 12.8),
+                                          ),
+                                          onTap: () {
+                                            _applyApiItem(api);
+                                            Navigator.pop(ctx);
+                                          },
+                                        );
+                                      }).toList(),
+                                    ),
+                                  );
+                                }).toList(),
+                              ))
+                        : (hist.isEmpty
+                            ? const QingEmptyState(
+                                icon: Icons.history_rounded,
+                                title: '暂无发送历史',
+                                subtitle: '发送请求后会自动写入内核历史。',
+                              )
+                            : Column(
+                                children: [
+                                  Align(
+                                    alignment: Alignment.centerRight,
+                                    child: TextButton(
+                                      onPressed: () async {
+                                        await widget.ctrl.api.clearRestHistory();
+                                        await reload();
+                                      },
+                                      child: const Text('清空历史'),
+                                    ),
+                                  ),
+                                  Expanded(
+                                    child: ListView.separated(
+                                      controller: sc,
+                                      itemCount: hist.length,
+                                      separatorBuilder: (_, _) => const Divider(height: 1),
+                                      itemBuilder: (_, i) {
+                                        final h = hist[i];
+                                        final m = (h['method'] ?? 'GET').toString();
+                                        return ListTile(
+                                          dense: true,
+                                          leading: QingBadgeTag(text: m, color: methodColor(m), mono: true),
+                                          title: Text(
+                                            (h['url'] ?? h['name'] ?? '').toString(),
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: const TextStyle(fontSize: 12.5, fontFamily: 'monospace'),
+                                          ),
+                                          subtitle: Text(
+                                            '${h['statusCode'] ?? 0} · ${(h['durationMs'] as num?)?.round() ?? 0}ms',
+                                            style: const TextStyle(fontSize: 11),
+                                          ),
+                                          onTap: () {
+                                            final rawReq = h['request'] ?? h['api'];
+                                            if (rawReq is Map) {
+                                              _applyApiItem(Map<String, dynamic>.from(rawReq));
+                                            } else {
+                                              _applyApiItem({'method': m, 'url': {'base': h['url'] ?? ''}});
+                                            }
+                                            Navigator.pop(ctx);
+                                          },
+                                        );
+                                      },
+                                    ),
+                                  ),
+                                ],
+                              )),
+                  ),
+                ],
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  Future<void> _showEnvironmentsSheet() async {
+    var envData = await widget.ctrl.api.fetchRestEnvironments() ??
+        {'environments': [], 'activatedId': ''};
+    final builtins = await widget.ctrl.api.fetchRestBuiltins();
+    if (!mounted) return;
+
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      showDragHandle: true,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setSheet) {
+          final envs = ((envData['environments'] as List?) ?? const [])
+              .whereType<Map>()
+              .map((e) => Map<String, dynamic>.from(e))
+              .toList();
+          final activeId = (envData['activatedId'] ?? '').toString();
+
+          Future<void> addEnv() async {
+            final nameCtrl = TextEditingController();
+            final kCtrl = TextEditingController(text: 'baseUrl');
+            final vCtrl = TextEditingController(text: 'https://api.example.com');
+            final ok = await showDialog<bool>(
+              context: ctx,
+              builder: (dctx) => AlertDialog(
+                title: const Text('新建环境变量集合'),
+                content: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    TextField(controller: nameCtrl, decoration: const InputDecoration(labelText: '环境名（如 测试/生产）', isDense: true)),
+                    const SizedBox(height: 8),
+                    TextField(controller: kCtrl, decoration: const InputDecoration(labelText: '初始变量名', isDense: true)),
+                    const SizedBox(height: 8),
+                    TextField(controller: vCtrl, decoration: const InputDecoration(labelText: '初始变量值', isDense: true)),
+                  ],
+                ),
+                actions: [
+                  TextButton(onPressed: () => Navigator.pop(dctx, false), child: const Text('取消')),
+                  FilledButton(onPressed: () => Navigator.pop(dctx, true), child: const Text('创建')),
+                ],
+              ),
+            );
+            final name = nameCtrl.text.trim();
+            final k = kCtrl.text.trim();
+            final v = vCtrl.text;
+            nameCtrl.dispose();
+            kCtrl.dispose();
+            vCtrl.dispose();
+            if (ok != true || name.isEmpty) return;
+            final id = 'env_${DateTime.now().millisecondsSinceEpoch}';
+            envs.add({
+              'id': id,
+              'name': name,
+              'variables': [
+                if (k.isNotEmpty) {'name': k, 'value': v, 'enabled': true},
+              ],
+            });
+            envData = {'environments': envs, 'activatedId': id};
+            await widget.ctrl.api.saveRestEnvironments(envData);
+            await widget.ctrl.api.activateRestEnvironment(id);
+            await _refreshActiveEnvName();
+            setSheet(() {});
+          }
+
+          return DraggableScrollableSheet(
+            expand: false,
+            initialChildSize: 0.72,
+            minChildSize: 0.42,
+            maxChildSize: 0.92,
+            builder: (ctx, sc) => ListView(
+              controller: sc,
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 20),
+              children: [
+                QingSheetHeader(
+                  title: '环境变量（{{var}}）',
+                  subtitle: '点击切换当前激活环境',
+                  trailing: TextButton.icon(
+                    onPressed: addEnv,
+                    icon: const Icon(Icons.add_rounded, size: 17),
+                    label: const Text('新建环境'),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                for (final env in envs)
+                  Card(
+                    margin: const EdgeInsets.only(bottom: 8),
+                    child: ListTile(
+                      leading: Icon(
+                        env['id'] == activeId
+                            ? Icons.radio_button_checked_rounded
+                            : Icons.radio_button_off_rounded,
+                        color: env['id'] == activeId ? Theme.of(ctx).colorScheme.primary : null,
+                      ),
+                      title: Text('${env['name'] ?? env['id']}'),
+                      subtitle: Text(
+                        '${((env['variables'] as List?) ?? const []).length} 个变量',
+                        style: const TextStyle(fontSize: 11.5),
+                      ),
+                      onTap: () async {
+                        final id = '${env['id']}';
+                        await widget.ctrl.api.activateRestEnvironment(id);
+                        envData = {'environments': envs, 'activatedId': id};
+                        await _refreshActiveEnvName();
+                        setSheet(() {});
+                      },
+                    ),
+                  ),
+                if (builtins.isNotEmpty) ...[
+                  const SizedBox(height: 10),
+                  const QingSectionHeader(title: '内置动态变量'),
+                  const SizedBox(height: 6),
+                  Wrap(
+                    spacing: 6,
+                    runSpacing: 6,
+                    children: builtins.map((b) {
+                      final name = (b['name'] ?? b['key'] ?? '').toString();
+                      return ActionChip(
+                        visualDensity: VisualDensity.compact,
+                        label: Text('{{$name}}', style: const TextStyle(fontSize: 11.5, fontFamily: 'monospace')),
+                        onPressed: () {
+                          Clipboard.setData(ClipboardData(text: '{{$name}}'));
+                          _toast('已复制 {{$name}}');
+                        },
+                      );
+                    }).toList(),
+                  ),
+                ],
+              ],
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  Future<void> _showCookiesSheet() async {
+    var cookies = await widget.ctrl.api.fetchRestCookies();
+    if (!mounted) return;
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      showDragHandle: true,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setSheet) => DraggableScrollableSheet(
+          expand: false,
+          initialChildSize: 0.65,
+          minChildSize: 0.4,
+          maxChildSize: 0.9,
+          builder: (ctx, sc) => Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+            child: Column(
+              children: [
+                QingSheetHeader(
+                  title: 'Cookie Jar (${cookies.length})',
+                  subtitle: 'REST 引擎自动携带与更新的 Cookie',
+                  trailing: cookies.isEmpty
+                      ? null
+                      : TextButton(
+                          onPressed: () async {
+                            final ok = await showDangerConfirmDialog(
+                              ctx,
+                              title: '清空 Cookie Jar',
+                              message: '确定清空全部已保存的 REST Cookie 吗？',
+                            );
+                            if (ok) {
+                              await widget.ctrl.api.saveRestCookies([]);
+                              cookies = [];
+                              setSheet(() {});
+                            }
+                          },
+                          child: const Text('清空'),
+                        ),
+                ),
+                const SizedBox(height: 8),
+                Expanded(
+                  child: cookies.isEmpty
+                      ? const QingEmptyState(
+                          icon: Icons.cookie_outlined,
+                          title: '暂无 Cookie',
+                          subtitle: '发送带 Set-Cookie 响应的请求后会自动记录。',
+                        )
+                      : ListView.separated(
+                          controller: sc,
+                          itemCount: cookies.length,
+                          separatorBuilder: (_, _) => const Divider(height: 1),
+                          itemBuilder: (_, i) {
+                            final c = cookies[i];
+                            return ListTile(
+                              dense: true,
+                              title: Text(
+                                '${c['name'] ?? ''} = ${c['value'] ?? ''}',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(fontSize: 12.2, fontFamily: 'monospace'),
+                              ),
+                              subtitle: Text(
+                                '${c['domain'] ?? ''}${c['path'] ?? ''}',
+                                style: const TextStyle(fontSize: 11),
+                              ),
+                              trailing: IconButton(
+                                icon: const Icon(Icons.delete_outline_rounded, size: 18),
+                                onPressed: () async {
+                                  cookies = List.from(cookies)..removeAt(i);
+                                  await widget.ctrl.api.saveRestCookies(cookies);
+                                  setSheet(() {});
+                                },
+                              ),
+                            );
+                          },
+                        ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final accent = theme.colorScheme.primary;
-    final isEdit = widget.initialFlow != null;
+    final res = _result;
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(isEdit ? '编辑并重发' : 'REST 请求构造器'),
+        titleSpacing: 0,
+        title: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text('REST 构造器'),
+            if (_activeEnvName.isNotEmpty)
+              Text(
+                '当前环境：$_activeEnvName',
+                style: TextStyle(
+                  fontSize: 11,
+                  color: readableAccentText(accent, theme.brightness),
+                ),
+              ),
+          ],
+        ),
         actions: [
-          FilledButton.icon(
-            style: FilledButton.styleFrom(
-              backgroundColor: accent,
-              foregroundColor: inkOnAccent(accent),
-              visualDensity: VisualDensity.compact,
-            ),
-            onPressed: _sending ? null : _send,
-            icon: _sending
-                ? SizedBox(
-                    width: 14,
-                    height: 14,
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2,
-                      color: inkOnAccent(accent),
-                    ),
-                  )
-                : const Icon(Icons.send_rounded, size: 17),
-            label: Text(
-              _sending ? '发送中' : '发送',
-              style: const TextStyle(fontWeight: FontWeight.w700),
-            ),
+          IconButton(
+            tooltip: '集合与历史',
+            icon: const Icon(Icons.folder_copy_outlined, size: 20),
+            onPressed: _showCollectionsAndHistorySheet,
           ),
-          const SizedBox(width: 12),
+          IconButton(
+            tooltip: '环境变量',
+            icon: const Icon(Icons.layers_outlined, size: 20),
+            onPressed: _showEnvironmentsSheet,
+          ),
+          PopupMenuButton<String>(
+            onSelected: (act) {
+              switch (act) {
+                case 'cookies':
+                  _showCookiesSheet();
+                case 'curl':
+                  _showImportCurlDialog();
+                case 'batch':
+                  _batchSendDialog();
+                case 'codegen':
+                  showCodeGenSheet(
+                    context,
+                    method: _method,
+                    url: _urlCtrl.text.trim(),
+                    headers: _headers.where((h) => h.enabled).map((h) => [h.keyCtrl.text, h.valCtrl.text]).toList(),
+                    body: _bodyCtrl.text,
+                  );
+              }
+            },
+            itemBuilder: (_) => const [
+              PopupMenuItem(value: 'cookies', child: Text('Cookie Jar')),
+              PopupMenuItem(value: 'curl', child: Text('导入 cURL 命令')),
+              PopupMenuItem(value: 'batch', child: Text('批量发送 N 次')),
+              PopupMenuItem(value: 'codegen', child: Text('生成代码（21 种语言）')),
+            ],
+          ),
         ],
       ),
       body: ListView(
-        padding: const EdgeInsets.all(14),
+        padding: const EdgeInsets.fromLTRB(12, 10, 12, 30),
         children: [
-          // 1. 方法 + URL + 协议
+          // 顶部方法 + URL + 发送/取消
           Card(
             child: Padding(
               padding: const EdgeInsets.all(12),
@@ -216,40 +1249,43 @@ class _ComposerPageState extends State<ComposerPage> {
                 children: [
                   Row(
                     children: [
-                      DropdownButton<String>(
-                        value: _method,
-                        underline: const SizedBox.shrink(),
-                        items: (_methods.contains(_method)
-                                ? _methods
-                                : [..._methods, _method])
-                            .map((m) => DropdownMenuItem(
-                                  value: m,
-                                  child: Text(
-                                    m,
-                                    style: TextStyle(
-                                      fontWeight: FontWeight.w700,
-                                      color: methodColor(m),
-                                    ),
-                                  ),
-                                ))
-                            .toList(),
-                        onChanged: (v) {
-                          if (v != null) setState(() => _method = v);
-                        },
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 8),
+                        decoration: BoxDecoration(
+                          border: Border.all(color: theme.colorScheme.outlineVariant),
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: DropdownButtonHideUnderline(
+                          child: DropdownButton<String>(
+                            value: _methods.contains(_method) ? _method : _methods.first,
+                            isDense: true,
+                            items: _methods
+                                .map((m) => DropdownMenuItem(
+                                      value: m,
+                                      child: Text(
+                                        m,
+                                        style: TextStyle(
+                                          fontWeight: FontWeight.w700,
+                                          fontSize: 12.5,
+                                          color: methodColor(m),
+                                        ),
+                                      ),
+                                    ))
+                                .toList(),
+                            onChanged: (v) {
+                              if (v != null) setState(() => _method = v);
+                            },
+                          ),
+                        ),
                       ),
                       const SizedBox(width: 8),
                       Expanded(
                         child: TextField(
                           controller: _urlCtrl,
-                          keyboardType: TextInputType.url,
-                          style: const TextStyle(
-                            fontSize: 13.5,
-                            fontFamily: 'monospace',
-                          ),
+                          style: const TextStyle(fontSize: 12.5, fontFamily: 'monospace'),
                           decoration: const InputDecoration(
-                            hintText: 'https://api.example.com/v1/test',
+                            hintText: 'https://api.example.com/v1（支持 {{var}}）',
                             isDense: true,
-                            border: OutlineInputBorder(),
                           ),
                         ),
                       ),
@@ -258,40 +1294,33 @@ class _ComposerPageState extends State<ComposerPage> {
                   const SizedBox(height: 10),
                   Row(
                     children: [
-                      Text(
-                        '协议偏好',
-                        style: TextStyle(
-                          fontSize: 12.5,
-                          color: theme.colorScheme.onSurfaceVariant,
+                      Expanded(
+                        child: QingSegmentedTabs<String>(
+                          items: const [
+                            ('auto', '自动'),
+                            ('http1', 'H1'),
+                            ('http2', 'H2'),
+                          ],
+                          selected: _protocol,
+                          onChanged: (v) => setState(() => _protocol = v),
                         ),
                       ),
-                      const SizedBox(width: 10),
-                      ChoiceChip(
-                        label: const Text('自动', style: TextStyle(fontSize: 12)),
-                        selected: _protocol.isEmpty,
-                        showCheckmark: false,
-                        visualDensity: VisualDensity.compact,
-                        onSelected: (_) => setState(() => _protocol = ''),
-                      ),
-                      const SizedBox(width: 6),
-                      ChoiceChip(
-                        label: const Text('HTTP/1.1',
-                            style: TextStyle(fontSize: 12)),
-                        selected: _protocol == 'HTTP/1.1',
-                        showCheckmark: false,
-                        visualDensity: VisualDensity.compact,
-                        onSelected: (_) =>
-                            setState(() => _protocol = 'HTTP/1.1'),
-                      ),
-                      const SizedBox(width: 6),
-                      ChoiceChip(
-                        label:
-                            const Text('HTTP/2', style: TextStyle(fontSize: 12)),
-                        selected: _protocol == 'HTTP/2.0',
-                        showCheckmark: false,
-                        visualDensity: VisualDensity.compact,
-                        onSelected: (_) =>
-                            setState(() => _protocol = 'HTTP/2.0'),
+                      const SizedBox(width: 8),
+                      FilledButton.icon(
+                        style: FilledButton.styleFrom(
+                          backgroundColor: _sending ? const Color(0xFFDC2626) : accent,
+                          foregroundColor: _sending ? Colors.white : inkOnAccent(accent),
+                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                        ),
+                        onPressed: _sendOrCancel,
+                        icon: Icon(
+                          _sending ? Icons.stop_rounded : Icons.send_rounded,
+                          size: 17,
+                        ),
+                        label: Text(
+                          _sending ? '取消' : '发送',
+                          style: const TextStyle(fontWeight: FontWeight.w700),
+                        ),
                       ),
                     ],
                   ),
@@ -299,341 +1328,478 @@ class _ComposerPageState extends State<ComposerPage> {
               ),
             ),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 10),
 
-          // 2. 请求头编辑
+          // 请求编辑区 4 分段
+          QingSegmentedTabs<String>(
+            items: [
+              ('params', '参数(${_params.length})'),
+              ('headers', '头(${_headers.length})'),
+              ('auth', '鉴权'),
+              ('body', '正文'),
+            ],
+            selected: _reqTab,
+            onChanged: (v) => setState(() => _reqTab = v),
+          ),
+          const SizedBox(height: 8),
           Card(
             child: Padding(
               padding: const EdgeInsets.all(12),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Text(
-                        '请求头 (${_headers.length})',
-                        style: TextStyle(
-                          fontSize: 13.5,
-                          fontWeight: FontWeight.w700,
-                          color: accent,
-                        ),
-                      ),
-                      const Spacer(),
-                      TextButton.icon(
-                        onPressed: () {
-                          setState(() => _headers.add(_HeaderEntry('', '')));
-                        },
-                        icon: const Icon(Icons.add_rounded, size: 17),
-                        label: const Text('添加头'),
-                      ),
-                    ],
-                  ),
-                  if (_headers.isEmpty)
-                    Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 8),
-                      child: Text(
-                        '暂无自定义请求头',
-                        style: TextStyle(
-                          fontSize: 12.5,
-                          color: theme.colorScheme.onSurfaceVariant,
-                        ),
-                      ),
-                    ),
-                  for (var i = 0; i < _headers.length; i++)
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 8),
-                      child: Row(
-                        children: [
-                          Checkbox(
-                            value: _headers[i].enabled,
-                            visualDensity: VisualDensity.compact,
-                            onChanged: (v) => setState(
-                                () => _headers[i].enabled = v ?? true),
-                          ),
-                          Expanded(
-                            flex: 2,
-                            child: TextField(
-                              controller: _headers[i].keyCtrl,
-                              style: const TextStyle(
-                                fontSize: 12.5,
-                                fontFamily: 'monospace',
-                              ),
-                              decoration: const InputDecoration(
-                                hintText: 'Header',
-                                isDense: true,
-                                border: OutlineInputBorder(),
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 6),
-                          Expanded(
-                            flex: 3,
-                            child: TextField(
-                              controller: _headers[i].valCtrl,
-                              style: const TextStyle(
-                                fontSize: 12.5,
-                                fontFamily: 'monospace',
-                              ),
-                              decoration: const InputDecoration(
-                                hintText: 'Value',
-                                isDense: true,
-                                border: OutlineInputBorder(),
-                              ),
-                            ),
-                          ),
-                          IconButton(
-                            icon: const Icon(Icons.close_rounded, size: 18),
-                            visualDensity: VisualDensity.compact,
-                            onPressed: () {
-                              setState(() {
-                                _headers[i].dispose();
-                                _headers.removeAt(i);
-                              });
-                            },
-                          ),
-                        ],
-                      ),
-                    ),
-                ],
-              ),
+              child: switch (_reqTab) {
+                'params' => _buildKvEditor(_params, onChange: _syncUrlFromParams, addLabel: '添加参数'),
+                'headers' => _buildKvEditor(_headers, addLabel: '添加请求头'),
+                'auth' => _buildAuthEditor(),
+                _ => _buildBodyEditor(accent),
+              },
             ),
           ),
-          const SizedBox(height: 12),
 
-          // 3. 请求体
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(12),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Text(
-                        '请求体',
-                        style: TextStyle(
-                          fontSize: 13.5,
-                          fontWeight: FontWeight.w700,
-                          color: accent,
-                        ),
-                      ),
-                      const Spacer(),
-                      TextButton(
-                        onPressed: _formatBodyJson,
-                        child: const Text('JSON 格式化'),
-                      ),
-                      TextButton(
-                        onPressed: () => setState(() => _bodyCtrl.clear()),
-                        child: const Text('清空'),
-                      ),
-                    ],
-                  ),
-                  if (_usingRawBody)
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 8),
-                      child: Text(
-                        '原始字节保真模式：未修改正文时将逐字节原样重发；编辑正文后将转为明文发送并自动移除冲突的 Content-Encoding。',
-                        style: TextStyle(
-                          fontSize: 12,
-                          color: theme.colorScheme.primary,
-                        ),
-                      ),
-                    )
-                  else if (_rawBodyBase64.isNotEmpty && _bodyEdited)
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 8),
-                      child: Text(
-                        '已编辑正文：发送时将按当前明文文本提交，并自动剥离原 Content-Encoding 头。',
-                        style: TextStyle(
-                          fontSize: 12,
-                          color: theme.colorScheme.onSurfaceVariant,
-                        ),
-                      ),
-                    )
-                  else if (_initialReqTruncated)
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 8),
-                      child: Text(
-                        '提示：原请求体超出内存预览上限已被截断，当前文本框仅含预览片段，发送前请确认或补全正文。',
-                        style: TextStyle(
-                          fontSize: 12,
-                          color: theme.colorScheme.error,
-                        ),
-                      ),
-                    ),
-                  TextField(
-                    controller: _bodyCtrl,
-                    minLines: 4,
-                    maxLines: 10,
-                    style: const TextStyle(
-                      fontSize: 12.5,
-                      fontFamily: 'monospace',
-                      height: 1.4,
-                    ),
-                    decoration: const InputDecoration(
-                      hintText: '可选：JSON / 表单 / 纯文本请求体',
-                      border: OutlineInputBorder(),
-                    ),
-                  ),
-                ],
+          // 响应预览区
+          if (_sending) ...[
+            const SizedBox(height: 16),
+            const Center(
+              child: Padding(
+                padding: EdgeInsets.all(18),
+                child: CircularProgressIndicator(),
               ),
             ),
-          ),
-          const SizedBox(height: 12),
-
-          // 4. 实时响应结果预览
-          if (_outcome != null) _buildOutcomeCard(context, _outcome!),
+          ] else if (res != null) ...[
+            const SizedBox(height: 14),
+            _buildResponseCard(res, accent),
+          ],
         ],
       ),
     );
   }
 
-  Widget _buildOutcomeCard(BuildContext context, ReplayOutcome out) {
-    final theme = Theme.of(context);
-    final f = out.flow;
-    final statusCol = statusColor(
-      f?.statusCode ?? 0,
-      hasError: !out.ok || (f?.error.isNotEmpty ?? false),
+  Widget _buildKvEditor(
+    List<_KvRow> rows, {
+    VoidCallback? onChange,
+    required String addLabel,
+  }) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        for (var i = 0; i < rows.length; i++)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 6),
+            child: Row(
+              children: [
+                Checkbox(
+                  visualDensity: VisualDensity.compact,
+                  value: rows[i].enabled,
+                  onChanged: (v) {
+                    setState(() => rows[i].enabled = v ?? true);
+                    onChange?.call();
+                  },
+                ),
+                Expanded(
+                  flex: 2,
+                  child: TextField(
+                    controller: rows[i].keyCtrl,
+                    onChanged: (_) => onChange?.call(),
+                    style: const TextStyle(fontSize: 12, fontFamily: 'monospace'),
+                    decoration: const InputDecoration(hintText: 'Key', isDense: true),
+                  ),
+                ),
+                const SizedBox(width: 6),
+                Expanded(
+                  flex: 3,
+                  child: TextField(
+                    controller: rows[i].valCtrl,
+                    onChanged: (_) => onChange?.call(),
+                    style: const TextStyle(fontSize: 12, fontFamily: 'monospace'),
+                    decoration: const InputDecoration(hintText: 'Value', isDense: true),
+                  ),
+                ),
+                IconButton(
+                  visualDensity: VisualDensity.compact,
+                  icon: const Icon(Icons.close_rounded, size: 17),
+                  onPressed: () {
+                    setState(() {
+                      rows[i].dispose();
+                      rows.removeAt(i);
+                    });
+                    onChange?.call();
+                  },
+                ),
+              ],
+            ),
+          ),
+        TextButton.icon(
+          onPressed: () => setState(() => rows.add(_KvRow('', ''))),
+          icon: const Icon(Icons.add_rounded, size: 17),
+          label: Text(addLabel),
+        ),
+      ],
     );
-    final prettyBody = _tryPrettyJson(f?.respBody ?? '');
+  }
+
+  Widget _buildAuthEditor() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Wrap(
+          spacing: 6,
+          runSpacing: 6,
+          children: const [
+            ('none', '无鉴权'),
+            ('bearer', 'Bearer Token'),
+            ('basic', 'Basic Auth'),
+            ('apikey', 'API Key'),
+          ].map((e) {
+            return ChoiceChip(
+              label: Text(e.$2, style: const TextStyle(fontSize: 11.8)),
+              selected: _authMode == e.$1,
+              showCheckmark: false,
+              visualDensity: VisualDensity.compact,
+              onSelected: (_) => setState(() => _authMode = e.$1),
+            );
+          }).toList(),
+        ),
+        const SizedBox(height: 10),
+        if (_authMode == 'bearer')
+          TextField(
+            controller: _bearerCtrl,
+            style: const TextStyle(fontSize: 12.5, fontFamily: 'monospace'),
+            decoration: const InputDecoration(
+              labelText: 'Token（支持 {{token}} 变量）',
+              isDense: true,
+            ),
+          )
+        else if (_authMode == 'basic') ...[
+          TextField(
+            controller: _basicUserCtrl,
+            decoration: const InputDecoration(labelText: '用户名', isDense: true),
+          ),
+          const SizedBox(height: 8),
+          TextField(
+            controller: _basicPassCtrl,
+            obscureText: true,
+            decoration: const InputDecoration(labelText: '密码', isDense: true),
+          ),
+        ] else if (_authMode == 'apikey') ...[
+          QingSegmentedTabs<int>(
+            items: const [(0, '放入 Header'), (1, '放入 Query')],
+            selected: _apiKeyTarget,
+            onChanged: (v) => setState(() => _apiKeyTarget = v),
+          ),
+          const SizedBox(height: 8),
+          TextField(
+            controller: _apiKeyNameCtrl,
+            decoration: const InputDecoration(labelText: 'Key 名（如 X-API-Key）', isDense: true),
+          ),
+          const SizedBox(height: 8),
+          TextField(
+            controller: _apiKeyValCtrl,
+            decoration: const InputDecoration(labelText: 'Key 值', isDense: true),
+          ),
+        ] else
+          Text(
+            '当前未启用额外鉴权头',
+            style: TextStyle(fontSize: 12, color: Theme.of(context).colorScheme.onSurfaceVariant),
+          ),
+      ],
+    );
+  }
+
+  Widget _buildBodyEditor(Color accent) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Wrap(
+          spacing: 6,
+          runSpacing: 6,
+          children: const [
+            ('none', '无'),
+            ('json', 'JSON'),
+            ('urlencode', 'Form'),
+            ('multipart', 'Multipart'),
+            ('binary', 'Binary'),
+            ('text', 'Raw'),
+          ].map((e) {
+            final sel = _bodyMode == e.$1;
+            return ChoiceChip(
+              label: Text(
+                e.$2,
+                style: TextStyle(
+                  fontSize: 11.5,
+                  color: sel ? inkOnAccent(accent) : null,
+                  fontWeight: sel ? FontWeight.w700 : FontWeight.w500,
+                ),
+              ),
+              selected: sel,
+              selectedColor: accent,
+              showCheckmark: false,
+              visualDensity: VisualDensity.compact,
+              onSelected: (_) => setState(() => _bodyMode = e.$1),
+            );
+          }).toList(),
+        ),
+        const SizedBox(height: 10),
+        if (_bodyMode == 'none')
+          const Text('当前请求不发送 Body', style: TextStyle(fontSize: 12))
+        else if (_bodyMode == 'urlencode')
+          _buildKvEditor(_formRows, addLabel: '添加表单字段')
+        else if (_bodyMode == 'multipart')
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              for (var i = 0; i < _mpRows.length; i++)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: Column(
+                    children: [
+                      Row(
+                        children: [
+                          Expanded(
+                            child: TextField(
+                              controller: _mpRows[i].nameCtrl,
+                              style: const TextStyle(fontSize: 12, fontFamily: 'monospace'),
+                              decoration: const InputDecoration(hintText: '字段名', isDense: true),
+                            ),
+                          ),
+                          const SizedBox(width: 6),
+                          ChoiceChip(
+                            label: Text(_mpRows[i].isFile ? '文件' : '文本', style: const TextStyle(fontSize: 11)),
+                            selected: _mpRows[i].isFile,
+                            showCheckmark: false,
+                            visualDensity: VisualDensity.compact,
+                            onSelected: (v) => setState(() => _mpRows[i].isFile = v),
+                          ),
+                          IconButton(
+                            visualDensity: VisualDensity.compact,
+                            icon: const Icon(Icons.close_rounded, size: 17),
+                            onPressed: () {
+                              setState(() {
+                                _mpRows[i].dispose();
+                                _mpRows.removeAt(i);
+                              });
+                            },
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 4),
+                      if (_mpRows[i].isFile)
+                        Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                _mpRows[i].fileName.isEmpty ? '未选择文件' : _mpRows[i].fileName,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(fontSize: 11.8),
+                              ),
+                            ),
+                            TextButton(
+                              onPressed: () async {
+                                final p = await NativeBridge.pickBinaryFile();
+                                if (p['ok'] == true && mounted) {
+                                  setState(() {
+                                    _mpRows[i].fileName = (p['name'] ?? 'file.bin').toString();
+                                    _mpRows[i].contentBase64 = (p['base64'] ?? '').toString();
+                                  });
+                                }
+                              },
+                              child: const Text('选择文件'),
+                            ),
+                          ],
+                        )
+                      else
+                        TextField(
+                          controller: _mpRows[i].valCtrl,
+                          style: const TextStyle(fontSize: 12, fontFamily: 'monospace'),
+                          decoration: const InputDecoration(hintText: '字段值', isDense: true),
+                        ),
+                    ],
+                  ),
+                ),
+              TextButton.icon(
+                onPressed: () => setState(() => _mpRows.add(_MultipartRow())),
+                icon: const Icon(Icons.add_rounded, size: 17),
+                label: const Text('添加 Multipart 分片'),
+              ),
+            ],
+          )
+        else if (_bodyMode == 'binary')
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  _binaryFileName.isEmpty ? '未选择二进制文件' : _binaryFileName,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+              FilledButton.tonalIcon(
+                onPressed: () async {
+                  final p = await NativeBridge.pickBinaryFile();
+                  if (p['ok'] == true && mounted) {
+                    setState(() {
+                      _binaryFileName = (p['name'] ?? 'upload.bin').toString();
+                      _binaryBase64 = (p['base64'] ?? '').toString();
+                    });
+                  }
+                },
+                icon: const Icon(Icons.attach_file_rounded, size: 17),
+                label: const Text('选择文件'),
+              ),
+            ],
+          )
+        else ...[
+          if (_bodyMode == 'json')
+            Align(
+              alignment: Alignment.centerRight,
+              child: TextButton(
+                onPressed: () {
+                  try {
+                    _bodyCtrl.text = const JsonEncoder.withIndent('  ')
+                        .convert(jsonDecode(_bodyCtrl.text.trim()));
+                  } catch (_) {
+                    _toast('JSON 语法有误');
+                  }
+                },
+                child: const Text('格式化 JSON'),
+              ),
+            ),
+          TextField(
+            controller: _bodyCtrl,
+            minLines: 4,
+            maxLines: 12,
+            style: const TextStyle(fontSize: 12.2, fontFamily: 'monospace'),
+            decoration: const InputDecoration(
+              hintText: '输入请求体内容…',
+              alignLabelWithHint: true,
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+
+  Widget _buildResponseCard(_RestResult res, Color accent) {
+    final sCol = statusColor(res.statusCode, hasError: res.error.isNotEmpty);
+    final isJson = looksLikeJsonText(res.body);
+    final isImg = res.mime.toLowerCase().startsWith('image/') && res.bodyBase64.isNotEmpty;
+    Uint8List? imgBytes;
+    if (isImg) {
+      try {
+        imgBytes = base64Decode(res.bodyBase64.replaceAll(RegExp(r'\s+'), ''));
+      } catch (_) {}
+    }
+    final setCookies = parseResponseSetCookies(res.headers);
 
     return Card(
       child: Padding(
-        padding: const EdgeInsets.all(14),
+        padding: const EdgeInsets.all(12),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Row(
+            Wrap(
+              spacing: 6,
+              runSpacing: 6,
+              crossAxisAlignment: WrapCrossAlignment.center,
               children: [
-                Icon(
-                  out.ok ? Icons.check_circle_rounded : Icons.error_outline_rounded,
-                  color: statusCol,
-                  size: 20,
+                QingBadgeTag(
+                  text: res.cancelled
+                      ? '已取消'
+                      : (res.statusCode > 0 ? '${res.statusCode} ${res.statusText}'.trim() : 'ERROR'),
+                  color: sCol,
                 ),
-                const SizedBox(width: 8),
-                Text(
-                  f != null && f.statusCode > 0
-                      ? '响应 ${f.statusCode} ${f.statusText} · ${f.durationMs}ms'
-                      : (out.ok ? '发送完成' : '请求失败'),
-                  style: TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w700,
-                    color: statusCol,
-                  ),
-                ),
-                const Spacer(),
-                if (f != null && f.id.isNotEmpty)
-                  TextButton(
-                    onPressed: () {
-                      Navigator.of(context).push(
-                        MaterialPageRoute(
-                          builder: (_) => FlowDetailPage(
-                            flowSummary: f,
-                            ctrl: widget.ctrl,
-                          ),
-                        ),
-                      );
-                    },
-                    child: const Text('完整详情'),
-                  ),
+                if (res.protocol.isNotEmpty)
+                  QingBadgeTag(text: res.protocol, color: Theme.of(context).colorScheme.onSurfaceVariant, mono: true),
+                QingBadgeTag(text: '${res.durationMs}ms', color: accent, mono: true),
+                QingBadgeTag(text: formatBytesCompact(res.size), color: Theme.of(context).colorScheme.onSurfaceVariant, mono: true),
               ],
             ),
-            if (out.error.isNotEmpty) ...[
+            if (res.error.isNotEmpty) ...[
               const SizedBox(height: 8),
-              Text(
-                out.error,
-                style: TextStyle(
-                  fontSize: 12.5,
-                  color: theme.colorScheme.error,
-                  fontFamily: 'monospace',
-                ),
-              ),
-            ],
-            if (f != null && f.respHeaders.isNotEmpty) ...[
-              const SizedBox(height: 10),
-              Text(
-                '响应头 (${f.respHeaders.length})',
-                style: TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w700,
-                  color: theme.colorScheme.onSurfaceVariant,
-                ),
-              ),
-              const SizedBox(height: 4),
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(10),
-                decoration: BoxDecoration(
-                  color: theme.colorScheme.surfaceContainerHighest
-                      .withValues(alpha: 0.55),
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: SelectableText(
-                  f.respHeaders.take(12).map((h) => '${h[0]}: ${h[1]}').join('\n'),
-                  style: const TextStyle(fontSize: 11.5, fontFamily: 'monospace'),
-                ),
-              ),
-            ],
-            if (prettyBody.isNotEmpty) ...[
-              const SizedBox(height: 10),
-              Row(
-                children: [
-                  Text(
-                    '响应体 (${f?.respSize ?? prettyBody.length} B)',
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w700,
-                      color: theme.colorScheme.onSurfaceVariant,
-                    ),
-                  ),
-                  const Spacer(),
-                  IconButton(
-                    tooltip: '复制响应体',
-                    icon: const Icon(Icons.copy_rounded, size: 16),
-                    visualDensity: VisualDensity.compact,
-                    onPressed: () {
-                      Clipboard.setData(ClipboardData(text: prettyBody));
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(content: Text('已复制响应体')),
-                      );
-                    },
-                  ),
+              Text(res.error, style: const TextStyle(color: Color(0xFFDC2626), fontSize: 12.5)),
+            ] else ...[
+              const SizedBox(height: 8),
+              QingSegmentedTabs<String>(
+                items: [
+                  ('body', '响应体'),
+                  ('headers', '响应头(${res.headers.length})'),
+                  ('cookies', 'Cookies(${setCookies.length})'),
                 ],
+                selected: _respTab,
+                onChanged: (v) => setState(() => _respTab = v),
               ),
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(10),
-                decoration: BoxDecoration(
-                  color: theme.colorScheme.surfaceContainerHighest
-                      .withValues(alpha: 0.55),
-                  borderRadius: BorderRadius.circular(8),
+              const SizedBox(height: 8),
+              if (_respTab == 'headers')
+                for (final h in res.headers)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 4),
+                    child: SelectableText(
+                      '${h[0]}: ${h[1]}',
+                      style: const TextStyle(fontSize: 12, fontFamily: 'monospace'),
+                    ),
+                  )
+              else if (_respTab == 'cookies')
+                setCookies.isEmpty
+                    ? const Text('无 Set-Cookie 响应头', style: TextStyle(fontSize: 12))
+                    : Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: setCookies
+                            .map((c) => Padding(
+                                  padding: const EdgeInsets.only(bottom: 4),
+                                  child: SelectableText(
+                                    '${c.name}=${c.value} (${c.attrsSummary})',
+                                    style: const TextStyle(fontSize: 12, fontFamily: 'monospace'),
+                                  ),
+                                ))
+                            .toList(),
+                      )
+              else ...[
+                Wrap(
+                  spacing: 6,
+                  children: [
+                    ChoiceChip(
+                      label: const Text('格式化', style: TextStyle(fontSize: 11)),
+                      selected: _respBodyView == 'pretty',
+                      showCheckmark: false,
+                      visualDensity: VisualDensity.compact,
+                      onSelected: (_) => setState(() => _respBodyView = 'pretty'),
+                    ),
+                    if (isJson)
+                      ChoiceChip(
+                        label: const Text('JSON 树', style: TextStyle(fontSize: 11)),
+                        selected: _respBodyView == 'tree',
+                        showCheckmark: false,
+                        visualDensity: VisualDensity.compact,
+                        onSelected: (_) => setState(() => _respBodyView = 'tree'),
+                      ),
+                    if (isImg)
+                      ChoiceChip(
+                        label: const Text('图片', style: TextStyle(fontSize: 11)),
+                        selected: _respBodyView == 'image',
+                        showCheckmark: false,
+                        visualDensity: VisualDensity.compact,
+                        onSelected: (_) => setState(() => _respBodyView = 'image'),
+                      ),
+                  ],
                 ),
-                child: SelectableText(
-                  prettyBody.length > 20000
-                      ? '${prettyBody.substring(0, 20000)}\n…（仅预览前 20KB）'
-                      : prettyBody,
-                  style: const TextStyle(
-                    fontSize: 12,
-                    height: 1.4,
-                    fontFamily: 'monospace',
+                const SizedBox(height: 6),
+                if (_respBodyView == 'image' && imgBytes != null)
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(10),
+                    child: Image.memory(imgBytes, fit: BoxFit.contain),
+                  )
+                else if (_respBodyView == 'tree' && isJson)
+                  QingJsonTreeView(data: jsonDecode(res.body.trim()))
+                else
+                  QingCodeViewer(
+                    text: isJson
+                        ? const JsonEncoder.withIndent('  ').convert(jsonDecode(res.body.trim()))
+                        : (res.body.isEmpty ? '<空响应体>' : res.body),
+                    jsonHighlight: isJson,
                   ),
-                ),
-              ),
+              ],
             ],
           ],
         ),
       ),
     );
-  }
-
-  String _tryPrettyJson(String raw) {
-    final trimmed = raw.trim();
-    if (trimmed.isEmpty) return raw;
-    if (!trimmed.startsWith('{') && !trimmed.startsWith('[')) return raw;
-    try {
-      return const JsonEncoder.withIndent('  ').convert(jsonDecode(trimmed));
-    } catch (_) {
-      return raw;
-    }
   }
 }

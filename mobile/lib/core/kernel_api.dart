@@ -1,6 +1,144 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
+
+class FlowEarlyHint {
+  final int code;
+  final String status;
+  final List<List<String>> headers;
+
+  const FlowEarlyHint({
+    required this.code,
+    this.status = '',
+    this.headers = const [],
+  });
+
+  factory FlowEarlyHint.fromJson(Map<String, dynamic> j) {
+    final raw = (j['headers'] as List?) ?? const [];
+    return FlowEarlyHint(
+      code: (j['code'] as num?)?.toInt() ?? 103,
+      status: (j['status'] ?? '').toString(),
+      headers: raw
+          .whereType<List>()
+          .map((p) => [
+                p.isNotEmpty ? p[0].toString() : '',
+                p.length > 1 ? p[1].toString() : '',
+              ])
+          .toList(),
+    );
+  }
+}
+
+class FlowInterceptorHit {
+  final String kind;
+  final String id;
+  final String name;
+  final int count;
+  final int reqCount;
+  final int respCount;
+
+  const FlowInterceptorHit({
+    required this.kind,
+    this.id = '',
+    this.name = '',
+    this.count = 0,
+    this.reqCount = 0,
+    this.respCount = 0,
+  });
+
+  factory FlowInterceptorHit.fromJson(Map<String, dynamic> j) =>
+      FlowInterceptorHit(
+        kind: (j['kind'] ?? '').toString(),
+        id: (j['id'] ?? '').toString(),
+        name: (j['name'] ?? '').toString(),
+        count: (j['count'] as num?)?.toInt() ?? 0,
+        reqCount: (j['reqCount'] as num?)?.toInt() ?? 0,
+        respCount: (j['respCount'] as num?)?.toInt() ?? 0,
+      );
+}
+
+class FlowCertInfo {
+  final String subject;
+  final String issuer;
+  final String commonName;
+  final String organization;
+  final String issuerCommonName;
+  final String serialNumber;
+  final String notBefore;
+  final String notAfter;
+  final String fingerprintSha256;
+  final List<String> dnsNames;
+
+  const FlowCertInfo({
+    this.subject = '',
+    this.issuer = '',
+    this.commonName = '',
+    this.organization = '',
+    this.issuerCommonName = '',
+    this.serialNumber = '',
+    this.notBefore = '',
+    this.notAfter = '',
+    this.fingerprintSha256 = '',
+    this.dnsNames = const [],
+  });
+
+  factory FlowCertInfo.fromJson(Map<String, dynamic> j) => FlowCertInfo(
+        subject: (j['subject'] ?? '').toString(),
+        issuer: (j['issuer'] ?? '').toString(),
+        commonName: (j['commonName'] ?? '').toString(),
+        organization: (j['organization'] ?? '').toString(),
+        issuerCommonName: (j['issuerCommonName'] ?? '').toString(),
+        serialNumber: (j['serialNumber'] ?? '').toString(),
+        notBefore: (j['notBefore'] ?? '').toString(),
+        notAfter: (j['notAfter'] ?? '').toString(),
+        fingerprintSha256: (j['fingerprintSha256'] ?? '').toString(),
+        dnsNames: ((j['dnsNames'] as List?) ?? const [])
+            .map((e) => e.toString())
+            .where((e) => e.isNotEmpty)
+            .toList(),
+      );
+}
+
+class FlowTlsInfo {
+  final String version;
+  final String cipherSuite;
+  final String serverName;
+  final String alpn;
+  final int chainLen;
+  final String handshakeError;
+  final String certWarning;
+  final FlowCertInfo? serverCert;
+  final FlowCertInfo? clientCert;
+
+  const FlowTlsInfo({
+    this.version = '',
+    this.cipherSuite = '',
+    this.serverName = '',
+    this.alpn = '',
+    this.chainLen = 0,
+    this.handshakeError = '',
+    this.certWarning = '',
+    this.serverCert,
+    this.clientCert,
+  });
+
+  factory FlowTlsInfo.fromJson(Map<String, dynamic> j) => FlowTlsInfo(
+        version: (j['version'] ?? '').toString(),
+        cipherSuite: (j['cipherSuite'] ?? '').toString(),
+        serverName: (j['serverName'] ?? '').toString(),
+        alpn: (j['alpn'] ?? '').toString(),
+        chainLen: (j['chainLen'] as num?)?.toInt() ?? 0,
+        handshakeError: (j['handshakeError'] ?? '').toString(),
+        certWarning: (j['certWarning'] ?? '').toString(),
+        serverCert: j['serverCert'] is Map<String, dynamic>
+            ? FlowCertInfo.fromJson(j['serverCert'] as Map<String, dynamic>)
+            : null,
+        clientCert: j['clientCert'] is Map<String, dynamic>
+            ? FlowCertInfo.fromJson(j['clientCert'] as Map<String, dynamic>)
+            : null,
+      );
+}
 
 class FlowItem {
   final String id;
@@ -26,18 +164,52 @@ class FlowItem {
   final bool replayed;
   final bool rewritten;
 
+  // 元数据与流类型（对齐桌面端列表与详情）
+  final String highlight; // '' | red | yellow | green | blue | teal | strike
+  final bool read;
+  final String remark;
+  final bool isWebSocket;
+  final bool wsClosed;
+  final bool isSSE;
+  final int sseCount;
+  final String gatewayAction;
+  final String gatewayRule;
+  final List<String> interceptors;
+  final List<FlowInterceptorHit> interceptorHits;
+  final List<String> notes;
+
   // 详情字段（仅 /api/flow/{id} 或导入/历史详情填充）
   final List<List<String>> reqHeaders;
   final List<List<String>> respHeaders;
+  final List<List<String>> reqTrailers;
+  final List<List<String>> respTrailers;
+  final List<FlowEarlyHint> earlyHints;
   final String reqBody;
   final String respBody;
   final String reqBodyBase64;
   final String reqBodyRaw;
   final bool reqTruncated;
+  final bool respTruncated;
+  final bool bodyLite;
+  final bool reqBodyLite;
+  final bool respBodyLite;
   final String respBodyBase64;
   final String serverIP;
   final int serverPort;
   final String clientIP;
+  final int clientPort;
+  final int streamId;
+  final int connId;
+  final int reqStartMs;
+  final int reqEndMs;
+  final int respStartMs;
+  final int respEndMs;
+  final int reqBodySize;
+  final int respBodySize;
+  final int reqHeadersSize;
+  final int respHeadersSize;
+  final int totalSize;
+  final FlowTlsInfo? tls;
 
   const FlowItem({
     required this.id,
@@ -62,25 +234,146 @@ class FlowItem {
     this.pending = false,
     this.replayed = false,
     this.rewritten = false,
+    this.highlight = '',
+    this.read = false,
+    this.remark = '',
+    this.isWebSocket = false,
+    this.wsClosed = false,
+    this.isSSE = false,
+    this.sseCount = 0,
+    this.gatewayAction = '',
+    this.gatewayRule = '',
+    this.interceptors = const [],
+    this.interceptorHits = const [],
+    this.notes = const [],
     this.reqHeaders = const [],
     this.respHeaders = const [],
+    this.reqTrailers = const [],
+    this.respTrailers = const [],
+    this.earlyHints = const [],
     this.reqBody = '',
     this.respBody = '',
     this.reqBodyBase64 = '',
     this.reqBodyRaw = '',
     this.reqTruncated = false,
+    this.respTruncated = false,
+    this.bodyLite = false,
+    this.reqBodyLite = false,
+    this.respBodyLite = false,
     this.respBodyBase64 = '',
     this.serverIP = '',
     this.serverPort = 0,
     this.clientIP = '',
+    this.clientPort = 0,
+    this.streamId = 0,
+    this.connId = 0,
+    this.reqStartMs = 0,
+    this.reqEndMs = 0,
+    this.respStartMs = 0,
+    this.respEndMs = 0,
+    this.reqBodySize = 0,
+    this.respBodySize = 0,
+    this.reqHeadersSize = 0,
+    this.respHeadersSize = 0,
+    this.totalSize = 0,
+    this.tls,
   });
 
   bool get isHttps =>
       scheme.toLowerCase() == 'https' || scheme.toLowerCase() == 'wss';
 
+  bool get hasInterceptors =>
+      rewritten ||
+      gatewayAction.isNotEmpty ||
+      interceptors.isNotEmpty ||
+      interceptorHits.any((e) => e.count > 0);
+
   /// 优先返回原始二进制/编码请求体（multipart 为 reqBodyBase64，其余非 UTF-8/压缩体为 reqBodyRaw）。
   String get effectiveReqBodyBase64 =>
       reqBodyBase64.isNotEmpty ? reqBodyBase64 : reqBodyRaw;
+
+  FlowItem copyWith({
+    String? highlight,
+    bool? read,
+    String? remark,
+    String? reqBody,
+    String? respBody,
+    bool? reqBodyLite,
+    bool? respBodyLite,
+    bool? reqTruncated,
+    bool? respTruncated,
+    bool? wsClosed,
+    int? sseCount,
+  }) {
+    return FlowItem(
+      id: id,
+      method: method,
+      scheme: scheme,
+      host: host,
+      path: path,
+      url: url,
+      statusCode: statusCode,
+      statusText: statusText,
+      reqSize: reqSize,
+      respSize: respSize,
+      durationMs: durationMs,
+      time: time,
+      protocol: protocol,
+      respContentType: respContentType,
+      reqContentType: reqContentType,
+      appPackage: appPackage,
+      appName: appName,
+      error: error,
+      tunnel: tunnel,
+      pending: pending,
+      replayed: replayed,
+      rewritten: rewritten,
+      highlight: highlight ?? this.highlight,
+      read: read ?? this.read,
+      remark: remark ?? this.remark,
+      isWebSocket: isWebSocket,
+      wsClosed: wsClosed ?? this.wsClosed,
+      isSSE: isSSE,
+      sseCount: sseCount ?? this.sseCount,
+      gatewayAction: gatewayAction,
+      gatewayRule: gatewayRule,
+      interceptors: interceptors,
+      interceptorHits: interceptorHits,
+      notes: notes,
+      reqHeaders: reqHeaders,
+      respHeaders: respHeaders,
+      reqTrailers: reqTrailers,
+      respTrailers: respTrailers,
+      earlyHints: earlyHints,
+      reqBody: reqBody ?? this.reqBody,
+      respBody: respBody ?? this.respBody,
+      reqBodyBase64: reqBodyBase64,
+      reqBodyRaw: reqBodyRaw,
+      reqTruncated: reqTruncated ?? this.reqTruncated,
+      respTruncated: respTruncated ?? this.respTruncated,
+      bodyLite: (reqBodyLite ?? this.reqBodyLite) ||
+          (respBodyLite ?? this.respBodyLite),
+      reqBodyLite: reqBodyLite ?? this.reqBodyLite,
+      respBodyLite: respBodyLite ?? this.respBodyLite,
+      respBodyBase64: respBodyBase64,
+      serverIP: serverIP,
+      serverPort: serverPort,
+      clientIP: clientIP,
+      clientPort: clientPort,
+      streamId: streamId,
+      connId: connId,
+      reqStartMs: reqStartMs,
+      reqEndMs: reqEndMs,
+      respStartMs: respStartMs,
+      respEndMs: respEndMs,
+      reqBodySize: reqBodySize,
+      respBodySize: respBodySize,
+      reqHeadersSize: reqHeadersSize,
+      respHeadersSize: respHeadersSize,
+      totalSize: totalSize,
+      tls: tls,
+    );
+  }
 
   factory FlowItem.fromJson(Map<String, dynamic> j) {
     List<List<String>> parseHeaders(dynamic raw) {
@@ -97,6 +390,15 @@ class FlowItem {
     if (tRaw is String && tRaw.isNotEmpty) {
       parsedTime = DateTime.tryParse(tRaw)?.toLocal();
     }
+
+    final itcs = ((j['interceptors'] as List?) ?? const [])
+        .map((e) => e.toString())
+        .where((e) => e.isNotEmpty)
+        .toList();
+    final hits = ((j['interceptorHits'] as List?) ?? const [])
+        .whereType<Map<String, dynamic>>()
+        .map(FlowInterceptorHit.fromJson)
+        .toList();
 
     return FlowItem(
       id: (j['id'] ?? '').toString(),
@@ -121,21 +423,333 @@ class FlowItem {
       pending: j['pending'] == true ||
           ((j['statusCode'] as num?)?.toInt() ?? 0) == 0 &&
               ((j['error'] ?? '').toString().isEmpty),
-      replayed: j['replayed'] == true,
-      rewritten: j['rewritten'] == true || j['modified'] == true,
+      replayed: j['replayed'] == true || j['replay'] == true,
+      rewritten: j['rewritten'] == true ||
+          j['modified'] == true ||
+          itcs.contains('rewrite'),
+      highlight: (j['highlight'] ?? '').toString(),
+      read: j['read'] == true,
+      remark: (j['remark'] ?? '').toString(),
+      isWebSocket: j['isWebSocket'] == true ||
+          (j['scheme'] ?? '').toString().toLowerCase() == 'ws' ||
+          (j['scheme'] ?? '').toString().toLowerCase() == 'wss',
+      wsClosed: j['wsClosed'] == true,
+      isSSE: j['isSSE'] == true ||
+          (j['respContentType'] ?? '')
+              .toString()
+              .toLowerCase()
+              .contains('text/event-stream'),
+      sseCount: (j['sseCount'] as num?)?.toInt() ?? 0,
+      gatewayAction: (j['gatewayAction'] ?? '').toString(),
+      gatewayRule: (j['gatewayRule'] ?? '').toString(),
+      interceptors: itcs,
+      interceptorHits: hits,
+      notes: ((j['notes'] as List?) ?? const [])
+          .map((e) => e.toString())
+          .where((e) => e.isNotEmpty)
+          .toList(),
       reqHeaders: parseHeaders(j['reqHeaders']),
       respHeaders: parseHeaders(j['respHeaders']),
+      reqTrailers: parseHeaders(j['reqTrailers']),
+      respTrailers: parseHeaders(j['respTrailers']),
+      earlyHints: ((j['earlyHints'] as List?) ?? const [])
+          .whereType<Map<String, dynamic>>()
+          .map(FlowEarlyHint.fromJson)
+          .toList(),
       reqBody: (j['reqBody'] ?? '').toString(),
       respBody: (j['respBody'] ?? '').toString(),
       reqBodyBase64: (j['reqBodyBase64'] ?? '').toString(),
       reqBodyRaw: (j['reqBodyRaw'] ?? '').toString(),
       reqTruncated: j['reqTruncated'] == true,
+      respTruncated: j['respTruncated'] == true,
+      bodyLite: j['bodyLite'] == true,
+      reqBodyLite: j['reqBodyLite'] == true,
+      respBodyLite: j['respBodyLite'] == true,
       respBodyBase64: (j['respBodyBase64'] ?? '').toString(),
       serverIP: (j['serverIP'] ?? '').toString(),
       serverPort: (j['serverPort'] as num?)?.toInt() ?? 0,
       clientIP: (j['clientIP'] ?? '').toString(),
+      clientPort: (j['clientPort'] as num?)?.toInt() ?? 0,
+      streamId: (j['streamId'] as num?)?.toInt() ?? 0,
+      connId: (j['connId'] as num?)?.toInt() ?? 0,
+      reqStartMs: (j['reqStartMs'] as num?)?.toInt() ?? 0,
+      reqEndMs: (j['reqEndMs'] as num?)?.toInt() ?? 0,
+      respStartMs: (j['respStartMs'] as num?)?.toInt() ?? 0,
+      respEndMs: (j['respEndMs'] as num?)?.toInt() ?? 0,
+      reqBodySize: (j['reqBodySize'] as num?)?.toInt() ?? 0,
+      respBodySize: (j['respBodySize'] as num?)?.toInt() ?? 0,
+      reqHeadersSize: (j['reqHeadersSize'] as num?)?.toInt() ?? 0,
+      respHeadersSize: (j['respHeadersSize'] as num?)?.toInt() ?? 0,
+      totalSize: (j['totalSize'] as num?)?.toInt() ?? 0,
+      tls: j['tls'] is Map<String, dynamic>
+          ? FlowTlsInfo.fromJson(j['tls'] as Map<String, dynamic>)
+          : null,
     );
   }
+}
+
+class FlowSearchResult {
+  final List<String> ids;
+  final int total;
+  final int scanned;
+  final bool truncated;
+  final String error;
+
+  const FlowSearchResult({
+    this.ids = const [],
+    this.total = 0,
+    this.scanned = 0,
+    this.truncated = false,
+    this.error = '',
+  });
+}
+
+class WsMessageItem {
+  final int seq;
+  final String dir; // up | down
+  final String kind; // text | binary | ping | pong | close
+  final int opcode;
+  final int size;
+  final String text;
+  final String rawB64;
+  final int closeCode;
+  final String closeReason;
+  final bool trunc;
+  final int ts;
+  final bool injected;
+  final bool dropped;
+  final bool zipped;
+  final bool opaque;
+  final bool held;
+
+  const WsMessageItem({
+    required this.seq,
+    required this.dir,
+    required this.kind,
+    this.opcode = 0,
+    this.size = 0,
+    this.text = '',
+    this.rawB64 = '',
+    this.closeCode = 0,
+    this.closeReason = '',
+    this.trunc = false,
+    this.ts = 0,
+    this.injected = false,
+    this.dropped = false,
+    this.zipped = false,
+    this.opaque = false,
+    this.held = false,
+  });
+
+  bool get isControl => kind == 'ping' || kind == 'pong' || kind == 'close';
+  bool get isHeartbeat => kind == 'ping' || kind == 'pong';
+  bool get isOutbound => dir == 'up';
+
+  factory WsMessageItem.fromJson(Map<String, dynamic> j) => WsMessageItem(
+        seq: (j['seq'] as num?)?.toInt() ?? 0,
+        dir: (j['dir'] ?? 'down').toString(),
+        kind: (j['kind'] ?? 'text').toString(),
+        opcode: (j['opcode'] as num?)?.toInt() ?? 0,
+        size: (j['size'] as num?)?.toInt() ?? 0,
+        text: (j['text'] ?? '').toString(),
+        rawB64: (j['rawB64'] ?? '').toString(),
+        closeCode: (j['closeCode'] as num?)?.toInt() ?? 0,
+        closeReason: (j['closeReason'] ?? '').toString(),
+        trunc: j['trunc'] == true,
+        ts: (j['ts'] as num?)?.toInt() ?? 0,
+        injected: j['injected'] == true,
+        dropped: j['dropped'] == true,
+        zipped: j['zipped'] == true,
+        opaque: j['opaque'] == true,
+        held: j['held'] == true,
+      );
+}
+
+class WsHoldItem {
+  final int id;
+  final int seq;
+  final String dir;
+  final String kind;
+  final int opcode;
+  final int size;
+  final String text;
+  final String rawB64;
+  final bool trunc;
+  final int deadline;
+
+  const WsHoldItem({
+    required this.id,
+    this.seq = 0,
+    this.dir = 'up',
+    this.kind = 'text',
+    this.opcode = 1,
+    this.size = 0,
+    this.text = '',
+    this.rawB64 = '',
+    this.trunc = false,
+    this.deadline = 0,
+  });
+
+  factory WsHoldItem.fromJson(Map<String, dynamic> j) => WsHoldItem(
+        id: (j['id'] as num?)?.toInt() ?? 0,
+        seq: (j['seq'] as num?)?.toInt() ?? 0,
+        dir: (j['dir'] ?? 'up').toString(),
+        kind: (j['kind'] ?? 'text').toString(),
+        opcode: (j['opcode'] as num?)?.toInt() ?? 1,
+        size: (j['size'] as num?)?.toInt() ?? 0,
+        text: (j['text'] ?? '').toString(),
+        rawB64: (j['rawB64'] ?? '').toString(),
+        trunc: j['trunc'] == true,
+        deadline: (j['deadline'] as num?)?.toInt() ?? 0,
+      );
+}
+
+class WsSnapshot {
+  final List<WsMessageItem> messages;
+  final bool open;
+  final int total;
+  final int dropped;
+  final List<WsHoldItem> holds;
+  final Map<String, dynamic> state;
+
+  const WsSnapshot({
+    this.messages = const [],
+    this.open = false,
+    this.total = 0,
+    this.dropped = 0,
+    this.holds = const [],
+    this.state = const {},
+  });
+
+  factory WsSnapshot.fromJson(Map<String, dynamic> j) => WsSnapshot(
+        messages: ((j['messages'] as List?) ?? const [])
+            .whereType<Map<String, dynamic>>()
+            .map(WsMessageItem.fromJson)
+            .toList(),
+        open: j['open'] == true,
+        total: (j['total'] as num?)?.toInt() ?? 0,
+        dropped: (j['dropped'] as num?)?.toInt() ?? 0,
+        holds: ((j['holds'] as List?) ?? const [])
+            .whereType<Map<String, dynamic>>()
+            .map(WsHoldItem.fromJson)
+            .toList(),
+        state: j['state'] is Map<String, dynamic>
+            ? j['state'] as Map<String, dynamic>
+            : const {},
+      );
+}
+
+class SseEventItem {
+  final int seq;
+  final String id;
+  final String event;
+  final String data;
+  final int retry;
+  final String comment;
+  final int timeMs;
+  final int size;
+
+  const SseEventItem({
+    required this.seq,
+    this.id = '',
+    this.event = '',
+    this.data = '',
+    this.retry = 0,
+    this.comment = '',
+    this.timeMs = 0,
+    this.size = 0,
+  });
+
+  factory SseEventItem.fromJson(Map<String, dynamic> j) => SseEventItem(
+        seq: (j['seq'] as num?)?.toInt() ?? 0,
+        id: (j['id'] ?? '').toString(),
+        event: (j['event'] ?? '').toString(),
+        data: (j['data'] ?? '').toString(),
+        retry: (j['retry'] as num?)?.toInt() ?? 0,
+        comment: (j['comment'] ?? '').toString(),
+        timeMs: (j['timeMs'] as num?)?.toInt() ?? 0,
+        size: (j['size'] as num?)?.toInt() ?? 0,
+      );
+}
+
+class SseSnapshot {
+  final List<SseEventItem> events;
+  final bool open;
+  final int total;
+  final int dropped;
+
+  const SseSnapshot({
+    this.events = const [],
+    this.open = false,
+    this.total = 0,
+    this.dropped = 0,
+  });
+
+  factory SseSnapshot.fromJson(Map<String, dynamic> j) => SseSnapshot(
+        events: ((j['events'] as List?) ?? const [])
+            .whereType<Map<String, dynamic>>()
+            .map(SseEventItem.fromJson)
+            .toList(),
+        open: j['open'] == true,
+        total: (j['total'] as num?)?.toInt() ?? 0,
+        dropped: (j['dropped'] as num?)?.toInt() ?? 0,
+      );
+}
+
+class ProxyEngineConfig {
+  final bool autoDecrypt;
+  final int maxFlows;
+  final bool stripAltSvc;
+  final bool allowLegacyTls;
+  final bool h2Enabled;
+  final bool antiCache;
+  final bool sslInsecure;
+  final bool incognito;
+
+  const ProxyEngineConfig({
+    this.autoDecrypt = true,
+    this.maxFlows = 50000,
+    this.stripAltSvc = false,
+    this.allowLegacyTls = false,
+    this.h2Enabled = true,
+    this.antiCache = false,
+    this.sslInsecure = true,
+    this.incognito = false,
+  });
+
+  factory ProxyEngineConfig.fromJson(Map<String, dynamic> j) =>
+      ProxyEngineConfig(
+        autoDecrypt: j['autoDecrypt'] != false,
+        maxFlows: (j['maxFlows'] as num?)?.toInt() ?? 50000,
+        stripAltSvc: j['stripAltSvc'] == true,
+        allowLegacyTls: j['allowLegacyTls'] == true,
+        h2Enabled: j['h2Enabled'] != false,
+        antiCache: j['anticache'] == true,
+        sslInsecure: j['sslInsecure'] != false,
+        incognito: j['incognito'] == true,
+      );
+}
+
+class RestParsedRequest {
+  final bool ok;
+  final String error;
+  final String method;
+  final String url;
+  final List<List<String>> headers;
+  final String body;
+  final String bodyMode; // none | json | form | raw
+  final Map<String, dynamic>? rawApi;
+
+  const RestParsedRequest({
+    required this.ok,
+    this.error = '',
+    this.method = 'GET',
+    this.url = '',
+    this.headers = const [],
+    this.body = '',
+    this.bodyMode = 'none',
+    this.rawApi,
+  });
 }
 
 class ReplayOutcome {
@@ -207,13 +821,15 @@ class HarImportOutcome {
 
 class RewriteModifyOp {
   String scope; // query | header | body
-  String action; // set | replace | remove | jsonSet | jsonRemove | textReplace
-  String key; // 参数名 / Header 名 / JSON 路径
+  // set | replace | remove | jsonSet | jsonRemove | textReplace | formSet | formReplace | formRemove | formJsonSet | formJsonRemove
+  String action;
+  String field; // formJsonSet / formJsonRemove 外层表单字段名
+  String key; // 参数名 / Header 名 / 表单字段名 / JSON 路径
   String value; // set 目标值 / remove 可选条件值 / jsonSet 值文本
   String valueType; // string | number | boolean | null | json
-  bool createMissing; // jsonSet：父对象存在时缺失字段是否自动新增
-  String pattern; // replace / textReplace 匹配串
-  String replace; // replace / textReplace 替换串
+  bool createMissing; // jsonSet / formJsonSet：父对象存在时缺失字段是否自动新增
+  String pattern; // replace / textReplace / formReplace 匹配串
+  String replace; // replace / textReplace / formReplace 替换串
   bool regex; // 启用正则 .*
   bool caseSensitive; // 区分大小写 Aa
   bool enabled;
@@ -221,6 +837,7 @@ class RewriteModifyOp {
   RewriteModifyOp({
     this.scope = 'body',
     this.action = 'jsonSet',
+    this.field = '',
     this.key = '',
     this.value = '',
     this.valueType = 'string',
@@ -235,10 +852,11 @@ class RewriteModifyOp {
   factory RewriteModifyOp.blankForScope(String scope, {String? action}) {
     if (scope == 'body') {
       final act = action ?? 'jsonSet';
+      final isJsonVal = act == 'jsonSet' || act == 'formJsonSet';
       return RewriteModifyOp(
         scope: 'body',
         action: act,
-        valueType: 'string',
+        valueType: isJsonVal ? 'string' : '',
         createMissing: true,
         enabled: true,
       );
@@ -255,6 +873,7 @@ class RewriteModifyOp {
   RewriteModifyOp copy() => RewriteModifyOp(
         scope: scope,
         action: action,
+        field: field,
         key: key,
         value: value,
         valueType: valueType,
@@ -267,16 +886,18 @@ class RewriteModifyOp {
       );
 
   bool get isBlank {
+    final f = field.trim();
     final k = key.trim();
     final v = value.trim();
     final p = pattern.trim();
     final r = replace.trim();
-    if (scope == 'body' && action == 'jsonSet') {
-      return k.isEmpty &&
+    if (scope == 'body' && (action == 'jsonSet' || action == 'formJsonSet')) {
+      return f.isEmpty &&
+          k.isEmpty &&
           v.isEmpty &&
           (valueType.isEmpty || valueType == 'string');
     }
-    return k.isEmpty && v.isEmpty && p.isEmpty && r.isEmpty;
+    return f.isEmpty && k.isEmpty && v.isEmpty && p.isEmpty && r.isEmpty;
   }
 
   String get summaryText {
@@ -302,6 +923,19 @@ class RewriteModifyOp {
         return 'JSON $key = ${valueType == 'null' ? 'null' : value}';
       }
       if (action == 'jsonRemove') return '删除 JSON $key';
+      if (action == 'formSet') return '表单 $key = $value';
+      if (action == 'formReplace') {
+        return '替换表单 $key: $pattern -> $replace$flags';
+      }
+      if (action == 'formRemove') {
+        return '删除表单 $key${value.isNotEmpty ? '=$value' : ''}';
+      }
+      if (action == 'formJsonSet') {
+        return '表单[$field] JSON $key = ${valueType == 'null' ? 'null' : value}';
+      }
+      if (action == 'formJsonRemove') {
+        return '删除表单[$field] JSON $key';
+      }
       if (action == 'textReplace') {
         return '替换正文 $pattern -> $replace$flags';
       }
@@ -313,13 +947,14 @@ class RewriteModifyOp {
     final rawScope = (j['scope'] ?? '').toString().trim();
     final rawAction = (j['action'] ?? '').toString().trim();
     if (rawScope.isNotEmpty && rawAction.isNotEmpty) {
+      final isJsonVal = rawAction == 'jsonSet' || rawAction == 'formJsonSet';
       return RewriteModifyOp(
         scope: rawScope,
         action: rawAction,
+        field: (j['field'] ?? '').toString(),
         key: (j['key'] ?? '').toString(),
         value: (j['value'] ?? '').toString(),
-        valueType: (j['valueType'] ?? (rawAction == 'jsonSet' ? 'string' : ''))
-            .toString(),
+        valueType: (j['valueType'] ?? (isJsonVal ? 'string' : '')).toString(),
         createMissing: j['createMissing'] != false,
         pattern: (j['pattern'] ?? '').toString(),
         replace: (j['replace'] ?? '').toString(),
@@ -430,17 +1065,26 @@ class RewriteModifyOp {
       'action': action,
       'enabled': enabled,
     };
+    if (field.trim().isNotEmpty &&
+        (action == 'formJsonSet' || action == 'formJsonRemove')) {
+      out['field'] = field.trim();
+    }
     if (key.trim().isNotEmpty) out['key'] = key.trim();
-    if (action == 'set' || action == 'remove') {
+    if (action == 'set' ||
+        action == 'remove' ||
+        action == 'formSet' ||
+        action == 'formRemove') {
       if (value.isNotEmpty) out['value'] = value;
-    } else if (action == 'jsonSet') {
+    } else if (action == 'jsonSet' || action == 'formJsonSet') {
       final vt = valueType.isEmpty ? 'string' : valueType;
       out['valueType'] = vt;
       out['createMissing'] = createMissing;
       if (vt != 'null') {
         out['value'] = value;
       }
-    } else if (action == 'replace' || action == 'textReplace') {
+    } else if (action == 'replace' ||
+        action == 'textReplace' ||
+        action == 'formReplace') {
       if (pattern.isNotEmpty) out['pattern'] = pattern;
       if (replace.isNotEmpty) out['replace'] = replace;
       if (regex) out['regex'] = true;
@@ -1034,6 +1678,36 @@ class ModifyJSONNode {
       );
 }
 
+class ModifyFormField {
+  final int index;
+  final String key;
+  final String value;
+  final String rawValue;
+  final bool isJSON;
+  final List<ModifyJSONNode> jsonTree;
+
+  const ModifyFormField({
+    this.index = 0,
+    required this.key,
+    required this.value,
+    this.rawValue = '',
+    this.isJSON = false,
+    this.jsonTree = const [],
+  });
+
+  factory ModifyFormField.fromJson(Map<String, dynamic> j) => ModifyFormField(
+        index: (j['index'] as num?)?.toInt() ?? 0,
+        key: (j['key'] ?? '').toString(),
+        value: (j['value'] ?? '').toString(),
+        rawValue: (j['rawValue'] ?? '').toString(),
+        isJSON: j['isJSON'] == true,
+        jsonTree: ((j['jsonTree'] as List?) ?? const [])
+            .whereType<Map<String, dynamic>>()
+            .map(ModifyJSONNode.fromJson)
+            .toList(),
+      );
+}
+
 class ModifyInspectResult {
   final bool ok;
   final String error;
@@ -1048,6 +1722,8 @@ class ModifyInspectResult {
   final String body;
   final bool bodyIsJSON;
   final List<ModifyJSONNode> jsonTree;
+  final bool bodyIsForm;
+  final List<ModifyFormField> formFields;
 
   const ModifyInspectResult({
     required this.ok,
@@ -1063,6 +1739,8 @@ class ModifyInspectResult {
     this.body = '',
     this.bodyIsJSON = false,
     this.jsonTree = const [],
+    this.bodyIsForm = false,
+    this.formFields = const [],
   });
 
   factory ModifyInspectResult.fromJson(Map<String, dynamic> j) =>
@@ -1088,6 +1766,11 @@ class ModifyInspectResult {
         jsonTree: ((j['jsonTree'] as List?) ?? const [])
             .whereType<Map<String, dynamic>>()
             .map(ModifyJSONNode.fromJson)
+            .toList(),
+        bodyIsForm: j['bodyIsForm'] == true,
+        formFields: ((j['formFields'] as List?) ?? const [])
+            .whereType<Map<String, dynamic>>()
+            .map(ModifyFormField.fromJson)
             .toList(),
       );
 }
@@ -1132,6 +1815,10 @@ class ModifyPreviewResult {
   final List<ModifyKVItem> afterHeaders;
   final String beforeBody;
   final String afterBody;
+  final bool beforeBodyIsForm;
+  final bool afterBodyIsForm;
+  final List<ModifyFormField> beforeFormFields;
+  final List<ModifyFormField> afterFormFields;
   final List<ModifyOpHit> opHits;
   final int changedCount;
   final bool queryChanged;
@@ -1148,6 +1835,10 @@ class ModifyPreviewResult {
     this.afterHeaders = const [],
     this.beforeBody = '',
     this.afterBody = '',
+    this.beforeBodyIsForm = false,
+    this.afterBodyIsForm = false,
+    this.beforeFormFields = const [],
+    this.afterFormFields = const [],
     this.opHits = const [],
     this.changedCount = 0,
     this.queryChanged = false,
@@ -1172,6 +1863,16 @@ class ModifyPreviewResult {
             .toList(),
         beforeBody: (j['beforeBody'] ?? '').toString(),
         afterBody: (j['afterBody'] ?? '').toString(),
+        beforeBodyIsForm: j['beforeBodyIsForm'] == true,
+        afterBodyIsForm: j['afterBodyIsForm'] == true,
+        beforeFormFields: ((j['beforeFormFields'] as List?) ?? const [])
+            .whereType<Map<String, dynamic>>()
+            .map(ModifyFormField.fromJson)
+            .toList(),
+        afterFormFields: ((j['afterFormFields'] as List?) ?? const [])
+            .whereType<Map<String, dynamic>>()
+            .map(ModifyFormField.fromJson)
+            .toList(),
         opHits: ((j['opHits'] as List?) ?? const [])
             .whereType<Map<String, dynamic>>()
             .map(ModifyOpHit.fromJson)
@@ -1303,6 +2004,74 @@ class BreakpointStoreData {
       };
 }
 
+/// 断点 Multipart 某一段的元数据摘要（对应 Go `proxy.BpPart`）。
+class BpPartItem {
+  final int index;
+  final String name;
+  final String filename;
+  final String contentType;
+  final int size;
+  final int origSize;
+  final bool isImage;
+  final bool isText;
+  final bool replaced;
+  final int replacedSize;
+  final String replacedName;
+
+  const BpPartItem({
+    required this.index,
+    this.name = '',
+    this.filename = '',
+    this.contentType = '',
+    this.size = 0,
+    this.origSize = 0,
+    this.isImage = false,
+    this.isText = false,
+    this.replaced = false,
+    this.replacedSize = 0,
+    this.replacedName = '',
+  });
+
+  factory BpPartItem.fromJson(Map<String, dynamic> j) {
+    final sz = (j['size'] as num?)?.toInt() ?? 0;
+    return BpPartItem(
+      index: (j['index'] as num?)?.toInt() ?? 0,
+      name: (j['name'] ?? '').toString(),
+      filename: (j['filename'] ?? '').toString(),
+      contentType: (j['contentType'] ?? '').toString(),
+      size: sz,
+      origSize: (j['origSize'] as num?)?.toInt() ?? sz,
+      isImage: j['isImage'] == true,
+      isText: j['isText'] == true,
+      replaced: j['replaced'] == true,
+      replacedSize: (j['replacedSize'] as num?)?.toInt() ?? 0,
+      replacedName: (j['replacedName'] ?? '').toString(),
+    );
+  }
+
+  BpPartItem copyWith({
+    int? size,
+    int? origSize,
+    bool? replaced,
+    int? replacedSize,
+    String? replacedName,
+  }) {
+    return BpPartItem(
+      index: index,
+      name: name,
+      filename: filename,
+      contentType: contentType,
+      size: size ?? this.size,
+      origSize: origSize ?? this.origSize,
+      isImage: isImage,
+      isText: isText,
+      replaced: replaced ?? this.replaced,
+      replacedSize: replacedSize ?? this.replacedSize,
+      replacedName: replacedName ?? this.replacedName,
+    );
+  }
+}
+
 class PendingBreakpointItem {
   final String id;
   final int seq;
@@ -1318,6 +2087,7 @@ class PendingBreakpointItem {
   final String reqContentType;
   final String reqBodyKind; // none|text|json|form|multipart|image|binary
   final bool reqBodyInline;
+  final List<BpPartItem> reqParts;
   final bool reqHasReplacement;
   final int statusCode;
   final String statusText;
@@ -1327,6 +2097,7 @@ class PendingBreakpointItem {
   final String respContentType;
   final String respBodyKind;
   final bool respBodyInline;
+  final List<BpPartItem> respParts;
   final bool respHasReplacement;
   final int createdMs;
   final int deadlineMs;
@@ -1347,6 +2118,7 @@ class PendingBreakpointItem {
     this.reqContentType = '',
     this.reqBodyKind = '',
     this.reqBodyInline = true,
+    this.reqParts = const [],
     this.reqHasReplacement = false,
     this.statusCode = 0,
     this.statusText = '',
@@ -1356,6 +2128,7 @@ class PendingBreakpointItem {
     this.respContentType = '',
     this.respBodyKind = '',
     this.respBodyInline = true,
+    this.respParts = const [],
     this.respHasReplacement = false,
     this.createdMs = 0,
     this.deadlineMs = 0,
@@ -1379,6 +2152,14 @@ class PendingBreakpointItem {
       }).toList();
     }
 
+    List<BpPartItem> parseParts(dynamic raw) {
+      if (raw is! List) return const [];
+      return raw
+          .whereType<Map>()
+          .map((e) => BpPartItem.fromJson(Map<String, dynamic>.from(e)))
+          .toList();
+    }
+
     return PendingBreakpointItem(
       id: (j['id'] ?? '').toString(),
       seq: (j['seq'] as num?)?.toInt() ?? 0,
@@ -1394,6 +2175,7 @@ class PendingBreakpointItem {
       reqContentType: (j['reqContentType'] ?? '').toString(),
       reqBodyKind: (j['reqBodyKind'] ?? '').toString(),
       reqBodyInline: j['reqBodyInline'] != false,
+      reqParts: parseParts(j['reqParts']),
       reqHasReplacement: j['reqHasReplacement'] == true,
       statusCode: (j['statusCode'] as num?)?.toInt() ?? 0,
       statusText: (j['statusText'] ?? '').toString(),
@@ -1403,6 +2185,7 @@ class PendingBreakpointItem {
       respContentType: (j['respContentType'] ?? '').toString(),
       respBodyKind: (j['respBodyKind'] ?? '').toString(),
       respBodyInline: j['respBodyInline'] != false,
+      respParts: parseParts(j['respParts']),
       respHasReplacement: j['respHasReplacement'] == true,
       createdMs: (j['createdMs'] as num?)?.toInt() ?? 0,
       deadlineMs: (j['deadlineMs'] as num?)?.toInt() ?? 0,
@@ -1442,6 +2225,18 @@ class GatewayMatchRule {
 }
 
 class GatewayEntryItem {
+  static const _knownKeys = {
+    'id',
+    'name',
+    'layer',
+    'action',
+    'ruleType',
+    'showInList',
+    'enabled',
+    'rules',
+    'folder',
+  };
+
   String id;
   String name;
   String layer; // l4 | l7
@@ -1451,6 +2246,7 @@ class GatewayEntryItem {
   bool enabled;
   List<GatewayMatchRule> rules;
   String folder;
+  Map<String, dynamic> extra;
 
   GatewayEntryItem({
     required this.id,
@@ -1462,9 +2258,16 @@ class GatewayEntryItem {
     this.enabled = true,
     this.rules = const [],
     this.folder = '',
+    this.extra = const {},
   });
 
   factory GatewayEntryItem.fromJson(Map<String, dynamic> j) {
+    final extra = <String, dynamic>{};
+    for (final e in j.entries) {
+      if (!_knownKeys.contains(e.key)) {
+        extra[e.key] = e.value;
+      }
+    }
     return GatewayEntryItem(
       id: (j['id'] ?? '').toString(),
       name: (j['name'] ?? '').toString(),
@@ -1478,10 +2281,12 @@ class GatewayEntryItem {
           .map(GatewayMatchRule.fromJson)
           .toList(),
       folder: (j['folder'] ?? '').toString(),
+      extra: extra,
     );
   }
 
   Map<String, dynamic> toJson() => {
+        ...extra,
         'id': id,
         'name': name,
         'layer': layer,
@@ -1495,19 +2300,29 @@ class GatewayEntryItem {
 }
 
 class GatewayConfigData {
+  static const _knownKeys = {'enabled', 'folders', 'gateways', 'suspendSec'};
+
   bool enabled;
   List<String> folders;
   List<GatewayEntryItem> gateways;
   int suspendSec;
+  Map<String, dynamic> extra;
 
   GatewayConfigData({
     this.enabled = false,
     this.folders = const [],
     this.gateways = const [],
     this.suspendSec = 60,
+    this.extra = const {},
   });
 
   factory GatewayConfigData.fromJson(Map<String, dynamic> j) {
+    final extra = <String, dynamic>{};
+    for (final e in j.entries) {
+      if (!_knownKeys.contains(e.key)) {
+        extra[e.key] = e.value;
+      }
+    }
     return GatewayConfigData(
       enabled: j['enabled'] == true,
       folders: ((j['folders'] as List?) ?? const [])
@@ -1518,10 +2333,12 @@ class GatewayConfigData {
           .map(GatewayEntryItem.fromJson)
           .toList(),
       suspendSec: (j['suspendSec'] as num?)?.toInt() ?? 60,
+      extra: extra,
     );
   }
 
   Map<String, dynamic> toJson() => {
+        ...extra,
         'enabled': enabled,
         'folders': folders,
         'gateways': gateways.map((e) => e.toJson()).toList(),
@@ -1724,6 +2541,8 @@ class CollabRulesBundle {
   final int breakpointTimeoutSec;
   final GatewayConfigData gateway;
   final ThrottleConfigData throttle;
+  final Map<String, dynamic>? autoHighlightJson;
+  final Map<String, dynamic>? sslProxyingJson;
 
   const CollabRulesBundle({
     required this.rewriteEnabled,
@@ -1734,6 +2553,8 @@ class CollabRulesBundle {
     this.breakpointTimeoutSec = 0,
     required this.gateway,
     required this.throttle,
+    this.autoHighlightJson,
+    this.sslProxyingJson,
   });
 
   factory CollabRulesBundle.fromJson(Map<String, dynamic> j) {
@@ -1760,6 +2581,12 @@ class CollabRulesBundle {
       throttle: ThrottleConfigData.fromJson(
         (j['throttle'] as Map<String, dynamic>?) ?? const {},
       ),
+      autoHighlightJson: j['autoHighlight'] is Map<String, dynamic>
+          ? j['autoHighlight'] as Map<String, dynamic>
+          : null,
+      sslProxyingJson: j['sslProxying'] is Map<String, dynamic>
+          ? j['sslProxying'] as Map<String, dynamic>
+          : null,
     );
   }
 }
@@ -1848,6 +2675,15 @@ class KernelApi {
     if (path == '/api/throttle/presets') return '/qing/collab/throttle/presets';
     return path;
   }
+
+  /// 供扩展模块复用的底层请求方法（保留协同路由映射与令牌注入）。
+  Future<(int, String)> sendRaw(
+    String method,
+    String path, {
+    Object? jsonBody,
+    String? rawJson,
+  }) =>
+      _request(method, path, jsonBody: jsonBody, rawJson: rawJson);
 
   Future<(int, String)> _request(
     String method,
@@ -2507,13 +3343,14 @@ class KernelApi {
   Future<String?> uploadPendingBreakpointBody({
     required String id,
     required String side, // req | resp
+    int part = -1,
     required String base64Data,
     String filename = '',
     String contentType = '',
   }) async {
     final (code, body) = await _request(
       'POST',
-      '/api/breakpoints/body?id=${Uri.encodeQueryComponent(id)}&side=$side&part=-1',
+      '/api/breakpoints/body?id=${Uri.encodeQueryComponent(id)}&side=$side&part=$part',
       jsonBody: {
         'data': base64Data,
         'filename': filename,
@@ -2532,10 +3369,11 @@ class KernelApi {
   Future<String?> clearPendingBreakpointBody({
     required String id,
     required String side,
+    int part = -1,
   }) async {
     final (code, body) = await _request(
       'DELETE',
-      '/api/breakpoints/body?id=${Uri.encodeQueryComponent(id)}&side=$side&part=-1',
+      '/api/breakpoints/body?id=${Uri.encodeQueryComponent(id)}&side=$side&part=$part',
       jsonBody: const <String, dynamic>{},
     );
     if (code == 200) return null;
@@ -2550,13 +3388,42 @@ class KernelApi {
   Future<String?> fetchPendingBreakpointBodyText({
     required String id,
     required String side,
+    int part = -1,
   }) async {
     final (code, body) = await _request(
       'GET',
-      '/api/breakpoints/body?id=${Uri.encodeQueryComponent(id)}&side=$side&part=-1&as=text',
+      '/api/breakpoints/body?id=${Uri.encodeQueryComponent(id)}&side=$side&part=$part&as=text',
     );
     if (code == 200) return body;
     return null;
+  }
+
+  Future<Uint8List?> fetchPendingBreakpointBodyBytes({
+    required String id,
+    required String side,
+    int part = -1,
+  }) async {
+    final client = HttpClient()
+      ..connectionTimeout = const Duration(seconds: 5)
+      ..findProxy = (_) => 'DIRECT';
+    try {
+      final mapped = _mapPath(
+        '/api/breakpoints/body?id=${Uri.encodeQueryComponent(id)}&side=$side&part=$part',
+      );
+      final uri = Uri.parse('$baseUrl$mapped');
+      final req = await client.getUrl(uri);
+      if (collabMode && collabToken.isNotEmpty) {
+        req.headers.set('X-Qing-Collab-Token', collabToken);
+      }
+      final resp = await req.close();
+      if (resp.statusCode != 200) return null;
+      final bytes = await resp.fold<List<int>>([], (a, b) => a..addAll(b));
+      return Uint8List.fromList(bytes);
+    } catch (_) {
+      return null;
+    } finally {
+      client.close();
+    }
   }
 
   // ---- M3：网关 ----
@@ -2636,6 +3503,426 @@ class KernelApi {
       }
     } catch (e) {
       return '网络异常：$e';
+    }
+  }
+
+  Future<String?> exportGatewayConfig({bool native = true}) async {
+    try {
+      final (code, body) = await _request(
+        'GET',
+        native ? '/api/gateway/export?native=1' : '/api/gateway/export',
+      );
+      if (code != 200) return null;
+      return body;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<Map<String, dynamic>> importGatewayConfig(String rawText) async {
+    try {
+      final (code, body) = await _request(
+        'POST',
+        '/api/gateway/import',
+        rawJson: rawText,
+      );
+      final m = jsonDecode(body) as Map<String, dynamic>;
+      if (code == 200 && m['status'] == 'ok') {
+        return {'ok': true, 'added': m['added'] ?? 0};
+      }
+      return {
+        'ok': false,
+        'error': (m['message'] ?? m['error'] ?? '导入失败 (HTTP $code)').toString(),
+      };
+    } catch (e) {
+      return {'ok': false, 'error': '导入失败：$e'};
+    }
+  }
+
+  Future<String?> exportThrottleConfig() async {
+    try {
+      final (code, body) = await _request('GET', '/api/throttle/export');
+      if (code != 200) return null;
+      return body;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<Map<String, dynamic>> importThrottleConfig(String rawText) async {
+    try {
+      final (code, body) = await _request(
+        'POST',
+        '/api/throttle/import',
+        rawJson: rawText,
+      );
+      final m = jsonDecode(body) as Map<String, dynamic>;
+      if (code == 200 && m['status'] == 'ok') {
+        return {'ok': true, 'profiles': m['profiles'] ?? 0};
+      }
+      return {
+        'ok': false,
+        'error': (m['message'] ?? m['error'] ?? '导入失败 (HTTP $code)').toString(),
+      };
+    } catch (e) {
+      return {'ok': false, 'error': '导入失败：$e'};
+    }
+  }
+
+  // ---- 流量全文搜索、元数据（高亮/已阅/备注/删除）、WS/SSE 与正文按需解码 ----
+
+  Future<FlowSearchResult> searchFlows({
+    required String query,
+    List<String> fields = const [],
+    String op = 'contains',
+    bool caseSensitive = false,
+    bool deep = false,
+    bool negate = false,
+    int limit = 2000,
+    int budgetMs = 600,
+  }) async {
+    try {
+      final qs = <String, String>{
+        'q': query,
+        if (fields.isNotEmpty) 'fields': fields.join(','),
+        if (op.isNotEmpty && op != 'contains') 'op': op,
+        if (caseSensitive) 'cs': '1',
+        if (deep) 'deep': '1',
+        if (negate) 'negate': '1',
+        'limit': '$limit',
+        'budget': '$budgetMs',
+      };
+      final uri = Uri(path: '/api/flows/search', queryParameters: qs);
+      final (code, body) = await _request('GET', uri.toString());
+      if (code != 200) {
+        return FlowSearchResult(error: '搜索失败 (HTTP $code)');
+      }
+      final m = jsonDecode(body) as Map<String, dynamic>;
+      return FlowSearchResult(
+        ids: ((m['ids'] as List?) ?? const []).map((e) => e.toString()).toList(),
+        total: (m['total'] as num?)?.toInt() ?? 0,
+        scanned: (m['scanned'] as num?)?.toInt() ?? 0,
+        truncated: m['truncated'] == true,
+      );
+    } catch (e) {
+      return FlowSearchResult(error: '搜索异常：$e');
+    }
+  }
+
+  Future<bool> setFlowsHighlight(List<String> ids, String value) async {
+    if (ids.isEmpty) return true;
+    try {
+      final (code, _) = await _request(
+        'POST',
+        '/api/flows/highlight',
+        jsonBody: {'ids': ids, 'value': value},
+      );
+      return code == 200;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  Future<bool> setFlowsRead(List<String> ids, bool read) async {
+    if (ids.isEmpty) return true;
+    try {
+      final (code, _) = await _request(
+        'POST',
+        '/api/flows/read',
+        jsonBody: {'ids': ids, 'value': read},
+      );
+      return code == 200;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  Future<String?> setFlowsRemark(List<String> ids, String remark) async {
+    if (ids.isEmpty) return null;
+    try {
+      final (code, body) = await _request(
+        'POST',
+        '/api/flows/remark',
+        jsonBody: {'ids': ids, 'value': remark},
+      );
+      if (code == 200) return null;
+      try {
+        final m = jsonDecode(body) as Map<String, dynamic>;
+        return (m['error'] ?? '保存备注失败').toString();
+      } catch (_) {
+        return '保存备注失败 (HTTP $code)';
+      }
+    } catch (e) {
+      return '网络异常：$e';
+    }
+  }
+
+  Future<bool> deleteFlowById(String id) async {
+    if (id.isEmpty) return false;
+    try {
+      final (code, _) = await _request(
+        'DELETE',
+        '/api/flow/${Uri.encodeComponent(id)}',
+      );
+      return code == 200;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  Future<String?> fetchFlowBodyDecoded(
+    String id, {
+    String side = 'resp',
+    String batchId = '',
+  }) async {
+    try {
+      final path = batchId.isNotEmpty
+          ? '/api/history/batch/${Uri.encodeComponent(batchId)}/flow/${Uri.encodeComponent(id)}/body/decoded?side=$side'
+          : '/api/flow/${Uri.encodeComponent(id)}/body/decoded?side=$side';
+      final (code, body) = await _request('GET', path);
+      if (code != 200) return null;
+      return body;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<WsSnapshot?> fetchFlowWS(
+    String id, {
+    int after = 0,
+    String batchId = '',
+  }) async {
+    try {
+      final path = batchId.isNotEmpty
+          ? '/api/history/batch/${Uri.encodeComponent(batchId)}/flow/${Uri.encodeComponent(id)}/ws?after=$after'
+          : '/api/flow/${Uri.encodeComponent(id)}/ws?after=$after';
+      final (code, body) = await _request('GET', path);
+      if (code != 200) return null;
+      return WsSnapshot.fromJson(jsonDecode(body) as Map<String, dynamic>);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<SseSnapshot?> fetchFlowSSE(
+    String id, {
+    int after = 0,
+    String batchId = '',
+  }) async {
+    try {
+      final path = batchId.isNotEmpty
+          ? '/api/history/batch/${Uri.encodeComponent(batchId)}/flow/${Uri.encodeComponent(id)}/sse?after=$after'
+          : '/api/flow/${Uri.encodeComponent(id)}/sse?after=$after';
+      final (code, body) = await _request('GET', path);
+      if (code != 200) return null;
+      return SseSnapshot.fromJson(jsonDecode(body) as Map<String, dynamic>);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  // ---- 历史批次重命名、星标与 .flow 存档互通 ----
+
+  Future<bool> renameHistoryBatch(String batchId, String name) async {
+    try {
+      final (code, _) = await _request(
+        'POST',
+        '/api/history/batch/${Uri.encodeComponent(batchId)}/rename',
+        jsonBody: {'name': name},
+      );
+      return code == 200;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  Future<bool> starHistoryBatch(String batchId, bool star) async {
+    try {
+      final (code, _) = await _request(
+        'POST',
+        '/api/history/batch/${Uri.encodeComponent(batchId)}/star',
+        jsonBody: {'star': star},
+      );
+      return code == 200;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  Future<String?> exportFlowArchive({
+    List<String> ids = const [],
+    String batchId = '',
+  }) async {
+    try {
+      final (code, body) = await _request(
+        'POST',
+        '/api/export/flow',
+        jsonBody: {
+          if (ids.isNotEmpty) 'ids': ids,
+          if (batchId.isNotEmpty) 'batchId': batchId,
+        },
+      );
+      if (code != 200) return null;
+      return body;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<HarImportOutcome> importFlowArchive(String rawFlowJson) async {
+    try {
+      final (code, body) = await _request(
+        'POST',
+        '/api/import/flow',
+        rawJson: rawFlowJson,
+      );
+      if (code != 200) {
+        return HarImportOutcome(ok: false, error: 'HTTP $code');
+      }
+      final m = jsonDecode(body) as Map<String, dynamic>;
+      if (m['ok'] != true) {
+        return HarImportOutcome(
+          ok: false,
+          error: (m['error'] ?? '解析 .flow 失败').toString(),
+        );
+      }
+      final flows = ((m['flows'] as List?) ?? const [])
+          .whereType<Map<String, dynamic>>()
+          .map(FlowItem.fromJson)
+          .toList();
+      return HarImportOutcome(ok: true, flows: flows);
+    } catch (e) {
+      return HarImportOutcome(ok: false, error: '$e');
+    }
+  }
+
+  // ---- REST cURL 解析与内核代理引擎配置 ----
+
+  Future<RestParsedRequest> parseRestCurl(String curlCmd) async {
+    try {
+      final (code, body) = await _request(
+        'POST',
+        '/api/rest/curl/parse',
+        jsonBody: {'curl': curlCmd},
+      );
+      final m = jsonDecode(body) as Map<String, dynamic>;
+      if (code != 200 || m['ok'] != true || m['api'] is! Map<String, dynamic>) {
+        return RestParsedRequest(
+          ok: false,
+          error: (m['error'] ?? '解析 cURL 失败').toString(),
+        );
+      }
+      final api = m['api'] as Map<String, dynamic>;
+      final method = (api['method'] ?? 'GET').toString().toUpperCase();
+      var url = '';
+      if (api['url'] is Map<String, dynamic>) {
+        final u = api['url'] as Map<String, dynamic>;
+        url = (u['raw'] ?? u['base'] ?? '').toString();
+        final qList = (u['query'] as List?) ?? const [];
+        if (qList.isNotEmpty && !url.contains('?')) {
+          final qs = qList
+              .whereType<Map>()
+              .where((q) => q['disabled'] != true && q['enabled'] != false)
+              .map((q) =>
+                  '${Uri.encodeQueryComponent((q['key'] ?? '').toString())}=${Uri.encodeQueryComponent((q['value'] ?? '').toString())}')
+              .join('&');
+          if (qs.isNotEmpty) url = '$url?$qs';
+        }
+      } else if (api['url'] is String) {
+        url = api['url'] as String;
+      }
+      final hdrs = <List<String>>[];
+      for (final h in ((api['headers'] as List?) ?? const [])) {
+        if (h is Map<String, dynamic>) {
+          if (h['disabled'] == true || h['enabled'] == false) continue;
+          final k = (h['key'] ?? '').toString().trim();
+          if (k.isNotEmpty) {
+            hdrs.add([k, (h['value'] ?? '').toString()]);
+          }
+        }
+      }
+      var reqBody = '';
+      var bodyMode = 'none';
+      if (api['body'] is Map<String, dynamic>) {
+        final b = api['body'] as Map<String, dynamic>;
+        final t = (b['mode'] ?? b['type'] ?? 'none').toString().toLowerCase();
+        if (t == 'raw' || t == 'json' || t == 'text') {
+          reqBody = (b['text'] ?? b['raw'] ?? '').toString();
+          final rawLang =
+              (b['textType'] ?? b['rawLang'] ?? '').toString().toLowerCase();
+          bodyMode = (t == 'json' || rawLang == 'json') ? 'json' : 'raw';
+        } else if (t == 'urlencode' || t == 'urlencoded') {
+          final list = (b['urlencodes'] ?? b['urlencoded']) as List?;
+          final items = (list ?? const [])
+              .whereType<Map>()
+              .where((e) => e['disabled'] != true && e['enabled'] != false)
+              .map((e) =>
+                  '${Uri.encodeQueryComponent((e['key'] ?? '').toString())}=${Uri.encodeQueryComponent((e['value'] ?? '').toString())}')
+              .toList();
+          reqBody = items.join('&');
+          bodyMode = 'form';
+        }
+      }
+      return RestParsedRequest(
+        ok: true,
+        method: method,
+        url: url,
+        headers: hdrs,
+        body: reqBody,
+        bodyMode: bodyMode,
+        rawApi: Map<String, dynamic>.from(api),
+      );
+    } catch (e) {
+      return RestParsedRequest(ok: false, error: '解析 cURL 异常：$e');
+    }
+  }
+
+  Future<ProxyEngineConfig?> fetchProxyConfig() async {
+    try {
+      final (code, body) = await _request('GET', '/api/proxy/config');
+      if (code != 200) return null;
+      return ProxyEngineConfig.fromJson(
+        jsonDecode(body) as Map<String, dynamic>,
+      );
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<bool> saveProxyConfig(Map<String, dynamic> patch) async {
+    try {
+      final (code, _) = await _request(
+        'POST',
+        '/api/proxy/config',
+        jsonBody: patch,
+      );
+      return code == 200;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  Future<bool?> fetchAutoDecrypt() async {
+    try {
+      final (code, body) = await _request('GET', '/api/autodecrypt');
+      if (code != 200) return null;
+      final m = jsonDecode(body) as Map<String, dynamic>;
+      return m['autoDecrypt'] == true;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<bool> setAutoDecrypt(bool enable) async {
+    try {
+      final (code, _) = await _request(
+        'POST',
+        '/api/autodecrypt',
+        jsonBody: {'enable': enable, 'force': true},
+      );
+      return code == 200;
+    } catch (_) {
+      return false;
     }
   }
 

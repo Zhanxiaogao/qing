@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import '../core/kernel_api_ext.dart';
 import '../core/native_bridge.dart';
 import '../state/capture_controller.dart';
 import '../theme/qing_theme.dart';
@@ -364,10 +365,18 @@ class _CertPageState extends State<CertPage> with WidgetsBindingObserver {
                   style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600),
                 ),
               ),
+              const SizedBox(width: 8),
               FilledButton.tonal(
                 onPressed: _busy
                     ? null
                     : () async {
+                        final ok = await showDangerConfirmDialog(
+                          context,
+                          title: '立即重启设备',
+                          message: '确定立即重启设备以激活已刷入的系统证书模块吗？',
+                          confirmLabel: '重启',
+                        );
+                        if (!ok || !mounted) return;
                         final res = await NativeBridge.rebootDevice();
                         if (res['ok'] != true && mounted) {
                           _toast('请手动重启设备以激活证书模块');
@@ -483,16 +492,18 @@ class _CertPageState extends State<CertPage> with WidgetsBindingObserver {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Row(
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 4,
+                  crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
                     const Text(
                       '本机独立证书已就绪',
                       style: TextStyle(
-                        fontSize: 17,
+                        fontSize: 16.5,
                         fontWeight: FontWeight.w800,
                       ),
                     ),
-                    const SizedBox(width: 8),
                     Container(
                       padding: const EdgeInsets.symmetric(
                           horizontal: 8, vertical: 2),
@@ -551,19 +562,30 @@ class _CertPageState extends State<CertPage> with WidgetsBindingObserver {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Icon(Icons.verified_user_outlined, color: accent, size: 22),
                 const SizedBox(width: 8),
-                const Text(
-                  '手机本机独立根 CA',
-                  style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700),
-                ),
-                const Spacer(),
-                Text(
-                  'Android ${_cert.release} · ${_frameworkLabel(_cert.rootFramework)}',
-                  style: TextStyle(
-                    fontSize: 11.5,
-                    color: theme.colorScheme.onSurfaceVariant,
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text(
+                        '手机本机独立根 CA',
+                        style: TextStyle(
+                          fontSize: 15.5,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        'Android ${_cert.release} · ${_frameworkLabel(_cert.rootFramework)}',
+                        style: TextStyle(
+                          fontSize: 11.5,
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ],
@@ -601,13 +623,14 @@ class _CertPageState extends State<CertPage> with WidgetsBindingObserver {
       children: [
         Padding(
           padding: const EdgeInsets.only(left: 2, bottom: 8),
-          child: Row(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               const Text(
                 '已配对桌面端证书（多电脑共存）',
                 style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700),
               ),
-              const Spacer(),
+              const SizedBox(height: 2),
               Text(
                 '协同抓包时需信任对应电脑根 CA',
                 style: TextStyle(
@@ -847,7 +870,10 @@ class _CertPageState extends State<CertPage> with WidgetsBindingObserver {
                     style: TextStyle(
                       fontSize: 10.5,
                       fontWeight: FontWeight.w700,
-                      color: accent,
+                      color: readableAccentText(
+                        accent,
+                        theme.brightness,
+                      ),
                     ),
                   ),
                 ),
@@ -995,6 +1021,74 @@ class _CertPageState extends State<CertPage> with WidgetsBindingObserver {
         ),
         childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
         children: [
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              OutlinedButton.icon(
+                onPressed: _busy
+                    ? null
+                    : () async {
+                        setState(() => _busy = true);
+                        try {
+                          final b64 =
+                              await widget.ctrl.api.downloadCertP12Base64();
+                          if (!mounted) return;
+                          if (b64 == null || b64.isEmpty) {
+                            _toast('导出 P12 失败，请确认内核已就绪');
+                            return;
+                          }
+                          final res =
+                              await NativeBridge.exportAndShareBinaryFile(
+                            fileName: 'qing-ca.p12',
+                            base64Content: b64,
+                            mimeType: 'application/x-pkcs12',
+                            share: true,
+                          );
+                          if (!mounted) return;
+                          _toast(res['ok'] == true
+                              ? '已导出 qing-ca.p12 并拉起分享'
+                              : '导出失败：${res['error'] ?? "未知错误"}');
+                        } catch (e) {
+                          if (mounted) _toast('导出 P12 异常：$e');
+                        } finally {
+                          if (mounted) setState(() => _busy = false);
+                        }
+                      },
+                icon: const Icon(Icons.key_rounded, size: 17),
+                label: const Text('导出 P12 证书'),
+              ),
+              OutlinedButton.icon(
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: const Color(0xFFDC2626),
+                ),
+                onPressed: _busy
+                    ? null
+                    : () async {
+                        final ok = await showDangerConfirmDialog(
+                          context,
+                          title: '重新生成本机根 CA',
+                          message:
+                              '重新生成后，旧根 CA 会立即失效，您需要在系统/证书模块中重新安装新证书才能继续解密 HTTPS。确定继续吗？',
+                          confirmLabel: '重新生成',
+                        );
+                        if (!ok || !mounted) return;
+                        setState(() => _busy = true);
+                        final (genOk, err) =
+                            await widget.ctrl.api.regenerateRootCA();
+                        if (!mounted) return;
+                        setState(() => _busy = false);
+                        _toast(genOk
+                            ? '已重新生成本机根 CA，请重新安装证书'
+                            : '重新生成失败：$err');
+                        if (genOk) await _refresh();
+                      },
+                icon: const Icon(Icons.autorenew_rounded, size: 17),
+                label: const Text('重新生成根 CA'),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
           if (_cert.sha256.isNotEmpty)
             InkWell(
               onTap: () {

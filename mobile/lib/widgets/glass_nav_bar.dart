@@ -1,6 +1,7 @@
 import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import '../theme/qing_theme.dart';
 
 class GlassNavItem {
   final IconData icon;
@@ -53,7 +54,9 @@ class GlassFloatingNavBar extends StatelessWidget {
         : accent.withValues(alpha: 0.20);
     final pillBorder = accent.withValues(alpha: isDark ? 0.42 : 0.36);
 
-    final activeFg = isDark ? accent : const Color(0xFF151820);
+    final activeFg = isDark
+        ? readableAccentText(accent, Brightness.dark)
+        : const Color(0xFF151820);
     final inactiveFg =
         isDark ? const Color(0xFF98A1B3) : const Color(0xFF667082);
 
@@ -246,6 +249,7 @@ class QingSegmentedTabs<T> extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (items.isEmpty) return const SizedBox.shrink();
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
     final accent = theme.colorScheme.primary;

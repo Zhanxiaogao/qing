@@ -31,6 +31,87 @@ const List<AccentSwatch> kQingAccents = [
 
 const Color kDefaultAccentColor = Color(0xFFFCB334);
 
+/// 会话高亮选项（与桌面端及 Go 内核 flowmeta.go 保持完全一致的取值枚举）。
+class FlowHighlightOption {
+  final String value; // '' | red | yellow | green | blue | teal | strike
+  final String label;
+  final Color lightColor;
+  final Color darkColor;
+  final bool isStrike;
+
+  const FlowHighlightOption({
+    required this.value,
+    required this.label,
+    required this.lightColor,
+    required this.darkColor,
+    this.isStrike = false,
+  });
+
+  Color colorFor(Brightness brightness) =>
+      brightness == Brightness.dark ? darkColor : lightColor;
+}
+
+const List<FlowHighlightOption> kFlowHighlightOptions = [
+  FlowHighlightOption(
+    value: 'red',
+    label: '红色',
+    lightColor: Color(0xFFE53935),
+    darkColor: Color(0xFFEF5350),
+  ),
+  FlowHighlightOption(
+    value: 'yellow',
+    label: '黄色',
+    lightColor: Color(0xFFC98A00),
+    darkColor: Color(0xFFFFD54F),
+  ),
+  FlowHighlightOption(
+    value: 'green',
+    label: '绿色',
+    lightColor: Color(0xFF2E7D32),
+    darkColor: Color(0xFF66BB6A),
+  ),
+  FlowHighlightOption(
+    value: 'blue',
+    label: '蓝色',
+    lightColor: Color(0xFF1E88E5),
+    darkColor: Color(0xFF42A5F5),
+  ),
+  FlowHighlightOption(
+    value: 'teal',
+    label: '青色',
+    lightColor: Color(0xFF00897B),
+    darkColor: Color(0xFF26A69A),
+  ),
+  FlowHighlightOption(
+    value: 'strike',
+    label: '划线',
+    lightColor: Color(0xFF78777A),
+    darkColor: Color(0xFF9E9DA3),
+    isStrike: true,
+  ),
+];
+
+Color? flowHighlightColor(String highlight, Brightness brightness) {
+  final h = highlight.trim().toLowerCase();
+  if (h.isEmpty) return null;
+  for (final opt in kFlowHighlightOptions) {
+    if (opt.value == h) return opt.colorFor(brightness);
+  }
+  return null;
+}
+
+bool isFlowHighlightStrike(String highlight) =>
+    highlight.trim().toLowerCase() == 'strike';
+
+String flowHighlightLabel(String highlight) {
+  final h = highlight.trim().toLowerCase();
+  if (h.isEmpty) return '无高亮';
+  for (final opt in kFlowHighlightOptions) {
+    if (opt.value == h) return opt.label;
+  }
+  return h;
+}
+
 class ThemeController extends ChangeNotifier {
   static const _keyThemeMode = 'qing.theme_mode';
   static const _keyAccentHex = 'qing.accent_hex';
@@ -56,6 +137,12 @@ class ThemeController extends ChangeNotifier {
     if (matched != null) {
       _accent = matched.color;
       _accentHex = matched.hex;
+    } else {
+      final parsed = parseHexColor(savedHex);
+      if (parsed != null) {
+        _accent = parsed;
+        _accentHex = savedHex;
+      }
     }
     notifyListeners();
   }
@@ -79,6 +166,35 @@ class ThemeController extends ChangeNotifier {
     final sp = await SharedPreferences.getInstance();
     await sp.setString(_keyAccentHex, swatch.hex);
   }
+
+  Future<bool> setCustomAccentHex(String rawHex) async {
+    final norm = normalizeHexString(rawHex);
+    final parsed = parseHexColor(norm);
+    if (parsed == null) return false;
+    _accent = parsed;
+    _accentHex = norm;
+    notifyListeners();
+    final sp = await SharedPreferences.getInstance();
+    await sp.setString(_keyAccentHex, norm);
+    return true;
+  }
+}
+
+String normalizeHexString(String raw) {
+  var s = raw.trim().toLowerCase();
+  if (!s.startsWith('#')) s = '#$s';
+  if (s.length == 4) {
+    s = '#${s[1]}${s[1]}${s[2]}${s[2]}${s[3]}${s[3]}';
+  }
+  return s;
+}
+
+Color? parseHexColor(String raw) {
+  final norm = normalizeHexString(raw);
+  if (!RegExp(r'^#[0-9a-f]{6}$').hasMatch(norm)) return null;
+  final val = int.tryParse(norm.substring(1), radix: 16);
+  if (val == null) return null;
+  return Color(0xFF000000 | val);
 }
 
 /// 根据强调色亮度自动选择高对比前景文字色（琥珀黄配深墨色，深蓝/红配纯白）。
@@ -88,12 +204,24 @@ Color inkOnAccent(Color accent) {
       : Colors.white;
 }
 
+/// 在亮色模式下若强调色过亮（如黄色），自动微调用于浅底文字的高对比前景色。
+Color readableAccentText(Color accent, Brightness brightness) {
+  if (brightness == Brightness.dark) return accent;
+  if (accent.computeLuminance() > 0.48) {
+    final hsl = HSLColor.fromColor(accent);
+    return hsl.withLightness((hsl.lightness * 0.62).clamp(0.24, 0.44)).toColor();
+  }
+  return accent;
+}
+
 ThemeData buildQingTheme(Color accent, Brightness brightness) {
   final isDark = brightness == Brightness.dark;
   final onAccent = inkOnAccent(accent);
   final bg = isDark ? const Color(0xFF111317) : const Color(0xFFF4F5F8);
   final surface = isDark ? const Color(0xFF1A1D24) : Colors.white;
   final surfaceAlt = isDark ? const Color(0xFF232732) : const Color(0xFFECEEF3);
+  final borderCol =
+      isDark ? const Color(0xFF282D38) : const Color(0xFFE4E7EE);
 
   final scheme = ColorScheme.fromSeed(
     seedColor: accent,
@@ -128,11 +256,48 @@ ThemeData buildQingTheme(Color accent, Brightness brightness) {
       elevation: 0,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(14),
-        side: BorderSide(
-          color: isDark ? const Color(0xFF282D38) : const Color(0xFFE4E7EE),
-        ),
+        side: BorderSide(color: borderCol),
       ),
       margin: EdgeInsets.zero,
+    ),
+    tabBarTheme: TabBarThemeData(
+      labelColor: readableAccentText(accent, brightness),
+      unselectedLabelColor:
+          isDark ? const Color(0xFF8E96A4) : const Color(0xFF646C7A),
+      indicatorColor: accent,
+      indicatorSize: TabBarIndicatorSize.label,
+      labelStyle: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
+      unselectedLabelStyle:
+          const TextStyle(fontSize: 13, fontWeight: FontWeight.w500),
+      dividerColor: borderCol,
+    ),
+    bottomSheetTheme: BottomSheetThemeData(
+      backgroundColor: surface,
+      surfaceTintColor: Colors.transparent,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+    ),
+    dialogTheme: DialogThemeData(
+      backgroundColor: surface,
+      surfaceTintColor: Colors.transparent,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+    ),
+    snackBarTheme: SnackBarThemeData(
+      behavior: SnackBarBehavior.floating,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+    ),
+    inputDecorationTheme: InputDecorationTheme(
+      border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(10),
+        borderSide: BorderSide(color: borderCol),
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(10),
+        borderSide: BorderSide(color: accent, width: 1.5),
+      ),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
     ),
     navigationBarTheme: NavigationBarThemeData(
       backgroundColor: surface,
@@ -156,6 +321,8 @@ ThemeData buildQingTheme(Color accent, Brightness brightness) {
     ),
     chipTheme: ChipThemeData(
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(9)),
+      selectedColor: accent,
+      checkmarkColor: onAccent,
       side: BorderSide(
         color: isDark ? const Color(0xFF2D3340) : const Color(0xFFDDE1EA),
       ),
@@ -182,6 +349,9 @@ Color methodColor(String method) {
       return const Color(0xFF8B5CF6);
     case 'CONNECT':
       return const Color(0xFF06B6D4);
+    case 'HEAD':
+    case 'OPTIONS':
+      return const Color(0xFF0EA5E9);
     default:
       return const Color(0xFF6B7280);
   }
@@ -190,8 +360,27 @@ Color methodColor(String method) {
 Color statusColor(int code, {bool hasError = false}) {
   if (hasError) return const Color(0xFFEF4444);
   if (code == 0) return const Color(0xFF9CA3AF);
+  if (code == 101) return const Color(0xFF0EA5E9);
   if (code >= 200 && code < 300) return const Color(0xFF16A34A);
   if (code >= 300 && code < 400) return const Color(0xFF0284C7);
   if (code >= 400 && code < 500) return const Color(0xFFD97706);
   return const Color(0xFFDC2626);
+}
+
+String formatBytesCompact(int bytes) {
+  if (bytes < 0) return '0 B';
+  if (bytes < 1024) return '$bytes B';
+  if (bytes < 1024 * 1024) return '${(bytes / 1024).toStringAsFixed(1)} KB';
+  if (bytes < 1024 * 1024 * 1024) {
+    return '${(bytes / (1024 * 1024)).toStringAsFixed(2)} MB';
+  }
+  return '${(bytes / (1024 * 1024 * 1024)).toStringAsFixed(2)} GB';
+}
+
+String formatTimeHms(DateTime? dt) {
+  if (dt == null) return '';
+  final h = dt.hour.toString().padLeft(2, '0');
+  final m = dt.minute.toString().padLeft(2, '0');
+  final s = dt.second.toString().padLeft(2, '0');
+  return '$h:$m:$s';
 }

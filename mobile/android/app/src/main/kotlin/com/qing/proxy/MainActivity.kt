@@ -3,6 +3,7 @@ package com.qing.proxy
 import android.Manifest
 import android.app.Activity
 import android.app.StatusBarManager
+import android.content.ClipData
 import android.content.ComponentName
 import android.content.ContentValues
 import android.content.Intent
@@ -26,8 +27,10 @@ import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.EventChannel
 import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
+import java.io.ByteArrayOutputStream
 import java.io.File
 import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
 
 class MainActivity : FlutterActivity() {
 
@@ -248,6 +251,7 @@ class MainActivity : FlutterActivity() {
                     if (QingVpnService.running.get()) {
                         QingVpnService.reloadMode(this)
                     } else {
+                        QingVpnService.refreshRuntimeTargetCache(this)
                         QingTileService.requestRefresh(this)
                         QingVpnService.notifyStateChanged(this)
                     }
@@ -436,18 +440,23 @@ class MainActivity : FlutterActivity() {
                             )
                             "user" -> {
                                 val safeName = desktopName.ifBlank { "desktop" }.replace(Regex("[^a-zA-Z0-9._-]"), "_")
-                                var outMap: Map<String, Any> = emptyMap()
+                                var outMap: Map<String, Any> = mapOf("ok" to false, "error" to "用户证书安装超时")
                                 val latch = java.util.concurrent.CountDownLatch(1)
                                 mainHandler.post {
-                                    outMap = CertManager.installUserCert(
-                                        this@MainActivity,
-                                        fetched.pemBytes,
-                                        "qing-$safeName-ca.crt",
-                                        "Qing CA (${desktopName.ifBlank { targetAddr }})",
-                                    )
-                                    latch.countDown()
+                                    try {
+                                        outMap = CertManager.installUserCert(
+                                            this@MainActivity,
+                                            fetched.pemBytes,
+                                            "qing-$safeName-ca.crt",
+                                            "Qing CA (${desktopName.ifBlank { targetAddr }})",
+                                        )
+                                    } catch (e: Exception) {
+                                        outMap = mapOf("ok" to false, "error" to (e.message ?: "启动系统证书安装失败"))
+                                    } finally {
+                                        latch.countDown()
+                                    }
                                 }
-                                latch.await()
+                                latch.await(10, TimeUnit.SECONDS)
                                 outMap
                             }
                             else -> mapOf("ok" to false, "error" to "不支持的安装方式: $method")
@@ -780,13 +789,17 @@ class MainActivity : FlutterActivity() {
             "requestAddTile" -> {
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                     val sbm = getSystemService(StatusBarManager::class.java)
-                    sbm.requestAddTileService(
-                        ComponentName(this, QingTileService::class.java),
-                        "Qing 抓包",
-                        Icon.createWithResource(this, R.drawable.ic_qs_qing),
-                        mainExecutor,
-                    ) { status ->
-                        result.success(mapOf("ok" to true, "status" to status, "supported" to true))
+                    if (sbm == null) {
+                        result.success(mapOf("ok" to false, "supported" to false, "message" to "当前系统不支持快捷磁贴接口，请下拉状态栏手动添加"))
+                    } else {
+                        sbm.requestAddTileService(
+                            ComponentName(this, QingTileService::class.java),
+                            "Qing 抓包",
+                            Icon.createWithResource(this, R.drawable.ic_qs_qing),
+                            mainExecutor,
+                        ) { status ->
+                            result.success(mapOf("ok" to true, "status" to status, "supported" to true))
+                        }
                     }
                 } else {
                     result.success(mapOf("ok" to true, "supported" to false, "message" to "请下拉系统状态栏，点「编辑」将「Qing 抓包」磁贴拖入快捷面板"))
@@ -845,16 +858,24 @@ class MainActivity : FlutterActivity() {
                 val fileName = (call.argument<String>("fileName") ?: "qing_export.har")
                     .replace(Regex("[\\\\/:*?\"<>|]"), "_")
                 val content = call.argument<String>("content") ?: ""
+                val base64Content = call.argument<String>("base64")
+                val mimeType = call.argument<String>("mimeType")
+                    ?: if (!base64Content.isNullOrEmpty()) "application/octet-stream" else "application/json"
                 val share = call.argument<Boolean>("share") ?: true
 
                 bgExec.execute {
                     try {
+                        val bytes = if (!base64Content.isNullOrEmpty()) {
+                            Base64.decode(base64Content, Base64.DEFAULT)
+                        } else {
+                            content.toByteArray(Charsets.UTF_8)
+                        }
                         val exportDir = File(cacheDir, "exports").apply { mkdirs() }
                         val cacheFile = File(exportDir, fileName)
-                        cacheFile.writeText(content, Charsets.UTF_8)
+                        cacheFile.writeBytes(bytes)
 
                         // 同时保存一份到 Downloads/Qing/，方便用户直接在文件管理器里取用
-                        val savedPath = saveToDownloads(fileName, content)
+                        val savedPath = saveBytesToDownloads(fileName, bytes, mimeType)
 
                         mainHandler.post {
                             if (share) {
@@ -864,19 +885,30 @@ class MainActivity : FlutterActivity() {
                                     cacheFile,
                                 )
                                 val sendIntent = Intent(Intent.ACTION_SEND).apply {
-                                    type = "application/json"
+                                    type = mimeType
                                     putExtra(Intent.EXTRA_STREAM, uri)
                                     putExtra(Intent.EXTRA_SUBJECT, fileName)
+                                    clipData = ClipData.newRawUri("", uri)
                                     addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                                 }
                                 startActivity(Intent.createChooser(sendIntent, "分享 $fileName"))
                             }
-                            result.success(
-                                mapOf(
-                                    "ok" to true,
-                                    "path" to (savedPath.ifEmpty { cacheFile.absolutePath }),
+                            if (!share && savedPath.isEmpty()) {
+                                result.success(
+                                    mapOf(
+                                        "ok" to false,
+                                        "error" to "写入下载目录失败，已暂存至 ${cacheFile.absolutePath}",
+                                        "path" to cacheFile.absolutePath,
+                                    )
                                 )
-                            )
+                            } else {
+                                result.success(
+                                    mapOf(
+                                        "ok" to true,
+                                        "path" to (savedPath.ifEmpty { cacheFile.absolutePath }),
+                                    )
+                                )
+                            }
                         }
                     } catch (e: Exception) {
                         mainHandler.post {
@@ -972,18 +1004,18 @@ class MainActivity : FlutterActivity() {
         }
     }
 
-    private fun saveToDownloads(fileName: String, content: String): String {
+    private fun saveBytesToDownloads(fileName: String, bytes: ByteArray, mimeType: String): String {
         return try {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                 val values = ContentValues().apply {
                     put(MediaStore.Downloads.DISPLAY_NAME, fileName)
-                    put(MediaStore.Downloads.MIME_TYPE, "application/json")
+                    put(MediaStore.Downloads.MIME_TYPE, mimeType)
                     put(MediaStore.Downloads.RELATIVE_PATH, "${Environment.DIRECTORY_DOWNLOADS}/Qing")
                 }
                 val uri = contentResolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
                 if (uri != null) {
                     contentResolver.openOutputStream(uri)?.use { os ->
-                        os.write(content.toByteArray(Charsets.UTF_8))
+                        os.write(bytes)
                     }
                     "Download/Qing/$fileName"
                 } else {
@@ -996,7 +1028,7 @@ class MainActivity : FlutterActivity() {
                     "Qing",
                 ).apply { mkdirs() }
                 val out = File(dir, fileName)
-                out.writeText(content, Charsets.UTF_8)
+                out.writeBytes(bytes)
                 out.absolutePath
             }
         } catch (_: Exception) {
@@ -1035,9 +1067,23 @@ class MainActivity : FlutterActivity() {
                                 displayName = cursor.getString(idx) ?: displayName
                             }
                         }
-                        val content = contentResolver.openInputStream(uri)?.bufferedReader(Charsets.UTF_8)?.use {
-                            it.readText()
-                        } ?: ""
+                        val maxTextBytes = 16 * 1024 * 1024
+                        val bytes = contentResolver.openInputStream(uri)?.use { stream ->
+                            val buf = ByteArray(8192)
+                            val out = ByteArrayOutputStream()
+                            var total = 0
+                            while (true) {
+                                val n = stream.read(buf)
+                                if (n < 0) break
+                                total += n
+                                if (total > maxTextBytes) {
+                                    throw IllegalStateException("文件超过 16MB 大小限制")
+                                }
+                                out.write(buf, 0, n)
+                            }
+                            out.toByteArray()
+                        } ?: ByteArray(0)
+                        val content = String(bytes, Charsets.UTF_8)
                         mainHandler.post {
                             cb?.success(mapOf("ok" to true, "name" to displayName, "content" to content))
                         }
@@ -1069,14 +1115,36 @@ class MainActivity : FlutterActivity() {
                                 displayName = cursor.getString(idx) ?: displayName
                             }
                         }
-                        val mimeType = contentResolver.getType(uri) ?: "application/octet-stream"
-                        val bytes = contentResolver.openInputStream(uri)?.use { it.readBytes() } ?: ByteArray(0)
-                        if (bytes.size > 16 * 1024 * 1024) {
+                        val maxBinBytes = 16 * 1024 * 1024
+                        var reportedSize = -1L
+                        contentResolver.query(uri, null, null, null, null)?.use { cursor ->
+                            val idx = cursor.getColumnIndex(OpenableColumns.SIZE)
+                            if (idx >= 0 && cursor.moveToFirst() && !cursor.isNull(idx)) {
+                                reportedSize = cursor.getLong(idx)
+                            }
+                        }
+                        if (reportedSize > maxBinBytes) {
                             mainHandler.post {
                                 cb?.success(mapOf("ok" to false, "error" to "文件超过 16MB 大小限制"))
                             }
                             return@execute
                         }
+                        val mimeType = contentResolver.getType(uri) ?: "application/octet-stream"
+                        val bytes = contentResolver.openInputStream(uri)?.use { stream ->
+                            val buf = ByteArray(8192)
+                            val out = ByteArrayOutputStream()
+                            var total = 0
+                            while (true) {
+                                val n = stream.read(buf)
+                                if (n < 0) break
+                                total += n
+                                if (total > maxBinBytes) {
+                                    throw IllegalStateException("文件超过 16MB 大小限制")
+                                }
+                                out.write(buf, 0, n)
+                            }
+                            out.toByteArray()
+                        } ?: ByteArray(0)
                         val b64 = Base64.encodeToString(bytes, Base64.NO_WRAP)
                         mainHandler.post {
                             cb?.success(

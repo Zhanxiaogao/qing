@@ -18,31 +18,40 @@ void main() async {
 }
 
 /// 全局路由焦点守卫：
-/// 从一级页面进入二级页面或从二级页面返回一级页面时，强制清除残余焦点，
-/// 彻底杜绝返回一级页面后输入框自动重新获得焦点并弹出输入法的问题。
+/// 在一级/二级页面（PageRoute）之间切换时清除残余焦点，
+/// 防止返回页面后输入框自动重新获得焦点并弹出输入法；
+/// 不拦截 DialogRoute / ModalBottomSheetRoute，保留弹窗内 autofocus: true。
 class _UnfocusOnRouteChangeObserver extends NavigatorObserver {
-  void _clearFocus() {
+  void _clearFocus({bool postFrame = false}) {
     FocusManager.instance.primaryFocus?.unfocus();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      FocusManager.instance.primaryFocus?.unfocus();
-    });
+    if (postFrame) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        FocusManager.instance.primaryFocus?.unfocus();
+      });
+    }
   }
 
   @override
   void didPush(Route<dynamic> route, Route<dynamic>? previousRoute) {
-    if (previousRoute != null) _clearFocus();
+    if (previousRoute != null && route is PageRoute) {
+      _clearFocus();
+    }
     super.didPush(route, previousRoute);
   }
 
   @override
   void didPop(Route<dynamic> route, Route<dynamic>? previousRoute) {
-    _clearFocus();
+    if (route is PageRoute) {
+      _clearFocus(postFrame: true);
+    }
     super.didPop(route, previousRoute);
   }
 
   @override
   void didReplace({Route<dynamic>? newRoute, Route<dynamic>? oldRoute}) {
-    _clearFocus();
+    if (newRoute is PageRoute) {
+      _clearFocus();
+    }
     super.didReplace(newRoute: newRoute, oldRoute: oldRoute);
   }
 }
