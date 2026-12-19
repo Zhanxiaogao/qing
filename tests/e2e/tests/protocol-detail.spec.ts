@@ -47,7 +47,8 @@ test.describe('全协议会话详情显示', () => {
       },
     ];
 
-    await page.route('**/api/flows**', async (route) => {
+    // 仅拦截列表接口 /api/flows[?...]，避免误拦 EventSource 的 /api/flows/stream 导致 WebKit 抛 MIME pageerror
+    await page.route(/\/api\/flows(?:\?.*)?$/, async (route) => {
       await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(flows) });
     });
     await page.route(/\/api\/flow\/e2e-tcp-1(?:\?.*)?$/, async (route) => {
