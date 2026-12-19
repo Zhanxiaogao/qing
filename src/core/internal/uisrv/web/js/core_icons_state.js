@@ -358,9 +358,8 @@ function syncAppMetaFromHealth(hj){
       if(el.textContent !== meta.version) el.textContent = meta.version;
     });
   }
-  if(typeof renderAboutDialog === 'function'){
-    const aboutDlg = document.getElementById('aboutDlg');
-    if(aboutDlg && aboutDlg.classList.contains('show')) renderAboutDialog();
+  if(typeof renderAboutDialog === 'function' && document.getElementById('aboutVer')){
+    renderAboutDialog();
   }
 }
 
@@ -407,7 +406,7 @@ function ensureCoreOnline(){
 // ---------- 工具 ----------
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const methodClass = m => ['GET','POST','PUT','DELETE','PATCH','OPTIONS'].includes(m) ? m : 'GET';
+const methodClass = m => ['GET','POST','PUT','DELETE','PATCH','OPTIONS','HEAD','CONNECT','TRACE'].includes(m) ? m : 'GET';
 const statusClass = c => c >= 500 ? 's5' : c >= 400 ? 's4' : c >= 300 ? 's3' : 's2';
 // ：按「整条会话」取状态码配色，而不是只看状态码数字。
 // 断点中止（断连）后 statusCode=0 且 f.error 非空 ⇒ 必须显示灰色「无响应」，

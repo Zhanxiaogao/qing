@@ -127,7 +127,7 @@ body.motion-reduced #qsRoot tr.qs-row,body.motion-reduced #qsRoot tr.qs-row td.q
 #qsRoot .qs-method{width:96px}
 #qsRoot .qs-wild{color:var(--green);font-size:11.5px;flex:0 0 auto}
 #qsRoot .qs-status{display:flex;align-items:center;gap:10px;padding:0 12px 6px;color:var(--fg2);font-size:11.5px}
-#qsRoot .qs-dot{width:7px;height:7px;border-radius:50%;background:var(--green);display:inline-block;margin-right:5px}
+#qsRoot .qs-dot{width:7px;height:7px;border-radius:50%;background:var(--green-icon);display:inline-block;margin-right:5px}
 #qsRoot .qs-dot.dirty{background:var(--accent)}
 #qsRoot .qs-tools{margin-left:auto;display:flex;gap:2px}
 #qsRoot .qs-tool{width:26px;height:26px;border:0;background:transparent;border-radius:var(--r-md);color:var(--fg2);cursor:pointer;

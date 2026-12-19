@@ -415,6 +415,14 @@ func (a *Server) handleCollabRulesBundle(w http.ResponseWriter, r *http.Request)
 	bpTimeoutSec := a.cfg.BreakpointTimeoutSec
 	a.cfgMu.Unlock()
 
+	autoHL := a.srv.AutoHLConfig()
+	if autoHL.Colors == nil {
+		autoHL.Colors = map[string]proxy.AutoHLRule{}
+	}
+	a.sslmu.Lock()
+	sslCfg := a.loadSSLProxying().Cfg
+	a.sslmu.Unlock()
+
 	writeJSON(w, http.StatusOK, map[string]any{
 		"ok": true,
 		"rewrite": map[string]any{
@@ -427,6 +435,8 @@ func (a *Server) handleCollabRulesBundle(w http.ResponseWriter, r *http.Request)
 		"breakpointTimeoutSec": bpTimeoutSec,
 		"gateway":              gwOut,
 		"throttle":             thOut,
+		"autoHighlight":        autoHL,
+		"sslProxying":          sslCfg,
 	})
 }
 

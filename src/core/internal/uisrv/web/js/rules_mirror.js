@@ -1024,11 +1024,8 @@ async function initInterceptWindow(){
   // 固定 kind：/mirror 只服务镜像，/script 只服务脚本（页签栏已隐藏）
   if(typeof MIRROR_WIN !== 'undefined' && MIRROR_WIN) itcS.kind = 'mirror';
   else if(typeof SCRIPT_WIN !== 'undefined' && SCRIPT_WIN) itcS.kind = 'script';
-  try{ const t = localStorage.getItem(THEME_KEY); if(t) applyTheme(t, false); }catch(e){}
-  try{
-    const tr = await fetch(CORE + '/api/theme');
-    if(tr.ok){ applyThemeKernel(await tr.json()); }
-  }catch(e){}
+  applyThemeFromLocalOrSSR();
+  try{ await syncThemeFromKernel(); }catch(e){}
   itcBindOnce();
   await itcLoad();
   itcRender();

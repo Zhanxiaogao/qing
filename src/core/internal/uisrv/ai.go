@@ -352,16 +352,11 @@ func (a *Server) handleAIChat(w http.ResponseWriter, r *http.Request) {
 	ctx, cancel := context.WithCancel(r.Context())
 	defer cancel()
 
-	conv := a.aiConvFor(in.ConversationID)
-	conv.runMu.Lock()
-	defer conv.runMu.Unlock()
-	if ctx.Err() != nil {
-		return
-	}
-
+	// 在争用 runMu 前就先建立 SSE 响应头并下发 meta，确保插队等待上一轮收尾时前端立刻有流式反馈。
 	w.Header().Set("Content-Type", "text/event-stream")
 	w.Header().Set("Cache-Control", "no-cache")
 	w.Header().Set("Connection", "keep-alive")
+	w.Header().Set("X-Accel-Buffering", "no")
 
 	send := func(e ai.Event) {
 		data, _ := json.Marshal(e)
@@ -371,6 +366,31 @@ func (a *Server) handleAIChat(w http.ResponseWriter, r *http.Request) {
 		fl.Flush()
 	}
 	send(ai.Event{Type: "meta", Message: in.ConversationID})
+
+	conv := a.aiConvFor(in.ConversationID)
+	if !conv.runMu.TryLock() {
+		send(ai.Event{Type: ai.EvPhase, Phase: "waiting_prev"})
+		locked := make(chan struct{})
+		go func() {
+			conv.runMu.Lock()
+			close(locked)
+		}()
+		select {
+		case <-locked:
+		case <-ctx.Done():
+			go func() {
+				<-locked
+				conv.runMu.Unlock()
+			}()
+			return
+		}
+	}
+	defer conv.runMu.Unlock()
+	if ctx.Err() != nil {
+		return
+	}
+
+	send(ai.Event{Type: ai.EvPhase, Phase: "assembling_context"})
 
 	// 组装上下文（只有选中集合变化或首轮时才重算，避免每轮重复塞大段正文）。
 	// FlowRefs 是权威定位：按来源回源取完整件，前端内联的摘要只作为补充/兜底。
@@ -442,6 +462,9 @@ func (a *Server) handleAIChat(w http.ResponseWriter, r *http.Request) {
 	runner := conv.runner
 	history := append([]ai.Message{}, conv.messages...)
 	conv.mu.Unlock()
+	if ctx.Err() != nil {
+		return
+	}
 
 	out, runErr := runner.Run(ctx, history)
 

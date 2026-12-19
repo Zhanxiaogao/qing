@@ -64,12 +64,9 @@ async function initDetailWindow(){
   document.body.classList.add('detailwin');
   document.title = '会话详情 — qing';
 
-  // 主题：先本地避免闪烁，再用内核配置校正（与设置/重写窗口一致）
-  try{ const t = localStorage.getItem(THEME_KEY); if(t) applyTheme(t, false); }catch(e){}
-  try{
-    const tr = await fetch(CORE + '/api/theme');
-    if(tr.ok){ applyThemeKernel(await tr.json()); }
-  }catch(e){}
+  // 主题：优先尊重 SSR，再由内核配置校正
+  applyThemeFromLocalOrSSR();
+  try{ await syncThemeFromKernel(); }catch(e){}
   initCodeTheme();
 
   state.lastArea = 'detail';
@@ -794,7 +791,7 @@ async function initGatewayWindow(){
   // 判断「我是哪个窗口」，放在前面会读到空 class ⇒ 监听不注册（修复形同虚设）。
   try{ bindPendingNewIntents(); }catch(e){}
   document.title = '网关列表 — qing';
-  try{ const t = localStorage.getItem(THEME_KEY); if(t) applyTheme(t, false); }catch(e){}
+  applyThemeFromLocalOrSSR();
   // 以内核的有效值为准（system 模式下 WebView2 的 prefers-color-scheme 不等于 Windows 应用外观）
   try{ await syncThemeFromKernel(); }catch(e){}
   await gwLoad();
@@ -1508,11 +1505,8 @@ function qrSavePNG(){
 async function initQRWindow(){
   document.body.classList.add('qrwin');
   document.title = '二维码 — qing';
-  try{ const t = localStorage.getItem(THEME_KEY); if(t) applyTheme(t, false); }catch(e){}
-  try{
-    const tr = await fetch(CORE + '/api/theme');
-    if(tr.ok){ applyThemeKernel(await tr.json()); }
-  }catch(e){}
+  applyThemeFromLocalOrSSR();
+  try{ await syncThemeFromKernel(); }catch(e){}
 
   const ta = $('#qwInput');
   if(ta){
@@ -1587,7 +1581,7 @@ async function init(){
   if(UPSTREAM_WIN){ await initUpstreamWindow(); return; }
   // 独立 MCP / 网络限制 / Hosts 管理窗口：由各自模块初始化，此处同步主题后即早退，避免穿透执行主窗口逻辑。
   if(MCP_WIN_PAGE || THROTTLE_WIN_PAGE || HOSTS_WIN_PAGE){
-    try{ const t = localStorage.getItem(THEME_KEY); if(t) applyTheme(t, false); }catch(e){}
+    applyThemeFromLocalOrSSR();
     if(document.documentElement && document.documentElement.dataset && document.documentElement.dataset.ssrTheme){
       try{ syncThemeFromKernel().catch(()=>{}); }catch(e){}
     }else{
@@ -1708,10 +1702,7 @@ async function init(){
   // 主题：服务端已通过 injectInitialTheme 直出有效明暗标记（data-ssr-theme），
   // 不再在 hideBootMask 前串行等待 /api/theme 往返（实测可省 ~250ms），改由后台异步校准；
   // 无 SSR 标记（如 file:// 打开）时保持原串行等待兜底。
-  try{
-    const local = localStorage.getItem(THEME_KEY);
-    if(local) applyTheme(local, false);
-  }catch(e){}
+  applyThemeFromLocalOrSSR();
   const hasSSRTheme = !!(document.documentElement && document.documentElement.dataset && document.documentElement.dataset.ssrTheme);
   if(hasSSRTheme){
     bootMark('themeLoaded');

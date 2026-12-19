@@ -18,9 +18,10 @@ function setAiEl(tag, cls, txt){
   return e;
 }
 function setAiStatus(text, isErr){
-  const e = setAiById('setAiStatus'); if(!e) return;
+  const e = setAiById('setAiStatus') || setAiById('setHint'); if(!e) return;
   e.textContent = text || '';
   e.classList.toggle('err', !!isErr);
+  e.style.color = isErr ? 'var(--red)' : (text ? 'var(--fg3)' : '');
 }
 function setAiEditorHint(text, isErr){
   const e = setAiById('setAiEditorHint'); if(!e) return;
@@ -148,7 +149,7 @@ function setAiRenderProfiles(){
   const active = (setAiS.cfg && setAiS.cfg.activeProfile) || '';
   const list = setAiS.profiles || [];
   const hint = setAiById('setAiProfilesHint');
-  if(hint) hint.textContent = list.length ? ('共 ' + list.length + ' 个接入点') : '';
+  if(hint) hint.textContent = list.length ? ('共 ' + list.length + ' 个接入点，点击卡片展开编辑') : '暂无接入点，点击右侧按钮新增';
   if(!list.length){
     const em = setAiEl('div', 'ai-set-hint', '暂无接入点');
     box.appendChild(em);
@@ -489,9 +490,9 @@ function setAiBindOnce(){
   on('setAiPfFetchModels', 'click', setAiFetchModels);
   if(typeof QSAVE !== 'undefined' && QSAVE && typeof QSAVE.register === 'function'){
     QSAVE.register('aiProfileEd', function(){
-      const m = setAiById('aiSettingsModal');
       const e = setAiById('setAiEditor');
-      return !!(m && m.classList.contains('show') && e && !e.hidden);
+      const p = e && e.closest ? e.closest('[data-setpane]') : null;
+      return !!(e && !e.hidden && (!p || !p.hidden));
     }, function(){ setAiSubmitEditor({ close: false }); });
   }
 
@@ -512,9 +513,9 @@ function setAiBindOnce(){
   on('setAiTaskCancel', 'click', function(){ setAiTaskRequestCloseEditor(); });
   if(typeof QSAVE !== 'undefined' && QSAVE && typeof QSAVE.register === 'function'){
     QSAVE.register('aiTaskEd', function(){
-      const m = setAiById('aiSettingsModal');
       const e = setAiById('setAiTaskEditor');
-      return !!(m && m.classList.contains('show') && e && !e.hidden);
+      const p = e && e.closest ? e.closest('[data-setpane]') : null;
+      return !!(e && !e.hidden && (!p || !p.hidden));
     }, function(){ setAiTaskSubmitEditor({ close: false }); });
   }
   const tsm = setAiById('setAiTaskScheduleMode'); if(tsm) tsm.onchange = setAiTaskSyncRows;

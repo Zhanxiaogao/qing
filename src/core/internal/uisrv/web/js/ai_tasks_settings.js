@@ -77,7 +77,7 @@ function setAiTaskRender(){
   box.innerHTML = '';
   const list = setAiS.tasks || [];
   const hint = setAiById('setAiTasksHint');
-  if(hint) hint.textContent = list.length ? ('共 ' + list.length + ' 个任务') : '';
+  if(hint) hint.textContent = list.length ? (' · 共 ' + list.length + ' 个任务') : '';
   if(!list.length){
     const em = setAiEl('div', 'ai-set-hint', '暂无定时任务，点下方「新增任务」添加。');
     box.appendChild(em);
@@ -286,377 +286,527 @@ function setAiRenderSearchProviders(list){
     sel.appendChild(o);
   });
 }
-/* ==================== 设置抽屉：顶层分区可折叠====================
-   用户口径（已拍板）：**独立折叠、可多开**（非手风琴）· **记住展开状态** · **只折顶层分区**。
-   状态：localStorage['qing.settings.zones'] = **已收起**的标识数组；无记录（首次）= 全部收起；
-        标识优先用分区 id，否则用标题文本（`nm:主题`）—— 不用位置索引。
-   实现：**不改任何设置项 id/name/事件绑定**；只在标题行加 caret + role/aria，
-        并给分区容器挂 `.zonefold-closed`（正文由 CSS 隐藏，见该规则注释）。 */
-const SET_ZONES_KEY = 'qing.settings.zones';
-const setZoneS = { collapsed: [], zones: [], inited: false };
+/* ==================== 设置页：左右分栏导航 + 跨分类搜索 ====================
+   与 AI 设置弹窗共享同一套左侧分类导航 + 右侧分组行卡片交互模型：
+   - localStorage['qing.settings.nav'] 记住上次浏览的分类 ID（默认 appearance）。
+   - 输入搜索词时自动切换为跨分类汇总视图，仅展示命中项，清空后自动恢复原分类。
+   - 保留 setZoneInit / initSettingsToolbar / pushSettingsGoto / consumeSettingsGoto
+     外部入口，兼容既有跨窗定位（如代理认证跳转）与子窗口初始化流程。 */
+const SET_NAV_KEY = 'qing.settings.nav';
+const SET_AI_OPEN_KEY = 'qing.settings.aiOpen';
+const SET_AI_LAST_KEY = 'qing.settings.aiLast';
+const SET_NAV_IDS = [
+  'appearance', 'interface', 'network', 'security', 'storage',
+  'ai-models', 'ai-chat', 'ai-guard', 'ai-search', 'ai-tasks', 'ai-mcp',
+  'about'
+];
+const setNavS = { active: 'appearance', aiOpen: false, lastAi: 'ai-models', inited: false, searching: false };
 
-function setZoneDirectChild(el, sel){
-  const kids = el.children || [];
-  for(let i = 0; i < kids.length; i++){ if(kids[i].matches && kids[i].matches(sel)) return kids[i]; }
-  return null;
+function setIsAiNav(id){ return typeof id === 'string' && id.indexOf('ai-') === 0; }
+function setIsNarrowNav(){ return !!(window.matchMedia && window.matchMedia('(max-width: 559px)').matches); }
+
+function setMotionTier(){
+  const b = document.body;
+  if(b && b.classList.contains('motion-reduced')) return 'reduced';
+  if(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return 'reduced';
+  if(b && b.classList.contains('motion-eco')) return 'eco';
+  return 'full';
 }
-function setZoneKey(zone){
-  if(zone.id) return '#' + zone.id;
-  const nm = zone.querySelector('.set-zone-name');
-  if(nm && nm.textContent.trim()) return 'nm:' + nm.textContent.trim();
-  const h = setZoneDirectChild(zone, 'h4');
-  if(h && h.textContent.trim()) return 'nm:' + h.textContent.trim();
-  return '';
-}
-// 顶层分区 → 它的标题行（.set-zone 取直接子 .set-zone-head；.section 取直接 h4）；无标题返回 null
-function setZoneHeadOf(zone){
-  if(!zone.classList) return null;
-  if(zone.classList.contains('set-zone')) return setZoneDirectChild(zone, '.set-zone-head');
-  if(zone.classList.contains('section')) return setZoneDirectChild(zone, 'h4');
-  return null;
-}
-function setZoneRead(){
+
+function setSyncNavIndicator(navEl, keyAttr, animate){
+  if(!navEl || typeof syncTabIndicator !== 'function') return;
+  const allowAnim = !!animate && setMotionTier() !== 'reduced'
+    && !(document.body && document.body.classList.contains('booting'));
   try{
-    const raw = localStorage.getItem(SET_ZONES_KEY);
-    if(raw === null) return null;                       // 无记录 ⇒ 首次
-    const arr = JSON.parse(raw);
-    return Array.isArray(arr) ? arr.map(String) : null;
-  }catch(e){ return null; }
+    syncTabIndicator(navEl, {
+      variant: 'setnav',
+      activeSel: '.active',
+      keyAttr: keyAttr || 'aria-label',
+      animate: allowAnim
+    });
+  }catch(e){}
 }
-function setZoneWrite(list){
-  try{ localStorage.setItem(SET_ZONES_KEY, JSON.stringify(list || [])); }catch(e){}
-}
-function setZoneBodyWrap(zone, head){
-  let wrap = setZoneDirectChild(zone, '.zonefold-body');
-  if(wrap) return wrap;
-  const kids = Array.prototype.slice.call(zone.children || []).filter(function(el){ return el !== head; });
-  if(!kids.length) return null;
-  wrap = document.createElement('div');
-  wrap.className = 'zonefold-body';
-  kids.forEach(function(k){ wrap.appendChild(k); });
-  zone.appendChild(wrap);
-  return wrap;
-}
-function setZoneSetCollapsed(zone, head, collapsed, animate){
-  const wantClose = !!collapsed;
-  head.setAttribute('aria-expanded', wantClose ? 'false' : 'true');
-  const c = head.querySelector('.zonefold-caret');
-  if(c) c.textContent = '▸';
-  if(!animate || !window.QMOTION){
-    zone.classList.remove('zonefold-closing');
-    zone.classList.toggle('zonefold-closed', wantClose);
-    const wrap = setZoneDirectChild(zone, '.zonefold-body');
-    if(wrap) wrap.removeAttribute('style');
-    return;
+window.setSyncNavIndicator = setSyncNavIndicator;
+
+let _setSubAnimTimer = 0;
+function setFinishSubAnim(){
+  if(_setSubAnimTimer){ clearTimeout(_setSubAnimTimer); _setSubAnimTimer = 0; }
+  const nav = document.getElementById('setNav');
+  if(!nav || !nav.classList.contains('is-sub-anim')) return;
+  const ind = nav.querySelector(':scope > .qtab-ind');
+  // 强制先锁 .still 并提交最终几何，避免 syncTabIndicator 命中 sameRect 早退时漏加 .still 导致透明度过渡闪烁。
+  if(ind) ind.classList.add('still');
+  setSyncNavIndicator(nav, 'aria-label', false);
+  if(ind){
+    ind.classList.add('still');
+    void ind.offsetWidth;
   }
-  const wrap = setZoneBodyWrap(zone, head);
-  if(!wrap){
-    zone.classList.remove('zonefold-closing');
-    zone.classList.toggle('zonefold-closed', wantClose);
-    return;
+  nav.classList.remove('is-sub-anim');
+}
+function setBeginSubAnim(){
+  const nav = document.getElementById('setNav');
+  if(!nav) return;
+  if(_setSubAnimTimer){ clearTimeout(_setSubAnimTimer); _setSubAnimTimer = 0; }
+  nav.classList.add('is-sub-anim');
+  const waitMs = setMotionTier() === 'eco' ? 200 : 300;
+  _setSubAnimTimer = setTimeout(setFinishSubAnim, waitMs);
+}
+
+function setSyncNavActiveUI(opts){
+  const cfg = (typeof opts === 'boolean') ? { slide: opts, instant: !opts } : (opts || {});
+  const nav = document.getElementById('setNav');
+  const parentBtn = document.getElementById('setNavAiToggle');
+  const sub = document.getElementById('setNavAiSub');
+  const subbar = document.getElementById('setAiSubbar');
+  const target = setNavS.active;
+  const inAi = setIsAiNav(target);
+  const narrow = setIsNarrowNav();
+  const anchorParent = inAi && (!setNavS.aiOpen || narrow);
+  const wasCollapsed = sub ? sub.classList.contains('is-collapsed') : !setNavS.aiOpen;
+  const wantCollapsed = !setNavS.aiOpen;
+  const subChanged = !!sub && !narrow && (wasCollapsed !== wantCollapsed);
+  const tier = setMotionTier();
+  const booting = !!(document.body && document.body.classList.contains('booting'));
+  // 仅当新选中项位于二级容器内（展开态）或二级容器下方（如「关于」）时，才需要原位承接；
+  // 选中项在上方或收起回父项「AI 设置」时，滑块可直接稳定保持或顺滑上移，无需隐藏交接。
+  const targetInSub = inAi && !anchorParent;
+  const targetBelowSub = target === 'about';
+  const needSubAnim = subChanged && (targetInSub || targetBelowSub);
+  const animateSub = needSubAnim && !cfg.instant && tier !== 'reduced' && !booting;
+
+  if(animateSub){
+    setBeginSubAnim();
+  }else if(subChanged || cfg.instant){
+    if(_setSubAnimTimer){ clearTimeout(_setSubAnimTimer); _setSubAnimTimer = 0; }
+    if(nav) nav.classList.remove('is-sub-anim');
   }
-  if(wantClose){
-    zone.classList.add('zonefold-closing');
-    QMOTION.animateHeight(wrap, false, {
-      maxHeight: 2600,
-      onAfterCollapse: function(){
-        zone.classList.remove('zonefold-closing');
-        zone.classList.add('zonefold-closed');
-        wrap.style.display = '';
+
+  if(parentBtn){
+    parentBtn.setAttribute('aria-expanded', setNavS.aiOpen ? 'true' : 'false');
+    parentBtn.classList.toggle('active', anchorParent);
+    parentBtn.classList.toggle('is-child-active', inAi && setNavS.aiOpen && !narrow);
+  }
+  if(sub){
+    sub.classList.toggle('is-collapsed', wantCollapsed);
+    sub.querySelectorAll('button').forEach(function(b){
+      b.tabIndex = setNavS.aiOpen ? 0 : -1;
+    });
+  }
+  if(nav){
+    nav.querySelectorAll('[data-setnav]').forEach(function(btn){
+      const id = btn.getAttribute('data-setnav');
+      const on = (id === target) && !(anchorParent && setIsAiNav(id));
+      btn.classList.toggle('active', on);
+      btn.setAttribute('aria-selected', id === target ? 'true' : 'false');
+    });
+    if(!nav.classList.contains('is-sub-anim')){
+      setSyncNavIndicator(nav, 'aria-label', !!cfg.slide && (!subChanged || anchorParent));
+    }
+  }
+  if(subbar){
+    const showBar = inAi && !setNavS.searching;
+    subbar.hidden = !showBar;
+    let activeChip = null;
+    subbar.querySelectorAll('[data-setnav]').forEach(function(btn){
+      const on = btn.getAttribute('data-setnav') === target;
+      btn.classList.toggle('on', on);
+      btn.setAttribute('aria-selected', on ? 'true' : 'false');
+      if(on) activeChip = btn;
+    });
+    if(showBar && activeChip && narrow){
+      try{ activeChip.scrollIntoView({ inline: 'nearest', block: 'nearest' }); }catch(e){}
+    }
+  }
+}
+
+function setAiOpenRead(){
+  try{
+    const raw = localStorage.getItem(SET_AI_OPEN_KEY);
+    if(raw === '1') return true;
+    if(raw === '0') return false;
+  }catch(e){}
+  return false;
+}
+function setAiOpenWrite(open){
+  try{ localStorage.setItem(SET_AI_OPEN_KEY, open ? '1' : '0'); }catch(e){}
+}
+function setAiLastRead(){
+  try{
+    const v = localStorage.getItem(SET_AI_LAST_KEY);
+    if(setIsAiNav(v) && SET_NAV_IDS.indexOf(v) >= 0) return v;
+  }catch(e){}
+  return 'ai-models';
+}
+function setAiLastWrite(id){
+  if(!setIsAiNav(id)) return;
+  try{ localStorage.setItem(SET_AI_LAST_KEY, id); }catch(e){}
+}
+function setApplyAiSubOpen(open, opts){
+  opts = opts || {};
+  setNavS.aiOpen = !!open;
+  if(!opts.skipSave) setAiOpenWrite(setNavS.aiOpen);
+  setSyncNavActiveUI(!opts.instant);
+}
+
+function setApplyPaneMotion(pane, dir, animate){
+  if(!pane) return;
+  pane.classList.remove('pane-enter-down', 'pane-enter-up', 'pane-enter-fade');
+  if(!animate) return;
+  if(document.body && document.body.classList.contains('booting')) return;
+  void pane.offsetWidth;
+  const tier = setMotionTier();
+  if(tier === 'reduced' || !dir){
+    pane.classList.add('pane-enter-fade');
+  }else{
+    pane.classList.add(dir > 0 ? 'pane-enter-down' : 'pane-enter-up');
+  }
+}
+window.setApplyPaneMotion = setApplyPaneMotion;
+
+let _setNarrowMql = null;
+const _setNarrowNavs = [];
+function setApplyNarrowTips(navEl, isNarrow){
+  if(!navEl) return;
+  navEl.querySelectorAll('button[aria-label]').forEach(function(btn){
+    const lbl = btn.getAttribute('aria-label') || '';
+    if(isNarrow && lbl) btn.setAttribute('data-tip', lbl);
+    else btn.removeAttribute('data-tip');
+  });
+}
+function setSyncNarrowNavTips(navEl){
+  if(!navEl) return;
+  if(_setNarrowNavs.indexOf(navEl) < 0) _setNarrowNavs.push(navEl);
+  if(!_setNarrowMql && window.matchMedia){
+    _setNarrowMql = window.matchMedia('(max-width: 559px)');
+    const onChange = function(){
+      const narrow = !!_setNarrowMql.matches;
+      _setNarrowNavs.forEach(function(n){
+        setApplyNarrowTips(n, narrow);
+      });
+      setSyncNavActiveUI(false);
+    };
+    if(_setNarrowMql.addEventListener) _setNarrowMql.addEventListener('change', onChange);
+    else if(_setNarrowMql.addListener) _setNarrowMql.addListener(onChange);
+  }
+  setApplyNarrowTips(navEl, !!(_setNarrowMql && _setNarrowMql.matches));
+}
+window.setSyncNarrowNavTips = setSyncNarrowNavTips;
+
+function setCollectSearchText(el){
+  const parts = [el.textContent || ''];
+  el.querySelectorAll('[placeholder],[title],[aria-label]').forEach(function(node){
+    const ph = node.getAttribute('placeholder');
+    const tt = node.getAttribute('title');
+    const al = node.getAttribute('aria-label');
+    if(ph) parts.push(ph);
+    if(tt) parts.push(tt);
+    if(al) parts.push(al);
+  });
+  return parts.join(' ').toLowerCase();
+}
+
+function setSyncCardFirstVis(root){
+  if(!root) return;
+  root.querySelectorAll('.set-card').forEach(function(card){
+    let firstDone = false;
+    Array.prototype.slice.call(card.children || []).forEach(function(child){
+      if(!child.classList || !child.classList.contains('set-item')) return;
+      const hidden = child.hidden || child.classList.contains('set-s-hide');
+      if(!hidden && !firstDone){
+        child.classList.add('set-first-vis');
+        firstDone = true;
+      }else{
+        child.classList.remove('set-first-vis');
       }
     });
-  }else{
-    zone.classList.remove('zonefold-closing');
-    zone.classList.remove('zonefold-closed');
-    QMOTION.animateHeight(wrap, true, { maxHeight: 2600 });
-    // 分区从折叠态展开时重对齐内部 .qseg 滑块，避免折叠期间零尺寸测量导致指示条偏移。
+  });
+}
+window.setSyncCardFirstVis = setSyncCardFirstVis;
+
+function setSyncPaneControls(pane){
+  if(!pane) return;
+  try{ if(typeof qsEnhance === 'function') qsEnhance(pane); }catch(e){}
+  if(typeof qsSyncEl === 'function'){
+    pane.querySelectorAll('select[data-qsel]').forEach(function(sel){
+      try{ qsSyncEl(sel); }catch(e){}
+    });
+  }
+  if(pane.querySelector('#themeRow') || pane.querySelector('#surfaceRow')){
     requestAnimationFrame(function(){
       try{
-        if(zone.querySelector('#themeRow') && typeof syncThemeButtons === 'function') syncThemeButtons(false);
-        if(zone.querySelector('#surfaceRow') && typeof syncSurfaceRow === 'function') syncSurfaceRow(document.body.getAttribute('data-surface') || 'glass', false);
+        if(pane.querySelector('#themeRow') && typeof syncThemeButtons === 'function') syncThemeButtons(false);
+        if(pane.querySelector('#surfaceRow') && typeof syncSurfaceRow === 'function') syncSurfaceRow(document.body.getAttribute('data-surface') || 'glass', false);
       }catch(e){}
     });
   }
 }
-function setZoneToggle(zone, head){
-  const key = setZoneKey(zone);
-  const collapsed = zone.classList.contains('zonefold-closed') || zone.classList.contains('zonefold-closing');
-  if(collapsed) setZoneS.collapsed = setZoneS.collapsed.filter(function(k){ return k !== key; });
-  else if(key && setZoneS.collapsed.indexOf(key) < 0) setZoneS.collapsed.push(key);
-  setZoneWrite(setZoneS.collapsed);
-  setZoneSetCollapsed(zone, head, !collapsed, true);
+
+function setNavRead(){
+  try{
+    const v = localStorage.getItem(SET_NAV_KEY);
+    if(v && SET_NAV_IDS.indexOf(v) >= 0) return v;
+  }catch(e){}
+  return 'appearance';
 }
-function setZoneBind(){
-  if(setZoneS.inited) return;  // 幂等闸门：已绑过就直接返回（DOM 未就绪时不置位，留给下次重试）
-  const body = document.querySelector('#setDrawer .drawer-body'); if(!body) return;
-  setZoneS.inited = true;      // 幂等闸门：绑定只做一次（此后 setZoneInit 只重放状态）
-  setZoneS.zones = [];
 
+function setNavWrite(id){
+  try{ localStorage.setItem(SET_NAV_KEY, id); }catch(e){}
+}
 
-  Array.prototype.slice.call(body.children || []).forEach(function(zone){
-    const head = setZoneHeadOf(zone);
-    if(!head) return;                                   // 无标题（如 #setHint 状态行）不折
-    setZoneS.zones.push({zone: zone, head: head});
-    if(!head.querySelector('.zonefold-caret')){
-      const caret = document.createElement('span');
-      caret.className = 'zonefold-caret';
-      caret.setAttribute('aria-hidden', 'true');
-      caret.textContent = '▸';
-      head.appendChild(caret);
+function setClearSearchState(){
+  const content = document.getElementById('setContent');
+  const nav = document.getElementById('setNav');
+  const empty = document.getElementById('setSearchEmpty');
+  setNavS.searching = false;
+  if(nav) nav.classList.remove('is-searching');
+  if(content){
+    content.classList.remove('is-searching');
+    content.querySelectorAll('.set-s-hide').forEach(function(el){ el.classList.remove('set-s-hide'); });
+    content.querySelectorAll('.set-hit').forEach(function(el){ el.classList.remove('set-hit'); });
+    setSyncCardFirstVis(content);
+  }
+  if(empty) empty.hidden = true;
+}
+
+async function setNavSwitch(id, opts){
+  opts = opts || {};
+  const target = SET_NAV_IDS.indexOf(id) >= 0 ? id : 'appearance';
+  const prevIdx = SET_NAV_IDS.indexOf(setNavS.active);
+  const nextIdx = SET_NAV_IDS.indexOf(target);
+  const dir = (prevIdx >= 0 && nextIdx >= 0 && prevIdx !== nextIdx) ? (nextIdx - prevIdx) : 0;
+  if(!opts.skipDirty && target !== setNavS.active && setIsAiNav(setNavS.active)){
+    if(typeof aiSettingsGuardDirty === 'function'){
+      const can = await aiSettingsGuardDirty('当前表单有未保存的改动，切换分组将放弃修改，确定继续？', '放弃修改');
+      if(!can) return;
     }
-    head.classList.add('zonefold-head');
-    head.setAttribute('role', 'button');
-    head.setAttribute('tabindex', '0');
-    // ：容器级 title 会让悬停头部任意位置都弹（4 个分区头全如此），
-  // 违反规范 §7.4「解释型提示禁止挂在容器上」。交互线索靠 caret 形态表达。
-    head.addEventListener('click', function(){ setZoneToggle(zone, head); });
-    head.addEventListener('keydown', function(ev){
-      if(ev.key === 'Enter' || ev.key === ' ' || ev.key === 'Spacebar'){
-        ev.preventDefault(); setZoneToggle(zone, head);
+  }
+  const inp = document.getElementById('setSearchInput');
+  const wasSearching = setNavS.searching;
+  if(wasSearching && !opts.keepSearch){
+    if(inp && inp.value){
+      inp.value = '';
+      if(typeof QSEARCH !== 'undefined' && QSEARCH && typeof QSEARCH.refresh === 'function'){
+        try{ QSEARCH.refresh(inp); }catch(e){}
+      }
+    }
+    setClearSearchState();
+  }
+  setNavS.active = target;
+  if(setIsAiNav(target)){
+    setNavS.lastAi = target;
+    if(!opts.skipSave) setAiLastWrite(target);
+    if(opts.expandParent && !setNavS.aiOpen){
+      setNavS.aiOpen = true;
+      if(!opts.skipSave) setAiOpenWrite(true);
+    }
+  }
+  if(!opts.skipSave) setNavWrite(target);
+  const wantAnim = !opts.instant && (dir !== 0 || wasSearching);
+  setSyncNavActiveUI({ slide: !opts.instant && dir !== 0 && !wasSearching, instant: !!opts.instant });
+  const content = document.getElementById('setContent');
+  if(content){
+    let activePane = null;
+    content.querySelectorAll('[data-setpane]').forEach(function(pane){
+      const match = pane.getAttribute('data-setpane') === target;
+      pane.hidden = !match;
+      if(match) activePane = pane;
+    });
+    if(!opts.keepScroll) content.scrollTop = 0;
+    if(activePane){
+      setSyncCardFirstVis(activePane);
+      setSyncPaneControls(activePane);
+      setApplyPaneMotion(activePane, dir, wantAnim);
+    }
+  }
+  if(target === 'about' && typeof renderAboutDialog === 'function'){
+    try{ renderAboutDialog(); }catch(e){}
+  }else if(target === 'ai-mcp' && typeof tokRender === 'function'){
+    try{ tokRender(); }catch(e){}
+  }else if(setIsAiNav(target) && typeof setAiLoad === 'function' && typeof setAiS !== 'undefined' && !setAiS.cfg){
+    try{ setAiLoad(); }catch(e){}
+  }
+}
+
+function setRunSearch(qRaw){
+  const q = String(qRaw || '').trim().toLowerCase();
+  const content = document.getElementById('setContent');
+  const nav = document.getElementById('setNav');
+  const subbar = document.getElementById('setAiSubbar');
+  const empty = document.getElementById('setSearchEmpty');
+  if(!content) return;
+  if(!q){
+    setClearSearchState();
+    setNavSwitch(setNavS.active, { skipSave: true, keepSearch: true, instant: true });
+    return;
+  }
+  const tokens = q.split(/\s+/).filter(Boolean);
+  setNavS.searching = true;
+  if(nav) nav.classList.add('is-searching');
+  if(subbar) subbar.hidden = true;
+  content.classList.add('is-searching');
+  let matchedPanes = 0;
+  content.querySelectorAll('[data-setpane]').forEach(function(pane){
+    const paneTitle = String(pane.getAttribute('data-setpane-title') || '').toLowerCase();
+    const paneTitleHit = tokens.every(function(t){ return paneTitle.indexOf(t) >= 0; });
+    let paneHits = 0;
+    pane.querySelectorAll('.set-group').forEach(function(grp){
+      if(grp.hidden){
+        grp.classList.add('set-s-hide');
+        return;
+      }
+      const grpTitle = String(grp.getAttribute('data-setgroup') || '').toLowerCase();
+      const grpHit = paneTitleHit || tokens.every(function(t){ return (paneTitle + ' ' + grpTitle).indexOf(t) >= 0; });
+      let grpHits = 0;
+      const items = grp.querySelectorAll('[data-setitem]');
+      if(!items.length){
+        const rawOk = grpHit || tokens.every(function(t){ return (paneTitle + ' ' + setCollectSearchText(grp)).indexOf(t) >= 0; });
+        grp.classList.toggle('set-s-hide', !rawOk);
+        if(rawOk) paneHits++;
+        return;
+      }
+      items.forEach(function(item){
+        if(item.hidden){
+          item.classList.add('set-s-hide');
+          item.classList.remove('set-hit');
+          return;
+        }
+        const combined = paneTitle + ' ' + grpTitle + ' ' + setCollectSearchText(item);
+        const itemOk = tokens.every(function(t){ return combined.indexOf(t) >= 0; });
+        const show = grpHit || itemOk;
+        item.classList.toggle('set-s-hide', !show);
+        item.classList.toggle('set-hit', itemOk && !paneTitleHit);
+        if(show) grpHits++;
+      });
+      grp.classList.toggle('set-s-hide', grpHits === 0);
+      paneHits += grpHits;
+    });
+    pane.hidden = (paneHits === 0);
+    if(paneHits > 0){
+      matchedPanes++;
+      setSyncPaneControls(pane);
+    }
+  });
+  setSyncCardFirstVis(content);
+  if(empty) empty.hidden = matchedPanes > 0;
+  content.scrollTop = 0;
+}
+
+function setNavBind(){
+  if(setNavS.inited) return;
+  const nav = document.getElementById('setNav');
+  if(!nav) return;
+  setNavS.inited = true;
+  setSyncNarrowNavTips(nav);
+  nav.addEventListener('click', function(e){
+    const parentBtn = e.target && e.target.closest ? e.target.closest('#setNavAiToggle') : null;
+    if(parentBtn){
+      if(setIsNarrowNav()){
+        if(!setIsAiNav(setNavS.active) || setNavS.searching){
+          setNavSwitch(setNavS.lastAi || 'ai-models');
+        }
+        return;
+      }
+      if(!setNavS.aiOpen){
+        setNavS.aiOpen = true;
+        setAiOpenWrite(true);
+        if(setIsAiNav(setNavS.active) && !setNavS.searching){
+          setSyncNavActiveUI(true);
+        }else{
+          setNavSwitch(setNavS.lastAi || 'ai-models');
+        }
+      }else{
+        setApplyAiSubOpen(false);
+      }
+      return;
+    }
+    const btn = e.target && e.target.closest ? e.target.closest('[data-setnav]') : null;
+    if(!btn) return;
+    setNavSwitch(btn.getAttribute('data-setnav'));
+  });
+  const sub = document.getElementById('setNavAiSub');
+  if(sub){
+    sub.addEventListener('transitionend', function(e){
+      if(e.target === sub && e.propertyName === 'grid-template-rows'){
+        if(nav.classList.contains('is-sub-anim')) setFinishSubAnim();
+        else setSyncNavIndicator(nav, 'aria-label', false);
       }
     });
-
-
-
-
-  });
-
-
+  }
+  const subbar = document.getElementById('setAiSubbar');
+  if(subbar){
+    subbar.addEventListener('click', function(e){
+      const btn = e.target && e.target.closest ? e.target.closest('[data-setnav]') : null;
+      if(!btn) return;
+      setNavSwitch(btn.getAttribute('data-setnav'));
+    });
+  }
 }
+
+function initSettingsToolbar(){
+  const inp = document.getElementById('setSearchInput');
+  if(!inp || inp.dataset.setSearchBound) return;
+  inp.dataset.setSearchBound = '1';
+  inp.addEventListener('input', function(){ setRunSearch(inp.value); });
+  inp.addEventListener('keydown', function(e){
+    if(e.key === 'Escape' && inp.value){
+      e.stopPropagation();
+      inp.value = '';
+      setRunSearch('');
+    }
+  });
+}
+
+function setZoneInit(){
+  setNavS.aiOpen = setAiOpenRead();
+  setNavS.lastAi = setAiLastRead();
+  setNavBind();
+  initSettingsToolbar();
+  setNavSwitch(setNavRead(), { skipSave: true, instant: true });
+  try{ consumeSettingsGoto(); }catch(e){}
+}
+
 (function setZoneBoot(){
   const run = function(){
     try{ setZoneInit(); }catch(e){}
-    try{ initSettingsToolbar(); }catch(e){}
-    // ：常驻监听「跳到某分区」的推送信号（设置窗口已开着时靠它定位）
     try{ watchSettingsGotoPush(); }catch(e){}
   };
   if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', run, {once:true});
   else run();
 })();
 
-function initSettingsToolbar(){
-  const tb = document.getElementById('setToolbar');
-  if(!tb || tb.dataset.bound) return;
-  tb.dataset.bound = '1';
-  const inp = document.getElementById('setSearchInput');
-  const empty = document.getElementById('setSearchEmpty');
-  const foldAllBtn = document.getElementById('setFoldAllBtn');
-  const pills = document.getElementById('setNavPills');
-  let preSearchClosed = null;
-
-  function sectionSearchText(sec){
-    const parts = [sec.textContent || ''];
-    sec.querySelectorAll('[placeholder],[title],[aria-label]').forEach(el => {
-      const ph = el.getAttribute('placeholder');
-      const tt = el.getAttribute('title');
-      const al = el.getAttribute('aria-label');
-      if(ph) parts.push(ph);
-      if(tt) parts.push(tt);
-      if(al) parts.push(al);
-    });
-    return parts.join(' ').toLowerCase();
-  }
-
-  function syncFoldAllLabel(){
-    if(!foldAllBtn || !setZoneS.zones || !setZoneS.zones.length) return;
-    const allOpen = setZoneS.zones.every(it => !it.zone.classList.contains('zonefold-closed'));
-    foldAllBtn.textContent = allOpen ? '收起全部' : '展开全部';
-  }
-  function syncNavPills(){
-    if(!pills) return;
-    pills.querySelectorAll('.set-nav-pill').forEach(p => {
-      const target = p.dataset.gotoZone;
-      const hit = (setZoneS.zones || []).find(it => setZoneKey(it.zone) === target);
-      p.classList.toggle('on', !!(hit && !hit.zone.classList.contains('zonefold-closed')));
-    });
-  }
-  function runSearch(qRaw){
-    const q = String(qRaw || '').trim().toLowerCase();
-    if(!q){
-      document.querySelectorAll('#setDrawer .set-search-hide').forEach(el => el.classList.remove('set-search-hide'));
-      document.querySelectorAll('#setDrawer .section.set-hit').forEach(el => el.classList.remove('set-hit'));
-      if(empty) empty.hidden = true;
-      if(preSearchClosed){
-        const snap = preSearchClosed;
-        preSearchClosed = null;
-        (setZoneS.zones || []).forEach(it => {
-          const isC = snap.indexOf(setZoneKey(it.zone)) >= 0;
-          setZoneSetCollapsed(it.zone, it.head, isC);
-        });
-      }
-      syncFoldAllLabel(); syncNavPills();
-      return;
-    }
-    const tokens = q.split(/\s+/).filter(Boolean);
-    if(!preSearchClosed){
-      preSearchClosed = (setZoneS.zones || []).filter(it => it.zone.classList.contains('zonefold-closed')).map(it => setZoneKey(it.zone));
-    }
-    let matchedZones = 0;
-    (setZoneS.zones || []).forEach(it => {
-      const z = it.zone;
-      const secs = Array.from(z.querySelectorAll('.section'));
-      const zName = ((z.querySelector('.set-zone-name') || {}).textContent || '').toLowerCase();
-      const zoneNameHit = tokens.every(t => zName.indexOf(t) >= 0);
-      let zoneHits = 0;
-      secs.forEach(sec => {
-        if(sec.style && sec.style.display === 'none') return;
-        const secTxt = sectionSearchText(sec);
-        const combined = zName + ' ' + secTxt;
-        const secOk = tokens.every(t => combined.indexOf(t) >= 0);
-        const show = zoneNameHit || secOk;
-        sec.classList.toggle('set-search-hide', !show);
-        sec.classList.toggle('set-hit', secOk && !zoneNameHit);
-        if(show) zoneHits++;
-      });
-      z.classList.toggle('set-search-hide', zoneHits === 0);
-      setZoneSetCollapsed(z, it.head, zoneHits === 0);
-      if(zoneHits > 0) matchedZones++;
-    });
-    if(empty) empty.hidden = matchedZones > 0;
-    syncFoldAllLabel(); syncNavPills();
-  }
-  if(inp){
-    inp.addEventListener('input', () => runSearch(inp.value));
-    inp.addEventListener('keydown', (e) => {
-      if(e.key === 'Escape' && inp.value){ e.stopPropagation(); inp.value = ''; runSearch(''); }
-    });
-  }
-  if(pills){
-    pills.addEventListener('click', (e) => {
-      const btn = e.target.closest('.set-nav-pill');
-      if(!btn) return;
-      if(inp && inp.value){ inp.value = ''; runSearch(''); }
-      const target = btn.dataset.gotoZone;
-      const hit = (setZoneS.zones || []).find(it => setZoneKey(it.zone) === target);
-      if(!hit) return;
-      if(hit.zone.classList.contains('zonefold-closed')) setZoneToggle(hit.zone, hit.head);
-      const red = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      try{ hit.zone.scrollIntoView({ behavior: red ? 'auto' : 'smooth', block: 'start' }); }catch(_){ hit.zone.scrollIntoView(); }
-      syncFoldAllLabel(); syncNavPills();
-    });
-  }
-  if(foldAllBtn){
-    foldAllBtn.addEventListener('click', () => {
-      if(inp && inp.value){ inp.value = ''; runSearch(''); }
-      const allOpen = (setZoneS.zones || []).every(it => !it.zone.classList.contains('zonefold-closed'));
-      const targetCollapsed = allOpen;
-      const nextList = [];
-      (setZoneS.zones || []).forEach(it => {
-        setZoneSetCollapsed(it.zone, it.head, targetCollapsed);
-        if(targetCollapsed){ const k = setZoneKey(it.zone); if(k) nextList.push(k); }
-      });
-      setZoneS.collapsed = nextList;
-      setZoneWrite(nextList);
-      syncFoldAllLabel(); syncNavPills();
-    });
-  }
-  const body = document.querySelector('#setDrawer .drawer-body');
-  if(body){
-    body.addEventListener('click', (e) => {
-      if(e.target.closest && e.target.closest('.zonefold-head')){
-        setTimeout(() => { syncFoldAllLabel(); syncNavPills(); }, 0);
-      }
-    });
-  }
-  syncFoldAllLabel(); syncNavPills();
-}
-// 按 localStorage 把每个分区的展开/收起**整体重放**（可反复调用，不会重复绑定）。
-// 还没绑过就先绑；DOM 未就绪时 setZoneBind 不置 inited，留给下次重试（不写脏记录）。
-function setZoneApply(){
-  if(!setZoneS.inited) setZoneBind();
-  const saved = setZoneRead();                       // null = 首次（无记录 ⇒ 全部收起）
-  const collapsed = [];
-  (setZoneS.zones || []).forEach(function(it){
-    const key = setZoneKey(it.zone);
-    const isCollapsed = (saved === null) ? true : (saved.indexOf(key) >= 0);
-    if(isCollapsed && key) collapsed.push(key);
-    setZoneSetCollapsed(it.zone, it.head, isCollapsed);
-  });
-  setZoneS.collapsed = collapsed;
-  if(saved === null && (setZoneS.zones || []).length) setZoneWrite(collapsed);  // 首次落一份记录
-}
-// 对外入口：绑定（幂等，只一次）+ 应用状态（每次都可调）⇒ 调多少次都安全。
-function setZoneInit(){ setZoneBind(); setZoneApply(); try{ consumeSettingsGoto(); }catch(e){} }
-// 走 localStorage 跨窗传递设置页目标选择器（如二级代理 / 代理认证输入框）。
-//
-// ：**设置窗口已经开着**时，本函数原本不会再被调用
-// （唯一调用点是 setZoneInit，只在页面初始化跑一次）⇒ 窗口只被置前、停在旧位置，
-// 写进去的 key 还会残留到下次被误消费。
-// 现在补一条「推送」通道：pushSettingsGoto 写 GOTO_PUSH_KEY，
-// 已打开的设置窗口监听它并重跑本函数。两把 key 分开，互不干扰。
+// 走 localStorage 跨窗传递设置页目标选择器（如代理认证输入框），支持未开窗与已开窗两种场景。
 const GOTO_PUSH_KEY = 'qing.settings.goto.push';
 function pushSettingsGoto(sel){
   try{ localStorage.setItem('qing.settings.goto', sel); }catch(e){}
-  // 已开窗口靠这条信号立即消费；没开窗口则等 setZoneInit 读上面那条。
-  // 值必须**每次不同**：纯 Date.now 在同毫秒连点两次时值相同，
-  // 浏览器不会为「值未变」的 setItem 派发 storage 事件 ⇒ 第二次点击失效。
+  // 值必须每次不同，避免同毫秒连点不触发 storage 事件。
   try{ localStorage.setItem(GOTO_PUSH_KEY, Date.now() + ':' + Math.random()); }catch(e){}
 }
 function watchSettingsGotoPush(){
-  // ⚠ 只有**独立设置窗口**才消费推送。
-  // 若主窗口也注册，它会与设置窗口抢同一把 goto key —— 主窗口几乎必然先跑到，
-  // 于是设置窗口只被置前、不跳 AI 分区；设置窗口未开时更糟：key 被主窗口提前删掉，
-  // 新窗口 setZoneInit 读不到 ⇒ 首次开窗也跳不过去（回归）。
-  // 主窗口的**页内抽屉**形态仍由 setZoneInit / 抽屉打开时调 consumeSettingsGoto 覆盖，
-  // 不受这里的影响。
+  // 只有独立设置窗口才消费推送，避免主窗口抢先删除 goto key。
   if(!SETTINGS_WIN) return;
   window.addEventListener('storage', function(e){
     if(!e || e.key !== GOTO_PUSH_KEY) return;
     try{ consumeSettingsGoto(); }catch(err){}
   });
 }
-// 消费「跳到某分区」信号。调用点均位于可见容器初始化流程中，
-// 加上 watchSettingsGotoPush（仅独立设置窗口注册）覆盖「窗口已开着」的情形。
-// ⚠ 不要把这个函数挂到任意窗口的全局监听上 —— 它会删 key，谁先跑到谁赢。
 function consumeSettingsGoto(){
   let key = '';
   try{ key = localStorage.getItem('qing.settings.goto') || ''; }catch(e){}
   if(!key) return;
   try{ localStorage.removeItem('qing.settings.goto'); }catch(e){}
-  const zone = document.querySelector(key);
-  if(!zone) return;
-  // ：目标可能是**分区里的叶子输入框**
-  // （#setUpstreamProxy / #setUpstreamRules / #setProxyAuthEnabled 都在「特性」分区里），
-  // 而「特性」分区首次默认折叠。原实现只对「目标本身是 .set-zone / .section」时展开，
-  // 对叶子返回 null ⇒ 不展开祖先 ⇒ scrollIntoView 打在 display:none 上，完全无效。
-  //
-  // 修法：从目标向上找最近的、已折叠的 .set-zone 祖先，逐层展开（理论上可能多层嵌套）。
-  // 先展开、再滚动（80ms 后布局已更新）。
-  function expandAncestors(el){
-    var chain = [];
-    var p = el;
-    while(p && p !== document.body){
-      if(p.classList && p.classList.contains('set-zone')){
-        var h = setZoneHeadOf(p);
-        if(h && p.classList.contains('zonefold-closed')) chain.push({ zone: p, head: h });
-      }
-      p = p.parentElement;
-    }
-    // 从最外层往里展开，保证内层展开时外层已可见
-    chain.reverse().forEach(function(it){
-      setZoneSetCollapsed(it.zone, it.head, false);
-      setZoneS.collapsed = (setZoneS.collapsed || []).filter(function(k){ return k !== setZoneKey(it.zone); });
-    });
-    if(chain.length) setZoneWrite(setZoneS.collapsed);
-    return chain.length;
-  }
-  // 目标本身是分区时，走原来的直接展开逻辑
-  var head = setZoneHeadOf(zone);
-  if(head && zone.classList.contains('zonefold-closed')){
-    setZoneSetCollapsed(zone, head, false);
-    setZoneS.collapsed = (setZoneS.collapsed || []).filter(function(k){ return k !== setZoneKey(zone); });
-    setZoneWrite(setZoneS.collapsed);
-  } else if(!head){
-    // 叶子元素：展开它的祖先分区
-    expandAncestors(zone);
+  const targetEl = document.querySelector(key);
+  if(!targetEl) return;
+  const pane = targetEl.closest ? targetEl.closest('[data-setpane]') : null;
+  if(pane){
+    const paneId = pane.getAttribute('data-setpane');
+    if(paneId) setNavSwitch(paneId, { keepScroll: true, expandParent: setIsAiNav(paneId) });
   }
   setTimeout(function(){
-    try{ zone.scrollIntoView({block: 'center'}); }catch(e){}
-    // 输入框顺手聚焦（用户从菜单点过来就是要改这个值）
+    try{ targetEl.scrollIntoView({block: 'center'}); }catch(e){}
     try{
-      if(zone.matches && zone.matches('input,textarea,select')) zone.focus();
+      if(targetEl.matches && targetEl.matches('input,textarea,select')) targetEl.focus();
     }catch(e){}
-  }, 80);
+  }, 60);
 }
 /* ==================== /ai：按来源回源取完整 Flow ====================
    会话引用只带 id + batch：文件标签走 /api/import/tab/...，历史批次走 /api/history/batch/...，

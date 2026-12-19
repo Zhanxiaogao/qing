@@ -194,6 +194,17 @@ func takeWindowView(hwnd uintptr) webview.WebView {
 	return v
 }
 
+// listWindowHwnds 返回当前所有已登记存活窗口的句柄快照（用于主题变更批量同步）。
+func listWindowHwnds() []uintptr {
+	windowViewMu.Lock()
+	out := make([]uintptr, 0, len(windowViews))
+	for h := range windowViews {
+		out = append(out, h)
+	}
+	windowViewMu.Unlock()
+	return out
+}
+
 func destroyChildWebView(v webview.WebView) {
 	if v == nil {
 		return

@@ -18,11 +18,11 @@
   .det-tab:active{background:var(--btn-press);color:var(--fg)}
   .det-badges{display:flex;align-items:center;gap:6px;margin-left:auto}
   .badge-proto{
-    padding:2px 6px;border-radius:var(--r-xs);font-size:var(--fs-0);font-weight:500;
-    background:var(--bg2);color:var(--fg2);border:1px solid var(--divider);font-variant-numeric:tabular-nums;
+    padding:2px 7px;border-radius:var(--r-xs);font-size:var(--fs-0);font-weight:600;
+    background:var(--pill);color:var(--pillfg);font-variant-numeric:tabular-nums;
   }
-  /* 协议 / 用时 / 大小等纯元信息采用中性紧凑标签，仅状态码与方法保留彩色语义 */
-  .badge-meta{padding:2px 6px;border-radius:var(--r-xs);font-size:var(--fs-0);font-weight:500;background:var(--bg2);color:var(--fg2);border:1px solid var(--divider);font-variant-numeric:tabular-nums}
+  /* 协议 / 用时 / 大小等元信息复用 --pill / --pillfg 绿色语义系，外形与方法/状态徽标统一为紧凑微圆角 */
+  .badge-meta{padding:2px 7px;border-radius:var(--r-xs);font-size:var(--fs-0);font-weight:600;background:var(--pill);color:var(--pillfg);font-variant-numeric:tabular-nums}
   .badge-status{padding:2px 7px;border-radius:var(--r-xs);font-size:var(--fs-0);font-weight:600;background:var(--pill);color:var(--pillfg);font-variant-numeric:tabular-nums}
   /* 需求4：页签行右侧的「重写/断点/脚本/网关/镜像」命中徽章（只显示本侧命中；可点 → 跳该侧拦截器页签） */
   .det-itc-badges{display:inline-flex;align-items:center;gap:4px}
@@ -37,6 +37,8 @@
   .det-more:hover,.det-close:hover{color:var(--fg)}
   .det-close{font-size:var(--fs-1)}
   .det-close:hover{color:var(--mdelf)}
+  .badge-status.s0{background:var(--bg3);color:var(--fg3)}
+  .badge-status.s3{background:var(--mget);color:var(--mgetf)}
   .badge-status.s4{background:var(--mput);color:var(--mputf)}
   .badge-status.s5{background:var(--mdel);color:var(--mdelf)}
   .det-tools{display:flex;gap:2px;margin-left:8px}
@@ -59,6 +61,9 @@
   .badge-method.DELETE{background:var(--mdel);color:var(--mdelf)}
   .badge-method.PATCH{background:var(--mpatch);color:var(--mpatchf)}
   .badge-method.OPTIONS{background:var(--mopt);color:var(--moptf)}
+  .badge-method.HEAD{background:var(--mhead);color:var(--mheadf)}
+  .badge-method.CONNECT{background:var(--mconn);color:var(--mconnf)}
+  .badge-method.TRACE{background:var(--mtrace);color:var(--mtracef)}
 
   /* 概览：无边框键值表（默认单行省略，点击走 QKVOverlay，悬停截断走 #rcTip） */
   .ov-table{width:100%;border-collapse:collapse;font-size:var(--fs-2);table-layout:fixed}
@@ -512,7 +517,7 @@
   .ws-item:hover{background:var(--bg2)}
   .ws-dir{flex:0 0 14px;text-align:center;font-weight:700}
   .ws-item.down .ws-dir{color:var(--green)}
-  .ws-item.up .ws-dir{color:var(--accent)}
+  .ws-item.up .ws-dir{color:var(--accent-text)}
   .ws-idx{flex:0 0 34px;color:var(--k-ln);font-size:var(--fs-1);text-align:right;font-family:var(--font-mono);font-variant-numeric:tabular-nums}
   .ws-body-col{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
   .ws-body-line{display:flex;align-items:baseline;gap:6px;min-width:0}
@@ -574,6 +579,7 @@
   .ws-ed-head .spacer{flex:1;min-width:8px}
   .ws-ed-title{color:var(--fg2);font-size:var(--fs-1);font-weight:500}
   .ws-editor textarea{width:100%;box-sizing:border-box;min-height:88px;max-height:220px;resize:vertical;background:var(--bg);border:0;border-top:1px solid var(--line);color:var(--fg);padding:7px 10px;font-size:var(--fs-2);font-family:var(--font-mono);outline:none}
+  .ws-editor .code-hlwrap{background:var(--bg);border-top:1px solid var(--line)}
   .ws-editor textarea:focus{box-shadow:inset 0 1px 0 var(--accent)}
   .ws-holdbar{display:flex;align-items:center;flex-wrap:wrap;gap:8px;padding:6px 10px;font-size:var(--fs-1);color:var(--fg2)}
   .ws-holdbar .finput{height:24px;padding:0 8px;font-size:var(--fs-1);box-sizing:border-box;border-radius:var(--r-sm)}
@@ -1355,6 +1361,8 @@ body.mirrorwin #itcTabs{display:none !important}
     border-radius:var(--r-lg);color:var(--fg);font-family:var(--font-mono);font-size:var(--fs-2);
     padding:9px;outline:none;resize:vertical;box-sizing:border-box;line-height:1.55}
   .bpedit:focus{border-color:var(--accent)}
+  .code-hlwrap:has(.bpedit){background:var(--bg2);border:1px solid var(--hairline)}
+  .code-hlwrap:has(.bpedit):focus-within{border-color:var(--accent)}
   /* 断点执行器：已修改标记 + 逐条还原 */
   #bpexecPage .bptab.dirty{box-shadow:inset 2px 0 0 var(--accent)}
   #bpexecPage .bpdirty{flex:0 0 auto;font-size:10px;line-height:1.5;padding:0 4px;border-radius:var(--r-xs);background:var(--accent);color:var(--accent-ink)}
@@ -1376,5 +1384,6 @@ body.mirrorwin #itcTabs{display:none !important}
   #bpPause{display:none;align-items:center;gap:7px;padding:4px 10px;border-radius:var(--r-md);
     background:var(--accent);color:var(--accent-ink);font-size:var(--fs-2);cursor:pointer;margin-left:8px}
   #bpPause.show{display:inline-flex}
-  #bpPause .n{background:var(--btn-split-div);border-radius:var(--r-lg);padding:0 6px;font-size:var(--fs-1)}
+  #bpPause .bp-pause-dot{width:7px;height:7px;border-radius:50%;background:currentColor;flex:none}
+  #bpPause .n{background:color-mix(in srgb, var(--accent-ink) 16%, transparent);border-radius:var(--r-lg);padding:0 6px;font-size:var(--fs-1)}
   body .frow.bp-hit td{background:var(--warn-bg-strong) !important}

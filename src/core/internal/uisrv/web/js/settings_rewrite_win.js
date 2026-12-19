@@ -98,9 +98,8 @@ function bindCrossWindowSync(){
   window.addEventListener('storage', (e)=>{
     if(!e || !e.key || e.key.indexOf('qing.') !== 0) return;
     try{
-      // THEME_KEY 跨窗口同步已由 child_shared.js 的 bindKernelThemeSync 统一接管，避免主窗重复触发。
-      if(e.key === CODE_THEME_KEY){ if(typeof initCodeTheme === 'function') initCodeTheme(); return; }
-    if(e.key === UI_FONT_KEY){ if(typeof applyUiFont === 'function') applyUiFont(e.newValue, false); return; }
+      // 外观类 key（THEME_KEY / THEME_EFF_KEY / ACCENT_KEY / SURFACE_KEY / GLASS_ALPHA_KEY）
+      // 已统一由 child_shared.js 的 bindKernelThemeSync 接管；CODE_THEME_KEY / UI_FONT_KEY 由 caption_theme.js 接管。
       if(e.key === HIST_RETAIN_KEY) return;   // 时钟菜单每次打开时现读，无需回填控件
       if(e.key === HIST_PANE_KEY){ if(typeof restoreSidePane === 'function') restoreSidePane(); return; }
       if(e.key === DETAIL_TAB_HIDDEN_KEY && typeof loadDetailTabHidden === 'function'){
@@ -119,10 +118,6 @@ function bindCrossWindowSync(){
         if(state._detailCache && typeof renderDetailBody === 'function') renderDetailBody(state._detailCache);
         return;
       }
-      // ：独立设置窗口改「强调色」时主窗口**实时跟随**（此前只写 qing.accent，主窗口收不到
-      // ⇒ 必须重启才生效）。initAccent 内部会重算 --accent/--sel/--chip* /--hitbg/--accent-ink 全套派生色。
-      if(e.key === ACCENT_KEY){ if(typeof initAccent === 'function') initAccent(); return; }
-      if(e.key === SURFACE_KEY || e.key === GLASS_ALPHA_KEY){ if(typeof initSurface === 'function') initSurface(); return; }
       if(e.key === LAYOUT_KEY){
         if((e.newValue === 'vertical' || e.newValue === 'horizontal') && typeof applyLayout === 'function'){
           applyLayout(e.newValue, false);
@@ -409,23 +404,27 @@ async function initSettingsWindow(){
   bindCertModal();       // 设置窗口内切换自动解密被拦截时，同样可弹出根证书向导弹窗
   loadShortcut(); bindShortcutDrawer();
 
-  // 主题：先按本地（避免闪烁），再并行拉取内核主题、设置配置与原生对话框能力，
+  // 主题：优先尊重 SSR，再并行拉取内核主题、设置配置与原生对话框能力，
   // 确保首屏在 childWinShowFallbackMS(350ms) 内一步到位就绪，不发生分批跳变。
-  try{ const t = localStorage.getItem(THEME_KEY); if(t) applyTheme(t, false); }catch(e){}
+  applyThemeFromLocalOrSSR();
   try{ if(typeof initAccent === 'function') initAccent(); }catch(e){}
   try{ if(typeof initSurface === 'function') initSurface(); }catch(e){}
   try{ if(typeof setZoneInit === 'function') setZoneInit(); }catch(e){}
   try{ if(typeof initSettingsToolbar === 'function') initSettingsToolbar(); }catch(e){}
+  try{ if(typeof initSettingsAbout === 'function') initSettingsAbout(); }catch(e){}
+  try{ if(typeof setAiBindOnce === 'function') setAiBindOnce(); }catch(e){}
+  try{ if(typeof bindTokenSettings === 'function') bindTokenSettings(); }catch(e){}
 
   const themeTask = (async ()=>{
-    try{
-      const tr = await fetch(CORE + '/api/theme');
-      if(tr.ok){ applyThemeKernel(await tr.json()); }
-    }catch(e){}
+    try{ await syncThemeFromKernel(); }catch(e){}
   })();
   const drawerTask = (typeof window.syncSettingsDrawer === 'function')
     ? window.syncSettingsDrawer()
     : Promise.resolve();
+  const aiTask = (async ()=>{
+    try{ if(typeof setAiLoad === 'function') await setAiLoad(); }catch(e){}
+    try{ if(typeof tokRender === 'function') await tokRender(); }catch(e){}
+  })();
   const healthTask = (async ()=>{
     // 原生对话框能力：设置窗口**不跑 probeOnline**（那是主窗口的轮询），
     // 必须在这里单独探一次，否则「选择…」「打开」按钮永远是 display:none（复核 G2）。
@@ -436,13 +435,20 @@ async function initSettingsWindow(){
         if(typeof syncAppMetaFromHealth === 'function') syncAppMetaFromHealth(hj);
         window.__nativeDialogs = !!hj.nativeDialogs;
         if(typeof refreshNativeDialogButtons === 'function') refreshNativeDialogButtons();
+        if(typeof setAiSyncNativeDirButtons === 'function') setAiSyncNativeDirButtons();
       }
     }catch(e){ /* 探测失败保持隐藏：宁可不显示，也不画点了没反应的按钮 */ }
   })();
   const fontReadyTask = (document.fonts && document.fonts.ready)
     ? Promise.race([document.fonts.ready, new Promise(r => setTimeout(r, 120))])
     : Promise.resolve();
-  await Promise.allSettled([themeTask, drawerTask, healthTask, fontReadyTask]);
+  await Promise.allSettled([
+    themeTask,
+    drawerTask,
+    Promise.race([aiTask, new Promise(r => setTimeout(r, 250))]),
+    healthTask,
+    fontReadyTask
+  ]);
 
   // 原「读 SET_FOCUS_KEY → 定位 + 高亮」逻辑已整体下线（见上方说明）。
   // 这里只保留一次**残留标记清理** —— 历史版本可能已在 localStorage 里留下标记，
@@ -466,10 +472,12 @@ async function initSettingsWindow(){
   }catch(e){}
   startSettingsLiveSync({ skipImmediate: true });
 
-  // 配置已填好 → 对齐外观模式与浮层质感滑块位置，再淡出启动遮罩露出设置面板。
+  // 配置已填好 → 对齐外观模式、浮层质感与左栏导航滑块位置，再淡出启动遮罩露出设置面板。
   try{
     if(typeof syncThemeButtons === 'function') syncThemeButtons(false);
     if(typeof syncSurfaceRow === 'function') syncSurfaceRow(document.body.getAttribute('data-surface') || 'glass', false);
+    const setNavEl = document.getElementById('setNav');
+    if(setNavEl && typeof window.setSyncNavIndicator === 'function') window.setSyncNavIndicator(setNavEl, 'aria-label', false);
   }catch(e){}
 
   hideBootMask();
@@ -487,12 +495,9 @@ async function initRewriteWindow(){
   const btn = $('#btnCloseDrawer');
   if(btn) btn.onclick = ()=>{ try{ if(typeof window.rewriteWinClose === 'function') window.rewriteWinClose(); }catch(e){} };
 
-  // 主题：先本地避免闪烁，再用内核配置校正
-  try{ const t = localStorage.getItem(THEME_KEY); if(t) applyTheme(t, false); }catch(e){}
-  try{
-    const tr = await fetch(CORE + '/api/theme');
-    if(tr.ok){ applyThemeKernel(await tr.json()); }
-  }catch(e){}
+  // 主题：优先尊重 SSR，再用内核配置校正
+  applyThemeFromLocalOrSSR();
+  try{ await syncThemeFromKernel(); }catch(e){}
 
   // 拉取规则
   try{
@@ -728,12 +733,9 @@ async function initRewriteEditWindow(){
   bindRewriteEditDirty();
   bindRewriteEditClose();
 
-  // 主题（先本地避免闪烁，再用内核配置校正）
-  try{ const t = localStorage.getItem(THEME_KEY); if(t) applyTheme(t, false); }catch(e){}
-  try{
-    const tr = await fetch(CORE + '/api/theme');
-    if(tr.ok){ applyThemeKernel(await tr.json()); }
-  }catch(e){}
+  // 主题：优先尊重 SSR，再用内核配置校正
+  applyThemeFromLocalOrSSR();
+  try{ await syncThemeFromKernel(); }catch(e){}
 
   // 拉规则（与 /rewrite 窗口同一口径）
   try{
@@ -773,19 +775,6 @@ async function initRewriteEditWindow(){
       openTypePicker();   // 新建：**永远**先选类型（不恢复上一次的类型 / 表单）
       setRewriteEditTitle('新建规则', false);
     }
-  }
-  if(!rid){
-    window.addEventListener('focus', async () => {
-      if(editingRuleId) return;
-      const presetNew = takeRewritePresetNew();
-      if(!presetNew) return;
-      if(!rulesEditorOpen() || !rewriteEditDirty()){
-        applyRewritePresetNew(presetNew);
-        return;
-      }
-      const ok = await openConfirm({ text: '当前新建规则有未保存的修改，是否切换为新选中的会话重写？', okText: '切换' });
-      if(ok) applyRewritePresetNew(presetNew);
-    });
   }
   hideBootMask();
 }

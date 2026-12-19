@@ -341,7 +341,7 @@ function childTitleBarInit(){
 // ============================================================
 const CODE_THEMES = [
   'Atom One', 'Classic', 'Edge', 'Equilibrium', 'Github', 'Google',
-  'Harmonic16', 'Humanoid', 'Paper Color', 'Silk', 'StackOverflow',
+  'Harmonic16', 'Humanoid', 'Paper Color', 'Silk', 'Stack Overflow',
   'Summer Fruit', 'Tokyo Night', 'Unikitty', 'VS Code',
 ];
 const CODE_THEME_KEY = 'qing.codetheme';
@@ -368,7 +368,8 @@ function codeThemeSlug(name){
 }
 
 function applyCodeTheme(name, persist){
-  const nm = CODE_THEMES.includes(name) ? name : CODE_THEME_DEFAULT;
+  const norm = name === 'StackOverflow' ? 'Stack Overflow' : name;
+  const nm = CODE_THEMES.includes(norm) ? norm : CODE_THEME_DEFAULT;
   document.body.setAttribute('data-codetheme', codeThemeSlug(nm));
   const sel = document.getElementById('setCodeTheme');
   if(sel && sel.value !== nm) sel.value = nm;

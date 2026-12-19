@@ -247,23 +247,35 @@
       };
     };
 
-    // 统一打开 AI 设置弹窗：已在 AI 窗口时直接打开，否则通过 localStorage 信号触发（不覆写已有会话上下文）
+    // 统一打开 AI 设置分区：已完整迁入设置独立窗口，按分组直达对应分类
     window.openAISettingsModal = function(section){
-      if(typeof aiSettingsOpen === 'function' && document.body && document.body.classList.contains('aiwin')){
-        try{ localStorage.removeItem('qing_open_ai_settings'); }catch(_e){}
-        aiSettingsOpen(section);
+      var map = {
+        models: '#setAiPaneModels',
+        chat:   '#setAiPaneChat',
+        guard:  '#setAiPaneGuard',
+        search: '#setAiPaneSearch',
+        tasks:  '#setAiPaneTasks',
+        mcp:    '#setAiPaneMcp'
+      };
+      var key = (typeof section === 'string' && map[section]) ? section : 'models';
+      if(typeof SETTINGS_WIN !== 'undefined' && SETTINGS_WIN && typeof setNavSwitch === 'function'){
+        setNavSwitch('ai-' + key);
         return true;
       }
       try{
-        var val = section ? (String(section) + ':' + Date.now()) : String(Date.now());
-        localStorage.setItem('qing_open_ai_settings', val);
+        if(typeof pushSettingsGoto === 'function') pushSettingsGoto(map[key]);
+        else localStorage.setItem('qing.settings.goto', map[key]);
       }catch(_e){}
-      if(typeof window.openAIWindow === 'function'){
+      if(typeof openSettingsWindowIfSupported === 'function'){
+        openSettingsWindowIfSupported();
+        return true;
+      }
+      if(typeof window.openSettingsWindow === 'function'){
         try{
-          if(window.openAIWindow() !== false) return true;
+          if(window.openSettingsWindow() !== false) return true;
         }catch(_e){}
       }
-      if(typeof toast === 'function') toast('当前环境不支持打开 AI 窗口');
+      if(typeof toast === 'function') toast('当前环境不支持打开设置窗口');
       return false;
     };
   })();

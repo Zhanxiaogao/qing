@@ -237,6 +237,8 @@ type chatChunk struct {
 		Delta struct {
 			Content          string `json:"content"`
 			ReasoningContent string `json:"reasoning_content"`
+			// 部分 OpenAI 兼容网关使用 reasoning 而非 reasoning_content 承载思考流。
+			Reasoning string `json:"reasoning"`
 			ToolCalls        []struct {
 				Index    int    `json:"index"`
 				ID       string `json:"id"`
@@ -309,7 +311,11 @@ func parseSSEStream(r io.Reader, onDelta func(StreamDelta)) (StreamResult, error
 			res.Content += c
 			delta.Content = c
 		}
-		if rc := d.Delta.ReasoningContent; rc != "" {
+		rc := d.Delta.ReasoningContent
+		if rc == "" {
+			rc = d.Delta.Reasoning
+		}
+		if rc != "" {
 			res.Reasoning += rc
 			delta.Reasoning = rc
 		}

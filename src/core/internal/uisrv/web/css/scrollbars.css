@@ -77,6 +77,17 @@
   /* 深浅主题光标统一跟随代码正文色，覆盖 CM6 baseTheme 默认黑色边框，防止深色模式下输入光标不可见 */
   .edx-cm .cm-cursor,.edx-cm .cm-dropCursor,.cm-editor .cm-cursor,.cm-editor .cm-dropCursor{border-left-color:var(--k-codefg,var(--fg)) !important;border-left-width:1.5px}
   .edx-cm .cm-content,.cm-editor .cm-content{caret-color:var(--k-codefg,var(--fg))}
+  /* 覆盖 CM6 扩展默认硬编码亮色，保证深浅主题下选区匹配、括号、占位符与浮层统一跟随语义令牌 */
+  .edx-cm .cm-selectionMatch,.cm-editor .cm-selectionMatch{background-color:var(--accent-a15)}
+  .edx-cm .cm-matchingBracket,.cm-editor .cm-matchingBracket{background-color:var(--info-bg);outline:1px solid color-mix(in srgb,var(--accent) 45%,transparent)}
+  .edx-cm .cm-nonmatchingBracket,.cm-editor .cm-nonmatchingBracket{background-color:var(--err-bg);outline:1px solid var(--err-bd)}
+  .edx-cm .cm-specialChar,.cm-editor .cm-specialChar{color:var(--red)}
+  .edx-cm .cm-placeholder,.cm-editor .cm-placeholder{color:var(--fg3)}
+  .edx-cm .cm-tooltip,.cm-editor .cm-tooltip{background:var(--surface-2,var(--bg2));border:1px solid var(--line);color:var(--fg)}
+  .edx-cm .cm-panels,.cm-editor .cm-panels{background:var(--bg2);color:var(--fg);border-color:var(--line)}
+  .edx-cm .cm-foldPlaceholder,.cm-editor .cm-foldPlaceholder{background:var(--bg3);border:1px solid var(--line);color:var(--fg2)}
+  .edx-cm .cm-searchMatch,.cm-editor .cm-searchMatch{background-color:var(--hit-match)}
+  .edx-cm .cm-searchMatch-selected,.cm-editor .cm-searchMatch-selected{background-color:var(--hitbg);box-shadow:inset 0 0 0 1px var(--accent)}
 
 /* ===== ：滚动条统一 10px + 常驻槽位（滚动条出现/消失不再改变布局） =====
    用户定板：「所有上下滚动条，无论是否显示都不影响布局」。实现取标准做法

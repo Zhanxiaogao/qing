@@ -552,7 +552,7 @@ function upstreamProxyAction(id){
 async function initUpstreamWindow(){
   document.body.classList.add('upstreamwin');
   document.title = '二级代理 — qing';
-  try{ const t = localStorage.getItem(THEME_KEY); if(t) applyTheme(t, false); }catch(e){}
+  applyThemeFromLocalOrSSR();
   try{ await syncThemeFromKernel(); }catch(e){}
   qlistAttach('upRows');
   upBindPage();

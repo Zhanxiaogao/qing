@@ -23,9 +23,8 @@ function codeHL(ta, langFn){
   wrap.style.position = 'relative';
   wrap.style.display = 'block';
   wrap.style.boxSizing = cs.boxSizing;
-  wrap.style.border = cs.border;
+  // 边框与背景交由 CSS 语义类驱动，避免把初始化瞬间的旧主题色值内联冻结。
   wrap.style.borderRadius = cs.borderRadius;
-  wrap.style.background = cs.backgroundColor;
   wrap.style.overflow = 'hidden';
   if(cs.height && cs.height !== 'auto') wrap.style.height = cs.height;
   if(cs.minHeight && cs.minHeight !== '0px') wrap.style.minHeight = cs.minHeight;
@@ -390,6 +389,7 @@ const THEME_KEY = 'qing.theme';
 const THEME_EFF_KEY = 'qing.theme.effective';
 let themeMode = 'dark';
 let themeSeq = 0;
+let _themeWritePending = 0;
 let _sysThemeMQ = null;
 let _activeThemeVT = null;
 let _themeAnimToken = 0;
@@ -531,12 +531,12 @@ function _runThemeCircleTransition(x, y, commitDomFn){
 function resolveTheme(mode){
   if(mode === 'system'){
     try{
-      const ssr = document.documentElement && document.documentElement.dataset ? document.documentElement.dataset.ssrTheme : '';
-      if(ssr === 'light' || ssr === 'dark') return ssr;
-    }catch(e){}
-    try{
       const eff = localStorage.getItem(THEME_EFF_KEY);
       if(eff === 'light' || eff === 'dark') return eff;
+    }catch(e){}
+    try{
+      const ssr = document.documentElement && document.documentElement.dataset ? document.documentElement.dataset.ssrTheme : '';
+      if(ssr === 'light' || ssr === 'dark') return ssr;
     }catch(e){}
     try{
       return window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
@@ -545,12 +545,26 @@ function resolveTheme(mode){
   return mode === 'light' ? 'light' : 'dark';
 }
 
+function _sysThemeMedia(){
+  try{
+    return window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+  }catch(e){ return 'dark'; }
+}
+
+function _currentEffectiveTheme(){
+  return (document.documentElement && document.documentElement.classList.contains('light')) ? 'light' : 'dark';
+}
+
 function applyThemeEffective(effective, mode, persist, opts){
   if(mode !== 'dark' && mode !== 'light' && mode !== 'system') mode = 'dark';
   const light = effective === 'light';
   const root = document.documentElement;
   const curLight = !!(root && root.classList.contains('light'));
   const bodyLight = !!(document.body && document.body.classList.contains('light'));
+  const prevMode = themeMode;
+  const prevEff = curLight ? 'light' : 'dark';
+  let prevStoredMode = null;
+  try{ prevStoredMode = localStorage.getItem(THEME_KEY); }catch(e){}
   const alreadySame = (curLight === light) && (bodyLight === light) &&
     (themeMode === mode) && (document.body && document.body.dataset.themeMode === mode);
   if(alreadySame && !persist){
@@ -562,8 +576,11 @@ function applyThemeEffective(effective, mode, persist, opts){
   const doDom = () => {
     try{ if(root) root.classList.toggle('light', light); }catch(e){}
     if(document.body) document.body.classList.toggle('light', light);
+    const eff = light ? 'light' : 'dark';
     if(mode === 'light' || mode === 'dark'){
-      const eff = light ? 'light' : 'dark';
+      try{ if(root) root.dataset.ssrTheme = eff; }catch(e){}
+      try{ localStorage.setItem(THEME_EFF_KEY, eff); }catch(e){}
+    }else if(opts && opts.syncEff){
       try{ if(root) root.dataset.ssrTheme = eff; }catch(e){}
       try{ localStorage.setItem(THEME_EFF_KEY, eff); }catch(e){}
     }
@@ -581,17 +598,32 @@ function applyThemeEffective(effective, mode, persist, opts){
   }
   bindKernelThemeSync();
   if(persist){
+    _themeWritePending++;
+    const rollback = () => {
+      if(mySeq !== themeSeq) return;
+      try{
+        if(prevStoredMode === null) localStorage.removeItem(THEME_KEY);
+        else localStorage.setItem(THEME_KEY, prevStoredMode);
+      }catch(e){}
+      applyThemeEffective(prevEff, prevMode, false, { syncEff: prevMode !== 'system' });
+      if(typeof toast === 'function') toast('主题保存失败，已恢复原主题');
+    };
     try{ localStorage.setItem(THEME_KEY, mode); }catch(e){}
     try{
       fetch(CORE + '/api/theme', {
         method:'POST', headers:{'Content-Type':'application/json'},
         body: JSON.stringify({ mode: mode })
       }).then(r => r.ok ? r.json() : null).then(j => {
-        if(!j) return;
+        if(!j){ rollback(); return; }
         if(mySeq !== themeSeq) return;
         applyThemeKernel(j);
-      }).catch(()=>{});
-    }catch(e){}
+      }).catch(() => { rollback(); }).finally(() => {
+        _themeWritePending = Math.max(0, _themeWritePending - 1);
+      });
+    }catch(e){
+      _themeWritePending = Math.max(0, _themeWritePending - 1);
+      rollback();
+    }
   }
 }
 
@@ -603,8 +635,13 @@ function applyThemeInteractive(mode, evt, anchor){
   const curLight = !!(root && root.classList.contains('light'));
 
   if(mode === 'system'){
+    const prevMode = themeMode;
+    const prevEff = _currentEffectiveTheme();
+    let prevStoredMode = null;
+    try{ prevStoredMode = localStorage.getItem(THEME_KEY); }catch(e){}
     themeMode = 'system';
     const mySeq = ++themeSeq;
+    _themeWritePending++;
     if(document.body) document.body.dataset.themeMode = 'system';
     if(typeof syncThemeButtons === 'function') syncThemeButtons(true);
     bindKernelThemeSync();
@@ -618,11 +655,20 @@ function applyThemeInteractive(mode, evt, anchor){
       const nowLight = !!(root && root.classList.contains('light'));
       if(nowLight !== targetLight){
         _runThemeCircleTransition(origin.x, origin.y, () => {
-          applyThemeEffective(eff, 'system', false, { skipGuard: true });
+          applyThemeEffective(eff, 'system', false, { skipGuard: true, syncEff: true });
         });
       }else{
-        applyThemeEffective(eff, 'system', false);
+        applyThemeEffective(eff, 'system', false, { syncEff: true });
       }
+    };
+    const rollbackSystem = () => {
+      if(mySeq !== themeSeq) return;
+      try{
+        if(prevStoredMode === null) localStorage.removeItem(THEME_KEY);
+        else localStorage.setItem(THEME_KEY, prevStoredMode);
+      }catch(e){}
+      applyThemeEffective(prevEff, prevMode, false, { syncEff: true });
+      if(typeof toast === 'function') toast('主题保存失败，已恢复原主题');
     };
     try{
       fetch(CORE + '/api/theme', {
@@ -630,12 +676,16 @@ function applyThemeInteractive(mode, evt, anchor){
         body: JSON.stringify({ mode: 'system' })
       }).then(r => r.ok ? r.json() : null).then(j => {
         if(mySeq !== themeSeq) return;
-        finishSystem(j && j.theme ? j.theme : resolveTheme('system'));
+        if(!j){ rollbackSystem(); return; }
+        finishSystem(j.theme ? j.theme : _sysThemeMedia());
       }).catch(() => {
-        finishSystem(resolveTheme('system'));
+        rollbackSystem();
+      }).finally(() => {
+        _themeWritePending = Math.max(0, _themeWritePending - 1);
       });
     }catch(e){
-      finishSystem(resolveTheme('system'));
+      _themeWritePending = Math.max(0, _themeWritePending - 1);
+      rollbackSystem();
     }
     return;
   }
@@ -656,25 +706,49 @@ function applyThemeKernel(tj){
   const mode = (tj.mode === 'light' || tj.mode === 'dark' || tj.mode === 'system') ? tj.mode : eff;
   try{ document.documentElement.dataset.ssrTheme = eff; }catch(e){}
   try{ localStorage.setItem(THEME_EFF_KEY, eff); }catch(e){}
-  applyThemeEffective(eff, mode, false);
+  try{ if(localStorage.getItem(THEME_KEY) !== mode) localStorage.setItem(THEME_KEY, mode); }catch(e){}
+  applyThemeEffective(eff, mode, false, { syncEff: true });
   return true;
 }
 
 async function syncThemeFromKernel(){
+  if(_themeWritePending > 0) return false;
   const seq = themeSeq;
   try{
     const r = await fetch(CORE + '/api/theme');
     if(!r.ok) return false;
     const tj = await r.json();
-    if(seq !== themeSeq) return false;
+    if(seq !== themeSeq || _themeWritePending > 0) return false;
     return applyThemeKernel(tj);
   }catch(e){ return false; }
 }
 
 function onThemeStorage(v){
-  v = v || 'system';
-  applyTheme(v, false);
-  if(v === 'system') syncThemeFromKernel();
+  const mode = (v === 'light' || v === 'dark' || v === 'system') ? v : 'dark';
+  applyTheme(mode, false);
+  if(mode === 'system') syncThemeFromKernel();
+}
+
+function applyThemeFromLocalOrSSR(){
+  const root = document.documentElement;
+  const ssr = (root && root.dataset && (root.dataset.ssrTheme === 'light' || root.dataset.ssrTheme === 'dark'))
+    ? root.dataset.ssrTheme : '';
+  if(ssr){
+    let mode = '';
+    try{ mode = localStorage.getItem(THEME_KEY) || ''; }catch(e){}
+    if(mode !== 'light' && mode !== 'dark' && mode !== 'system') mode = ssr;
+    // 已有 SSR 有效明暗时首帧保持 SSR 结果，避免用陈旧 localStorage 翻色闪烁，交由 syncThemeFromKernel 校准。
+    themeMode = mode;
+    if(document.body) document.body.dataset.themeMode = mode;
+    if(typeof syncThemeButtons === 'function') syncThemeButtons(false);
+    bindKernelThemeSync();
+    return;
+  }
+  try{
+    const t = localStorage.getItem(THEME_KEY);
+    if(t) applyTheme(t, false);
+    else applyTheme('dark', false);
+  }catch(e){}
 }
 
 function bindKernelThemeSync(){
@@ -683,12 +757,21 @@ function bindKernelThemeSync(){
   window.addEventListener('storage', (e) => {
     if(!e || !e.key) return;
     if(e.key === THEME_KEY){ onThemeStorage(e.newValue); return; }
+    if(e.key === THEME_EFF_KEY){
+      if(themeMode === 'system' && (e.newValue === 'light' || e.newValue === 'dark')){
+        try{ if(document.documentElement) document.documentElement.dataset.ssrTheme = e.newValue; }catch(err){}
+        applyThemeEffective(e.newValue, 'system', false, { syncEff: true });
+      }
+      return;
+    }
+    if(e.key === ACCENT_KEY){ if(typeof initAccent === 'function') initAccent(); return; }
     if(e.key === SURFACE_KEY){ applySurface(e.newValue || 'glass', false); return; }
     if(e.key === GLASS_ALPHA_KEY){
       const raw = e.newValue;
       applyGlassAlpha((raw !== null && raw !== '') ? raw : GLASS_ALPHA_DEFAULT, false);
     }
   });
+  watchSystemTheme();
   const syncIfVisible = () => {
     if(document.visibilityState !== 'visible' || window.__qingWinHidden) return;
     syncThemeFromKernel();
@@ -806,8 +889,8 @@ function applyAccent(hex, persist){
   st.setProperty('--btn-pri-solid-active', dark ? _shade(c, -0.09) : _shade(c, -0.14));
   st.setProperty('--btn-pri-ink', _ink);
   st.setProperty('--list-sel', dark ? _mixRgb(c, '#2b2b2b', 0.20) : _mixRgb(c, '#ffffff', 0.13));
-  st.setProperty('--list-sel-press', dark ? _mixRgb(c, '#2b2b2b', 0.28) : _mixRgb(c, '#ffffff', 0.20));
-  st.setProperty('--list-sel-solid-press', _shade(c, -0.16));
+  st.setProperty('--list-sel-press', dark ? _mixRgb(c, '#2b2b2b', 0.24) : _mixRgb(c, '#ffffff', 0.16));
+  st.setProperty('--list-sel-solid-press', _shade(c, -0.065));
   st.setProperty('--list-sel-ink', dark ? '#f0f0f2' : '#24272c');
   st.setProperty('--list-sel-ink-muted', dark ? 'rgba(240,240,242,.60)' : 'rgba(36,39,44,.58)');
   accentNow = c;
@@ -975,15 +1058,21 @@ function applyTheme(mode, persist){
 }
 
 function watchSystemTheme(){
+  if(window.__qingSysThemeWatched) return;
+  window.__qingSysThemeWatched = true;
   try{
     if(!_sysThemeMQ) _sysThemeMQ = window.matchMedia('(prefers-color-scheme: light)');
     const handler = () => {
-      if(themeMode !== 'system') return;
+      if(themeMode !== 'system' || _themeWritePending > 0) return;
+      const mySeq = themeSeq;
       try{
         fetch(CORE + '/api/theme', {
           method:'POST', headers:{'Content-Type':'application/json'},
           body: JSON.stringify({ mode: 'system' })
-        }).then(r => r.ok ? r.json() : null).then(j => { if(j) applyThemeKernel(j); }).catch(()=>{});
+        }).then(r => r.ok ? r.json() : null).then(j => {
+          if(!j || mySeq !== themeSeq || themeMode !== 'system' || _themeWritePending > 0) return;
+          applyThemeKernel(j);
+        }).catch(()=>{});
       }catch(e){}
     };
     if(_sysThemeMQ.addEventListener) _sysThemeMQ.addEventListener('change', handler);

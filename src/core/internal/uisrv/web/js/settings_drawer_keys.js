@@ -465,13 +465,16 @@ function bindSettingsDrawer(){
   // 排除项 = 已有专门即时处理的开关（自动解密 / 自动调试 / 代理认证总开关）
   // 与纯前端项（代码配色走 localStorage，不发后端）。
   // ：setFontSearch（界面字体下拉的搜索框）同为纯前端项，一并排除。
-  const _skipIds = { setAutoDecrypt:1, setAutoDebug:1, setProxyAuthEnabled:1, setCodeTheme:1, setFontSearch:1, setJankLevel:1, setHistoryDir:1, btnHistoryDir:1, setLayout:1, setMotion:1 };
+  const _skipIds = { setAutoDecrypt:1, setAutoDebug:1, setProxyAuthEnabled:1, setCodeTheme:1, setFontSearch:1, setJankLevel:1, setHistoryDir:1, btnHistoryDir:1, setLayout:1, setMotion:1, setTokenEnabled:1, aiTokName:1 };
   const setDrawerEl = $('#setDrawer');
   if(setDrawerEl){
     setDrawerEl.addEventListener('change', (e)=>{
       const el = e.target;
       if(!el) return;
+      // AI 与 MCP 令牌分区走各自的 /api/ai/config 与 /api/mcp/tokens，绝不串写 /api/proxy/config
+      if(el.closest && el.closest('[data-setpane^="ai-"]')) return;
       const id = el.id || '';
+      if(id && (id.indexOf('setAi') === 0 || id.indexOf('aiTok') === 0)) return;
       // 只认设置面板自己的控件：无 id / 无 name 的（如主题、布局按钮触发的事件）跳过
       if(id){
         if(_skipIds[id]) return;

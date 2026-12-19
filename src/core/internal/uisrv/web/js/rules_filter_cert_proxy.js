@@ -58,6 +58,7 @@ function loadRuleToEditor(id){
   const T = reTypeOf(reType);
   $('#reTitle').innerHTML = `<span class="re-type-tag"><span class="rt-ico">${T.ico}</span><span>编辑：${esc(r.name || T.name)}</span></span>`;
   $('#btnAddRule').textContent = '保存';
+  if(typeof syncReBackTypeBtn === 'function') syncReBackTypeBtn();
   $('#reName').value = r.name || '';
   $('#reUrl').value = r.urlPattern || '';
   $('#reMethodSel').value = r.method || '';
@@ -303,6 +304,7 @@ function bindAddRule(){
         const T = reTypeOf(reType);
         $('#reTitle').innerHTML = `<span class="re-type-tag"><span class="rt-ico">${T.ico}</span><span>编辑：${esc($('#reName').value.trim() || T.name)}</span></span>`;
         $('#btnAddRule').textContent = '保存';
+        if(typeof syncReBackTypeBtn === 'function') syncReBackTypeBtn();
         markRewriteBaseline();
         toast('规则已添加');
       } else {

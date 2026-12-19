@@ -160,3 +160,41 @@ func TestPingProfile(t *testing.T) {
 		t.Fatalf("PingProfile: %v", err)
 	}
 }
+
+func TestStreamChatReasoningAndAlias(t *testing.T) {
+	srv := sseServer(t, []string{
+		`data: {"choices":[{"delta":{"reasoning_content":"先分析"}}]}`,
+		`data: {"choices":[{"delta":{"reasoning":"再校验"}}]}`,
+		`data: {"choices":[{"delta":{"reasoning_content":"优先字段","reasoning":"应被忽略"}}]}`,
+		`data: {"choices":[{"delta":{"content":"结论"},"finish_reason":"stop"}]}`,
+		`data: [DONE]`,
+	}, nil)
+	defer srv.Close()
+
+	var rsns []string
+	var texts []string
+	res, err := NewClientWith(srv.Client()).StreamChat(
+		context.Background(),
+		Profile{BaseURL: srv.URL, Model: "m1"},
+		"",
+		ChatRequest{Messages: []Message{{Role: RoleUser, Content: "hi"}}},
+		func(d StreamDelta) {
+			if d.Reasoning != "" {
+				rsns = append(rsns, d.Reasoning)
+			}
+			if d.Content != "" {
+				texts = append(texts, d.Content)
+			}
+		},
+	)
+	if err != nil {
+		t.Fatalf("StreamChat: %v", err)
+	}
+	wantRsn := "先分析再校验优先字段"
+	if res.Reasoning != wantRsn || strings.Join(rsns, "") != wantRsn {
+		t.Fatalf("Reasoning 不符: res=%q deltas=%v want=%q", res.Reasoning, rsns, wantRsn)
+	}
+	if res.Content != "结论" || strings.Join(texts, "") != "结论" {
+		t.Fatalf("Content 不符: res=%q deltas=%v", res.Content, texts)
+	}
+}

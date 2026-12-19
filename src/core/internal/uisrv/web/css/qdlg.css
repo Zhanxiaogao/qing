@@ -19,8 +19,8 @@
   isolation:isolate;
   contain:paint;
 }
-/* 详情信息浮层、编辑器浮动查找条、Toast、设置吸顶栏与轻浮层统一液态玻璃外壳（内部代码区/输入框保留高对比实底） */
-#qdDecodePopover, #qdIpPopover, #qkvOverlay, .edx-find.qfind-float, .toast, .set-toolbar, #aiIndepStrip, .multipart-lightbox .mp-copy{
+/* 详情信息浮层、编辑器浮动查找条、Toast 与轻浮层统一液态玻璃外壳（内部代码区/输入框保留高对比实底） */
+#qdDecodePopover, #qdIpPopover, #qkvOverlay, .edx-find.qfind-float, .toast, #aiIndepStrip, .multipart-lightbox .mp-copy{
   background-color:var(--glass-bg);
   background-image:var(--glass-sheen);
   -webkit-backdrop-filter:var(--glass-blur);
@@ -36,11 +36,9 @@
   border-right:0;
   border-bottom:0;
 }
-.set-toolbar{
-  border-radius:var(--r-xl);
-}
 /* 液态玻璃 ⇄ 简约实体切换过渡：仅在切换短时窗内开启滤镜与壳体插值，兼顾丝滑变形与静态性能 */
-body.surface-transitioning :is(.rpd, .redlg, .namedlg, .cgdlg, .bpdlg, .thdlg, #gwDlg, .qr-dialog, .cp-box, #qsMask .box, .qs-env-mask .box, #qdDecodePopover, #qdIpPopover, #qkvOverlay, .edx-find.qfind-float, .toast, .set-toolbar, #aiIndepStrip, body.aiwin .ai-hist){
+body.surface-transitioning :is(.rpd, .redlg, .namedlg, .cgdlg, .bpdlg, .thdlg, #gwDlg, .qr-dialog, .cp-box, #qsMask .box, .qs-env-mask .box, #qdDecodePopover, #qdIpPopover, #qkvOverlay, .edx-find.qfind-float, .toast, #aiIndepStrip),
+body.surface-transitioning.aiwin .ai-hist{
   transition:background-color var(--m-base) var(--ease-enter),
              border-color var(--m-base) var(--ease-enter),
              border-radius var(--m-base) var(--ease-enter),
@@ -49,18 +47,18 @@ body.surface-transitioning :is(.rpd, .redlg, .namedlg, .cgdlg, .bpdlg, .thdlg, #
              -webkit-backdrop-filter var(--m-base) var(--ease-enter),
              backdrop-filter var(--m-base) var(--ease-enter);
 }
-/* 玻璃浮层 / 弹窗 / 吸顶栏内的标准次按钮在液态玻璃档自动呈现通透高光质感，简约实体档随令牌退回极简扁平 */
-:is(.rpd, .redlg, .namedlg, .cgdlg, .bpdlg, .thdlg, #gwDlg, .qr-dialog, .cp-box, .set-toolbar, #qdDecodePopover, #qdIpPopover, #qkvOverlay, .thdev-pop, body.aiwin .ai-hist) :is(.btn:not(.primary):not(.pri):not(.danger), .bpbtn:not(.pri):not(.ghost), .cbtn:not(.primary):not(.icon), .gwd-btn:not(.pri), .nd-btn:not(.ok)){
+/* 玻璃浮层 / 弹窗内的标准次按钮在液态玻璃档自动呈现通透高光质感，简约实体档随令牌退回极简扁平 */
+:is(.rpd, .redlg, .namedlg, .cgdlg, .bpdlg, .thdlg, #gwDlg, .qr-dialog, .cp-box, #qdDecodePopover, #qdIpPopover, #qkvOverlay, .thdev-pop, body.aiwin .ai-hist) :is(.btn:not(.primary):not(.pri):not(.danger), .bpbtn:not(.pri):not(.ghost), .cbtn:not(.primary):not(.icon), .gwd-btn:not(.pri), .nd-btn:not(.ok)){
   background:var(--btn-glass-bg);
   border-color:var(--btn-glass-bd);
   box-shadow:var(--btn-glass-sh);
 }
-:is(.rpd, .redlg, .namedlg, .cgdlg, .bpdlg, .thdlg, #gwDlg, .qr-dialog, .cp-box, .set-toolbar, #qdDecodePopover, #qdIpPopover, #qkvOverlay, .thdev-pop, body.aiwin .ai-hist) :is(.btn:not(.primary):not(.pri):not(.danger), .bpbtn:not(.pri):not(.ghost), .cbtn:not(.primary):not(.icon), .gwd-btn:not(.pri), .nd-btn:not(.ok)):not(:disabled):not([aria-disabled="true"]):hover{
+:is(.rpd, .redlg, .namedlg, .cgdlg, .bpdlg, .thdlg, #gwDlg, .qr-dialog, .cp-box, #qdDecodePopover, #qdIpPopover, #qkvOverlay, .thdev-pop, body.aiwin .ai-hist) :is(.btn:not(.primary):not(.pri):not(.danger), .bpbtn:not(.pri):not(.ghost), .cbtn:not(.primary):not(.icon), .gwd-btn:not(.pri), .nd-btn:not(.ok)):not(:disabled):not([aria-disabled="true"]):hover{
   background:var(--btn-glass-bg-hover);
   border-color:var(--btn-glass-bd-hover);
   box-shadow:var(--btn-glass-sh-hover);
 }
-:is(.rpd, .redlg, .namedlg, .cgdlg, .bpdlg, .thdlg, #gwDlg, .qr-dialog, .cp-box, .set-toolbar, #qdDecodePopover, #qdIpPopover, #qkvOverlay, .thdev-pop, body.aiwin .ai-hist) :is(.btn:not(.primary):not(.pri):not(.danger), .bpbtn:not(.pri):not(.ghost), .cbtn:not(.primary):not(.icon), .gwd-btn:not(.pri), .nd-btn:not(.ok)):not(:disabled):not([aria-disabled="true"]):active{
+:is(.rpd, .redlg, .namedlg, .cgdlg, .bpdlg, .thdlg, #gwDlg, .qr-dialog, .cp-box, #qdDecodePopover, #qdIpPopover, #qkvOverlay, .thdev-pop, body.aiwin .ai-hist) :is(.btn:not(.primary):not(.pri):not(.danger), .bpbtn:not(.pri):not(.ghost), .cbtn:not(.primary):not(.icon), .gwd-btn:not(.pri), .nd-btn:not(.ok)):not(:disabled):not([aria-disabled="true"]):active{
   background:var(--btn-glass-bg-active);
   box-shadow:var(--btn-glass-sh-active);
 }
@@ -120,6 +118,7 @@ body.dragging-file::after{
   border-top:1px solid var(--glass-div, var(--line));
 }
 body.rewriteeditwin .redlg,
+body.rewriteeditwin #rtDlg,
 body.bpeditwin .bpdlgmask .bpdlg,
 body.upstreamwin #upModalMask > .bpdlg,
 body.modassistwin #reModAssistDlg,

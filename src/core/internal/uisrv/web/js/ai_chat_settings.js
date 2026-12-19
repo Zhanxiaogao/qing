@@ -174,14 +174,42 @@ function aiEffectiveSendMode(){
   const m = aiS.overrideMode || aiS.sendMode || 'queue';
   return m === 'interrupt' ? 'interrupt' : 'queue';
 }
-function aiSyncSendModeUI(){
+function aiHasDraftContent(){
+  const inp = document.getElementById('aiInput');
+  const txt = inp ? inp.value.trim() : '';
+  return !!txt || !!((aiS.images || []).length);
+}
+function aiSyncSendControls(){
   const wrap = document.getElementById('aiSendModeWrap');
-  const btn = document.getElementById('aiSendModeBtn');
-  if(wrap) wrap.hidden = !aiS.sending;
-  if(!btn) return;
+  const modeBtn = document.getElementById('aiSendModeBtn');
+  const sendBtn = document.getElementById('aiSendBtn');
+  const stopBtn = document.getElementById('aiStopBtn');
+  const busy = !!aiS.sending;
+  const hasDraft = aiHasDraftContent();
   const mode = aiEffectiveSendMode();
-  btn.textContent = (mode === 'interrupt') ? '插队' : '排队';
-  btn.classList.toggle('is-interrupt', mode === 'interrupt');
+  if(modeBtn){
+    modeBtn.textContent = (mode === 'interrupt') ? '插队' : '排队';
+    modeBtn.classList.toggle('is-interrupt', mode === 'interrupt');
+  }
+  if(stopBtn) stopBtn.disabled = !busy;
+  if(busy){
+    if(wrap) wrap.hidden = !hasDraft;
+    if(sendBtn){
+      sendBtn.hidden = !hasDraft;
+      sendBtn.disabled = !hasDraft;
+      if(hasDraft) sendBtn.textContent = (mode === 'interrupt') ? '插队发送' : '排队发送';
+    }
+  }else{
+    if(wrap) wrap.hidden = true;
+    if(sendBtn){
+      sendBtn.hidden = false;
+      sendBtn.disabled = !hasDraft;
+      sendBtn.textContent = '发送';
+    }
+  }
+}
+function aiSyncSendModeUI(){
+  aiSyncSendControls();
 }
 function aiRenderQueue(){
   const bar = document.getElementById('aiQueueBar');
@@ -237,19 +265,99 @@ function aiInterruptWith(item){
   aiStopCurrent('interrupt');
 }
 function aiSetBusy(b){
-  const p = document.getElementById('aiStopBtn');
   const comp = document.getElementById('aiComposer');
   if(comp) comp.classList.toggle('generating', !!b);
-  if(p) p.disabled = !b;
   // 生成中禁切模型：本轮用的是发送那一刻的快照，中途换会让按钮与回复来源不一致。
   const mb = document.getElementById('aiModelBtn');
   if(mb) mb.disabled = !!b;
   if(b) aiModelPopOpen(false);
-  aiSyncSendModeUI();
+  aiSyncSendControls();
 }
 function aiAddMsg(role, text){
   const chat = document.getElementById('aiChat'); if(!chat) return null;
   const el = aiEl('div', 'ai-msg ' + role, text || '');
+  chat.appendChild(el); aiScroll(); aiMaybeEmpty();
+  return el;
+}
+function aiImageDataUrl(img){
+  if(!img) return '';
+  if(img.dataUrl) return String(img.dataUrl);
+  if(img.dataBase64) return 'data:' + (img.mime || 'image/png') + ';base64,' + img.dataBase64;
+  return '';
+}
+function aiAddUserMsg(item){
+  const chat = document.getElementById('aiChat'); if(!chat || !item) return null;
+  const el = aiEl('div', 'ai-msg user');
+  const imgs = (Array.isArray(item.imagePreviews) && item.imagePreviews.length)
+    ? item.imagePreviews
+    : (Array.isArray(item.images) ? item.images : []);
+  const text = String(item.message || '');
+  if(imgs.length){
+    const iw = aiEl('div', 'ai-user-imgs');
+    imgs.forEach(function(x){
+      const url = aiImageDataUrl(x);
+      if(!url) return;
+      const im = document.createElement('img');
+      im.src = url;
+      im.className = 'ai-user-thumb';
+      im.alt = (x && x.name) || '';
+      im.onclick = function(e){ if(e) e.stopPropagation(); aiImageLightbox(url); };
+      iw.appendChild(im);
+    });
+    if(iw.childNodes.length) el.appendChild(iw);
+    if(text.trim()){
+      el.appendChild(aiEl('div', 'ai-user-txt', text));
+    }
+  }else{
+    el.textContent = text;
+  }
+  chat.appendChild(el); aiScroll(); aiMaybeEmpty();
+  return el;
+}
+async function aiRetryDraft(item){
+  if(!item) return;
+  const inp = document.getElementById('aiInput');
+  if(!inp) return;
+  if(aiHasDraftContent()){
+    const ok = await openConfirm({
+      text: '输入框中已有未发送的内容，确定用出错的这条消息覆盖当前草稿？',
+      okText: '覆盖'
+    });
+    if(!ok) return;
+  }
+  inp.value = item.message || '';
+  const imgs = (Array.isArray(item.imagePreviews) && item.imagePreviews.length)
+    ? item.imagePreviews
+    : (Array.isArray(item.images) ? item.images : []);
+  aiS.images = imgs.map(function(x){
+    const url = aiImageDataUrl(x);
+    return {
+      mime: (x && x.mime) || 'image/png',
+      dataBase64: (x && x.dataBase64) || '',
+      dataUrl: url,
+      name: (x && x.name) || ''
+    };
+  }).filter(function(x){ return !!x.dataBase64; });
+  aiImageRender();
+  aiAutoGrow();
+  aiSyncSendControls();
+  try{
+    inp.focus();
+    inp.setSelectionRange(inp.value.length, inp.value.length);
+  }catch(e){}
+}
+function aiAddErrorMsg(text, retryItem){
+  const chat = document.getElementById('aiChat'); if(!chat) return null;
+  const el = aiEl('div', 'ai-msg err');
+  el.appendChild(aiEl('div', 'ai-err-txt', text || '发生错误'));
+  if(retryItem){
+    const acts = aiEl('div', 'ai-err-acts');
+    const btn = aiEl('button', 'ai-btn ai-err-retry', '编辑重发');
+    btn.type = 'button';
+    btn.onclick = function(){ aiRetryDraft(retryItem); };
+    acts.appendChild(btn);
+    el.appendChild(acts);
+  }
   chat.appendChild(el); aiScroll(); aiMaybeEmpty();
   return el;
 }
@@ -483,6 +591,7 @@ function aiSetUsage(u){
 }
 function aiApprovalCard(ev, container){
   const card = aiEl('div', 'ai-appr ai-seg');
+  if(ev && ev.requestId) card.dataset.requestId = ev.requestId;
   const apHd = aiEl('div', 't'); apHd.appendChild(aiIconSpan('ai-appr-ico', aiToolIcon(ev.tool))); apHd.appendChild(aiEl('span', '', '需要授权：' + (ev.tool || ''))); card.appendChild(apHd);
   if(ev.scope) card.appendChild(aiEl('div', 's', '范围：' + ev.scope));
   // preview 是给人看的预览：write_file/edit_file 为紧凑 diff，shell 为「$ 命令」
@@ -508,12 +617,19 @@ function aiApprovalCard(ev, container){
   // 必须确保用户看得到：**强制跟随一次**（`aiScroll(true)`）。「需要用户动手的阻塞提示」优先于
   // 「不打断阅读」；且修前本来就是无条件滚底 ⇒ 这里不构成行为回退。（计划卡是纯信息，不强制。）
   if(chat){ chat.appendChild(card); aiScroll(true); }
-  const settle = function(approved, always){
+  const markDone = function(labelText, isExpired){
+    if(card.classList.contains('done')) return false;
     card.classList.add('done');
+    if(isExpired) card.classList.add('expired');
     [bAllow, bDeny, bAlways].forEach(function(b){ b.disabled = true; });
-    const note = aiEl('span', '', '已' + (approved ? '允许' : '拒绝') + (always ? '（始终）' : ''));
-    note.style.color = 'var(--fg3)'; note.style.fontSize = 'var(--fs-1)';
-    btns.appendChild(note);
+    btns.appendChild(aiEl('span', 'ai-appr-note', labelText));
+    return true;
+  };
+  card.__expire = function(){
+    markDone('已过期 / 已失效', true);
+  };
+  const settle = function(approved, always){
+    if(!markDone('已' + (approved ? '允许' : '拒绝') + (always ? '（始终）' : ''), false)) return;
     fetch(CORE + '/api/ai/approve', {
       method: 'POST',
       headers: {'Content-Type': 'application/json'},
@@ -530,8 +646,12 @@ function aiApplyEvent(ev, live){
     case 'meta':
       if(ev.message) aiS.conversationId = ev.message;
       break;
+    case 'phase':
+      if(ev.phase) aiPendingSetPhase(live, ev.phase);
+      break;
     case 'delta':
       if(ev.content){
+        aiPendingClear(live);
         // 正文开始输出 ⇒ 当前思考段已完毕，立刻收起并定格思考耗时
         if(live.rsn && !live.rsn.done) aiReasoningFinalizeOne(live.rsn);
         // 出现正文 ⇒ 置位「后面再来思考就要另起一段」的标记。
@@ -548,6 +668,7 @@ function aiApplyEvent(ev, live){
       }
       break;
     case 'tool_start':
+      aiPendingClear(live);
       // 进入工具调用 ⇒ 当前思考段已完毕，立刻收起并定格思考耗时
       if(live.rsn && !live.rsn.done) aiReasoningFinalizeOne(live.rsn);
       // 工具卡插到**当轮容器**里（用户第 ② 条：不再堆到整体会话底部）
@@ -562,14 +683,27 @@ function aiApplyEvent(ev, live){
       const card = live.lastTool;
       if(card && card.__setResult) card.__setResult(ev);
       live.lastTool = null;
+      aiPendingShow(live, 'calling_model');
       break;
     }
     case 'approval':
+      aiPendingClear(live);
       if(live.rsn && !live.rsn.done) aiReasoningFinalizeOne(live.rsn);
       // 授权卡插到**当轮容器**里 ⇒ 落在「该轮提问之下」，后续内容接着往下
       aiApprovalCard(ev, aiTurnEnsure(live));
       break;
+    case 'approval_expired': {
+      const rid = ev.requestId || '';
+      const host = (live && live.turn) || document.getElementById('aiChat');
+      if(host && rid){
+        host.querySelectorAll('.ai-appr').forEach(function(c){
+          if(c.dataset && c.dataset.requestId === rid && c.__expire) c.__expire();
+        });
+      }
+      break;
+    }
     case 'plan':
+      aiPendingClear(live);
       if(live.rsn && !live.rsn.done) aiReasoningFinalizeOne(live.rsn);
       aiPlanCard(ev, live);
       // 与 tool_start 同口径：计划卡同样打断正文，其后的正文另起一段（否则会跑到卡上方）
@@ -585,14 +719,27 @@ function aiApplyEvent(ev, live){
       aiSetUsage(ev.usage);
       break;
     case 'done':
+      aiPendingClear(live);
       aiReasoningFinalize(live);
       if(ev.message) aiS.conversationId = ev.message;
       aiSetStatus('完成');
       break;
-    case 'error':
+    case 'end':
+      aiPendingClear(live);
       aiReasoningFinalize(live);
-      aiAddMsg('err', ev.error || '发生错误');
       break;
+    case 'error': {
+      aiPendingClear(live);
+      aiReasoningFinalize(live);
+      const errMsg = ev.error || '发生错误';
+      // 后端 Runner 与 handleAIChat 可能先后上报同一条错误，本轮内去重避免出现双错误框。
+      if(!live.hadError || live.lastErrText !== errMsg){
+        live.hadError = true;
+        live.lastErrText = errMsg;
+        aiAddErrorMsg(errMsg, live.item);
+      }
+      break;
+    }
     default:
       break;
   }
@@ -615,10 +762,14 @@ function aiCaptureDraftItem(){
   const flowEntries = (aiS.flowIds || []).slice();
   const flowIds = flowEntries.map(function(f){ return f && f.id; }).filter(Boolean);
   const flowRefs = flowEntries.map(function(f){ return { id:(f && f.id) || '', batch:(f && f.batch) || '' }; });
+  const imagePreviews = (aiS.images || []).map(function(x){
+    return { mime: x.mime, dataBase64: x.dataBase64, dataUrl: aiImageDataUrl(x), name: x.name };
+  });
   return {
     id: 'q-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
     message: message,
     images: aiImagesPayload(),
+    imagePreviews: imagePreviews,
     flowIds: flowIds,
     flowRefs: flowRefs,
     flows: [],
@@ -642,16 +793,17 @@ async function aiSendMessage(){
   if(aiS.sending){
     const mode = aiEffectiveSendMode();
     aiS.overrideMode = '';
-    aiSyncSendModeUI();
     if(mode === 'interrupt'){
       aiInterruptWith(item);
     }else{
       aiS.queue.push(item);
       aiRenderQueue();
     }
+    aiSyncSendControls();
     return;
   }
   aiS.overrideMode = '';
+  aiSyncSendControls();
   await aiDispatchItem(item);
 }
 async function aiDispatchItem(item){
@@ -664,34 +816,37 @@ async function aiDispatchItem(item){
   // 先抢在 await 之前置 busy 并挂好 AbortController，确保收集阶段点「停止」或插队能立刻中断本轮发送。
   const ctrl = new AbortController();
   aiS.abort = ctrl;
-  aiS.sending = true; aiSetBusy(true); aiSetStatus('读取会话上下文…');
+  aiS.sending = true; aiSetBusy(true);
   const flowEntries = Array.isArray(item.flowEntries) ? item.flowEntries : (aiS.flowIds || []).slice();
   const flowIds = item.flowIds || flowEntries.map(function(f){ return f && f.id; }).filter(Boolean);
   const flowRefs = item.flowRefs || flowEntries.map(function(f){ return { id:(f && f.id) || '', batch:(f && f.batch) || '' }; });
-  let live = null;
+  // 用户主动发送后立即上屏气泡与等待状态行，不等会话正文拉取结束。
+  aiScroll(true);
+  aiAddUserMsg(item);
+  const live = {item: item, bubble: null, lastTool: null, turn: null, segText: null,
+                mdText: '', mdDirty: false, mdRaf: 0, mdTarget: null, rsn: null, rsnAfterText: false,
+                pend: null, hadError: false, lastErrText: ''};
+  aiTurnEnsure(live);
+  aiPendingShow(live, flowEntries.length ? 'reading_flows' : 'calling_model');
   try{
     let got = {flows: [], missing: [], aborted: false};
-    try{ got = await aiCollectFlows(flowEntries, ctrl.signal); }
-    catch(e){ got = {flows: [], missing: [], aborted: ctrl.signal.aborted}; }   // 兜底：绝不因取数失败卡住发送
-    if(ctrl.signal.aborted || (got && got.aborted)){
-      const ae = new Error('aborted'); ae.name = 'AbortError'; throw ae;
+    if(flowEntries.length){
+      try{ got = await aiCollectFlows(flowEntries, ctrl.signal); }
+      catch(e){ got = {flows: [], missing: [], aborted: ctrl.signal.aborted}; }   // 兜底：绝不因取数失败卡住发送
+      if(ctrl.signal.aborted || (got && got.aborted)){
+        const ae = new Error('aborted'); ae.name = 'AbortError'; throw ae;
+      }
+      aiPendingSetPhase(live, 'assembling_context');
     }
     // 本轮选中的正文与后端已缓存的不一致（用户在窗口里换过选中集）⇒ 后端会按
     // 「上下文已更新」插入新上下文（internal/uisrv/ai.go 的 ctxKey 比较）。
     aiS.ctxDirty = false;
-
-    // 用户主动发送 ⇒ 本轮**强制跟随**一次（即使他刚在网上翻过历史）；此后是否继续跟随仍由位置决定
-    aiScroll(true);
-    aiAddMsg('user', item.message);
     if(got.missing.length){
-      aiAddMsg('system', '有 ' + got.missing.length + ' 条会话取不到正文（可能已被清理）：' + got.missing.join('、'));
+      const chat = document.getElementById('aiChat');
+      const warn = aiEl('div', 'ai-msg system', '有 ' + got.missing.length + ' 条会话取不到正文（可能已被清理）：' + got.missing.join('、'));
+      if(chat && live.turn && live.turn.parentNode === chat) chat.insertBefore(warn, live.turn);
+      else if(chat) chat.appendChild(warn);
     }
-    // 一轮 = 一个 `live`（含分段流状态：turn 容器 / 当前正文段 / md 源 / 节流句柄）。
-    // 不再预建一个空正文气泡 —— 正文段由第一个 delta 按需创建（否则多段时会多一个空泡）。
-    live = {bubble: null, lastTool: null, turn: null, segText: null,
-            mdText: '', mdDirty: false, mdRaf: 0, mdTarget: null, rsn: null, rsnAfterText: false};
-    aiTurnEnsure(live);
-    aiSetStatus('生成中…');
 
     const resp = await fetch(CORE + '/api/ai/chat', {
       method: 'POST',
@@ -728,13 +883,25 @@ async function aiDispatchItem(item){
       }
     }
   }catch(err){
+    aiPendingClear(live);
     if(err && err.name === 'AbortError'){
       if(aiS.stopReason !== 'interrupt'){ aiAddMsg('system', '已停止'); }
     }else{
-      aiAddMsg('err', '请求失败：' + ((err && err.message) || err));
+      const msg = '请求失败：' + ((err && err.message) || err);
+      if(!live.hadError){
+        live.hadError = true;
+        live.lastErrText = msg;
+        aiAddErrorMsg(msg, item);
+      }
     }
   }finally{
     if(live){
+      aiPendingClear(live, false);
+      if(live.turn){
+        live.turn.querySelectorAll('.ai-appr:not(.done)').forEach(function(c){
+          if(c.__expire) c.__expire();
+        });
+      }
       aiReasoningFinalize(live);  // 手动停止或流意外结束时同样立刻收起并定格思考耗时
       aiFlushMarkdown(live);      // 最后一帧务必落盘（节流可能还挂着一个 raf）
     }
@@ -779,7 +946,7 @@ async function initAIWindow(){
   await aiWhenReady();
   document.body.classList.add('aiwin');
   document.title = 'AI 助手 — qing';
-  try{ const t = localStorage.getItem(THEME_KEY); if(t) applyTheme(t, false); }catch(e){}
+  applyThemeFromLocalOrSSR();
   // 以内核的有效值为准（system 模式下 WebView2 的 prefers-color-scheme 不等于 Windows 应用外观）
   try{ await syncThemeFromKernel(); }catch(e){}
 
@@ -813,17 +980,8 @@ async function initAIWindow(){
     }catch(e){}
   }
   window.aiReloadConfigFromServer = aiReloadConfigFromServer;
-  function aiConsumeOpenSettingsSignal(){
-    let sig = '';
-    try{ sig = localStorage.getItem('qing_open_ai_settings') || ''; }catch(e){}
-    if(!sig) return;
-    try{ localStorage.removeItem('qing_open_ai_settings'); }catch(e){}
-    const sect = String(sig).split(':')[0];
-    aiSettingsOpen(sect);
-  }
   window.addEventListener('storage', function(e){
     if(!e) return;
-    if(e.key === 'qing_open_ai_settings' && e.newValue){ aiConsumeOpenSettingsSignal(); return; }
     if(e.key === AI_CFG_SYNC_KEY){ aiReloadConfigFromServer(); return; }
     if(e.key !== AI_FLOWS_KEY) return;
     const h = aiReadHandoff();
@@ -903,7 +1061,7 @@ async function initAIWindow(){
 
   // 顶栏：新建对话 / 历史 / 设置 / 摘要展开
   const nbtn = document.getElementById('aiNewChatBtn'); if(nbtn) nbtn.onclick = aiNewChat;
-  const sbtn = document.getElementById('aiSettingsBtn'); if(sbtn) sbtn.onclick = aiSettingsOpen;
+  const sbtn = document.getElementById('aiSettingsBtn'); if(sbtn) sbtn.onclick = function(){ aiSettingsOpen('models'); };
   const cbtn = document.getElementById('aiCtxBtn');
   if(cbtn) cbtn.onclick = function(ev){ ev.stopPropagation(); aiCtxToggle(); };
   const cclr = document.getElementById('aiCtxClear');
@@ -921,15 +1079,29 @@ async function initAIWindow(){
 
   const inp = document.getElementById('aiInput');
   if(inp){
+    let _aiComposing = false;
+    let _aiLastCompEnd = 0;
+    inp.addEventListener('compositionstart', function(){ _aiComposing = true; });
+    inp.addEventListener('compositionend', function(){
+      _aiComposing = false;
+      _aiLastCompEnd = Date.now();
+    });
     inp.addEventListener('keydown', function(e){
       const isEnter = (e.key === 'Enter' || e.keyCode === 13);
       if(!isEnter) return;
       // 仅回车发送；Shift/⌘/Ctrl/Alt + 回车 一律换行。
       if(e.shiftKey || e.ctrlKey || e.metaKey || e.altKey){ return; }
+      // Windows WebView2 上部分输入法会在 compositionend 后同拍补发确认 Enter，加短时窗口防误发。
+      if(_aiComposing || e.isComposing || e.keyCode === 229 || (Date.now() - _aiLastCompEnd < 80)){
+        return;
+      }
       e.preventDefault();
       aiSendMessage();
     });
-    inp.addEventListener('input', aiAutoGrow);
+    inp.addEventListener('input', function(){
+      aiAutoGrow();
+      aiSyncSendControls();
+    });
   }
 
   // 左侧「+」菜单（图片 / 模板）
@@ -949,11 +1121,9 @@ async function initAIWindow(){
     inp && inp.addEventListener('focus', closeMenu);
   }
 
-  // Esc 依次收 AI 设置弹窗 → 历史 → 停止生成
+  // Esc 依次收历史 → 停止生成
   document.addEventListener('keydown', function(ev){
     if(ev.defaultPrevented || ev.key !== 'Escape') return;
-    const sm = document.getElementById('aiSettingsModal');
-    if(sm && sm.classList.contains('show')){ aiSettingsClose(); return; }
     const hp = document.getElementById('aiHistoryPanel');
     if(hp && !hp.hidden){ aiHistToggle(false); return; }
     if(aiS.sending) aiStopCurrent('user');
@@ -987,14 +1157,10 @@ async function initAIWindow(){
   }catch(e){
     aiAddMsg('err', '读取 AI 配置失败：' + ((e && e.message) || e));
   }
-  try{
-    const tr = await fetch(CORE + '/api/theme');
-    if(tr.ok){ applyThemeKernel(await tr.json()); }
-  }catch(e){}
   aiMaybeEmpty();
   aiAutoGrow();
+  aiSyncSendControls();
   try{ if(typeof qsEnhance === 'function') qsEnhance(document.getElementById('aiPage')); }catch(e){}
   aiFillEfforts();
   hideBootMask();
-  aiConsumeOpenSettingsSignal();
 }

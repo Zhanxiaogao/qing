@@ -50,6 +50,9 @@ type childWin struct {
 	// 仍停在上一条的 state（state.bpDlgId / bpEditCurrentId），第二次「新建」会
 	// 覆盖已有断点，且「文件夹右键新建」的归属夹 / URL 预填交接键也没人消费。
 	destroyOnClose bool
+	cascadeOffset  int32 // 并发新窗错位偏移像素（0 表示不偏移）
+	skipPosSave    bool  // true 时仅读取 posName 作初始几何，不回写磁盘
+	closed         int32 // track() 确认销毁后置 1，供多实例表安全回收
 }
 
 // loadChildWinRect 读取某个子窗口上次记住的位置；读不到时返回「默认尺寸居中」。
@@ -157,6 +160,27 @@ func (c *childWin) createWithMode(mainHwnd uintptr, uiURL, path, title string, w
 
 	// 摆好位置（读不到记忆时 loadChildWinRect 已给出「默认尺寸居中」的几何）。
 	r, _ := loadChildWinRect(c.posName, w, h, mainHwnd)
+	if c.cascadeOffset != 0 {
+		winW, winH := r.Right-r.Left, r.Bottom-r.Top
+		r.Left += c.cascadeOffset
+		r.Top += c.cascadeOffset
+		if work, ok := winWorkAreaFor(r.Left, r.Top); ok {
+			if r.Left+winW > work.Right {
+				r.Left = work.Right - winW
+			}
+			if r.Top+winH > work.Bottom {
+				r.Top = work.Bottom - winH
+			}
+			if r.Left < work.Left {
+				r.Left = work.Left
+			}
+			if r.Top < work.Top {
+				r.Top = work.Top
+			}
+		}
+		r.Right = r.Left + winW
+		r.Bottom = r.Top + winH
+	}
 	procMoveWindow.Call(hwnd, uintptr(r.Left), uintptr(r.Top),
 		uintptr(r.Right-r.Left), uintptr(r.Bottom-r.Top), 1)
 
@@ -294,7 +318,11 @@ func (c *childWin) closeNow() {
 func (c *childWin) track() {
 	_, hwnd0 := c.handle()
 	if hwnd0 != 0 {
-		trackChildGeom(hwnd0, c.posName, childPosSaveInterval)
+		saveName := c.posName
+		if c.skipPosSave {
+			saveName = ""
+		}
+		trackChildGeom(hwnd0, saveName, childPosSaveInterval)
 	}
 	// 窗口真销毁时清理关闭确认与预热保活标记（hwnd 可能被系统复用）。
 	unmarkPrewarmKeepAliveHwnd(hwnd0)
@@ -308,6 +336,7 @@ func (c *childWin) track() {
 	if c.hwnd == hwnd0 {
 		c.view, c.hwnd = nil, 0
 		atomic.StoreInt32(&c.shown, 0)
+		atomic.StoreInt32(&c.closed, 1)
 	}
 	c.mu.Unlock()
 }

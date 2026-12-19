@@ -167,29 +167,12 @@ async function initToolWindows(){
   // （实测系统浅色、子窗口仍按深色渲染），猜错时用户会先看到深底。
   // 复核实测最坏情况是「深色可见 2813ms」—— 加了这段等待后最坏降到 ~350ms。
   try{
-    const t = localStorage.getItem(THEME_KEY);
-    if(t){
-      applyTheme(t, false);
-    } else {
-      // 没有用户偏好 = 跟随系统。优先尊重服务端直出或缓存有效明暗，再回退 matchMedia。
-      let sysLight = false;
-      try{
-        const ssr = document.documentElement && document.documentElement.dataset ? document.documentElement.dataset.ssrTheme : '';
-        const eff = (ssr === 'light' || ssr === 'dark') ? ssr : localStorage.getItem('qing.theme.effective');
-        if(eff === 'light' || eff === 'dark') sysLight = (eff === 'light');
-        else sysLight = !!(window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches);
-      }catch(e){}
-      if(typeof applyThemeEffective === 'function'){
-        applyThemeEffective(sysLight ? 'light' : 'dark', 'system', false);
-      }
-      // ③ 带超时地等内核主题（350ms）。用 Promise.race 而不是 AbortController：
-      // fetch 的 abort 在某些 WebView2 版本上会抛未捕获异常，race 更稳。
-      try{
-        const timeout = new Promise(resolve => setTimeout(() => resolve(null), 350));
-        const req = fetch(CORE + '/api/theme').then(r => r.ok ? r.json() : null).catch(() => null);
-        const tj = await Promise.race([req, timeout]);
-        if(tj && typeof applyThemeKernel === 'function') applyThemeKernel(tj);
-      }catch(e){}
+    applyThemeFromLocalOrSSR();
+    const hasSSR = !!(document.documentElement && document.documentElement.dataset && (document.documentElement.dataset.ssrTheme === 'light' || document.documentElement.dataset.ssrTheme === 'dark'));
+    if(!hasSSR){
+      const timeout = new Promise(resolve => setTimeout(() => resolve(null), 350));
+      const req = syncThemeFromKernel().catch(() => false);
+      await Promise.race([req, timeout]);
     }
   }catch(e){}
 
@@ -210,10 +193,7 @@ async function initToolWindows(){
 
   // ⑤ 用内核的有效值校准（跨窗口改过主题 / system 模式下以内核为准）。
   // 放在最后且失败无副作用：界面已可用，校准只是让配色更准。
-  try{
-    const tr = await fetch(CORE + '/api/theme');
-    if(tr.ok) applyThemeKernel(await tr.json());
-  }catch(e){}
+  try{ await syncThemeFromKernel(); }catch(e){}
 }
 
 // bindMenuBarCfgRefresh 在菜单打开时后台刷新一次内核配置，让 tick 尽快正确。

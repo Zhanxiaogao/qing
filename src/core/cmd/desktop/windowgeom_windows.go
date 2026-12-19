@@ -316,13 +316,13 @@ func trackChildGeom(hwnd uintptr, name string, interval time.Duration) {
 		}
 		changed := !have || g != last
 		last, have = g, true
-		if changed && time.Since(lastSaved) >= interval {
+		if name != "" && changed && time.Since(lastSaved) >= interval {
 			saveChildGeom(name, g)
 			lastSaved = time.Now()
 		}
 	}
 
-	if have {
+	if name != "" && have {
 		saveChildGeom(name, last)
 	}
 }

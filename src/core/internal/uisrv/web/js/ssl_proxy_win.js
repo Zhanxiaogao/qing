@@ -1133,7 +1133,7 @@ async function sslAutoBypassTogglePromote(next){
 async function initSSLWindow(){
   document.body.classList.add('sslwin');
   document.title = 'SSL代理 — qing';
-  try{ const t = localStorage.getItem(THEME_KEY); if(t) applyTheme(t, false); }catch(e){}
+  applyThemeFromLocalOrSSR();
   // 以内核的有效值为准（system 模式下 WebView2 的 prefers-color-scheme 不等于 Windows 应用外观）
   try{ await syncThemeFromKernel(); }catch(e){}
   try{ await sslLoad(); }

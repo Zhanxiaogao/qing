@@ -798,8 +798,9 @@ function syncLabelBadges(side, f){
   if(side === 'req'){
     const m = $('#reqMethod');
     if(m){
-      m.textContent = f.method || 'GET';
-      m.className = 'badge-method ' + (f.method || 'GET');
+      const mv = String(f.method || 'GET').toUpperCase();
+      m.textContent = mv;
+      m.className = 'badge-method ' + methodClass(mv);
       show(m, cfg.method);
     }
     const sz = $('#reqSizeBadge');
@@ -828,7 +829,7 @@ function renderHttpLabelDlg(){
   if(pv){
     const s = [];
     if(cfg.method) s.push('<span class="badge-method GET">GET</span>');
-    if(cfg.proto) s.push('<span class="badge-meta">http/1.1</span>');
+    if(cfg.proto) s.push('<span class="badge-proto">http/1.1</span>');
     if(cfg.status) s.push('<span class="badge-status s2">200</span>');
     if(cfg.time) s.push('<span class="badge-meta">123 ms</span>');
     if(cfg.reqSize) s.push('<span class="badge-meta">1.2 MB</span>');

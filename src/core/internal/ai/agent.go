@@ -41,8 +41,10 @@ const (
 	EvUsage           = "usage"
 	EvPlan            = "plan"
 	EvCompact         = "compact"
-	EvDone            = "done"
-	EvError           = "error"
+	// EvPhase 通知上层当前等待阶段（如 calling_model / compacting_retry），避免首包到达前出现空白无反馈。
+	EvPhase = "phase"
+	EvDone  = "done"
+	EvError = "error"
 )
 
 // Event 是推给前端的一条事件。
@@ -56,6 +58,7 @@ type Event struct {
 	Scope     string `json:"scope,omitempty"`
 	Preview   string `json:"preview,omitempty"`
 	Message   string `json:"message,omitempty"`
+	Phase     string `json:"phase,omitempty"`
 	Step      int    `json:"step,omitempty"`
 	Usage     *Usage `json:"usage,omitempty"`
 	Error     string `json:"error,omitempty"`
@@ -220,6 +223,7 @@ func (r *Runner) Run(ctx context.Context, history []Message) ([]Message, error) 
 	}
 	defs := r.Registry.Defs()
 
+	skipCallingPhase := false
 	for step := 0; step < r.MaxSteps; step++ {
 		useText := r.isTextMode()
 		req := ChatRequest{
@@ -248,6 +252,11 @@ func (r *Runner) Run(ctx context.Context, history []Message) ([]Message, error) 
 			}
 		}
 
+		if !skipCallingPhase {
+			r.emit(Event{Type: EvPhase, Phase: "calling_model", Step: step + 1})
+		}
+		skipCallingPhase = false
+
 		res, err := r.Client.StreamChat(ctx, r.Profile, r.APIKey, req, func(d StreamDelta) {
 			if d.Content != "" {
 				r.emit(Event{Type: EvDelta, Content: d.Content})
@@ -261,7 +270,9 @@ func (r *Runner) Run(ctx context.Context, history []Message) ([]Message, error) 
 			if budget := r.tokenBudget(); budget > 0 && r.compactRetries < 1 && LooksLikeContextTooLong(err) {
 				r.compactRetries++
 				r.forceBudget = budget * 6 / 10
+				r.emit(Event{Type: EvPhase, Phase: "compacting_retry", Step: step + 1})
 				r.emit(Event{Type: EvCompact, Message: "模型报上下文过长，已进一步压缩并重试一次"})
+				skipCallingPhase = true
 				step-- // 这次不算一步
 				continue
 			}

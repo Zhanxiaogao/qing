@@ -57,13 +57,10 @@
   }
 
   /* ---------- 主题 ---------- */
-  // 三个脚本窗口都是**独立页面**：主界面那套 bindTheme/init 不会跑到，
-  // 不主动同步的话 <html> 没有 data-theme ⇒ 用 :root 的深色默认值（浅色模式下列表仍是黑的）。
-  // 先读 localStorage（同步、不闪），再用 /api/theme 校准（跨窗口改主题时以内核为准）。
+  // 独立脚本窗主动校准主题：优先尊重 SSR 标记，再以内核有效值为准。
   function syncTheme(){
     try{
-      var t = localStorage.getItem(THEME_KEY);
-      if(t && typeof applyTheme === 'function') applyTheme(t, false);
+      if(typeof applyThemeFromLocalOrSSR === 'function') applyThemeFromLocalOrSSR();
     }catch(e){}
     try{
       // 以内核的有效值为准（system 模式下前端 matchMedia 不等于 Windows 应用外观）

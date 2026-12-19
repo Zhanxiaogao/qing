@@ -433,3 +433,59 @@ func TestParseTextToolCalls(t *testing.T) {
 		}
 	}
 }
+
+func TestAgentEmitsCallingAndCompactingPhase(t *testing.T) {
+	var mu sync.Mutex
+	calls := 0
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		mu.Lock()
+		n := calls
+		calls++
+		mu.Unlock()
+		switch n {
+		case 0:
+			w.WriteHeader(http.StatusBadRequest)
+			_, _ = io.WriteString(w, `{"error":{"message":"maximum context length exceeded"}}`)
+		case 1:
+			w.Header().Set("Content-Type", "text/event-stream")
+			_, _ = io.WriteString(w, sseToolCall("c1", "noop", `{}`))
+		default:
+			w.Header().Set("Content-Type", "text/event-stream")
+			_, _ = io.WriteString(w, sseText("完成"))
+		}
+	}))
+	defer srv.Close()
+
+	reg := NewRegistry()
+	reg.Add(Tool{Name: "noop", Description: "noop", Run: func(context.Context, json.RawMessage) (string, error) {
+		return "ok", nil
+	}})
+
+	col := &collector{}
+	r := NewRunner(NewClientWith(srv.Client()), reg)
+	r.Profile = Profile{BaseURL: srv.URL, Model: "m"}
+	r.TokenBudget = 1000
+	r.Emit = col.add
+
+	if _, err := r.Run(context.Background(), InitialMessages("sys", "", "q")); err != nil {
+		t.Fatalf("Run: %v", err)
+	}
+
+	col.mu.Lock()
+	defer col.mu.Unlock()
+	var phases []string
+	for _, ev := range col.events {
+		if ev.Type == EvPhase {
+			phases = append(phases, ev.Phase)
+		}
+	}
+	want := []string{"calling_model", "compacting_retry", "calling_model"}
+	if len(phases) != len(want) {
+		t.Fatalf("phase 序列数量不符: got=%v want=%v (all=%v)", phases, want, col.events)
+	}
+	for i := range want {
+		if phases[i] != want[i] {
+			t.Fatalf("phase[%d] = %q, want %q (all=%v)", i, phases[i], want[i], phases)
+		}
+	}
+}

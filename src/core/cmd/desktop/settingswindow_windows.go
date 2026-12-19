@@ -41,9 +41,9 @@ import (
 )
 
 const (
-	// 设置窗口的整体尺寸（含系统标题栏与边框），对齐参考图的视觉比例。
-	settingsWinW = 800
-	settingsWinH = 600
+	// 设置窗口的整体尺寸（含系统标题栏与边框），对齐左右分栏视觉比例。
+	settingsWinW = 880
+	settingsWinH = 640
 
 	// 位置写盘的最小间隔，避免拖动过程中频繁写文件
 	settingsPosSaveInterval = 1500 * time.Millisecond

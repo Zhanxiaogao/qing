@@ -749,6 +749,9 @@ function autoResizeModTa(ta){
   if(!ta) return;
   const lines = String(ta.value || '').split('\n').length;
   ta.rows = Math.min(Math.max(lines, 1), 6);
+  if(ta.rows <= 1){
+    ta.style.height = '';
+  }
 }
 
 // ---------- JSON 路径代码配色与 JSON 值校验/格式化（行内列表与修改助手共用） ----------
@@ -959,15 +962,18 @@ function renderKVModRowHTML(m, gi, posInScope, scopeLen, isFiltered){
   const act = m.action || 'set';
   const acts = [['set', '设置'], ['replace', '局部替换'], ['remove', '删除']]
     .map(([v, l]) => `<option value="${v}"${act === v ? ' selected' : ''}>${l}</option>`).join('');
-  let fieldsHTML = '';
-  if(act === 'set'){
-    const kPh = isQuery ? '参数名（如 env）' : '头部名（如 Authorization）';
-    const vPh = '目标值（存在即覆盖，不存在即新增）';
-    fieldsHTML = `<input class="re-input re-mod-in re-mod-k" data-f="key" placeholder="${kPh}" value="${esc(m.key || '')}" spellcheck="false">`
-      + `<input class="re-input re-mod-in re-mod-v" data-f="value" placeholder="${vPh}" value="${esc(m.value || '')}" spellcheck="false">`;
-  } else if(act === 'replace'){
+  const gripTip = isFiltered ? '筛选中暂不支持拖拽排序，清空筛选后可调序' : '拖拽调整执行顺序';
+  if(act === 'replace'){
     const kPh = isQuery ? '参数名（留空=整串）' : '头部名（必填）';
-    fieldsHTML = `<input class="re-input re-mod-in re-mod-k-sm" data-f="key" placeholder="${kPh}" value="${esc(m.key || '')}" spellcheck="false">`
+    return `<div class="re-mod-row is-kv-replace${m.enabled === false ? ' off' : ''}" data-gi="${gi}" data-scope="${m.scope}" draggable="${isFiltered ? 'false' : 'true'}">`
+      + `<div class="re-mod-kv-main is-replace">`
+      + `<span class="re-mod-grip${isFiltered ? ' disabled' : ''}" title="${gripTip}">⋮⋮</span>`
+      + `<input type="checkbox" class="rwchk" data-act="en"${m.enabled === false ? '' : ' checked'} title="启用/停用">`
+      + `<select data-qsel class="re-type re-mod-act" data-f="action">${acts}</select>`
+      + `<input class="re-input re-mod-in re-mod-k-sm" data-f="key" placeholder="${kPh}" value="${esc(m.key || '')}" spellcheck="false">`
+      + modRowActionsHTML(posInScope, scopeLen, isFiltered)
+      + `</div>`
+      + `<div class="re-mod-kv-sub">`
       + `<div class="re-mod-kv-repgrid">`
       + `<div class="re-mod-patwrap">`
       + `<input class="re-input re-mod-in" data-f="pattern" placeholder="匹配文本 / 正则" value="${esc(m.pattern || '')}" spellcheck="false">`
@@ -975,13 +981,22 @@ function renderKVModRowHTML(m, gi, posInScope, scopeLen, isFiltered){
       + `<button class="re-mod-flag${m.regex ? ' on' : ''}" type="button" data-act="rx" title="正则表达式">.*</button>`
       + `</div>`
       + `<input class="re-input re-mod-in re-mod-rep" data-f="replace" placeholder="替换为（正则支持 $1）" value="${esc(m.replace || '')}" spellcheck="false">`
+      + `</div>`
+      + `</div>`
+      + `<div class="re-mod-err" hidden></div>`
       + `</div>`;
+  }
+  let fieldsHTML = '';
+  if(act === 'set'){
+    const kPh = isQuery ? '参数名（如 env）' : '头部名（如 Authorization）';
+    const vPh = '目标值（存在即覆盖，不存在即新增）';
+    fieldsHTML = `<input class="re-input re-mod-in re-mod-k" data-f="key" placeholder="${kPh}" value="${esc(m.key || '')}" spellcheck="false">`
+      + `<input class="re-input re-mod-in re-mod-v" data-f="value" placeholder="${vPh}" value="${esc(m.value || '')}" spellcheck="false">`;
   } else {
     const kPh = isQuery ? '要删除的参数名' : '要删除的头部名';
     fieldsHTML = `<input class="re-input re-mod-in re-mod-k" data-f="key" placeholder="${kPh}" value="${esc(m.key || '')}" spellcheck="false">`
       + `<input class="re-input re-mod-in re-mod-v" data-f="value" placeholder="条件值（留空 = 无条件删除）" value="${esc(m.value || '')}" spellcheck="false">`;
   }
-  const gripTip = isFiltered ? '筛选中暂不支持拖拽排序，清空筛选后可调序' : '拖拽调整执行顺序';
   return `<div class="re-mod-row${m.enabled === false ? ' off' : ''}" data-gi="${gi}" data-scope="${m.scope}" draggable="${isFiltered ? 'false' : 'true'}">`
     + `<div class="re-mod-kv-main">`
     + `<span class="re-mod-grip${isFiltered ? ' disabled' : ''}" title="${gripTip}">⋮⋮</span>`
@@ -1073,26 +1088,25 @@ function renderBodyModRowHTML(m, gi, posInScope, scopeLen, isFiltered){
         })
       + `</div>`;
   } else if(act === 'formSet'){
-    bodyFields = `<div class="re-mod-bgrid">`
+    bodyFields = `<div class="re-mod-bgrid-2">`
       + `<input class="re-input re-mod-in re-mod-k" data-f="key" placeholder="表单字段名（如 app_id）" value="${esc(m.key || '')}" spellcheck="false">`
-      + `<textarea class="re-input re-mod-ta re-mod-v re-mod-span-23" rows="1" data-f="value" placeholder="目标值（自动 URL 编码回写）" spellcheck="false">${esc(m.value || '')}</textarea>`
+      + `<textarea class="re-input re-mod-ta re-mod-v" rows="1" data-f="value" placeholder="目标值（自动 URL 编码回写）" spellcheck="false">${esc(m.value || '')}</textarea>`
       + `</div>`;
   } else if(act === 'formReplace'){
-    bodyFields = `<div class="re-mod-bgrid">`
-      + `<input class="re-input re-mod-in re-mod-k-sm" data-f="key" placeholder="表单字段名（留空=全部字段）" value="${esc(m.key || '')}" spellcheck="false">`
-      + `<div class="re-mod-kv-repgrid re-mod-span-23">`
+    hdField = `<div class="re-mod-hd-field"><span class="re-mod-hd-flbl">表单字段</span>`
+      + `<input class="re-input re-mod-in re-mod-field" data-f="key" placeholder="留空=全部字段" value="${esc(m.key || '')}" spellcheck="false"></div>`;
+    bodyFields = `<div class="re-mod-kv-repgrid">`
       + `<div class="re-mod-patwrap">`
       + `<input class="re-input re-mod-in" data-f="pattern" placeholder="匹配文本 / 正则" value="${esc(m.pattern || '')}" spellcheck="false">`
       + `<button class="re-mod-flag${m.caseSensitive ? ' on' : ''}" type="button" data-act="cs" title="区分大小写">Aa</button>`
       + `<button class="re-mod-flag${m.regex ? ' on' : ''}" type="button" data-act="rx" title="正则表达式">.*</button>`
       + `</div>`
       + `<input class="re-input re-mod-in re-mod-rep" data-f="replace" placeholder="替换为（正则支持 $1）" value="${esc(m.replace || '')}" spellcheck="false">`
-      + `</div>`
       + `</div>`;
   } else if(act === 'formRemove'){
-    bodyFields = `<div class="re-mod-bgrid">`
+    bodyFields = `<div class="re-mod-bgrid-2">`
       + `<input class="re-input re-mod-in re-mod-k" data-f="key" placeholder="要删除的表单字段名" value="${esc(m.key || '')}" spellcheck="false">`
-      + `<input class="re-input re-mod-in re-mod-v re-mod-span-23" data-f="value" placeholder="条件值（留空 = 无条件删除）" value="${esc(m.value || '')}" spellcheck="false">`
+      + `<input class="re-input re-mod-in re-mod-v" data-f="value" placeholder="条件值（留空 = 无条件删除）" value="${esc(m.value || '')}" spellcheck="false">`
       + `</div>`;
   } else {
     bodyFields = `<div class="re-mod-tgrid">`
@@ -1173,11 +1187,7 @@ function renderModListInnerHTML(scope, state){
 }
 
 function modColHeadHTML(scope, hasVisible){
-  if(scope === 'body'){
-    return `<div class="re-mod-colhead is-body" id="reModColHead"${hasVisible ? '' : ' hidden'}>`
-      + `<span>路径 / 字段</span><span>类型</span><span>目标值 / 替换内容</span>`
-      + `</div>`;
-  }
+  if(scope === 'body') return '';
   const nameLbl = scope === 'query' ? '参数名' : '头部名';
   return `<div class="re-mod-colhead is-kv" id="reModColHead"${hasVisible ? '' : ' hidden'}>`
     + `<span></span><span></span><span>动作</span><span>${nameLbl}</span><span>值 / 替换内容</span><span class="re-mod-colhead-op">操作</span>`
@@ -1828,16 +1838,31 @@ function paintReBodyHL(){
 // CODE_HL_BOUND / codeHL / codeHLFor 已迁至常驻脚本 child_shared.js。
 
 // ---- 重写类型选择面板 ----
+function renderTypeCardHTML(t){
+  return `<div class="rt-item" data-type="${t.id}">
+    <span class="rt-ico">${t.ico}</span>
+    <span class="rt-main">
+      <span class="rt-name">${t.name}</span>
+      <span class="rt-desc">${t.desc}</span>
+    </span>
+  </div>`;
+}
 function openTypePicker(){
   const list = $('#rtList');
-  list.innerHTML = RE_TYPES.map(t => `
-    <div class="rt-item" data-type="${t.id}">
-      <span class="rt-ico">${t.ico}</span>
-      <span class="rt-main">
-        <span class="rt-name">${t.name}</span>
-        <span class="rt-desc">${t.desc}</span>
-      </span>
-    </div>`).join('');
+  if(REWRITE_EDIT_WIN){
+    const replaceIds = ['replaceRequest', 'replaceResponse', 'redirect'];
+    const modifyIds = ['modifyRequest', 'modifyResponse'];
+    const replaceCards = replaceIds.map(id => RE_TYPES.find(t => t.id === id)).filter(Boolean).map(renderTypeCardHTML).join('');
+    const modifyCards = modifyIds.map(id => RE_TYPES.find(t => t.id === id)).filter(Boolean).map(renderTypeCardHTML).join('');
+    list.innerHTML = `<div class="rt-win-intro">`
+      + `<div class="rt-win-title">选择重写规则类型</div>`
+      + `<div class="rt-win-sub">选择一种规则模式开始配置，点击卡片即可进入编辑</div>`
+      + `</div>`
+      + `<div class="rt-win-group"><div class="rt-win-grp-hd">整体替换与转发</div><div class="rt-win-grid cols-3">${replaceCards}</div></div>`
+      + `<div class="rt-win-group"><div class="rt-win-grp-hd">局部精细修改</div><div class="rt-win-grid cols-2">${modifyCards}</div></div>`;
+  } else {
+    list.innerHTML = RE_TYPES.map(renderTypeCardHTML).join('');
+  }
   list.querySelectorAll('[data-type]').forEach(el=>{
     el.onclick = ()=>{
       const t = reTypeOf(el.dataset.type);
@@ -1846,7 +1871,7 @@ function openTypePicker(){
     };
   });
   $('#rtDlg').classList.add('show');
-  $('#rtOverlay').classList.add('show');
+  if(!REWRITE_EDIT_WIN) $('#rtOverlay').classList.add('show');
   // Esc 关闭（捕获阶段，先于编辑窗自己的 Esc 处理）—— ：最内层优先
   if(!window.__rtEscBound){
     window.__rtEscBound = true;
@@ -1899,6 +1924,39 @@ function closeRulesEditor(){
   setRewriteEditDirty(false);
 }
 
+function syncReBackTypeBtn(){
+  const foot = document.querySelector('#reDlg .redlg-foot');
+  if(!foot) return;
+  let btn = document.getElementById('btnReBackType');
+  if(!btn){
+    btn = document.createElement('button');
+    btn.type = 'button';
+    btn.id = 'btnReBackType';
+    btn.className = 'btn re-back-type';
+    btn.textContent = '← 重选类型';
+    btn.onclick = () => { reBackToTypePicker(); };
+    foot.insertBefore(btn, foot.firstChild);
+  }
+  btn.hidden = !!editingRuleId;
+}
+async function reBackToTypePicker(){
+  if(editingRuleId) return;
+  if(typeof rewriteEditDirty === 'function' && rewriteEditDirty()){
+    const ok = await openConfirm({
+      text: '当前新建规则有未保存的修改，确定放弃并返回重选类型？',
+      okText: '放弃并重选',
+    });
+    if(!ok) return;
+  }
+  const keepFolder = state.rwNewFolder || '';
+  closeRulesEditor();
+  state.rwNewFolder = keepFolder;
+  openTypePicker();
+  if(REWRITE_EDIT_WIN && typeof setRewriteEditTitle === 'function'){
+    setRewriteEditTitle('新建规则', false);
+  }
+}
+
 // 进入「新增」：设定类型 + 从默认值重建表单（三部分默认全部未启用）+ 展开编辑窗。
 // （定板）：新建**永远**先经过类型选择器；这里只负责「选定类型之后」的初始化。
 function startNewRule(typeId){
@@ -1906,8 +1964,12 @@ function startNewRule(typeId){
   reType = typeId || 'replaceResponse';
   const T = reTypeOf(reType);
   $('#reTitle').innerHTML = `<span class="re-type-tag"><span class="rt-ico">${T.ico}</span><span>${T.name}</span></span>`;
+  if(REWRITE_EDIT_WIN && typeof setRewriteEditTitle === 'function'){
+    setRewriteEditTitle('新建：' + T.name, false);
+  }
   $('#btnAddRule').textContent = '添加';
   $('#reHint').textContent = '';
+  syncReBackTypeBtn();
   resetDraft();          // 每个字段都回到默认值
   markRewriteBaseline(); // 空表单 = 干净基线
   openRulesEditor();

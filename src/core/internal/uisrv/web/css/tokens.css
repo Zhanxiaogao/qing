@@ -130,7 +130,7 @@
     --line:#37393f; --spine:#333333; --del-red:#f44336; --del-red2:#ff6b60; --accent:#fcb334; --accent2:#fcbd4a; --accent-ink:#1c1c1c;
     /* 深色下强调色本身已达标，文字直接沿用（启动后由 applyAccent 重算） */
     --accent-text:#fcb334;
-    --green:#3fb950; --red:#f85149; --orange:#e3902f; --purple:#a371f7;
+    --green:#3fb950; --green-icon:#3fb950; --red:#f85149; --orange:#e3902f; --purple:#a371f7;
     --cyan:#39c5cf; --yellow:#d29922;
     /* 窗口关闭按钮与状态点语义令牌（语义令牌收口） */
     --win-close-hover-bg:#e81123; --win-close-hover-fg:#ffffff;
@@ -150,7 +150,7 @@
     --hover:#3a3a3a; --hb:#4a4a4a; --tabsel:#3c3c3c;
     --btn-press:#454545; --bar-hover:rgba(255,255,255,.08); --bar-active:rgba(255,255,255,.15);
     --sel:#614e2d;
-    --list-sel:#55462d; --list-sel-press:#66512e; --list-sel-solid-press:#d4962c; --list-sel-ink:#f0f0f2; --list-sel-ink-muted:rgba(240,240,242,.60);
+    --list-sel:#55462d; --list-sel-press:#5d4c2d; --list-sel-solid-press:#eca731; --list-sel-ink:#f0f0f2; --list-sel-ink-muted:rgba(240,240,242,.60);
     --list-sel-dim:#424245; --list-sel-line:rgba(255,255,255,.07);
     /* 全站可选数据表格四态语义令牌（默认对应聚焦选中，tbody.sel-dimmed 切失焦淡化） */
     --tbl-sel-bg:var(--accent); --tbl-sel-press:var(--list-sel-solid-press);
@@ -170,6 +170,9 @@
     --mdel:#41110f; --mdelf:#ff8b84;
     --mpatch:#2d1a45; --mpatchf:#c79bff;
     --mopt:#1a3a3d; --moptf:#5fd8dd;
+    --mhead:#0b3440; --mheadf:#56d4e6;
+    --mconn:#0c3832; --mconnf:#4fd1c5;
+    --mtrace:#42152e; --mtracef:#f472b6;
     --pill:#0d2818; --pillbd:#1a4d2e; --pillfg:#5fdd82;
     /* 代码配色（15 套 × 浅/深，见下方生成段；默认 Atom One 深色口径）
        基于 highlight.js 11.9 标准配色表，保留行号/二进制灰的 3:1 可读下限 */
@@ -249,8 +252,11 @@
     --line:#e5e7eb; --spine:#f2f2f2; --del-red:#f44336; --del-red2:#d32f2f; --accent:#fcb334; --accent2:#eca324; --accent-ink:#1c1c1c;
     /* 强调色当文字色：宽松保原色自适应（>=2.55:1 原色直出，过浅才做保色相轻调，启动后由 applyAccent 重算） */
     --accent-text:#e29000;
-    --green:#3fb950; --red:#cf222e; --orange:#bc4c00; --purple:#8250df;
+    --green:#15803d; --green-icon:#3fb950; --red:#cf222e; --orange:#bc4c00; --purple:#8250df;
     --cyan:#0d7d8a; --yellow:#9a6700;
+    /* 浅色白底高对比列表行高亮 6 色（避免亮黄等色值在白底近乎隐形） */
+    --hl-row-red:#c62828; --hl-row-yellow:#9a6700; --hl-row-green:#15803d;
+    --hl-row-blue:#1d4ed8; --hl-row-teal:#0f766e; --hl-row-strike:#6b7280;
     --qm-div:var(--glass-div, rgba(15,23,42,.09));
     --qm-hover:rgba(15,23,42,.07);
     --qm-check:var(--accent-text);
@@ -260,7 +266,7 @@
     --btn-press:#e4e6e9; --bar-hover:rgba(0,0,0,.06); --bar-active:rgba(0,0,0,.11);
     --fg-dis:#8a8f96; --bg-dis:#f7f8f8;
     --sel:#feeed2;
-    --list-sel:#fff5e5; --list-sel-press:#fef0d6; --list-sel-solid-press:#d4962c; --list-sel-ink:#24272c; --list-sel-ink-muted:rgba(36,39,44,.58);
+    --list-sel:#fff5e5; --list-sel-press:#fff3df; --list-sel-solid-press:#eca731; --list-sel-ink:#24272c; --list-sel-ink-muted:rgba(36,39,44,.58);
     --list-sel-dim:#e3e5e8; --list-sel-line:rgba(15,23,42,.06);
     /* 见 SPEC/ref §10 */
     --rowsel:#f7f8f8;
@@ -283,6 +289,9 @@
     --mdel:#fee2e2; --mdelf:#b91c1c;
     --mpatch:#f3e8ff; --mpatchf:#7c3aed;
     --mopt:#ccfbf1; --moptf:#0f766e;
+    --mhead:#cffafe; --mheadf:#0e7490;
+    --mconn:#d1fae5; --mconnf:#047857;
+    --mtrace:#fce7f3; --mtracef:#be185d;
     --pill:#dcfce7; --pillbd:#86efac; --pillfg:#15803d;
     /* 见 SPEC/ref §10 */
     --k-method:#a626a4; --k-path:#4078f2; --k-proto:#4078f2;

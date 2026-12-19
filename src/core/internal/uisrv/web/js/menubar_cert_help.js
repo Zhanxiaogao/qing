@@ -725,7 +725,7 @@ function openFeedbackPage(){
   openExternalHelpUrl(url);
 }
 
-// ---------- 关于 qing 弹窗（复用 .rpd 外壳与 LAYER.regEsc） ----------
+// ---------- 设置页「关于 qing」区块（原独立关于弹窗已完整迁入设置 → 关于） ----------
 let _aboutBound = false;
 
 function _aboutMetaSnapshot(){
@@ -752,13 +752,6 @@ function renderAboutDialog(){
   setText('aboutMetaLicense', info.license);
 }
 
-function closeAboutDialog(){
-  const dlg = document.getElementById('aboutDlg');
-  const ovl = document.getElementById('aboutOverlay');
-  if(dlg) dlg.classList.remove('show');
-  if(ovl) ovl.classList.remove('show');
-}
-
 function _copyAboutEnvInfo(){
   const info = _aboutMetaSnapshot();
   const lines = [
@@ -773,57 +766,40 @@ function _copyAboutEnvInfo(){
 
 function _bindAboutDialog(){
   if(_aboutBound) return;
-  _aboutBound = true;
-  const ovl = document.getElementById('aboutOverlay');
-  const closeBtn = document.getElementById('aboutClose');
   const repoBtn = document.getElementById('aboutRepoBtn');
   const issuesBtn = document.getElementById('aboutIssuesBtn');
   const copyBtn = document.getElementById('aboutCopyBtn');
   const updBtn = document.getElementById('aboutCheckUpdate');
-  if(ovl) ovl.addEventListener('click', closeAboutDialog);
-  if(closeBtn) closeBtn.addEventListener('click', closeAboutDialog);
+  if(!repoBtn && !issuesBtn && !copyBtn && !updBtn) return;
+  _aboutBound = true;
   if(repoBtn) repoBtn.addEventListener('click', () => openExternalHelpUrl(_aboutMetaSnapshot().repoUrl));
   if(issuesBtn) issuesBtn.addEventListener('click', () => openFeedbackPage());
   if(copyBtn) copyBtn.addEventListener('click', _copyAboutEnvInfo);
-  if(updBtn) updBtn.addEventListener('click', () => {
-    closeAboutDialog();
-    openUpdateCheckDialog();
-  });
-  if(window.LAYER && LAYER.regEsc){
-    LAYER.regEsc({
-      id: 'aboutDlg',
-      priority: 92,
-      isOpen: () => {
-        const d = document.getElementById('aboutDlg');
-        return !!(d && d.classList.contains('show'));
-      },
-      onEscape: closeAboutDialog,
-    });
-  }
+  if(updBtn) updBtn.addEventListener('click', () => openUpdateCheckDialog());
 }
 
-function openAboutDialog(){
+function initSettingsAbout(){
   _bindAboutDialog();
-  const dlg = document.getElementById('aboutDlg');
-  const ovl = document.getElementById('aboutOverlay');
-  if(!dlg){
-    const info = _aboutMetaSnapshot();
-    toast('qing ' + info.version + ' — HTTP/HTTPS 抓包调试工具');
+  renderAboutDialog();
+}
+window.initSettingsAbout = initSettingsAbout;
+
+async function openAboutDialog(){
+  // 设置窗口内直接切到「关于」分类；主窗口点击菜单项则打开设置窗口并自动定位到「关于」。
+  if(typeof SETTINGS_WIN !== 'undefined' && SETTINGS_WIN){
+    if(typeof setNavSwitch === 'function') setNavSwitch('about');
+    initSettingsAbout();
     return;
   }
-  renderAboutDialog();
-  if(ovl) ovl.classList.add('show');
-  dlg.classList.add('show');
-  // 刚启动尚未完成首轮健康探测时后台静默补拉，确保弹窗秒开且展示完整环境信息。
-  const m = window.__qingMeta;
-  if(!m || !m.deviceLabel || !m.goVersion){
-    fetch(CORE + '/api/health', { cache: 'no-store' })
-      .then(r => r.ok ? r.json() : null)
-      .then(hj => {
-        if(hj && typeof syncAppMetaFromHealth === 'function') syncAppMetaFromHealth(hj);
-      })
-      .catch(() => {});
+  try{
+    if(typeof pushSettingsGoto === 'function') pushSettingsGoto('#setAboutPane');
+  }catch(e){}
+  if(typeof openSettingsWindowIfSupported === 'function'){
+    const ok = await openSettingsWindowIfSupported();
+    if(ok) return;
   }
+  const info = _aboutMetaSnapshot();
+  toast('qing ' + info.version + ' — HTTP/HTTPS 抓包调试工具');
 }
 
 // ---------- 检查更新弹窗（复用 .rpd 外壳与 LAYER.regEsc） ----------

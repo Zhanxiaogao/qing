@@ -245,6 +245,7 @@ async function aiModelRefreshAll(){
 function aiTemplateApply(t){
   const inp = document.getElementById('aiInput');
   if(inp){ inp.value = t.prompt || ''; try{ inp.focus(); }catch(e){} aiAutoGrow(); }
+  if(typeof aiSyncSendControls === 'function') aiSyncSendControls();
   const menu = document.getElementById('aiPlusMenu'); if(menu) menu.hidden = true;
   aiModelPopOpen(false);
 }
@@ -263,7 +264,7 @@ function aiMaybeEmpty(){
   box.innerHTML = '';
   if(noModel){
     const b = aiEl('button', 'ai-tpl', '去设置'); b.type = 'button';
-    b.onclick = aiSettingsOpen;
+    b.onclick = function(){ aiSettingsOpen('models'); };
     box.appendChild(b);
     return;
   }
@@ -308,10 +309,16 @@ async function aiNewChat(){
   aiMaybeEmpty();
   aiScroll(true);
   const inp = document.getElementById('aiInput'); if(inp){ inp.value = ''; aiAutoGrow(); try{ inp.focus(); }catch(e){} }
+  if(typeof aiSyncSendControls === 'function') aiSyncSendControls();
 }
-const AI_SET_SECTIONS = ['models', 'chat', 'guard', 'search', 'tasks', 'mcp'];
-let _aiSetModalBound = false;
-let _aiSetActiveSect = 'models';
+const AI_SET_PANE_MAP = {
+  models: '#setAiPaneModels',
+  chat:   '#setAiPaneChat',
+  guard:  '#setAiPaneGuard',
+  search: '#setAiPaneSearch',
+  tasks:  '#setAiPaneTasks',
+  mcp:    '#setAiPaneMcp'
+};
 async function aiSettingsGuardDirty(reasonText, okText){
   if(typeof setAiEditorDirty === 'function' && setAiEditorDirty()){
     const ok = await openConfirm({ text: reasonText, okText: okText });
@@ -334,91 +341,21 @@ function aiSettingsSyncQselIn(scope){
     });
   }
 }
-async function aiSettingsSwitchTab(sect, skipDirty){
-  const target = AI_SET_SECTIONS.indexOf(sect) >= 0 ? sect : 'models';
-  if(!skipDirty && target !== _aiSetActiveSect){
-    const can = await aiSettingsGuardDirty('当前表单有未保存的改动，切换分组将放弃修改，确定继续？', '放弃修改');
-    if(!can) return;
-  }
-  _aiSetActiveSect = target;
-  const idx = AI_SET_SECTIONS.indexOf(target);
-  const nav = document.getElementById('aiSetNav');
-  const body = document.getElementById('aiSetBody');
-  if(nav){
-    nav.setAttribute('data-idx', String(idx >= 0 ? idx : 0));
-    nav.querySelectorAll('[data-aisect]').forEach(function(btn){
-      const on = btn.getAttribute('data-aisect') === target;
-      btn.classList.toggle('active', on);
-      btn.setAttribute('aria-selected', on ? 'true' : 'false');
-    });
-  }
-  if(body){
-    let activePane = null;
-    body.querySelectorAll('[data-aipane]').forEach(function(pane){
-      const match = (pane.getAttribute('data-aipane') === target);
-      pane.hidden = !match;
-      if(match) activePane = pane;
-    });
-    body.scrollTop = 0;
-    if(activePane) aiSettingsSyncQselIn(activePane);
-  }
-  if(target === 'mcp' && typeof tokRender === 'function'){
-    try{ tokRender(); }catch(e){}
-  }
-}
-function aiSettingsBindOnce(){
-  if(_aiSetModalBound) return;
-  _aiSetModalBound = true;
-  const modal = document.getElementById('aiSettingsModal');
-  const closeBtn = document.getElementById('aiSettingsClose');
-  const nav = document.getElementById('aiSetNav');
-  if(closeBtn) closeBtn.onclick = aiSettingsClose;
-  if(modal){
-    modal.addEventListener('click', function(e){
-      if(e.target === modal) aiSettingsClose();
-    });
-  }
-  if(nav){
-    nav.addEventListener('click', function(e){
-      const btn = e.target && e.target.closest ? e.target.closest('[data-aisect]') : null;
-      if(!btn) return;
-      aiSettingsSwitchTab(btn.getAttribute('data-aisect'), false);
-    });
-  }
-}
-async function aiSettingsClose(){
-  const modal = document.getElementById('aiSettingsModal');
-  if(!modal || !modal.classList.contains('show')) return;
-  const can = await aiSettingsGuardDirty('当前表单有未保存的改动，确定放弃并关闭？', '放弃并关闭');
-  if(!can) return;
-  // 退场由 dialogs_extra.css 的 .bpdlgmask:not(.show) 离散过渡接管，不硬写 hidden。
-  modal.classList.remove('show');
-}
 async function aiSettingsOpen(section){
-  const modal = document.getElementById('aiSettingsModal');
-  if(!modal) return;
-  aiSettingsBindOnce();
-  if(typeof setAiBindOnce === 'function') setAiBindOnce();
-  if(typeof bindTokenSettings === 'function') bindTokenSettings();
-  modal.classList.remove('qm-leaving');
-  const firstShow = !modal.classList.contains('show');
-  if(firstShow) modal.classList.add('ai-set-hydrating');
-  const targetSec = typeof section === 'string' ? section : 'models';
-  await aiSettingsSwitchTab(targetSec, true);
-  // 首开时先在隐藏态完成配置回填（短超时兜底防卡死），杜绝空表单/开关弹滑与双重淡入闪烁。
-  const tasks = [];
-  if(typeof setAiLoad === 'function') tasks.push(Promise.resolve().then(() => setAiLoad()));
-  if(targetSec !== 'mcp' && typeof tokRender === 'function') tasks.push(Promise.resolve().then(() => tokRender()));
-  if(firstShow && tasks.length){
-    await Promise.race([Promise.allSettled(tasks), new Promise(r => setTimeout(r, 250))]);
+  const key = (typeof section === 'string' && AI_SET_PANE_MAP[section]) ? section : 'models';
+  const paneSel = AI_SET_PANE_MAP[key];
+  if(typeof SETTINGS_WIN !== 'undefined' && SETTINGS_WIN){
+    if(typeof setNavSwitch === 'function') await setNavSwitch('ai-' + key, { expandParent: true });
+    return true;
   }
-  aiSettingsSyncQselIn(modal);
-  if(firstShow){
-    requestAnimationFrame(function(){
-      modal.classList.add('show');
-      requestAnimationFrame(function(){ modal.classList.remove('ai-set-hydrating'); });
-    });
+  try{
+    if(typeof pushSettingsGoto === 'function') pushSettingsGoto(paneSel);
+  }catch(e){}
+  if(typeof openSettingsWindowIfSupported === 'function'){
+    return await openSettingsWindowIfSupported();
   }
+  if(typeof toast === 'function') toast('设置窗口需要在桌面端打开');
+  return false;
 }
 function aiAutoGrow(){
   const inp = document.getElementById('aiInput'); if(!inp) return;
@@ -722,6 +659,118 @@ function aiReasoningCancelRaf(st){
   st.lastFrameTs = 0;
 }
 
+const AI_PHASE_LABELS = {
+  reading_flows: '读取上下文',
+  waiting_prev: '等待上一轮收尾',
+  assembling_context: '组装上下文',
+  calling_model: '等待响应',
+  compacting_retry: '压缩重试中',
+  connecting: '等待响应',
+  thinking_hidden: '思考中'
+};
+
+function aiPendingFormatDuration(ms){
+  const clamped = Math.max(0, Number(ms) || 0);
+  if(clamped < 60000){
+    return (clamped / 1000).toFixed(1) + 's';
+  }
+  const totalSec = Math.floor(clamped / 1000);
+  const m = Math.floor(totalSec / 60);
+  const s = String(totalSec % 60).padStart(2, '0');
+  return m + '分' + s + 's';
+}
+
+function aiPendingStopTimer(p){
+  if(!p) return;
+  if(p.timer){ clearInterval(p.timer); p.timer = 0; }
+}
+
+function aiPendingDestroyNow(p){
+  if(!p) return;
+  aiPendingStopTimer(p);
+  if(p.fadeTimer){ clearTimeout(p.fadeTimer); p.fadeTimer = 0; }
+  if(p.el && p.el.parentNode) p.el.parentNode.removeChild(p.el);
+}
+
+function aiPendingShow(live, phase){
+  if(!live) return null;
+  if(live.pend && live.pend.el && live.pend.el.parentNode && !live.pend.leaving){
+    aiPendingSetPhase(live, phase);
+    return live.pend;
+  }
+  if(live.pend) aiPendingDestroyNow(live.pend);
+  const turn = aiTurnEnsure(live);
+  if(!turn) return null;
+  const key = AI_PHASE_LABELS[phase] ? phase : 'calling_model';
+  const text = AI_PHASE_LABELS[key];
+  const el = aiEl('div', 'ai-pend');
+  el.setAttribute('role', 'status');
+  el.setAttribute('aria-live', 'polite');
+  const head = aiEl('div', 'ai-pend-head');
+  const ico = aiEl('span', 'ai-rsn-ico'); ico.innerHTML = AI_RSN_BRAIN;
+  const label = aiEl('span', 'ai-rsn-shine', text);
+  const dot = aiEl('span', 'ai-pend-dot', '·');
+  const timeEl = aiEl('span', 'ai-pend-time', '0.0s');
+  head.appendChild(ico); head.appendChild(label); head.appendChild(dot); head.appendChild(timeEl);
+  el.appendChild(head);
+  turn.appendChild(el);
+  const p = { el: el, label: label, timeEl: timeEl, phase: key, t0: Date.now(), timer: 0, fadeTimer: 0, leaving: false };
+  p.timer = setInterval(function(){
+    if(!p.el || !p.el.parentNode || p.leaving){ aiPendingStopTimer(p); return; }
+    p.timeEl.textContent = aiPendingFormatDuration(Date.now() - p.t0);
+  }, 100);
+  live.pend = p;
+  if(typeof aiSetStatus === 'function') aiSetStatus(text + '…');
+  aiScroll();
+  return p;
+}
+
+function aiPendingSetPhase(live, phase){
+  if(!live) return;
+  const key = AI_PHASE_LABELS[phase] ? phase : 'calling_model';
+  if(!live.pend || !live.pend.el || !live.pend.el.parentNode || live.pend.leaving){
+    aiPendingShow(live, key);
+    return;
+  }
+  const p = live.pend;
+  p.phase = key;
+  const text = AI_PHASE_LABELS[key];
+  p.label.textContent = text;
+  if(typeof aiSetStatus === 'function') aiSetStatus(text + '…');
+}
+
+function aiPendingClear(live, immediate){
+  if(!live || !live.pend) return;
+  const p = live.pend;
+  live.pend = null;
+  aiPendingStopTimer(p);
+  if(immediate || aiReasoningMotionMode() === 'reduced' || !p.el || !p.el.parentNode){
+    aiPendingDestroyNow(p);
+    return;
+  }
+  p.leaving = true;
+  p.el.classList.add('ai-pend-leaving');
+  p.fadeTimer = setTimeout(function(){ aiPendingDestroyNow(p); }, 190);
+}
+
+function aiReasoningUpgradeFromPending(turn, live){
+  const p = live ? live.pend : null;
+  if(p && p.el && p.el.parentNode === turn && !p.leaving){
+    live.pend = null;
+    aiPendingStopTimer(p);
+    const st = aiReasoningCreateIn(turn);
+    if(st){
+      turn.insertBefore(st.wrap, p.el);
+      if(!Array.isArray(live.rsnAll)) live.rsnAll = [];
+      live.rsnAll.push(st);
+    }
+    aiPendingDestroyNow(p);
+    return st;
+  }
+  aiPendingClear(live, true);
+  return aiTurnReasoning(live);
+}
+
 // container 缺省 = #aiChat（旧行为）；分段流传当轮容器 ⇒ 思考段与正文段交替出现在同一轮内。
 function aiReasoningCreateIn(container){
   const chat = container || document.getElementById('aiChat'); if(!chat) return null;
@@ -776,12 +825,19 @@ function aiReasoningFinalize(live){
 }
 
 function aiReasoningEvent(ev, live){
-  if(!aiReasoningEnabled()) return;
+  if(!aiReasoningEnabled()){
+    // 关闭思考显示时不展示预览与展开体，仅把等待行切为「思考中 · X.Xs」，收到正文后淡出。
+    aiPendingSetPhase(live, 'thinking_hidden');
+    aiScroll();
+    return;
+  }
   if(!live.rsn || live.rsnAfterText || live.rsn.done){
-    live.rsn = aiTurnReasoning(live);
+    const turn = aiTurnEnsure(live);
+    live.rsn = turn ? aiReasoningUpgradeFromPending(turn, live) : aiTurnReasoning(live);
     live.rsnAfterText = false;
     // 新思考段 ⇒ 之后的正文要**另起一段**（否则会追加到上一段正文气泡后面）
     live.segText = null;
+    if(typeof aiSetStatus === 'function') aiSetStatus('思考中…');
   }
   if(!live.rsn) return;
   const st = live.rsn;
@@ -1060,6 +1116,7 @@ function aiImageRender(){
     t.appendChild(im); t.appendChild(rm);
     box.appendChild(t);
   });
+  if(typeof aiSyncSendControls === 'function') aiSyncSendControls();
 }
 
 function aiImageClear(){

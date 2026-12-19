@@ -94,7 +94,7 @@
   transition:background-color var(--m-micro) var(--ease-enter),color var(--m-micro) var(--ease-enter),border-color var(--m-micro) var(--ease-enter);
 }
 .rest-dbg-btn:hover{background:var(--hover);color:var(--fg)}
-.rest-dbg-btn.on{color:var(--accent);background:var(--accent-a15);border-color:var(--accent)}
+.rest-dbg-btn.on{color:var(--accent-text);background:var(--accent-a15);border-color:var(--accent)}
 .rest-dbg-btn:active{background:var(--btn-press);color:var(--fg)}
 
 .rest-send-grp{
@@ -121,20 +121,20 @@
   transition:background-color var(--m-micro) var(--ease-enter),border-color var(--m-micro) var(--ease-enter);
 }
 .rest-send-arr.busy{background:var(--red);border-color:var(--red);border-left-color:var(--btn-split-div);color:var(--btn-danger-fg)}
-.rest-send-arr:hover{background:var(--btn-pri-solid-hover);border-color:var(--btn-pri-solid-hover);border-left-color:var(--btn-split-div)}
+.rest-send-arr:hover{background:var(--btn-pri-solid-hover);border-color:var(--btn-pri-solid-hover);border-left-color:color-mix(in srgb, var(--btn-pri-ink) 18%, transparent)}
 .rest-send-arr.busy:hover{background:var(--del-red2);border-color:var(--del-red2);border-left-color:var(--btn-split-div)}
-.rest-send-arr:active{background:var(--btn-pri-solid-active);border-color:var(--btn-pri-solid-active);border-left-color:var(--btn-split-div)}
+.rest-send-arr:active{background:var(--btn-pri-solid-active);border-color:var(--btn-pri-solid-active);border-left-color:color-mix(in srgb, var(--btn-pri-ink) 18%, transparent)}
 .rest-send-arr.busy:active{background:var(--del-red);border-color:var(--del-red);border-left-color:var(--btn-split-div)}
 
 /* 底部跟随调试指示条 */
 .rest-debug-bar{
   flex:0 0 auto;display:flex;align-items:center;gap:8px;height:24px;padding:0 10px;
   background:var(--accent-a15);border-top:1px solid var(--accent);
-  color:var(--accent);font-size:var(--fs-1);font-weight:500;
+  color:var(--accent-text);font-size:var(--fs-1);font-weight:500;
 }
 .rest-debug-bar[hidden]{display:none}
 .rest-debug-bar .rest-dbg-off{
-  margin-left:auto;border:1px solid var(--accent);background:transparent;color:var(--accent);
+  margin-left:auto;border:1px solid var(--accent);background:transparent;color:var(--accent-text);
   border-radius:3px;padding:1px 7px;font-size:11px;cursor:pointer;
   transition:background-color var(--m-micro) var(--ease-enter),color var(--m-micro) var(--ease-enter);
 }
@@ -325,11 +325,13 @@
   font-variant-numeric:tabular-nums;
 }
 .rest-meta-num{font-variant-numeric:tabular-nums}
-.rest-proto-badge{
-  padding:2px 6px;border-radius:var(--r-xs);font-weight:500;font-size:10px;text-transform:uppercase;
-  background:var(--bg2);color:var(--fg2);border:1px solid var(--divider);
+.rest-proto-badge,
+.rest-resp-badges .rest-meta-num{
+  padding:2px 7px;border-radius:var(--r-xs);font-weight:600;font-size:var(--fs-0);
+  background:var(--pill);color:var(--pillfg);font-variant-numeric:tabular-nums;
 }
-.rest-status-badge{padding:2px 7px;border-radius:var(--r-xs);font-weight:600;font-size:11px;font-variant-numeric:tabular-nums}
+.rest-proto-badge{text-transform:uppercase}
+.rest-status-badge{padding:2px 7px;border-radius:var(--r-xs);font-weight:600;font-size:var(--fs-0);font-variant-numeric:tabular-nums}
 .rest-status-badge.s2{background:color-mix(in srgb, var(--green) 14%, transparent);color:var(--green)}
 .rest-status-badge.s3{background:color-mix(in srgb, var(--orange) 14%, transparent);color:var(--orange)}
 .rest-status-badge.s4,.rest-status-badge.s5,.rest-status-badge.s0{background:color-mix(in srgb, var(--red) 14%, transparent);color:var(--red)}

@@ -1383,16 +1383,13 @@
     document.body.classList.add('dynassistwin');
 
     // 主题、强调色、动效档位与浮层质感同步
-    try{ const t = localStorage.getItem(THEME_KEY); if(t) applyTheme(t, false); }catch(e){}
+    applyThemeFromLocalOrSSR();
     if(typeof applyMotionMode === 'function'){
       try{ applyMotionMode(localStorage.getItem(MOTION_KEY) || 'system', false); }catch(e){}
     }
     if(typeof initAccent === 'function') initAccent();
     if(typeof initSurface === 'function') initSurface();
-    try{
-      const tr = await fetch(CORE + '/api/theme');
-      if(tr.ok) applyThemeKernel(await tr.json());
-    }catch(e){}
+    try{ await syncThemeFromKernel(); }catch(e){}
 
     // 读初始上下文
     const stored = readStoredCtx();
@@ -1407,12 +1404,6 @@
       ch.addEventListener('message', (e) => handleStandaloneMsg(e.data));
     }
     window.addEventListener('storage', (e) => {
-      if(e.key === THEME_KEY && e.newValue){ applyTheme(e.newValue, false); return; }
-      if(typeof MOTION_KEY !== 'undefined' && e.key === MOTION_KEY && typeof applyMotionMode === 'function'){
-        applyMotionMode(e.newValue || 'system', false); return;
-      }
-      if(e.key === ACCENT_KEY){ if(typeof initAccent === 'function') initAccent(); return; }
-      if(e.key === SURFACE_KEY || e.key === GLASS_ALPHA_KEY){ if(typeof initSurface === 'function') initSurface(); return; }
       if((e.key === DA_CTX_KEY || e.key === DA_ACK_KEY) && e.newValue){
         try{ handleStandaloneMsg(JSON.parse(e.newValue)); }catch(err){}
       }

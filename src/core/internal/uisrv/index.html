@@ -16,8 +16,8 @@
     if(root.dataset.ssrTheme) return;
     var m = localStorage.getItem('qing.theme');
     var light = (m === 'light') ? true : (m === 'dark') ? false :
-      (localStorage.getItem('qing.theme.effective') === 'light' ||
-       (!localStorage.getItem('qing.theme.effective') && window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches));
+      (m === 'system' && (localStorage.getItem('qing.theme.effective') === 'light' ||
+       (!localStorage.getItem('qing.theme.effective') && window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches)));
     if(light) root.classList.add('light');
   }catch(e){}
 })();
@@ -526,7 +526,7 @@ document.addEventListener('contextmenu', function (e) { e.preventDefault(); }, f
       
     </button>
     <span id="bpPause" title="有请求被断点拦下，点击打开断点执行器">
-      <span style="width:7px;height:7px;border-radius:50%;background:#fff"></span>
+      <span class="bp-pause-dot"></span>
       暂停 <span class="n">0</span>
     </span>
     <!-- 拦截器（镜像 / 脚本）：打开独立列表窗口。 -->
@@ -974,59 +974,6 @@ document.addEventListener('contextmenu', function (e) { e.preventDefault(); }, f
 </div>
 
 <!-- 合并 HAR：文件标签右键入口；勾选后按标签栏顺序拼接全部会话，另存为一个 HAR 文件。 -->
-<!-- 关于 qing 弹窗（复用 .rpd 外壳） -->
-<div class="overlay" id="aboutOverlay"></div>
-<div class="rpd" id="aboutDlg" role="dialog" aria-modal="true" aria-labelledby="aboutDlgTitle">
-  <div class="rpd-head"><span id="aboutDlgTitle">关于 qing</span></div>
-  <div class="rpd-body about-body">
-    <div class="about-hero">
-      <img class="about-logo" src="/favicon.ico" alt="qing" draggable="false">
-      <div class="about-title-row">
-        <span class="about-name">qing</span>
-        <span class="about-ver" id="aboutVer">dev</span>
-      </div>
-      <p class="about-desc">开源跨平台 HTTP/HTTPS 抓包与网络调试工具</p>
-    </div>
-    <div class="about-meta" id="aboutMeta" data-sel-scope="about-meta">
-      <div class="about-meta-row">
-        <span class="about-meta-k">当前版本</span>
-        <span class="about-meta-v" id="aboutMetaVer">-</span>
-      </div>
-      <div class="about-meta-row">
-        <span class="about-meta-k">运行平台</span>
-        <span class="about-meta-v" id="aboutMetaPlatform">-</span>
-      </div>
-      <div class="about-meta-row">
-        <span class="about-meta-k">运行环境</span>
-        <span class="about-meta-v" id="aboutMetaRuntime">-</span>
-      </div>
-      <div class="about-meta-row">
-        <span class="about-meta-k">开源协议</span>
-        <span class="about-meta-v" id="aboutMetaLicense">MIT License</span>
-      </div>
-    </div>
-    <div class="about-links">
-      <button class="btn sm about-link-btn" id="aboutRepoBtn" type="button" data-tip="在默认浏览器中打开 GitHub 项目主页">
-        <svg class="qi" viewBox="0 0 24 24" fill="currentColor"><use href="/web/icons/sprite.svg#ic_state_link_on"/></svg>
-        <span>项目主页</span>
-      </button>
-      <button class="btn sm about-link-btn" id="aboutIssuesBtn" type="button" data-tip="前往 GitHub Issues 反馈问题或建议">
-        <svg class="qi" viewBox="0 0 24 24" fill="currentColor"><use href="/web/icons/sprite.svg#ic_editor_chat"/></svg>
-        <span>问题反馈</span>
-      </button>
-      <button class="btn sm about-link-btn" id="aboutCopyBtn" type="button" data-tip="复制版本与环境信息，便于提 Issue 时粘贴">
-        <svg class="qi" viewBox="0 0 24 24" fill="currentColor"><use href="/web/icons/sprite.svg#ic_action_copy"/></svg>
-        <span>复制环境信息</span>
-      </button>
-    </div>
-  </div>
-  <div class="rpd-foot">
-    <button class="btn" id="aboutCheckUpdate" type="button" data-tip="检测 GitHub 最新正式版本">检查更新</button>
-    <span class="spacer"></span>
-    <button class="btn primary" id="aboutClose" type="button">关闭</button>
-  </div>
-</div>
-
 <!-- 检查更新弹窗（复用 .rpd 外壳） -->
 <div class="overlay" id="updOverlay"></div>
 <div class="rpd" id="updDlg">
@@ -1671,458 +1618,1164 @@ document.addEventListener('contextmenu', function (e) { e.preventDefault(); }, f
 
 <div class="win-page" id="setDrawer">
   <div class="drawer-head">
-    <span class="title"><svg class="qi" viewBox="0 0 24 24" fill="currentColor"><use href="/web/icons/sprite.svg#ic_action_settings"/></svg> 设置</span>
+    <span class="title"><svg class="qi" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><use href="/web/icons/sprite.svg#ic_tab_settings"/></svg> 设置</span>
     <span class="spacer"></span>
   </div>
-  <div class="drawer-body">
-
-    <div class="set-toolbar" id="setToolbar">
-      <div class="set-search-wrap"><svg class="set-search-ico" viewBox="0 0 24 24" fill="currentColor"><use href="/web/icons/sprite.svg#ui_search"/></svg>
-        <input data-qsearch class="set-search-in" id="setSearchInput" type="text" placeholder="搜索设置项" autocomplete="off" spellcheck="false">
-      </div>
-      <div class="set-nav-pills" id="setNavPills" role="navigation" aria-label="设置分区快速导航">
-        <button class="set-nav-pill" type="button" data-goto-zone="nm:主题">主题</button>
-        <button class="set-nav-pill" type="button" data-goto-zone="nm:视图 &amp; 交互">视图</button>
-        <button class="set-nav-pill" type="button" data-goto-zone="nm:特性">特性</button>
-        <button class="set-nav-pill" type="button" data-goto-zone="nm:关于">关于</button>
-      </div>
-      <button class="btn sm set-fold-all" id="setFoldAllBtn" type="button">展开全部</button>
+  <div class="set-tophead" id="setTopHead">
+    <div class="set-tophead-left">
+      <svg class="set-tophead-ico" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><use href="/web/icons/sprite.svg#ic_tab_settings"/></svg>
+      <span class="set-tophead-title">设置</span>
     </div>
-
-    <!-- ================= 区域一：主题 ================= -->
-    <div class="set-zone">
-      <div class="set-zone-head">
-        <span class="set-zone-ico"><svg class="qi" viewBox="0 0 24 24" fill="currentColor"><use href="/web/icons/sprite.svg#ic_theme_day"/></svg></span>
-        <span class="set-zone-name">主题</span>
-      </div>
-
-      <div class="section">
-        <h4>外观模式</h4>
-        <!-- 见 SPEC/ref §10 -->
-        <div class="qseg qseg-subtle theme-row" id="themeRow" role="group" aria-label="外观模式">
-          <button class="qseg-btn theme-btn" type="button" data-theme="system" title="跟随系统" aria-label="跟随系统" aria-pressed="false">
-            <svg viewBox="0 0 24 24" fill="currentColor"><use href="/web/icons/sprite.svg#ic_theme_system"/></svg><span>跟随系统</span>
-          </button>
-          <button class="qseg-btn theme-btn" type="button" data-theme="light" title="浅色" aria-label="浅色" aria-pressed="false">
-            <svg viewBox="0 0 24 24" fill="currentColor"><use href="/web/icons/sprite.svg#ic_theme_day"/></svg><span>浅色</span>
-          </button>
-          <button class="qseg-btn theme-btn" type="button" data-theme="dark" title="深色" aria-label="深色" aria-pressed="false">
-            <svg viewBox="0 0 24 24" fill="currentColor"><use href="/web/icons/sprite.svg#ic_theme_night"/></svg><span>深色</span>
-          </button>
-        </div>
-        <p class="set-desc">
-          选择“跟随系统”后，界面会根据操作系统的浅色/深色外观自动切换，
-          系统主题变化时实时生效（无需重启）。窗口标题栏同步跟随。
-        </p>
-      </div>
-
-      <div class="section">
-        <h4>浮层质感</h4>
-        <div class="surface-ctrl-row">
-          <div class="qseg qseg-subtle surface-row" id="surfaceRow" role="group" aria-label="浮层质感">
-            <button class="qseg-btn surface-btn on" type="button" data-surface="glass" aria-pressed="true">液态玻璃</button>
-            <button class="qseg-btn surface-btn" type="button" data-surface="solid" aria-pressed="false">简约实体</button>
-          </div>
-          <div class="surface-alpha-row" id="surfaceAlphaRow">
-            <label class="surface-alpha-lbl" for="surfaceAlphaRange">通透度</label>
-            <input class="surface-alpha-range" id="surfaceAlphaRange" type="range" min="0" max="100" step="1" value="55" aria-label="液态玻璃通透度">
-            <span class="surface-alpha-val" id="surfaceAlphaVal">55%</span>
-            <button class="btn sm surface-alpha-reset" id="surfaceAlphaReset" type="button" disabled>重置</button>
-          </div>
-        </div>
-        <div class="surface-preview">
-          <span class="surface-preview-bg" aria-hidden="true">GET /api/v2/sessions · 200 OK · 18 ms · application/json · keep-alive</span>
-          <span class="surface-preview-card" id="surfacePreviewCard">液态玻璃预览 · 弹窗 / 菜单 / 下拉浮层</span>
-        </div>
-        <p class="set-desc">
-          <b>液态玻璃</b>：浮层启用背景模糊与高光质感，可调节通透度；
-          <b>简约实体</b>：关闭背景模糊改用实底，降低低配设备 GPU 占用。
-        </p>
-      </div>
-
-      <div class="section">
-        <h4>强调色</h4>
-        <!-- 见 SPEC/ref §10 -->
-        <div class="acc-row" id="accRow"><button class="acc-sw" type="button" data-acc="#fcb334" title="默认色" aria-label="默认色" style="background:#FCB334"></button><button class="acc-sw" type="button" data-acc="#63ba46" title="绿色" aria-label="绿色" style="background:#63BA46"></button><button class="acc-sw" type="button" data-acc="#228b22" title="森绿色" aria-label="森绿色" style="background:#228B22"></button><button class="acc-sw" type="button" data-acc="#808000" title="橄榄色" aria-label="橄榄色" style="background:#808000"></button><button class="acc-sw" type="button" data-acc="#16b2a0" title="青色" aria-label="青色" style="background:#16B2A0"></button><button class="acc-sw" type="button" data-acc="#057aff" title="蓝色" aria-label="蓝色" style="background:#057AFF"></button><button class="acc-sw" type="button" data-acc="#6064eb" title="靛青色" aria-label="靛青色" style="background:#6064EB"></button><button class="acc-sw" type="button" data-acc="#ffc726" title="黄色" aria-label="黄色" style="background:#FFC726"></button><button class="acc-sw" type="button" data-acc="#f7811c" title="橙色" aria-label="橙色" style="background:#F7811C"></button><button class="acc-sw" type="button" data-acc="#ff7f50" title="珊瑚色" aria-label="珊瑚色" style="background:#FF7F50"></button><button class="acc-sw" type="button" data-acc="#d2691e" title="巧克力色" aria-label="巧克力色" style="background:#D2691E"></button><button class="acc-sw" type="button" data-acc="#a52a2a" title="棕色" aria-label="棕色" style="background:#A52A2A"></button><button class="acc-sw" type="button" data-acc="#e0383e" title="红色" aria-label="红色" style="background:#E0383E"></button><button class="acc-sw" type="button" data-acc="#963d96" title="紫色" aria-label="紫色" style="background:#963D96"></button><button class="acc-sw" type="button" data-acc="#f7509e" title="粉色" aria-label="粉色" style="background:#F7509E"></button><button class="acc-sw" type="button" data-acc="#989898" title="石墨灰" aria-label="石墨灰" style="background:#989898"></button><button class="acc-custom" id="accCustom" type="button" data-tip="自定义强调色" aria-label="自定义强调色" aria-haspopup="dialog" aria-expanded="false"></button>
-          <span class="acc-now" id="accNow"></span>
-        </div>
-      </div>
-
-      <div class="section">
-        <h4>代码配色</h4>
-        <select data-qsel class="finput" id="setCodeTheme" style="width:min(320px, 100%)"></select>
-        <p class="set-desc">
-          用于 JSON 高亮、原始报文与十六进制视图等代码展示区。默认 Atom One。
-        </p>
-      </div>
-
-      <div class="section">
-        <h4>界面字体</h4>
-        <div class="fontpick" id="setFontPick">
-          <button type="button" class="finput fontpick-btn" id="setFontBtn" aria-haspopup="listbox" aria-expanded="false">
-            <span class="fontpick-cur" id="setFontCur"></span><svg class="fontpick-caret" viewBox="0 0 24 24" fill="currentColor"><use href="/web/icons/sprite.svg#ui_chevron_down"/></svg>
-          </button>
-          <div class="fontpick-pop" id="setFontPop" hidden>
-            <input data-qsearch type="text" class="finput fontpick-search" id="setFontSearch" placeholder="搜索字体…">
-            <div class="fontpick-list" id="setFontList" role="listbox" aria-label="字体列表"></div>
-          </div>
-        </div>
-        <p class="set-desc">
-          整个界面（含编辑器）的字体，代码区仍用等宽字体。默认使用系统无衬线字体栈；
-          「跟随系统」使用操作系统默认界面字体（system-ui）；字体列表来自本机系统字体。
-        </p>
-      </div>
+    <div class="set-search-wrap">
+      <svg class="set-search-ico" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><use href="/web/icons/sprite.svg#ui_search"/></svg>
+      <input data-qsearch class="set-search-in" id="setSearchInput" type="text" placeholder="查找设置" autocomplete="off" spellcheck="false" aria-label="查找设置">
     </div>
-
-    <!-- ============ 区域二：视图 & 交互 ============ -->
-    <div class="set-zone">
-      <div class="set-zone-head">
-        <span class="set-zone-ico"><svg class="qi" viewBox="0 0 24 24" fill="currentColor"><use href="/web/icons/sprite.svg#ic_bar_state_layout"/></svg></span>
-        <span class="set-zone-name">视图 &amp; 交互</span>
-      </div>
-
-      <div class="section">
-        <h4>界面布局</h4>
-        <select data-qsel class="finput" id="setLayout" style="width:min(240px, 100%)">
-          <option value="horizontal">水平布局（左列表 / 右详情）</option>
-          <option value="vertical">垂直布局（上列表 / 下详情）</option>
-        </select>
-        <p class="u-muted-sm-mt8">
-          水平布局：列表在左、详情在右（请求在上、响应在下）；<br>
-          垂直布局：列表在上、详情在下（请求在左、响应在右）。切换即时生效并自动保存。
-        </p>
-      </div>
-
-      <div class="section">
-        <h4>动效模式</h4>
-        <!-- 四档只改写 motion-* 令牌，尺寸与布局不随档位变化 -->
-        <select data-qsel class="finput" id="setMotion" style="width:min(240px, 100%)">
-          <option value="system">跟随系统</option>
-          <option value="full">完整</option>
-          <option value="eco">节能</option>
-          <option value="reduced">减弱</option>
-        </select>
-        <p class="set-desc">跟随系统：按系统动画设置自动切换；完整：全量过渡与入场；节能：时长压短、取消回弹；减弱：只保留纯淡入。选择即时生效并记在本机。</p>
-        <p class="set-desc" id="motionSysHint" hidden></p>
-      </div>
-
-      <div class="section">
-        <h4>快捷键提示</h4>
-        <p style="font-size:var(--fs-2);color:var(--fg2);line-height:1.9">
-          <b>Ctrl+F</b> 按当前区域搜索（列表 / 请求 / 响应）<br>
-          <b>Ctrl+A</b> 区域感知全选　<b>Del</b> 删除选中会话<br>
-          <b>Ctrl+Shift+R</b> 清空列表（可在「<svg class="qi" viewBox="0 0 24 24" fill="currentColor"><use href="/web/icons/sprite.svg#ic_bar_shortcut"/></svg> 快捷键」中修改）
-        </p>
-        <button class="btn sm" id="setBtnShortcut">打开快捷键设置</button>
-      </div>
+    <div class="set-tophead-right">
+      <span class="set-save-hint" id="setHint" role="status" aria-live="polite"></span>
     </div>
-
-    <!-- ================= 区域三：特性 ================= -->
-    <div class="set-zone">
-      <div class="set-zone-head">
-        <span class="set-zone-ico"><svg class="qi" viewBox="0 0 24 24" fill="currentColor"><use href="/web/icons/sprite.svg#ic_tab_toolbox"/></svg></span>
-        <span class="set-zone-name">特性</span>
+  </div>
+  <div class="set-shell">
+    <nav class="set-nav" id="setNav" role="tablist" aria-label="设置分类">
+      <button class="set-nav-item active" type="button" role="tab" aria-selected="true" data-setnav="appearance" aria-label="外观与主题">
+        <svg class="set-nav-ico" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><use href="/web/icons/sprite.svg#ic_theme_day"/></svg><span>外观与主题</span>
+      </button>
+      <button class="set-nav-item" type="button" role="tab" aria-selected="false" data-setnav="interface" aria-label="界面与交互">
+        <svg class="set-nav-ico" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><use href="/web/icons/sprite.svg#ic_bar_state_layout"/></svg><span>界面与交互</span>
+      </button>
+      <button class="set-nav-item" type="button" role="tab" aria-selected="false" data-setnav="network" aria-label="代理与网络">
+        <svg class="set-nav-ico" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><use href="/web/icons/sprite.svg#ic_state_network_on"/></svg><span>代理与网络</span>
+      </button>
+      <button class="set-nav-item" type="button" role="tab" aria-selected="false" data-setnav="security" aria-label="HTTPS 与安全">
+        <svg class="set-nav-ico" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><use href="/web/icons/sprite.svg#ic_capture_ssl_proxying"/></svg><span>HTTPS 与安全</span>
+      </button>
+      <button class="set-nav-item" type="button" role="tab" aria-selected="false" data-setnav="storage" aria-label="存储与性能">
+        <svg class="set-nav-ico" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><use href="/web/icons/sprite.svg#ui_stats"/></svg><span>存储与性能</span>
+      </button>
+      <div class="set-nav-sep" role="separator"></div>
+      <button class="set-nav-item set-nav-parent" id="setNavAiToggle" type="button" aria-expanded="false" aria-controls="setNavAiSub" aria-label="AI 设置">
+        <svg class="set-nav-ico" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M3.2 18.5L7.9 5.5L12.6 18.5M4.9 14.3H10.9M17.1 5.5H20.7M18.9 5.5V18.5M17.1 18.5H20.7" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>AI 设置</span><svg class="set-nav-chev" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><use href="/web/icons/sprite.svg#ui_chevron_down"/></svg>
+      </button>
+      <div class="set-nav-sub is-collapsed" id="setNavAiSub" role="group" aria-label="AI 设置子菜单">
+        <div class="set-nav-sub-inner">
+          <button class="set-nav-item set-nav-subitem" type="button" role="tab" aria-selected="false" data-setnav="ai-models" aria-label="AI · 模型">
+            <svg class="set-nav-ico" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><use href="/web/icons/sprite.svg#ui_brain"/></svg><span>模型</span>
+          </button>
+          <button class="set-nav-item set-nav-subitem" type="button" role="tab" aria-selected="false" data-setnav="ai-chat" aria-label="AI · 对话">
+            <svg class="set-nav-ico" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><use href="/web/icons/sprite.svg#ic_editor_chat"/></svg><span>对话</span>
+          </button>
+          <button class="set-nav-item set-nav-subitem" type="button" role="tab" aria-selected="false" data-setnav="ai-guard" aria-label="AI · 护栏与预算">
+            <svg class="set-nav-ico" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><use href="/web/icons/sprite.svg#ic_indicator_security"/></svg><span>护栏与预算</span>
+          </button>
+          <button class="set-nav-item set-nav-subitem" type="button" role="tab" aria-selected="false" data-setnav="ai-search" aria-label="AI · 联网搜索">
+            <svg class="set-nav-ico" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><use href="/web/icons/sprite.svg#ui_search"/></svg><span>联网搜索</span>
+          </button>
+          <button class="set-nav-item set-nav-subitem" type="button" role="tab" aria-selected="false" data-setnav="ai-tasks" aria-label="AI · 定时任务">
+            <svg class="set-nav-ico" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><use href="/web/icons/sprite.svg#ic_tool_timestamp"/></svg><span>定时任务</span>
+          </button>
+          <button class="set-nav-item set-nav-subitem" type="button" role="tab" aria-selected="false" data-setnav="ai-mcp" aria-label="AI · MCP 访问令牌">
+            <svg class="set-nav-ico" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><use href="/web/icons/sprite.svg#ic_tool_mcp"/></svg><span>MCP 访问令牌</span>
+          </button>
+        </div>
       </div>
+      <div class="set-nav-sep" role="separator"></div>
+      <button class="set-nav-item" type="button" role="tab" aria-selected="false" data-setnav="about" aria-label="关于">
+        <svg class="set-nav-ico" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><use href="/web/icons/sprite.svg#ic_editor_certificate"/></svg><span>关于</span>
+      </button>
+    </nav>
 
-      <div class="section">
-        <h4>系统代理类型</h4>
-        <select data-qsel class="finput" id="setProxyType" name="proxyType" style="width:min(240px, 100%)">
-          <option value="http">Web（HTTP 代理）</option>
-          <option value="socks5">Socks（SOCKS5 代理）</option>
-        </select>
-      </div>
-
-      <div class="section">
-        <h4>自动解密 HTTPS</h4>
-        <label class="set-switch-row">
-          <span class="switch"><input type="checkbox" id="setAutoDecrypt" checked><span class="slider"></span></span>
-          <span class="u-fs3">自动解密请求（解密 HTTPS 明文，需已信任根证书）</span>
-        </label>
-        <p class="u-muted-sm-mt8">
-          关闭则仅转发流量（不影响上网，但看不到内容）。
-        </p>
-      </div>
-
-      <div class="section">
-        <h4>TLS 与上游</h4>
-        <label class="set-switch-row">
-          <span class="switch"><input type="checkbox" id="setSSLInsecure"><span class="slider"></span></span>
-          <span>不校验上游证书（内网自签名 / 测试环境）</span>
-        </label>
-        <div class="set-row u-mt10">
-          <input class="finput u-flex1-min0" id="setUpstreamCA" type="text" placeholder="额外信任的 CA 文件（PEM 路径，可留空）" autocomplete="off" spellcheck="false">
-          <button class="btn sm" type="button" data-np-pick="file" data-np-target="setUpstreamCA" data-np-title="选择 CA 文件" data-np-exts="pem,crt,cer" style="display:none">选择…</button>
+    <div class="drawer-body set-content" id="setContent">
+      <div class="set-pane-inner">
+        <div class="set-ai-subbar" id="setAiSubbar" role="tablist" aria-label="AI 设置子分类" hidden>
+          <button class="set-ai-subbar-btn" type="button" role="tab" aria-selected="false" data-setnav="ai-models">模型</button>
+          <button class="set-ai-subbar-btn" type="button" role="tab" aria-selected="false" data-setnav="ai-chat">对话</button>
+          <button class="set-ai-subbar-btn" type="button" role="tab" aria-selected="false" data-setnav="ai-guard">护栏与预算</button>
+          <button class="set-ai-subbar-btn" type="button" role="tab" aria-selected="false" data-setnav="ai-search">联网搜索</button>
+          <button class="set-ai-subbar-btn" type="button" role="tab" aria-selected="false" data-setnav="ai-tasks">定时任务</button>
+          <button class="set-ai-subbar-btn" type="button" role="tab" aria-selected="false" data-setnav="ai-mcp">MCP 令牌</button>
         </div>
 
-        <div class="set-grid-2 u-mt8">
-          <span class="set-row">
-            <input class="finput u-flex1-min0" id="setClientCert" type="text" placeholder="客户端证书 PEM / .p12 / .pfx（mTLS，可留空）" autocomplete="off" spellcheck="false">
-            <button class="btn sm" type="button" data-np-pick="file" data-np-target="setClientCert" data-np-title="选择客户端证书" data-np-exts="pem,crt,cer,p12,pfx" style="display:none">选择…</button>
-          </span>
-          <span class="set-row">
-            <input class="finput u-flex1-min0" id="setClientKey" type="text" placeholder="客户端私钥 PEM（.p12/.pfx 留空）" autocomplete="off" spellcheck="false">
-            <button class="btn sm" type="button" data-np-pick="file" data-np-target="setClientKey" data-np-title="选择客户端私钥" data-np-exts="pem,key" style="display:none">选择…</button>
-          </span>
-        </div>
-        <div class="set-row u-mt8">
-          <input class="finput u-flex1-min0" id="setClientCertPass" type="password" placeholder="全局 PKCS#12（.p12/.pfx）口令（无口令可留空）" autocomplete="new-password" spellcheck="false">
-        </div>
-        <div id="hostClientCertBox" class="u-mt10">
-          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px">
-            <span class="u-muted-md">按域名客户端证书（mTLS，优先于全局，支持 PEM 与 .p12/.pfx）</span>
-            <button class="btn sm" type="button" id="btnAddHostCert">+ 添加域名证书</button>
+        <!-- ================= 分类 1：外观与主题 ================= -->
+        <section class="set-pane" data-setpane="appearance" data-setpane-title="外观与主题" role="tabpanel">
+          <h2 class="set-page-title">外观与主题</h2>
+
+          <div class="set-group" data-setgroup="外观">
+            <h3 class="set-group-title">外观</h3>
+            <div class="set-card">
+              <div class="set-item" data-setitem>
+                <span class="set-item-ico"><svg class="set-ico" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><use href="/web/icons/sprite.svg#ic_theme_system"/></svg></span>
+                <div class="set-item-info">
+                  <div class="set-item-title">外观模式</div>
+                  <div class="set-item-desc">选择“跟随系统”后，界面与窗口标题栏随操作系统浅色/深色外观实时同步。</div>
+                </div>
+                <div class="set-item-ctrl">
+                  <div class="qseg qseg-subtle theme-row" id="themeRow" role="group" aria-label="外观模式">
+                    <button class="qseg-btn theme-btn" type="button" data-theme="system" title="跟随系统" aria-label="跟随系统" aria-pressed="false">
+                      <svg viewBox="0 0 24 24" fill="currentColor"><use href="/web/icons/sprite.svg#ic_theme_system"/></svg><span>跟随系统</span>
+                    </button>
+                    <button class="qseg-btn theme-btn" type="button" data-theme="light" title="浅色" aria-label="浅色" aria-pressed="false">
+                      <svg viewBox="0 0 24 24" fill="currentColor"><use href="/web/icons/sprite.svg#ic_theme_day"/></svg><span>浅色</span>
+                    </button>
+                    <button class="qseg-btn theme-btn" type="button" data-theme="dark" title="深色" aria-label="深色" aria-pressed="false">
+                      <svg viewBox="0 0 24 24" fill="currentColor"><use href="/web/icons/sprite.svg#ic_theme_night"/></svg><span>深色</span>
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <div class="set-item set-item-stack" data-setitem>
+                <div class="set-item-top">
+                  <span class="set-item-ico"><svg class="set-ico" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><use href="/web/icons/sprite.svg#ic_capture_mirror"/></svg></span>
+                  <div class="set-item-info">
+                    <div class="set-item-title">浮层质感</div>
+                    <div class="set-item-desc">液态玻璃启用背景模糊与高光质感；简约实体改用实底以降低 GPU 占用。</div>
+                  </div>
+                  <div class="set-item-ctrl">
+                    <div class="qseg qseg-subtle surface-row" id="surfaceRow" role="group" aria-label="浮层质感">
+                      <button class="qseg-btn surface-btn on" type="button" data-surface="glass" aria-pressed="true">液态玻璃</button>
+                      <button class="qseg-btn surface-btn" type="button" data-surface="solid" aria-pressed="false">简约实体</button>
+                    </div>
+                  </div>
+                </div>
+                <div class="set-item-body">
+                  <div class="surface-alpha-row" id="surfaceAlphaRow">
+                    <label class="surface-alpha-lbl" for="surfaceAlphaRange">通透度</label>
+                    <input class="surface-alpha-range" id="surfaceAlphaRange" type="range" min="0" max="100" step="1" value="55" aria-label="液态玻璃通透度">
+                    <span class="surface-alpha-val" id="surfaceAlphaVal">55%</span>
+                    <button class="btn sm surface-alpha-reset" id="surfaceAlphaReset" type="button" disabled>重置</button>
+                  </div>
+                  <div class="surface-preview">
+                    <span class="surface-preview-bg" aria-hidden="true">GET /api/v2/sessions · 200 OK · 18 ms · application/json · keep-alive</span>
+                    <span class="surface-preview-card" id="surfacePreviewCard">液态玻璃预览 · 弹窗 / 菜单 / 下拉浮层</span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="set-item set-item-stack" data-setitem>
+                <div class="set-item-top">
+                  <span class="set-item-ico"><svg class="set-ico" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><use href="/web/icons/sprite.svg#ui_star_fill"/></svg></span>
+                  <div class="set-item-info">
+                    <div class="set-item-title">强调色</div>
+                    <div class="set-item-desc">应用于开关、选中指示条、焦点光晕与主操作按钮，支持自定义取色。</div>
+                  </div>
+                  <div class="set-item-ctrl">
+                    <span class="acc-now" id="accNow"></span>
+                  </div>
+                </div>
+                <div class="set-item-body">
+                  <div class="acc-row" id="accRow"><button class="acc-sw" type="button" data-acc="#fcb334" title="默认色" aria-label="默认色" style="background:#FCB334"></button><button class="acc-sw" type="button" data-acc="#63ba46" title="绿色" aria-label="绿色" style="background:#63BA46"></button><button class="acc-sw" type="button" data-acc="#228b22" title="森绿色" aria-label="森绿色" style="background:#228B22"></button><button class="acc-sw" type="button" data-acc="#808000" title="橄榄色" aria-label="橄榄色" style="background:#808000"></button><button class="acc-sw" type="button" data-acc="#16b2a0" title="青色" aria-label="青色" style="background:#16B2A0"></button><button class="acc-sw" type="button" data-acc="#057aff" title="蓝色" aria-label="蓝色" style="background:#057AFF"></button><button class="acc-sw" type="button" data-acc="#6064eb" title="靛青色" aria-label="靛青色" style="background:#6064EB"></button><button class="acc-sw" type="button" data-acc="#ffc726" title="黄色" aria-label="黄色" style="background:#FFC726"></button><button class="acc-sw" type="button" data-acc="#f7811c" title="橙色" aria-label="橙色" style="background:#F7811C"></button><button class="acc-sw" type="button" data-acc="#ff7f50" title="珊瑚色" aria-label="珊瑚色" style="background:#FF7F50"></button><button class="acc-sw" type="button" data-acc="#d2691e" title="巧克力色" aria-label="巧克力色" style="background:#D2691E"></button><button class="acc-sw" type="button" data-acc="#a52a2a" title="棕色" aria-label="棕色" style="background:#A52A2A"></button><button class="acc-sw" type="button" data-acc="#e0383e" title="红色" aria-label="红色" style="background:#E0383E"></button><button class="acc-sw" type="button" data-acc="#963d96" title="紫色" aria-label="紫色" style="background:#963D96"></button><button class="acc-sw" type="button" data-acc="#f7509e" title="粉色" aria-label="粉色" style="background:#F7509E"></button><button class="acc-sw" type="button" data-acc="#989898" title="石墨灰" aria-label="石墨灰" style="background:#989898"></button><button class="acc-custom" id="accCustom" type="button" data-tip="自定义强调色" aria-label="自定义强调色" aria-haspopup="dialog" aria-expanded="false"></button></div>
+                </div>
+              </div>
+            </div>
           </div>
-          <div id="hostClientCertList" style="display:flex;flex-direction:column;gap:6px"></div>
-        </div>
-        <!-- ：SSL 策略（配置下拉 / silent / 跳过解密的域名）已整体搬进
-             独立「SSL代理」窗口（顶栏 SSL 图标右键 → SSL 设置…）。
-             这里只留总开关（上面的「自动解密 HTTPS」）与下面这行指引 —— 同一条配置
-             只留**一个**编辑入口，避免两处字段互相覆盖。 -->
-        <div class="u-row-8 u-mt10">
-          <button class="btn sm" id="btnOpenSslSettings" type="button">打开 SSL 设置…</button>
-          <span class="u-muted-sm">按域名配置拦截模式或绕行模式</span>
-        </div>
-        <div class="set-grid-2 u-mt10">
-          <label class="set-switch-row">
-            <span class="switch"><input type="checkbox" id="setAntiCache"><span class="slider"></span></span>
-            <span>anticache：抓完整交换（去掉 304）</span>
-          </label>
-          <label class="set-switch-row">
-            <span class="switch"><input type="checkbox" id="setAntiComp"><span class="slider"></span></span>
-            <span>anticomp：抓未压缩正文</span>
-          </label>
-        </div>
-        <div class="set-grid-2 u-mt8">
-          <label class="set-switch-row">
-            <span class="switch"><input type="checkbox" id="setAllowLegacyTLS"><span class="slider"></span></span>
-            <span>兼容老旧 TLS 1.0 / 1.1</span>
-          </label>
-          <label class="set-switch-row">
-            <span class="switch"><input type="checkbox" id="setStripAltSvc"><span class="slider"></span></span>
-            <span>剥离 Alt-Svc（防浏览器切 QUIC）</span>
-          </label>
-        </div>
-        <label class="set-switch-row u-mt8">
-          <span class="switch"><input type="checkbox" id="setSkipLocalhost"><span class="slider"></span></span>
-          <span>跳过本机回环流量（关闭则默认捕获 localhost / 127.0.0.1，自身端口恒豁免）</span>
-        </label>
-        <p class="set-desc">
-          <b>不校验上游证书</b>：内网自签名上游否则会直接 502；开启等于放弃中间人风险防护，仅测试环境用。<br>
-          <b>anticache / anticomp</b> 会改写发往服务端的请求（去掉缓存/压缩协商），只在需要时开。
-        </p>
-      </div>
 
-      <div class="section">
-        <h4>代理认证与来源限制</h4>
-        <!-- 本轮：改为**开关**——关闭 = 不做任何限制（清空认证与白名单，回到旧版行为）；
-             开启才露出用户名/口令/来源白名单。开关状态由「是否配了认证或白名单」推导。 -->
-        <label class="set-switch-row">
-          <span class="switch"><input type="checkbox" id="setProxyAuthEnabled"><span class="slider"></span></span>
-          <span>启用代理认证与来源限制</span>
-        </label>
-        <div id="proxyAuthBody" hidden class="u-mt10">
-          <div class="set-grid-2">
-            <input class="finput u-w100" id="setProxyAuthUser" type="text" placeholder="用户名（留空＝不认证）" autocomplete="off" spellcheck="false">
-            <input class="finput u-w100" id="setProxyAuthPass" type="password" placeholder="口令" autocomplete="new-password">
+          <div class="set-group" data-setgroup="代码与字体">
+            <h3 class="set-group-title">代码与字体</h3>
+            <div class="set-card">
+              <div class="set-item" data-setitem>
+                <span class="set-item-ico"><svg class="set-ico" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><use href="/web/icons/sprite.svg#ic_editor_json"/></svg></span>
+                <div class="set-item-info">
+                  <div class="set-item-title">代码配色</div>
+                  <div class="set-item-desc">用于 JSON 高亮、原始报文与十六进制视图等代码展示区（默认 Atom One）。</div>
+                </div>
+                <div class="set-item-ctrl">
+                  <select data-qsel class="finput set-ctrl-sel" id="setCodeTheme"></select>
+                </div>
+              </div>
+
+              <div class="set-item" data-setitem>
+                <span class="set-item-ico"><svg class="set-ico" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><use href="/web/icons/sprite.svg#ic_editor_text"/></svg></span>
+                <div class="set-item-info">
+                  <div class="set-item-title">界面字体</div>
+                  <div class="set-item-desc">应用于界面与编辑器文本，代码区保持等宽字体；列表来自本机系统字体。</div>
+                </div>
+                <div class="set-item-ctrl">
+                  <div class="fontpick set-ctrl-sel" id="setFontPick">
+                    <button type="button" class="finput fontpick-btn" id="setFontBtn" aria-haspopup="listbox" aria-expanded="false">
+                      <span class="fontpick-cur" id="setFontCur"></span><svg class="fontpick-caret" viewBox="0 0 24 24" fill="currentColor"><use href="/web/icons/sprite.svg#ui_chevron_down"/></svg>
+                    </button>
+                    <div class="fontpick-pop" id="setFontPop" hidden>
+                      <input data-qsearch type="text" class="finput fontpick-search" id="setFontSearch" placeholder="搜索字体…">
+                      <div class="fontpick-list" id="setFontList" role="listbox" aria-label="字体列表"></div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
           </div>
-          <!-- H4：允许/禁止 两种模式；规则支持 IP 通配符 * 和 ?。 -->
-          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px">
-            <select data-qsel class="finput" id="setAccessMode" style="width:150px">
-              <option value="allow">允许模式</option>
-              <option value="deny">禁止模式</option>
-            </select>
-            <span class="u-muted-md">允许 = 只有命中的放行；禁止 = 命中的拒绝（其余放行）</span>
+        </section>
+
+        <!-- ================= 分类 2：界面与交互 ================= -->
+        <section class="set-pane" data-setpane="interface" data-setpane-title="界面与交互" role="tabpanel" hidden>
+          <h2 class="set-page-title">界面与交互</h2>
+
+          <div class="set-group" data-setgroup="工作区与动效">
+            <h3 class="set-group-title">工作区与动效</h3>
+            <div class="set-card">
+              <div class="set-item" data-setitem>
+                <span class="set-item-ico"><svg class="set-ico" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><use href="/web/icons/sprite.svg#ic_bar_state_layout"/></svg></span>
+                <div class="set-item-info">
+                  <div class="set-item-title">界面布局</div>
+                  <div class="set-item-desc">水平布局：左列表右详情；垂直布局：上列表下详情。切换即时生效并自动保存。</div>
+                </div>
+                <div class="set-item-ctrl">
+                  <select data-qsel class="finput set-ctrl-sel" id="setLayout">
+                    <option value="horizontal">水平布局（左列表 / 右详情）</option>
+                    <option value="vertical">垂直布局（上列表 / 下详情）</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="set-item" data-setitem>
+                <span class="set-item-ico"><svg class="set-ico" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><use href="/web/icons/sprite.svg#ic_editor_event"/></svg></span>
+                <div class="set-item-info">
+                  <div class="set-item-title">动效模式</div>
+                  <div class="set-item-desc">跟随系统自动适配；完整：全量过渡；节能：压短取消回弹；减弱：仅淡入。</div>
+                  <div class="set-item-subnote" id="motionSysHint" hidden></div>
+                </div>
+                <div class="set-item-ctrl">
+                  <select data-qsel class="finput set-ctrl-sel" id="setMotion">
+                    <option value="system">跟随系统</option>
+                    <option value="full">完整</option>
+                    <option value="eco">节能</option>
+                    <option value="reduced">减弱</option>
+                  </select>
+                </div>
+              </div>
+            </div>
           </div>
-          <input class="finput" id="setAllowClients" type="text" placeholder="来源规则：192.168.1.0/24, 10.0.0.5, 192.168.1.*（留空＝不限制）" autocomplete="off" spellcheck="false" style="width:100%;margin-top:8px">
-          <p class="u-muted-sm-mt8">
-            填了用户名即启用代理认证（HTTP 走 Proxy-Authorization，SOCKS5 走用户名/口令）；
-            来源规则支持 <b>IP / CIDR</b>，也支持 <b>通配符 <code class="inline">*</code> 与 <code class="inline">?</code></b>（例如 <code class="inline">192.168.1.*</code>）；
-            <b>允许模式</b>只放行命中的、<b>禁止模式</b>则拒绝命中的（其余放行）。两者都留空时等于不限制。
-            <b>回环地址始终放行</b>，手机安装证书的扫码页不受认证影响。
-          </p>
-        </div>
-      </div>
 
-      <div class="section">
-        <h4>HTTP/2 支持</h4>
-        <label class="set-switch-row">
-          <span class="switch"><input type="checkbox" id="setH2" checked><span class="slider"></span></span>
-          <span class="u-fs3">与客户端协商 HTTP/2（推荐开启）</span>
-        </label>
-        <p class="u-muted-sm-mt8">
-          <b>只跑 h2 的服务（典型是 gRPC）必须开启才能抓到</b>。关闭则一律走 HTTP/1.1，
-          用于个别站点在 h2 下表现异常时的快速回退。
-        </p>
-        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px">
-          <span class="u-muted-md">QUIC / HTTP/3 策略</span>
-          <select data-qsel class="finput" id="setQuicMode" style="width:230px">
-            <option value="block">阻断 QUIC 回落 TCP（默认）</option>
-            <option value="mitm">HTTP/3 MITM 解密（失败回落）</option>
-            <option value="passthrough">UDP 透传（不阻断不解密）</option>
-          </select>
-        </div>
-        <div id="setTunBox" style="margin-top:12px;padding-top:10px;border-top:1px solid var(--line)">
-          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
-            <span style="font-size:var(--fs-2);font-weight:600;color:var(--fg)">Windows TUN 透明抓包（Wintun）</span>
-            <span id="setTunStatus" class="u-muted-sm">检测中…</span>
-            <span class="u-flex1"></span>
-            <button class="btn sm" type="button" id="setTunToggleBtn">开启 TUN</button>
+          <div class="set-group" data-setgroup="启动与快捷操作">
+            <h3 class="set-group-title">启动与快捷操作</h3>
+            <div class="set-card">
+              <label class="set-item set-item-click" data-setitem>
+                <span class="set-item-ico"><svg class="set-ico" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><use href="/web/icons/sprite.svg#ic_tab_capture"/></svg></span>
+                <div class="set-item-info">
+                  <div class="set-item-title">程序启动后自动进入调试（抓包）状态</div>
+                  <div class="set-item-desc">默认关闭：启动后需手动点击右上角「调试」；开启后启动即自动开始抓包。</div>
+                </div>
+                <div class="set-item-ctrl">
+                  <span class="switch"><input type="checkbox" id="setAutoDebug"><span class="slider"></span></span>
+                </div>
+              </label>
+
+              <div class="set-item" data-setitem>
+                <span class="set-item-ico"><svg class="set-ico" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><use href="/web/icons/sprite.svg#ic_bar_shortcut"/></svg></span>
+                <div class="set-item-info">
+                  <div class="set-item-title">快捷键</div>
+                  <div class="set-item-desc"><b>Ctrl+F</b> 区域搜索 · <b>Ctrl+A</b> 区域全选 · <b>Del</b> 删除选中 · <b>Ctrl+Shift+R</b> 清空列表</div>
+                </div>
+                <div class="set-item-ctrl">
+                  <button class="btn sm" id="setBtnShortcut" type="button">打开快捷键设置</button>
+                </div>
+              </div>
+            </div>
           </div>
-          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px">
-            <input class="finput" id="setTunInc" placeholder="仅抓取进程（逗号分隔，留空=全部）" style="flex:1;min-width:170px">
-            <input class="finput" id="setTunExc" placeholder="豁免进程（逗号分隔，默认豁免 qing.exe）" style="flex:1;min-width:170px">
-            <button class="btn sm" type="button" id="setTunSaveBtn">保存过滤</button>
+        </section>
+
+        <!-- ================= 分类 3：代理与网络 ================= -->
+        <section class="set-pane" data-setpane="network" data-setpane-title="代理与网络" role="tabpanel" hidden>
+          <h2 class="set-page-title">代理与网络</h2>
+
+          <div class="set-group" data-setgroup="代理协议">
+            <h3 class="set-group-title">代理协议</h3>
+            <div class="set-card">
+              <div class="set-item" data-setitem>
+                <span class="set-item-ico"><svg class="set-ico" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><use href="/web/icons/sprite.svg#ic_state_network_on"/></svg></span>
+                <div class="set-item-info">
+                  <div class="set-item-title">系统代理类型</div>
+                  <div class="set-item-desc">一键开启系统代理时，向操作系统写入的代理协议类型。</div>
+                </div>
+                <div class="set-item-ctrl">
+                  <select data-qsel class="finput set-ctrl-sel" id="setProxyType" name="proxyType">
+                    <option value="http">Web（HTTP 代理）</option>
+                    <option value="socks5">Socks（SOCKS5 代理）</option>
+                  </select>
+                </div>
+              </div>
+
+              <label class="set-item set-item-click" data-setitem>
+                <span class="set-item-ico"><svg class="set-ico" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><use href="/web/icons/sprite.svg#ic_state_link_on"/></svg></span>
+                <div class="set-item-info">
+                  <div class="set-item-title">与客户端协商 HTTP/2</div>
+                  <div class="set-item-desc">推荐开启；纯 h2 服务（如 gRPC）必须开启才能抓包，关闭则回退 HTTP/1.1。</div>
+                </div>
+                <div class="set-item-ctrl">
+                  <span class="switch"><input type="checkbox" id="setH2" checked><span class="slider"></span></span>
+                </div>
+              </label>
+
+              <div class="set-item" data-setitem>
+                <span class="set-item-ico"><svg class="set-ico" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><use href="/web/icons/sprite.svg#ic_upstream_plane_on"/></svg></span>
+                <div class="set-item-info">
+                  <div class="set-item-title">QUIC / HTTP/3 策略</div>
+                  <div class="set-item-desc">控制客户端发起 UDP QUIC 流量时的阻断回落、解密或透传行为。</div>
+                </div>
+                <div class="set-item-ctrl">
+                  <select data-qsel class="finput set-ctrl-sel" id="setQuicMode">
+                    <option value="block">阻断 QUIC 回落 TCP（默认）</option>
+                    <option value="mitm">HTTP/3 MITM 解密（失败回落）</option>
+                    <option value="passthrough">UDP 透传（不阻断不解密）</option>
+                  </select>
+                </div>
+              </div>
+            </div>
           </div>
-          <div style="font-size:var(--fs-1);color:var(--fg3);margin-top:4px">需以管理员身份运行且在 qing.exe 同级目录放置 wintun.dll；退出或异常重启自动恢复路由。</div>
-        </div>
-      </div>
 
-      <div class="section">
-        <h4>断点超时</h4>
-        <div class="u-row-8">
-          <input class="finput" id="setBpTimeout" type="number" min="5" max="600" step="1" placeholder="60" style="width:90px">
-          <span class="u-muted-md">秒（留空 = 默认 60 秒）</span>
-        </div>
-        <p class="u-muted-sm-mt8">
-          断点命中后会把请求<b>挂起</b>等你操作，超过这个时间就按原样自动放行。
-          手工改包可以调大（最大 600 秒，默认 60），快速回归可以调小（最小 5 秒）。
-        </p>
-      </div>
+          <div class="set-group" data-setgroup="访问控制">
+            <h3 class="set-group-title">访问控制</h3>
+            <div class="set-card">
+              <div class="set-item set-item-stack" data-setitem>
+                <label class="set-item-top set-item-click">
+                  <span class="set-item-ico"><svg class="set-ico" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><use href="/web/icons/sprite.svg#ic_editor_locked"/></svg></span>
+                  <div class="set-item-info">
+                    <div class="set-item-title">代理认证与来源限制</div>
+                    <div class="set-item-desc">关闭时不限制来源；开启后可配置认证口令及 IP/CIDR/通配符放行策略（回环恒放行）。</div>
+                  </div>
+                  <div class="set-item-ctrl">
+                    <span class="switch"><input type="checkbox" id="setProxyAuthEnabled"><span class="slider"></span></span>
+                  </div>
+                </label>
+                <div id="proxyAuthBody" hidden class="set-item-body set-subpanel">
+                  <div class="set-grid-2">
+                    <input class="finput u-w100" id="setProxyAuthUser" type="text" placeholder="用户名（留空＝不认证）" autocomplete="off" spellcheck="false">
+                    <input class="finput u-w100" id="setProxyAuthPass" type="password" placeholder="口令" autocomplete="new-password">
+                  </div>
+                  <div class="set-inline-row">
+                    <select data-qsel class="finput set-ctrl-sel-sm" id="setAccessMode">
+                      <option value="allow">允许模式</option>
+                      <option value="deny">禁止模式</option>
+                    </select>
+                    <span class="set-inline-note">允许 = 仅命中的放行；禁止 = 命中的拒绝（其余放行）</span>
+                  </div>
+                  <input class="finput u-w100" id="setAllowClients" type="text" placeholder="来源规则：192.168.1.0/24, 10.0.0.5, 192.168.1.*（留空＝不限制）" autocomplete="off" spellcheck="false">
+                  <p class="set-desc">
+                    填了用户名即启用代理认证（HTTP 走 Proxy-Authorization，SOCKS5 走用户名/口令）；
+                    来源规则支持 <b>IP / CIDR</b> 与通配符 <code class="inline">*</code> / <code class="inline">?</code>。回环地址与手机扫码证书页始终放行。
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
 
-      <div class="section">
-        <h4>最大保留会话数</h4>
-        <div class="u-row-8">
-          <input class="finput" id="setMaxFlows" type="number" min="0" step="100" placeholder="50000" style="width:110px">
-          <span class="u-muted-md">条（留空 = 保持当前值；填 0 = 不限制）</span>
-        </div>
-        <p class="u-muted-sm-mt8">
-          工具在内存里最多保留这么多条会话，超出后自动丢弃最旧的（填 <b>0</b> = 不限制）。
-        </p>
-        <p id="setMaxFlowsWarn" style="display:none;font-size:var(--fs-1);color:var(--red);margin-top:6px">
-          ⚠ 0 = <b>不限制</b>：会话与其正文会长期驻留内存、随抓包量无界增长
-          （大响应 / 二进制场景实测可达<b>数十 GB</b>）。除非确知风险，建议填一个具体条数。
-        </p>
-      </div>
+          <div class="set-group" id="setTunBox" data-setgroup="透明抓包">
+            <h3 class="set-group-title">透明抓包</h3>
+            <div class="set-card">
+              <div class="set-item set-item-stack" data-setitem>
+                <div class="set-item-top">
+                  <span class="set-item-ico"><svg class="set-ico" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><use href="/web/icons/sprite.svg#ic_device_desktop"/></svg></span>
+                  <div class="set-item-info">
+                    <div class="set-item-title">Windows TUN 透明抓包（Wintun）</div>
+                    <div class="set-item-desc" id="setTunStatus">检测中…</div>
+                  </div>
+                  <div class="set-item-ctrl">
+                    <button class="btn sm" type="button" id="setTunToggleBtn">开启 TUN</button>
+                  </div>
+                </div>
+                <div class="set-item-body">
+                  <div class="set-inline-row">
+                    <input class="finput set-flex-input" id="setTunInc" placeholder="仅抓取进程（逗号分隔，留空=全部）">
+                    <input class="finput set-flex-input" id="setTunExc" placeholder="豁免进程（逗号分隔，默认豁免 qing.exe）">
+                    <button class="btn sm" type="button" id="setTunSaveBtn">保存过滤</button>
+                  </div>
+                  <p class="set-desc">需以管理员身份运行且在 qing.exe 同级目录放置 wintun.dll；退出或异常重启自动恢复路由。</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
 
-      <div class="section">
-        <h4>保存路径</h4>
-        <div class="u-row-8">
-          <input class="finput u-flex1-min0" id="setStoragePath" type="text" placeholder="留空 = 默认（%APPDATA%\qing）" autocomplete="off" spellcheck="false">
-          <button class="btn sm" type="button" data-np-pick="dir" data-np-target="setStoragePath" data-np-title="选择保存路径" style="display:none">选择…</button>
-          <button class="btn sm" type="button" data-np-open="setStoragePath" style="display:none">打开</button>
-        </div>
-        <p id="setStoragePathEffective" style="display:none;font-size:var(--fs-1);color:var(--fg3);margin-top:6px"></p>
-        <p class="u-muted-sm-mt8">
-          正文（<b>bodies</b>）与历史记录（<b>history</b>）的统一根目录，修改后会自动迁移已有文件（留空使用默认目录）。
-          大体积正文自动存入磁盘并按需分段加载，仅受下方容量上限保护。
-        </p>
-        <div class="set-grid-2 u-mt10">
-          <label class="set-kv-item">
-            <span class="set-kv-lbl">单文件上限</span>
-            <input class="finput" id="setBodySpoolFileMB" type="number" min="0" step="64" placeholder="512" style="width:96px">
-            <span class="set-kv-unit">MB（超出标记）</span>
-          </label>
-          <label class="set-kv-item">
-            <span class="set-kv-lbl">目录总量上限</span>
-            <input class="finput" id="setBodySpoolTotalMB" type="number" min="0" step="256" placeholder="4096" style="width:96px">
-            <span class="set-kv-unit">MB（按最旧淘汰）</span>
-          </label>
-        </div>
-      </div>
+        <!-- ================= 分类 4：HTTPS 与安全 ================= -->
+        <section class="set-pane" data-setpane="security" data-setpane-title="HTTPS 与安全" role="tabpanel" hidden>
+          <h2 class="set-page-title">HTTPS 与安全</h2>
 
-      <div class="section">
-        <h4>会话内存预算</h4>
-        <div class="u-row-8">
-          <input class="finput" id="setFlowBytesMB" type="number" min="0" step="16" placeholder="512" style="width:110px">
-          <span class="u-muted-md">MB（默认 512；留空 = 保持当前值，填 0 = 关闭）</span>
-        </div>
-        <p class="u-muted-sm-mt8">
-          会话<b>长期驻留内存</b>的字节预算：超过后自动丢弃「最旧」的会话（与上方「最大保留会话数」是<b>两道并行护栏</b>）。
-          <b>只影响记录，不影响转发。</b>默认 512MB；填 0 = 关闭（此时只受「最大保留会话数」约束）。
-          <br>💡 <b>联合建议</b>：两道护栏都设更稳 —— 例如「最大保留会话数 <b>20000</b> 条」+「会话内存预算 <b>512</b> MB」；
-          谁先到上限谁先淘汰最旧，互为兜底。
-        </p>
-        <p id="setFlowBytesWarn" style="display:none;font-size:var(--fs-1);color:var(--fg3);margin-top:6px">
-          不按字节单独限制时，仅受上方「最大保留会话数」约束。
-        </p>
-      </div>
+          <div class="set-group" data-setgroup="HTTPS 解密">
+            <h3 class="set-group-title">HTTPS 解密</h3>
+            <div class="set-card">
+              <label class="set-item set-item-click" data-setitem>
+                <span class="set-item-ico"><svg class="set-ico" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><use href="/web/icons/sprite.svg#ic_capture_ssl_proxying"/></svg></span>
+                <div class="set-item-info">
+                  <div class="set-item-title">自动解密 HTTPS 请求</div>
+                  <div class="set-item-desc">解密 HTTPS 明文需已信任根证书；关闭后仅转发流量（不影响上网但看不到明文）。</div>
+                </div>
+                <div class="set-item-ctrl">
+                  <span class="switch"><input type="checkbox" id="setAutoDecrypt" checked><span class="slider"></span></span>
+                </div>
+              </label>
 
-      <div class="section">
-        <!-- 卡顿诊断日志 -->
-        <h4>诊断日志</h4>
-        <label class="set-switch-row">
-          <span class="switch"><input type="checkbox" id="setJankLevel"><span class="slider"></span></span>
-          <span class="u-fs3">详细档（阈值降到 30ms，日志写得快）</span>
-        </label>
-        <p id="jankHint" style="font-size:var(--fs-1);color:var(--fg3);margin-top:6px">轻量档：只记超过 100ms 的卡顿（上限 6MB）</p>
-        <div style="display:flex;align-items:center;gap:8px;margin-top:10px">
-          <button class="btn sm" id="btnJankOpen">打开目录</button>
-          <button class="btn sm" id="btnJankClear">清空日志</button>
-          <span id="jankMeta" style="font-size:var(--fs-1);color:var(--fg3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">占用 -</span>
-        </div>
-        <p class="u-muted-sm-mt8">
-          卡顿发生时自动记录帧耗时、耗时函数、列表条数与最近操作至 <b>jank.jsonl</b>，写满自动滚动清理（轻量档 2MB×3、详细档 10MB×3），<b>不记录</b> URL、请求头与正文。
-        </p>
-      </div>
+              <div class="set-item" data-setitem>
+                <span class="set-item-ico"><svg class="set-ico" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><use href="/web/icons/sprite.svg#ic_indicator_security"/></svg></span>
+                <div class="set-item-info">
+                  <div class="set-item-title">SSL 代理规则</div>
+                  <div class="set-item-desc">按域名独立配置拦截解密模式或绕行直连规则。</div>
+                </div>
+                <div class="set-item-ctrl">
+                  <button class="btn sm" id="btnOpenSslSettings" type="button">打开 SSL 设置…</button>
+                </div>
+              </div>
+            </div>
+          </div>
 
-      <div class="section">
-        <h4>会话粘性</h4>
-        <label class="set-switch-row">
-          <span class="switch"><input type="checkbox" id="setStickyCookie"><span class="slider"></span></span>
-          <span class="u-fs3">记住各域名的 Cookie（stickycookie）</span>
-        </label>
-        <label class="set-switch-row">
-          <span class="switch"><input type="checkbox" id="setStickyAuth"><span class="slider"></span></span>
-          <span class="u-fs3">记住各域名的 Authorization（stickyauth）</span>
-        </label>
-        <div style="display:flex;align-items:center;gap:8px;margin-top:10px">
-          <input class="finput u-flex1-min0" id="setStickyHosts" type="text" placeholder="留空 = 对所有域名生效；也可填 *.example.com">
-        </div>
-        <div style="display:flex;align-items:center;gap:8px;margin-top:8px">
-          <button class="btn sm" id="btnStickyClear">清空粘性数据</button>
-          <span class="u-muted-sm" id="stickyHint">已记住：-</span>
-        </div>
-        <p class="u-muted-sm-mt8">
-          <b>只在客户端自己没带</b>同名 Cookie / Authorization 时补上（客户端自带的永远优先）。
-          数据<b>只存内存、关窗口即清空</b>；「重发」也用得上它。默认关闭 —— 它会改变发往服务端的请求。
-        </p>
-      </div>
+          <div class="set-group" data-setgroup="TLS 与上游证书">
+            <h3 class="set-group-title">TLS 与上游证书</h3>
+            <div class="set-card">
+              <label class="set-item set-item-click" data-setitem>
+                <span class="set-item-ico"><svg class="set-ico" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><use href="/web/icons/sprite.svg#ic_warning"/></svg></span>
+                <div class="set-item-info">
+                  <div class="set-item-title">不校验上游证书</div>
+                  <div class="set-item-desc">用于内网自签名或测试环境上游（否则返回 502）；会放弃上游证书校验，仅测试环境开启。</div>
+                </div>
+                <div class="set-item-ctrl">
+                  <span class="switch"><input type="checkbox" id="setSSLInsecure"><span class="slider"></span></span>
+                </div>
+              </label>
 
-      <div class="section">
-        <h4>自动调试</h4>
-        <label class="set-switch-row">
-          <span class="switch"><input type="checkbox" id="setAutoDebug"><span class="slider"></span></span>
-          <span>程序启动后自动进入调试（抓包）状态</span>
-        </label>
-        <p class="set-desc">
-          默认关闭：启动程序时不会自动开启抓包，需手动点击右上角「▶ 调试」。
-          老配置或首次启动没有这个开关时，会直接进入抓包状态。
-        </p>
-      </div>
+              <div class="set-item set-item-stack" data-setitem>
+                <div class="set-item-top">
+                  <span class="set-item-ico"><svg class="set-ico" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><use href="/web/icons/sprite.svg#ic_editor_certificate"/></svg></span>
+                  <div class="set-item-info">
+                    <div class="set-item-title">额外信任的 CA 文件</div>
+                    <div class="set-item-desc">指定附加信任的上游根证书路径（PEM / CRT / CER，可留空）。</div>
+                  </div>
+                </div>
+                <div class="set-item-body">
+                  <div class="set-row">
+                    <input class="finput u-flex1-min0" id="setUpstreamCA" type="text" placeholder="额外信任的 CA 文件（PEM 路径，可留空）" autocomplete="off" spellcheck="false">
+                    <button class="btn sm" type="button" data-np-pick="file" data-np-target="setUpstreamCA" data-np-title="选择 CA 文件" data-np-exts="pem,crt,cer" style="display:none">选择…</button>
+                  </div>
+                </div>
+              </div>
 
-    </div>
+              <div class="set-item set-item-stack" data-setitem>
+                <div class="set-item-top">
+                  <span class="set-item-ico"><svg class="set-ico" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><use href="/web/icons/sprite.svg#ic_editor_locked"/></svg></span>
+                  <div class="set-item-info">
+                    <div class="set-item-title">全局客户端证书（mTLS）</div>
+                    <div class="set-item-desc">支持 PEM 证书/私钥或 PKCS#12（.p12 / .pfx）文件，无口令可留空。</div>
+                  </div>
+                </div>
+                <div class="set-item-body">
+                  <div class="set-grid-2">
+                    <span class="set-row">
+                      <input class="finput u-flex1-min0" id="setClientCert" type="text" placeholder="客户端证书 PEM / .p12 / .pfx（可留空）" autocomplete="off" spellcheck="false">
+                      <button class="btn sm" type="button" data-np-pick="file" data-np-target="setClientCert" data-np-title="选择客户端证书" data-np-exts="pem,crt,cer,p12,pfx" style="display:none">选择…</button>
+                    </span>
+                    <span class="set-row">
+                      <input class="finput u-flex1-min0" id="setClientKey" type="text" placeholder="客户端私钥 PEM（.p12/.pfx 留空）" autocomplete="off" spellcheck="false">
+                      <button class="btn sm" type="button" data-np-pick="file" data-np-target="setClientKey" data-np-title="选择客户端私钥" data-np-exts="pem,key" style="display:none">选择…</button>
+                    </span>
+                  </div>
+                  <div class="set-row u-mt8">
+                    <input class="finput u-flex1-min0" id="setClientCertPass" type="password" placeholder="全局 PKCS#12（.p12/.pfx）口令（无口令可留空）" autocomplete="new-password" spellcheck="false">
+                  </div>
+                </div>
+              </div>
 
-    <!-- ================= 区域四：关于 ================= -->
-    <div class="set-zone">
-      <div class="set-zone-head">
-        <span class="set-zone-ico"><svg class="qi" viewBox="0 0 24 24" fill="currentColor"><use href="/web/icons/sprite.svg#ic_editor_certificate"/></svg></span>
-        <span class="set-zone-name">关于</span>
-      </div>
+              <div class="set-item set-item-stack" id="hostClientCertBox" data-setitem>
+                <div class="set-item-top">
+                  <span class="set-item-ico"><svg class="set-ico" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><use href="/web/icons/sprite.svg#ic_group"/></svg></span>
+                  <div class="set-item-info">
+                    <div class="set-item-title">按域名客户端证书（mTLS）</div>
+                    <div class="set-item-desc">优先于全局客户端证书生效，支持通配符域名、PEM 与 .p12 / .pfx。</div>
+                  </div>
+                  <div class="set-item-ctrl">
+                    <button class="btn sm" type="button" id="btnAddHostCert">+ 添加域名证书</button>
+                  </div>
+                </div>
+                <div class="set-item-body">
+                  <div class="set-hcc-list" id="hostClientCertList"></div>
+                </div>
+              </div>
+            </div>
+          </div>
 
-      <div class="section">
-        <h4>版本信息</h4>
-        <div class="set-about-head">
-          <span class="set-about-name">qing 抓包工具</span>
-          <span class="set-about-ver" id="setAboutVer">-</span>
-        </div>
-        <p class="set-about-sub">
-          本地 HTTP/HTTPS 抓包与调试工具。第三方开源组件与字体许可声明见下方列表。
-        </p>
-      </div>
+          <div class="set-group" data-setgroup="协议兼容与改写">
+            <h3 class="set-group-title">协议兼容与改写</h3>
+            <div class="set-card">
+              <label class="set-item set-item-click" data-setitem>
+                <span class="set-item-ico"><svg class="set-ico" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><use href="/web/icons/sprite.svg#ic_action_refresh"/></svg></span>
+                <div class="set-item-info">
+                  <div class="set-item-title">anticache：捕获完整交换</div>
+                  <div class="set-item-desc">移除发往服务端的缓存协商头（去掉 304），仅在需要抓完整响应时开启。</div>
+                </div>
+                <div class="set-item-ctrl">
+                  <span class="switch"><input type="checkbox" id="setAntiCache"><span class="slider"></span></span>
+                </div>
+              </label>
 
-      <div class="section">
-        <h4>第三方开源许可</h4>
-        <div class="set-lic-list">
+              <label class="set-item set-item-click" data-setitem>
+                <span class="set-item-ico"><svg class="set-ico" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><use href="/web/icons/sprite.svg#ic_action_raw"/></svg></span>
+                <div class="set-item-info">
+                  <div class="set-item-title">anticomp：请求未压缩正文</div>
+                  <div class="set-item-desc">移除压缩协商头，让服务端直接返回未压缩响应正文。</div>
+                </div>
+                <div class="set-item-ctrl">
+                  <span class="switch"><input type="checkbox" id="setAntiComp"><span class="slider"></span></span>
+                </div>
+              </label>
+
+              <label class="set-item set-item-click" data-setitem>
+                <span class="set-item-ico"><svg class="set-ico" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><use href="/web/icons/sprite.svg#ic_tab_toolbox"/></svg></span>
+                <div class="set-item-info">
+                  <div class="set-item-title">兼容老旧 TLS 1.0 / 1.1</div>
+                  <div class="set-item-desc">允许代理与仅支持旧版 TLS 协议的服务端建立连接。</div>
+                </div>
+                <div class="set-item-ctrl">
+                  <span class="switch"><input type="checkbox" id="setAllowLegacyTLS"><span class="slider"></span></span>
+                </div>
+              </label>
+
+              <label class="set-item set-item-click" data-setitem>
+                <span class="set-item-ico"><svg class="set-ico" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><use href="/web/icons/sprite.svg#ic_action_cancel"/></svg></span>
+                <div class="set-item-info">
+                  <div class="set-item-title">剥离 Alt-Svc 响应头</div>
+                  <div class="set-item-desc">防止浏览器按服务端下发的 Alt-Svc 自动切到 QUIC / HTTP/3。</div>
+                </div>
+                <div class="set-item-ctrl">
+                  <span class="switch"><input type="checkbox" id="setStripAltSvc"><span class="slider"></span></span>
+                </div>
+              </label>
+
+              <label class="set-item set-item-click" data-setitem>
+                <span class="set-item-ico"><svg class="set-ico" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><use href="/web/icons/sprite.svg#ic_action_locate"/></svg></span>
+                <div class="set-item-info">
+                  <div class="set-item-title">跳过本机回环流量</div>
+                  <div class="set-item-desc">关闭则默认捕获 localhost / 127.0.0.1 流量（程序自身端口恒豁免）。</div>
+                </div>
+                <div class="set-item-ctrl">
+                  <span class="switch"><input type="checkbox" id="setSkipLocalhost"><span class="slider"></span></span>
+                </div>
+              </label>
+            </div>
+          </div>
+        </section>
+
+        <!-- ================= 分类 5：存储与性能 ================= -->
+        <section class="set-pane" data-setpane="storage" data-setpane-title="存储与性能" role="tabpanel" hidden>
+          <h2 class="set-page-title">存储与性能</h2>
+
+          <div class="set-group" data-setgroup="会话容量与护栏">
+            <h3 class="set-group-title">会话容量与护栏</h3>
+            <div class="set-card">
+              <div class="set-item" data-setitem>
+                <span class="set-item-ico"><svg class="set-ico" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><use href="/web/icons/sprite.svg#ic_capture_breakpoint"/></svg></span>
+                <div class="set-item-info">
+                  <div class="set-item-title">断点超时</div>
+                  <div class="set-item-desc">命中后挂起等待操作的最长时间，超时自动原样放行（5~600 秒，留空默认 60 秒）。</div>
+                </div>
+                <div class="set-item-ctrl set-num-group">
+                  <input class="finput set-ctrl-num" id="setBpTimeout" type="number" min="5" max="600" step="1" placeholder="60">
+                  <span class="set-kv-unit">秒</span>
+                </div>
+              </div>
+
+              <div class="set-item" data-setitem>
+                <span class="set-item-ico"><svg class="set-ico" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><use href="/web/icons/sprite.svg#ic_state_list_table"/></svg></span>
+                <div class="set-item-info">
+                  <div class="set-item-title">最大保留会话数</div>
+                  <div class="set-item-desc">内存最多保留的会话条数，超出自动淘汰最旧（留空保持当前值，0 = 不限制）。</div>
+                  <p class="set-inline-warn" id="setMaxFlowsWarn" style="display:none">
+                    ⚠ 0 = <b>不限制</b>：会话与正文会长期驻留内存并无界增长，除非确知风险建议填写具体条数。
+                  </p>
+                </div>
+                <div class="set-item-ctrl set-num-group">
+                  <input class="finput set-ctrl-num" id="setMaxFlows" type="number" min="0" step="100" placeholder="50000">
+                  <span class="set-kv-unit">条</span>
+                </div>
+              </div>
+
+              <div class="set-item" data-setitem>
+                <span class="set-item-ico"><svg class="set-ico" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><use href="/web/icons/sprite.svg#ui_stats"/></svg></span>
+                <div class="set-item-info">
+                  <div class="set-item-title">会话内存预算</div>
+                  <div class="set-item-desc">与最大会话数并行兜底，超出即淘汰最旧记录（不影响转发；默认 512 MB，0 = 关闭）。</div>
+                  <p class="set-item-subnote" id="setFlowBytesWarn" style="display:none">不按字节单独限制时，仅受上方「最大保留会话数」约束。</p>
+                </div>
+                <div class="set-item-ctrl set-num-group">
+                  <input class="finput set-ctrl-num" id="setFlowBytesMB" type="number" min="0" step="16" placeholder="512">
+                  <span class="set-kv-unit">MB</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="set-group" data-setgroup="磁盘存储">
+            <h3 class="set-group-title">磁盘存储</h3>
+            <div class="set-card">
+              <div class="set-item set-item-stack" data-setitem>
+                <div class="set-item-top">
+                  <span class="set-item-ico"><svg class="set-ico" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><use href="/web/icons/sprite.svg#ic_action_folder_expand"/></svg></span>
+                  <div class="set-item-info">
+                    <div class="set-item-title">数据保存路径</div>
+                    <div class="set-item-desc">正文（<b>bodies</b>）与历史记录（<b>history</b>）统一根目录，修改后自动迁移已有文件。</div>
+                  </div>
+                </div>
+                <div class="set-item-body">
+                  <div class="set-row">
+                    <input class="finput u-flex1-min0" id="setStoragePath" type="text" placeholder="留空 = 默认（%APPDATA%\qing）" autocomplete="off" spellcheck="false">
+                    <button class="btn sm" type="button" data-np-pick="dir" data-np-target="setStoragePath" data-np-title="选择保存路径" style="display:none">选择…</button>
+                    <button class="btn sm" type="button" data-np-open="setStoragePath" style="display:none">打开</button>
+                  </div>
+                  <p class="set-item-subnote" id="setStoragePathEffective" style="display:none"></p>
+                </div>
+              </div>
+
+              <div class="set-item set-item-indent" data-setitem>
+                <div class="set-item-info">
+                  <div class="set-item-title">单文件正文上限</div>
+                  <div class="set-item-desc">大体积正文落盘分段加载的单文件容量保护（留空默认 512 MB）。</div>
+                </div>
+                <div class="set-item-ctrl set-num-group">
+                  <input class="finput set-ctrl-num" id="setBodySpoolFileMB" type="number" min="0" step="64" placeholder="512">
+                  <span class="set-kv-unit">MB</span>
+                </div>
+              </div>
+
+              <div class="set-item set-item-indent" data-setitem>
+                <div class="set-item-info">
+                  <div class="set-item-title">正文目录总量上限</div>
+                  <div class="set-item-desc">正文存储目录总容量上限，超出按最旧自动淘汰（留空默认 4096 MB）。</div>
+                </div>
+                <div class="set-item-ctrl set-num-group">
+                  <input class="finput set-ctrl-num" id="setBodySpoolTotalMB" type="number" min="0" step="256" placeholder="4096">
+                  <span class="set-kv-unit">MB</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="set-group" data-setgroup="会话粘性与诊断">
+            <h3 class="set-group-title">会话粘性与诊断</h3>
+            <div class="set-card">
+              <label class="set-item set-item-click" data-setitem>
+                <span class="set-item-ico"><svg class="set-ico" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><use href="/web/icons/sprite.svg#ic_tab_collection"/></svg></span>
+                <div class="set-item-info">
+                  <div class="set-item-title">记住各域名的 Cookie（stickycookie）</div>
+                  <div class="set-item-desc">仅在客户端未带同名 Cookie 时补齐，数据仅存内存、关窗清空；重发亦可用。</div>
+                </div>
+                <div class="set-item-ctrl">
+                  <span class="switch"><input type="checkbox" id="setStickyCookie"><span class="slider"></span></span>
+                </div>
+              </label>
+
+              <label class="set-item set-item-click set-item-indent" data-setitem>
+                <div class="set-item-info">
+                  <div class="set-item-title">记住各域名的 Authorization（stickyauth）</div>
+                  <div class="set-item-desc">仅在客户端未带同名鉴权头时补齐（客户端自带头永远优先）。</div>
+                </div>
+                <div class="set-item-ctrl">
+                  <span class="switch"><input type="checkbox" id="setStickyAuth"><span class="slider"></span></span>
+                </div>
+              </label>
+
+              <div class="set-item set-item-stack set-item-indent" data-setitem>
+                <div class="set-item-top">
+                  <div class="set-item-info">
+                    <div class="set-item-title">粘性生效域名与清理</div>
+                    <div class="set-item-desc" id="stickyHint">已记住：-</div>
+                  </div>
+                  <div class="set-item-ctrl">
+                    <button class="btn sm" id="btnStickyClear" type="button">清空粘性数据</button>
+                  </div>
+                </div>
+                <div class="set-item-body">
+                  <input class="finput u-w100" id="setStickyHosts" type="text" placeholder="留空 = 对所有域名生效；也可填 *.example.com">
+                </div>
+              </div>
+
+              <div class="set-item set-item-stack" data-setitem>
+                <label class="set-item-top set-item-click">
+                  <span class="set-item-ico"><svg class="set-ico" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><use href="/web/icons/sprite.svg#ic_bar_console"/></svg></span>
+                  <div class="set-item-info">
+                    <div class="set-item-title">详细档卡顿诊断日志（30ms 阈值）</div>
+                    <div class="set-item-desc" id="jankHint">轻量档：只记超过 100ms 的卡顿（上限 6MB）</div>
+                  </div>
+                  <div class="set-item-ctrl">
+                    <span class="switch"><input type="checkbox" id="setJankLevel"><span class="slider"></span></span>
+                  </div>
+                </label>
+                <div class="set-item-body">
+                  <div class="set-inline-row">
+                    <button class="btn sm" id="btnJankOpen" type="button">打开目录</button>
+                    <button class="btn sm" id="btnJankClear" type="button">清空日志</button>
+                    <span class="set-jank-meta" id="jankMeta">占用 -</span>
+                  </div>
+                  <p class="set-desc">
+                    自动记录帧耗时、耗时函数与列表条数至 <b>jank.jsonl</b>，写满滚动清理（轻量 2MB×3 / 详细 10MB×3），<b>不记录</b> URL、请求头与正文。
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 分组 1：模型 -->
+        <section class="set-pane" id="setAiPaneModels" data-setpane="ai-models" data-setpane-title="AI · 模型" role="tabpanel" hidden>
+          <h2 class="set-page-title">模型</h2>
+          <div class="set-group" id="setAiSecModels" data-setgroup="模型接入点">
+            <h3 class="set-group-title">模型接入点</h3>
+            <div class="set-card">
+              <div class="set-item set-item-stack" data-setitem>
+                <div class="set-item-top">
+                  <span class="set-item-ico"><svg class="set-ico" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><use href="/web/icons/sprite.svg#ui_brain"/></svg></span>
+                  <div class="set-item-info">
+                    <div class="set-item-title">已配置的模型接入点</div>
+                    <div class="set-item-desc" id="setAiProfilesHint">点击任意接入点卡片展开编辑</div>
+                  </div>
+                  <div class="set-item-ctrl">
+                    <button class="btn sm primary" id="setAiProfileNew" type="button">新增接入点</button>
+                  </div>
+                </div>
+                <div class="set-item-body">
+                  <div class="ai-set-list" id="setAiProfiles"></div>
+                </div>
+              </div>
+            </div>
+            <div class="ai-pf-body ai-set-editor" id="setAiEditor" hidden>
+              <div class="ai-pf-nm ai-set-ed-title" id="setAiEditorTitle">新增接入点</div>
+              <div class="ai-set-kv-list">
+                <label class="ai-set-kv-row">
+                  <span class="ai-set-kv-lbl">厂商预设</span>
+                  <select data-qsel class="finput ai-set-kv-ctrl" id="setAiPreset"></select>
+                </label>
+                <label class="ai-set-kv-row">
+                  <span class="ai-set-kv-lbl">名称</span>
+                  <input class="finput ai-set-kv-ctrl" id="setAiPfName" type="text" placeholder="如：我的 GPT-4o" autocomplete="off">
+                </label>
+                <label class="ai-set-kv-row">
+                  <span class="ai-set-kv-lbl">Base URL</span>
+                  <input class="finput ai-set-kv-ctrl" id="setAiPfBase" type="text" placeholder="如：https://api.openai.com/v1" autocomplete="off" spellcheck="false">
+                </label>
+                <label class="ai-set-kv-row">
+                  <span class="ai-set-kv-lbl">API Key</span>
+                  <input class="finput ai-set-kv-ctrl" id="setAiPfKey" type="password" placeholder="API Key" autocomplete="new-password">
+                </label>
+              </div>
+              <label class="ai-set-chk ai-set-init-none ai-set-mt-sm" id="setAiPfClearKeyRow">
+                <input type="checkbox" id="setAiPfClearKey">清除已存的 Key
+              </label>
+              <input type="hidden" id="setAiPfModel" value="">
+              <div class="ai-set-subhd">
+                <span class="setAi-lbl">模型清单</span>
+                <span class="ai-set-hint" id="setAiPfModelsHint"></span>
+              </div>
+              <div class="ai-mlist" id="setAiPfModels"></div>
+              <div class="ai-madd">
+                <input class="finput ai-set-flex" id="setAiPfModelAdd" placeholder="添加模型名（回车）" autocomplete="off" spellcheck="false">
+                <button class="btn sm" id="setAiPfModelAddBtn" type="button">添加</button>
+                <button class="btn sm" id="setAiPfFetchModels" type="button">从上游获取</button>
+              </div>
+              <div class="ai-upwrap" id="setAiPfUp" hidden></div>
+              <div class="ai-set-caps" id="setAiPfCaps" hidden></div>
+              <div class="ai-set-kv-list ai-set-mt">
+                <div class="ai-set-kv-row">
+                  <span class="ai-set-kv-lbl">思考能力</span>
+                  <div class="ai-set-kv-inline">
+                    <label class="ai-set-chk" id="setAiPfReasonRow">
+                      <input type="checkbox" id="setAiPfReason" checked>启用思考
+                    </label>
+                    <span class="ai-set-hint" id="setAiPfReasonHint"></span>
+                  </div>
+                </div>
+                <div class="ai-set-kv-row ai-set-init-none" id="setAiPfEffortRow">
+                  <span class="ai-set-kv-lbl">思考档位</span>
+                  <select data-qsel class="finput ai-set-sel-md" id="setAiPfEffort"></select>
+                </div>
+                <label class="ai-set-kv-row">
+                  <span class="ai-set-kv-lbl">工具模式</span>
+                  <select data-qsel class="finput ai-set-sel-lg" id="setAiPfToolMode">
+                    <option value="">自动（默认）</option>
+                    <option value="native">原生调用（native）</option>
+                    <option value="text">文本模式（text）</option>
+                  </select>
+                </label>
+              </div>
+              <div class="ai-set-ed-foot">
+                <button class="btn sm danger" id="setAiEditorDel" type="button" hidden>删除接入点</button>
+                <span class="ai-set-hint" id="setAiEditorHint"></span>
+                <span class="sp"></span>
+                <button class="btn sm" id="setAiEditorCancel" type="button">取消</button>
+                <button class="btn sm primary" id="setAiEditorOk" type="button">确定</button>
+              </div>
+            </div>
+          </div>
+      </section>
+
+        <!-- 分组 2：对话 -->
+        <section class="set-pane" id="setAiPaneChat" data-setpane="ai-chat" data-setpane-title="AI · 对话" role="tabpanel" hidden>
+          <h2 class="set-page-title">对话</h2>
+          <div class="set-group" id="setAiSecChat" data-setgroup="对话与权限">
+            <h3 class="set-group-title">对话与权限</h3>
+            <div class="set-card">
+              <div class="set-item" data-setitem>
+                <span class="set-item-ico"><svg class="set-ico" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><use href="/web/icons/sprite.svg#ic_indicator_security"/></svg></span>
+                <div class="set-item-info">
+                  <div class="set-item-title">默认权限档</div>
+                  <div class="set-item-desc">控制 AI 调用修改类工具时的默认授权策略。</div>
+                </div>
+                <div class="set-item-ctrl">
+                  <select data-qsel class="finput ai-set-sel-md" id="setAiPerm">
+                    <option value="readonly">只读</option>
+                    <option value="approve">授权</option>
+                    <option value="full">完全</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="set-item" data-setitem>
+                <span class="set-item-ico"><svg class="set-ico" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><use href="/web/icons/sprite.svg#ic_action_send"/></svg></span>
+                <div class="set-item-info">
+                  <div class="set-item-title">生成中发送</div>
+                  <div class="set-item-desc">AI 正在回复时发送新消息的处理方式。</div>
+                </div>
+                <div class="set-item-ctrl">
+                  <select data-qsel class="finput ai-set-sel-md" id="setAiSendMode">
+                    <option value="queue">排队等待（推荐）</option>
+                    <option value="interrupt">立即插队</option>
+                  </select>
+                </div>
+              </div>
+
+              <label class="set-item set-item-click" data-setitem>
+                <span class="set-item-ico"><svg class="set-ico" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><use href="/web/icons/sprite.svg#ic_history"/></svg></span>
+                <div class="set-item-info">
+                  <div class="set-item-title">保留对话历史</div>
+                  <div class="set-item-desc">将 AI 对话记录持久化保存在本地历史抽屉中。</div>
+                </div>
+                <div class="set-item-ctrl">
+                  <span class="switch"><input type="checkbox" id="setAiHistory"><span class="slider"></span></span>
+                </div>
+              </label>
+
+              <label class="set-item set-item-click" data-setitem>
+                <span class="set-item-ico"><svg class="set-ico" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><use href="/web/icons/sprite.svg#ui_brain"/></svg></span>
+                <div class="set-item-info">
+                  <div class="set-item-title">显示思考过程</div>
+                  <div class="set-item-desc">在回复气泡中展开推理模型的思考链路。</div>
+                </div>
+                <div class="set-item-ctrl">
+                  <span class="switch"><input type="checkbox" id="setAiShowReasoning"><span class="slider"></span></span>
+                </div>
+              </label>
+            </div>
+          </div>
+
+          <div class="set-group" data-setgroup="工作目录">
+            <h3 class="set-group-title">工作目录</h3>
+            <div class="set-card">
+              <div class="set-item set-item-stack" data-setitem>
+                <div class="set-item-top">
+                  <span class="set-item-ico"><svg class="set-ico" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><use href="/web/icons/sprite.svg#ic_action_folder_expand"/></svg></span>
+                  <div class="set-item-info">
+                    <div class="set-item-title">AI 工作目录</div>
+                    <div class="set-item-desc">AI 工具读写与导出文件时的默认根目录（留空使用默认目录）。</div>
+                  </div>
+                </div>
+                <div class="set-item-body">
+                  <div class="ai-set-workdir">
+                    <input class="finput ai-set-flex" id="setAiWorkDir" type="text" placeholder="留空使用默认目录" autocomplete="off" spellcheck="false">
+                    <button class="btn sm" id="setAiWorkDirPick" type="button" hidden>选择…</button>
+                    <button class="btn sm" id="setAiWorkDirOpen" type="button" hidden>打开</button>
+                  </div>
+                  <p class="ai-set-hint ai-set-eff" id="setAiWorkDirEffective" hidden></p>
+                </div>
+              </div>
+            </div>
+          </div>
+      </section>
+
+        <!-- 分组 3：护栏与预算 -->
+        <section class="set-pane" id="setAiPaneGuard" data-setpane="ai-guard" data-setpane-title="AI · 护栏与预算" role="tabpanel" hidden>
+          <h2 class="set-page-title">护栏与预算</h2>
+          <div class="set-group" id="setAiSecGuard" data-setgroup="执行上限">
+            <h3 class="set-group-title">单轮执行上限</h3>
+            <div class="set-card">
+              <div class="set-item" data-setitem>
+                <span class="set-item-ico"><svg class="set-ico" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><use href="/web/icons/sprite.svg#ic_action_sort"/></svg></span>
+                <div class="set-item-info">
+                  <div class="set-item-title">最大步数</div>
+                  <div class="set-item-desc">单轮对话最多连续执行的工具调用步数（留空默认 30 步）。</div>
+                </div>
+                <div class="set-item-ctrl set-num-group">
+                  <input class="finput set-ctrl-num" id="setAiMaxSteps" type="number" min="1" max="1000" step="1" placeholder="30">
+                  <span class="set-kv-unit">步</span>
+                </div>
+              </div>
+
+              <div class="set-item" data-setitem>
+                <span class="set-item-ico"><svg class="set-ico" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><use href="/web/icons/sprite.svg#ui_stats"/></svg></span>
+                <div class="set-item-info">
+                  <div class="set-item-title">Token 预算</div>
+                  <div class="set-item-desc">单次会话上下文与输出的总 Token 预算上限（留空默认 128000）。</div>
+                </div>
+                <div class="set-item-ctrl set-num-group">
+                  <input class="finput set-ctrl-num" id="setAiTokenBudget" type="number" min="1000" max="10000000" step="1000" placeholder="128000">
+                  <span class="set-kv-unit">tokens</span>
+                </div>
+              </div>
+
+              <div class="set-item" data-setitem>
+                <span class="set-item-ico"><svg class="set-ico" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><use href="/web/icons/sprite.svg#ic_action_raw"/></svg></span>
+                <div class="set-item-info">
+                  <div class="set-item-title">单工具输出上限</div>
+                  <div class="set-item-desc">单次工具返回内容截断阈值，防止大正文撑爆上下文（留空默认 65536 字节）。</div>
+                </div>
+                <div class="set-item-ctrl set-num-group">
+                  <input class="finput set-ctrl-num" id="setAiToolOutputLimit" type="number" min="1024" max="10000000" step="1024" placeholder="65536">
+                  <span class="set-kv-unit">字节</span>
+                </div>
+              </div>
+
+              <div class="set-item" data-setitem>
+                <span class="set-item-ico"><svg class="set-ico" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><use href="/web/icons/sprite.svg#ic_tool_timestamp"/></svg></span>
+                <div class="set-item-info">
+                  <div class="set-item-title">审批超时</div>
+                  <div class="set-item-desc">授权模式下等待手动确认的最长时间，超时自动拒绝（留空默认 180 秒）。</div>
+                </div>
+                <div class="set-item-ctrl set-num-group">
+                  <input class="finput set-ctrl-num" id="setAiApprovalTimeoutSec" type="number" min="5" max="3600" step="1" placeholder="180">
+                  <span class="set-kv-unit">秒</span>
+                </div>
+              </div>
+            </div>
+          </div>
+      </section>
+
+        <!-- 分组 4：联网搜索 -->
+        <section class="set-pane" id="setAiPaneSearch" data-setpane="ai-search" data-setpane-title="AI · 联网搜索" role="tabpanel" hidden>
+          <h2 class="set-page-title">联网搜索</h2>
+          <div class="set-group" id="setAiSecSearch" data-setgroup="搜索源配置">
+            <h3 class="set-group-title">搜索源配置</h3>
+            <div class="set-card">
+              <div class="set-item" data-setitem>
+                <span class="set-item-ico"><svg class="set-ico" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><use href="/web/icons/sprite.svg#ui_search"/></svg></span>
+                <div class="set-item-info">
+                  <div class="set-item-title">搜索源</div>
+                  <div class="set-item-desc">选择 AI 联网检索时使用的搜索引擎或接口提供商。</div>
+                </div>
+                <div class="set-item-ctrl">
+                  <select data-qsel class="finput ai-set-sel-lg" id="setAiSearchProvider"></select>
+                </div>
+              </div>
+
+              <div class="set-item set-item-stack" data-setitem>
+                <div class="set-item-top">
+                  <span class="set-item-ico"><svg class="set-ico" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><use href="/web/icons/sprite.svg#ic_editor_locked"/></svg></span>
+                  <div class="set-item-info">
+                    <div class="set-item-title">搜索 API Key</div>
+                    <div class="set-item-desc">第三方搜索接口鉴权密钥（免费源可留空）。</div>
+                  </div>
+                </div>
+                <div class="set-item-body">
+                  <div class="ai-set-kv-inline">
+                    <input class="finput ai-set-flex" id="setAiSearchKey" type="password" placeholder="未设置" autocomplete="new-password">
+                    <label class="ai-set-chk">
+                      <input type="checkbox" id="setAiSearchKeyClear">清除 Key
+                    </label>
+                  </div>
+                </div>
+              </div>
+
+              <div class="set-item set-item-stack" data-setitem>
+                <div class="set-item-top">
+                  <span class="set-item-ico"><svg class="set-ico" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><use href="/web/icons/sprite.svg#ic_state_link_on"/></svg></span>
+                  <div class="set-item-info">
+                    <div class="set-item-title">自定义搜索地址</div>
+                    <div class="set-item-desc">留空使用默认地址，<code class="inline">{q}</code> 将替换为搜索关键词。</div>
+                  </div>
+                </div>
+                <div class="set-item-body">
+                  <div class="ai-set-kv-inline">
+                    <input class="finput ai-set-flex" id="setAiSearchUrl" type="text" placeholder="https://cn.bing.com/search?q={q}" autocomplete="off" spellcheck="false">
+                    <button class="btn sm" id="setAiSearchUrlReset" type="button">恢复默认</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+      </section>
+
+        <!-- 分组 5：定时任务 -->
+        <section class="set-pane" id="setAiPaneTasks" data-setpane="ai-tasks" data-setpane-title="AI · 定时任务" role="tabpanel" hidden>
+          <h2 class="set-page-title">定时任务</h2>
+          <div class="set-group" id="setAiSecTasks" data-setgroup="自动巡检与定时任务">
+            <h3 class="set-group-title">任务列表</h3>
+            <div class="set-card">
+              <div class="set-item set-item-stack" data-setitem>
+                <div class="set-item-top">
+                  <span class="set-item-ico"><svg class="set-ico" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><use href="/web/icons/sprite.svg#ic_tool_timestamp"/></svg></span>
+                  <div class="set-item-info">
+                    <div class="set-item-title">已配置的定时任务</div>
+                    <div class="set-item-desc">未指定权限档的任务默认按「只读」执行。<span class="ai-set-hint" id="setAiTasksHint"></span></div>
+                  </div>
+                  <div class="set-item-ctrl">
+                    <button class="btn sm primary" id="setAiTaskNew" type="button">新增任务</button>
+                  </div>
+                </div>
+                <div class="set-item-body">
+                  <div class="ai-set-list" id="setAiTasks"></div>
+                </div>
+              </div>
+            </div>
+            <div class="ai-pf-body ai-set-editor" id="setAiTaskEditor" hidden>
+              <div class="ai-pf-nm ai-set-ed-title" id="setAiTaskEditorTitle">新增任务</div>
+              <div class="ai-set-kv-list">
+                <label class="ai-set-kv-row">
+                  <span class="ai-set-kv-lbl">任务名称</span>
+                  <input class="finput ai-set-kv-ctrl" id="setAiTaskName" type="text" placeholder="如：每日体检" autocomplete="off">
+                </label>
+                <label class="ai-set-kv-row ai-set-kv-top">
+                  <span class="ai-set-kv-lbl">提示词</span>
+                  <textarea class="finput ai-set-kv-ctrl ai-set-ta-flat" id="setAiTaskPrompt" rows="3" placeholder="必填，如：检查异常会话并生成摘要" spellcheck="false"></textarea>
+                </label>
+                <div class="ai-set-kv-row">
+                  <span class="ai-set-kv-lbl">执行排期</span>
+                  <div class="ai-set-kv-inline">
+                    <select data-qsel class="finput ai-set-sel-sm" id="setAiTaskScheduleMode">
+                      <option value="daily">每日</option>
+                      <option value="every">每 N 分钟</option>
+                    </select>
+                    <label class="ai-set-inline" id="setAiTaskDailyAtRow">
+                      <span class="set-kv-unit">时间</span>
+                      <input class="finput ai-set-time" id="setAiTaskDailyAt" type="text" data-qtime placeholder="HH:MM" autocomplete="off">
+                    </label>
+                    <label class="ai-set-inline ai-set-init-none" id="setAiTaskEveryRow">
+                      <span class="set-kv-unit">间隔</span>
+                      <input class="finput ai-set-num" id="setAiTaskEvery" type="number" min="1" step="1" placeholder="30">
+                      <span class="set-kv-unit">分钟</span>
+                    </label>
+                  </div>
+                </div>
+                <label class="ai-set-kv-row">
+                  <span class="ai-set-kv-lbl">接入点</span>
+                  <select data-qsel class="finput ai-set-kv-ctrl" id="setAiTaskProfile"></select>
+                </label>
+                <label class="ai-set-kv-row">
+                  <span class="ai-set-kv-lbl">模型</span>
+                  <select data-qsel class="finput ai-set-kv-ctrl" id="setAiTaskModel"></select>
+                </label>
+                <div class="ai-set-kv-row">
+                  <span class="ai-set-kv-lbl">权限与状态</span>
+                  <div class="ai-set-kv-inline">
+                    <select data-qsel class="finput ai-set-sel-sm" id="setAiTaskPerm">
+                      <option value="">只读（默认）</option>
+                      <option value="approve">授权</option>
+                      <option value="full">完全</option>
+                    </select>
+                    <label class="ai-set-chk">
+                      <input type="checkbox" id="setAiTaskEnabled" checked>启用
+                    </label>
+                  </div>
+                </div>
+              </div>
+              <div class="ai-set-ed-foot">
+                <span class="ai-set-hint" id="setAiTaskHint"></span>
+                <span class="sp"></span>
+                <button class="btn sm" id="setAiTaskCancel" type="button">取消</button>
+                <button class="btn sm primary" id="setAiTaskOk" type="button">确定</button>
+              </div>
+            </div>
+          </div>
+      </section>
+
+        <!-- 分组 6：MCP 访问令牌 -->
+        <section class="set-pane" id="setAiPaneMcp" data-setpane="ai-mcp" data-setpane-title="AI · MCP 访问令牌" role="tabpanel" hidden>
+          <h2 class="set-page-title">MCP 访问令牌</h2>
+          <div class="set-group" id="setAiSecMcp" data-setgroup="MCP 认证与令牌">
+            <h3 class="set-group-title">访问认证</h3>
+            <div class="set-card">
+              <label class="set-item set-item-click" data-setitem>
+                <span class="set-item-ico"><svg class="set-ico" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><use href="/web/icons/sprite.svg#ic_tool_mcp"/></svg></span>
+                <div class="set-item-info">
+                  <div class="set-item-title">启用 MCP 访问令牌认证</div>
+                  <div class="set-item-desc">仅校验 <code class="inline">/mcp</code> 端点，不影响常规抓包与代理功能。</div>
+                </div>
+                <div class="set-item-ctrl">
+                  <span class="switch"><input type="checkbox" id="setTokenEnabled"><span class="slider"></span></span>
+                </div>
+              </label>
+
+              <div class="set-item set-item-stack" data-setitem>
+                <div class="set-item-top">
+                  <span class="set-item-ico"><svg class="set-ico" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><use href="/web/icons/sprite.svg#ic_editor_locked"/></svg></span>
+                  <div class="set-item-info">
+                    <div class="set-item-title">令牌管理</div>
+                    <div class="set-item-desc">创建后请妥善保存完整令牌，或在下方列表点击「复制」。</div>
+                  </div>
+                </div>
+                <div class="set-item-body">
+                  <div class="ai-tok-create">
+                    <input class="finput ai-set-flex" id="aiTokName" type="text" placeholder="新令牌名称（如 Claude Desktop）" autocomplete="off" spellcheck="false">
+                    <button class="btn sm primary" id="aiTokCreateBtn" type="button">新建令牌</button>
+                  </div>
+                  <div class="tok-list ai-tok-list" id="aiTokList"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+      </section>
+
+
+        <!-- ================= 分类 6：关于 ================= -->
+        <section class="set-pane" id="setAboutPane" data-setpane="about" data-setpane-title="关于" role="tabpanel" hidden>
+          <h2 class="set-page-title">关于</h2>
+
+          <div class="set-group" data-setgroup="关于 qing 版本与环境">
+            <h3 class="set-group-title">关于 qing</h3>
+            <div class="set-card set-about-card">
+              <div class="set-about-hero" data-setitem>
+                <img class="set-about-logo" src="/favicon.ico" alt="qing" draggable="false">
+                <div class="set-about-hero-info">
+                  <div class="set-about-title-row">
+                    <span class="set-about-name">qing</span>
+                    <span class="set-about-ver" id="aboutVer">dev</span>
+                  </div>
+                  <p class="set-about-desc">开源跨平台 HTTP/HTTPS 抓包与网络调试工具</p>
+                </div>
+                <div class="set-about-hero-act">
+                  <button class="btn primary" id="aboutCheckUpdate" type="button" data-tip="检测 GitHub 最新正式版本">检查更新</button>
+                </div>
+              </div>
+
+              <div class="set-about-meta" id="aboutMeta" data-sel-scope="about-meta" data-setitem>
+                <div class="set-about-meta-row">
+                  <span class="set-about-meta-k">当前版本</span>
+                  <span class="set-about-meta-v" id="aboutMetaVer">-</span>
+                </div>
+                <div class="set-about-meta-row">
+                  <span class="set-about-meta-k">运行平台</span>
+                  <span class="set-about-meta-v" id="aboutMetaPlatform">-</span>
+                </div>
+                <div class="set-about-meta-row">
+                  <span class="set-about-meta-k">运行环境</span>
+                  <span class="set-about-meta-v" id="aboutMetaRuntime">-</span>
+                </div>
+                <div class="set-about-meta-row">
+                  <span class="set-about-meta-k">开源协议</span>
+                  <span class="set-about-meta-v" id="aboutMetaLicense">MIT License</span>
+                </div>
+              </div>
+
+              <div class="set-about-actions" data-setitem>
+                <button class="btn sm set-about-btn" id="aboutRepoBtn" type="button" data-tip="在默认浏览器中打开 GitHub 项目主页">
+                  <svg class="qi" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><use href="/web/icons/sprite.svg#ic_state_link_on"/></svg>
+                  <span>项目主页</span>
+                </button>
+                <button class="btn sm set-about-btn" id="aboutIssuesBtn" type="button" data-tip="前往 GitHub Issues 反馈问题或建议">
+                  <svg class="qi" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><use href="/web/icons/sprite.svg#ic_editor_chat"/></svg>
+                  <span>问题反馈</span>
+                </button>
+                <button class="btn sm set-about-btn" id="aboutCopyBtn" type="button" data-tip="复制版本与环境信息，便于提 Issue 时粘贴">
+                  <svg class="qi" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><use href="/web/icons/sprite.svg#ic_action_copy"/></svg>
+                  <span>复制环境信息</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div class="set-group" data-setgroup="第三方开源许可">
+            <h3 class="set-group-title">第三方开源许可</h3>
+            <div class="set-card set-card-pad">
+              <div class="set-lic-list">
           <details class="set-lic-item">
             <summary class="set-lic-sum">
               <span class="set-lic-title">Material Symbols (Outlined)</span>
@@ -2393,18 +3046,16 @@ OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.</pre>
           </details>
         </div>
+            </div>
+            <div class="set-license">
+              图标：Material Symbols (Outlined) · Apache-2.0 · 代码编辑器：CodeMirror 6 · MIT · 代码高亮：highlight.js 11.9.0 · BSD-3-Clause<br>
+              完整第三方开源许可声明见仓库根目录 THIRD_PARTY_NOTICES.md
+            </div>
+          </div>
+        </section>
+
+        <div class="set-search-empty" id="setSearchEmpty" hidden>未找到匹配的设置项</div>
       </div>
-
-    </div>
-
-    <div class="set-search-empty" id="setSearchEmpty" hidden>未找到匹配的设置项</div>
-    <div class="set-hint-bar">
-      <span class="u-muted-sm" id="setHint"></span>
-    </div>
-    <div class="set-license">
-      图标：Material Symbols (Outlined) · Apache-2.0<br>
-      代码编辑器：CodeMirror 6 · MIT · 代码高亮：highlight.js 11.9.0 · BSD-3-Clause<br>
-      完整第三方开源许可声明见上方「关于」及仓库根目录 THIRD_PARTY_NOTICES.md
     </div>
   </div>
 </div>
@@ -2984,7 +3635,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.</pre>
     <span class="sp"></span>
     <button class="ai-btn" id="aiNewChatBtn" type="button" title="清空聊天并开始新对话">新建对话</button>
     <button class="ai-btn" id="aiHistoryBtn" type="button" title="查看历史对话记录">历史</button>
-    <button class="ai-btn" id="aiSettingsBtn" type="button" title="打开 AI 设置"><svg viewBox="0 0 24 24" fill="currentColor" width="15" height="15"><use href="/web/icons/sprite.svg#ic_action_settings"/></svg>
+    <button class="ai-btn" id="aiSettingsBtn" type="button" title="打开 AI 设置"><svg viewBox="0 0 24 24" fill="currentColor" width="15" height="15"><use href="/web/icons/sprite.svg#ic_tab_settings"/></svg>
     </button>
   </div>
 
@@ -3059,7 +3710,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.</pre>
         <div class="ai-sendmode-wrap" id="aiSendModeWrap" hidden>
           <button class="btn sm ai-sendmode-btn" id="aiSendModeBtn" type="button" data-tip="切换本次发送模式（排队等待 / 立即插队）">排队</button>
         </div>
-        <button class="ai-btn pri ai-sendbtn" id="aiSendBtn" type="button">发送</button>
+        <button class="ai-btn pri ai-sendbtn" id="aiSendBtn" type="button" disabled>发送</button>
         <button class="ai-btn danger ai-stopbtn" id="aiStopBtn" type="button" disabled>停止</button>
       </div>
     </div>
@@ -3081,306 +3732,6 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.</pre>
     <div class="ai-hist-list" id="aiHistList"></div>
   </div>
 
-  <!-- AI 设置居中模态弹窗（6 分组） -->
-  <div class="bpdlgmask" id="aiSettingsModal">
-    <div class="bpdlg ai-set-dlg" role="dialog" aria-modal="true" aria-labelledby="aiSettingsTitle">
-      <div class="bpdlg-h ai-set-head">
-        <span id="aiSettingsTitle">AI 设置</span>
-        <span class="ai-set-status" id="setAiStatus"></span>
-        <button class="x ai-set-close" id="aiSettingsClose" type="button" aria-label="关闭"><svg class="qi" viewBox="0 0 24 24" fill="currentColor"><use href="/web/icons/sprite.svg#ic_close"/></svg></button>
-      </div>
-      <div class="bpdlg-b ai-set-main">
-        <div class="ai-set-nav" id="aiSetNav" role="tablist" aria-label="AI 设置分组">
-          <span class="ai-set-nav-ind" id="aiSetNavInd" aria-hidden="true"></span>
-          <button class="ai-set-nav-item active" type="button" role="tab" aria-selected="true" data-aisect="models">模型</button>
-          <button class="ai-set-nav-item" type="button" role="tab" aria-selected="false" data-aisect="chat">对话</button>
-          <button class="ai-set-nav-item" type="button" role="tab" aria-selected="false" data-aisect="guard">护栏与预算</button>
-          <button class="ai-set-nav-item" type="button" role="tab" aria-selected="false" data-aisect="search">联网搜索</button>
-          <button class="ai-set-nav-item" type="button" role="tab" aria-selected="false" data-aisect="tasks">定时任务</button>
-          <button class="ai-set-nav-item" type="button" role="tab" aria-selected="false" data-aisect="mcp">MCP 访问令牌</button>
-        </div>
-        <div class="ai-set-body" id="aiSetBody">
-          <!-- 分组 1：模型 -->
-          <div class="ai-set-pane" data-aipane="models">
-            <div class="section ai-set-sec" id="setAiSecModels">
-              <h4>模型</h4>
-              <div class="ai-set-list" id="setAiProfiles"></div>
-              <div class="ai-set-bar">
-                <button class="btn sm" id="setAiProfileNew" type="button">新增接入点</button>
-                <span class="ai-set-hint" id="setAiProfilesHint"></span>
-              </div>
-              <div class="ai-pf-body ai-set-editor" id="setAiEditor" hidden>
-                <div class="ai-pf-nm ai-set-ed-title" id="setAiEditorTitle">新增接入点</div>
-                <div class="ai-set-kv-list">
-                  <label class="ai-set-kv-row">
-                    <span class="ai-set-kv-lbl">厂商预设</span>
-                    <select data-qsel class="finput ai-set-kv-ctrl" id="setAiPreset"></select>
-                  </label>
-                  <label class="ai-set-kv-row">
-                    <span class="ai-set-kv-lbl">名称</span>
-                    <input class="finput ai-set-kv-ctrl" id="setAiPfName" type="text" placeholder="如：我的 GPT-4o" autocomplete="off">
-                  </label>
-                  <label class="ai-set-kv-row">
-                    <span class="ai-set-kv-lbl">Base URL</span>
-                    <input class="finput ai-set-kv-ctrl" id="setAiPfBase" type="text" placeholder="如：https://api.openai.com/v1" autocomplete="off" spellcheck="false">
-                  </label>
-                  <label class="ai-set-kv-row">
-                    <span class="ai-set-kv-lbl">API Key</span>
-                    <input class="finput ai-set-kv-ctrl" id="setAiPfKey" type="password" placeholder="API Key" autocomplete="new-password">
-                  </label>
-                </div>
-                <label class="ai-set-chk ai-set-init-none ai-set-mt-sm" id="setAiPfClearKeyRow">
-                  <input type="checkbox" id="setAiPfClearKey">清除已存的 Key
-                </label>
-                <input type="hidden" id="setAiPfModel" value="">
-                <div class="ai-set-subhd">
-                  <span class="setAi-lbl">模型清单</span>
-                  <span class="ai-set-hint" id="setAiPfModelsHint"></span>
-                </div>
-                <div class="ai-mlist" id="setAiPfModels"></div>
-                <div class="ai-madd">
-                  <input class="finput ai-set-flex" id="setAiPfModelAdd" placeholder="添加模型名（回车）" autocomplete="off" spellcheck="false">
-                  <button class="btn sm" id="setAiPfModelAddBtn" type="button">添加</button>
-                  <button class="btn sm" id="setAiPfFetchModels" type="button">从上游获取</button>
-                </div>
-                <div class="ai-upwrap" id="setAiPfUp" hidden></div>
-                <div class="ai-set-caps" id="setAiPfCaps" hidden></div>
-                <div class="ai-set-kv-list ai-set-mt">
-                  <div class="ai-set-kv-row">
-                    <span class="ai-set-kv-lbl">思考能力</span>
-                    <div class="ai-set-kv-inline">
-                      <label class="ai-set-chk" id="setAiPfReasonRow">
-                        <input type="checkbox" id="setAiPfReason" checked>启用思考
-                      </label>
-                      <span class="ai-set-hint" id="setAiPfReasonHint"></span>
-                    </div>
-                  </div>
-                  <div class="ai-set-kv-row ai-set-init-none" id="setAiPfEffortRow">
-                    <span class="ai-set-kv-lbl">思考档位</span>
-                    <select data-qsel class="finput ai-set-sel-md" id="setAiPfEffort"></select>
-                  </div>
-                  <label class="ai-set-kv-row">
-                    <span class="ai-set-kv-lbl">工具模式</span>
-                    <select data-qsel class="finput ai-set-sel-lg" id="setAiPfToolMode">
-                      <option value="">自动（默认）</option>
-                      <option value="native">原生调用（native）</option>
-                      <option value="text">文本模式（text）</option>
-                    </select>
-                  </label>
-                </div>
-                <div class="ai-set-ed-foot">
-                  <button class="btn sm danger" id="setAiEditorDel" type="button" hidden>删除接入点</button>
-                  <span class="ai-set-hint" id="setAiEditorHint"></span>
-                  <span class="sp"></span>
-                  <button class="btn sm" id="setAiEditorCancel" type="button">取消</button>
-                  <button class="btn sm primary" id="setAiEditorOk" type="button">确定</button>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <!-- 分组 2：对话 -->
-          <div class="ai-set-pane" data-aipane="chat" hidden>
-            <div class="section ai-set-sec" id="setAiSecChat">
-              <h4>对话与权限</h4>
-              <div class="ai-set-kv-list">
-                <label class="ai-set-kv-row">
-                  <span class="ai-set-kv-lbl">默认权限档</span>
-                  <select data-qsel class="finput ai-set-sel-md" id="setAiPerm">
-                    <option value="readonly">只读</option>
-                    <option value="approve">授权</option>
-                    <option value="full">完全</option>
-                  </select>
-                </label>
-                <label class="ai-set-kv-row">
-                  <span class="ai-set-kv-lbl">生成中发送</span>
-                  <select data-qsel class="finput ai-set-sel-md" id="setAiSendMode">
-                    <option value="queue">排队等待（推荐）</option>
-                    <option value="interrupt">立即插队</option>
-                  </select>
-                </label>
-              </div>
-              <div class="ai-set-sw-list">
-                <label class="set-switch-row">
-                  <span class="switch"><input type="checkbox" id="setAiHistory"><span class="slider"></span></span>
-                  <span>保留对话历史</span>
-                </label>
-                <label class="set-switch-row">
-                  <span class="switch"><input type="checkbox" id="setAiShowReasoning"><span class="slider"></span></span>
-                  <span>显示思考过程</span>
-                </label>
-              </div>
-            </div>
-            <div class="section ai-set-sec">
-              <h4>工作目录</h4>
-              <div class="ai-set-workdir">
-                <input class="finput ai-set-flex" id="setAiWorkDir" type="text" placeholder="留空使用默认目录" autocomplete="off" spellcheck="false">
-                <button class="btn sm" id="setAiWorkDirPick" type="button" data-np-pick="dir" data-np-target="setAiWorkDir" data-np-title="选择 AI 工作目录" hidden>选择…</button>
-                <button class="btn sm" id="setAiWorkDirOpen" type="button" data-np-open="setAiWorkDir" hidden>打开</button>
-              </div>
-              <p class="ai-set-hint ai-set-eff" id="setAiWorkDirEffective" hidden></p>
-            </div>
-          </div>
-
-          <!-- 分组 3：护栏与预算 -->
-          <div class="ai-set-pane" data-aipane="guard" hidden>
-            <div class="section ai-set-sec" id="setAiSecGuard">
-              <h4>护栏与预算</h4>
-              <div class="ai-set-kv-list">
-                <label class="ai-set-kv-row">
-                  <span class="ai-set-kv-lbl">最大步数</span>
-                  <div class="ai-set-kv-inline">
-                    <input class="finput ai-set-num-lg" id="setAiMaxSteps" type="number" min="1" max="1000" step="1" placeholder="30">
-                    <span class="set-kv-unit">步</span>
-                  </div>
-                </label>
-                <label class="ai-set-kv-row">
-                  <span class="ai-set-kv-lbl">Token 预算</span>
-                  <div class="ai-set-kv-inline">
-                    <input class="finput ai-set-num-lg" id="setAiTokenBudget" type="number" min="1000" max="10000000" step="1000" placeholder="128000">
-                    <span class="set-kv-unit">tokens</span>
-                  </div>
-                </label>
-                <label class="ai-set-kv-row">
-                  <span class="ai-set-kv-lbl">单工具输出上限</span>
-                  <div class="ai-set-kv-inline">
-                    <input class="finput ai-set-num-lg" id="setAiToolOutputLimit" type="number" min="1024" max="10000000" step="1024" placeholder="65536">
-                    <span class="set-kv-unit">字节</span>
-                  </div>
-                </label>
-                <label class="ai-set-kv-row">
-                  <span class="ai-set-kv-lbl">审批超时</span>
-                  <div class="ai-set-kv-inline">
-                    <input class="finput ai-set-num-lg" id="setAiApprovalTimeoutSec" type="number" min="5" max="3600" step="1" placeholder="180">
-                    <span class="set-kv-unit">秒</span>
-                  </div>
-                </label>
-              </div>
-              <p class="set-desc">留空使用默认值（步数 30、预算 128000、输出 65536 字节、超时 180 秒）。</p>
-            </div>
-          </div>
-
-          <!-- 分组 4：联网搜索 -->
-          <div class="ai-set-pane" data-aipane="search" hidden>
-            <div class="section ai-set-sec" id="setAiSecSearch">
-              <h4>联网搜索</h4>
-              <div class="ai-set-kv-list">
-                <label class="ai-set-kv-row">
-                  <span class="ai-set-kv-lbl">搜索源</span>
-                  <select data-qsel class="finput ai-set-sel-lg" id="setAiSearchProvider"></select>
-                </label>
-                <div class="ai-set-kv-row">
-                  <span class="ai-set-kv-lbl">API Key</span>
-                  <div class="ai-set-kv-inline ai-set-flex">
-                    <input class="finput ai-set-flex" id="setAiSearchKey" type="password" placeholder="未设置" autocomplete="new-password">
-                    <label class="ai-set-chk">
-                      <input type="checkbox" id="setAiSearchKeyClear">清除 Key
-                    </label>
-                  </div>
-                </div>
-                <div class="ai-set-kv-row">
-                  <span class="ai-set-kv-lbl">自定义地址</span>
-                  <div class="ai-set-kv-inline ai-set-flex">
-                    <input class="finput ai-set-flex" id="setAiSearchUrl" type="text" placeholder="https://cn.bing.com/search?q={q}" autocomplete="off" spellcheck="false">
-                    <button class="btn sm" id="setAiSearchUrlReset" type="button">恢复默认</button>
-                  </div>
-                </div>
-              </div>
-              <p class="set-desc">留空使用默认地址，<code class="inline">{q}</code> 将替换为搜索关键词。</p>
-            </div>
-          </div>
-
-          <!-- 分组 5：定时任务 -->
-          <div class="ai-set-pane" data-aipane="tasks" hidden>
-            <div class="section ai-set-sec" id="setAiSecTasks">
-              <h4>定时任务</h4>
-              <div class="ai-set-list" id="setAiTasks"></div>
-              <div class="ai-set-bar">
-                <button class="btn sm" id="setAiTaskNew" type="button">新增任务</button>
-                <span class="ai-set-hint" id="setAiTasksHint"></span>
-              </div>
-              <p class="set-desc">未指定权限档的任务默认按「只读」执行。</p>
-            </div>
-            <div class="section ai-pf-body ai-set-editor" id="setAiTaskEditor" hidden>
-              <div class="ai-pf-nm ai-set-ed-title" id="setAiTaskEditorTitle">新增任务</div>
-              <div class="ai-set-kv-list">
-                <label class="ai-set-kv-row">
-                  <span class="ai-set-kv-lbl">任务名称</span>
-                  <input class="finput ai-set-kv-ctrl" id="setAiTaskName" type="text" placeholder="如：每日体检" autocomplete="off">
-                </label>
-                <label class="ai-set-kv-row ai-set-kv-top">
-                  <span class="ai-set-kv-lbl">提示词</span>
-                  <textarea class="finput ai-set-kv-ctrl ai-set-ta-flat" id="setAiTaskPrompt" rows="3" placeholder="必填，如：检查异常会话并生成摘要" spellcheck="false"></textarea>
-                </label>
-                <div class="ai-set-kv-row">
-                  <span class="ai-set-kv-lbl">执行排期</span>
-                  <div class="ai-set-kv-inline">
-                    <select data-qsel class="finput ai-set-sel-sm" id="setAiTaskScheduleMode">
-                      <option value="daily">每日</option>
-                      <option value="every">每 N 分钟</option>
-                    </select>
-                    <label class="ai-set-inline" id="setAiTaskDailyAtRow">
-                      <span class="set-kv-unit">时间</span>
-                      <input class="finput ai-set-time" id="setAiTaskDailyAt" type="text" data-qtime placeholder="HH:MM" autocomplete="off">
-                    </label>
-                    <label class="ai-set-inline ai-set-init-none" id="setAiTaskEveryRow">
-                      <span class="set-kv-unit">间隔</span>
-                      <input class="finput ai-set-num" id="setAiTaskEvery" type="number" min="1" step="1" placeholder="30">
-                      <span class="set-kv-unit">分钟</span>
-                    </label>
-                  </div>
-                </div>
-                <label class="ai-set-kv-row">
-                  <span class="ai-set-kv-lbl">接入点</span>
-                  <select data-qsel class="finput ai-set-kv-ctrl" id="setAiTaskProfile"></select>
-                </label>
-                <label class="ai-set-kv-row">
-                  <span class="ai-set-kv-lbl">模型</span>
-                  <select data-qsel class="finput ai-set-kv-ctrl" id="setAiTaskModel"></select>
-                </label>
-                <div class="ai-set-kv-row">
-                  <span class="ai-set-kv-lbl">权限与状态</span>
-                  <div class="ai-set-kv-inline">
-                    <select data-qsel class="finput ai-set-sel-sm" id="setAiTaskPerm">
-                      <option value="">只读（默认）</option>
-                      <option value="approve">授权</option>
-                      <option value="full">完全</option>
-                    </select>
-                    <label class="ai-set-chk">
-                      <input type="checkbox" id="setAiTaskEnabled" checked>启用
-                    </label>
-                  </div>
-                </div>
-              </div>
-              <div class="ai-set-ed-foot">
-                <span class="ai-set-hint" id="setAiTaskHint"></span>
-                <span class="sp"></span>
-                <button class="btn sm" id="setAiTaskCancel" type="button">取消</button>
-                <button class="btn sm primary" id="setAiTaskOk" type="button">确定</button>
-              </div>
-            </div>
-          </div>
-
-          <!-- 分组 6：MCP 访问令牌 -->
-          <div class="ai-set-pane" data-aipane="mcp" hidden>
-            <div class="section ai-set-sec" id="setAiSecMcp">
-              <h4>MCP 访问令牌</h4>
-              <label class="set-switch-row">
-                <span class="switch"><input type="checkbox" id="setTokenEnabled"><span class="slider"></span></span>
-                <span>启用 MCP 访问令牌认证（仅校验 <code class="inline">/mcp</code> 端点）</span>
-              </label>
-              <p class="set-desc">不影响常规抓包与代理功能。创建后请妥善保存完整令牌，或在下方列表点击「复制」。</p>
-              <div class="ai-tok-create">
-                <input class="finput ai-set-flex" id="aiTokName" type="text" placeholder="新令牌名称（如 Claude Desktop）" autocomplete="off" spellcheck="false">
-                <button class="btn sm primary" id="aiTokCreateBtn" type="button">新建令牌</button>
-              </div>
-              <div class="tok-list ai-tok-list" id="aiTokList"></div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-  </div>
 </div>
 
 <!-- ==================== 拦截器窗口==================== -->
@@ -3536,16 +3887,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.</pre>
 // （用户看到的「重写列表还是默认黄色强调色」就是这个原因）。
 // 这里在**顶层**加一条兜底监听：不动各窗口既有的业务监听，只补这三类外观 key。
 // 三个 API 都只做「重算当前值」（幂等、不回写 localStorage）⇒ 不会互相触发成环。
-window.addEventListener('storage', function(e){
-  try{
-    if(!e || !e.key) return;
-    // THEME_KEY 跨窗口同步已由常驻脚本 child_shared.js 的 bindKernelThemeSync 统一接管，此处不再重复监听。
-    if(e.key === ACCENT_KEY){ initAccent(); return; }
-    if(e.key === SURFACE_KEY || e.key === GLASS_ALPHA_KEY){ if(typeof initSurface === 'function') initSurface(); return; }
-    if(e.key === CODE_THEME_KEY){ if(typeof initCodeTheme === 'function') initCodeTheme(); return; }
-    if(e.key === UI_FONT_KEY){ if(typeof applyUiFont === 'function') applyUiFont(e.newValue, false); return; }
-  }catch(err){}
-});
+// THEME_KEY / THEME_EFF_KEY / ACCENT_KEY / SURFACE_KEY / GLASS_ALPHA_KEY 由 child_shared.js 统一监听；CODE_THEME_KEY / UI_FONT_KEY 由 caption_theme.js 统一监听。
 </script>
 <script src="/web/js/rules_scripts.js"></script>
 <script src="/web/js/implicit_scrollbar.js"></script>

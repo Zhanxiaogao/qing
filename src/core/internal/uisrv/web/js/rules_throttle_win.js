@@ -1111,8 +1111,7 @@ function bindTokenSettings(){
       const c = document.getElementById('setTokenEnabled');
       if(c && st) c.checked = !!st.enabled;
     });
-    const m = document.getElementById('aiSettingsModal');
-    if(m && m.classList.contains('show')) tokRender();
+    if(document.getElementById('aiTokList')) tokRender();
     if(typeof MCP_WIN_PAGE !== 'undefined' && MCP_WIN_PAGE && typeof mcpWinRender === 'function'){
       mcpWinRender();
     }

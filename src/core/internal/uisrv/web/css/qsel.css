@@ -29,7 +29,7 @@ select.qsel-hidden{display:none !important}
 .qsel-lbl{flex:1 1 auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left;padding-block:1px;margin-block:-1px}
 .qsel-btn.is-ph .qsel-lbl{color:var(--fg3)}
 .qsel-car{flex:0 0 auto;width:10px;height:10px;color:var(--fg3);transition:transform var(--m-fast) var(--ease-enter),color var(--m-micro) var(--ease-enter)}
-.qsel-btn.on .qsel-car{transform:rotate(180deg);color:var(--accent)}
+.qsel-btn.on .qsel-car{transform:rotate(180deg);color:var(--accent-text)}
 /* 重写 URL 行的请求方式下拉：与输入框同高同边框同字号 */
 .re-urlrow .qsel-btn.qsel-btn{border:0;border-right:1px solid var(--line);border-radius:0;background:var(--bg3);padding:0 10px;font-size:var(--fs-3);height:auto;align-self:stretch}
 .re-urlrow .qsel-btn.qsel-btn:hover{border-color:transparent;border-right-color:var(--line)}

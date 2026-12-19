@@ -19,36 +19,71 @@ package main
 // 与 /bpedit 新建窗同一口径；几何记忆仍按 id 存盘，不受影响。
 
 import (
+	"fmt"
 	"net/url"
+	"strings"
 	"sync"
+	"sync/atomic"
 
 	webview "github.com/webview/webview_go"
 )
 
 const (
-	rewriteEditWinW = 820
-	rewriteEditWinH = 760
+	rewriteEditWinW       = 820
+	rewriteEditWinH       = 760
+	rewriteNewKeyPrefix   = "__new__#"
+	rewriteNewCascadeStep = 28
+	rewriteNewCascadeMax  = 6
 )
 
 var (
 	rewriteEditMu   sync.Mutex
 	rewriteEditWins = map[string]*childWin{}
+	rewriteNewSeq   uint64
 )
 
-// openRewriteEditWindow 打开某条规则的重写详情窗；已存在则激活置前。
-func openRewriteEditWindow(mainWin webview.WebView, mainHwnd uintptr, uiURL, ruleID, ruleName string, dark bool) bool {
-	key := ruleID
-	path := "/rewriteedit"
-	title := "重写详情 — qing"
-	if ruleID != "" {
-		path = "/rewriteedit?id=" + url.QueryEscape(ruleID)
-		if ruleName != "" {
-			title = "编辑：" + ruleName
+// allocRewriteNewChildWin 为每次「新建规则」分配独立多实例窗口，
+// 回收已确认销毁的旧新建窗，并对并发新建窗按 28px 级联错位。
+func allocRewriteNewChildWin() (string, *childWin) {
+	rewriteEditMu.Lock()
+	defer rewriteEditMu.Unlock()
+	activeNew := 0
+	for k, c := range rewriteEditWins {
+		if !strings.HasPrefix(k, rewriteNewKeyPrefix) {
+			continue
 		}
-	} else {
-		key = "__new__"
+		if c == nil || atomic.LoadInt32(&c.closed) != 0 {
+			delete(rewriteEditWins, k)
+			continue
+		}
+		activeNew++
 	}
-	c := rewriteEditChildWin(key)
+	rewriteNewSeq++
+	key := fmt.Sprintf("%s%d", rewriteNewKeyPrefix, rewriteNewSeq)
+	c := &childWin{
+		posName:        "rewriteedit-__new__",
+		destroyOnClose: true,
+		cascadeOffset:  int32(activeNew%rewriteNewCascadeMax) * rewriteNewCascadeStep,
+		skipPosSave:    activeNew > 0,
+	}
+	rewriteEditWins[key] = c
+	return key, c
+}
+
+// openRewriteEditWindow 打开某条规则的重写详情窗；编辑已有规则时已存在则激活置前，
+// 空 ruleID（新建规则）每次分配独立新窗口。
+func openRewriteEditWindow(mainWin webview.WebView, mainHwnd uintptr, uiURL, ruleID, ruleName string, dark bool) bool {
+	if ruleID == "" {
+		_, c := allocRewriteNewChildWin()
+		return c.open(mainWin, mainHwnd, uiURL, "/rewriteedit",
+			"新建规则 — qing", rewriteEditWinW, rewriteEditWinH, dark)
+	}
+	path := "/rewriteedit?id=" + url.QueryEscape(ruleID)
+	title := "重写详情 — qing"
+	if ruleName != "" {
+		title = "编辑：" + ruleName
+	}
+	c := rewriteEditChildWin(ruleID)
 	c.destroyOnClose = true // 每次打开都重新加载页面，绝不复用旧 DOM/旧 state
 	return c.open(mainWin, mainHwnd, uiURL, path,
 		title, rewriteEditWinW, rewriteEditWinH, dark)

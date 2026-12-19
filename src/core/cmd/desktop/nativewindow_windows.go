@@ -29,6 +29,7 @@ const (
 	wmSysCommand    = 0x0112 // WM_SYSCOMMAND
 	wmSetCursor     = 0x0020 // WM_SETCURSOR
 	wmShowWindow    = 0x0018 // WM_SHOWWINDOW
+	wmSettingChange = 0x001A // WM_SETTINGCHANGE
 
 	// WM_USER + 0x77：请在 UI 线程触发编辑子窗的关闭前脏确认钩子
 	wmChildCloseConfirm = 0x0400 + 0x77
@@ -439,6 +440,16 @@ func titlebarWndProc(hwnd uintptr, msg uint32, wParam, lParam uintptr) uintptr {
 			layoutOverlays(hwnd)
 		}
 		return r
+
+	case wmSettingChange:
+		// 系统外观切换时由主窗异步刷新 Go 侧缓存并在 system 模式下广播，避免阻塞 WndProc。
+		if isMainWinHwnd(hwnd) && isImmersiveColorSetParam(lParam) {
+			go func() {
+				if uiServerRef != nil {
+					uiServerRef.NotifySystemThemeChanged()
+				}
+			}()
+		}
 
 	case wmDpiChanged:
 		stopSnap(hwnd)
@@ -934,6 +945,20 @@ func nativeStartDrag(hwnd uintptr) {
 	var p winPoint
 	procGetCursorPos.Call(uintptr(unsafe.Pointer(&p)))
 	procSendMessage.Call(hwnd, wmNCLButtonDown, htCaption, packMessagePoint(p))
+}
+
+func isImmersiveColorSetParam(lParam uintptr) bool {
+	if lParam == 0 {
+		return false
+	}
+	const want = "ImmersiveColorSet"
+	base := unsafe.Pointer(lParam)
+	for i := 0; i < len(want); i++ {
+		if *(*uint16)(unsafe.Add(base, uintptr(i)*2)) != uint16(want[i]) {
+			return false
+		}
+	}
+	return *(*uint16)(unsafe.Add(base, uintptr(len(want))*2)) == 0
 }
 
 // setupWindowControls 移除系统标题栏，并把窗口控制函数绑定给前端页面。

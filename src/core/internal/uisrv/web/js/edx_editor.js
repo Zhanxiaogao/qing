@@ -587,9 +587,38 @@ var EDX = (function(){
     return [];
   }
 
-  function mkTheme(t){
+  function isDarkNow(){
+    return !document.documentElement.classList.contains('light');
+  }
+  var _cmThemeEntries = [];
+  var _cmThemeObsBound = false;
+  var _cmLastDark = null;
+  function ensureCmThemeObserver(){
+    if(_cmThemeObsBound || typeof MutationObserver !== 'function') return;
+    _cmThemeObsBound = true;
+    _cmLastDark = isDarkNow();
+    var obs = new MutationObserver(function(){
+      var dark = isDarkNow();
+      if(dark === _cmLastDark) return;
+      _cmLastDark = dark;
+      for(var i = _cmThemeEntries.length - 1; i >= 0; i--){
+        var ent = _cmThemeEntries[i];
+        if(!ent || !ent.view || !ent.el || !ent.el.isConnected){
+          _cmThemeEntries.splice(i, 1);
+          continue;
+        }
+        try{
+          ent.view.dispatch({ effects: ent.comp.reconfigure(mkTheme(ent.el, dark)) });
+        }catch(e){}
+      }
+    });
+    obs.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+  }
+
+  function mkTheme(t, dark){
     var cs = getComputedStyle(t);
     var pad = cs.padding || '10px 12px';
+    var useDark = (typeof dark === 'boolean') ? dark : isDarkNow();
     return Q.EditorView.theme({
       '&': { height: '100%', backgroundColor: 'transparent', color: 'inherit' },
       '&.cm-focused': { outline: 'none' },
@@ -604,7 +633,7 @@ var EDX = (function(){
       '&.cm-focused .cm-selectionBackground': { backgroundColor: 'var(--accent-a15) !important' },
       '.edx-hit': { backgroundColor: 'var(--accent-a15)', borderRadius: '2px' },
       '.edx-hit.cur': { boxShadow: 'inset 0 0 0 1px var(--accent)' }
-    });
+    }, { dark: useDark });
   }
 
   function mkHandle(st){
@@ -639,7 +668,7 @@ var EDX = (function(){
       if(qg) qg.style.display = 'none';
     }catch(e){}
 
-    var langC = new Qc.Compartment(), roC = new Qc.Compartment(), wrC = new Qc.Compartment();
+    var langC = new Qc.Compartment(), roC = new Qc.Compartment(), wrC = new Qc.Compartment(), themeC = new Qc.Compartment();
     var roExt = function(on){ return on ? [Qc.EditorState.readOnly.of(true), Qc.EditorView.editable.of(false)] : []; };
 
     var view = new Qc.EditorView({
@@ -710,11 +739,13 @@ var EDX = (function(){
             { tag: Qc.tags.emphasis, color: 'var(--hl-emphasis, inherit)' },
             { tag: Qc.tags.invalid, color: 'var(--hl-deletion, inherit)' }
           ])),
-          mkTheme(t)
+          themeC.of(mkTheme(t, isDarkNow()))
         ]
       }),
       parent: wrap
     });
+    _cmThemeEntries.push({ view: view, el: t, comp: themeC });
+    ensureCmThemeObserver();
 
     // ：语言要跟着正文走。以前只在 attach 那一刻算一次 —— 新建规则时正文为空
     // （判定成 text），之后粘贴 JSON 永远不会上色；重写响应「写入 json 后没有配色」就是这条。

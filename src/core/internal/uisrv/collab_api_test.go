@@ -155,7 +155,7 @@ func TestCollabPingWorksOnUIPortWhenCaptureStopped(t *testing.T) {
 	if err := json.Unmarshal(bundleRec.Body.Bytes(), &rb); err != nil || rb["ok"] != true {
 		t.Fatalf("rules-bundle invalid: %v %s", err, bundleRec.Body.String())
 	}
-	for _, k := range []string{"rewrite", "breakpoints", "gateway", "throttle", "breakpointTimeoutSec"} {
+	for _, k := range []string{"rewrite", "breakpoints", "gateway", "throttle", "breakpointTimeoutSec", "autoHighlight", "sslProxying"} {
 		if _, exists := rb[k]; !exists {
 			t.Fatalf("rules-bundle 缺少 %s 字段", k)
 		}

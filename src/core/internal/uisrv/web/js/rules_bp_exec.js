@@ -747,11 +747,8 @@ async function initBpexecWindow(){
   document.body.classList.add(isResp ? 'bpreswin' : 'bpexreqwin');
   document.title = (isResp ? '断点执行器 · 响应' : '断点执行器 · 请求') + ' — qing';
 
-  try{ const t = localStorage.getItem(THEME_KEY); if(t) applyTheme(t, false); }catch(e){}
-  try{
-    const tr = await fetch(CORE + '/api/theme');
-    if(tr.ok){ applyThemeKernel(await tr.json()); }
-  }catch(e){}
+  applyThemeFromLocalOrSSR();
+  try{ await syncThemeFromKernel(); }catch(e){}
 
   bindBpExec();
   await bpPollPending();
@@ -766,7 +763,6 @@ async function initBpexecWindow(){
     bpTickTimer();
   }, 600);
   const onBpVisible = () => {
-    try{ const t = localStorage.getItem(THEME_KEY); if(t) applyTheme(t, false); }catch(e){}
     bpPollPending().then(()=>bpExecRender()).catch(()=>{});
   };
   const onBpHidden = () => {

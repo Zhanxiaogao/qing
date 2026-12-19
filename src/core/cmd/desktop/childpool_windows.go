@@ -36,8 +36,9 @@ const (
 )
 
 type pooledChildShell struct {
-	view webview.WebView
-	hwnd uintptr
+	view  webview.WebView
+	hwnd  uintptr
+	theme string
 }
 
 var (
@@ -124,7 +125,7 @@ func createPooledChildShellOnUI(mainWin webview.WebView) {
 	setWindowClassBackground(hwnd, webViewBgHex(theme))
 	v.Navigate("about:blank")
 
-	shell := &pooledChildShell{view: v, hwnd: hwnd}
+	shell := &pooledChildShell{view: v, hwnd: hwnd, theme: theme}
 	childPoolMu.Lock()
 	if atomic.LoadInt32(&childPoolClosing) != 0 || childPoolIdle != nil {
 		childPoolMu.Unlock()
@@ -175,15 +176,21 @@ func acquireChildWebView(theme string) (webview.WebView, uintptr, bool) {
 
 		if shell != nil && shell.view != nil && shell.hwnd != 0 {
 			if alive, _, _ := procIsWindow.Call(shell.hwnd); alive != 0 {
-				shell.view.Resume()
-				shell.view.SetVisible(true)
-				setWindowClassBackground(shell.hwnd, webViewBgHex(theme))
-				// 后台空闲时再补 1 个通用空壳，不抢占当前子窗加载。
-				scheduleChildShellWarmup(mainWebView, childShellRefillDelay)
-				return shell.view, shell.hwnd, true
+				// 预热空壳的 WebView2 默认底色在创建时已固定；主题不一致时丢弃重建，避免新子窗首帧错色闪烁。
+				if shell.theme == "" || shell.theme == theme {
+					shell.view.Resume()
+					shell.view.SetVisible(true)
+					setWindowClassBackground(shell.hwnd, webViewBgHex(theme))
+					// 后台空闲时再补 1 个通用空壳，不抢占当前子窗加载。
+					scheduleChildShellWarmup(mainWebView, childShellRefillDelay)
+					return shell.view, shell.hwnd, true
+				}
+				procDestroyWindow.Call(shell.hwnd)
+				shell.view.Destroy()
+			} else {
+				// 句柄已失效，清理后回落新建
+				shell.view.Destroy()
 			}
-			// 句柄已失效，清理后回落新建
-			shell.view.Destroy()
 		}
 	}
 
@@ -199,6 +206,33 @@ func acquireChildWebView(theme string) (webview.WebView, uintptr, bool) {
 	setWindowClassBackground(hwnd, webViewBgHex(theme))
 	scheduleChildShellWarmup(mainWebView, childShellRefillDelay)
 	return v, hwnd, false
+}
+
+// invalidateChildPoolTheme 在主题切换后丢弃底色过期的隐藏空壳，并在空闲期按新主题补充。
+func invalidateChildPoolTheme(theme string) {
+	if atomic.LoadInt32(&childPoolClosing) != 0 || mainWebView == nil {
+		return
+	}
+	childPoolMu.Lock()
+	shell := childPoolIdle
+	if shell == nil || shell.theme == theme {
+		childPoolMu.Unlock()
+		return
+	}
+	childPoolIdle = nil
+	childPoolMu.Unlock()
+
+	mainWebView.Dispatch(func() {
+		if shell.hwnd != 0 {
+			if alive, _, _ := procIsWindow.Call(shell.hwnd); alive != 0 {
+				procDestroyWindow.Call(shell.hwnd)
+			}
+		}
+		if shell.view != nil {
+			shell.view.Destroy()
+		}
+		scheduleChildShellWarmup(mainWebView, childShellRefillDelay)
+	})
 }
 
 // closeChildShellPoolNow 在主窗口关闭时销毁池内隐藏空壳，防止 webview 引用计数未归零导致进程残留。

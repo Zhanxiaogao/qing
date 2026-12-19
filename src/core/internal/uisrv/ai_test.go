@@ -1,6 +1,7 @@
 package uisrv
 
 import (
+	"context"
 	"encoding/json"
 	"io"
 	"net/http"
@@ -458,5 +459,183 @@ func TestAIConv_ConcurrentInterruptSerializes(t *testing.T) {
 	last := msgs[len(msgs)-1]
 	if last.Role != ai.RoleAssistant || !strings.Contains(last.Content, "插队回复") {
 		t.Fatalf("末条历史应为插队回复: %+v", last)
+	}
+}
+
+type sseCaptureWriter struct {
+	mu      sync.Mutex
+	header  http.Header
+	code    int
+	buf     strings.Builder
+	onFlush func(snapshot string)
+}
+
+func newSSECaptureWriter(onFlush func(string)) *sseCaptureWriter {
+	return &sseCaptureWriter{header: make(http.Header), onFlush: onFlush}
+}
+
+func (w *sseCaptureWriter) Header() http.Header { return w.header }
+func (w *sseCaptureWriter) WriteHeader(code int) {
+	w.mu.Lock()
+	if w.code == 0 {
+		w.code = code
+	}
+	w.mu.Unlock()
+}
+func (w *sseCaptureWriter) Write(p []byte) (int, error) {
+	w.mu.Lock()
+	if w.code == 0 {
+		w.code = http.StatusOK
+	}
+	n, err := w.buf.Write(p)
+	w.mu.Unlock()
+	return n, err
+}
+func (w *sseCaptureWriter) Flush() {
+	if w.onFlush == nil {
+		return
+	}
+	w.mu.Lock()
+	snap := w.buf.String()
+	w.mu.Unlock()
+	w.onFlush(snap)
+}
+func (w *sseCaptureWriter) String() string {
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	return w.buf.String()
+}
+
+func TestAIChatPhaseEventsWaitingPrevAndCancel(t *testing.T) {
+	dir := t.TempDir()
+	s := newAIServerIn(t, dir)
+
+	turn1Entered := make(chan struct{})
+	turn1Release := make(chan struct{})
+	var callMu sync.Mutex
+	callCount := 0
+	model := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		callMu.Lock()
+		callCount++
+		n := callCount
+		callMu.Unlock()
+		w.Header().Set("Content-Type", "text/event-stream")
+		fl, _ := w.(http.Flusher)
+		if n == 1 {
+			frame, _ := json.Marshal(map[string]any{"choices": []any{map[string]any{"delta": map[string]any{"content": "t1-partial"}}}})
+			_, _ = io.WriteString(w, "data: "+string(frame)+"\n\n")
+			if fl != nil {
+				fl.Flush()
+			}
+			close(turn1Entered)
+			select {
+			case <-r.Context().Done():
+			case <-turn1Release:
+			}
+			return
+		}
+		frame, _ := json.Marshal(map[string]any{"choices": []any{map[string]any{"delta": map[string]any{"content": "ok-" + string(rune('0'+n))}}}})
+		_, _ = io.WriteString(w, "data: "+string(frame)+"\n\ndata: [DONE]\n\n")
+	}))
+	defer model.Close()
+	defer close(turn1Release)
+
+	recCfg := httptest.NewRecorder()
+	s.handleAIConfig(recCfg, httptest.NewRequest(http.MethodPost, "/api/ai/config",
+		strings.NewReader(`{"profiles":[{"id":"p1","name":"t","baseUrl":`+jsonStr(model.URL)+`,"model":"m","apiKey":"k"}],"activeProfile":"p1"}`)))
+	if recCfg.Code != 200 {
+		t.Fatalf("配置失败: %d %s", recCfg.Code, recCfg.Body.String())
+	}
+
+	turn1Done := make(chan struct{})
+	go func() {
+		defer close(turn1Done)
+		rec1 := httptest.NewRecorder()
+		s.handleAIChat(rec1, httptest.NewRequest(http.MethodPost, "/api/ai/chat",
+			strings.NewReader(`{"conversationId":"conv-phase","message":"t1"}`)))
+	}()
+
+	select {
+	case <-turn1Entered:
+	case <-time.After(3 * time.Second):
+		t.Fatal("等待第 1 轮进入模型超时")
+	}
+
+	// 第 2 轮在等锁期间必须立刻下发 waiting_prev，且客户端取消后不得泄露锁。
+	waitingSeen2 := make(chan struct{}, 1)
+	w2 := newSSECaptureWriter(func(snap string) {
+		if strings.Contains(snap, `"phase":"waiting_prev"`) {
+			select {
+			case waitingSeen2 <- struct{}{}:
+			default:
+			}
+		}
+	})
+	ctx2, cancel2 := context.WithCancel(context.Background())
+	req2 := httptest.NewRequest(http.MethodPost, "/api/ai/chat",
+		strings.NewReader(`{"conversationId":"conv-phase","message":"t2"}`)).WithContext(ctx2)
+	turn2Done := make(chan struct{})
+	go func() {
+		defer close(turn2Done)
+		s.handleAIChat(w2, req2)
+	}()
+	select {
+	case <-waitingSeen2:
+	case <-time.After(2 * time.Second):
+		t.Fatalf("第 2 轮未在锁释放前下发 waiting_prev: %s", w2.String())
+	}
+	cancel2()
+	select {
+	case <-turn2Done:
+	case <-time.After(2 * time.Second):
+		t.Fatal("第 2 轮取消后未及时返回")
+	}
+
+	// 第 3 轮排队后停止第 1 轮，验证 phase 顺序完整。
+	waitingSeen3 := make(chan struct{}, 1)
+	w3 := newSSECaptureWriter(func(snap string) {
+		if strings.Contains(snap, `"phase":"waiting_prev"`) {
+			select {
+			case waitingSeen3 <- struct{}{}:
+			default:
+			}
+		}
+	})
+	turn3Done := make(chan struct{})
+	go func() {
+		defer close(turn3Done)
+		s.handleAIChat(w3, httptest.NewRequest(http.MethodPost, "/api/ai/chat",
+			strings.NewReader(`{"conversationId":"conv-phase","message":"t3"}`)))
+	}()
+	select {
+	case <-waitingSeen3:
+	case <-time.After(2 * time.Second):
+		t.Fatalf("第 3 轮未下发 waiting_prev: %s", w3.String())
+	}
+
+	stopRec := httptest.NewRecorder()
+	s.handleAIStop(stopRec, httptest.NewRequest(http.MethodPost, "/api/ai/stop",
+		strings.NewReader(`{"conversationId":"conv-phase"}`)))
+
+	select {
+	case <-turn1Done:
+	case <-time.After(3 * time.Second):
+		t.Fatal("第 1 轮未停止")
+	}
+	select {
+	case <-turn3Done:
+	case <-time.After(3 * time.Second):
+		t.Fatal("第 3 轮未完成（可能 runMu 泄露）")
+	}
+
+	out := w3.String()
+	idxMeta := strings.Index(out, `"type":"meta"`)
+	idxWait := strings.Index(out, `"phase":"waiting_prev"`)
+	idxAsm := strings.Index(out, `"phase":"assembling_context"`)
+	idxCall := strings.Index(out, `"phase":"calling_model"`)
+	idxDone := strings.Index(out, `"type":"done"`)
+	if !(idxMeta >= 0 && idxMeta < idxWait && idxWait < idxAsm && idxAsm < idxCall && idxCall < idxDone) {
+		t.Fatalf("phase 顺序异常: meta=%d wait=%d asm=%d call=%d done=%d\n%s",
+			idxMeta, idxWait, idxAsm, idxCall, idxDone, out)
 	}
 }

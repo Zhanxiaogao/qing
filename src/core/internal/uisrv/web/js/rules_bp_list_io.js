@@ -391,12 +391,9 @@ async function initBreakpointWindow(){
   document.body.classList.add('bpwin');
   document.title = '断点列表 — qing';
 
-  // 主题：先本地避免闪烁，再用内核配置校正（与设置/重写窗口一致）
-  try{ const t = localStorage.getItem(THEME_KEY); if(t) applyTheme(t, false); }catch(e){}
-  try{
-    const tr = await fetch(CORE + '/api/theme');
-    if(tr.ok){ applyThemeKernel(await tr.json()); }
-  }catch(e){}
+  // 主题：优先尊重 SSR，再由内核配置校正
+  applyThemeFromLocalOrSSR();
+  try{ await syncThemeFromKernel(); }catch(e){}
 
   await bpLoad();
   // 同步内核的「启用断点」状态，让开关一进来就是真实值
@@ -551,12 +548,9 @@ function bindBpEditDirty(){
 async function initBpEditWindow(){
   document.body.classList.add('bpeditwin');
   setBpEditTitle('断点详情', false);
-  // 主题（先本地避免闪烁，再用内核配置校正，与其它独立窗口一致）
-  try{ const t = localStorage.getItem(THEME_KEY); if(t) applyTheme(t, false); }catch(e){}
-  try{
-    const tr = await fetch(CORE + '/api/theme');
-    if(tr.ok){ applyThemeKernel(await tr.json()); }
-  }catch(e){}
+  // 主题：优先尊重 SSR，再由内核配置校正
+  applyThemeFromLocalOrSSR();
+  try{ await syncThemeFromKernel(); }catch(e){}
 
   bpEditCurrentId = BPEDIT_ID;
   await bpLoad();
@@ -964,9 +958,11 @@ function bpExecRender(){
   bpRevokeImages();
   body.innerHTML = bpPaneHTML(p, d);
   bpFillImages(body);
-  // ：断点执行器的 body 编辑器也上色（语言取类型下拉）
+  qsEnhance(body);            // 统一下拉：断点执行器里的正文类型/状态码下拉
+  if(typeof EDX === 'object') EDX.autoBp();
+  // 先尝试 CM6 接管，未接管时再走 codeHLFor 回退，避免创建透明底外层冻结旧主题色。
   const _taBody = document.getElementById('bpBodyEdit');
-  if(_taBody){
+  if(_taBody && _taBody.dataset.cm !== '1'){
     codeHLFor(_taBody, function(){
       const s = document.getElementById('bpBodyType');
       const v = s ? s.value : 'text';
@@ -977,8 +973,6 @@ function bpExecRender(){
       return pickLang('', _taBody.value, '');
     });
   }
-  qsEnhance(body);            // 统一下拉：断点执行器里的正文类型/状态码下拉
-  if(typeof EDX === 'object') EDX.autoBp();
   bpTickTimer();
 }
 

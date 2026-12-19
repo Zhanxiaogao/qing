@@ -35,6 +35,8 @@ function wsSyncPanels(){
   qsEnhance(host);            // 统一下拉：WS 编辑器里的方向/类型下拉
   wsBindPanelControls();
   if(typeof EDX === 'object') EDX.autoWs();
+  const wsTa = document.getElementById('wsEText');
+  if(wsTa && wsTa.dataset.cm !== '1') codeHLFor(wsTa, () => pickLang('', wsTa.value, ''));
 }
 
 function wsEditorHTML(){
@@ -76,7 +78,6 @@ function wsBindPanelControls(){
   const $id = (x) => document.getElementById(x);
   const ta = $id('wsEText');
   if(ta){
-    codeHLFor(ta, () => pickLang('', ta.value, ''));
     ta.addEventListener('input', () => { wsPanel.editText = ta.value; });
   }
   const dir = $id('wsEDir');

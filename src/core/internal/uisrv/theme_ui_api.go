@@ -414,10 +414,13 @@ func (a *Server) handleTheme(w http.ResponseWriter, r *http.Request) {
 		if mode != "light" && mode != "dark" && mode != "system" {
 			mode = "dark"
 		}
-		// 实际生效值：dark/light 就是模式本身；system 一律现算系统应用外观
+		// 实际生效值：dark/light 一律以 mode 为准（避免陈旧 in.Theme 覆盖）；system 一律先清缓存再现算系统外观
 		// （前端只知道自己的 prefers-color-scheme，那是 WebView2 的判断，不等于 Windows 的应用模式）。
-		effective := in.Theme
-		if in.Theme != "light" && in.Theme != "dark" || mode == "system" {
+		var effective string
+		if mode == "light" || mode == "dark" {
+			effective = mode
+		} else {
+			InvalidateSystemTheme()
 			effective = ResolveThemeMode(mode)
 		}
 		a.cfgMu.Lock()
@@ -431,6 +434,31 @@ func (a *Server) handleTheme(w http.ResponseWriter, r *http.Request) {
 	default:
 		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
 	}
+}
+
+// NotifySystemThemeChanged 在收到操作系统外观变更通知时刷新系统主题缓存；
+// 若当前为 system 模式且生效明暗发生变化，立即向桌面端广播。
+func (a *Server) NotifySystemThemeChanged() {
+	InvalidateSystemTheme()
+	a.cfgMu.Lock()
+	mode := a.cfg.Theme
+	prev := a.cfg.EffectiveTheme
+	a.cfgMu.Unlock()
+	if mode != "system" {
+		return
+	}
+	effective := ResolveThemeMode("system")
+	if effective == prev {
+		return
+	}
+	a.cfgMu.Lock()
+	if a.cfg.Theme != "system" {
+		a.cfgMu.Unlock()
+		return
+	}
+	a.cfg.EffectiveTheme = effective
+	a.cfgMu.Unlock()
+	a.notifyTheme(effective)
 }
 
 // EffectiveThemeOrDefault 返回实际生效的明暗主题，缺省为 "dark"。
