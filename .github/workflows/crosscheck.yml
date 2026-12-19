@@ -14,8 +14,9 @@ on:
         type: boolean
         default: true
   push:
-    tags-ignore:
-      - "v*"
+    # 仅声明 branches（不声明 tags）：任意分支推送均触发，所有 tag（含 v* 发版 tag）均跳过，避免与 release.yml 重复跑 CI
+    branches:
+      - "**"
     paths:
       - "VERSION"
       - "CHANGELOG.md"
