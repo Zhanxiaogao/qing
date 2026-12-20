@@ -1,0 +1,6 @@
+{
+  "mobile.dns.empty_sub": "표준 DNS 또는 DoH 바이너리만 지원합니다",
+  "mobile.dns.empty_title": "분석할 DNS 패킷이 없습니다",
+  "mobile.dns.sec_detail": "DNS 상세 정보",
+  "mobile.dns.sec_raw_json": "원본 JSON"
+}

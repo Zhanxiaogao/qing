@@ -1,0 +1,20 @@
+{
+  "mobile.ui_kit.code_gen_title": "コード生成（{count} 種）",
+  "mobile.ui_kit.collapse_all": "すべて折りたたむ",
+  "mobile.ui_kit.count_items": "{count} 件",
+  "mobile.ui_kit.diff_no_changes": "両方の内容は完全に一致しています",
+  "mobile.ui_kit.expand_all": "すべて展開",
+  "mobile.ui_kit.find_close": "検索を閉じる",
+  "mobile.ui_kit.find_in_content_hint": "内容内を検索…",
+  "mobile.ui_kit.find_next": "次の一致",
+  "mobile.ui_kit.find_open": "ページ内検索",
+  "mobile.ui_kit.find_prev": "前の一致",
+  "mobile.ui_kit.find_zero": "0 件",
+  "mobile.ui_kit.format": "整形",
+  "mobile.ui_kit.json_err": "JSON 形式エラー：{err}",
+  "mobile.ui_kit.json_fix_before_save": "保存前に JSON 構文を修正してください：{err}",
+  "mobile.ui_kit.minify": "1 行に圧縮",
+  "mobile.ui_kit.text_truncated": "…（内容が長すぎるため先頭 {kb}KB のみ表示）",
+  "mobile.ui_kit.wrap_disable": "折り返しをオフ",
+  "mobile.ui_kit.wrap_enable": "折り返しをオン"
+}

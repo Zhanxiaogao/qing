@@ -1,0 +1,9 @@
+{
+  "desktop.boot.exiting": "正在結束…",
+  "desktop.boot.init_error": "頁面初始化異常，請檢視診斷日誌",
+  "desktop.boot.loading": "正在載入…",
+  "desktop.boot.loading_rewrite": "正在載入重寫規則…",
+  "desktop.boot.loading_settings": "正在載入設定…",
+  "desktop.boot.settings_unsupported": "目前環境不支援開啟設定視窗",
+  "desktop.boot.starting": "正在啟動…"
+}

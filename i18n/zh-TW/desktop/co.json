@@ -1,0 +1,14 @@
+{
+  "desktop.co.compressed": "加入 --compressed",
+  "desktop.co.compressed_desc": "（宣告接受壓縮回應）",
+  "desktop.co.cookie": "包含 Cookie",
+  "desktop.co.cookie_desc": "（帶上 Cookie 標頭，重現登入態）",
+  "desktop.co.escape": "轉義引號",
+  "desktop.co.escape_desc": "（內文含引號時用單引號包裹並轉義）",
+  "desktop.co.inc_headers": "包含請求標頭",
+  "desktop.co.inc_headers_desc": "（逐條 -H 輸出）",
+  "desktop.co.long_form": "使用長參數",
+  "desktop.co.long_form_desc": "（--request / --header 代替 -X / -H）",
+  "desktop.co.note": "這些選項只影響複製出來的命令文字，不改動任何實際請求。",
+  "desktop.co.sub": "影響「複製 cURL」產生的命令"
+}

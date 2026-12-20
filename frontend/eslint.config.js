@@ -41,6 +41,12 @@ export default tseslint.config(
     },
   },
   {
+    files: ['**/*.svelte.ts'],
+    languageOptions: {
+      parser: tseslint.parser,
+    },
+  },
+  {
     plugins: { qing },
   },
   // ---- 工单 #27 五条规范铁律（随规则落地逐条接线）----
@@ -78,5 +84,11 @@ export default tseslint.config(
   {
     files: ['frontend/src/**/*.ts', 'frontend/src/**/*.svelte'],
     rules: { 'qing/no-self-overlay': 'error' },
+  },
+  // 规则5：禁止硬编码中文文案（基线文件由 i18n/hardcoded-baseline.json 棘轮托管）。
+  {
+    files: ['frontend/src/**/*.ts', 'frontend/src/**/*.svelte'],
+    ignores: ['frontend/src/**/*.gen.ts', 'frontend/src/**/*.d.ts'],
+    rules: { 'qing/no-cjk-literal': 'error' },
   },
 );

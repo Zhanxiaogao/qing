@@ -1,0 +1,7 @@
+{
+  "desktop.help.about_toast": "qing {ver} — HTTP/HTTPS パケットキャプチャツール",
+  "desktop.help.docs_check_fail": "ドキュメントフォルダを確認できません",
+  "desktop.help.docs_checking": "ドキュメントフォルダを確認中",
+  "desktop.help.docs_open_fail": "ドキュメントフォルダを開けませんでした",
+  "desktop.help.env_copied": "バージョンと環境情報をコピーしました"
+}

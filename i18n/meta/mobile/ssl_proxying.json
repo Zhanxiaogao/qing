@@ -1,0 +1,201 @@
+{
+  "mobile.ssl_proxying.auto_reject": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/ssl_proxying_page.dart:314"
+  },
+  "mobile.ssl_proxying.auto_reject_sub": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/ssl_proxying_page.dart:315"
+  },
+  "mobile.ssl_proxying.badge_exclude": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/ssl_proxying_page.dart:381"
+  },
+  "mobile.ssl_proxying.badge_include": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/ssl_proxying_page.dart:381"
+  },
+  "mobile.ssl_proxying.bypass_clear_fail": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/ssl_proxying_page.dart:449"
+  },
+  "mobile.ssl_proxying.bypass_cleared": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/ssl_proxying_page.dart:446"
+  },
+  "mobile.ssl_proxying.bypass_empty_sub": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/ssl_proxying_page.dart:426"
+  },
+  "mobile.ssl_proxying.bypass_empty_title": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/ssl_proxying_page.dart:425"
+  },
+  "mobile.ssl_proxying.bypass_meta": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/ssl_proxying_page.dart:471",
+    "types": {
+      "bypasses": "int",
+      "hits": "int",
+      "reason": "String"
+    }
+  },
+  "mobile.ssl_proxying.clear_all_bypass_btn": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/ssl_proxying_page.dart:453"
+  },
+  "mobile.ssl_proxying.clear_bypass_msg": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/ssl_proxying_page.dart:439",
+    "types": {
+      "count": "int"
+    }
+  },
+  "mobile.ssl_proxying.clear_bypass_title": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/ssl_proxying_page.dart:438"
+  },
+  "mobile.ssl_proxying.delete_msg": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/ssl_proxying_page.dart:211",
+    "types": {
+      "name": "String"
+    }
+  },
+  "mobile.ssl_proxying.delete_title": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/ssl_proxying_page.dart:210"
+  },
+  "mobile.ssl_proxying.domain_rules": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/ssl_proxying_page.dart:130"
+  },
+  "mobile.ssl_proxying.edit_policy": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/ssl_proxying_page.dart:103"
+  },
+  "mobile.ssl_proxying.err_need_name": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/ssl_proxying_page.dart:160"
+  },
+  "mobile.ssl_proxying.err_need_rule": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/ssl_proxying_page.dart:166"
+  },
+  "mobile.ssl_proxying.internal_readonly": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/ssl_proxying_page.dart:389"
+  },
+  "mobile.ssl_proxying.load_err_lock": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/ssl_proxying_page.dart:51"
+  },
+  "mobile.ssl_proxying.load_fail": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/ssl_proxying_page.dart:284"
+  },
+  "mobile.ssl_proxying.menu_promote": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/ssl_proxying_page.dart:496"
+  },
+  "mobile.ssl_proxying.menu_remove_bypass": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/ssl_proxying_page.dart:497"
+  },
+  "mobile.ssl_proxying.mode_exclude": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/ssl_proxying_page.dart:117"
+  },
+  "mobile.ssl_proxying.mode_include": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/ssl_proxying_page.dart:118"
+  },
+  "mobile.ssl_proxying.new_policy": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/ssl_proxying_page.dart:103"
+  },
+  "mobile.ssl_proxying.new_policy_btn": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/ssl_proxying_page.dart:276"
+  },
+  "mobile.ssl_proxying.policy_name": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/ssl_proxying_page.dart:110"
+  },
+  "mobile.ssl_proxying.policy_sub": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/ssl_proxying_page.dart:104"
+  },
+  "mobile.ssl_proxying.promote_wild": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/ssl_proxying_page.dart:338"
+  },
+  "mobile.ssl_proxying.promote_wild_sub": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/ssl_proxying_page.dart:339"
+  },
+  "mobile.ssl_proxying.promoted_ok": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/ssl_proxying_page.dart:484"
+  },
+  "mobile.ssl_proxying.rules_preview": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/ssl_proxying_page.dart:389",
+    "types": {
+      "count": "int",
+      "preview": "String"
+    }
+  },
+  "mobile.ssl_proxying.save_err": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/ssl_proxying_page.dart:68",
+    "types": {
+      "err": "String"
+    }
+  },
+  "mobile.ssl_proxying.save_policy_btn": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/ssl_proxying_page.dart:182"
+  },
+  "mobile.ssl_proxying.saved_policy_named": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/ssl_proxying_page.dart:204",
+    "types": {
+      "name": "String"
+    }
+  },
+  "mobile.ssl_proxying.sec_profiles": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/ssl_proxying_page.dart:352",
+    "types": {
+      "count": "int"
+    }
+  },
+  "mobile.ssl_proxying.silent_bypass": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/ssl_proxying_page.dart:139"
+  },
+  "mobile.ssl_proxying.silent_drop": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/ssl_proxying_page.dart:325"
+  },
+  "mobile.ssl_proxying.silent_drop_sub": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/ssl_proxying_page.dart:326"
+  },
+  "mobile.ssl_proxying.tab_bypass_count": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/ssl_proxying_page.dart:265",
+    "types": {
+      "count": "int"
+    }
+  },
+  "mobile.ssl_proxying.tab_policy": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/ssl_proxying_page.dart:264"
+  },
+  "mobile.ssl_proxying.title": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/ssl_proxying_page.dart:243"
+  }
+}

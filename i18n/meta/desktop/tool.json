@@ -1,0 +1,20 @@
+{
+  "desktop.tool.collections": {
+    "desc": "左侧工具栏：API 集合"
+  },
+  "desktop.tool.envs": {
+    "desc": "左侧工具栏：环境变量"
+  },
+  "desktop.tool.history": {
+    "desc": "左侧工具栏：历史记录"
+  },
+  "desktop.tool.settings": {
+    "desc": "左侧工具栏：设置"
+  },
+  "desktop.tool.stats": {
+    "desc": "左侧工具栏：流量统计"
+  },
+  "desktop.tool.workbench": {
+    "desc": "左侧工具栏：工作台"
+  }
+}

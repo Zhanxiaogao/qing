@@ -1,0 +1,248 @@
+{
+  "desktop.ms.add_cond_tip": {
+    "desc": "main_events_search: 新增搜索项",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ms.add_filter_val_aria": {
+    "desc": "main_events_search: 添加筛选值",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ms.any": {
+    "desc": "main_events_search: 不限",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ms.clear_all_filters_tip": {
+    "desc": "main_events_search: 清除全部资源筛选",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ms.clear_filter": {
+    "desc": "main_events_search: 清除筛选",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ms.cond_applied": {
+    "desc": "main_events_search: 已应用条件「{name}」",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ms.cond_cleared": {
+    "desc": "main_events_search: 已取消条件「{name}」",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ms.cond_del_confirm": {
+    "desc": "main_events_search: 删除已保存的条件「{name}」？",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ms.cond_deleted": {
+    "desc": "main_events_search: 条件已删除",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ms.cond_name": {
+    "desc": "main_events_search: 条件名称",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ms.cond_name_ph": {
+    "desc": "main_events_search: 例如：只含 /api 的请求",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ms.cond_op_tip": {
+    "desc": "main_events_search: 条件",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ms.cond_saved_bar": {
+    "desc": "main_events_search: 条件已保存到快捷筛选栏",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ms.cond_truncated": {
+    "desc": "main_events_search: 该条件含 {n} 条，已截断为最多 {max} 条",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ms.config_cond_first": {
+    "desc": "main_events_search: 先在搜索行里配好条件，再点保存",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ms.content_type": {
+    "desc": "main_events_search: 内容类型",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ms.deep_search_tip": {
+    "desc": "main_events_search: 深度搜索：检索完整正文（含 Unicode 转义解码），大正文会慢一些",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ms.del_item_tip": {
+    "desc": "main_events_search: 删除此项",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ms.enable_cond_tip": {
+    "desc": "main_events_search: 勾选后该条件才生效",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ms.filter_aria": {
+    "desc": "main_events_search: {title}筛选",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ms.filter_aria_val": {
+    "desc": "main_events_search: {title}筛选：{val}",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ms.filter_field_tip": {
+    "desc": "main_events_search: 筛选内容",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ms.keyword": {
+    "desc": "Filter chip keyword label",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ms.match_case_tip": {
+    "desc": "main_events_search: 匹配大小写",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ms.max_rules_tip": {
+    "desc": "main_events_search: 最多 {max} 条搜索条件",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ms.n_items": {
+    "desc": "main_events_search: {n} 项",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ms.no_saved_cond": {
+    "desc": "main_events_search: 暂无已保存条件",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ms.not_selected": {
+    "desc": "main_events_search: 未选择",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ms.or_mode_tip": {
+    "desc": "main_events_search: 或：任一条件命中即显示（关闭时是「且」）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ms.req_detail_aria": {
+    "desc": "Request detail aria label",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ms.resp_detail_aria": {
+    "desc": "Response detail aria label",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ms.save_cond": {
+    "desc": "main_events_search: 保存条件",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ms.save_cond_tip": {
+    "desc": "main_events_search: 把搜索行里的条件保存到这一栏（Ctrl+F 配置条件）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ms.saved_cond": {
+    "desc": "main_events_search: 已保存条件",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ms.saved_cond_aria": {
+    "desc": "main_events_search: 已保存条件：{name}",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ms.scan_file_part": {
+    "desc": "main_events_search: （含落盘全文 {n} 条）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ms.scan_progress": {
+    "desc": "main_events_search: 命中 {hits} 条 · 已扫描 {scanned} 条",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ms.scan_progress_total": {
+    "desc": "main_events_search: 命中 {hits} 条 · 已扫描 {scanned} / {total} 条",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ms.scan_truncated": {
+    "desc": "main_events_search: （已达上限，结果可能不全）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ms.search_content_ph": {
+    "desc": "main_events_search: 搜索内容",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ms.server_search_err": {
+    "desc": "main_events_search: 搜索失败：{err}（未按该条件过滤）",
+    "platforms": [
+      "web"
+    ]
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "desktop.common.action_unavailable": "Action is currently unavailable",
+  "desktop.common.all": "All",
+  "desktop.common.case_sensitive": "Match Case",
+  "desktop.common.clear_search": "Clear search",
+  "desktop.common.close_esc": "Close (Escape)",
+  "desktop.common.core_offline": "Core disconnected",
+  "desktop.common.custom": "Custom",
+  "desktop.common.delete": "Delete",
+  "desktop.common.discard_and_close": "Discard & Close",
+  "desktop.common.find_placeholder": "Find…",
+  "desktop.common.fulltext_suffix": "(All)",
+  "desktop.common.next_match": "Next (Enter)",
+  "desktop.common.no_results": "No results",
+  "desktop.common.prev_match": "Previous (Shift+Enter)",
+  "desktop.common.regex": "Regular Expression",
+  "desktop.common.regex_error": "Invalid regex",
+  "desktop.common.save": "Save",
+  "desktop.common.search": "Search",
+  "desktop.common.switch_label": "Toggle",
+  "desktop.common.unsaved_confirm": "You have unsaved changes. Discard and close?"
+}

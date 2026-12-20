@@ -1,0 +1,1478 @@
+{
+  "core.android.usb_note": {
+    "desc": "支持 USB 与无线 ADB 设备；连接后请授权调试",
+    "platforms": [
+      "go"
+    ]
+  },
+  "core.body.decode_fail": {
+    "desc": "按指定编码解码正文失败"
+  },
+  "core.body.decoded_too_large": {
+    "desc": "解码后超过上限"
+  },
+  "core.body.no_req": {
+    "desc": "会话没有可用请求体字节"
+  },
+  "core.body.no_resp": {
+    "desc": "会话没有可用响应正文"
+  },
+  "core.body.read_spool_fail": {
+    "desc": "读取落盘正文失败"
+  },
+  "core.body.too_large": {
+    "desc": "正文超过解码上限"
+  },
+  "core.cert.ca_unavailable": {
+    "desc": "当前根 CA 证书不可用"
+  },
+  "core.cert.installed_root": {
+    "desc": "证书已安装到受信任根存储"
+  },
+  "core.cert.mc_der_empty": {
+    "desc": "生成 iOS 描述文件失败：证书 DER 为空"
+  },
+  "core.cert.mc_der_invalid": {
+    "desc": "生成 iOS 描述文件失败：证书 DER 无效"
+  },
+  "core.cert.mc_payload_desc": {
+    "desc": "iOS 描述文件证书项说明"
+  },
+  "core.cert.mc_root_desc": {
+    "desc": "iOS 描述文件顶层说明"
+  },
+  "core.cert.regenerated": {
+    "desc": "已重新生成根 CA"
+  },
+  "core.cert.stale_cleaned_n": {
+    "desc": "已清理指定数量旧证书"
+  },
+  "core.cert.stale_none": {
+    "desc": "无过期或旧版证书需要清理"
+  },
+  "core.cert.xml_escape_fail": {
+    "desc": "XML 转义失败"
+  },
+  "core.cert_denied.lan_list_hdr": {
+    "desc": "证书拒绝页可用局域网地址标题"
+  },
+  "core.cert_denied.lan_only": {
+    "desc": "局域网访问非证书路径时的 403 提示"
+  },
+  "core.cert_denied.loopback_p1": {
+    "desc": "证书拒绝页：仅本机监听说明"
+  },
+  "core.cert_denied.loopback_s1": {
+    "desc": "证书拒绝页步骤 1"
+  },
+  "core.cert_denied.loopback_s2": {
+    "desc": "证书拒绝页步骤 2"
+  },
+  "core.cert_denied.loopback_s3": {
+    "desc": "证书拒绝页步骤 3"
+  },
+  "core.cert_denied.mismatch_p1": {
+    "desc": "证书拒绝页：访问地址与监听网卡不匹配说明"
+  },
+  "core.cert_denied.mismatch_p2": {
+    "desc": "证书拒绝页：确认监听地址引导"
+  },
+  "core.cert_denied.no_lan_ip": {
+    "desc": "拒绝页未检测到局域网 IP 占位文案"
+  },
+  "core.cert_denied.title": {
+    "desc": "证书拒绝页标题"
+  },
+  "core.cert_page.android_dl_sys": {
+    "desc": "下载系统证书按钮"
+  },
+  "core.cert_page.android_dl_user": {
+    "desc": "下载 Android 用户证书按钮"
+  },
+  "core.cert_page.android_s_step1": {
+    "desc": "Android 系统证书步骤 1 HTML"
+  },
+  "core.cert_page.android_s_step2": {
+    "desc": "Android 系统证书步骤 2 HTML"
+  },
+  "core.cert_page.android_s_step3": {
+    "desc": "Android 系统证书步骤 3 HTML"
+  },
+  "core.cert_page.android_s_step4": {
+    "desc": "Android 系统证书步骤 4 HTML"
+  },
+  "core.cert_page.android_sub": {
+    "desc": "Android 卡片副标题"
+  },
+  "core.cert_page.android_sys_fname": {
+    "desc": "系统证书文件名说明 HTML"
+  },
+  "core.cert_page.android_title": {
+    "desc": "Android 卡片标题"
+  },
+  "core.cert_page.android_u_note": {
+    "desc": "Android 7+ 提示 HTML"
+  },
+  "core.cert_page.android_u_step1": {
+    "desc": "Android 用户证书步骤 1"
+  },
+  "core.cert_page.android_u_step2": {
+    "desc": "Android 用户证书步骤 2 HTML"
+  },
+  "core.cert_page.android_u_step3": {
+    "desc": "Android 用户证书步骤 3"
+  },
+  "core.cert_page.collapse": {
+    "desc": "折叠面板收起按钮文字"
+  },
+  "core.cert_page.copy_proxy": {
+    "desc": "复制代理地址按钮"
+  },
+  "core.cert_page.detected_prefix": {
+    "desc": "设备识别状态条前缀"
+  },
+  "core.cert_page.expand": {
+    "desc": "折叠面板展开按钮文字"
+  },
+  "core.cert_page.foot_line1": {
+    "desc": "页脚第一行 HTML"
+  },
+  "core.cert_page.foot_line2": {
+    "desc": "页脚第二行"
+  },
+  "core.cert_page.fp_label": {
+    "desc": "CA 指纹摘要标签"
+  },
+  "core.cert_page.heading": {
+    "desc": "页头主标题"
+  },
+  "core.cert_page.ios_dl_crt": {
+    "desc": "下载 iOS 备选 crt 按钮"
+  },
+  "core.cert_page.ios_dl_mobileconfig": {
+    "desc": "下载 mobileconfig 按钮"
+  },
+  "core.cert_page.ios_relay_note": {
+    "desc": "iOS 15+ 隐私中继提示 HTML"
+  },
+  "core.cert_page.ios_safari_warn": {
+    "desc": "非 Safari 浏览器提示 HTML"
+  },
+  "core.cert_page.ios_step1": {
+    "desc": "iOS 步骤 1 HTML"
+  },
+  "core.cert_page.ios_step2_default": {
+    "desc": "iOS 默认步骤 2 HTML"
+  },
+  "core.cert_page.ios_step3_trust": {
+    "desc": "iOS 信任步骤 3 HTML"
+  },
+  "core.cert_page.ios_sub": {
+    "desc": "iOS 卡片副标题 HTML"
+  },
+  "core.cert_page.ios_title": {
+    "desc": "iOS 卡片标题"
+  },
+  "core.cert_page.ios_unverified_note": {
+    "desc": "iOS 未验证提示 HTML"
+  },
+  "core.cert_page.js_android_device": {
+    "desc": "JS 探测 Android 设备名"
+  },
+  "core.cert_page.js_copied": {
+    "desc": "JS 复制代理地址成功前缀"
+  },
+  "core.cert_page.js_copy_fail": {
+    "desc": "JS 复制代理地址失败提示"
+  },
+  "core.cert_page.js_desktop_device": {
+    "desc": "JS 探测电脑或未知设备"
+  },
+  "core.cert_page.js_ios_14_step2": {
+    "desc": "iOS 12.2-14 步骤 2 HTML"
+  },
+  "core.cert_page.js_ios_15_step2": {
+    "desc": "iOS 15+ 步骤 2 HTML"
+  },
+  "core.cert_page.js_ios_device": {
+    "desc": "JS 探测 iOS 版本设备名"
+  },
+  "core.cert_page.js_ios_old_step1": {
+    "desc": "iOS <12.2 步骤 1 HTML"
+  },
+  "core.cert_page.js_ios_old_step2": {
+    "desc": "iOS <12.2 步骤 2"
+  },
+  "core.cert_page.js_ipad_name": {
+    "desc": "JS 探测 iPad 桌面 UA"
+  },
+  "core.cert_page.proxy_host": {
+    "desc": "代理主机字段标签"
+  },
+  "core.cert_page.proxy_note": {
+    "desc": "防火墙提示"
+  },
+  "core.cert_page.proxy_port": {
+    "desc": "代理端口字段标签"
+  },
+  "core.cert_page.proxy_sub": {
+    "desc": "Wi-Fi 代理设置副标题 HTML"
+  },
+  "core.cert_page.proxy_title": {
+    "desc": "Wi-Fi 代理设置卡片标题"
+  },
+  "core.cert_page.proxy_type": {
+    "desc": "代理类型字段标签"
+  },
+  "core.cert_page.subheading": {
+    "desc": "页头副标题"
+  },
+  "core.cert_page.title": {
+    "desc": "手机证书安装引导页 HTML 标题"
+  },
+  "core.cert_page.troubleshoot_title": {
+    "desc": "排障折叠栏标题"
+  },
+  "core.cert_page.ts_h3": {
+    "desc": "HTTP/3 排障 HTML"
+  },
+  "core.cert_page.ts_mlkem": {
+    "desc": "后量子握手排障 HTML"
+  },
+  "core.cert_page.ts_pinning": {
+    "desc": "证书固定排障 HTML"
+  },
+  "core.cert_page.unavailable": {
+    "desc": "证书指纹不可用占位文案"
+  },
+  "core.cert_page.unknown_device": {
+    "desc": "初始未知设备文案"
+  },
+  "core.cfg.inside_bodies": {
+    "desc": "新存储目录不能位于当前 bodies 目录内部"
+  },
+  "core.cfg.inside_history": {
+    "desc": "新存储目录不能位于当前 history 目录内部"
+  },
+  "core.cfg.migrate_bodies_fail": {
+    "desc": "迁移正文目录失败"
+  },
+  "core.cfg.migrate_hist_fail": {
+    "desc": "迁移历史目录失败"
+  },
+  "core.cfg.mkdir_perm": {
+    "desc": "无法创建目录"
+  },
+  "core.cfg.not_dir": {
+    "desc": "目标路径不是文件夹"
+  },
+  "core.cfg.not_writable": {
+    "desc": "目标目录不可写"
+  },
+  "core.cfg.storage_unavail": {
+    "desc": "存储目录不可用"
+  },
+  "core.cfg.switch_hist_fail": {
+    "desc": "切换历史目录失败"
+  },
+  "core.clip.bad_size": {
+    "desc": "剪贴板图片尺寸无效"
+  },
+  "core.clip.img_empty": {
+    "desc": "剪贴板图片数据为空"
+  },
+  "core.clip.not_png": {
+    "desc": "不是有效的 PNG 图片"
+  },
+  "core.clip.open_busy": {
+    "desc": "剪贴板被占用"
+  },
+  "core.clip.osascript_fail": {
+    "desc": "macOS osascript 写剪贴板失败"
+  },
+  "core.clip.osascript_timeout": {
+    "desc": "macOS osascript 写剪贴板超时"
+  },
+  "core.clip.tmp_close": {
+    "desc": "macOS 剪贴板关闭临时文件失败"
+  },
+  "core.clip.tmp_create": {
+    "desc": "macOS 剪贴板创建临时文件失败"
+  },
+  "core.clip.tmp_write": {
+    "desc": "macOS 剪贴板写临时文件失败"
+  },
+  "core.clip.write_busy": {
+    "desc": "写入剪贴板失败"
+  },
+  "core.codec.aes_key_len": {
+    "desc": "编解码工具：AES 密钥长度错误"
+  },
+  "core.codec.b64_fail": {
+    "desc": "编解码工具：Base64 解码失败"
+  },
+  "core.codec.bad_algo": {
+    "desc": "编解码工具：不支持的算法"
+  },
+  "core.codec.bad_charset": {
+    "desc": "编解码工具：不支持的字符编码"
+  },
+  "core.codec.bad_cipher": {
+    "desc": "编解码工具：不支持的加密算法"
+  },
+  "core.codec.bad_codec": {
+    "desc": "编解码工具：不支持的编解码算法"
+  },
+  "core.codec.bad_hash": {
+    "desc": "编解码工具：不支持的 Hash 算法"
+  },
+  "core.codec.bad_mode": {
+    "desc": "编解码工具：不支持的加密模式"
+  },
+  "core.codec.cipher_align": {
+    "desc": "编解码工具：密文长度未对齐"
+  },
+  "core.codec.cipher_align_pkcs7": {
+    "desc": "编解码工具：PKCS7 密文长度未对齐"
+  },
+  "core.codec.des_key_len": {
+    "desc": "编解码工具：DES 密钥长度错误"
+  },
+  "core.codec.gcm_decrypt": {
+    "desc": "编解码工具：GCM 解密失败"
+  },
+  "core.codec.gcm_init": {
+    "desc": "编解码工具：GCM 初始化失败"
+  },
+  "core.codec.gcm_nonce": {
+    "desc": "编解码工具：GCM nonce 长度错误"
+  },
+  "core.codec.hex_fail": {
+    "desc": "编解码工具：Hex 解码失败"
+  },
+  "core.codec.hmac_need_key": {
+    "desc": "编解码工具：HMAC 需要密钥"
+  },
+  "core.codec.input_b64_fail": {
+    "desc": "编解码工具：inputB64 解码失败"
+  },
+  "core.codec.iv_b64_fail": {
+    "desc": "编解码工具：ivB64 解码失败"
+  },
+  "core.codec.iv_len": {
+    "desc": "编解码工具：IV 长度错误"
+  },
+  "core.codec.key_b64_fail": {
+    "desc": "编解码工具：keyB64 解码失败"
+  },
+  "core.codec.missing_key": {
+    "desc": "编解码工具：缺少密钥"
+  },
+  "core.codec.no_gbk": {
+    "desc": "编解码工具：不支持 GBK 编码"
+  },
+  "core.codec.non_ascii": {
+    "desc": "编解码工具：正文含非 ASCII 字符"
+  },
+  "core.codec.non_latin1": {
+    "desc": "编解码工具：正文超出 ISO-8859-1 范围"
+  },
+  "core.codec.pkcs7_len": {
+    "desc": "编解码工具：PKCS7 长度不合法"
+  },
+  "core.codec.pkcs7_mismatch": {
+    "desc": "编解码工具：PKCS7 填充字节不一致"
+  },
+  "core.codec.pkcs7_pad": {
+    "desc": "编解码工具：PKCS7 填充字节不合法"
+  },
+  "core.codec.plain_align": {
+    "desc": "编解码工具：无填充正文长度未对齐"
+  },
+  "core.codec.tdes_key_len": {
+    "desc": "编解码工具：3DES 密钥长度错误"
+  },
+  "core.codec.unicode_incomplete": {
+    "desc": "编解码工具：Unicode 转义不完整"
+  },
+  "core.codec.unicode_invalid": {
+    "desc": "编解码工具：Unicode 转义非法"
+  },
+  "core.codec.unknown_op": {
+    "desc": "编解码工具：未知操作"
+  },
+  "core.codec.url_fail": {
+    "desc": "编解码工具：URL 解码失败"
+  },
+  "core.collab.cert_not_ready": {
+    "desc": "桌面端证书管理器未就绪"
+  },
+  "core.collab.file_over_16m": {
+    "desc": "上传文件超过 16MB 上限"
+  },
+  "core.collab.lan_only": {
+    "desc": "仅允许局域网私有地址访问协同接口"
+  },
+  "core.collab.save_file_fail": {
+    "desc": "保存文件失败"
+  },
+  "core.collab.upload_mkdir_fail": {
+    "desc": "创建上传目录失败"
+  },
+  "core.err.adb_unavailable": {
+    "desc": "无法运行 adb，请确认已安装并配置环境变量",
+    "platforms": [
+      "go"
+    ]
+  },
+  "core.err.ai_approval_not_found": {
+    "desc": "审批请求不存在（可能已超时）",
+    "platforms": [
+      "go"
+    ]
+  },
+  "core.err.ai_base_url_empty": {
+    "desc": "Base URL 为空",
+    "platforms": [
+      "go"
+    ]
+  },
+  "core.err.ai_chat_not_found": {
+    "desc": "对话不存在或已结束",
+    "platforms": [
+      "go"
+    ]
+  },
+  "core.err.ai_msg_empty": {
+    "desc": "message 不能为空（或至少附一张图片）",
+    "platforms": [
+      "go"
+    ]
+  },
+  "core.err.ai_no_model": {
+    "desc": "尚未选择模型（请在模型列表里选一个，或到设置 → AI 里添加）",
+    "platforms": [
+      "go"
+    ]
+  },
+  "core.err.ai_no_profile": {
+    "desc": "尚未配置可用的模型 profile（请在设置 → AI 里填写 Base URL 与模型名）",
+    "platforms": [
+      "go"
+    ]
+  },
+  "core.err.ai_profile_id_empty": {
+    "desc": "profileId 不能为空",
+    "platforms": [
+      "go"
+    ]
+  },
+  "core.err.ai_profile_not_found": {
+    "desc": "profile 不存在",
+    "platforms": [
+      "go"
+    ]
+  },
+  "core.err.approval_expired": {
+    "desc": "该审批已失效",
+    "platforms": [
+      "go"
+    ]
+  },
+  "core.err.approval_timeout": {
+    "desc": "该审批已超时失效，无需处理",
+    "platforms": [
+      "go"
+    ]
+  },
+  "core.err.ca_changed": {
+    "desc": "CA 已变化",
+    "platforms": [
+      "go"
+    ]
+  },
+  "core.err.ca_verify_fail": {
+    "desc": "文件已写入，但回读或状态核对失败，请重新检查",
+    "platforms": [
+      "go"
+    ]
+  },
+  "core.err.ca_write_fail": {
+    "desc": "写入失败或目标文件已存在，请重新检查（如为只读分区请改用「证书模块」方式）",
+    "platforms": [
+      "go"
+    ]
+  },
+  "core.err.cert_mgr_uninit": {
+    "desc": "证书管理器未初始化"
+  },
+  "core.err.cert_unavailable": {
+    "desc": "证书不可用",
+    "platforms": [
+      "go"
+    ]
+  },
+  "core.err.device_changed": {
+    "desc": "设备连接已变化，请先刷新设备",
+    "platforms": [
+      "go"
+    ]
+  },
+  "core.err.device_state_changed": {
+    "desc": "设备系统状态已变化，请重新检查",
+    "platforms": [
+      "go"
+    ]
+  },
+  "core.err.direct_cond_unmet": {
+    "desc": "设备、证书或安装条件不满足：{reason}",
+    "platforms": [
+      "go"
+    ]
+  },
+  "core.err.enabled_required": {
+    "desc": "enabled 必填",
+    "platforms": [
+      "go"
+    ]
+  },
+  "core.err.file_not_found": {
+    "desc": "未找到文件"
+  },
+  "core.err.file_tabs_uninit": {
+    "desc": "文件标签服务未初始化"
+  },
+  "core.err.history_dir_unavailable": {
+    "desc": "历史记录目录不可用"
+  },
+  "core.err.history_no_body": {
+    "desc": "历史会话无归档正文"
+  },
+  "core.err.history_no_req_body": {
+    "desc": "历史会话无归档请求体"
+  },
+  "core.err.history_no_resp_body": {
+    "desc": "历史会话无归档响应正文"
+  },
+  "core.err.history_no_ws_snap": {
+    "desc": "历史会话无 WS 快照"
+  },
+  "core.err.host_required": {
+    "desc": "host 必填",
+    "platforms": [
+      "go"
+    ]
+  },
+  "core.err.id_required": {
+    "desc": "id 必填",
+    "platforms": [
+      "go"
+    ]
+  },
+  "core.err.invalid_install_req": {
+    "desc": "安装请求无效",
+    "platforms": [
+      "go"
+    ]
+  },
+  "core.err.invalid_params": {
+    "desc": "请求参数无效",
+    "platforms": [
+      "go"
+    ]
+  },
+  "core.err.invalid_seq": {
+    "desc": "缺少或非法 seq 参数"
+  },
+  "core.err.java_alias_check_fail": {
+    "desc": "无法检查证书别名"
+  },
+  "core.err.java_alias_conflict": {
+    "desc": "别名 qing-proxy-ca 被占用"
+  },
+  "core.err.java_ca_missing": {
+    "desc": "根证书文件不存在"
+  },
+  "core.err.java_cacerts_changed": {
+    "desc": "Java 信任库已变化"
+  },
+  "core.err.java_cacerts_missing": {
+    "desc": "Java 信任库不存在"
+  },
+  "core.err.java_keytool_fail": {
+    "desc": "keytool 执行失败"
+  },
+  "core.err.java_keytool_missing": {
+    "desc": "未找到 keytool"
+  },
+  "core.err.java_read_fail": {
+    "desc": "无法读取 Java 信任库"
+  },
+  "core.err.local_ca_changed": {
+    "desc": "本机 CA 已变化，请重新检查",
+    "platforms": [
+      "go"
+    ]
+  },
+  "core.err.mcp_no_active_call": {
+    "desc": "没有正在运行的 MCP 调用",
+    "platforms": [
+      "go"
+    ]
+  },
+  "core.err.mkdir_fail": {
+    "desc": "创建目录失败：{err}",
+    "platforms": [
+      "go"
+    ]
+  },
+  "core.err.mod_bad_action": {
+    "desc": "不支持的模块操作类型：{action}",
+    "platforms": [
+      "go"
+    ]
+  },
+  "core.err.mod_first_install": {
+    "desc": "设备尚未安装证书模块，请先执行首次安装",
+    "platforms": [
+      "go"
+    ]
+  },
+  "core.err.mod_not_installed": {
+    "desc": "设备尚未安装证书模块",
+    "platforms": [
+      "go"
+    ]
+  },
+  "core.err.mod_pick_del": {
+    "desc": "请先勾选需要删除的证书",
+    "platforms": [
+      "go"
+    ]
+  },
+  "core.err.no_req_body_bytes": {
+    "desc": "无可用请求体字节"
+  },
+  "core.err.parse_local_ca_fail": {
+    "desc": "无法解析本机 CA",
+    "platforms": [
+      "go"
+    ]
+  },
+  "core.err.post_only": {
+    "desc": "仅支持 POST 方法"
+  },
+  "core.err.profile_unavailable": {
+    "desc": "描述文件不可用",
+    "platforms": [
+      "go"
+    ]
+  },
+  "core.err.reboot_fail": {
+    "desc": "发送重启指令失败：{err}",
+    "platforms": [
+      "go"
+    ]
+  },
+  "core.err.replay_need_ids_or_spec": {
+    "desc": "需要 ids 或 spec",
+    "platforms": [
+      "go"
+    ]
+  },
+  "core.err.replay_need_ids_or_specs": {
+    "desc": "需要 ids 或 specs",
+    "platforms": [
+      "go"
+    ]
+  },
+  "core.err.replay_use_batch": {
+    "desc": "多条请用 /api/replay-batch",
+    "platforms": [
+      "go"
+    ]
+  },
+  "core.err.resp_base64_fail": {
+    "desc": "响应正文 Base64 解码失败"
+  },
+  "core.err.script_bad_name": {
+    "desc": "非法文件名",
+    "platforms": [
+      "go"
+    ]
+  },
+  "core.err.script_bad_name_ext": {
+    "desc": "非法文件名（只允许单层的 .py/.js/.mjs/.cjs/.txt）",
+    "platforms": [
+      "go"
+    ]
+  },
+  "core.err.script_bad_path": {
+    "desc": "非法路径",
+    "platforms": [
+      "go"
+    ]
+  },
+  "core.err.script_mkdir_fail": {
+    "desc": "创建脚本目录失败：{err}",
+    "platforms": [
+      "go"
+    ]
+  },
+  "core.err.script_node_bad": {
+    "desc": "Node 路径含非法字符",
+    "platforms": [
+      "go"
+    ]
+  },
+  "core.err.script_python_bad": {
+    "desc": "Python 路径含非法字符",
+    "platforms": [
+      "go"
+    ]
+  },
+  "core.err.script_too_large": {
+    "desc": "脚本内容超过 1MB 上限",
+    "platforms": [
+      "go"
+    ]
+  },
+  "core.err.script_write_fail": {
+    "desc": "写入失败：{err}",
+    "platforms": [
+      "go"
+    ]
+  },
+  "core.err.ssl_builtin_readonly": {
+    "desc": "内置策略不可修改：{name}",
+    "platforms": [
+      "go"
+    ]
+  },
+  "core.err.sys_cert_ro": {
+    "desc": "系统证书分区为只读且无法重新挂载可写，请切换至「证书模块」方式",
+    "platforms": [
+      "go"
+    ]
+  },
+  "core.err.throttle_json_shape": {
+    "desc": "JSON 既不是配置对象也不是规则数组",
+    "platforms": [
+      "go"
+    ]
+  },
+  "core.err.throttle_rule_invalid": {
+    "desc": "第 {n} 条规则：{msg}",
+    "platforms": [
+      "go"
+    ]
+  },
+  "core.err.throttle_rule_missing": {
+    "desc": "第 {n} 条规则缺失：{msg}",
+    "platforms": [
+      "go"
+    ]
+  },
+  "core.err.ws_log_read_fail": {
+    "desc": "读取 WS 日志失败"
+  },
+  "core.err.ws_msg_not_found": {
+    "desc": "WS 消息不存在"
+  },
+  "core.err.ws_no_log": {
+    "desc": "历史会话无 WS 日志"
+  },
+  "core.err.ws_snap_parse_fail": {
+    "desc": "WS 快照解析失败"
+  },
+  "core.ext.bad_cond": {
+    "desc": "扩展规则匹配条件非法"
+  },
+  "core.ext.bad_kind": {
+    "desc": "扩展规则类型非法"
+  },
+  "core.ext.bad_method": {
+    "desc": "扩展规则方法非法"
+  },
+  "core.ext.mirror_bad_target": {
+    "desc": "镜像规则目标地址非法"
+  },
+  "core.ext.mirror_err": {
+    "desc": "镜像规则校验失败"
+  },
+  "core.ext.mirror_no_target": {
+    "desc": "镜像规则缺目标地址"
+  },
+  "core.ext.no_match": {
+    "desc": "扩展规则缺少匹配条件"
+  },
+  "core.ext.rule_empty": {
+    "desc": "扩展规则为空"
+  },
+  "core.ext.script_bad_phase": {
+    "desc": "脚本规则生效阶段非法"
+  },
+  "core.ext.script_bad_rt": {
+    "desc": "脚本规则运行方式非法"
+  },
+  "core.ext.script_no_file": {
+    "desc": "脚本规则缺脚本文件"
+  },
+  "core.ext.url_bad_ctrl": {
+    "desc": "扩展规则 URL 含非法控制字符"
+  },
+  "core.ext.url_too_long": {
+    "desc": "扩展规则 URL 太长"
+  },
+  "core.file.bad_b64": {
+    "desc": "内容不是合法 base64"
+  },
+  "core.file.missing_name": {
+    "desc": "保存文件缺少文件名"
+  },
+  "core.file.missing_path": {
+    "desc": "缺少 path 参数"
+  },
+  "core.flows.invalid_json_err": {
+    "desc": "请求体不是合法 JSON（含详细错误）"
+  },
+  "core.flows.invalid_json_limit": {
+    "desc": "请求体不是合法 JSON 或超限"
+  },
+  "core.flows.no_body_spool": {
+    "desc": "会话没有落盘正文文件"
+  },
+  "core.flows.no_req_spool": {
+    "desc": "会话没有落盘请求体"
+  },
+  "core.flows.ws_log_cleaned": {
+    "desc": "WS 消息日志已被清理"
+  },
+  "core.flows.ws_log_read_cleaned": {
+    "desc": "读取 WS 消息日志失败"
+  },
+  "core.flt.bp_cond_err": {
+    "desc": "断点规则条件表达式错误"
+  },
+  "core.flt.rule_cond_err": {
+    "desc": "重写规则条件表达式错误"
+  },
+  "core.flt.unnamed": {
+    "desc": "规则默认名称：未命名"
+  },
+  "core.har.bad_flow_type": {
+    "desc": ".flow 文件类型不匹配"
+  },
+  "core.har.not_flow_file": {
+    "desc": "不是 qing 的 .flow 文件"
+  },
+  "core.har.warn_no_url": {
+    "desc": "HAR 导入警告：缺少 request.url"
+  },
+  "core.har.warn_post_b64": {
+    "desc": "HAR 导入警告：postData base64 解码失败"
+  },
+  "core.har.warn_resp_b64": {
+    "desc": "HAR 导入警告：响应体 base64 解码失败"
+  },
+  "core.imp.file_too_big": {
+    "desc": "导入文件超过大小上限"
+  },
+  "core.imp.har_no_entries": {
+    "desc": "HAR 缺少 entries"
+  },
+  "core.imp.is_dir": {
+    "desc": "导入路径是文件夹而非会话文件"
+  },
+  "core.imp.mem_name": {
+    "desc": "内存导入默认标签名"
+  },
+  "core.imp.no_content": {
+    "desc": "没有可导入的内容"
+  },
+  "core.imp.not_json": {
+    "desc": "导入内容不是合法 JSON"
+  },
+  "core.imp.unrecognized": {
+    "desc": "无法识别会话文件内容"
+  },
+  "core.ip.note_fallback": {
+    "desc": "IP 查询说明：降级为本地解析"
+  },
+  "core.ip.note_private": {
+    "desc": "IP 查询说明：内网或保留地址"
+  },
+  "core.ip.note_source": {
+    "desc": "IP 查询说明：数据来源"
+  },
+  "core.ip.scope_linklocal": {
+    "desc": "IP 分类：链路本地"
+  },
+  "core.ip.scope_loopback": {
+    "desc": "IP 分类：回环"
+  },
+  "core.ip.scope_multicast": {
+    "desc": "IP 分类：多播"
+  },
+  "core.ip.scope_private": {
+    "desc": "IP 分类：内网"
+  },
+  "core.ip.scope_public": {
+    "desc": "IP 分类：公网"
+  },
+  "core.ip.scope_unspec": {
+    "desc": "IP 分类：未指定"
+  },
+  "core.java.ca_installed": {
+    "desc": "当前根证书已安装到 Java 信任库"
+  },
+  "core.lan.apps_limit": {
+    "desc": "应用条数超限"
+  },
+  "core.lan.body_too_big": {
+    "desc": "请求体过大或读取失败"
+  },
+  "core.lan.json_parse_fail": {
+    "desc": "JSON 解析失败"
+  },
+  "core.lan.pkgs_limit": {
+    "desc": "包名数量超限"
+  },
+  "core.lan.private_only": {
+    "desc": "仅允许私有网段来源"
+  },
+  "core.lan.proto_unsupported": {
+    "desc": "协议版本不支持"
+  },
+  "core.meta.get_only": {
+    "desc": "只支持 GET"
+  },
+  "core.meta.get_put_only": {
+    "desc": "只支持 GET / PUT"
+  },
+  "core.meta.missing_config": {
+    "desc": "缺少 config 参数"
+  },
+  "core.meta.missing_value": {
+    "desc": "缺少 value 参数"
+  },
+  "core.meta.remark_too_long": {
+    "desc": "备注字数超限"
+  },
+  "core.proto.b64_fail": {
+    "desc": "rawB64 解码失败"
+  },
+  "core.proto.flow_not_found": {
+    "desc": "会话不存在"
+  },
+  "core.proto.hist_not_found": {
+    "desc": "历史会话不存在"
+  },
+  "core.proto.json_err": {
+    "desc": "Proto API JSON 格式错误"
+  },
+  "core.proto.save_fail": {
+    "desc": "保存 proto_schemas.json 失败"
+  },
+  "core.proxy_api.bp_timeout_range": {
+    "desc": "断点超时范围校验失败"
+  },
+  "core.proxy_api.ca_required_decrypt": {
+    "desc": "未安装信任根证书阻止开启自动解密"
+  },
+  "core.proxy_api.capture_first": {
+    "desc": "开启系统代理前需先开启抓包"
+  },
+  "core.proxy_api.listen_not_running": {
+    "desc": "抓包监听未运行阻止开启系统代理"
+  },
+  "core.proxy_api.listen_rolled_back": {
+    "desc": "切换监听配置失败并回滚提示"
+  },
+  "core.proxy_api.save_rules_fail": {
+    "desc": "保存规则失败"
+  },
+  "core.replay.body_truncated_no_spool": {
+    "desc": "重放失败：请求体截断且无落盘全文"
+  },
+  "core.replay.flow_gone": {
+    "desc": "重放失败：会话已不在内核内存"
+  },
+  "core.replay.hist_body_truncated": {
+    "desc": "历史记录请求体被截断且无完整原始文件"
+  },
+  "core.replay.hist_missing": {
+    "desc": "历史记录不存在或已被删除"
+  },
+  "core.replay.hist_uninit": {
+    "desc": "历史库未初始化"
+  },
+  "core.replay.incomplete_req": {
+    "desc": "重放失败：请求数据不完整"
+  },
+  "core.replay.self_loop": {
+    "desc": "重放目标指向本程序管理端口被拒绝"
+  },
+  "core.replay.ws_unsupported": {
+    "desc": "WebSocket 会话暂不支持重发"
+  },
+  "core.rest.builtin.bool": {
+    "desc": "内置动态变量说明：$randomBoolean"
+  },
+  "core.rest.builtin.color": {
+    "desc": "内置动态变量说明：$randomColor"
+  },
+  "core.rest.builtin.curr_code": {
+    "desc": "内置动态变量说明：$randomCurrencyCode"
+  },
+  "core.rest.builtin.curr_name": {
+    "desc": "内置动态变量说明：$randomCurrencyName"
+  },
+  "core.rest.builtin.date": {
+    "desc": "内置动态变量说明：$date"
+  },
+  "core.rest.builtin.datetime": {
+    "desc": "内置动态变量说明：$datetime"
+  },
+  "core.rest.builtin.email": {
+    "desc": "内置动态变量说明：$randomEmail"
+  },
+  "core.rest.builtin.guid": {
+    "desc": "内置动态变量说明：$guid"
+  },
+  "core.rest.builtin.http_url": {
+    "desc": "内置动态变量说明：$randomHttpUrl"
+  },
+  "core.rest.builtin.https_url": {
+    "desc": "内置动态变量说明：$randomHttpsUrl"
+  },
+  "core.rest.builtin.img_url": {
+    "desc": "内置动态变量说明：$randomImageUrl"
+  },
+  "core.rest.builtin.int1": {
+    "desc": "内置动态变量说明：$randomInt1"
+  },
+  "core.rest.builtin.int2": {
+    "desc": "内置动态变量说明：$randomInt2"
+  },
+  "core.rest.builtin.int3": {
+    "desc": "内置动态变量说明：$randomInt3"
+  },
+  "core.rest.builtin.int4": {
+    "desc": "内置动态变量说明：$randomInt4"
+  },
+  "core.rest.builtin.ipv4": {
+    "desc": "内置动态变量说明：$randomIPv4"
+  },
+  "core.rest.builtin.ipv6": {
+    "desc": "内置动态变量说明：$randomIPv6"
+  },
+  "core.rest.builtin.lat": {
+    "desc": "内置动态变量说明：$randomLatitude"
+  },
+  "core.rest.builtin.lng": {
+    "desc": "内置动态变量说明：$randomLongitude"
+  },
+  "core.rest.builtin.lower": {
+    "desc": "内置动态变量说明：$randomLetterLower"
+  },
+  "core.rest.builtin.mac": {
+    "desc": "内置动态变量说明：$randomMACAddress"
+  },
+  "core.rest.builtin.month": {
+    "desc": "内置动态变量说明：$randomMonth"
+  },
+  "core.rest.builtin.password": {
+    "desc": "内置动态变量说明：$randomPassword"
+  },
+  "core.rest.builtin.phone_cn": {
+    "desc": "内置动态变量说明：$randomPhoneNumberCN"
+  },
+  "core.rest.builtin.phone_us": {
+    "desc": "内置动态变量说明：$randomPhoneNumberUS"
+  },
+  "core.rest.builtin.qing_port": {
+    "desc": "内置动态变量说明：$qingPort"
+  },
+  "core.rest.builtin.time": {
+    "desc": "内置动态变量说明：$randomJustTime"
+  },
+  "core.rest.builtin.timestamp": {
+    "desc": "内置动态变量说明：$timestamp"
+  },
+  "core.rest.builtin.ts_iso": {
+    "desc": "内置动态变量说明：$timestampISO"
+  },
+  "core.rest.builtin.ts_sec": {
+    "desc": "内置动态变量说明：$timestampInSeconds"
+  },
+  "core.rest.builtin.upper": {
+    "desc": "内置动态变量说明：$randomLetterUpper"
+  },
+  "core.rest.builtin.username": {
+    "desc": "内置动态变量说明：$randomUsername"
+  },
+  "core.rest.builtin.weekday": {
+    "desc": "内置动态变量说明：$randomWeekday"
+  },
+  "core.rest.coll_depth_cur": {
+    "desc": "集合层级深度超限（含当前层级）"
+  },
+  "core.rest.coll_depth_err": {
+    "desc": "集合层级深度超限"
+  },
+  "core.rest.coll_missing_id": {
+    "desc": "集合节点缺少 id"
+  },
+  "core.rest.coll_not_found": {
+    "desc": "未找到指定集合"
+  },
+  "core.rest.env_not_found": {
+    "desc": "未找到指定环境"
+  },
+  "core.rest.err_bad_scheme": {
+    "desc": "REST 不支持的协议"
+  },
+  "core.rest.err_bin_decode": {
+    "desc": "二进制文件解码失败"
+  },
+  "core.rest.err_body_read": {
+    "desc": "读取请求体文件失败"
+  },
+  "core.rest.err_canceled": {
+    "desc": "REST 请求已取消"
+  },
+  "core.rest.err_conn_eof": {
+    "desc": "连接已关闭"
+  },
+  "core.rest.err_conn_refused": {
+    "desc": "连接被拒绝"
+  },
+  "core.rest.err_conn_reset": {
+    "desc": "连接被重置"
+  },
+  "core.rest.err_dns": {
+    "desc": "解析域名失败"
+  },
+  "core.rest.err_dns_host": {
+    "desc": "解析域名失败（带主机名）"
+  },
+  "core.rest.err_form_decode": {
+    "desc": "Form 文件解码失败"
+  },
+  "core.rest.err_form_read": {
+    "desc": "读取 Form 文件失败"
+  },
+  "core.rest.err_hdr_name": {
+    "desc": "请求头名称含非法字符"
+  },
+  "core.rest.err_hdr_val": {
+    "desc": "请求头值含非法控制字符"
+  },
+  "core.rest.err_max_redirect": {
+    "desc": "重定向次数超限"
+  },
+  "core.rest.err_net_timeout": {
+    "desc": "连接或读取超时"
+  },
+  "core.rest.err_post_abort": {
+    "desc": "响应被后置脚本中断"
+  },
+  "core.rest.err_pre_abort": {
+    "desc": "请求被前置脚本中断"
+  },
+  "core.rest.err_sse_read": {
+    "desc": "读取 SSE 响应失败"
+  },
+  "core.rest.err_sse_timeout": {
+    "desc": "读取 SSE 响应超时"
+  },
+  "core.rest.err_timeout": {
+    "desc": "请求超时"
+  },
+  "core.rest.err_tls": {
+    "desc": "SSL 证书/握手错误"
+  },
+  "core.rest.err_url_empty": {
+    "desc": "REST 请求 URL 为空"
+  },
+  "core.rest.err_url_parse": {
+    "desc": "REST URL 解析失败"
+  },
+  "core.rest.flow_not_found": {
+    "desc": "未找到对应会话"
+  },
+  "core.rest.imp_bad_format": {
+    "desc": "不支持的导入格式"
+  },
+  "core.rest.imp_curl_coll": {
+    "desc": "cURL 导入集合默认名称"
+  },
+  "core.rest.imp_curl_empty": {
+    "desc": "导入 cURL 命令为空"
+  },
+  "core.rest.imp_curl_no_url": {
+    "desc": "cURL 缺少目标 URL"
+  },
+  "core.rest.imp_curl_req_name": {
+    "desc": "cURL 导入请求默认名称"
+  },
+  "core.rest.imp_empty": {
+    "desc": "导入内容为空"
+  },
+  "core.rest.imp_env_suffix": {
+    "desc": "导入集合配套环境名称"
+  },
+  "core.rest.imp_folder": {
+    "desc": "导入集合默认文件夹名"
+  },
+  "core.rest.imp_har_coll": {
+    "desc": "HAR 导入集合默认名称"
+  },
+  "core.rest.imp_har_fail": {
+    "desc": "HAR 解析失败"
+  },
+  "core.rest.imp_json_fail": {
+    "desc": "JSON 解析失败"
+  },
+  "core.rest.imp_openapi_bad": {
+    "desc": "无法解析 OpenAPI/Swagger 文档"
+  },
+  "core.rest.imp_openapi_coll": {
+    "desc": "OpenAPI 导入集合默认名称"
+  },
+  "core.rest.imp_openapi_fail": {
+    "desc": "OpenAPI JSON 解析失败"
+  },
+  "core.rest.imp_postman_coll": {
+    "desc": "Postman 导入集合默认名称"
+  },
+  "core.rest.imp_postman_fail": {
+    "desc": "Postman JSON 解析失败"
+  },
+  "core.rest.imp_unnamed_api": {
+    "desc": "导入集合未命名接口默认名"
+  },
+  "core.rest.imp_vars_suffix": {
+    "desc": "导入集合配套变量环境名称"
+  },
+  "core.rest.log_proxy_invalid": {
+    "desc": "自定义代理地址无效回退直连日志"
+  },
+  "core.rest.log_proxy_unreach": {
+    "desc": "本地调试代理不可达回退直连日志"
+  },
+  "core.rest.log_proxy_unset": {
+    "desc": "未配置本地调试代理地址回退直连日志"
+  },
+  "core.rest.md_body_hdr": {
+    "desc": "REST 导出 Markdown：请求体标题"
+  },
+  "core.rest.md_headers_hdr": {
+    "desc": "REST 导出 Markdown：请求头表头"
+  },
+  "core.rest.md_query_hdr": {
+    "desc": "REST 导出 Markdown：Query 参数表头"
+  },
+  "core.rest.post_script_err": {
+    "desc": "后置脚本错误日志前缀"
+  },
+  "core.rest.sc_exec_fail": {
+    "desc": "脚本执行失败"
+  },
+  "core.rest.sc_no_python": {
+    "desc": "未找到 Python 解释器"
+  },
+  "core.rest.sc_out_parse": {
+    "desc": "脚本输出解析失败"
+  },
+  "core.rest.sc_tmp_close": {
+    "desc": "关闭临时脚本运行器失败"
+  },
+  "core.rest.sc_tmp_create": {
+    "desc": "创建临时脚本运行器失败"
+  },
+  "core.rest.sc_tmp_write": {
+    "desc": "写入临时脚本运行器失败"
+  },
+  "core.rest.trunc_16m": {
+    "desc": "响应体超过 16 MiB 截断提示"
+  },
+  "core.rest.trunc_16m_decomp": {
+    "desc": "解压后响应体超过 16 MiB 截断提示"
+  },
+  "core.rest.trunc_sse_4m": {
+    "desc": "SSE 响应超过 4 MiB 截断提示"
+  },
+  "core.rest.trunc_sse_events": {
+    "desc": "SSE 事件数超限截断提示"
+  },
+  "core.sysops.bad_proxy_addr": {
+    "desc": "macOS 代理地址不是 host:port 形式"
+  },
+  "core.sysops.cert_install_fail": {
+    "desc": "Windows 证书安装失败"
+  },
+  "core.sysops.cert_verify_fail": {
+    "desc": "Windows 证书安装后未能确认"
+  },
+  "core.sysops.certutil_fail": {
+    "desc": "certutil 执行失败"
+  },
+  "core.sysops.certutil_uninstall_fail": {
+    "desc": "certutil 卸载失败"
+  },
+  "core.sysops.keychain_verify_fail": {
+    "desc": "macOS login keychain 未找到对应证书"
+  },
+  "core.sysops.netsetup_on_fail": {
+    "desc": "macOS networksetup 开启失败"
+  },
+  "core.sysops.netsetup_set_fail": {
+    "desc": "macOS networksetup 设置失败"
+  },
+  "core.sysops.netsetup_unavail": {
+    "desc": "macOS networksetup 不可用"
+  },
+  "core.sysops.no_net_svc": {
+    "desc": "macOS 找不到可用网络服务"
+  },
+  "core.sysops.open_store_fail": {
+    "desc": "无法打开系统证书存储"
+  },
+  "core.sysops.proxy_off_fail": {
+    "desc": "关闭代理失败"
+  },
+  "core.sysops.proxy_on_fail": {
+    "desc": "开启代理失败"
+  },
+  "core.sysops.proxy_set_fail": {
+    "desc": "设置代理地址失败"
+  },
+  "core.sysops.read_cert_fail": {
+    "desc": "读取证书失败"
+  },
+  "core.sysops.sec_add_fail": {
+    "desc": "macOS security add-trusted-cert 失败"
+  },
+  "core.sysops.sec_del_fail": {
+    "desc": "macOS security delete-certificate 失败"
+  },
+  "core.sysops.sec_rm_trust_fail": {
+    "desc": "macOS security remove-trusted-cert 失败"
+  },
+  "core.sysops.sys_keychain_admin": {
+    "desc": "macOS System.keychain 删除需要管理员权限"
+  },
+  "core.sysops.sys_keychain_manual": {
+    "desc": "macOS 清理过期证书需在钥匙串访问删除"
+  },
+  "core.sysops.unknown_proxy_kind": {
+    "desc": "macOS 未知代理类型"
+  },
+  "core.sysops.win_only": {
+    "desc": "非支持平台提示"
+  },
+  "core.term.bad_flag": {
+    "desc": "代理终端：不支持的 curl 参数"
+  },
+  "core.term.bad_form": {
+    "desc": "代理终端：-F 格式错误"
+  },
+  "core.term.bad_header": {
+    "desc": "代理终端：请求头格式错误"
+  },
+  "core.term.bad_url": {
+    "desc": "代理终端：URL 无法解析"
+  },
+  "core.term.build_req_fail": {
+    "desc": "代理终端：构造请求失败"
+  },
+  "core.term.curl_only": {
+    "desc": "代理终端：仅支持 curl 命令"
+  },
+  "core.term.empty": {
+    "desc": "代理终端：命令为空"
+  },
+  "core.term.missing_arg_val": {
+    "desc": "代理终端：参数缺少值"
+  },
+  "core.term.missing_url": {
+    "desc": "代理终端：缺少 URL"
+  },
+  "core.term.multi_url": {
+    "desc": "代理终端：只支持一个 URL"
+  },
+  "core.term.no_at_file": {
+    "desc": "代理终端：不支持 @file 上传"
+  },
+  "core.term.no_form_file": {
+    "desc": "代理终端：不支持 -F 文件上传"
+  },
+  "core.term.no_output_file": {
+    "desc": "代理终端：不支持输出到文件"
+  },
+  "core.term.no_pipe": {
+    "desc": "代理终端：不支持管道与重定向"
+  },
+  "core.term.no_subst": {
+    "desc": "代理终端：不支持命令替换"
+  },
+  "core.term.req_fail": {
+    "desc": "代理终端：请求失败"
+  },
+  "core.term.unclosed_quote": {
+    "desc": "代理终端：引号未闭合"
+  },
+  "core.th.delay_required": {
+    "desc": "限速规则：延迟放行至少填一个阶段"
+  },
+  "core.th.domain_required": {
+    "desc": "限速规则：域名必填"
+  },
+  "core.th.dompath_delay_only": {
+    "desc": "限速规则：域名+路径只支持延迟放行/最小耗时"
+  },
+  "core.th.dompath_required": {
+    "desc": "限速规则：选了域名+路径必须填路径"
+  },
+  "core.th.min_dur_required": {
+    "desc": "限速规则：最小耗时至少填一个时长"
+  },
+  "core.th.path_delay_only": {
+    "desc": "限速规则：路径只支持延迟放行/最小耗时"
+  },
+  "core.th.path_required": {
+    "desc": "限速规则：选了路径就必须填路径"
+  },
+  "core.th.pick_device": {
+    "desc": "限速规则：已选指定设备须至少勾选一台"
+  },
+  "core.upd.bad_status": {
+    "desc": "GitHub 更新服务返回异常 HTTP 状态"
+  },
+  "core.upd.build_req_fail": {
+    "desc": "检查更新构造请求失败"
+  },
+  "core.upd.connect_fail": {
+    "desc": "无法连接 GitHub 更新服务"
+  },
+  "core.upd.no_release": {
+    "desc": "仓库尚未发布正式 Release"
+  },
+  "core.upd.no_stable": {
+    "desc": "未找到可用的正式发行版"
+  },
+  "core.upd.parse_fail": {
+    "desc": "解析更新信息失败"
+  },
+  "core.upd.rate_limited": {
+    "desc": "GitHub API 访问频率受限"
+  },
+  "core.upd.read_fail": {
+    "desc": "读取更新信息失败"
+  },
+  "core.upd.rosetta_label": {
+    "desc": "更新检查设备架构标注（转译模式）"
+  }
+}

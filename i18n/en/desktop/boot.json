@@ -1,0 +1,9 @@
+{
+  "desktop.boot.exiting": "Exiting…",
+  "desktop.boot.init_error": "Page initialization failed. Please check the diagnostic log.",
+  "desktop.boot.loading": "Loading…",
+  "desktop.boot.loading_rewrite": "Loading rewrite rules…",
+  "desktop.boot.loading_settings": "Loading settings…",
+  "desktop.boot.settings_unsupported": "Opening the settings window is not supported in this environment",
+  "desktop.boot.starting": "Starting…"
+}

@@ -143,6 +143,32 @@ def check_linux_test_compile(go_bin: str, go_base_env: dict[str, str]) -> None:
     print(f"OK linux-test-compile — {compiled} 个包在 GOOS=linux 下测试编译全部通过", flush=True)
 
 
+def check_linux_stub_test_parity() -> None:
+    """核验云端性能放宽基础设施与 Windows 专属模块的 Linux 桩契约单测齐备。"""
+    title = "4e/6 Linux 适配与云端性能放宽测试清单校验"
+    print(f"\n==> {title}", flush=True)
+    required = [
+        "internal/testutil/ci_timing.go",
+        "internal/testutil/ci_timing_test.go",
+        "internal/sysops/sysops_other_test.go",
+        "internal/sysproc/sysproc_other_test.go",
+        "internal/tun/device_other_test.go",
+        "internal/ai/tools_shell_other_test.go",
+        "internal/ai/secret_protector_stub_test.go",
+        "internal/uisrv/ai_protector_stub_test.go",
+    ]
+    missing = [rel for rel in required if not (CORE_DIR / rel).is_file()]
+    if missing:
+        print(
+            "缺少以下 Linux 适配或云端性能放宽测试文件：\n  - " + "\n  - ".join(missing),
+            file=sys.stderr,
+            flush=True,
+        )
+        print(f"\n[FAIL] 门禁阻断于：{title}", file=sys.stderr, flush=True)
+        sys.exit(1)
+    print(f"OK linux-test-parity — 已核验 {len(required)} 个云端放宽与 Linux 适配测试真源文件", flush=True)
+
+
 def check_css_no_jitter() -> None:
     """前置 tests/e2e/tests/ui-no-jitter.spec.ts 的静态 CSS 防抖巡检（四类抖动源 0 违规）。"""
     title = "5g/6 静态 CSS 防像素抖动巡检 (ui-no-jitter 同源规则)"
@@ -236,6 +262,9 @@ def main() -> int:
     # 3. 桌面壳跨平台符号对称性校验（拦截 main.go 直引 Windows 专有符号）
     run_step("3/6 桌面壳跨平台符号对称性校验 (check-desktop-crossplatform.py)", [py, "scripts/check-desktop-crossplatform.py"])
 
+    # 3b. 多语言 5 语种词典齐备性与占位符一致性校验
+    run_step("3b/6 多语言词典一致性校验 (check-i18n.py)", [py, "scripts/check-i18n.py"])
+
     # 4. 多平台 Go 静态检查（必须带 -tags http2legacy）
     run_step(
         "4a/6 Go vet — macOS/darwin (CGO=0, purego)",
@@ -272,6 +301,7 @@ def main() -> int:
             },
         )
     check_linux_test_compile(go_bin, go_base_env)
+    check_linux_stub_test_parity()
 
     # 5. 前端静态检查、双真源令牌对齐、规范铁律 lint 与防抖静态巡检
     if (FRONTEND_DIR / "node_modules").is_dir():

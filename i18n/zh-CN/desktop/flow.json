@@ -1,0 +1,12 @@
+{
+  "desktop.flow.deleted_count": "已删除 {n} 条会话",
+  "desktop.flow.deleted_from_file": "已从文件标签删除 {n} 条（原文件未改动）",
+  "desktop.flow.none_selected": "未选中任何会话",
+  "desktop.flow.status_code": "状态 {code}",
+  "desktop.flow.status_err": "错误 {code}",
+  "desktop.flow.status_failed": "请求失败",
+  "desktop.flow.status_ok": "成功 {code}",
+  "desktop.flow.status_pending": "进行中",
+  "desktop.flow.status_redir": "重定向 {code}",
+  "desktop.flow.status_tunnel": "CONNECT 隧道（未解密或直连通道）"
+}

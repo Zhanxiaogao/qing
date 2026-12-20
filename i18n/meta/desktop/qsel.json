@@ -1,0 +1,20 @@
+{
+  "desktop.qsel.empty": {
+    "desc": "QSEL 下拉组件无选中项时的占位文案"
+  },
+  "desktop.qsel.expand_options": {
+    "desc": "展开候选项按钮 aria-label"
+  },
+  "desktop.qsel.hex_color": {
+    "desc": "十六进制色值输入框 aria-label"
+  },
+  "desktop.qsel.hour": {
+    "desc": "时间选择器小时列标题"
+  },
+  "desktop.qsel.minute": {
+    "desc": "时间选择器分钟列标题"
+  },
+  "desktop.qsel.pick_time": {
+    "desc": "时间选择器占位文案"
+  }
+}

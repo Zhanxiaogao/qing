@@ -1,0 +1,74 @@
+{
+  "desktop.fcu.ctx_col_hint": {
+    "desc": "Group 2A: 请右键点击具体列头",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fcu.grp_addr": {
+    "desc": "Group 2A: 地址",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fcu.grp_headers": {
+    "desc": "Group 2A: 头部信息",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fcu.grp_time": {
+    "desc": "Group 2A: 时间",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fcu.keep_one": {
+    "desc": "Group 2A: 至少保留一列",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fcu.pinned_no_resize": {
+    "desc": "Group 2A: 固定列宽度不可调",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fcu.req_panel_aria": {
+    "desc": "Group 2A: 请求面板",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fcu.reset_all": {
+    "desc": "Group 2A: 重置全部",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fcu.reset_done": {
+    "desc": "Group 2A: 列已重置为默认",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fcu.reset_one": {
+    "desc": "Group 2A: 重置本列宽度",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fcu.reset_one_done": {
+    "desc": "Group 2A: 已重置本列宽度",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fcu.unsupported": {
+    "desc": "Group 2A: 暂不支持",
+    "platforms": [
+      "web"
+    ]
+  }
+}

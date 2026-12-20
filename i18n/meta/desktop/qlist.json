@@ -1,0 +1,38 @@
+{
+  "desktop.qlist.col_width_reset": {
+    "desc": "已重置本列宽度提示"
+  },
+  "desktop.qlist.cols_reset_default": {
+    "desc": "列已重置为默认提示"
+  },
+  "desktop.qlist.drag_resize": {
+    "desc": "列表列头拖动调整列宽提示"
+  },
+  "desktop.qlist.fixed_col_no_resize": {
+    "desc": "固定列不可调宽原因提示"
+  },
+  "desktop.qlist.keep_one_col": {
+    "desc": "至少保留一列提示"
+  },
+  "desktop.qlist.no_multi_edit": {
+    "desc": "多选时不支持编辑提示"
+  },
+  "desktop.qlist.order_reset": {
+    "desc": "恢复默认列顺序提示"
+  },
+  "desktop.qlist.order_saved": {
+    "desc": "列顺序已保存提示"
+  },
+  "desktop.qlist.reset_all": {
+    "desc": "右键菜单重置全部列"
+  },
+  "desktop.qlist.reset_col_width": {
+    "desc": "右键菜单重置本列宽度"
+  },
+  "desktop.qlist.sorted_asc": {
+    "desc": "按指定列升序排序提示"
+  },
+  "desktop.qlist.sorted_desc": {
+    "desc": "按指定列降序排序提示"
+  }
+}

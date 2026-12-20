@@ -1,0 +1,773 @@
+{
+  "android.app_android_system": {
+    "legacy": true
+  },
+  "android.cert_err_auto_write_module": {
+    "legacy": true
+  },
+  "android.cert_err_delete_failed": {
+    "androidFormat": {
+      "p1": "s"
+    },
+    "args": [
+      "p1"
+    ],
+    "legacy": true
+  },
+  "android.cert_err_desktop_download": {
+    "androidFormat": {
+      "p1": "d"
+    },
+    "args": [
+      "p1"
+    ],
+    "legacy": true
+  },
+  "android.cert_err_invalid_ca": {
+    "legacy": true
+  },
+  "android.cert_err_invalid_hash_name": {
+    "legacy": true
+  },
+  "android.cert_err_invalid_pem": {
+    "legacy": true
+  },
+  "android.cert_err_launch_installer": {
+    "legacy": true
+  },
+  "android.cert_err_module_flash": {
+    "androidFormat": {
+      "p1": "d",
+      "p2": "s"
+    },
+    "args": [
+      "p1",
+      "p2"
+    ],
+    "legacy": true
+  },
+  "android.cert_err_module_not_installed": {
+    "legacy": true
+  },
+  "android.cert_err_module_write": {
+    "androidFormat": {
+      "p1": "s"
+    },
+    "args": [
+      "p1"
+    ],
+    "legacy": true
+  },
+  "android.cert_err_no_root": {
+    "legacy": true
+  },
+  "android.cert_err_no_root_hint": {
+    "legacy": true
+  },
+  "android.cert_err_no_valid_selected": {
+    "legacy": true
+  },
+  "android.cert_err_pack_module": {
+    "legacy": true
+  },
+  "android.cert_err_protected_delete": {
+    "androidFormat": {
+      "p1": "s"
+    },
+    "args": [
+      "p1"
+    ],
+    "legacy": true
+  },
+  "android.cert_err_root_delete": {
+    "legacy": true
+  },
+  "android.cert_err_root_install": {
+    "androidFormat": {
+      "p1": "d",
+      "p2": "s"
+    },
+    "args": [
+      "p1",
+      "p2"
+    ],
+    "legacy": true
+  },
+  "android.cert_err_unsupported_module_action": {
+    "androidFormat": {
+      "p1": "s"
+    },
+    "args": [
+      "p1"
+    ],
+    "legacy": true
+  },
+  "android.cert_msg_deleted_count": {
+    "androidFormat": {
+      "p1": "d"
+    },
+    "args": [
+      "p1"
+    ],
+    "legacy": true
+  },
+  "android.cert_msg_desktop_ca_appended": {
+    "legacy": true
+  },
+  "android.cert_msg_desktop_ca_exists": {
+    "androidFormat": {
+      "p1": "s"
+    },
+    "args": [
+      "p1"
+    ],
+    "legacy": true
+  },
+  "android.cert_msg_module_cleaned": {
+    "legacy": true
+  },
+  "android.cert_msg_module_flashed": {
+    "androidFormat": {
+      "p1": "s",
+      "p2": "s"
+    },
+    "args": [
+      "p1",
+      "p2"
+    ],
+    "legacy": true
+  },
+  "android.cert_msg_module_hot_added": {
+    "androidFormat": {
+      "p1": "s"
+    },
+    "args": [
+      "p1"
+    ],
+    "legacy": true
+  },
+  "android.cert_msg_module_no_stale": {
+    "legacy": true
+  },
+  "android.cert_msg_module_saved_manual": {
+    "androidFormat": {
+      "p1": "s"
+    },
+    "args": [
+      "p1"
+    ],
+    "legacy": true
+  },
+  "android.cert_msg_system_installed": {
+    "androidFormat": {
+      "p1": "s"
+    },
+    "args": [
+      "p1"
+    ],
+    "legacy": true
+  },
+  "android.cert_owner_desktop_fmt": {
+    "androidFormat": {
+      "p1": "s"
+    },
+    "args": [
+      "p1"
+    ],
+    "legacy": true
+  },
+  "android.cert_owner_desktop_paired": {
+    "legacy": true
+  },
+  "android.cert_owner_local": {
+    "legacy": true
+  },
+  "android.cert_owner_local_current": {
+    "legacy": true
+  },
+  "android.cert_unknown_cn": {
+    "legacy": true
+  },
+  "android.collab_err_check_lan_hint": {
+    "legacy": true
+  },
+  "android.collab_err_empty_ctrl": {
+    "legacy": true
+  },
+  "android.collab_err_forbidden_detail": {
+    "androidFormat": {
+      "p1": "s"
+    },
+    "args": [
+      "p1"
+    ],
+    "legacy": true
+  },
+  "android.collab_err_forbidden_lan": {
+    "legacy": true
+  },
+  "android.collab_err_remote_start_detail": {
+    "androidFormat": {
+      "p1": "d",
+      "p2": "s"
+    },
+    "args": [
+      "p1",
+      "p2"
+    ],
+    "legacy": true
+  },
+  "android.collab_err_remote_start_http": {
+    "androidFormat": {
+      "p1": "d"
+    },
+    "args": [
+      "p1"
+    ],
+    "legacy": true
+  },
+  "android.collab_err_token_expired_401": {
+    "legacy": true
+  },
+  "android.collab_err_unconfigured_addr": {
+    "legacy": true
+  },
+  "android.collab_err_unreachable_fmt": {
+    "androidFormat": {
+      "p1": "s",
+      "p2": "s"
+    },
+    "args": [
+      "p1",
+      "p2"
+    ],
+    "legacy": true
+  },
+  "android.collab_title_start_failed": {
+    "legacy": true
+  },
+  "android.keystore_err_invalid_cipher": {
+    "legacy": true
+  },
+  "android.main_err_desktop_not_found": {
+    "legacy": true
+  },
+  "android.main_err_empty_ctrl_addr": {
+    "legacy": true
+  },
+  "android.main_err_export_cert": {
+    "legacy": true
+  },
+  "android.main_err_export_failed": {
+    "legacy": true
+  },
+  "android.main_err_fetch_install_cert": {
+    "legacy": true
+  },
+  "android.main_err_file_too_large": {
+    "legacy": true
+  },
+  "android.main_err_github_connect": {
+    "androidFormat": {
+      "p1": "s"
+    },
+    "args": [
+      "p1"
+    ],
+    "legacy": true
+  },
+  "android.main_err_github_http": {
+    "androidFormat": {
+      "p1": "d"
+    },
+    "args": [
+      "p1"
+    ],
+    "legacy": true
+  },
+  "android.main_err_github_no_release": {
+    "legacy": true
+  },
+  "android.main_err_github_rate_limit": {
+    "legacy": true
+  },
+  "android.main_err_github_too_large": {
+    "legacy": true
+  },
+  "android.main_err_http_url_only": {
+    "legacy": true
+  },
+  "android.main_err_invalid_url": {
+    "legacy": true
+  },
+  "android.main_err_issue_subca": {
+    "legacy": true
+  },
+  "android.main_err_issue_subca_http": {
+    "androidFormat": {
+      "p1": "d",
+      "p2": "s"
+    },
+    "args": [
+      "p1",
+      "p2"
+    ],
+    "legacy": true
+  },
+  "android.main_err_local_dir_only": {
+    "legacy": true
+  },
+  "android.main_err_module_op": {
+    "legacy": true
+  },
+  "android.main_err_no_browser": {
+    "legacy": true
+  },
+  "android.main_err_no_dir_picker": {
+    "legacy": true
+  },
+  "android.main_err_open_all_files": {
+    "legacy": true
+  },
+  "android.main_err_overlay_perm": {
+    "legacy": true
+  },
+  "android.main_err_read_file": {
+    "legacy": true
+  },
+  "android.main_err_read_license": {
+    "legacy": true
+  },
+  "android.main_err_root_install_generic": {
+    "legacy": true
+  },
+  "android.main_err_switch_local_ca": {
+    "legacy": true
+  },
+  "android.main_err_sync_subca": {
+    "legacy": true
+  },
+  "android.main_err_sys_cert_launch": {
+    "legacy": true
+  },
+  "android.main_err_unsupported_install": {
+    "androidFormat": {
+      "p1": "s"
+    },
+    "args": [
+      "p1"
+    ],
+    "legacy": true
+  },
+  "android.main_err_unsupported_license": {
+    "legacy": true
+  },
+  "android.main_err_user_cert_timeout": {
+    "legacy": true
+  },
+  "android.main_err_vpn_cancelled": {
+    "legacy": true
+  },
+  "android.main_err_write_downloads_cached": {
+    "androidFormat": {
+      "p1": "s"
+    },
+    "args": [
+      "p1"
+    ],
+    "legacy": true
+  },
+  "android.main_share_file": {
+    "androidFormat": {
+      "p1": "s"
+    },
+    "args": [
+      "p1"
+    ],
+    "legacy": true
+  },
+  "android.main_tile_manual_hint": {
+    "legacy": true
+  },
+  "android.main_tile_unsupported": {
+    "legacy": true
+  },
+  "android.net_connected": {
+    "legacy": true
+  },
+  "android.net_eth_wifi": {
+    "legacy": true
+  },
+  "android.net_ethernet": {
+    "legacy": true
+  },
+  "android.net_mobile": {
+    "legacy": true
+  },
+  "android.net_unavailable": {
+    "legacy": true
+  },
+  "android.net_wifi_lan_pref": {
+    "legacy": true
+  },
+  "android.overlay_action_breakpoint": {
+    "legacy": true
+  },
+  "android.overlay_action_capture": {
+    "legacy": true
+  },
+  "android.overlay_action_close": {
+    "legacy": true
+  },
+  "android.overlay_action_open_app": {
+    "legacy": true
+  },
+  "android.overlay_action_start": {
+    "legacy": true
+  },
+  "android.overlay_action_stop": {
+    "legacy": true
+  },
+  "android.overlay_mode_collab": {
+    "legacy": true
+  },
+  "android.overlay_recent_collab_hint": {
+    "legacy": true
+  },
+  "android.overlay_recent_empty": {
+    "legacy": true
+  },
+  "android.overlay_summary_collab_error": {
+    "legacy": true
+  },
+  "android.overlay_summary_collab_forwarding": {
+    "androidFormat": {
+      "p1": "s"
+    },
+    "args": [
+      "p1"
+    ],
+    "legacy": true
+  },
+  "android.overlay_summary_connecting": {
+    "androidFormat": {
+      "p1": "s"
+    },
+    "args": [
+      "p1"
+    ],
+    "legacy": true
+  },
+  "android.overlay_summary_desktop_stopped": {
+    "legacy": true
+  },
+  "android.overlay_summary_idle": {
+    "legacy": true
+  },
+  "android.overlay_summary_local_running": {
+    "legacy": true
+  },
+  "android.overlay_summary_reconnecting": {
+    "androidFormat": {
+      "p1": "s"
+    },
+    "args": [
+      "p1"
+    ],
+    "legacy": true
+  },
+  "android.overlay_waiting_traffic": {
+    "legacy": true
+  },
+  "android.sync_err_connect_failed": {
+    "legacy": true
+  },
+  "android.sync_err_empty_target": {
+    "legacy": true
+  },
+  "android.sync_err_network": {
+    "legacy": true
+  },
+  "android.sync_err_push_failed": {
+    "legacy": true
+  },
+  "android.sync_err_unreachable": {
+    "androidFormat": {
+      "p1": "s"
+    },
+    "args": [
+      "p1"
+    ],
+    "legacy": true
+  },
+  "android.tile_desktop_fallback": {
+    "legacy": true
+  },
+  "android.tile_label": {
+    "legacy": true
+  },
+  "android.tile_sub_collab_active": {
+    "androidFormat": {
+      "p1": "s"
+    },
+    "args": [
+      "p1"
+    ],
+    "legacy": true
+  },
+  "android.tile_sub_collab_idle": {
+    "legacy": true
+  },
+  "android.tile_sub_collab_idle_named": {
+    "androidFormat": {
+      "p1": "s"
+    },
+    "args": [
+      "p1"
+    ],
+    "legacy": true
+  },
+  "android.tile_sub_standalone_active": {
+    "legacy": true
+  },
+  "android.tile_sub_standalone_idle": {
+    "legacy": true
+  },
+  "android.vpn_action_reconnect": {
+    "legacy": true
+  },
+  "android.vpn_action_stop": {
+    "legacy": true
+  },
+  "android.vpn_alert_desktop_stopped_msg": {
+    "legacy": true
+  },
+  "android.vpn_alert_desktop_stopped_title": {
+    "legacy": true
+  },
+  "android.vpn_alert_disconnected_msg": {
+    "androidFormat": {
+      "p1": "s",
+      "p2": "s"
+    },
+    "args": [
+      "p1",
+      "p2"
+    ],
+    "legacy": true
+  },
+  "android.vpn_alert_disconnected_title": {
+    "legacy": true
+  },
+  "android.vpn_alert_ext_proxy_msg": {
+    "androidFormat": {
+      "p1": "s",
+      "p2": "d",
+      "p3": "s"
+    },
+    "args": [
+      "p1",
+      "p2",
+      "p3"
+    ],
+    "legacy": true
+  },
+  "android.vpn_alert_ext_proxy_title": {
+    "legacy": true
+  },
+  "android.vpn_alert_forward_err_msg": {
+    "androidFormat": {
+      "p1": "d",
+      "p2": "s"
+    },
+    "args": [
+      "p1",
+      "p2"
+    ],
+    "legacy": true
+  },
+  "android.vpn_alert_forward_err_title": {
+    "legacy": true
+  },
+  "android.vpn_alert_no_target_msg": {
+    "legacy": true
+  },
+  "android.vpn_alert_no_target_title": {
+    "legacy": true
+  },
+  "android.vpn_alert_reauth_desktop_msg": {
+    "legacy": true
+  },
+  "android.vpn_alert_reauth_msg": {
+    "legacy": true
+  },
+  "android.vpn_alert_reauth_title": {
+    "legacy": true
+  },
+  "android.vpn_alert_wait_lan_msg": {
+    "legacy": true
+  },
+  "android.vpn_alert_wait_lan_title": {
+    "legacy": true
+  },
+  "android.vpn_bp_action_abort": {
+    "legacy": true
+  },
+  "android.vpn_bp_action_resume": {
+    "legacy": true
+  },
+  "android.vpn_bp_big_text": {
+    "androidFormat": {
+      "p1": "s"
+    },
+    "args": [
+      "p1"
+    ],
+    "legacy": true
+  },
+  "android.vpn_bp_channel_desc": {
+    "legacy": true
+  },
+  "android.vpn_bp_channel_name": {
+    "legacy": true
+  },
+  "android.vpn_bp_phase_req": {
+    "legacy": true
+  },
+  "android.vpn_bp_phase_resp": {
+    "legacy": true
+  },
+  "android.vpn_bp_title_fmt": {
+    "androidFormat": {
+      "p1": "s",
+      "p2": "s"
+    },
+    "args": [
+      "p1",
+      "p2"
+    ],
+    "legacy": true
+  },
+  "android.vpn_channel_desc": {
+    "legacy": true
+  },
+  "android.vpn_channel_name": {
+    "legacy": true
+  },
+  "android.vpn_collab_action_reconnect": {
+    "legacy": true
+  },
+  "android.vpn_collab_channel_desc": {
+    "legacy": true
+  },
+  "android.vpn_collab_channel_name": {
+    "legacy": true
+  },
+  "android.vpn_ctl_already_paused": {
+    "legacy": true
+  },
+  "android.vpn_ctl_already_running": {
+    "legacy": true
+  },
+  "android.vpn_ctl_check_perm_err": {
+    "androidFormat": {
+      "p1": "s"
+    },
+    "args": [
+      "p1"
+    ],
+    "legacy": true
+  },
+  "android.vpn_ctl_no_ctx": {
+    "legacy": true
+  },
+  "android.vpn_ctl_no_perm": {
+    "legacy": true
+  },
+  "android.vpn_ctl_pause_requested": {
+    "legacy": true
+  },
+  "android.vpn_ctl_start_bg_err": {
+    "androidFormat": {
+      "p1": "s"
+    },
+    "args": [
+      "p1"
+    ],
+    "legacy": true
+  },
+  "android.vpn_ctl_start_requested": {
+    "legacy": true
+  },
+  "android.vpn_ctl_status_paused": {
+    "legacy": true
+  },
+  "android.vpn_ctl_status_running": {
+    "legacy": true
+  },
+  "android.vpn_ctl_unknown_action": {
+    "androidFormat": {
+      "p1": "s"
+    },
+    "args": [
+      "p1"
+    ],
+    "legacy": true
+  },
+  "android.vpn_err_allowlist_empty": {
+    "legacy": true
+  },
+  "android.vpn_err_allowlist_unavailable": {
+    "legacy": true
+  },
+  "android.vpn_err_establish_failed": {
+    "legacy": true
+  },
+  "android.vpn_err_tun_failed": {
+    "legacy": true
+  },
+  "android.vpn_msg_reconnecting_flap": {
+    "legacy": true
+  },
+  "android.vpn_msg_verifying_desktop": {
+    "legacy": true
+  },
+  "android.vpn_text_collab": {
+    "androidFormat": {
+      "p1": "s",
+      "p2": "s"
+    },
+    "args": [
+      "p1",
+      "p2"
+    ],
+    "legacy": true
+  },
+  "android.vpn_text_standalone": {
+    "androidFormat": {
+      "p1": "s"
+    },
+    "args": [
+      "p1"
+    ],
+    "legacy": true
+  },
+  "android.vpn_title_collab_error": {
+    "legacy": true
+  },
+  "android.vpn_title_collab_running": {
+    "legacy": true
+  },
+  "android.vpn_title_connecting": {
+    "legacy": true
+  },
+  "android.vpn_title_desktop_stopped": {
+    "legacy": true
+  },
+  "android.vpn_title_reconnecting": {
+    "legacy": true
+  },
+  "android.vpn_title_standalone_running": {
+    "legacy": true
+  }
+}

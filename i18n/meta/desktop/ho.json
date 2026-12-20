@@ -1,0 +1,422 @@
+{
+  "desktop.ho.added_named": {
+    "desc": "已添加方案「{name}」",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ho.bl_short": {
+    "desc": "黑名单 · {n} 台",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ho.bl_tip": {
+    "desc": "黑名单排除：{names}",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ho.btn_add": {
+    "desc": "添加",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ho.confirm_del_n": {
+    "desc": "确定删除选中的 {n} 个 Hosts 方案？此操作不可撤销。",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ho.confirm_del_one": {
+    "desc": "确定删除方案「{name}」？此操作不可撤销。",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ho.copy_suffix": {
+    "desc": "{name} 副本",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ho.deleted_n": {
+    "desc": "已删除 {n} 个方案",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ho.deleted_one": {
+    "desc": "已删除方案",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ho.disabled_n_profiles": {
+    "desc": "已停用 {n} 个方案",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ho.discovered_devs": {
+    "desc": "新发现 {added} 台设备，共 {total} 台",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ho.dlg_edit": {
+    "desc": "编辑 Hosts 方案",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ho.dlg_new": {
+    "desc": "新建 Hosts 方案",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ho.dup_profile": {
+    "desc": "复制副本",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ho.duplicated": {
+    "desc": "已复制方案",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ho.empty_no_match": {
+    "desc": "未找到匹配的 Hosts 方案",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ho.empty_none": {
+    "desc": "暂无 Hosts 方案",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ho.enable_profile_aria": {
+    "desc": "启用方案 {name}",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ho.enabled_n_profiles": {
+    "desc": "已启用 {n} 个方案",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ho.err_pick_one_dev": {
+    "desc": "请至少选择 1 台设备",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ho.export_fail": {
+    "desc": "导出失败",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ho.exported_n": {
+    "desc": "已导出 {n} 个方案",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ho.ext_updated": {
+    "desc": "Hosts 配置已在别处更新，当前编辑内容未覆盖",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ho.follow_global": {
+    "desc": "跟随全局",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ho.follow_global_bl": {
+    "desc": "跟随全局（黑名单 · {n} 台）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ho.follow_global_bl_names": {
+    "desc": "跟随全局（黑名单 · {n} 台）：{names}",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ho.follow_global_wl": {
+    "desc": "跟随全局（白名单 · {n} 台）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ho.follow_global_wl_names": {
+    "desc": "跟随全局（白名单 · {n} 台）：{names}",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ho.global_bl_prefix": {
+    "desc": "全局黑名单排除：",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ho.global_scope_saved": {
+    "desc": "全局设备范围已保存",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ho.global_wl_prefix": {
+    "desc": "全局白名单设备：",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ho.hosts_off": {
+    "desc": "Hosts 管理已禁用",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ho.hosts_on": {
+    "desc": "Hosts 管理已启用",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ho.import_bad_json": {
+    "desc": "导入失败：文件不是合法 JSON",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ho.import_fail": {
+    "desc": "导入失败：{msg}",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ho.imported_n": {
+    "desc": "已导入 {n} 个方案",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ho.load_fail_retry": {
+    "desc": "读取配置失败，请重试",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ho.net_err": {
+    "desc": "网络错误",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ho.new_profile": {
+    "desc": "新建方案",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ho.no_devs_yet": {
+    "desc": "当前暂无已识别设备，请先产生抓包流量",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ho.not_found": {
+    "desc": "该方案已不存在",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ho.pick_bl_lbl": {
+    "desc": "勾选黑名单排除设备",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ho.pick_wl_lbl": {
+    "desc": "勾选白名单设备",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ho.read_latest_fail": {
+    "desc": "读取最新配置失败，请重试",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ho.refresh_devs": {
+    "desc": "刷新设备",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ho.refresh_fail": {
+    "desc": "刷新失败：{msg}",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ho.refreshing": {
+    "desc": "刷新中…",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ho.req_fail": {
+    "desc": "请求失败",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ho.save_fail": {
+    "desc": "保存失败",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ho.save_fail_msg": {
+    "desc": "保存失败：{msg}",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ho.saving": {
+    "desc": "正在保存…",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ho.scope_all": {
+    "desc": "全部设备",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ho.scope_blacklist_n": {
+    "desc": "排除 {n} 台设备（黑名单）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ho.scope_desc_all": {
+    "desc": "对所有经过代理的设备生效（含后续新接入设备）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ho.scope_desc_bl": {
+    "desc": "排除下方勾选的设备，其余所有设备生效",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ho.scope_desc_wl": {
+    "desc": "仅对下方勾选的设备生效（单方案可单独覆盖）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ho.scope_whitelist_n": {
+    "desc": "仅 {n} 台设备（白名单）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ho.synced_devs": {
+    "desc": "已同步设备，共 {total} 台",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ho.unnamed_profile": {
+    "desc": "未命名方案",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ho.valid_rules_n": {
+    "desc": "有效规则 {n} 条",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ho.why_filtering_sort": {
+    "desc": "搜索过滤时不支持排序",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ho.why_first": {
+    "desc": "已经是第一条",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ho.why_last": {
+    "desc": "已经是最后一条",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ho.why_multi_down": {
+    "desc": "多选时不支持下移",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ho.why_multi_dup": {
+    "desc": "多选时不支持复制副本",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ho.why_multi_edit": {
+    "desc": "多选时不支持编辑",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ho.why_multi_up": {
+    "desc": "多选时不支持上移",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ho.why_select_first": {
+    "desc": "请先选中方案",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ho.wl_short": {
+    "desc": "白名单 · {n} 台",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ho.wl_tip": {
+    "desc": "白名单设备：{names}",
+    "platforms": [
+      "web"
+    ]
+  }
+}

@@ -1,0 +1,754 @@
+{
+  "mobile.breakpoint.abort_all_btn": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/breakpoint_page.dart:734"
+  },
+  "mobile.breakpoint.abort_all_msg": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/breakpoint_page.dart:733",
+    "types": {
+      "count": "int"
+    }
+  },
+  "mobile.breakpoint.abort_all_title": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/breakpoint_page.dart:732"
+  },
+  "mobile.breakpoint.abort_req": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/breakpoint_page.dart:2863"
+  },
+  "mobile.breakpoint.abort_short": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/breakpoint_page.dart:1124"
+  },
+  "mobile.breakpoint.aborted_count": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/breakpoint_page.dart:748",
+    "types": {
+      "count": "int"
+    }
+  },
+  "mobile.breakpoint.aborted_one": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/breakpoint_page.dart:722"
+  },
+  "mobile.breakpoint.add_field": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/breakpoint_page.dart:2815"
+  },
+  "mobile.breakpoint.add_param": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/breakpoint_page.dart:2333"
+  },
+  "mobile.breakpoint.add_short": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/breakpoint_page.dart:2420"
+  },
+  "mobile.breakpoint.apply_replace": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/breakpoint_page.dart:2009"
+  },
+  "mobile.breakpoint.apply_resume": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/breakpoint_page.dart:2876"
+  },
+  "mobile.breakpoint.batch_delete_msg": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/breakpoint_page.dart:411",
+    "types": {
+      "count": "int"
+    }
+  },
+  "mobile.breakpoint.batch_delete_title": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/breakpoint_page.dart:410"
+  },
+  "mobile.breakpoint.body_file_replaced": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/breakpoint_page.dart:2164",
+    "types": {
+      "name": "String"
+    }
+  },
+  "mobile.breakpoint.body_meta": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/breakpoint_page.dart:1072",
+    "types": {
+      "kind": "String",
+      "repl": "String",
+      "size": "String"
+    }
+  },
+  "mobile.breakpoint.body_replaced_suffix": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/breakpoint_page.dart:1072"
+  },
+  "mobile.breakpoint.default_name_prefix": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/breakpoint_page.dart:3221",
+    "types": {
+      "target": "String"
+    }
+  },
+  "mobile.breakpoint.delete_folder_tip": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/breakpoint_page.dart:675"
+  },
+  "mobile.breakpoint.delete_msg": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/breakpoint_page.dart:1381",
+    "types": {
+      "title": "String"
+    }
+  },
+  "mobile.breakpoint.delete_row_tip": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/breakpoint_page.dart:3141"
+  },
+  "mobile.breakpoint.delete_title": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/breakpoint_page.dart:1379"
+  },
+  "mobile.breakpoint.deleted_count": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/breakpoint_page.dart:423",
+    "types": {
+      "count": "int"
+    }
+  },
+  "mobile.breakpoint.dim_any": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/breakpoint_page.dart:3405"
+  },
+  "mobile.breakpoint.dim_host": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/breakpoint_page.dart:3407"
+  },
+  "mobile.breakpoint.dim_regex": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/breakpoint_page.dart:3408"
+  },
+  "mobile.breakpoint.dim_url": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/breakpoint_page.dart:3406"
+  },
+  "mobile.breakpoint.edit_form_json_title": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/breakpoint_page.dart:3131",
+    "types": {
+      "name": "String"
+    }
+  },
+  "mobile.breakpoint.edit_json_tip": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/breakpoint_page.dart:3118"
+  },
+  "mobile.breakpoint.edit_part_title": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/breakpoint_page.dart:1964",
+    "types": {
+      "idx": "int",
+      "name": "String"
+    }
+  },
+  "mobile.breakpoint.edit_resume": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/breakpoint_page.dart:1095"
+  },
+  "mobile.breakpoint.edit_text": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/breakpoint_page.dart:3017"
+  },
+  "mobile.breakpoint.editor_edit_title": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/breakpoint_page.dart:3329"
+  },
+  "mobile.breakpoint.editor_new_title": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/breakpoint_page.dart:3329"
+  },
+  "mobile.breakpoint.empty_master_off": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/breakpoint_page.dart:950"
+  },
+  "mobile.breakpoint.empty_no_pending": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/breakpoint_page.dart:950"
+  },
+  "mobile.breakpoint.empty_pending_sub": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/breakpoint_page.dart:952",
+    "types": {
+      "sec": "int"
+    }
+  },
+  "mobile.breakpoint.empty_resolved_hint": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/breakpoint_page.dart:963"
+  },
+  "mobile.breakpoint.empty_rules_sub": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/breakpoint_page.dart:1226"
+  },
+  "mobile.breakpoint.empty_rules_title": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/breakpoint_page.dart:1224"
+  },
+  "mobile.breakpoint.enable_wildcard": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/breakpoint_page.dart:3429"
+  },
+  "mobile.breakpoint.err_bytes_fail": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/breakpoint_page.dart:1809"
+  },
+  "mobile.breakpoint.err_filter_syntax": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/breakpoint_page.dart:3275",
+    "types": {
+      "err": "String"
+    }
+  },
+  "mobile.breakpoint.err_invalid_json": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/breakpoint_page.dart:1769"
+  },
+  "mobile.breakpoint.err_need_filter": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/breakpoint_page.dart:3263"
+  },
+  "mobile.breakpoint.err_need_phase": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/breakpoint_page.dart:3287"
+  },
+  "mobile.breakpoint.err_need_url_match": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/breakpoint_page.dart:3281"
+  },
+  "mobile.breakpoint.err_part_bytes": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/breakpoint_page.dart:1931"
+  },
+  "mobile.breakpoint.err_part_text": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/breakpoint_page.dart:1955"
+  },
+  "mobile.breakpoint.err_preview_fail": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/breakpoint_page.dart:1787"
+  },
+  "mobile.breakpoint.err_text_not_json": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/breakpoint_page.dart:1984"
+  },
+  "mobile.breakpoint.exec_title_req": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/breakpoint_page.dart:2259"
+  },
+  "mobile.breakpoint.exec_title_resp": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/breakpoint_page.dart:2259"
+  },
+  "mobile.breakpoint.export_binary": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/breakpoint_page.dart:2728"
+  },
+  "mobile.breakpoint.exported_count": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/breakpoint_page.dart:197",
+    "types": {
+      "count": "int"
+    }
+  },
+  "mobile.breakpoint.exported_file": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/breakpoint_page.dart:1857",
+    "types": {
+      "name": "String"
+    }
+  },
+  "mobile.breakpoint.extended60s": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/breakpoint_page.dart:755"
+  },
+  "mobile.breakpoint.fallback_name": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/breakpoint_page.dart:277"
+  },
+  "mobile.breakpoint.file_fmt_unsupported": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/breakpoint_page.dart:219"
+  },
+  "mobile.breakpoint.filter_enter_expr": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/breakpoint_page.dart:3240"
+  },
+  "mobile.breakpoint.filter_expr_hint": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/breakpoint_page.dart:3442"
+  },
+  "mobile.breakpoint.filter_expr_label": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/breakpoint_page.dart:3441"
+  },
+  "mobile.breakpoint.filter_valid_ok": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/breakpoint_page.dart:3250"
+  },
+  "mobile.breakpoint.first64k_text": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/breakpoint_page.dart:2695"
+  },
+  "mobile.breakpoint.fmt_edit_json_tip": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/breakpoint_page.dart:3118"
+  },
+  "mobile.breakpoint.folders_sub": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/breakpoint_page.dart:512"
+  },
+  "mobile.breakpoint.folders_title": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/breakpoint_page.dart:511"
+  },
+  "mobile.breakpoint.form_fields_sec": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/breakpoint_page.dart:2803",
+    "types": {
+      "count": "int"
+    }
+  },
+  "mobile.breakpoint.form_kv_mode": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/breakpoint_page.dart:2561"
+  },
+  "mobile.breakpoint.gone": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/breakpoint_page.dart:2895"
+  },
+  "mobile.breakpoint.headers_count_mode": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/breakpoint_page.dart:2403",
+    "types": {
+      "mode": "String",
+      "title": "String"
+    }
+  },
+  "mobile.breakpoint.hex_trunc": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/breakpoint_page.dart:1840",
+    "types": {
+      "shown": "String",
+      "total": "String"
+    }
+  },
+  "mobile.breakpoint.hide_hex": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/breakpoint_page.dart:2710"
+  },
+  "mobile.breakpoint.hit_seq_fallback": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/breakpoint_page.dart:1044",
+    "types": {
+      "seq": "int"
+    }
+  },
+  "mobile.breakpoint.image_decode_hint": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/breakpoint_page.dart:2663"
+  },
+  "mobile.breakpoint.image_preview_size": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/breakpoint_page.dart:2645",
+    "types": {
+      "size": "String"
+    }
+  },
+  "mobile.breakpoint.import_empty": {
+    "legacy": true,
+    "ref": "mobile/lib/core/code_generator.dart:1455"
+  },
+  "mobile.breakpoint.import_invalid_json": {
+    "legacy": true,
+    "ref": "mobile/lib/core/code_generator.dart:1391",
+    "types": {
+      "err": "String"
+    }
+  },
+  "mobile.breakpoint.import_no_list": {
+    "legacy": true,
+    "ref": "mobile/lib/core/code_generator.dart:1406"
+  },
+  "mobile.breakpoint.imported_count": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/breakpoint_page.dart:236",
+    "types": {
+      "count": "int"
+    }
+  },
+  "mobile.breakpoint.intercept_req": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/breakpoint_page.dart:3473"
+  },
+  "mobile.breakpoint.intercept_resp": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/breakpoint_page.dart:3480"
+  },
+  "mobile.breakpoint.json_format": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/breakpoint_page.dart:1988"
+  },
+  "mobile.breakpoint.key_hint": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/breakpoint_page.dart:2822"
+  },
+  "mobile.breakpoint.lbl_req_url": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/breakpoint_page.dart:2318"
+  },
+  "mobile.breakpoint.lbl_status_code": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/breakpoint_page.dart:2376"
+  },
+  "mobile.breakpoint.lbl_status_phrase": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/breakpoint_page.dart:2391"
+  },
+  "mobile.breakpoint.load_err_ex": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/breakpoint_page.dart:146",
+    "types": {
+      "err": "String"
+    }
+  },
+  "mobile.breakpoint.load_err_lock": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/breakpoint_page.dart:105"
+  },
+  "mobile.breakpoint.load_fail_title": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/breakpoint_page.dart:929"
+  },
+  "mobile.breakpoint.match_dim_label": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/breakpoint_page.dart:3401"
+  },
+  "mobile.breakpoint.menu_export": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/breakpoint_page.dart:898"
+  },
+  "mobile.breakpoint.menu_import": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/breakpoint_page.dart:894"
+  },
+  "mobile.breakpoint.menu_timeout_sec": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/breakpoint_page.dart:888",
+    "types": {
+      "sec": "int"
+    }
+  },
+  "mobile.breakpoint.mode_adv_filter": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/breakpoint_page.dart:3370"
+  },
+  "mobile.breakpoint.mode_std_url": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/breakpoint_page.dart:3369"
+  },
+  "mobile.breakpoint.mode_text": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/breakpoint_page.dart:2403"
+  },
+  "mobile.breakpoint.move_to_folder_title": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/breakpoint_page.dart:326",
+    "types": {
+      "count": "int"
+    }
+  },
+  "mobile.breakpoint.multipart_meta": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/breakpoint_page.dart:2522",
+    "types": {
+      "count": "int",
+      "size": "String"
+    }
+  },
+  "mobile.breakpoint.no_folders": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/breakpoint_page.dart:546"
+  },
+  "mobile.breakpoint.no_match_rules_sub": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/breakpoint_page.dart:1227"
+  },
+  "mobile.breakpoint.no_match_rules_title": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/breakpoint_page.dart:1224"
+  },
+  "mobile.breakpoint.no_query_params": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/breakpoint_page.dart:2340"
+  },
+  "mobile.breakpoint.non_inline_body": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/breakpoint_page.dart:2636",
+    "types": {
+      "ct": "String",
+      "kind": "String",
+      "size": "String"
+    }
+  },
+  "mobile.breakpoint.part_file_replaced": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/breakpoint_page.dart:2092",
+    "types": {
+      "idx": "int",
+      "name": "String"
+    }
+  },
+  "mobile.breakpoint.part_updated": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/breakpoint_page.dart:2041"
+  },
+  "mobile.breakpoint.phase_req": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/breakpoint_page.dart:1034"
+  },
+  "mobile.breakpoint.phase_resp": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/breakpoint_page.dart:1034",
+    "types": {
+      "code": "int"
+    }
+  },
+  "mobile.breakpoint.pick_file_replace": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/breakpoint_page.dart:2615"
+  },
+  "mobile.breakpoint.preview_img": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/breakpoint_page.dart:3009"
+  },
+  "mobile.breakpoint.raw_headers_hint": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/breakpoint_page.dart:2435"
+  },
+  "mobile.breakpoint.readonly64k_hint": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/breakpoint_page.dart:2744"
+  },
+  "mobile.breakpoint.recent_resolved_sec": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/breakpoint_page.dart:1149",
+    "types": {
+      "count": "int"
+    }
+  },
+  "mobile.breakpoint.rename_title": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/breakpoint_page.dart:246"
+  },
+  "mobile.breakpoint.replace_file": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/breakpoint_page.dart:3025"
+  },
+  "mobile.breakpoint.replace_image_preview": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/breakpoint_page.dart:2500"
+  },
+  "mobile.breakpoint.replace_whole": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/breakpoint_page.dart:2537"
+  },
+  "mobile.breakpoint.replace_with_local": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/breakpoint_page.dart:2737"
+  },
+  "mobile.breakpoint.replaced_tag": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/breakpoint_page.dart:2965"
+  },
+  "mobile.breakpoint.replaced_with_local_file": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/breakpoint_page.dart:2478",
+    "types": {
+      "suffix": "String"
+    }
+  },
+  "mobile.breakpoint.reset_default60": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/breakpoint_page.dart:465"
+  },
+  "mobile.breakpoint.resume_all_btn": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/breakpoint_page.dart:993"
+  },
+  "mobile.breakpoint.resume_raw": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/breakpoint_page.dart:1107"
+  },
+  "mobile.breakpoint.resumed_count": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/breakpoint_page.dart:748",
+    "types": {
+      "count": "int"
+    }
+  },
+  "mobile.breakpoint.resumed_one": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/breakpoint_page.dart:722"
+  },
+  "mobile.breakpoint.save_blocked": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/breakpoint_page.dart:165"
+  },
+  "mobile.breakpoint.save_err": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/breakpoint_page.dart:171",
+    "types": {
+      "err": "String"
+    }
+  },
+  "mobile.breakpoint.save_rule_btn": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/breakpoint_page.dart:3494"
+  },
+  "mobile.breakpoint.search_hint": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/breakpoint_page.dart:1206"
+  },
+  "mobile.breakpoint.selected_count": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/breakpoint_page.dart:845",
+    "types": {
+      "count": "int"
+    }
+  },
+  "mobile.breakpoint.show_hex": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/breakpoint_page.dart:2710"
+  },
+  "mobile.breakpoint.state_aborted": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/breakpoint_page.dart:1160"
+  },
+  "mobile.breakpoint.state_resumed": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/breakpoint_page.dart:1159"
+  },
+  "mobile.breakpoint.state_timeout": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/breakpoint_page.dart:1161"
+  },
+  "mobile.breakpoint.switch_form_kv": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/breakpoint_page.dart:2561"
+  },
+  "mobile.breakpoint.switch_kv_table": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/breakpoint_page.dart:2412"
+  },
+  "mobile.breakpoint.switch_raw_text": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/breakpoint_page.dart:2412"
+  },
+  "mobile.breakpoint.synced": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/breakpoint_page.dart:2894"
+  },
+  "mobile.breakpoint.syncing": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/breakpoint_page.dart:2893"
+  },
+  "mobile.breakpoint.tab_pending": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/breakpoint_page.dart:906",
+    "types": {
+      "count": "int"
+    }
+  },
+  "mobile.breakpoint.tab_rules": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/breakpoint_page.dart:907",
+    "types": {
+      "count": "int"
+    }
+  },
+  "mobile.breakpoint.tab_status": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/breakpoint_page.dart:2266"
+  },
+  "mobile.breakpoint.tab_url_params": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/breakpoint_page.dart:2266"
+  },
+  "mobile.breakpoint.tap_zoom_image": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/breakpoint_page.dart:2674"
+  },
+  "mobile.breakpoint.timeout_desc": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/breakpoint_page.dart:440"
+  },
+  "mobile.breakpoint.timeout_reset_ok": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/breakpoint_page.dart:485"
+  },
+  "mobile.breakpoint.timeout_sec_label": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/breakpoint_page.dart:451"
+  },
+  "mobile.breakpoint.timeout_set_ok": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/breakpoint_page.dart:485",
+    "types": {
+      "sec": "int"
+    }
+  },
+  "mobile.breakpoint.timeout_title": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/breakpoint_page.dart:434"
+  },
+  "mobile.breakpoint.title": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/breakpoint_page.dart:848"
+  },
+  "mobile.breakpoint.toggled_count": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/breakpoint_page.dart:400",
+    "types": {
+      "count": "int",
+      "state": "String"
+    }
+  },
+  "mobile.breakpoint.undo": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/breakpoint_page.dart:2488"
+  },
+  "mobile.breakpoint.url_host_match": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/breakpoint_page.dart:3421"
+  },
+  "mobile.breakpoint.val_hint": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/breakpoint_page.dart:2823"
+  },
+  "mobile.breakpoint.validate_expr": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/breakpoint_page.dart:3451"
+  },
+  "mobile.breakpoint.validating": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/breakpoint_page.dart:3451"
+  },
+  "mobile.breakpoint.waiting_count": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/breakpoint_page.dart:980",
+    "types": {
+      "count": "int"
+    }
+  }
+}

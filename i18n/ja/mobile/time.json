@@ -1,0 +1,7 @@
+{
+  "mobile.time.days_ago": "{n} 日前",
+  "mobile.time.hours_ago": "{n} 時間前",
+  "mobile.time.just_now": "たった今",
+  "mobile.time.minutes_ago": "{n} 分前",
+  "mobile.time.never_checked": "未確認"
+}

@@ -1,0 +1,398 @@
+{
+  "desktop.dp.allow_scripts": {
+    "desc": "Group 2D: 允许脚本",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.dp.audio": {
+    "desc": "Group 2D: 音频",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.dp.bg_check": {
+    "desc": "Group 2D: 棋盘",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.dp.bg_dark": {
+    "desc": "Group 2D: 深底",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.dp.bg_light": {
+    "desc": "Group 2D: 浅底",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.dp.body_empty_no_pv": {
+    "desc": "Group 2D: 正文为空，无法预览。",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.dp.collapse_all": {
+    "desc": "Group 2D: 折叠全部",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.dp.copied_xml_node": {
+    "desc": "Group 2D: 已复制 XML 节点",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.dp.copy_node": {
+    "desc": "Group 2D: 复制节点",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.dp.disable_scripts": {
+    "desc": "Group 2D: 禁用脚本",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.dp.enable_script_pv": {
+    "desc": "Group 2D: 开启脚本预览",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.dp.expand_all": {
+    "desc": "Group 2D: 展开全部",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.dp.font_bad_fmt": {
+    "desc": "Group 2D: 不支持的字体格式或字节已损坏",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.dp.font_badge": {
+    "desc": "Group 2D: 字体预览",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.dp.font_load_fail": {
+    "desc": "Group 2D: 字体加载失败",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.dp.font_loading": {
+    "desc": "Group 2D: 正在加载字体样张…",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.dp.font_txt_ph": {
+    "desc": "Group 2D: 输入自定义测试文本…",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.dp.fs_aria": {
+    "desc": "Group 2D: 全屏",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.dp.fs_tip": {
+    "desc": "Group 2D: 全屏播放",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.dp.img_actual_tip": {
+    "desc": "Group 2D: 原始尺寸",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.dp.img_alt": {
+    "desc": "Group 2D: 图片预览",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.dp.img_bg_check_tip": {
+    "desc": "Group 2D: 棋盘透明底",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.dp.img_bg_dark_tip": {
+    "desc": "Group 2D: 深色背景",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.dp.img_bg_light_tip": {
+    "desc": "Group 2D: 浅色背景",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.dp.img_bound": {
+    "desc": "Group 2D: 边界",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.dp.img_bound_tip": {
+    "desc": "Group 2D: 显示图片边界",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.dp.img_decode_fail": {
+    "desc": "Group 2D: 图片解码失败或格式不受支持，可切到 Hex 查看原始字节",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.dp.img_fit": {
+    "desc": "Group 2D: 适应",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.dp.img_fit_tip": {
+    "desc": "Group 2D: 适应窗口",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.dp.img_reset_tip": {
+    "desc": "Group 2D: 重置视图",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.dp.img_rot_l": {
+    "desc": "Group 2D: 向左旋转 90°",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.dp.img_rot_r": {
+    "desc": "Group 2D: 向右旋转 90°",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.dp.img_zoom_in": {
+    "desc": "Group 2D: 放大",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.dp.img_zoom_out": {
+    "desc": "Group 2D: 缩小",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.dp.loading_ell": {
+    "desc": "Group 2D: 加载中…",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.dp.loading_preview": {
+    "desc": "Group 2D: 正在加载完整预览内容…",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.dp.media_fail": {
+    "desc": "Group 2D: 当前浏览器内核不支持播放该媒体编码或数据不完整，可点击右上角「另存为」本地播放",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.dp.mute_aria": {
+    "desc": "Group 2D: 静音",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.dp.mute_toggle": {
+    "desc": "Group 2D: 静音 / 取消静音",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.dp.no_bin_preview": {
+    "desc": "Group 2D: 未捕获到可用的二进制正文，无法预览",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.dp.no_img_bytes": {
+    "desc": "Group 2D: 无图片字节数据",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.dp.no_match_node": {
+    "desc": "Group 2D: 无匹配节点",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.dp.no_preview_body": {
+    "desc": "Group 2D: 该会话没有可预览的正文内容。",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.dp.open_browser": {
+    "desc": "Group 2D: 在浏览器打开",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.dp.pdf_badge": {
+    "desc": "Group 2D: PDF 文档",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.dp.play_pause": {
+    "desc": "Group 2D: 播放 / 暂停",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.dp.preview_unsupported": {
+    "desc": "Group 2D: 当前内容类型暂不支持预览",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.dp.rate_tip": {
+    "desc": "Group 2D: 切换播放倍速",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.dp.refresh": {
+    "desc": "Group 2D: 刷新",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.dp.rss_count": {
+    "desc": "Group 2D: 共 {n} 条订阅条目",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.dp.rss_title": {
+    "desc": "Group 2D: RSS / Atom 订阅",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.dp.safe_mode": {
+    "desc": "Group 2D: 安全模式",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.dp.save_as_btn": {
+    "desc": "Group 2D: 另存为",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.dp.scripts_on": {
+    "desc": "Group 2D: 脚本已启用",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.dp.seek_aria": {
+    "desc": "Group 2D: 播放进度",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.dp.spa_banner": {
+    "desc": "Group 2D: 检测到该页面依赖 JavaScript 动态渲染，当前安全模式已禁用脚本",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.dp.svg_alt": {
+    "desc": "Group 2D: SVG 预览",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.dp.svg_badge": {
+    "desc": "Group 2D: SVG 矢量图",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.dp.svg_fail": {
+    "desc": "Group 2D: SVG 内容无法作为矢量图渲染，请切到「原始」视图检查源码",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.dp.video": {
+    "desc": "Group 2D: 视频",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.dp.vol_aria": {
+    "desc": "Group 2D: 音量",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.dp.xml_filter_ph": {
+    "desc": "Group 2D: 筛选标签、属性或文本…",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.dp.xml_fmt_err": {
+    "desc": "Group 2D: XML 格式有误",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.dp.xml_parse_fail": {
+    "desc": "Group 2D: XML 解析失败",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.dp.xml_parse_unavail": {
+    "desc": "Group 2D: 无法解析 XML 文档",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.dp.xml_tree": {
+    "desc": "Group 2D: XML 树",
+    "platforms": [
+      "web"
+    ]
+  }
+}

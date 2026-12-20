@@ -1,0 +1,21 @@
+{
+  "desktop.rewrite.doc_title": "Rewrite Rules — qing",
+  "desktop.rewrite.edit_title_prefix": "Edit: {name}",
+  "desktop.rewrite.empty_list": "No rewrite rules",
+  "desktop.rewrite.enable_label": "Enable Rewrite",
+  "desktop.rewrite.help": "Help Guide",
+  "desktop.rewrite.list_title": "Rewrite Rules",
+  "desktop.rewrite.method_tip": "Match method (ANY = all)",
+  "desktop.rewrite.more_ops": "More actions",
+  "desktop.rewrite.name_ph": "e.g. Replace response",
+  "desktop.rewrite.new_btn": "New",
+  "desktop.rewrite.new_folder": "New Folder",
+  "desktop.rewrite.new_rule_title": "New Rule",
+  "desktop.rewrite.new_title_prefix": "New: {name}",
+  "desktop.rewrite.pick_type": "Select Rewrite Type",
+  "desktop.rewrite.replace_response": "Replace Response",
+  "desktop.rewrite.rule_fallback_name": "Rule",
+  "desktop.rewrite.rule_not_found": "This rewrite rule no longer exists (it may have been deleted)",
+  "desktop.rewrite.rule_not_found_short": "This rule no longer exists (it may have been deleted)",
+  "desktop.rewrite.unnamed": "Untitled"
+}

@@ -14,6 +14,7 @@
   import Icon from '../../lib/ui/Icon.svelte';
   import Qsel from '../../lib/ui/Qsel.svelte';
   import { copyText } from '../../lib/ui/clipboard';
+  import { t } from '../../lib/i18n.svelte';
   import { toast } from '../../lib/ui/toast';
   import { downloadFile } from '../../lib/save';
   import { QR_ECC_OPTIONS, QR_MAX_LEN, qrPngBlob, qrUrlSignal, renderQrSvg, type QrEcc } from '../../features/qr';
@@ -65,9 +66,13 @@
     void paint();
   }
 
+  $effect(() => {
+    document.title = t('qr.doc_title', { title: t('qr.title') });
+  });
+
   // 复制（旧 #qwCopy.onclick = copyText(ta.value, '已复制')）
   function onCopy(): void {
-    copyText(url, '已复制');
+    copyText(url, t('common.copied'));
   }
 
   // 下载 PNG（旧 #qwDown.onclick = qrSavePNG：空 → toast；超容量 → toast；
@@ -75,38 +80,38 @@
   async function onSave(): Promise<void> {
     const content = url;
     if (!content) {
-      toast('没有可生成的内容');
+      toast(t('qr.empty'));
       return;
     }
     let blob: Blob;
     try {
       blob = await qrPngBlob(content, ecc);
     } catch {
-      toast('内容过长，无法生成二维码');
+      toast(t('qr.too_long'));
       return;
     }
     try {
       await downloadFile('qing-qrcode.png', blob);
     } catch {
-      toast('导出失败');
+      toast(t('common.export_failed'));
     }
   }
 </script>
 
-<ChildTitleBar title="二维码" />
+<ChildTitleBar title={t('qr.title')} />
 
 <div class="qr-root" data-testid="qr-root">
   <div class="qrp-body">
     <div class="qrp-row">
-      <span class="qrp-lbl">输入</span>
+      <span class="qrp-lbl">{t('qr.input')}</span>
       <span class="qrp-sp"></span>
       <!-- 有意差异之二（工单 #30 验收）：旧按钮用原生 title，这里提示走共享悬停提示 data-tip -->
       <button
         class="qrp-icon"
         data-testid="qr-copy"
         type="button"
-        data-tip="复制"
-        aria-label="复制"
+        data-tip={t('qr.copy')}
+        aria-label={t('qr.copy')}
         onclick={onCopy}
       >
         <Icon name="ic_action_copy" />
@@ -124,11 +129,11 @@
       <span class="qrp-count" data-testid="qr-count">{url.length}/512</span>
     </div>
     <div class="qrp-row">
-      <span class="qrp-lbl">容错级别</span>
+      <span class="qrp-lbl">{t('qr.ecc')}</span>
       <Qsel
         id="qwEcc"
         selectTestid="qr-ecc"
-        ariaLabel="容错级别"
+        ariaLabel={t('qr.ecc')}
         btnClass="qrp-sel"
         options={QR_ECC_OPTIONS}
         bind:value={ecc}
@@ -139,8 +144,8 @@
         class="qrp-icon"
         data-testid="qr-download"
         type="button"
-        data-tip="保存二维码"
-        aria-label="保存二维码"
+        data-tip={t('qr.save')}
+        aria-label={t('qr.save')}
         onclick={() => void onSave()}
       >
         <Icon name="ic_action_download" />
@@ -154,9 +159,9 @@
         <!-- eslint-disable-next-line svelte/no-at-html-tags -->
         {@html svg}
       {:else if stage === 'empty'}
-        <span class="qrp-empty">没有可生成的内容</span>
+        <span class="qrp-empty">{t('qr.empty')}</span>
       {:else if stage === 'toolong'}
-        <span class="qrp-empty">内容过长，无法生成二维码</span>
+        <span class="qrp-empty">{t('qr.too_long')}</span>
       {/if}
     </div>
   </div>
@@ -190,6 +195,8 @@
   .qrp-lbl {
     color: var(--fg3);
     font-size: var(--fs-1);
+    white-space: nowrap;
+    flex-shrink: 0;
   }
   .qrp-sp {
     flex: 1;

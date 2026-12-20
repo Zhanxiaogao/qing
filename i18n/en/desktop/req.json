@@ -1,0 +1,9 @@
+{
+  "desktop.req.body_text_label": "Body (Text)",
+  "desktop.req.body_ws_label": "Body: WebSocket handshake has no body",
+  "desktop.req.editor_unavailable": "Request editor is unavailable",
+  "desktop.req.no_body": "(No body)",
+  "desktop.req.raw_ph": "Paste full raw HTTP request (e.g. POST /api/x HTTP/1.1\\nHost: a.com)",
+  "desktop.req.ws_no_body": "(WebSocket does not send a request body)",
+  "desktop.req.ws_note": "New WebSocket: handled as handshake + frames; inline frame editing not yet supported"
+}

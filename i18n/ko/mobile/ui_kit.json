@@ -1,0 +1,20 @@
+{
+  "mobile.ui_kit.code_gen_title": "코드 생성({count}종)",
+  "mobile.ui_kit.collapse_all": "모두 접기",
+  "mobile.ui_kit.count_items": "{count}개",
+  "mobile.ui_kit.diff_no_changes": "양쪽 내용이 완전히 동일합니다",
+  "mobile.ui_kit.expand_all": "모두 펼치기",
+  "mobile.ui_kit.find_close": "검색 닫기",
+  "mobile.ui_kit.find_in_content_hint": "내용에서 찾기…",
+  "mobile.ui_kit.find_next": "다음 항목",
+  "mobile.ui_kit.find_open": "페이지 내 찾기",
+  "mobile.ui_kit.find_prev": "이전 항목",
+  "mobile.ui_kit.find_zero": "0개",
+  "mobile.ui_kit.format": "서식 지정",
+  "mobile.ui_kit.json_err": "JSON 형식 오류: {err}",
+  "mobile.ui_kit.json_fix_before_save": "저장 전에 JSON 구문을 수정하세요: {err}",
+  "mobile.ui_kit.minify": "한 줄로 축소",
+  "mobile.ui_kit.text_truncated": "… (내용이 길어 처음 {kb}KB만 표시)",
+  "mobile.ui_kit.wrap_disable": "자동 줄 바꿈 끄기",
+  "mobile.ui_kit.wrap_enable": "자동 줄 바꿈 켜기"
+}

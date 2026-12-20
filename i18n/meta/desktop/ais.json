@@ -1,0 +1,380 @@
+{
+  "desktop.ais.api_key_keep_ph": {
+    "desc": "API Key（留空 = 不改动已存的 Key）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ais.conn_ok": {
+    "desc": "✓ 连通",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ais.cur_effective": {
+    "desc": "当前实际生效：{eff}",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ais.custom": {
+    "desc": "自定义",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ais.default_badge": {
+    "desc": "默认",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ais.del_ep_cfm": {
+    "desc": "确定删除这个模型配置？",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ais.del_fail": {
+    "desc": "删除失败：{msg}",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ais.deleted": {
+    "desc": "已删除",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ais.deleting": {
+    "desc": "删除中…",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ais.discard_edits": {
+    "desc": "放弃修改",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ais.ep_count_hint": {
+    "desc": "共 {n} 个接入点，点击卡片展开编辑",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ais.ep_deleted_reload": {
+    "desc": "该接入点已被删除，请重新载入后再保存",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ais.ep_discard_cfm": {
+    "desc": "接入点编辑有未保存的改动，确定放弃？",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ais.ep_edit_title": {
+    "desc": "编辑接入点",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ais.ep_empty": {
+    "desc": "暂无接入点",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ais.ep_empty_hint": {
+    "desc": "暂无接入点，点击右侧按钮新增",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ais.ep_new_title": {
+    "desc": "新增接入点",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ais.ep_save_aborted": {
+    "desc": "保存中止：接入点已不存在",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ais.ep_saved": {
+    "desc": "已保存接入点",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ais.err_del_default_model": {
+    "desc": "默认模型不能删除，先把别的设为默认",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ais.err_model_exists": {
+    "desc": "已经在清单里",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ais.err_name_or_url": {
+    "desc": "至少填「名称」或「Base URL」",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ais.err_too_many_models": {
+    "desc": "模型太多（上限 200）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ais.fetch_models_fail": {
+    "desc": "获取模型失败：{msg}",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ais.fetched_n_models": {
+    "desc": "已获取 {n} 个模型，点「+」加入清单",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ais.fetching_models": {
+    "desc": "获取模型中…",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ais.follow_upstream": {
+    "desc": "跟随上游",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ais.follow_upstream_def": {
+    "desc": "跟随上游（默认 {eff}）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ais.has_key": {
+    "desc": "已设 Key",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ais.key_set_ph": {
+    "desc": "已设置（留空 = 不改）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ais.key_unset_ph": {
+    "desc": "未设置",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ais.load_fail": {
+    "desc": "读取 AI 配置失败：{msg}",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ais.loading": {
+    "desc": "载入中…",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ais.mi_ctx": {
+    "desc": "上下文 {val}",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ais.mi_default_eff": {
+    "desc": "（默认 {eff}）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ais.mi_images": {
+    "desc": "图片 {val}",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ais.mi_max_out": {
+    "desc": "最大输出 {val}",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ais.mi_no_levels": {
+    "desc": "（无档位）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ais.mi_reasoning": {
+    "desc": "思考档位 {val}",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ais.mi_tools": {
+    "desc": "工具调用 {val}",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ais.model_info_none": {
+    "desc": "（未获取模型信息）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ais.models_empty": {
+    "desc": "暂无模型（可直接在下面添加，或从上游获取）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ais.n_models": {
+    "desc": "{n} 个模型",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ais.no_dir_to_open": {
+    "desc": "暂无可打开的目录",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ais.no_disable_reasoning": {
+    "desc": "该模型不支持关闭思考",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ais.no_key": {
+    "desc": "无 Key",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ais.no_model": {
+    "desc": "未设模型",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ais.no_reasoning": {
+    "desc": "该模型不支持思考",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ais.no_sys_dlg": {
+    "desc": "打不开系统对话框",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ais.only_reasoning": {
+    "desc": "该模型只能思考（不可关闭）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ais.open_dir_desktop_only": {
+    "desc": "仅桌面版支持打开目录",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ais.open_fail": {
+    "desc": "打开失败",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ais.pick_desktop_only": {
+    "desc": "仅桌面版支持选择",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ais.pick_fail": {
+    "desc": "选择失败",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ais.pick_workdir": {
+    "desc": "选择 AI 工作目录",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ais.save_fail": {
+    "desc": "保存失败：{msg}",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ais.save_first": {
+    "desc": "请先保存",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ais.search_key_cleared": {
+    "desc": "已清除搜索 Key",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ais.set_default": {
+    "desc": "设为默认",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ais.testing": {
+    "desc": "测试中…",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ais.total_n": {
+    "desc": "共 {n} 个",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ais.unnamed_paren": {
+    "desc": "(未命名)",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ais.unsupported": {
+    "desc": "不支持",
+    "platforms": [
+      "web"
+    ]
+  }
+}

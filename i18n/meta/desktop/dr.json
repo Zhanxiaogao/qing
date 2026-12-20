@@ -1,0 +1,134 @@
+{
+  "desktop.dr.load_resp_body_fail": {
+    "desc": "Group 2D: 加载响应体失败：{msg}",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.dr.loading_resp_body": {
+    "desc": "Group 2D: 正在加载响应体…",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.dr.no_console_yet": {
+    "desc": "Group 2D: 暂无控制台输出",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.dr.no_cookie": {
+    "desc": "Group 2D: 无 Cookie",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.dr.no_image": {
+    "desc": "Group 2D: 无图片",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.dr.no_itc_hit": {
+    "desc": "Group 2D: 无拦截器命中",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.dr.no_raw_req": {
+    "desc": "Group 2D: 无原始报文",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.dr.no_raw_resp": {
+    "desc": "Group 2D: 无原始响应",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.dr.no_req_hdr": {
+    "desc": "Group 2D: 无请求头",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.dr.no_req_trailers": {
+    "desc": "Group 2D: 无请求尾部字段",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.dr.no_resp_trailers": {
+    "desc": "Group 2D: 无响应尾部字段",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.dr.not_sse": {
+    "desc": "Group 2D: 非 SSE 会话",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.dr.not_tcp": {
+    "desc": "Group 2D: 非 TCP 会话",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.dr.not_ws": {
+    "desc": "Group 2D: 非 WebSocket 会话",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.dr.raw_file_256k": {
+    "desc": "Group 2D: 来自原始文件的前 256KB（完整文件请用「另存为」）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.dr.req_cookies": {
+    "desc": "Group 2D: 请求 Cookie",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.dr.req_hdr_list": {
+    "desc": "Group 2D: 请求头列表",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.dr.req_trailers": {
+    "desc": "Group 2D: 请求尾部字段",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.dr.resp_hdr_list": {
+    "desc": "Group 2D: 响应头列表",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.dr.resp_trailers": {
+    "desc": "Group 2D: 响应尾部字段",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.dr.select_flow_hint": {
+    "desc": "Group 2D: 选择任一会话查看详情",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.dr.set_cookie_list": {
+    "desc": "Group 2D: Set-Cookie 列表",
+    "platforms": [
+      "web"
+    ]
+  }
+}

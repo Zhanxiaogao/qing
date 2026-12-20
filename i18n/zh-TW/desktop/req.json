@@ -1,0 +1,9 @@
+{
+  "desktop.req.body_text_label": "請求主體（文字）",
+  "desktop.req.body_ws_label": "請求主體：WebSocket 交握不帶主體",
+  "desktop.req.editor_unavailable": "請求編輯器無法使用",
+  "desktop.req.no_body": "（無請求主體）",
+  "desktop.req.raw_ph": "貼上整段請求報文（例如 POST /api/x HTTP/1.1 換行 Host: a.com）",
+  "desktop.req.ws_no_body": "（WebSocket 不傳送請求主體）",
+  "desktop.req.ws_note": "WebSocket 新建：送出後按交握 + 訊框收發處理，暫不支援在編輯器改訊框"
+}

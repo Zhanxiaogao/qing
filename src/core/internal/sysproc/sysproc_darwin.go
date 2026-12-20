@@ -5,6 +5,7 @@ package sysproc
 import (
 	"context"
 	"os/exec"
+	"sort"
 	"strconv"
 	"strings"
 	"sync"
@@ -194,4 +195,20 @@ func AppPath(name string) string {
 	appMu.RLock()
 	defer appMu.RUnlock()
 	return apps[name]
+}
+
+// RegisteredAppNames 返回所有已登记的本机应用名列表（已排序）。
+func RegisteredAppNames() []string {
+	appMu.RLock()
+	out := make([]string, 0, len(apps))
+	for k := range apps {
+		if k != "" {
+			out = append(out, k)
+		}
+	}
+	appMu.RUnlock()
+	sort.Slice(out, func(i, j int) bool {
+		return strings.ToLower(out[i]) < strings.ToLower(out[j])
+	})
+	return out
 }

@@ -1,0 +1,506 @@
+{
+  "desktop.fx.add": {
+    "desc": "flow_context: 添加",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fx.add_bookmark": {
+    "desc": "flow_context: 新建书签",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fx.add_label_aria": {
+    "desc": "flow_context: 添加{label}",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fx.add_remark": {
+    "desc": "flow_context: 添加备注",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fx.add_to": {
+    "desc": "flow_context: 添加到",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fx.added_to_fav_multi": {
+    "desc": "flow_context: 已添加 {n} 条会话到「{name}」{skipPart}",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fx.added_to_fav_one": {
+    "desc": "flow_context: 已添加到「{name}」",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fx.ah_load_fail": {
+    "desc": "flow_context: 读取自动高亮规则失败：{msg}",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fx.ah_type": {
+    "desc": "flow_context: 类型",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fx.ai_action": {
+    "desc": "flow_context: AI 操作…",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fx.all_in_fav": {
+    "desc": "flow_context: 选中的会话都已在「{name}」里了",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fx.already_in_fav": {
+    "desc": "flow_context: 已经在「{name}」里了",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fx.api_collection": {
+    "desc": "flow_context: API 集合…",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fx.auto": {
+    "desc": "flow_context: 自动",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fx.batch_json_body": {
+    "desc": "flow_context: 批量 JSON（含正文）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fx.batch_note_cleared": {
+    "desc": "flow_context: 已清除 {n} 条会话的备注",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fx.batch_note_ph": {
+    "desc": "flow_context: 为选中的 {n} 条会话设置备注（留空 = 清除备注）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fx.batch_note_set": {
+    "desc": "flow_context: 已为 {n} 条会话设置备注",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fx.batch_note_title": {
+    "desc": "flow_context: 批量备注",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fx.bookmark_added": {
+    "desc": "flow_context: 已添加 {n} 个书签{skipPart}",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fx.bookmark_all_exist": {
+    "desc": "flow_context: 选中的域名均已添加书签",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fx.bookmark_label": {
+    "desc": "flow_context: 书签",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fx.bookmark_none_to_remove": {
+    "desc": "flow_context: 未找到可取消的书签",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fx.bookmark_removed": {
+    "desc": "flow_context: 已取消 {n} 个域名的书签",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fx.bookmark_skipped": {
+    "desc": "flow_context: （跳过 {n} 个已存在）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fx.bypass_host": {
+    "desc": "flow_context: 跳过解密此域名",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fx.bypass_hosts": {
+    "desc": "flow_context: 跳过解密选中域名",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fx.click_add_val": {
+    "desc": "flow_context: 点击添加值",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fx.client_addr": {
+    "desc": "flow_context: 客户端地址",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fx.codegen": {
+    "desc": "flow_context: 生成代码",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fx.copy_curl": {
+    "desc": "flow_context: 复制cURL",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fx.core_offline_export": {
+    "desc": "flow_context: 内核未连接，无法导出",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fx.core_offline_resend": {
+    "desc": "flow_context: 内核未连接，无法重发",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fx.diff": {
+    "desc": "flow_context: 对比",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fx.diff_todo": {
+    "desc": "flow_context: 对比功能暂未支持",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fx.domain": {
+    "desc": "flow_context: 域名",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fx.edit": {
+    "desc": "flow_context: 编辑",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fx.empty_resp": {
+    "desc": "flow_context: 返回内容为空",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fx.export": {
+    "desc": "flow_context: 导出",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fx.flow_archive": {
+    "desc": "flow_context: .flow 存档",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fx.line": {
+    "desc": "flow_context: 行",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fx.manage_rules": {
+    "desc": "flow_context: 管理规则",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fx.mark_failed_http": {
+    "desc": "flow_context: 标记失败：HTTP {status}",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fx.mark_failed_msg": {
+    "desc": "flow_context: 标记失败：{msg}",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fx.mark_read": {
+    "desc": "flow_context: 标记已阅",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fx.marked_read_multi": {
+    "desc": "flow_context: 已将 {n} 条会话标记为已阅",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fx.marked_read_one": {
+    "desc": "flow_context: 已标记为已阅",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fx.motion_eco": {
+    "desc": "flow_context: 动效：节能",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fx.motion_full": {
+    "desc": "flow_context: 动效：完整",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fx.motion_reduced": {
+    "desc": "flow_context: 动效：减弱",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fx.motion_sys_off_hint": {
+    "desc": "flow_context: 当前系统已关闭动画，动效自动降为减弱；切换「完整」可手动开启。",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fx.motion_system": {
+    "desc": "flow_context: 动效：跟随系统",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fx.my_favorites": {
+    "desc": "flow_context: 我的收藏",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fx.new_rule": {
+    "desc": "flow_context: 新建规则",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fx.no_ai_win": {
+    "desc": "flow_context: 当前环境不支持独立 AI 窗口",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fx.no_cond_configured": {
+    "desc": "flow_context: 暂未配置任何条件",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fx.no_gw_win": {
+    "desc": "flow_context: 当前环境不支持独立网关窗口",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fx.no_host_single": {
+    "desc": "flow_context: 该会话没有域名",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fx.no_hosts_multi": {
+    "desc": "flow_context: 选中的会话都没有域名",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fx.no_itc_win": {
+    "desc": "flow_context: 当前环境不支持独立拦截器窗口",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fx.no_more_options": {
+    "desc": "flow_context: 没有更多可选值了",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fx.no_qr_win": {
+    "desc": "flow_context: 当前环境不支持独立二维码窗口",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fx.no_url": {
+    "desc": "flow_context: 这条会话没有 URL",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fx.qr": {
+    "desc": "flow_context: 二维码",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fx.remove_bookmark": {
+    "desc": "flow_context: 取消书签",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fx.reset": {
+    "desc": "flow_context: 重置",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fx.rewrite_not_ready": {
+    "desc": "flow_context: 该重写类型暂未开放",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fx.saved": {
+    "desc": "flow_context: 已保存",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fx.select": {
+    "desc": "flow_context: 选择",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fx.select_all": {
+    "desc": "flow_context: 全选",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fx.select_invert": {
+    "desc": "flow_context: 反选",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fx.select_one_first": {
+    "desc": "flow_context: 请先选择至少一条会话",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fx.select_same_host": {
+    "desc": "flow_context: 选中同域名",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fx.server_addr": {
+    "desc": "flow_context: 服务器地址",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fx.single_json_body": {
+    "desc": "flow_context: 单条 JSON（含正文）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fx.single_note_ph": {
+    "desc": "flow_context: 给这条会话写个备注（留空 = 清除备注）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fx.single_only": {
+    "desc": "flow_context: 仅支持单条会话操作",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fx.ssl_proxy": {
+    "desc": "flow_context: SSL代理",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fx.summary": {
+    "desc": "flow_context: 接口摘要",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fx.times_n": {
+    "desc": "flow_context: {n} 次",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fx.unmarked_read_multi": {
+    "desc": "flow_context: 已取消 {n} 条会话的已阅",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fx.unmarked_read_one": {
+    "desc": "flow_context: 已取消已阅",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fx.view": {
+    "desc": "flow_context: 查看",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fx.view_url_todo": {
+    "desc": "flow_context: 查看 URL 弹窗暂未实现，敬请期待",
+    "platforms": [
+      "web"
+    ]
+  }
+}

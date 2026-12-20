@@ -1,0 +1,11 @@
+{
+  "desktop.fr.dropped_tip": "{n} 件の接続がキャプチャ一覧に追加されませんでした。クリックして理由を確認",
+  "desktop.fr.perf_high": "高",
+  "desktop.fr.perf_high_hint": "リアルタイム（毎フレーム更新）",
+  "desktop.fr.perf_low": "低",
+  "desktop.fr.perf_low_hint": "約 500ms ごと",
+  "desktop.fr.perf_mid": "中",
+  "desktop.fr.perf_mid_hint": "約 100ms ごと",
+  "desktop.fr.perf_toast": "キャプチャ性能: {label}（{hint}）",
+  "desktop.fr.reconnected": "コアに再接続しました"
+}

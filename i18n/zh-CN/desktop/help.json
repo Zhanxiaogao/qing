@@ -1,0 +1,7 @@
+{
+  "desktop.help.about_toast": "qing {ver} — HTTP/HTTPS 抓包调试工具",
+  "desktop.help.docs_check_fail": "无法检查文档目录",
+  "desktop.help.docs_checking": "正在检查文档目录",
+  "desktop.help.docs_open_fail": "打开文档目录失败",
+  "desktop.help.env_copied": "已复制版本与环境信息"
+}

@@ -1,0 +1,8 @@
+{
+  "err.core_disconnected": "Core disconnected: {msg}",
+  "err.invalid_json": "Request body is not valid JSON",
+  "err.invalid_json_response": "Response is not valid JSON",
+  "err.invalid_locale": "Unsupported locale mode: {mode}",
+  "err.invalid_png": "Invalid PNG data",
+  "err.method_not_allowed": "Method not allowed"
+}

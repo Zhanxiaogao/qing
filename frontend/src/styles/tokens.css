@@ -166,6 +166,10 @@
     --tbl-sel-bg:var(--accent); --tbl-sel-press:var(--list-sel-solid-press);
     --tbl-sel-ink:var(--accent-ink); --tbl-sel-ink-muted:color-mix(in srgb, var(--accent-ink) 68%, transparent);
     --tbl-sel-line:color-mix(in srgb, var(--accent-ink) 14%, transparent); --tbl-sel-bar:none;
+    /* 全站唯一拖拽排序视觉令牌（手柄 / 拖拽态 / 落点指示线，后续拖拽列表统一复用） */
+    --qdrag-grip-fg:var(--fg3); --qdrag-grip-fg-hover:var(--fg); --qdrag-grip-fg-active:var(--accent-text);
+    --qdrag-grip-bg-hover:rgba(255,255,255,.07); --qdrag-grip-bg-active:var(--accent-a15);
+    --qdrag-row-bd:var(--accent); --qdrag-row-bg:var(--accent-a10); --qdrag-drop-line:var(--accent);
     /* 列表统一：停用行文字 / 停用行底（选中底沿用主列表的 --sel） */
     --fg-dis:#7e8186; --bg-dis:#252525;
     /* 见 SPEC/ref §10 */
@@ -311,6 +315,10 @@
     --fico-sse:#d97706; --fico-locked:#d97706;
     --rdot-ok:#2da44e; --rdot-redir:#2563eb; --rdot-warn:#f59e0b;
     --rdot-err:#e53935; --rdot-tunnel:#8c959f; --rdot-wait:#adb5bd;
+    /* 全站唯一拖拽排序视觉令牌（浅色对称版） */
+    --qdrag-grip-fg:var(--fg3); --qdrag-grip-fg-hover:var(--fg); --qdrag-grip-fg-active:var(--accent-text);
+    --qdrag-grip-bg-hover:rgba(15,23,42,.06); --qdrag-grip-bg-active:var(--accent-a15);
+    --qdrag-row-bd:var(--accent); --qdrag-row-bg:var(--accent-a10); --qdrag-drop-line:var(--accent);
   }
 
   /* ===== 浮层质感双档（solid 实体档与按钮双档自适应） ===== */

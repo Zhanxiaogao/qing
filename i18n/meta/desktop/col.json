@@ -1,0 +1,86 @@
+{
+  "desktop.col.act": {
+    "desc": "通用列头：行为"
+  },
+  "desktop.col.active_device": {
+    "desc": "Hosts 方案列头：生效设备"
+  },
+  "desktop.col.addr": {
+    "desc": "通用列头：地址"
+  },
+  "desktop.col.cond": {
+    "desc": "通用列头：匹配条件"
+  },
+  "desktop.col.device": {
+    "desc": "通用列头：设备"
+  },
+  "desktop.col.domain_rules": {
+    "desc": "二级代理列头：域名规则"
+  },
+  "desktop.col.feature": {
+    "desc": "快捷键列头：功能"
+  },
+  "desktop.col.hit_bypass": {
+    "desc": "SSL 绕行列头：触发 / 绕行"
+  },
+  "desktop.col.host": {
+    "desc": "通用列头：域名"
+  },
+  "desktop.col.latency": {
+    "desc": "二级代理列头：延迟"
+  },
+  "desktop.col.level": {
+    "desc": "通用列头：层级"
+  },
+  "desktop.col.local_port": {
+    "desc": "反向代理列头：本地端口"
+  },
+  "desktop.col.match": {
+    "desc": "通用列头：匹配"
+  },
+  "desktop.col.mode": {
+    "desc": "通用列头：模式"
+  },
+  "desktop.col.name": {
+    "desc": "通用列头：名称"
+  },
+  "desktop.col.ops": {
+    "desc": "通用列头：操作"
+  },
+  "desktop.col.profile_name": {
+    "desc": "Hosts 方案列头：方案名称"
+  },
+  "desktop.col.proto": {
+    "desc": "通用列头：协议"
+  },
+  "desktop.col.proxy_type": {
+    "desc": "二级代理列头：代理类型"
+  },
+  "desktop.col.reason": {
+    "desc": "SSL 绕行列头：原因"
+  },
+  "desktop.col.remain_time": {
+    "desc": "SSL 绕行列头：剩余时间"
+  },
+  "desktop.col.remote_addr": {
+    "desc": "反向代理列头：远程地址"
+  },
+  "desktop.col.req": {
+    "desc": "通用列头：请求"
+  },
+  "desktop.col.resp": {
+    "desc": "通用列头：响应"
+  },
+  "desktop.col.rule_count": {
+    "desc": "Hosts 方案列头：有效规则数"
+  },
+  "desktop.col.shortcut": {
+    "desc": "快捷键列头：快捷键"
+  },
+  "desktop.col.status": {
+    "desc": "通用列头：状态"
+  },
+  "desktop.col.target": {
+    "desc": "镜像列头：目标地址"
+  }
+}

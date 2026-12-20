@@ -1,0 +1,12 @@
+{
+  "desktop.fv.click_reload": "點擊重新載入",
+  "desktop.fv.debug_tab": "偵錯({n})",
+  "desktop.fv.file_missing": "找不到檔案：{path}",
+  "desktop.fv.filtered": "已過濾 {n} 筆",
+  "desktop.fv.load_fail_retry": "載入失敗，點擊重試",
+  "desktop.fv.loading_file": "正在載入檔案…",
+  "desktop.fv.loading_history": "正在載入歷史詳情…",
+  "desktop.fv.retry": "重試",
+  "desktop.fv.shown": "顯示: {n}",
+  "desktop.fv.total": "總流量: {n}"
+}

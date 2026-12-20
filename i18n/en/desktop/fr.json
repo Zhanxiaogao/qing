@@ -1,0 +1,11 @@
+{
+  "desktop.fr.dropped_tip": "{n} connections were not added to the capture list; click for details",
+  "desktop.fr.perf_high": "High",
+  "desktop.fr.perf_high_hint": "Real-time (every frame)",
+  "desktop.fr.perf_low": "Low",
+  "desktop.fr.perf_low_hint": "~500ms batches",
+  "desktop.fr.perf_mid": "Medium",
+  "desktop.fr.perf_mid_hint": "~100ms batches",
+  "desktop.fr.perf_toast": "Capture performance: {label} ({hint})",
+  "desktop.fr.reconnected": "Reconnected to core"
+}

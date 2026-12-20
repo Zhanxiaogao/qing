@@ -1,0 +1,341 @@
+{
+  "mobile.composer.add_headers": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/composer_page.dart:1352"
+  },
+  "mobile.composer.add_multipart": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/composer_page.dart:1622"
+  },
+  "mobile.composer.api_key_in_header": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/composer_page.dart:1485"
+  },
+  "mobile.composer.api_key_in_query": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/composer_page.dart:1485"
+  },
+  "mobile.composer.api_key_name": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/composer_page.dart:1492"
+  },
+  "mobile.composer.api_key_val": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/composer_page.dart:1497"
+  },
+  "mobile.composer.auth_none": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/composer_page.dart:1448"
+  },
+  "mobile.composer.auth_tab": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/composer_page.dart:1340"
+  },
+  "mobile.composer.batch_desc": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/composer_page.dart:521",
+    "types": {
+      "count": "int"
+    }
+  },
+  "mobile.composer.batch_done": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/composer_page.dart:566",
+    "types": {
+      "avg": "int",
+      "ok": "int",
+      "total": "int"
+    }
+  },
+  "mobile.composer.batch_times": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/composer_page.dart:527",
+    "types": {
+      "count": "int"
+    }
+  },
+  "mobile.composer.batch_title": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/composer_page.dart:517"
+  },
+  "mobile.composer.bearer_hint": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/composer_page.dart:1468"
+  },
+  "mobile.composer.body_input_hint": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/composer_page.dart:1673"
+  },
+  "mobile.composer.body_tab": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/composer_page.dart:1341"
+  },
+  "mobile.composer.builtin_dyn_vars": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/composer_page.dart:1070"
+  },
+  "mobile.composer.cancelled": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/composer_page.dart:1707"
+  },
+  "mobile.composer.clear_cookies_msg": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/composer_page.dart:1124"
+  },
+  "mobile.composer.clear_cookies_title": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/composer_page.dart:1123"
+  },
+  "mobile.composer.clear_history": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/composer_page.dart:911"
+  },
+  "mobile.composer.col_fallback": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/composer_page.dart:868"
+  },
+  "mobile.composer.col_history_sub": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/composer_page.dart:824"
+  },
+  "mobile.composer.col_history_title": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/composer_page.dart:823"
+  },
+  "mobile.composer.cookie_jar_sub": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/composer_page.dart:1116"
+  },
+  "mobile.composer.create_btn": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/composer_page.dart:999"
+  },
+  "mobile.composer.current_env": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/composer_page.dart:1196",
+    "types": {
+      "name": "String"
+    }
+  },
+  "mobile.composer.default_col_name": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/composer_page.dart:782"
+  },
+  "mobile.composer.empty_resp_body": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/composer_page.dart:1797"
+  },
+  "mobile.composer.env_name_label": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/composer_page.dart:990"
+  },
+  "mobile.composer.env_sub": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/composer_page.dart:1036"
+  },
+  "mobile.composer.env_tip": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/composer_page.dart:1211"
+  },
+  "mobile.composer.env_title": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/composer_page.dart:1035"
+  },
+  "mobile.composer.favorite_fallback": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/composer_page.dart:267"
+  },
+  "mobile.composer.file_tag": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/composer_page.dart:1566"
+  },
+  "mobile.composer.headers_tab": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/composer_page.dart:1339",
+    "types": {
+      "count": "int"
+    }
+  },
+  "mobile.composer.import_col_ok": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/composer_page.dart:806"
+  },
+  "mobile.composer.import_col_tip": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/composer_page.dart:829"
+  },
+  "mobile.composer.import_curl_title": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/composer_page.dart:687"
+  },
+  "mobile.composer.imported_curl": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/composer_page.dart:727"
+  },
+  "mobile.composer.init_var_key": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/composer_page.dart:992"
+  },
+  "mobile.composer.init_var_val": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/composer_page.dart:994"
+  },
+  "mobile.composer.json_syntax_err": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/composer_page.dart:1661"
+  },
+  "mobile.composer.legacy_migrated": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/composer_page.dart:286"
+  },
+  "mobile.composer.menu_batch_n": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/composer_page.dart:1237"
+  },
+  "mobile.composer.need_url": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/composer_page.dart:478"
+  },
+  "mobile.composer.new_env_btn": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/composer_page.dart:1040"
+  },
+  "mobile.composer.new_env_title": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/composer_page.dart:986"
+  },
+  "mobile.composer.no_bin_picked": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/composer_page.dart:1631"
+  },
+  "mobile.composer.no_body_sent": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/composer_page.dart:1543"
+  },
+  "mobile.composer.no_cols_sub": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/composer_page.dart:857"
+  },
+  "mobile.composer.no_cols_title": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/composer_page.dart:856"
+  },
+  "mobile.composer.no_cookies_sub": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/composer_page.dart:1141"
+  },
+  "mobile.composer.no_cookies_title": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/composer_page.dart:1140"
+  },
+  "mobile.composer.no_extra_auth": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/composer_page.dart:1501"
+  },
+  "mobile.composer.no_file_picked": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/composer_page.dart:1590"
+  },
+  "mobile.composer.no_hist_sub": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/composer_page.dart:900"
+  },
+  "mobile.composer.no_hist_title": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/composer_page.dart:899"
+  },
+  "mobile.composer.no_set_cookie": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/composer_page.dart:1743"
+  },
+  "mobile.composer.none": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/composer_page.dart:1516"
+  },
+  "mobile.composer.params_tab": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/composer_page.dart:1338",
+    "types": {
+      "count": "int"
+    }
+  },
+  "mobile.composer.parse_fill": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/composer_page.dart:700"
+  },
+  "mobile.composer.password": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/composer_page.dart:1481"
+  },
+  "mobile.composer.req_failed": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/composer_page.dart:92"
+  },
+  "mobile.composer.req_name_label": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/composer_page.dart:761"
+  },
+  "mobile.composer.resp_body_tab": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/composer_page.dart:1724"
+  },
+  "mobile.composer.resp_headers_tab": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/composer_page.dart:1725",
+    "types": {
+      "count": "int"
+    }
+  },
+  "mobile.composer.save_current_tip": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/composer_page.dart:834"
+  },
+  "mobile.composer.save_to_col_title": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/composer_page.dart:757"
+  },
+  "mobile.composer.saved_to_col": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/composer_page.dart:796",
+    "types": {
+      "name": "String"
+    }
+  },
+  "mobile.composer.start_send": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/composer_page.dart:534"
+  },
+  "mobile.composer.tab_cols": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/composer_page.dart:844",
+    "types": {
+      "count": "int"
+    }
+  },
+  "mobile.composer.tab_hist": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/composer_page.dart:845",
+    "types": {
+      "count": "int"
+    }
+  },
+  "mobile.composer.title": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/composer_page.dart:1193"
+  },
+  "mobile.composer.url_hint": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/composer_page.dart:1289"
+  },
+  "mobile.composer.username": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/composer_page.dart:1475"
+  },
+  "mobile.composer.var_count": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/composer_page.dart:1056",
+    "types": {
+      "count": "int"
+    }
+  }
+}

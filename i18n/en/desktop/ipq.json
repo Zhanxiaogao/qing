@@ -1,0 +1,7 @@
+{
+  "desktop.ipq.loading": "Looking up…",
+  "desktop.ipq.local": "Local NICs",
+  "desktop.ipq.note": "Geo-IP requires an external database; this version performs DNS lookup and LAN detection.",
+  "desktop.ipq.ph": "Enter IP or domain (blank for local interfaces)",
+  "desktop.ipq.run": "Lookup"
+}

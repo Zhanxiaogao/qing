@@ -1,0 +1,347 @@
+{
+  "desktop.wp.app_dir_unavailable": {
+    "desc": "Group 2C: 取不到该应用的目录",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.wp.autosave_exit": {
+    "desc": "Group 2C: 退出应用时自动保存",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.wp.bookmark_deleted": {
+    "desc": "Group 2C: 已删除书签",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.wp.bookmark_updated": {
+    "desc": "Group 2C: 书签已修改",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.wp.builtin_no_del": {
+    "desc": "Group 2C: 内置文件夹不可删除",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.wp.builtin_no_rename": {
+    "desc": "Group 2C: 内置文件夹不可重命名",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.wp.copied_dir": {
+    "desc": "Group 2C: 已复制目录",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.wp.copied_name": {
+    "desc": "Group 2C: 已复制名称",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.wp.copied_pkg": {
+    "desc": "Group 2C: 已复制包名",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.wp.copy_dir": {
+    "desc": "Group 2C: 复制目录",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.wp.copy_domain": {
+    "desc": "Group 2C: 复制域名",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.wp.copy_name": {
+    "desc": "Group 2C: 复制名称",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.wp.copy_pkg": {
+    "desc": "Group 2C: 复制包名",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.wp.csv_avg_ms": {
+    "desc": "Group 2C: 平均耗时ms",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.wp.csv_bytes": {
+    "desc": "Group 2C: 总字节",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.wp.csv_count": {
+    "desc": "Group 2C: 条数",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.wp.csv_dim": {
+    "desc": "Group 2C: 分组维度",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.wp.csv_down": {
+    "desc": "Group 2C: 下行字节",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.wp.csv_exported": {
+    "desc": "Group 2C: 已导出 {n} 行 CSV",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.wp.csv_failed": {
+    "desc": "Group 2C: 失败",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.wp.csv_gen_time": {
+    "desc": "Group 2C: 生成时间",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.wp.csv_group": {
+    "desc": "Group 2C: 分组",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.wp.csv_hosts": {
+    "desc": "Group 2C: 域名数",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.wp.csv_max_ms": {
+    "desc": "Group 2C: 最大耗时ms",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.wp.csv_total": {
+    "desc": "Group 2C: 总条数",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.wp.csv_total_bytes": {
+    "desc": "Group 2C: 合计字节",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.wp.csv_up": {
+    "desc": "Group 2C: 上行字节",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.wp.csv_window": {
+    "desc": "Group 2C: 窗口ms",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.wp.del_folder_confirm": {
+    "desc": "Group 2C: 确定永久删除文件夹 {name} ？",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.wp.del_history_confirm": {
+    "desc": "Group 2C: 确定删除选中的历史记录？删除后将无法恢复！",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.wp.delete_others": {
+    "desc": "Group 2C: 删除其他",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.wp.device_alias": {
+    "desc": "Group 2C: 设备别名",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.wp.domain_merged": {
+    "desc": "Group 2C: 该域名已存在，已自动合并",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.wp.edit_bookmark": {
+    "desc": "Group 2C: 修改书签",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.wp.enter_valid_domain": {
+    "desc": "Group 2C: 请输入有效域名",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.wp.fold": {
+    "desc": "Group 2C: 折叠",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.wp.folder_empty": {
+    "desc": "Group 2C: 文件夹里没有内容",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.wp.min_sec": {
+    "desc": "Group 2C: {m} 分 {s} 秒",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.wp.modify": {
+    "desc": "Group 2C: 修改",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.wp.name_label": {
+    "desc": "Group 2C: 名称",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.wp.new_folder": {
+    "desc": "Group 2C: 新建文件夹",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.wp.new_gateway": {
+    "desc": "工作台条目右键菜单项：打开网关窗口新建规则并预填当前选中值"
+  },
+  "desktop.wp.no_matching_flows": {
+    "desc": "Group 2C: 没有匹配的会话",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.wp.pin": {
+    "desc": "Group 2C: 固定",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.wp.rename": {
+    "desc": "Group 2C: 重命名",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.wp.sec_n": {
+    "desc": "Group 2C: {s} 秒",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.wp.select_none": {
+    "desc": "Group 2C: 全不选",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.wp.set_alias": {
+    "desc": "Group 2C: 设置别名",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.wp.stats_cnt": {
+    "desc": "Group 2C: {flows} 条 / {groups} 组",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.wp.stats_empty_html": {
+    "desc": "Group 2C: 暂无流量。<br>抓包后这里会按「{by}」聚合出一张报表（可切换维度与排序、可导出 CSV）。",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.wp.stats_loading": {
+    "desc": "Group 2C: 统计中…",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.wp.stats_no_export": {
+    "desc": "Group 2C: 暂无可导出的统计",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.wp.stats_row_bad": {
+    "desc": "Group 2C: 异常 {n}",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.wp.stats_row_meta": {
+    "desc": "Group 2C: {count} 条 · ↑{up} · ↓{down} · 均 {avg} · 峰值 {max}",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.wp.stats_sum_main": {
+    "desc": "Group 2C: 按「{by}」聚合 · 共 <b>{total}</b> 条 · 合计 <b>{bytes}</b>",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.wp.stats_sum_sub": {
+    "desc": "Group 2C: 域名 {hosts} 个 · ↑{up} / ↓{down} · 4xx/5xx {bad} · 失败 {err} · 窗口 {win}",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.wp.stats_trunc": {
+    "desc": "Group 2C: 已按前 {shown} 组截断（共 {total} 组）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.wp.unpin": {
+    "desc": "Group 2C: 取消固定",
+    "platforms": [
+      "web"
+    ]
+  }
+}

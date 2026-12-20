@@ -1,0 +1,12 @@
+{
+  "desktop.qr.copy": "複製",
+  "desktop.qr.doc_title": "{title} — qing",
+  "desktop.qr.ecc": "容錯等級",
+  "desktop.qr.empty": "沒有可產生的內容",
+  "desktop.qr.empty_content": "沒有可產生的內容",
+  "desktop.qr.input": "輸入",
+  "desktop.qr.save": "儲存 QR 碼",
+  "desktop.qr.title": "QR 碼",
+  "desktop.qr.too_long": "內容過長，無法產生 QR 碼",
+  "desktop.qr.win_title": "QR 碼 — qing"
+}

@@ -1,0 +1,65 @@
+{
+  "desktop.upd.all_pkgs_label": {
+    "desc": "发行产物标签"
+  },
+  "desktop.upd.check_fail": {
+    "desc": "检查更新失败默认文案"
+  },
+  "desktop.upd.check_fail_msg": {
+    "desc": "检查更新失败带原因"
+  },
+  "desktop.upd.checking": {
+    "desc": "正在检查 GitHub 最新正式版本"
+  },
+  "desktop.upd.checksum_label": {
+    "desc": "完整性校验标签"
+  },
+  "desktop.upd.cur_dev_label": {
+    "desc": "当前设备标签"
+  },
+  "desktop.upd.cur_ver_label": {
+    "desc": "当前版本标签"
+  },
+  "desktop.upd.dev_build": {
+    "desc": "开发构建提示"
+  },
+  "desktop.upd.download": {
+    "desc": "下载按钮"
+  },
+  "desktop.upd.found_new": {
+    "desc": "发现新版本"
+  },
+  "desktop.upd.invalid_resp": {
+    "desc": "返回数据格式无效"
+  },
+  "desktop.upd.latest_ver_label": {
+    "desc": "最新正式版标签"
+  },
+  "desktop.upd.net_err": {
+    "desc": "网络错误"
+  },
+  "desktop.upd.notes_label": {
+    "desc": "更新说明标签"
+  },
+  "desktop.upd.open_release": {
+    "desc": "前往 Release 页面"
+  },
+  "desktop.upd.open_releases": {
+    "desc": "前往 Releases 页面"
+  },
+  "desktop.upd.other_pkgs": {
+    "desc": "其他平台产物折叠标题"
+  },
+  "desktop.upd.rec": {
+    "desc": "推荐徽章"
+  },
+  "desktop.upd.rec_dl_label": {
+    "desc": "推荐下载标签"
+  },
+  "desktop.upd.up_to_date": {
+    "desc": "当前已是最新版本"
+  },
+  "desktop.upd.via_upstream": {
+    "desc": "已通过二级代理查询"
+  }
+}

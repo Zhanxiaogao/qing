@@ -1,0 +1,19 @@
+{
+  "desktop.cap.autosave_reason": "暂停抓包时自动保存",
+  "desktop.cap.btn_debug": "调试",
+  "desktop.cap.btn_pause": "暂停",
+  "desktop.cap.listening": "代理监听",
+  "desktop.cap.op_failed": "操作失败",
+  "desktop.cap.paused": "已暂停",
+  "desktop.cap.paused_released": "已暂停抓包（端口已释放）",
+  "desktop.cap.started_listen": "已开始调试抓包（监听 {addr}）",
+  "desktop.cap.started_no_cert": "已开始调试（本机未安装根证书，HTTPS 请求将报错，请点击顶部 SSL 图标安装）",
+  "desktop.cap.sysproxy_auto_web": "已开启代理认证，系统代理自动使用 Web",
+  "desktop.cap.sysproxy_fail": "系统代理设置失败（请先开启抓包）",
+  "desktop.cap.sysproxy_fail_msg": "系统代理设置失败：{msg}",
+  "desktop.cap.sysproxy_off": "系统代理已關閉",
+  "desktop.cap.sysproxy_on": "系统代理已开启",
+  "desktop.cap.tip_pause": "暂停抓包",
+  "desktop.cap.tip_start": "开始调试抓包",
+  "desktop.cap.toggle_retrying": "切换失败：内核暂时无响应，正在重试连接…"
+}

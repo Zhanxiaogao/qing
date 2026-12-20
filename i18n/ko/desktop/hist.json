@@ -1,0 +1,6 @@
+{
+  "desktop.hist.clear_aria": "기록 비우기",
+  "desktop.hist.clear_tip": "기록 비우기 (별표 제외)",
+  "desktop.hist.mode_tip": "클릭하여 캡처 / API 기록 전환",
+  "desktop.hist.retention_tip": "보관 기간"
+}

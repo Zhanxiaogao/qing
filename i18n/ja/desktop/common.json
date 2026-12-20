@@ -1,0 +1,22 @@
+{
+  "desktop.common.action_unavailable": "現在の条件では実行できません",
+  "desktop.common.all": "すべて",
+  "desktop.common.case_sensitive": "大文字/小文字を区別",
+  "desktop.common.clear_search": "検索をクリア",
+  "desktop.common.close_esc": "閉じる (Escape)",
+  "desktop.common.core_offline": "コア未接続",
+  "desktop.common.custom": "カスタム",
+  "desktop.common.delete": "削除",
+  "desktop.common.discard_and_close": "破棄して閉じる",
+  "desktop.common.find_placeholder": "検索…",
+  "desktop.common.fulltext_suffix": "（全文）",
+  "desktop.common.next_match": "次へ (Enter)",
+  "desktop.common.no_results": "結果なし",
+  "desktop.common.prev_match": "前へ (Shift+Enter)",
+  "desktop.common.regex": "正規表現",
+  "desktop.common.regex_error": "正規表現エラー",
+  "desktop.common.save": "保存",
+  "desktop.common.search": "検索",
+  "desktop.common.switch_label": "スイッチ",
+  "desktop.common.unsaved_confirm": "未保存の変更があります。破棄して閉じますか？"
+}

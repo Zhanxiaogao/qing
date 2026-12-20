@@ -1,0 +1,13 @@
+{
+  "mobile.sse.copied_all": "全 SSE イベントをコピーしました",
+  "mobile.sse.copied_event": "イベントをコピーしました",
+  "mobile.sse.copy_all_btn": "すべてコピー",
+  "mobile.sse.copy_event_tip": "イベントをコピー",
+  "mobile.sse.empty_sub": "text/event-stream イベントが順次解析表示されます",
+  "mobile.sse.empty_title": "SSE イベントがありません",
+  "mobile.sse.no_match_title": "一致する SSE イベントがありません",
+  "mobile.sse.search_hint": "イベント種別・ID・内容を検索…",
+  "mobile.sse.state_closed": "終了",
+  "mobile.sse.state_open": "受信中",
+  "mobile.sse.status_summary": "{state} · 計 {total} イベント"
+}

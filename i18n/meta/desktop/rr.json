@@ -1,0 +1,560 @@
+{
+  "desktop.rr.bad_regex": {
+    "desc": "正则无效",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rr.badge_proto": {
+    "desc": "协议版本",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rr.badge_size": {
+    "desc": "响应大小",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rr.badge_status": {
+    "desc": "状态码",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rr.badge_time": {
+    "desc": "请求耗时",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rr.bin_data": {
+    "desc": "<二进制数据 · {size}>",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rr.cancel_req": {
+    "desc": "取消请求",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rr.cancelled": {
+    "desc": "已取消",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rr.cancelled_tip": {
+    "desc": "响应正文传输期间已取消，仅保留已接收部分",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rr.clear_resp": {
+    "desc": "清空响应结果",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rr.con_extracted": {
+    "desc": "=== 自动提取变量 ===",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rr.con_logs": {
+    "desc": "=== 脚本与调试日志 ===",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rr.copied_body": {
+    "desc": "已复制响应体",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rr.copied_dataurl": {
+    "desc": "已复制图片 DataURL",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rr.copied_hex": {
+    "desc": "已复制 Hex",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rr.copied_img": {
+    "desc": "已复制图片到剪贴板",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rr.copied_json": {
+    "desc": "已复制 JSON 响应体",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rr.copied_raw": {
+    "desc": "已复制原始报文",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rr.copied_req_id": {
+    "desc": "已复制 Request ID",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rr.copy_cur_msg": {
+    "desc": "复制当前报文",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rr.copy_req_id": {
+    "desc": "复制 Request ID",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rr.copy_tip": {
+    "desc": "复制",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rr.custom_tabs": {
+    "desc": "自定义选项卡",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rr.empty_hint": {
+    "desc": "输入 URL 并点击「发送」或按 Ctrl+Enter 发起请求",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rr.find_close": {
+    "desc": "关闭",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rr.find_cs": {
+    "desc": "区分大小写",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rr.find_next": {
+    "desc": "下一个",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rr.find_ph": {
+    "desc": "查找…",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rr.find_prev": {
+    "desc": "上一个",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rr.find_re": {
+    "desc": "正则表达式",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rr.find_tip": {
+    "desc": "查找",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rr.fixed_tab_why": {
+    "desc": "固定显示，无法取消",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rr.form_fields": {
+    "desc": "表单字段",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rr.form_guessed": {
+    "desc": "疑似表单",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rr.form_params": {
+    "desc": "表单参数",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rr.hdr_list_empty": {
+    "desc": "无响应头",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rr.hdr_list_title": {
+    "desc": "响应头列表",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rr.layout_horiz": {
+    "desc": "切换为左右分栏",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rr.layout_vert": {
+    "desc": "切换为上下分栏",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rr.m_download": {
+    "desc": "下载字节：",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rr.m_hdr_body": {
+    "desc": "头 {hdr} / 体 {body}",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rr.m_hdr_body_uz": {
+    "desc": "头 {hdr} / 体 {body} (解压 {uz})",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rr.m_remote": {
+    "desc": "远端地址：",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rr.m_reused": {
+    "desc": "连接复用：",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rr.m_total": {
+    "desc": "总耗时：",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rr.m_upload": {
+    "desc": "上传字节：",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rr.max_resp": {
+    "desc": "最大化响应区",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rr.more_settings": {
+    "desc": "更多设置",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rr.no": {
+    "desc": "否",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rr.no_resp_yet": {
+    "desc": "当前没有响应结果",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rr.no_results": {
+    "desc": "无结果",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rr.rd_dur": {
+    "desc": "耗时",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rr.rd_loc": {
+    "desc": "目标 Location",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rr.rd_src": {
+    "desc": "源 URL",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rr.rd_status": {
+    "desc": "状态",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rr.req_failed": {
+    "desc": "请求失败",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rr.restore_resp": {
+    "desc": "还原响应区",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rr.sc_list_empty": {
+    "desc": "无 Set-Cookie",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rr.sc_list_title": {
+    "desc": "Set-Cookie 列表",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rr.sending": {
+    "desc": "正在发送请求…",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rr.sse_data": {
+    "desc": "数据",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rr.sse_empty": {
+    "desc": "暂无 SSE 事件",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rr.sse_event": {
+    "desc": "事件",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rr.status_badges": {
+    "desc": "状态栏信息",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rr.tab_body": {
+    "desc": "响应体",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rr.tab_console": {
+    "desc": "控制台",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rr.tab_headers": {
+    "desc": "响应头",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rr.tab_metrics": {
+    "desc": "性能",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rr.tab_raw": {
+    "desc": "原始",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rr.tab_redirects": {
+    "desc": "重定向",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rr.tab_trailers": {
+    "desc": "尾部",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rr.timing_tip": {
+    "desc": "DNS {dns} · 连接 {conn} · TLS {tls} · TTFB {ttfb} · 下载 {dl}",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rr.tr_list_empty": {
+    "desc": "无响应尾部字段",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rr.tr_list_title": {
+    "desc": "响应尾部字段",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rr.truncated": {
+    "desc": "已截断",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rr.truncated_tip": {
+    "desc": "响应体超过 16 MiB 上限，已截断展示",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rr.v_decoded": {
+    "desc": "解码",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rr.v_form": {
+    "desc": "表单",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rr.v_image": {
+    "desc": "图片",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rr.v_multipart": {
+    "desc": "多段表单",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rr.v_preview": {
+    "desc": "预览",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rr.v_text": {
+    "desc": "文本",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rr.v_tree": {
+    "desc": "树形",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rr.wf_connect": {
+    "desc": "Socket 连接",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rr.wf_dns": {
+    "desc": "DNS 解析",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rr.wf_download": {
+    "desc": "数据下载",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rr.wf_other": {
+    "desc": "其它耗时",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rr.wf_redirect": {
+    "desc": "重定向",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rr.wf_send": {
+    "desc": "数据上传",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rr.wf_tls": {
+    "desc": "SSL 握手",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rr.wf_ttfb": {
+    "desc": "TTFB 等待",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rr.wrap_tip": {
+    "desc": "自动折行",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rr.yes": {
+    "desc": "是",
+    "platforms": [
+      "web"
+    ]
+  }
+}

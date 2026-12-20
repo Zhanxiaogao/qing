@@ -1,0 +1,20 @@
+{
+  "desktop.db.bin_detected_html": "偵測到二進位內容{reason}——無法作為文字顯示，請切換至 <b>Hex</b> 檢視",
+  "desktop.db.click_expand_line": "點擊展開完整單行",
+  "desktop.db.ct_binary": "Content-Type 表示二進位",
+  "desktop.db.ctrl_char_pct": "控制字元 {pct}%",
+  "desktop.db.empty_paren": "（空）",
+  "desktop.db.fold_collapse": "摺疊",
+  "desktop.db.fold_expand": "展開",
+  "desktop.db.full_body_unavail": "完整主體不可用（{msg}），已顯示目前快取內容",
+  "desktop.db.invalid_utf8": "不是有效 UTF-8",
+  "desktop.db.line_more": "…（此行共 {size}，點擊展開）",
+  "desktop.db.load_fail_msg": "載入失敗：{msg}",
+  "desktop.db.n_lines": "{n} 行",
+  "desktop.db.not_json_raw": "非 JSON 內容，已依原文顯示",
+  "desktop.db.nul_byte": "NUL 位元組",
+  "desktop.db.nul_char": "NUL 字元",
+  "desktop.db.oversize_kb": "內容過大，僅顯示前 {shown}KB（共 {total}KB）",
+  "desktop.db.repl_char_pct": "取代字元 {pct}%",
+  "desktop.db.unprintable_pct": "不可列印位元組 {pct}%"
+}

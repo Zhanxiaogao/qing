@@ -1,0 +1,29 @@
+{
+  "desktop.dt.convert": {
+    "desc": "转换按钮"
+  },
+  "desktop.dt.count": {
+    "desc": "数量标签"
+  },
+  "desktop.dt.gen_out_ph": {
+    "desc": "生成结果占位"
+  },
+  "desktop.dt.generate": {
+    "desc": "生成按钮"
+  },
+  "desktop.dt.now": {
+    "desc": "当前时间按钮"
+  },
+  "desktop.dt.re_out_ph": {
+    "desc": "命中结果占位"
+  },
+  "desktop.dt.re_text_ph": {
+    "desc": "待匹配文本占位"
+  },
+  "desktop.dt.test": {
+    "desc": "测试按钮"
+  },
+  "desktop.dt.ts_ph": {
+    "desc": "时间戳输入占位"
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "desktop.co.compressed": "--compressed 추가",
+  "desktop.co.compressed_desc": "(압축 응답 허용)",
+  "desktop.co.cookie": "쿠키 포함",
+  "desktop.co.cookie_desc": "(로그인 유지를 위해 Cookie 헤더 포함)",
+  "desktop.co.escape": "따옴표 이스케이프",
+  "desktop.co.escape_desc": "(본문을 작은따옴표로 감싸고 이스케이프)",
+  "desktop.co.inc_headers": "헤더 포함",
+  "desktop.co.inc_headers_desc": "(각 헤더를 -H로 출력)",
+  "desktop.co.long_form": "긴 옵션 사용",
+  "desktop.co.long_form_desc": "(-X / -H 대신 --request / --header)",
+  "desktop.co.note": "이 옵션은 복사된 명령어 텍스트에만 영향을 줍니다.",
+  "desktop.co.sub": "cURL로 복사 명령에 영향을 줍니다"
+}

@@ -1,0 +1,17 @@
+{
+  "mobile.app_filter.all_mode_hint": "Currently capturing All Apps (Qing itself is auto-excluded to prevent loops).\nSwitch to Selected Only or Exclude Selected to filter apps.",
+  "mobile.app_filter.clear_selection": "Clear Selection",
+  "mobile.app_filter.err_allowlist_empty": "Select at least 1 app in Selected Only mode, or switch to All Apps.",
+  "mobile.app_filter.mode_all": "All Apps",
+  "mobile.app_filter.mode_blacklist": "Exclude Selected",
+  "mobile.app_filter.mode_whitelist": "Selected Only",
+  "mobile.app_filter.reapply_fallback": "VPN authorization incomplete or restart failed",
+  "mobile.app_filter.save_err": "Failed to save app filter policy: {err}",
+  "mobile.app_filter.saved_only": "App filter policy saved",
+  "mobile.app_filter.saved_reapplied": "Saved and re-applied to VPN",
+  "mobile.app_filter.saved_restart_fail": "Policy saved, but failed to restart VPN: {err}",
+  "mobile.app_filter.search_hint": "Search app name or package…",
+  "mobile.app_filter.selected_apps_count": "{count} app(s) selected",
+  "mobile.app_filter.system_apps": "System Apps",
+  "mobile.app_filter.title": "App Capture Filter"
+}

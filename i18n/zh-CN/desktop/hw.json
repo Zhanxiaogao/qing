@@ -1,0 +1,20 @@
+{
+  "desktop.hw.autosave": "自动保存",
+  "desktop.hw.batch_cnt": "{batches} 批 · {items} 条",
+  "desktop.hw.close_tab": "关闭标签",
+  "desktop.hw.cur_debug_tip": "当前调试会话",
+  "desktop.hw.empty_html": "暂无历史记录<br>点击暂停或退出应用时，当前批次会自动保存",
+  "desktop.hw.fav_session_tip": "{name} · 收藏的会话",
+  "desktop.hw.legacy_reason": "升级前的历史记录",
+  "desktop.hw.load_failed": "加载失败",
+  "desktop.hw.loading": "正在加载历史…",
+  "desktop.hw.manual_fav": "手动收藏",
+  "desktop.hw.manual_save": "手动保存",
+  "desktop.hw.meta_line": "记录数: {count} 持续时间: {dur}",
+  "desktop.hw.new_api_tab": "新建 API 请求 (Ctrl+T · 右键从剪贴板导入)",
+  "desktop.hw.pruned_toast": "历史数据过大，已自动精简较早的批次",
+  "desktop.hw.save_failed": "保存历史失败：{msg}",
+  "desktop.hw.sidebar_aria": "侧边面板",
+  "desktop.hw.star": "添加星标",
+  "desktop.hw.unstar": "移除星标"
+}

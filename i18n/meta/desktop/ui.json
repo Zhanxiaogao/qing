@@ -1,0 +1,11 @@
+{
+  "desktop.ui.drag_detail_h": {
+    "desc": "拖动调整详情高度"
+  },
+  "desktop.ui.drag_detail_w": {
+    "desc": "拖动调整详情宽度"
+  },
+  "desktop.ui.drag_width": {
+    "desc": "拖动调整宽度"
+  }
+}

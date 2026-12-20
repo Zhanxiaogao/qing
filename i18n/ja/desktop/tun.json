@@ -1,0 +1,16 @@
+{
+  "desktop.tun.admin": "管理者",
+  "desktop.tun.btn_start": "TUN を開始",
+  "desktop.tun.btn_stop": "TUN を停止",
+  "desktop.tun.error_prefix": "エラー: {msg}",
+  "desktop.tun.filter_save_failed": "TUN フィルタの保存に失敗しました: {msg}",
+  "desktop.tun.filter_saved": "TUN プロセスフィルタを保存しました",
+  "desktop.tun.non_admin": "非管理者",
+  "desktop.tun.op_failed": "TUN 操作に失敗しました: {msg}",
+  "desktop.tun.started": "Windows TUN 透過キャプチャを有効にしました",
+  "desktop.tun.status_running": "実行中（アクティブ {active} / 累計 {total}）",
+  "desktop.tun.status_stopped": "停止中",
+  "desktop.tun.stopped": "Windows TUN を停止しルートを復元しました",
+  "desktop.tun.wintun_missing": "wintun.dll がありません",
+  "desktop.tun.wintun_ready": "wintun.dll 準備完了"
+}

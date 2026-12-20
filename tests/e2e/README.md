@@ -226,6 +226,7 @@ node http 服务；必须用**非本地地址**作 Host —— 内核对「明�
 - **隔离配置**：`playwright.pilot.config.ts`（`testDir: './pilot'`、`workers: 1`、`retries: 0`，
   复用 `global-setup.ts` / `global-teardown.ts` 同构双内核与 `chromium` + `webkit` 双引擎）。
   常规 `npm test` / `npx playwright test` 只扫 `tests/`，不执行 `pilot/`，避免 CI 机器噪声。
+- **云端 CI 超时放宽**：常规 `playwright.config.ts` 在 `CI` / `GITHUB_ACTIONS` 环境下自动将 `timeout`、`expect.timeout`、`actionTimeout`、`navigationTimeout` 分别放宽至 `90s / 15s / 20s / 35s` 并开启 `retries: 2`，功能断言本身不放宽；详见 `docs/agents/regression-and-reviewgate.md`。
 - **测量命令**：
   - `cd tests/e2e && npm run pilot:qr`（从头构建前端 + 编双内核并跑 A/B 测量）；
   - `cd tests/e2e && QING_SKIP_FRONTEND_BUILD=1 npm run pilot:qr`（复用已有 `dist/app/` 产物）。

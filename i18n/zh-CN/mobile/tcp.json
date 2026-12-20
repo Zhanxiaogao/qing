@@ -1,0 +1,7 @@
+{
+  "mobile.tcp.empty_sub": "未捕获到原始 TCP 数据分段。",
+  "mobile.tcp.empty_title": "暂无 TCP 消息流",
+  "mobile.tcp.no_seg_sub": "会话尚未传输数据。",
+  "mobile.tcp.no_seg_title": "暂无 TCP 分段消息",
+  "mobile.tcp.sniffed_proto": "嗅探协议: {proto}"
+}

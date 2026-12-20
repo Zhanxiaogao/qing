@@ -1,0 +1,110 @@
+{
+  "desktop.db.bin_detected_html": {
+    "desc": "Group 2D: 检测到二进制内容{reason}——不能作为文本显示，请切到 <b>Hex</b> 查看",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.db.click_expand_line": {
+    "desc": "Group 2D: 点击展开完整单行",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.db.ct_binary": {
+    "desc": "Group 2D: Content-Type 表示二进制",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.db.ctrl_char_pct": {
+    "desc": "Group 2D: 控制字符 {pct}%",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.db.empty_paren": {
+    "desc": "Group 2D: （空）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.db.fold_collapse": {
+    "desc": "Group 2D: 折叠",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.db.fold_expand": {
+    "desc": "Group 2D: 展开",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.db.full_body_unavail": {
+    "desc": "Group 2D: 完整正文不可用（{msg}），已显示当前缓存内容",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.db.invalid_utf8": {
+    "desc": "Group 2D: 不是有效 UTF-8",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.db.line_more": {
+    "desc": "Group 2D: …（该行共 {size}，点击展开）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.db.load_fail_msg": {
+    "desc": "Group 2D: 加载失败：{msg}",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.db.n_lines": {
+    "desc": "Group 2D: {n} 行",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.db.not_json_raw": {
+    "desc": "Group 2D: 非 JSON 内容，已按原文展示",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.db.nul_byte": {
+    "desc": "Group 2D: NUL 字节",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.db.nul_char": {
+    "desc": "Group 2D: NUL 字符",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.db.oversize_kb": {
+    "desc": "Group 2D: 内容过大，仅显示前 {shown}KB（共 {total}KB）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.db.repl_char_pct": {
+    "desc": "Group 2D: 替换字符 {pct}%",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.db.unprintable_pct": {
+    "desc": "Group 2D: 不可打印字节 {pct}%",
+    "platforms": [
+      "web"
+    ]
+  }
+}

@@ -1,0 +1,434 @@
+{
+  "desktop.dw.bin_b64": {
+    "desc": "Group 2E-1: 二进制（Base64）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.dw.c2s": {
+    "desc": "Group 2E-1: 客户端 → 服务端",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.dw.cbor_fail": {
+    "desc": "Group 2E-1: CBOR 解码失败：{msg}",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.dw.cbor_head_html": {
+    "desc": "Group 2E-1: 按 <b>CBOR (RFC 8949)</b> 解码",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.dw.cbor_req_fail": {
+    "desc": "Group 2E-1: 请求 CBOR 解码失败：{msg}",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.dw.close_editor": {
+    "desc": "Group 2E-1: 关闭编辑器",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.dw.close_hold_cfg": {
+    "desc": "Group 2E-1: 关闭挂起配置",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.dw.compiled_n_proto": {
+    "desc": "Group 2E-1: 已编译 {n} 个 .proto 文件",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.dw.copied_msg": {
+    "desc": "Group 2E-1: 已复制消息内容",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.dw.decode_api_fail": {
+    "desc": "Group 2E-1: 请求解码接口失败：{msg}",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.dw.decode_failed": {
+    "desc": "Group 2E-1: 解码失败",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.dw.decoded_by_html": {
+    "desc": "Group 2E-1: 按 <b>{codec}</b> 解码：",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.dw.decoding_cbor": {
+    "desc": "Group 2E-1: 正在解析 CBOR…",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.dw.decoding_dns": {
+    "desc": "Group 2E-1: 正在解析 DNS 报文…",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.dw.decoding_pb": {
+    "desc": "Group 2E-1: 正在解析 gRPC / Protobuf…",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.dw.decompressed": {
+    "desc": "Group 2E-1: （已解压 {enc}）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.dw.dns_fail": {
+    "desc": "Group 2E-1: DNS 解码失败：{msg}",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.dw.dns_packet": {
+    "desc": "Group 2E-1: DNS 报文",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.dw.dns_req_fail": {
+    "desc": "Group 2E-1: 请求 DNS 解码失败：{msg}",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.dw.dropped_msg": {
+    "desc": "Group 2E-1: 已丢弃，未转发给对端",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.dw.edit_title": {
+    "desc": "Group 2E-1: 编辑并发送（基于第 {n} 条）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.dw.enc_tag": {
+    "desc": "Group 2E-1:  · 编码 {enc}",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.dw.forwarded_modified": {
+    "desc": "Group 2E-1: 已按改写后的内容放行",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.dw.forwarded_msg": {
+    "desc": "Group 2E-1: 已放行",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.dw.frame_meta": {
+    "desc": "Group 2E-1: 帧 #{idx} · {size} B",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.dw.graphql_note": {
+    "desc": "Group 2E-1: 已识别 GraphQL 操作",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.dw.hist_ws_ro": {
+    "desc": "Group 2E-1: 历史记录中的 WebSocket 是只读快照",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.dw.hold_action_expired": {
+    "desc": "Group 2E-1: 该消息已超时自动放行，动作未生效",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.dw.hold_expired": {
+    "desc": "Group 2E-1: 该消息已超时自动放行，改写未生效",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.dw.hold_msg": {
+    "desc": "Group 2E-1: 挂起消息",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.dw.hold_off": {
+    "desc": "Group 2E-1: 已关闭 ws 挂起",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.dw.hold_on": {
+    "desc": "Group 2E-1: 已开启 ws 挂起（放行前可改写或丢弃）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.dw.hold_pat_ph": {
+    "desc": "Group 2E-1: 正则条件（留空 = 全部挂起）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.dw.manage_proto": {
+    "desc": "Group 2E-1: 管理 .proto…",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.dw.match_explicit": {
+    "desc": "Group 2E-1: 手动指定",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.dw.match_rule": {
+    "desc": "Group 2E-1: 规则匹配",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.dw.match_service": {
+    "desc": "Group 2E-1: Service 自动匹配",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.dw.match_wire": {
+    "desc": "Group 2E-1: Wire-Format 降级",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.dw.modify_forward": {
+    "desc": "Group 2E-1: 改写放行",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.dw.modify_title": {
+    "desc": "Group 2E-1: 改写放行（第 {n} 条，原消息未转发）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.dw.msg_b64_ph": {
+    "desc": "Group 2E-1: 消息内容（Base64）…",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.dw.msg_ph": {
+    "desc": "Group 2E-1: 消息内容…",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.dw.msg_type_tip": {
+    "desc": "Group 2E-1: 消息类型",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.dw.msgpack_bad_pfx": {
+    "desc": "Group 2E-1: 未知 msgpack 前缀 0x{hex}",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.dw.msgpack_incomplete": {
+    "desc": "Group 2E-1: msgpack 数据不完整",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.dw.msgpack_note": {
+    "desc": "Group 2E-1: msgpack 自带类型信息，已完整还原",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.dw.new_msg_title": {
+    "desc": "Group 2E-1: 发送新消息",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.dw.no_msg_frames": {
+    "desc": "Group 2E-1: （无消息帧）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.dw.op_fail_offline": {
+    "desc": "Group 2E-1: 操作失败（内核未响应）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.dw.pb_bad_wt": {
+    "desc": "Group 2E-1: 不支持的 wire type {wt}（group 已废弃）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.dw.pb_field_zero": {
+    "desc": "Group 2E-1: 字段号为 0，不是合法 protobuf",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.dw.pb_fixed32_oob": {
+    "desc": "Group 2E-1: fixed32 越界",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.dw.pb_fixed64_oob": {
+    "desc": "Group 2E-1: fixed64 越界",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.dw.pb_ld_oob": {
+    "desc": "Group 2E-1: length-delimited 越界",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.dw.pb_wire_note": {
+    "desc": "Group 2E-1: 只有 wire format、没有 .proto 模式，所以给的是字段树（字段号 / 类型 / 值），拿不到字段名",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.dw.proto_auto": {
+    "desc": "Group 2E-1: 自动匹配（Service / 规则 / Wire）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.dw.proto_imports_lbl": {
+    "desc": "Group 2E-1: Import 根路径（每行一条，可选）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.dw.proto_mgr_title": {
+    "desc": "Group 2E-1: Protobuf / .proto Schema 管理",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.dw.proto_paths_lbl": {
+    "desc": "Group 2E-1: .proto 文件或目录路径（每行一条）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.dw.proto_status": {
+    "desc": "Group 2E-1: 已编译 {files} 个文件 · {msgs} 个 Message · {methods} 个 gRPC Method（纯 Go 编译，无需安装 protoc）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.dw.req_content_view": {
+    "desc": "Group 2E-1: 请求内容视图",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.dw.s2c": {
+    "desc": "Group 2E-1: 服务端 → 客户端",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.dw.save_compile": {
+    "desc": "Group 2E-1: 保存并编译",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.dw.save_hold_cfg": {
+    "desc": "Group 2E-1: 保存挂起配置",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.dw.send_dir_tip": {
+    "desc": "Group 2E-1: 发送方向",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.dw.send_modified_tip": {
+    "desc": "Group 2E-1: 按改写后的正文放行",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.dw.send_now_tip": {
+    "desc": "Group 2E-1: 立即发送消息",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.dw.sent_seq": {
+    "desc": "Group 2E-1: 已发送（第 {n} 条）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.dw.timeout_prefix": {
+    "desc": "Group 2E-1: 超时",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.dw.timeout_suffix": {
+    "desc": "Group 2E-1:  秒后自动放行",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.dw.varint_too_long": {
+    "desc": "Group 2E-1: varint 过长",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.dw.varint_unterminated": {
+    "desc": "Group 2E-1: varint 未结束",
+    "platforms": [
+      "web"
+    ]
+  }
+}

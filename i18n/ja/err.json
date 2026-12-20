@@ -1,0 +1,8 @@
+{
+  "err.core_disconnected": "コア未接続: {msg}",
+  "err.invalid_json": "リクエストボディが有効な JSON ではありません",
+  "err.invalid_json_response": "レスポンスが有効な JSON ではありません",
+  "err.invalid_locale": "サポートされていない言語モードです: {mode}",
+  "err.invalid_png": "無効な PNG データです",
+  "err.method_not_allowed": "許可されていないリクエストメソッドです"
+}

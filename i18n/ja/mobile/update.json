@@ -1,0 +1,6 @@
+{
+  "mobile.update.check_failed": "更新の確認に失敗しました。しばらくしてから再試行するか Releases を開いてください",
+  "mobile.update.check_failed_err": "更新確認に失敗しました：{err}",
+  "mobile.update.invalid_resp": "更新応答の形式が無効です。しばらくしてから再試行してください",
+  "mobile.update.no_release": "利用可能な正式リリースが見つかりません。Releases を確認してください"
+}

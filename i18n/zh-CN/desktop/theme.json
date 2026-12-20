@@ -1,0 +1,9 @@
+{
+  "desktop.theme.default_suffix": "（默认）",
+  "desktop.theme.mode_dark": "主题：深色",
+  "desktop.theme.mode_light": "主题：浅色",
+  "desktop.theme.mode_system": "主题：跟随系统",
+  "desktop.theme.preview_glass": "液态玻璃预览 · 弹窗 / 菜单 / 下拉浮层",
+  "desktop.theme.preview_solid": "简约实体预览 · 弹窗 / 菜单 / 下拉浮层",
+  "desktop.theme.save_failed_revert": "主题保存失败，已恢复原主题"
+}

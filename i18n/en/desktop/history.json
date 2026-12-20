@@ -1,0 +1,17 @@
+{
+  "desktop.history.batch_emptied": "All sessions in this history batch were deleted; batch removed",
+  "desktop.history.clear_all_confirm_html": "Permanently delete all history (excluding starred)?",
+  "desktop.history.clear_failed": "Failed to clear history: {msg}",
+  "desktop.history.cleared": "History cleared",
+  "desktop.history.cleared_keep_star": "Deleted {removed} history entries ({kept} starred kept)",
+  "desktop.history.delete_confirm_html": "Permanently delete history <b>{name}</b>?",
+  "desktop.history.delete_failed": "Failed to delete history: {msg}",
+  "desktop.history.deleted": "History deleted",
+  "desktop.history.deleted_from_batch": "Deleted {n} sessions from this history batch",
+  "desktop.history.empty": "No history yet",
+  "desktop.history.rename_dup": "A history entry with this name already exists",
+  "desktop.history.rename_failed": "Rename failed: {msg}",
+  "desktop.history.rename_label": "Name",
+  "desktop.history.rename_title": "Rename History",
+  "desktop.history.renamed": "Renamed"
+}

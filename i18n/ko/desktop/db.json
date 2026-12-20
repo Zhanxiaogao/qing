@@ -1,0 +1,20 @@
+{
+  "desktop.db.bin_detected_html": "바이너리 내용이 감지됨{reason} — 텍스트로 표시할 수 없으므로 <b>Hex</b> 보기로 전환하세요",
+  "desktop.db.click_expand_line": "클릭하여 전체 줄 펼치기",
+  "desktop.db.ct_binary": "Content-Type이 바이너리임을 나타냄",
+  "desktop.db.ctrl_char_pct": "제어 문자 {pct}%",
+  "desktop.db.empty_paren": "(비어 있음)",
+  "desktop.db.fold_collapse": "접기",
+  "desktop.db.fold_expand": "펼치기",
+  "desktop.db.full_body_unavail": "전체 본문을 사용할 수 없음({msg}), 캐시된 내용 표시 중",
+  "desktop.db.invalid_utf8": "유효하지 않은 UTF-8",
+  "desktop.db.line_more": "…(이 줄은 총 {size}, 클릭하여 펼치기)",
+  "desktop.db.load_fail_msg": "불러오기 실패: {msg}",
+  "desktop.db.n_lines": "{n}줄",
+  "desktop.db.not_json_raw": "JSON이 아니므로 원문으로 표시됨",
+  "desktop.db.nul_byte": "NUL 바이트",
+  "desktop.db.nul_char": "NUL 문자",
+  "desktop.db.oversize_kb": "내용이 너무 커서 앞 {shown}KB만 표시(총 {total}KB)",
+  "desktop.db.repl_char_pct": "대체 문자 {pct}%",
+  "desktop.db.unprintable_pct": "인쇄 불가 바이트 {pct}%"
+}

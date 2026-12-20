@@ -1,0 +1,5 @@
+{
+  "desktop.filter.expr_invalid": {
+    "desc": "过滤表达式有误提示"
+  }
+}

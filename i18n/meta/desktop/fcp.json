@@ -1,0 +1,374 @@
+{
+  "desktop.fcp.ab_suffix": {
+    "desc": "｜当前自动绕行 {n} 个域名（右键可查看）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fcp.auto_en_off": {
+    "desc": "已关闭自动启用",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fcp.auto_en_on": {
+    "desc": "已开启自动启用（开始抓包时自动设置系统代理）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fcp.bp_off": {
+    "desc": "断点已禁用",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fcp.bp_on": {
+    "desc": "断点已启用",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fcp.cert_link_copied": {
+    "desc": "证书页链接已复制",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fcp.dyn_req": {
+    "desc": "动态请求",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fcp.dyn_resp": {
+    "desc": "动态响应",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fcp.edit_title": {
+    "desc": "编辑：{name}",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fcp.err_enable_one_side": {
+    "desc": "请至少启用一项：{side}行 / {side}头 / {side}体",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fcp.err_mod_req_one": {
+    "desc": "请至少启用一项：参数 / 请求头 / 请求体",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fcp.err_mod_resp_one": {
+    "desc": "请至少启用一项：响应头 / 响应体",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fcp.err_mod_rule_one": {
+    "desc": "请至少在已启用的页签中添加一条有效的修改规则",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fcp.err_redirect_url": {
+    "desc": "请填写「重定向到」地址",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fcp.err_status_code": {
+    "desc": "已启用「响应行」，请选择一个状态码",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fcp.err_tpl_empty": {
+    "desc": "{side}模板不能为空",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fcp.err_tpl_json": {
+    "desc": "{side}模板不是合法 JSON（占位符 {{req.xxx}} 除外）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fcp.err_url_match": {
+    "desc": "请填写 URL 匹配",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fcp.form_cleared": {
+    "desc": "表单已清空",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fcp.gw_off": {
+    "desc": "网关已禁用",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fcp.gw_on": {
+    "desc": "网关已启用",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fcp.iface_switch_fail": {
+    "desc": "切换监听网卡失败",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fcp.iface_switch_fail_msg": {
+    "desc": "切换监听网卡失败：{msg}",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fcp.iface_switched": {
+    "desc": "监听网卡已切换为 {ip}",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fcp.load_fail": {
+    "desc": "加载失败：{msg}",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fcp.loopback_off": {
+    "desc": "已关闭配置回环（本机地址绕过代理）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fcp.loopback_on": {
+    "desc": "已开启配置回环（回环流量也走代理）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fcp.qr_check_wifi": {
+    "desc": "请确认电脑已连接 Wi-Fi / 有线网络",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fcp.qr_generating": {
+    "desc": "生成中…",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fcp.qr_loopback_only": {
+    "desc": "{ip}（仅本机）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fcp.qr_loopback_warn_a": {
+    "desc": "当前抓包监听为",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fcp.qr_loopback_warn_b": {
+    "desc": "，手机扫码后将被服务端拦截。",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fcp.qr_loopback_warn_c": {
+    "desc": "请直接在上方网卡下拉中选择电脑的局域网 IP（会自动切换监听）。",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fcp.qr_no_lan": {
+    "desc": "未检测到局域网 IP",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fcp.qr_not_ready": {
+    "desc": "二维码尚未生成",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fcp.rule_added": {
+    "desc": "规则已添加",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fcp.rule_saved": {
+    "desc": "规则已保存",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fcp.rule_switched": {
+    "desc": "已切换代理规则：{name}",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fcp.rw_help": {
+    "desc": "右键规则可编辑 / 重命名 / 移动到文件夹；右键文件夹行可新建文件夹",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fcp.rw_off": {
+    "desc": "重写已禁用",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fcp.rw_on": {
+    "desc": "重写已启用",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fcp.set_fail": {
+    "desc": "设置失败：{msg}",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fcp.socks_auth_dis": {
+    "desc": "开启代理认证时不可用",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fcp.socks_proxy_on": {
+    "desc": "已切换为 Socks 系统代理",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fcp.sp_off": {
+    "desc": "系统代理未设置",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fcp.sp_on": {
+    "desc": "系统代理已设置",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fcp.ssl_disable_btn": {
+    "desc": "禁用 SSL 解密",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fcp.ssl_enable_btn": {
+    "desc": "启用 SSL 解密",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fcp.ssl_no_ca_off": {
+    "desc": "未安装根证书，SSL 解密未启用（点击安装证书）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fcp.ssl_no_ca_on": {
+    "desc": "SSL 已启用但本机未安装根证书（本机 HTTPS 抓包会报错，点击管理证书）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fcp.ssl_off_tip": {
+    "desc": "SSL已禁用（点击开启自动解密）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fcp.ssl_on_tip": {
+    "desc": "SSL已启用（点击关闭自动解密）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fcp.th_on_tip": {
+    "desc": "网速限制：{mode}",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fcp.up_disabled_saved_tip": {
+    "desc": "二级代理已禁用（保留：{url}，左键启用 / 右键菜单）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fcp.up_fallback_n": {
+    "desc": "，已回退 {n} 次",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fcp.up_fallback_tip": {
+    "desc": "二级代理不可达·已自动降级直连",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fcp.up_ok_tip": {
+    "desc": "二级代理正常：{url}（左键关闭 / 右键菜单）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fcp.up_strict_tip": {
+    "desc": "二级代理不可达（严格模式未降级）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fcp.up_unset_tip": {
+    "desc": "二级代理未启用（左键设置 / 右键菜单）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fcp.web_proxy_on": {
+    "desc": "已切换为 Web 代理",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fcp.wildcard_off": {
+    "desc": "通配符已禁用",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fcp.wildcard_on": {
+    "desc": "通配符已启用",
+    "platforms": [
+      "web"
+    ]
+  }
+}

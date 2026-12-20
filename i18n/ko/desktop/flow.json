@@ -1,0 +1,12 @@
+{
+  "desktop.flow.deleted_count": "{n}개의 세션 삭제됨",
+  "desktop.flow.deleted_from_file": "파일 탭에서 {n}개 삭제됨 (원본 파일 변경 없음)",
+  "desktop.flow.none_selected": "선택된 세션이 없습니다",
+  "desktop.flow.status_code": "상태 {code}",
+  "desktop.flow.status_err": "오류 {code}",
+  "desktop.flow.status_failed": "요청 실패",
+  "desktop.flow.status_ok": "성공 {code}",
+  "desktop.flow.status_pending": "진행 중",
+  "desktop.flow.status_redir": "리디렉션 {code}",
+  "desktop.flow.status_tunnel": "CONNECT 터널 (복호화 안 됨 또는 직접 연결)"
+}

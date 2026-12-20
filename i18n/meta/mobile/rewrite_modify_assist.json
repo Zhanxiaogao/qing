@@ -1,0 +1,284 @@
+{
+  "mobile.rewrite_modify_assist.act_form_json_remove": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/rewrite_page.dart:2618"
+  },
+  "mobile.rewrite_modify_assist.act_form_json_set": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/rewrite_page.dart:2617"
+  },
+  "mobile.rewrite_modify_assist.act_form_remove": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/rewrite_page.dart:2616"
+  },
+  "mobile.rewrite_modify_assist.act_form_replace": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/rewrite_page.dart:2615"
+  },
+  "mobile.rewrite_modify_assist.act_form_set": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/rewrite_page.dart:2614"
+  },
+  "mobile.rewrite_modify_assist.act_json_remove": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/rewrite_page.dart:2613"
+  },
+  "mobile.rewrite_modify_assist.act_json_set": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/rewrite_page.dart:2612"
+  },
+  "mobile.rewrite_modify_assist.act_remove": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/rewrite_page.dart:2629"
+  },
+  "mobile.rewrite_modify_assist.act_replace": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/rewrite_page.dart:2628"
+  },
+  "mobile.rewrite_modify_assist.act_set": {
+    "legacy": true,
+    "ref": "mobile/lib/widgets/rewrite_modify_assist_sheet.dart:652"
+  },
+  "mobile.rewrite_modify_assist.act_text_replace": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/rewrite_page.dart:2619"
+  },
+  "mobile.rewrite_modify_assist.add_and_preview": {
+    "legacy": true,
+    "ref": "mobile/lib/widgets/rewrite_modify_assist_sheet.dart:956"
+  },
+  "mobile.rewrite_modify_assist.added_to_rule": {
+    "legacy": true,
+    "ref": "mobile/lib/widgets/rewrite_modify_assist_sheet.dart:286",
+    "types": {
+      "summary": "String"
+    }
+  },
+  "mobile.rewrite_modify_assist.after_body": {
+    "legacy": true,
+    "ref": "mobile/lib/widgets/rewrite_modify_assist_sheet.dart:1080"
+  },
+  "mobile.rewrite_modify_assist.after_form_fields": {
+    "legacy": true,
+    "ref": "mobile/lib/widgets/rewrite_modify_assist_sheet.dart:1079",
+    "types": {
+      "count": "int"
+    }
+  },
+  "mobile.rewrite_modify_assist.after_headers": {
+    "legacy": true,
+    "ref": "mobile/lib/widgets/rewrite_modify_assist_sheet.dart:1068"
+  },
+  "mobile.rewrite_modify_assist.apply_all_array": {
+    "legacy": true,
+    "ref": "mobile/lib/widgets/rewrite_modify_assist_sheet.dart:766",
+    "types": {
+      "path": "String"
+    }
+  },
+  "mobile.rewrite_modify_assist.create_missing": {
+    "legacy": true,
+    "ref": "mobile/lib/widgets/rewrite_modify_assist_sheet.dart:854"
+  },
+  "mobile.rewrite_modify_assist.empty_body": {
+    "legacy": true,
+    "ref": "mobile/lib/widgets/rewrite_modify_assist_sheet.dart:615"
+  },
+  "mobile.rewrite_modify_assist.empty_form_fields": {
+    "legacy": true,
+    "ref": "mobile/lib/widgets/rewrite_modify_assist_sheet.dart:1210"
+  },
+  "mobile.rewrite_modify_assist.empty_scope_items": {
+    "legacy": true,
+    "ref": "mobile/lib/widgets/rewrite_modify_assist_sheet.dart:1156",
+    "types": {
+      "scope": "String"
+    }
+  },
+  "mobile.rewrite_modify_assist.existing_count": {
+    "legacy": true,
+    "ref": "mobile/lib/widgets/rewrite_modify_assist_sheet.dart:674",
+    "types": {
+      "count": "int"
+    }
+  },
+  "mobile.rewrite_modify_assist.filter_field_hint": {
+    "legacy": true,
+    "ref": "mobile/lib/widgets/rewrite_modify_assist_sheet.dart:583"
+  },
+  "mobile.rewrite_modify_assist.lbl_action": {
+    "legacy": true,
+    "ref": "mobile/lib/widgets/rewrite_modify_assist_sheet.dart:716"
+  },
+  "mobile.rewrite_modify_assist.lbl_find_regex": {
+    "legacy": true,
+    "ref": "mobile/lib/widgets/rewrite_modify_assist_sheet.dart:883"
+  },
+  "mobile.rewrite_modify_assist.lbl_form_field": {
+    "legacy": true,
+    "ref": "mobile/lib/widgets/rewrite_modify_assist_sheet.dart:924"
+  },
+  "mobile.rewrite_modify_assist.lbl_form_field_req": {
+    "legacy": true,
+    "ref": "mobile/lib/widgets/rewrite_modify_assist_sheet.dart:869"
+  },
+  "mobile.rewrite_modify_assist.lbl_form_json_path": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/rewrite_page.dart:2733"
+  },
+  "mobile.rewrite_modify_assist.lbl_header_name": {
+    "legacy": true,
+    "ref": "mobile/lib/widgets/rewrite_modify_assist_sheet.dart:925"
+  },
+  "mobile.rewrite_modify_assist.lbl_header_req": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/rewrite_page.dart:3008"
+  },
+  "mobile.rewrite_modify_assist.lbl_json_path": {
+    "legacy": true,
+    "ref": "mobile/lib/widgets/rewrite_modify_assist_sheet.dart:757"
+  },
+  "mobile.rewrite_modify_assist.lbl_null_fixed": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/rewrite_page.dart:2815"
+  },
+  "mobile.rewrite_modify_assist.lbl_outer_form": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/rewrite_page.dart:2848"
+  },
+  "mobile.rewrite_modify_assist.lbl_param_name": {
+    "legacy": true,
+    "ref": "mobile/lib/widgets/rewrite_modify_assist_sheet.dart:925"
+  },
+  "mobile.rewrite_modify_assist.lbl_param_opt": {
+    "legacy": true,
+    "ref": "mobile/lib/widgets/rewrite_modify_assist_sheet.dart:871"
+  },
+  "mobile.rewrite_modify_assist.lbl_remove_cond": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/rewrite_page.dart:2992"
+  },
+  "mobile.rewrite_modify_assist.lbl_replace_with": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/rewrite_page.dart:3034"
+  },
+  "mobile.rewrite_modify_assist.lbl_scope": {
+    "legacy": true,
+    "ref": "mobile/lib/widgets/rewrite_modify_assist_sheet.dart:692"
+  },
+  "mobile.rewrite_modify_assist.lbl_set_val_hint": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/rewrite_page.dart:2993"
+  },
+  "mobile.rewrite_modify_assist.lbl_target_val": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/rewrite_page.dart:2789"
+  },
+  "mobile.rewrite_modify_assist.lbl_value_type": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/rewrite_page.dart:2756"
+  },
+  "mobile.rewrite_modify_assist.need_field_or_path": {
+    "legacy": true,
+    "ref": "mobile/lib/widgets/rewrite_modify_assist_sheet.dart:257"
+  },
+  "mobile.rewrite_modify_assist.need_outer_form": {
+    "legacy": true,
+    "ref": "mobile/lib/widgets/rewrite_modify_assist_sheet.dart:244"
+  },
+  "mobile.rewrite_modify_assist.need_search_text": {
+    "legacy": true,
+    "ref": "mobile/lib/widgets/rewrite_modify_assist_sheet.dart:264"
+  },
+  "mobile.rewrite_modify_assist.no_recent_flows": {
+    "legacy": true,
+    "ref": "mobile/lib/widgets/rewrite_modify_assist_sheet.dart:429"
+  },
+  "mobile.rewrite_modify_assist.paste_req_label": {
+    "legacy": true,
+    "ref": "mobile/lib/widgets/rewrite_modify_assist_sheet.dart:533"
+  },
+  "mobile.rewrite_modify_assist.paste_resp_label": {
+    "legacy": true,
+    "ref": "mobile/lib/widgets/rewrite_modify_assist_sheet.dart:534"
+  },
+  "mobile.rewrite_modify_assist.preview_err_item": {
+    "legacy": true,
+    "ref": "mobile/lib/widgets/rewrite_modify_assist_sheet.dart:1035",
+    "types": {
+      "err": "String",
+      "summary": "String"
+    }
+  },
+  "mobile.rewrite_modify_assist.preview_hit": {
+    "legacy": true,
+    "ref": "mobile/lib/widgets/rewrite_modify_assist_sheet.dart:1000",
+    "types": {
+      "count": "int"
+    }
+  },
+  "mobile.rewrite_modify_assist.preview_no_change": {
+    "legacy": true,
+    "ref": "mobile/lib/widgets/rewrite_modify_assist_sheet.dart:1001"
+  },
+  "mobile.rewrite_modify_assist.query_changes": {
+    "legacy": true,
+    "ref": "mobile/lib/widgets/rewrite_modify_assist_sheet.dart:1053"
+  },
+  "mobile.rewrite_modify_assist.quick_gen_header": {
+    "legacy": true,
+    "ref": "mobile/lib/widgets/rewrite_modify_assist_sheet.dart:669"
+  },
+  "mobile.rewrite_modify_assist.refresh_preview": {
+    "legacy": true,
+    "ref": "mobile/lib/widgets/rewrite_modify_assist_sheet.dart:965"
+  },
+  "mobile.rewrite_modify_assist.scope_param": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/rewrite_page.dart:2416"
+  },
+  "mobile.rewrite_modify_assist.scope_req_body": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/rewrite_page.dart:2416"
+  },
+  "mobile.rewrite_modify_assist.scope_req_header": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/rewrite_page.dart:2416"
+  },
+  "mobile.rewrite_modify_assist.scope_resp_body": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/rewrite_page.dart:2417"
+  },
+  "mobile.rewrite_modify_assist.scope_resp_header": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/rewrite_page.dart:2417"
+  },
+  "mobile.rewrite_modify_assist.sub": {
+    "legacy": true,
+    "ref": "mobile/lib/widgets/rewrite_modify_assist_sheet.dart:333"
+  },
+  "mobile.rewrite_modify_assist.tap_to_fill": {
+    "legacy": true,
+    "ref": "mobile/lib/widgets/rewrite_modify_assist_sheet.dart:571"
+  },
+  "mobile.rewrite_modify_assist.title_req": {
+    "legacy": true,
+    "ref": "mobile/lib/widgets/rewrite_modify_assist_sheet.dart:326"
+  },
+  "mobile.rewrite_modify_assist.title_resp": {
+    "legacy": true,
+    "ref": "mobile/lib/widgets/rewrite_modify_assist_sheet.dart:326"
+  },
+  "mobile.rewrite_modify_assist.type_bool": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/rewrite_page.dart:2763"
+  },
+  "mobile.rewrite_modify_assist.type_number": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/rewrite_page.dart:2762"
+  },
+  "mobile.rewrite_modify_assist.type_string": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/rewrite_page.dart:2761"
+  }
+}

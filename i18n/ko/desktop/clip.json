@@ -1,0 +1,7 @@
+{
+  "desktop.clip.empty": "클립보드가 비어 있습니다",
+  "desktop.clip.import_name": "클립보드 가져오기",
+  "desktop.clip.read_fail": "클립보드 읽기 실패 (권한 확인)",
+  "desktop.clip.unrecognized": "클립보드 내용을 인식할 수 없습니다 (HAR / .flow / 원시 HTTP)",
+  "desktop.clip.unsupported": "이 환경은 클립보드 읽기를 지원하지 않습니다"
+}

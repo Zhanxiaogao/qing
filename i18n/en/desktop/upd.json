@@ -1,0 +1,23 @@
+{
+  "desktop.upd.all_pkgs_label": "Release assets (no exact platform match; opens in browser)",
+  "desktop.upd.check_fail": "Failed to check for updates. Please try again later.",
+  "desktop.upd.check_fail_msg": "Update check failed: {msg}",
+  "desktop.upd.checking": "Checking latest release on GitHub…",
+  "desktop.upd.checksum_label": "Checksum",
+  "desktop.upd.cur_dev_label": "Platform",
+  "desktop.upd.cur_ver_label": "Current version",
+  "desktop.upd.dev_build": "Running a dev build; latest release is {ver}",
+  "desktop.upd.download": "Download",
+  "desktop.upd.found_new": "New version available: {ver}",
+  "desktop.upd.invalid_resp": "Invalid response format",
+  "desktop.upd.latest_ver_label": "Latest release",
+  "desktop.upd.net_err": "Network error",
+  "desktop.upd.notes_label": "Release Notes",
+  "desktop.upd.open_release": "Open Release Page",
+  "desktop.upd.open_releases": "Open Releases Page",
+  "desktop.upd.other_pkgs": "Other platforms ({n})",
+  "desktop.upd.rec": "Recommended",
+  "desktop.upd.rec_dl_label": "Recommended (matched your platform, opens in browser)",
+  "desktop.upd.up_to_date": "You are up to date",
+  "desktop.upd.via_upstream": "Checked via upstream proxy"
+}

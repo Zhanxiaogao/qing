@@ -1,0 +1,14 @@
+{
+  "desktop.fcu.ctx_col_hint": "请右键点击具体列头",
+  "desktop.fcu.grp_addr": "地址",
+  "desktop.fcu.grp_headers": "头部信息",
+  "desktop.fcu.grp_time": "时间",
+  "desktop.fcu.keep_one": "至少保留一列",
+  "desktop.fcu.pinned_no_resize": "固定列宽度不可调",
+  "desktop.fcu.req_panel_aria": "请求面板",
+  "desktop.fcu.reset_all": "重置全部",
+  "desktop.fcu.reset_done": "列已重置为默认",
+  "desktop.fcu.reset_one": "重置本列宽度",
+  "desktop.fcu.reset_one_done": "已重置本列宽度",
+  "desktop.fcu.unsupported": "暂不支持"
+}

@@ -1,0 +1,153 @@
+{
+  "mobile.upstream.add_preset": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/upstream_proxy_page.dart:379"
+  },
+  "mobile.upstream.bypass_lan": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/upstream_proxy_page.dart:308"
+  },
+  "mobile.upstream.delete_msg": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/upstream_proxy_page.dart:431",
+    "types": {
+      "name": "String"
+    }
+  },
+  "mobile.upstream.delete_title": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/upstream_proxy_page.dart:430"
+  },
+  "mobile.upstream.edit_preset": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/upstream_proxy_page.dart:127"
+  },
+  "mobile.upstream.empty_sub": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/upstream_proxy_page.dart:387"
+  },
+  "mobile.upstream.empty_title": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/upstream_proxy_page.dart:386"
+  },
+  "mobile.upstream.fallback_direct": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/upstream_proxy_page.dart:315"
+  },
+  "mobile.upstream.latency_suffix": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/upstream_proxy_page.dart:112",
+    "types": {
+      "ms": "int"
+    }
+  },
+  "mobile.upstream.mode_allow": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/upstream_proxy_page.dart:148"
+  },
+  "mobile.upstream.mode_bypass": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/upstream_proxy_page.dart:148"
+  },
+  "mobile.upstream.need_addr": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/upstream_proxy_page.dart:97"
+  },
+  "mobile.upstream.new_preset": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/upstream_proxy_page.dart:127"
+  },
+  "mobile.upstream.preset_name": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/upstream_proxy_page.dart:134"
+  },
+  "mobile.upstream.presets_sec": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/upstream_proxy_page.dart:375",
+    "types": {
+      "count": "int"
+    }
+  },
+  "mobile.upstream.proxy_addr": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/upstream_proxy_page.dart:141"
+  },
+  "mobile.upstream.proxy_addr_proto": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/upstream_proxy_page.dart:277"
+  },
+  "mobile.upstream.retry_connect": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/upstream_proxy_page.dart:268"
+  },
+  "mobile.upstream.rules_allow_label": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/upstream_proxy_page.dart:299"
+  },
+  "mobile.upstream.rules_bypass_label": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/upstream_proxy_page.dart:300"
+  },
+  "mobile.upstream.rules_hint_empty_all": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/upstream_proxy_page.dart:159"
+  },
+  "mobile.upstream.save_config_tip": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/upstream_proxy_page.dart:223"
+  },
+  "mobile.upstream.saved": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/upstream_proxy_page.dart:90"
+  },
+  "mobile.upstream.state_degraded": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/upstream_proxy_page.dart:246"
+  },
+  "mobile.upstream.state_direct": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/upstream_proxy_page.dart:248"
+  },
+  "mobile.upstream.state_failed": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/upstream_proxy_page.dart:247"
+  },
+  "mobile.upstream.state_ok": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/upstream_proxy_page.dart:245"
+  },
+  "mobile.upstream.tag_global": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/upstream_proxy_page.dart:408"
+  },
+  "mobile.upstream.tag_rules": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/upstream_proxy_page.dart:408"
+  },
+  "mobile.upstream.test_btn": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/upstream_proxy_page.dart:356"
+  },
+  "mobile.upstream.test_fail": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/upstream_proxy_page.dart:113",
+    "types": {
+      "err": "String"
+    }
+  },
+  "mobile.upstream.test_ok": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/upstream_proxy_page.dart:112",
+    "types": {
+      "latency": "String"
+    }
+  },
+  "mobile.upstream.title": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/upstream_proxy_page.dart:213"
+  },
+  "mobile.upstream.unreachable": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/upstream_proxy_page.dart:113"
+  }
+}

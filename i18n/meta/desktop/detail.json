@@ -1,0 +1,89 @@
+{
+  "desktop.detail.close_tip": {
+    "desc": "关闭详情提示"
+  },
+  "desktop.detail.decode_failed_msg": {
+    "desc": "解码失败带原因"
+  },
+  "desktop.detail.decode_no_format": {
+    "desc": "无法识别解码格式"
+  },
+  "desktop.detail.empty_req": {
+    "desc": "请求详情空态"
+  },
+  "desktop.detail.empty_resp": {
+    "desc": "响应详情空态"
+  },
+  "desktop.detail.export_tip": {
+    "desc": "导出提示"
+  },
+  "desktop.detail.find_tip": {
+    "desc": "查找提示"
+  },
+  "desktop.detail.graphql_parse_fail": {
+    "desc": "GraphQL 解析失败"
+  },
+  "desktop.detail.hex_truncated": {
+    "desc": "Hex 截断提示"
+  },
+  "desktop.detail.more_tip": {
+    "desc": "更多提示"
+  },
+  "desktop.detail.next_tip": {
+    "desc": "下一个提示"
+  },
+  "desktop.detail.prev_tip": {
+    "desc": "上一个提示"
+  },
+  "desktop.detail.req_status_aria": {
+    "desc": "请求状态信息 aria-label"
+  },
+  "desktop.detail.resp_status_aria": {
+    "desc": "响应状态信息 aria-label"
+  },
+  "desktop.detail.select_flow_first": {
+    "desc": "请先选择一个会话 toast"
+  },
+  "desktop.detail.splitter_tip": {
+    "desc": "请求响应分隔条提示"
+  },
+  "desktop.detail.tab_console": {
+    "desc": "控制台标签"
+  },
+  "desktop.detail.tab_early_hint": {
+    "desc": "详情子页签：早期提示"
+  },
+  "desktop.detail.tab_intercept": {
+    "desc": "拦截器标签"
+  },
+  "desktop.detail.tab_overview": {
+    "desc": "总览标签"
+  },
+  "desktop.detail.tab_query": {
+    "desc": "参数标签"
+  },
+  "desktop.detail.tab_raw": {
+    "desc": "详情子页签：原始"
+  },
+  "desktop.detail.tab_req_body": {
+    "desc": "请求体标签"
+  },
+  "desktop.detail.tab_req_headers_0": {
+    "desc": "请求头初始标签"
+  },
+  "desktop.detail.tab_resp_body": {
+    "desc": "响应体标签"
+  },
+  "desktop.detail.tab_resp_headers_0": {
+    "desc": "响应头初始标签"
+  },
+  "desktop.detail.tab_trailers": {
+    "desc": "尾部标签"
+  },
+  "desktop.detail.window_unsupported": {
+    "desc": "不支持独立详情窗口 toast"
+  },
+  "desktop.detail.wrap_tip": {
+    "desc": "自动折行提示"
+  }
+}

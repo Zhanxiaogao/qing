@@ -1,0 +1,338 @@
+{
+  "desktop.tw.already_active": {
+    "desc": "Group 3C-2: 已经是当前规则",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tw.copied_token": {
+    "desc": "Group 3C-2: 已复制完整令牌",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tw.copied_token_keep": {
+    "desc": "Group 3C-2: 已复制完整令牌，请妥善保存",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tw.copy_clip_unavail": {
+    "desc": "Group 3C-2: 复制失败：剪贴板不可用",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tw.create_fail": {
+    "desc": "Group 3C-2: 创建失败：{msg}",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tw.cur_badge": {
+    "desc": "Group 3C-2: 当前",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tw.cur_suffix": {
+    "desc": "Group 3C-2: ，当前：{mode}",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tw.del_n_th": {
+    "desc": "Group 3C-2: 确定删除选中的 {n} 条网络限制规则？",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tw.del_token_confirm": {
+    "desc": "Group 3C-2: 删除这个访问令牌？使用它的客户端会立刻失效。",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tw.deleted_rule": {
+    "desc": "Group 3C-2: 已删除规则",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tw.dir_down": {
+    "desc": "Group 3C-2: ↓ 下行",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tw.dir_req": {
+    "desc": "Group 3C-2: ↑ 请求",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tw.dir_resp": {
+    "desc": "Group 3C-2: ↓ 响应",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tw.dir_up": {
+    "desc": "Group 3C-2: ↑ 上行",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tw.dis_suffix": {
+    "desc": "Group 3C-2: ，已禁用",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tw.duration_lbl": {
+    "desc": "Group 3C-2: 时长",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tw.edit_th": {
+    "desc": "Group 3C-2: 编辑网络限制",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tw.err_pick_device": {
+    "desc": "rules_throttle_win: 已选「指定设备」，请至少勾选一台设备",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tw.exported_n_rules": {
+    "desc": "rules_throttle_win: 已导出 {n} 条规则",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tw.fill_name": {
+    "desc": "Group 3C-2: 请填写名称",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tw.follow_global": {
+    "desc": "Group 3C-2: 跟随全局",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tw.follow_global_n": {
+    "desc": "Group 3C-2: 跟随全局 · 指定 {n} 台",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tw.hint_bw": {
+    "desc": "Group 3C-2: 带宽填 0 表示不限速；「离线（无响应）」= 挂住等客户端超时；「离线（断开）」与丢包命中 = 直接断开连接。",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tw.hint_delay": {
+    "desc": "Group 3C-2: 响应延迟＝拿到服务端响应后等待多久再返回；请求延迟＝收到请求后等待多久再转发；两格相等即固定值，填 0 表示该阶段不等待。",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tw.hint_mindur": {
+    "desc": "Group 3C-2: 从请求到达算起，不足才补齐。",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tw.host_ph": {
+    "desc": "Group 3C-2: www.example.com（支持 * 与网段）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tw.host_prefix": {
+    "desc": "Group 3C-2: 域名: {v}",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tw.host_req": {
+    "desc": "Group 3C-2: 域名必填（支持 * 和 ? 通配符）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tw.import_fail_msg": {
+    "desc": "Group 3C-2: 导入失败：{msg}",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tw.imported_n_rules": {
+    "desc": "rules_throttle_win: 已导入 {n} 条规则",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tw.invalid_params": {
+    "desc": "Group 3C-2: 限速参数无效：数值不能为负，最小延迟不得大于最大延迟，丢包率需在 0–100%",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tw.match_url_legacy": {
+    "desc": "Group 3C-2: 域名+路径（旧）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tw.mcp_mode_aria": {
+    "desc": "Group 3C-2: MCP 模式",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tw.new_th": {
+    "desc": "Group 3C-2: 新建网络限制",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tw.no_cur_suffix": {
+    "desc": "Group 3C-2: ，未选当前",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tw.no_rules_add": {
+    "desc": "Group 3C-2: 暂无规则，请先新建",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tw.no_tokens": {
+    "desc": "Group 3C-2: 暂无访问令牌",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tw.path_ph": {
+    "desc": "Group 3C-2: /api/v2/*（不含查询串）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tw.path_prefix": {
+    "desc": "Group 3C-2: 路径: {v}",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tw.path_req": {
+    "desc": "Group 3C-2: 路径必填",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tw.pick_one_dev": {
+    "desc": "Group 3C-2: 已选「指定设备」，请至少勾选一台设备",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tw.picked_n": {
+    "desc": "Group 3C-2: 指定 {n} 台",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tw.read_fail_offline": {
+    "desc": "Group 3C-2: 读取失败（内核未连接）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tw.select_one_rule": {
+    "desc": "Group 3C-2: 请先选中一条规则",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tw.select_rule_first": {
+    "desc": "Group 3C-2: 请先选中规则",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tw.set_active": {
+    "desc": "Group 3C-2: 设为当前",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tw.set_cur_tip": {
+    "desc": "Group 3C-2: 设为当前规则（同时只有一条生效；停止请关总开关）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tw.single_only_th": {
+    "desc": "Group 3C-2: 网络限制仅支持单条生效",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tw.target_dev_tip": {
+    "desc": "Group 3C-2: 目标设备：{tip}",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tw.token_created": {
+    "desc": "Group 3C-2: 已创建访问令牌",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tw.token_disabled": {
+    "desc": "Group 3C-2: 已关闭访问令牌",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tw.token_enabled": {
+    "desc": "Group 3C-2: 已启用访问令牌",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tw.token_never": {
+    "desc": "Group 3C-2: 无访问记录",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tw.token_used": {
+    "desc": "Group 3C-2: 最后访问 {at} · 共 {n} 次",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tw.updated_no_override": {
+    "desc": "Group 3C-2: 限速规则已更新，当前编辑内容未覆盖",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tw.url_prefix": {
+    "desc": "Group 3C-2: 域名+路径: {v}",
+    "platforms": [
+      "web"
+    ]
+  }
+}

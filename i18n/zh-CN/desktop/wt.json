@@ -1,0 +1,14 @@
+{
+  "desktop.wt.confirm_unavail": "确认框不可用，已取消删除",
+  "desktop.wt.enter_name_first": "请先输入名称",
+  "desktop.wt.fav_group": "收藏",
+  "desktop.wt.filter_reset": "筛选条件已重置（固定项与搜索条件保留）",
+  "desktop.wt.my_bookmarks": "我的书签",
+  "desktop.wt.name_too_long": "名称最长 {max} 个字符",
+  "desktop.wt.new_title": "新建",
+  "desktop.wt.no_fav_selected": "未选中任何收藏记录",
+  "desktop.wt.phone_ip": "手机 {ip}",
+  "desktop.wt.removed_from_fav": "已从「{name}」移除 {n} 条",
+  "desktop.wt.struct_group": "结构",
+  "desktop.wt.toggle_expand_aria": "展开或收起"
+}

@@ -1,0 +1,14 @@
+{
+  "desktop.wt.confirm_unavail": "확인 대화상자를 사용할 수 없어 삭제가 취소되었습니다",
+  "desktop.wt.enter_name_first": "먼저 이름을 입력하세요",
+  "desktop.wt.fav_group": "즐겨찾기",
+  "desktop.wt.filter_reset": "필터가 초기화되었습니다(고정 항목과 검색 조건 유지)",
+  "desktop.wt.my_bookmarks": "내 북마크",
+  "desktop.wt.name_too_long": "이름은 최대 {max}자까지 가능합니다",
+  "desktop.wt.new_title": "새로 만들기",
+  "desktop.wt.no_fav_selected": "선택된 즐겨찾기 항목 없음",
+  "desktop.wt.phone_ip": "휴대폰 {ip}",
+  "desktop.wt.removed_from_fav": "「{name}」에서 {n}개 제거됨",
+  "desktop.wt.struct_group": "구조",
+  "desktop.wt.toggle_expand_aria": "펼치기 또는 접기"
+}

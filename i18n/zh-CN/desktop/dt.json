@@ -1,0 +1,11 @@
+{
+  "desktop.dt.convert": "转换",
+  "desktop.dt.count": "数量",
+  "desktop.dt.gen_out_ph": "生成结果在这里",
+  "desktop.dt.generate": "生成",
+  "desktop.dt.now": "当前时间",
+  "desktop.dt.re_out_ph": "命中结果在这里",
+  "desktop.dt.re_text_ph": "待匹配的文本",
+  "desktop.dt.test": "测试",
+  "desktop.dt.ts_ph": "输入 10/13 位时间戳，或 2026-11-24 10:00:00 这样的时间"
+}

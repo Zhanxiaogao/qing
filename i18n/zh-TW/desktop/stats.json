@@ -1,0 +1,21 @@
+{
+  "desktop.stats.by_app": "按應用",
+  "desktop.stats.by_device": "按裝置",
+  "desktop.stats.by_host": "按網域",
+  "desktop.stats.by_method": "按方法",
+  "desktop.stats.by_mime": "按回應類型",
+  "desktop.stats.by_proto": "按協定",
+  "desktop.stats.by_status": "按狀態碼",
+  "desktop.stats.calculating": "統計中…",
+  "desktop.stats.export_csv": "匯出 CSV",
+  "desktop.stats.export_csv_tip": "將目前報表匯出為 CSV",
+  "desktop.stats.group_by": "分組維度",
+  "desktop.stats.kw_ph": "過濾分組（如 example.com）",
+  "desktop.stats.refresh_tip": "重新統計",
+  "desktop.stats.sort_avg": "按平均耗時",
+  "desktop.stats.sort_by": "排序口徑",
+  "desktop.stats.sort_count": "按筆數",
+  "desktop.stats.sort_errors": "按異常數",
+  "desktop.stats.sort_name": "按名稱",
+  "desktop.stats.sort_size": "按大小"
+}

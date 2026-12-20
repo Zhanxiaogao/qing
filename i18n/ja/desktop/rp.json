@@ -1,0 +1,10 @@
+{
+  "desktop.rp.dlg_new": "新規リバースプロキシ",
+  "desktop.rp.empty": "ルールがありません。「新規」で追加できます。",
+  "desktop.rp.enable": "リバースプロキシを有効化",
+  "desktop.rp.foot_tip": "ローカルで待受して転送します。http://localhost:port に接続してキャプチャ",
+  "desktop.rp.port_ph": "空欄 = 空きポートを自動選択",
+  "desktop.rp.preserve_host": "元の Host ヘッダーを保持",
+  "desktop.rp.remote_ph": "example.com:443 または https://example.com",
+  "desktop.rp.stat_0": "0 件のルール"
+}

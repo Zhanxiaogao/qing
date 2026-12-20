@@ -1,0 +1,7 @@
+{
+  "desktop.term.clear": "清空输出",
+  "desktop.term.empty": "暂无执行结果",
+  "desktop.term.help": "支持：-X / -H / -d / -u / -k / --compressed / -F / -I。不支持管道、重定向、命令替换、@文件上传。Ctrl+Enter 执行。",
+  "desktop.term.run": "执行",
+  "desktop.term.sub": "输入 curl 命令，直连目标（不走系统代理）"
+}

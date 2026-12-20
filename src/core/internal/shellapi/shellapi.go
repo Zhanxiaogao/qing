@@ -23,6 +23,8 @@ package shellapi
 import (
 	"net/url"
 	"strings"
+
+	"qing/core/internal/i18n"
 )
 
 // Spec 描述一类窗口的完整契约。
@@ -45,6 +47,8 @@ type Spec struct {
 	// Bind 第二参数、JS 桥刻意不转发（bridge.go 定板：如需对齐由壳侧另行处理），
 	// mac 侧先用 Windows 的空名回退标题；动态标题待桥转发第二参数后再补。
 	Title string
+	// TitleKey 是对应 shell.title.* 的 i18n 常量，供壳层按生效语言渲染子窗标题。
+	TitleKey string
 	// MultiInstance 表示按 id 多实例开窗（rewriteedit / bpedit 两类），
 	// 其余窗口都是单实例（已存在则置前）。
 	MultiInstance bool
@@ -68,37 +72,50 @@ const newIntentKey = "__new__"
 // （出处见 shellapi_test.go windowsTitleBaseline 注释）；多实例两类为 Windows
 // 空名回退标题，动态「编辑：<名>」段待桥转发 Bind 第二参数后再补。
 var Specs = []Spec{
-	{Name: "openSettingsWindow", Path: "/settings", GeomKey: "settings-window", DefaultW: 800, DefaultH: 600, Title: "设置 — qing"},
-	{Name: "openRewriteWindow", Path: "/rewrite", GeomKey: "rewrite-window", DefaultW: 980, DefaultH: 680, Title: "重写规则 — qing"},
-	{Name: "openRewriteEditWindow", Path: "/rewriteedit", GeomKey: "rewriteedit-<id>", DefaultW: 820, DefaultH: 760, Title: "重写详情 — qing", MultiInstance: true, DestroyOnClose: true},
-	{Name: "openDynamicAssistWindow", Path: "/dynassist", GeomKey: "dynassist-window", DefaultW: 960, DefaultH: 680, Title: "变量助手 — qing"},
-	{Name: "openModifyAssistWindow", Path: "/modassist", GeomKey: "modassist-window", DefaultW: 1040, DefaultH: 700, Title: "修改助手 — qing"},
-	{Name: "openBreakpointEditWindow", Path: "/bpedit", GeomKey: "bpedit-<id>", DefaultW: 720, DefaultH: 560, Title: "断点详情 — qing", MultiInstance: true, DestroyOnClose: true},
-	{Name: "openDetailWindow", Path: "/detail", GeomKey: "detail-window", DefaultW: 1040, DefaultH: 720, Title: "会话详情 — qing"},
-	{Name: "openGatewayWindow", Path: "/gateway", GeomKey: "gateway-window", DefaultW: 980, DefaultH: 680, Title: "网关列表 — qing"},
-	{Name: "openBreakpointWindow", Path: "/breakpoint", GeomKey: "breakpoint-window", DefaultW: 980, DefaultH: 680, Title: "断点列表 — qing"},
-	{Name: "openBreakpointExecWindow", Path: "/bpexec", GeomKey: "bpexec-window", DefaultW: 1020, DefaultH: 700, Title: "断点执行器 · 请求 — qing"},
-	{Name: "openBreakpointRespWindow", Path: "/bpresp", GeomKey: "bpresp-window", DefaultW: 1020, DefaultH: 700, Title: "断点执行器 · 响应 — qing"},
-	{Name: "openMirrorWindow", Path: "/mirror", GeomKey: "mirror-window", DefaultW: 1040, DefaultH: 700, Title: "镜像 — qing"},
-	{Name: "openScriptWindow", Path: "/script", GeomKey: "script-window", DefaultW: 1105, DefaultH: 620, Title: "脚本列表 — qing"},
-	{Name: "openScriptEditWindow", Path: "/scriptedit", GeomKey: "script-edit-window", DefaultW: 1060, DefaultH: 700, Title: "脚本编辑器 — qing"},
-	{Name: "openScriptTplWindow", Path: "/scripttpl", GeomKey: "script-tpl-window", DefaultW: 900, DefaultH: 580, Title: "脚本模板 — qing"},
-	{Name: "openMcpWindow", Path: "/mcpwin", GeomKey: "mcp-window", DefaultW: 820, DefaultH: 640, Title: "MCP 服务器 — qing"},
-	{Name: "openThrottleWindow", Path: "/throttlewin", GeomKey: "throttle-window", DefaultW: 1020, DefaultH: 620, Title: "网络限制列表 — qing"},
-	{Name: "openHostsWindow", Path: "/hostswin", GeomKey: "hosts-window", DefaultW: 1020, DefaultH: 620, Title: "Hosts 管理 — qing"},
-	{Name: "openQRWindow", Path: "/qr", GeomKey: "qr-window", DefaultW: 600, DefaultH: 500, Title: "二维码 — qing"},
-	{Name: "openSSLWindow", Path: "/ssl", GeomKey: "ssl-window", DefaultW: 1144, DefaultH: 740, Title: "SSL代理 — qing"},
-	{Name: "openAIWindow", Path: "/ai", GeomKey: "ai-window", DefaultW: 1080, DefaultH: 760, Title: "AI 助手 — qing"},
+	{Name: "openSettingsWindow", Path: "/settings", GeomKey: "settings-window", DefaultW: 800, DefaultH: 600, Title: "设置 — qing", TitleKey: i18n.KeyShellTitleSettings},
+	{Name: "openRewriteWindow", Path: "/rewrite", GeomKey: "rewrite-window", DefaultW: 980, DefaultH: 680, Title: "重写规则 — qing", TitleKey: i18n.KeyShellTitleRewrite},
+	{Name: "openRewriteEditWindow", Path: "/rewriteedit", GeomKey: "rewriteedit-<id>", DefaultW: 820, DefaultH: 760, Title: "重写详情 — qing", TitleKey: i18n.KeyShellTitleRewriteEdit, MultiInstance: true, DestroyOnClose: true},
+	{Name: "openDynamicAssistWindow", Path: "/dynassist", GeomKey: "dynassist-window", DefaultW: 960, DefaultH: 680, Title: "变量助手 — qing", TitleKey: i18n.KeyShellTitleDynAssist},
+	{Name: "openModifyAssistWindow", Path: "/modassist", GeomKey: "modassist-window", DefaultW: 1040, DefaultH: 700, Title: "修改助手 — qing", TitleKey: i18n.KeyShellTitleModAssist},
+	{Name: "openBreakpointEditWindow", Path: "/bpedit", GeomKey: "bpedit-<id>", DefaultW: 720, DefaultH: 560, Title: "断点详情 — qing", TitleKey: i18n.KeyShellTitleBpEdit, MultiInstance: true, DestroyOnClose: true},
+	{Name: "openDetailWindow", Path: "/detail", GeomKey: "detail-window", DefaultW: 1040, DefaultH: 720, Title: "会话详情 — qing", TitleKey: i18n.KeyShellTitleDetail},
+	{Name: "openGatewayWindow", Path: "/gateway", GeomKey: "gateway-window", DefaultW: 980, DefaultH: 680, Title: "网关列表 — qing", TitleKey: i18n.KeyShellTitleGateway},
+	{Name: "openBreakpointWindow", Path: "/breakpoint", GeomKey: "breakpoint-window", DefaultW: 980, DefaultH: 680, Title: "断点列表 — qing", TitleKey: i18n.KeyShellTitleBreakpoint},
+	{Name: "openBreakpointExecWindow", Path: "/bpexec", GeomKey: "bpexec-window", DefaultW: 1020, DefaultH: 700, Title: "断点执行器 · 请求 — qing", TitleKey: i18n.KeyShellTitleBpExec},
+	{Name: "openBreakpointRespWindow", Path: "/bpresp", GeomKey: "bpresp-window", DefaultW: 1020, DefaultH: 700, Title: "断点执行器 · 响应 — qing", TitleKey: i18n.KeyShellTitleBpResp},
+	{Name: "openMirrorWindow", Path: "/mirror", GeomKey: "mirror-window", DefaultW: 1040, DefaultH: 700, Title: "镜像 — qing", TitleKey: i18n.KeyShellTitleMirror},
+	{Name: "openScriptWindow", Path: "/script", GeomKey: "script-window", DefaultW: 1105, DefaultH: 620, Title: "脚本列表 — qing", TitleKey: i18n.KeyShellTitleScript},
+	{Name: "openScriptEditWindow", Path: "/scriptedit", GeomKey: "script-edit-window", DefaultW: 1060, DefaultH: 700, Title: "脚本编辑器 — qing", TitleKey: i18n.KeyShellTitleScriptEdit},
+	{Name: "openScriptTplWindow", Path: "/scripttpl", GeomKey: "script-tpl-window", DefaultW: 900, DefaultH: 580, Title: "脚本模板 — qing", TitleKey: i18n.KeyShellTitleScriptTpl},
+	{Name: "openMcpWindow", Path: "/mcpwin", GeomKey: "mcp-window", DefaultW: 820, DefaultH: 640, Title: "MCP 服务器 — qing", TitleKey: i18n.KeyShellTitleMcp},
+	{Name: "openThrottleWindow", Path: "/throttlewin", GeomKey: "throttle-window", DefaultW: 1020, DefaultH: 620, Title: "网络限制列表 — qing", TitleKey: i18n.KeyShellTitleThrottle},
+	{Name: "openHostsWindow", Path: "/hostswin", GeomKey: "hosts-window", DefaultW: 1020, DefaultH: 620, Title: "Hosts 管理 — qing", TitleKey: i18n.KeyShellTitleHosts},
+	{Name: "openQRWindow", Path: "/qr", GeomKey: "qr-window", DefaultW: 600, DefaultH: 500, Title: "二维码 — qing", TitleKey: i18n.KeyShellTitleQr},
+	{Name: "openSSLWindow", Path: "/ssl", GeomKey: "ssl-window", DefaultW: 1144, DefaultH: 740, Title: "SSL代理 — qing", TitleKey: i18n.KeyShellTitleSsl},
+	{Name: "openAIWindow", Path: "/ai", GeomKey: "ai-window", DefaultW: 1080, DefaultH: 760, Title: "AI 助手 — qing", TitleKey: i18n.KeyShellTitleAi},
 	// 工具类窗口：与 cmd/desktop/toolwindows_windows.go 一一对应。
 	// 顺序也必须与 main.go 的 Bind 顺序一致（本表注释见文件头）。
-	{Name: "openTerminalWindow", Path: "/terminal", GeomKey: "terminal-window", DefaultW: 900, DefaultH: 620, Title: "代理终端 — qing"},
-	{Name: "openCodecWindow", Path: "/codec", GeomKey: "codec-window", DefaultW: 980, DefaultH: 700, Title: "工具箱"},
-	{Name: "openDevToolsWindow", Path: "/devtools", GeomKey: "devtools-window", DefaultW: 820, DefaultH: 620, Title: "开发小工具 — qing"},
-	{Name: "openIPQueryWindow", Path: "/ipquery", GeomKey: "ipquery-window", DefaultW: 720, DefaultH: 560, Title: "IP 查询 — qing"},
-	{Name: "openCurlOptWindow", Path: "/curlopt", GeomKey: "curlopt-window", DefaultW: 560, DefaultH: 420, Title: "cURL 选项 — qing"},
-	{Name: "openReverseProxyWindow", Path: "/reverseproxy", GeomKey: "reverseproxy-window", DefaultW: 1020, DefaultH: 640, Title: "反向代理 — qing"},
-	{Name: "openUpstreamWindow", Path: "/upstream", GeomKey: "upstream-window", DefaultW: 980, DefaultH: 640, Title: "二级代理 — qing"},
-	{Name: "openShortcutsWindow", Path: "/shortcuts", GeomKey: "shortcuts-window", DefaultW: 860, DefaultH: 600, Title: "快捷键 — qing"},
+	{Name: "openTerminalWindow", Path: "/terminal", GeomKey: "terminal-window", DefaultW: 900, DefaultH: 620, Title: "代理终端 — qing", TitleKey: i18n.KeyShellTitleTerminal},
+	{Name: "openCodecWindow", Path: "/codec", GeomKey: "codec-window", DefaultW: 980, DefaultH: 700, Title: "工具箱", TitleKey: i18n.KeyShellTitleCodec},
+	{Name: "openDevToolsWindow", Path: "/devtools", GeomKey: "devtools-window", DefaultW: 820, DefaultH: 620, Title: "开发小工具 — qing", TitleKey: i18n.KeyShellTitleDevtools},
+	{Name: "openIPQueryWindow", Path: "/ipquery", GeomKey: "ipquery-window", DefaultW: 720, DefaultH: 560, Title: "IP 查询 — qing", TitleKey: i18n.KeyShellTitleIpquery},
+	{Name: "openCurlOptWindow", Path: "/curlopt", GeomKey: "curlopt-window", DefaultW: 560, DefaultH: 420, Title: "cURL 选项 — qing", TitleKey: i18n.KeyShellTitleCurlopt},
+	{Name: "openReverseProxyWindow", Path: "/reverseproxy", GeomKey: "reverseproxy-window", DefaultW: 1020, DefaultH: 640, Title: "反向代理 — qing", TitleKey: i18n.KeyShellTitleReverseproxy},
+	{Name: "openUpstreamWindow", Path: "/upstream", GeomKey: "upstream-window", DefaultW: 980, DefaultH: 640, Title: "二级代理 — qing", TitleKey: i18n.KeyShellTitleUpstream},
+	{Name: "openShortcutsWindow", Path: "/shortcuts", GeomKey: "shortcuts-window", DefaultW: 860, DefaultH: 600, Title: "快捷键 — qing", TitleKey: i18n.KeyShellTitleShortcuts},
+}
+
+// LocalizedTitle 返回指定语言下的窗口标题；无 TitleKey 时回退 Title，再空则回退 "qing"。
+func (s Spec) LocalizedTitle(locale string) string {
+	if s.TitleKey != "" {
+		if t := i18n.T(locale, s.TitleKey); t != "" && t != s.TitleKey {
+			return t
+		}
+	}
+	if s.Title != "" {
+		return s.Title
+	}
+	return "qing"
 }
 
 // ByName 按 Bind 名查表（未知名返回 ok=false）。

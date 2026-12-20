@@ -1,0 +1,7 @@
+{
+  "mobile.time.days_ago": "{n}d ago",
+  "mobile.time.hours_ago": "{n}h ago",
+  "mobile.time.just_now": "Just now",
+  "mobile.time.minutes_ago": "{n}m ago",
+  "mobile.time.never_checked": "Not checked yet"
+}

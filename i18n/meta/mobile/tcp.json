@@ -1,0 +1,25 @@
+{
+  "mobile.tcp.empty_sub": {
+    "legacy": true,
+    "ref": "mobile/lib/widgets/ws_sse_detail_view.dart:1274"
+  },
+  "mobile.tcp.empty_title": {
+    "legacy": true,
+    "ref": "mobile/lib/widgets/ws_sse_detail_view.dart:1273"
+  },
+  "mobile.tcp.no_seg_sub": {
+    "legacy": true,
+    "ref": "mobile/lib/widgets/ws_sse_detail_view.dart:1309"
+  },
+  "mobile.tcp.no_seg_title": {
+    "legacy": true,
+    "ref": "mobile/lib/widgets/ws_sse_detail_view.dart:1308"
+  },
+  "mobile.tcp.sniffed_proto": {
+    "legacy": true,
+    "ref": "mobile/lib/widgets/ws_sse_detail_view.dart:1292",
+    "types": {
+      "proto": "String"
+    }
+  }
+}

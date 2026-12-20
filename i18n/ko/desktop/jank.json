@@ -1,0 +1,11 @@
+{
+  "desktop.jank.clear_btn": "비우기",
+  "desktop.jank.clear_confirm": "지연 로그를 비우시겠습니까? 삭제된 총량을 기록하는 cleared 줄이 남습니다.",
+  "desktop.jank.cleared_msg": "{size} ({lines}줄) 비움",
+  "desktop.jank.level_detail": "상세 모드 켜짐: 임계값 30ms (상한 30MB, 재시작 후에도 유지)",
+  "desktop.jank.level_lite": "경량 모드: 100ms 초과 지연만 기록 (상한 6MB)",
+  "desktop.jank.meta": "사용량 {used} / {limit} · {files}개 파일",
+  "desktop.jank.open_dir_desktop_only": "폴더 열기는 데스크톱 버전에서만 지원됩니다",
+  "desktop.jank.switched_detail": "상세 모드로 전환되었습니다 (재시작 후에도 유지)",
+  "desktop.jank.switched_lite": "경량 모드로 전환되었습니다"
+}

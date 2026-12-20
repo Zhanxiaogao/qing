@@ -1,0 +1,18 @@
+{
+  "mobile.kernel_api.action_failed_http": "처리 실패 (HTTP {code})",
+  "mobile.kernel_api.extend_failed_http": "연장 실패 (HTTP {code})",
+  "mobile.kernel_api.invalid_expr": "잘못된 표현식",
+  "mobile.kernel_api.parse_curl_err": "cURL 분석 오류: {err}",
+  "mobile.kernel_api.parse_curl_failed": "cURL 분석 실패",
+  "mobile.kernel_api.parse_flow_failed": ".flow 파일 분석 실패",
+  "mobile.kernel_api.preview_failed_err": "미리보기 실패: {err}",
+  "mobile.kernel_api.preview_failed_http": "미리보기 실패 (HTTP {code})",
+  "mobile.kernel_api.replace_file_failed_http": "파일 교체 실패 (HTTP {code})",
+  "mobile.kernel_api.save_note_failed": "메모 저장 실패",
+  "mobile.kernel_api.save_note_failed_http": "메모 저장 실패 (HTTP {code})",
+  "mobile.kernel_api.save_timeout_failed_http": "타임아웃 저장 실패 (HTTP {code})",
+  "mobile.kernel_api.search_err": "검색 오류: {err}",
+  "mobile.kernel_api.search_failed_http": "검색 실패 (HTTP {code})",
+  "mobile.kernel_api.undo_replace_failed_http": "교체 취소 실패 (HTTP {code})",
+  "mobile.kernel_api.validate_failed_http": "검증 실패 (HTTP {code})"
+}

@@ -1,0 +1,56 @@
+{
+  "desktop.fr.dropped_tip": {
+    "desc": "Group 2A: 有 {n} 条连接没进抓包列表，点击查看原因",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fr.perf_high": {
+    "desc": "Group 2A: 高",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fr.perf_high_hint": {
+    "desc": "Group 2A: 实时（每帧刷新）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fr.perf_low": {
+    "desc": "Group 2A: 低",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fr.perf_low_hint": {
+    "desc": "Group 2A: 约 500ms 一批",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fr.perf_mid": {
+    "desc": "Group 2A: 中",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fr.perf_mid_hint": {
+    "desc": "Group 2A: 约 100ms 一批",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fr.perf_toast": {
+    "desc": "Group 2A: 抓包性能：{label}（{hint}）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fr.reconnected": {
+    "desc": "Group 2A: 已重新连接内核",
+    "platforms": [
+      "web"
+    ]
+  }
+}

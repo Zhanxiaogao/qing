@@ -1,0 +1,23 @@
+{
+  "desktop.req.body_text_label": {
+    "desc": "请求体（文本）"
+  },
+  "desktop.req.body_ws_label": {
+    "desc": "WS 握手无体标签"
+  },
+  "desktop.req.editor_unavailable": {
+    "desc": "请求编辑器不可用"
+  },
+  "desktop.req.no_body": {
+    "desc": "无请求体占位"
+  },
+  "desktop.req.raw_ph": {
+    "desc": "原始报文粘贴占位"
+  },
+  "desktop.req.ws_no_body": {
+    "desc": "WS 不发送请求体占位"
+  },
+  "desktop.req.ws_note": {
+    "desc": "WS 新建说明"
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "desktop.tb.ai": "AI Actions",
+  "desktop.tb.bp_off": "Breakpoint disabled",
+  "desktop.tb.bp_pause_tip": "Requests paused by breakpoint; click to open executor",
+  "desktop.tb.clear_flows": "Clear sessions",
+  "desktop.tb.edit_port": "Change Port",
+  "desktop.tb.gw_off": "Gateway disabled",
+  "desktop.tb.mcp_none": "No running MCP servers",
+  "desktop.tb.mirror_off": "Mirror disabled",
+  "desktop.tb.qr": "Certificate QR Code",
+  "desktop.tb.rw_off": "Rewrite disabled",
+  "desktop.tb.script_off": "Script disabled",
+  "desktop.tb.ssl_on": "SSL enabled",
+  "desktop.tb.switch_ip": "Switch IP",
+  "desktop.tb.sysproxy_off": "System proxy off",
+  "desktop.tb.upstream_off_tip": "Upstream proxy off (click to toggle / right-click for menu)"
+}

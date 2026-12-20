@@ -1,0 +1,8 @@
+{
+  "err.core_disconnected": "核心未連線：{msg}",
+  "err.invalid_json": "請求主體不是合法的 JSON",
+  "err.invalid_json_response": "回應不是合法 JSON",
+  "err.invalid_locale": "不支援的語言模式：{mode}",
+  "err.invalid_png": "PNG 資料無效",
+  "err.method_not_allowed": "不支援的請求方法"
+}

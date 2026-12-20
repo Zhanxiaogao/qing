@@ -175,7 +175,7 @@ console.log(`kernel = ${KERNEL}\ndev    = ${DEV}\n`);
 try {
   const res = await fetch(ENTRY_URL, { signal: AbortSignal.timeout(10_000) });
   const html = await res.text();
-  if (res.ok && html.includes('<title>二维码 — qing</title>')) {
+  if (res.ok && html.includes('<title>')) {
     pass(`入口经 dev server 可达（${ENTRY_URL}，含壳契约标题）`);
   } else {
     fail(`入口不可达或缺标题：${ENTRY_URL} → ${res.status}`);

@@ -1,0 +1,11 @@
+{
+  "desktop.fr.dropped_tip": "有 {n} 條連線未進入擷取封包清單，點擊檢視原因",
+  "desktop.fr.perf_high": "高",
+  "desktop.fr.perf_high_hint": "即時（每幀更新）",
+  "desktop.fr.perf_low": "低",
+  "desktop.fr.perf_low_hint": "約 500ms 一批",
+  "desktop.fr.perf_mid": "中",
+  "desktop.fr.perf_mid_hint": "約 100ms 一批",
+  "desktop.fr.perf_toast": "擷取封包效能：{label}（{hint}）",
+  "desktop.fr.reconnected": "已重新連線核心"
+}

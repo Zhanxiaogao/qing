@@ -1,0 +1,20 @@
+{
+  "mobile.ui_kit.code_gen_title": "生成代码（{count} 种）",
+  "mobile.ui_kit.collapse_all": "折叠全部",
+  "mobile.ui_kit.count_items": "{count} 项",
+  "mobile.ui_kit.diff_no_changes": "两边内容完全一致，无差异",
+  "mobile.ui_kit.expand_all": "展开全部",
+  "mobile.ui_kit.find_close": "收起查找",
+  "mobile.ui_kit.find_in_content_hint": "在当前内容中查找…",
+  "mobile.ui_kit.find_next": "下一处",
+  "mobile.ui_kit.find_open": "页内查找",
+  "mobile.ui_kit.find_prev": "上一处",
+  "mobile.ui_kit.find_zero": "0 项",
+  "mobile.ui_kit.format": "格式化",
+  "mobile.ui_kit.json_err": "JSON 格式错误：{err}",
+  "mobile.ui_kit.json_fix_before_save": "保存前请修正 JSON 语法：{err}",
+  "mobile.ui_kit.minify": "压缩为单行",
+  "mobile.ui_kit.text_truncated": "…（内容过长，仅展示前 {kb}KB）",
+  "mobile.ui_kit.wrap_disable": "关闭自动换行",
+  "mobile.ui_kit.wrap_enable": "开启自动换行"
+}

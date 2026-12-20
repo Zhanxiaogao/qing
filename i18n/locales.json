@@ -1,0 +1,63 @@
+{
+  "source": "zh-CN",
+  "systemFallback": "en",
+  "order": ["zh-CN", "zh-TW", "en", "ja", "ko"],
+  "locales": [
+    {
+      "code": "zh-TW",
+      "native": "繁體中文",
+      "flutter": "zh_TW",
+      "android": "values-zh-rTW",
+      "fallback": ["zh-CN"],
+      "match": ["zh-tw", "zh-hk", "zh-mo", "zh-hant*"],
+      "status": "stable"
+    },
+    {
+      "code": "zh-CN",
+      "native": "简体中文",
+      "flutter": "zh",
+      "android": "values-zh-rCN",
+      "fallback": [],
+      "match": ["zh", "zh-cn", "zh-sg", "zh-hans*", "zh-*"],
+      "status": "stable"
+    },
+    {
+      "code": "en-XA",
+      "native": "Pseudo (en-XA)",
+      "flutter": null,
+      "android": null,
+      "pseudo": true,
+      "hidden": true,
+      "fallback": ["en", "zh-CN"],
+      "match": ["en-xa"],
+      "status": "beta"
+    },
+    {
+      "code": "en",
+      "native": "English",
+      "flutter": "en",
+      "android": "values",
+      "fallback": ["zh-CN"],
+      "match": ["en", "en-*"],
+      "status": "stable"
+    },
+    {
+      "code": "ja",
+      "native": "日本語",
+      "flutter": "ja",
+      "android": "values-ja",
+      "fallback": ["en", "zh-CN"],
+      "match": ["ja", "ja-*"],
+      "status": "stable"
+    },
+    {
+      "code": "ko",
+      "native": "한국어",
+      "flutter": "ko",
+      "android": "values-ko",
+      "fallback": ["en", "zh-CN"],
+      "match": ["ko", "ko-*"],
+      "status": "stable"
+    }
+  ]
+}

@@ -1,0 +1,9 @@
+{
+  "desktop.req.body_text_label": "ボディ（テキスト）",
+  "desktop.req.body_ws_label": "ボディ: WebSocket ハンドシェイクはボディなし",
+  "desktop.req.editor_unavailable": "リクエストエディタは利用できません",
+  "desktop.req.no_body": "（ボディなし）",
+  "desktop.req.raw_ph": "生の HTTP リクエストを貼り付け（例: POST /api/x HTTP/1.1）",
+  "desktop.req.ws_no_body": "（WebSocket はリクエストボディを送信しません）",
+  "desktop.req.ws_note": "新規 WebSocket: ハンドシェイクとフレーム送受信として処理"
+}

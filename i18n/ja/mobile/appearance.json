@@ -1,0 +1,17 @@
+{
+  "mobile.appearance.accent_button": "アクセントボタン例",
+  "mobile.appearance.accent_custom": "カスタム",
+  "mobile.appearance.accent_hint": "デスクトップ版と同じアンバー #FCB334 が既定です。フローティング表示にも反映されます。",
+  "mobile.appearance.accent_title": "アクセントカラー",
+  "mobile.appearance.custom_accent_error": "有効な HEX を入力してください（例 #1e88e5）",
+  "mobile.appearance.custom_accent_label": "16 進カラーコード",
+  "mobile.appearance.custom_accent_title": "カスタムアクセント色 (HEX)",
+  "mobile.appearance.language": "言語",
+  "mobile.appearance.language_hint": "「システムに従う」は端末の言語に自動で合わせます（未対応言語は英語にフォールバック）。即座に反映されます。",
+  "mobile.appearance.preview": "リアルタイムプレビュー",
+  "mobile.appearance.theme_dark": "ダーク",
+  "mobile.appearance.theme_light": "ライト",
+  "mobile.appearance.theme_mode": "テーマモード",
+  "mobile.appearance.theme_system_hint": "「システムに従う」は Android のライト／ダーク設定と自動同期します。",
+  "mobile.appearance.title": "外観とテーマ"
+}

@@ -1,0 +1,704 @@
+{
+  "desktop.ma.act_json_del_field": {
+    "desc": "Group 3A-2: JSON 删除字段",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ma.act_set_desc": {
+    "desc": "Group 3A-2: 设置（覆盖/新增）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ma.auto_detect": {
+    "desc": "Group 3A-2: 自动识别",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ma.badge_err": {
+    "desc": "Group 3A-2: 报错",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ma.badge_hit": {
+    "desc": "Group 3A-2: 已命中",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ma.badge_miss": {
+    "desc": "Group 3A-2: 未命中",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ma.badge_off": {
+    "desc": "Group 3A-2: 已禁用",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ma.basic_form_fields": {
+    "desc": "Group 3A-2: 基础表单字段",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ma.builder_foot_push": {
+    "desc": "Group 3A-2: 推送后自动写入重写详情并刷新 Diff",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ma.builder_hint": {
+    "desc": "Group 3A-2: 点选左侧字段后推送，自动刷新下方 Diff",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ma.clip_64k": {
+    "desc": "Group 3A-2: 内容过大，仅高亮显示前 64KB（共 {total}KB）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ma.code_tip_json": {
+    "desc": "Group 3A-2: 划选文本自动填入「文本/正则替换」；按 JSON 路径精准修改请",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ma.code_tip_nonjson": {
+    "desc": "Group 3A-2: 非 JSON 正文：划选任意文本自动填入右侧「文本/正则替换」",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ma.cond_del_field_ph": {
+    "desc": "Group 3A-2: 留空 = 无条件删除该字段",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ma.cond_del_key_ph": {
+    "desc": "Group 3A-2: 留空 = 无条件删除该键",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ma.cond_val_lbl": {
+    "desc": "Group 3A-2: 条件值",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ma.copied_body": {
+    "desc": "Group 3A-2: 已复制正文",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ma.copied_field_json": {
+    "desc": "Group 3A-2: 已复制 {k} 的格式化 JSON",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ma.copied_form": {
+    "desc": "Group 3A-2: 已复制表单正文",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ma.copied_json_path": {
+    "desc": "Group 3A-2: 已复制 JSON 路径",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ma.copied_mod_body": {
+    "desc": "Group 3A-2: 已复制修改后的正文",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ma.copied_mod_hdr": {
+    "desc": "Group 3A-2: 已复制修改后的头部",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ma.copied_mod_query": {
+    "desc": "Group 3A-2: 已复制修改后的参数",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ma.copy_body": {
+    "desc": "Group 3A-2: 复制正文",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ma.copy_path": {
+    "desc": "Group 3A-2: 复制路径",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ma.copy_raw_form": {
+    "desc": "Group 3A-2: 复制原始表单",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ma.cur_session_tag": {
+    "desc": "Group 3A-2: [当前会话]",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ma.diff_body_same": {
+    "desc": "Group 3A-2: 正文内容无实质变更（仅格式或键序差异）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ma.diff_changes_only": {
+    "desc": "Group 3A-2: 仅看变更",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ma.diff_copy": {
+    "desc": "Group 3A-2: 复制修改后",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ma.diff_copy_tip": {
+    "desc": "Group 3A-2: 复制修改后的报文",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ma.diff_ctx": {
+    "desc": "Group 3A-2: 带上下文",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ma.diff_ctx_tip": {
+    "desc": "Group 3A-2: 切换仅看变更 / 带 2 行上下文",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ma.diff_empty": {
+    "desc": "Group 3A-2: 载入抓包或粘贴报文后，此处实时展示所有修改规则的前后 Diff",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ma.diff_form_same": {
+    "desc": "Group 3A-2: 其余 {n} 个表单字段未变更",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ma.diff_gap_max": {
+    "desc": "Group 3A-2: 差异过多，仅展示前 {n} 行",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ma.diff_json_same": {
+    "desc": "Group 3A-2: JSON 内容无实质变更",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ma.diff_omitted": {
+    "desc": "Group 3A-2: ··· 省略 {n} 行未变更内容 ···",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ma.diff_query_title": {
+    "desc": "Group 3A-2: URL 参数变更",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ma.diff_req_body_title": {
+    "desc": "Group 3A-2: 请求体变更",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ma.diff_req_hdr_title": {
+    "desc": "Group 3A-2: 请求头变更",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ma.diff_resp_body_title": {
+    "desc": "Group 3A-2: 响应体变更",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ma.diff_resp_hdr_title": {
+    "desc": "Group 3A-2: 响应头变更",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ma.edit_whole_field": {
+    "desc": "Group 3A-2: 改整个字段",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ma.edit_whole_tip": {
+    "desc": "Group 3A-2: 把整个 {k} 字段作为普通表单项修改",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ma.eg_data_dev": {
+    "desc": "Group 3A-2: 如 data 或 devDetail",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ma.empty_all_form": {
+    "desc": "Group 3A-2: 留空 = 全部表单字段",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ma.empty_builder": {
+    "desc": "Group 3A-2: 点击左侧任意参数、头部或 JSON 节点，即可在此快捷生成并推送修改规则",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ma.empty_pick_sample": {
+    "desc": "Group 3A-2: 请先在上方选择一条最近抓包，或点击「粘贴报文」输入样本",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ma.fill_form_field": {
+    "desc": "Group 3A-2: 请填写表单字段名",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ma.fill_jpath": {
+    "desc": "Group 3A-2: 请填写 JSON 路径",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ma.fill_match": {
+    "desc": "Group 3A-2: 请填写匹配/查找内容",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ma.fill_name_path": {
+    "desc": "Group 3A-2: 请填写名称/路径",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ma.filter_flow_ph": {
+    "desc": "Group 3A-2: 筛选最近抓包...",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ma.filter_form_ph": {
+    "desc": "Group 3A-2: 筛选表单字段或 JSON 键名/值…",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ma.fmt_empty": {
+    "desc": "Group 3A-2: 未载入样本",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ma.fmt_flow": {
+    "desc": "Group 3A-2: 抓包样本",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ma.fmt_form": {
+    "desc": "Group 3A-2: 表单正文",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ma.fmt_headers": {
+    "desc": "Group 3A-2: 头部列表",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ma.fmt_http": {
+    "desc": "Group 3A-2: HTTP 报文",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ma.fmt_json": {
+    "desc": "Group 3A-2: JSON 正文",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ma.fmt_query": {
+    "desc": "Group 3A-2: URL 参数",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ma.fmt_text": {
+    "desc": "Group 3A-2: 纯文本",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ma.form_json_diff_title": {
+    "desc": "Group 3A-2: {blk} · 表单 JSON「{k}」{tag}",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ma.hit_pill_tip": {
+    "desc": "Group 3A-2: 点击展开或收起各条规则命中明细",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ma.hit_ratio": {
+    "desc": "Group 3A-2: 命中 {hit} / {total} 条",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ma.hit_tag": {
+    "desc": "Group 3A-2: [命中]",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ma.invalid_op": {
+    "desc": "Group 3A-2: 无效的修改操作",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ma.live_diff": {
+    "desc": "Group 3A-2: 实时 Diff 试算",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ma.match_lbl": {
+    "desc": "Group 3A-2: 匹配",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ma.meta_fields": {
+    "desc": "Group 3A-2: {n} 字段",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ma.meta_json_grps": {
+    "desc": "Group 3A-2:  · {n} JSON 组",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ma.no_change_eval": {
+    "desc": "Group 3A-2: 当前修改规则对本样本未产生任何变更",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ma.no_match_form": {
+    "desc": "Group 3A-2: 没有匹配筛选条件的表单字段或 JSON 节点",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ma.no_match_json": {
+    "desc": "Group 3A-2: 没有匹配筛选条件的 JSON 字段",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ma.no_mod_rules": {
+    "desc": "Group 3A-2: 重写详情中暂无修改规则，请在左侧点选字段推送或直接在重写详情中添加",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ma.no_rw_win": {
+    "desc": "Group 3A-2: 未检测到已打开的重写详情窗，请确认重写详情窗未关闭",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ma.paste_raw": {
+    "desc": "Group 3A-2: 粘贴报文",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ma.paste_raw_hint": {
+    "desc": "Group 3A-2: 粘贴原始报文（自动识别 HTTP、JSON、表单正文、Query、Headers）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ma.paste_raw_tip": {
+    "desc": "Group 3A-2: 粘贴原始 HTTP / JSON / Query / Headers 样本",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ma.path_lbl": {
+    "desc": "Group 3A-2: 路径",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ma.pick_field_hint": {
+    "desc": "Group 3A-2: 点选左侧字段自动填入",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ma.pick_left_first": {
+    "desc": "Group 3A-2: 请先在左侧点选字段",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ma.push_btn": {
+    "desc": "Group 3A-2: 推送到重写详情",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ma.push_fail": {
+    "desc": "Group 3A-2: 推送失败",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ma.push_tip": {
+    "desc": "Group 3A-2: 推送后自动写入重写详情并刷新下方 Diff",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ma.pushed": {
+    "desc": "Group 3A-2: 已推送：{sum}",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ma.pushed_enabled": {
+    "desc": "Group 3A-2: 已自动启用「{scope}」并推送：{sum}",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ma.pushed_n": {
+    "desc": "Group 3A-2: 已推送 {n} 条",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ma.pushed_ok": {
+    "desc": "Group 3A-2: 已推送到重写详情",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ma.quick_gen": {
+    "desc": "Group 3A-2: 快捷生成修改规则",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ma.raw_ta_ph": {
+    "desc": "Group 3A-2: 粘贴 HTTP 报文、JSON 正文、URL 参数或 Header: Value ...",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ma.refresh_flow_tip": {
+    "desc": "Group 3A-2: 刷新最近抓包列表",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ma.req_resp_hdr": {
+    "desc": "Group 3A-2: 请求/响应头",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ma.rule_err_line": {
+    "desc": "Group 3A-2: 规则「{sum}」报错：{err}",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ma.sample_body_empty": {
+    "desc": "Group 3A-2: 当前样本正文为空",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ma.sample_no_side": {
+    "desc": "Group 3A-2: 当前样本暂无{side}",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ma.scope_body": {
+    "desc": "Group 3A-2: 正文",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ma.select_recent_flow": {
+    "desc": "Group 3A-2: 选择最近抓包…",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ma.split_x_tip": {
+    "desc": "Group 3A-2: 拖拽调整左右分栏宽度，双击恢复默认",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ma.split_y_tip": {
+    "desc": "Group 3A-2: 拖拽调整上下区域高度，双击恢复自适应",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ma.switch_tree": {
+    "desc": "Group 3A-2: 切回树形视图",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ma.syntax_err_n": {
+    "desc": "Group 3A-2: 语法错误 {n} 条",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ma.tag_add": {
+    "desc": "Group 3A-2: （新增）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ma.tag_del": {
+    "desc": "Group 3A-2: （删除）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ma.target_val": {
+    "desc": "Group 3A-2: 目标值",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ma.target_val_ph": {
+    "desc": "Group 3A-2: 要改成的目标值",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ma.title_side": {
+    "desc": "Group 3A-2: 修改助手（{side}）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ma.view_group": {
+    "desc": "Group 3A-2: 分组",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ma.view_raw": {
+    "desc": "Group 3A-2: 原文",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ma.view_tree": {
+    "desc": "Group 3A-2: 树形",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ma.waiting_eval": {
+    "desc": "Group 3A-2: 等待试算",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ma.waiting_sample": {
+    "desc": "Group 3A-2: 等待样本",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ma.wild_btn": {
+    "desc": "Group 3A-2: 通配 [*]",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ma.wild_btn_tip": {
+    "desc": "Group 3A-2: 批量修改数组所有元素",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ma.wild_tip": {
+    "desc": "Group 3A-2: 支持数组通配 [*]",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ma.wrong_mode": {
+    "desc": "Group 3A-2: 当前重写详情窗不处于修改请求/修改响应模式",
+    "platforms": [
+      "web"
+    ]
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "desktop.db.bin_detected_html": "バイナリコンテンツを検出しました{reason} — テキスト表示できないため <b>Hex</b> ビューに切り替えてください",
+  "desktop.db.click_expand_line": "クリックして行を展開",
+  "desktop.db.ct_binary": "Content-Typeがバイナリを示しています",
+  "desktop.db.ctrl_char_pct": "制御文字 {pct}%",
+  "desktop.db.empty_paren": "（空）",
+  "desktop.db.fold_collapse": "折りたたむ",
+  "desktop.db.fold_expand": "展開",
+  "desktop.db.full_body_unavail": "完全なボディを取得できません（{msg}）。キャッシュ内容を表示中",
+  "desktop.db.invalid_utf8": "無効なUTF-8",
+  "desktop.db.line_more": "…（この行は計 {size}、クリックで展開）",
+  "desktop.db.load_fail_msg": "読み込み失敗: {msg}",
+  "desktop.db.n_lines": "{n} 行",
+  "desktop.db.not_json_raw": "JSONではないためそのまま表示しています",
+  "desktop.db.nul_byte": "NULバイト",
+  "desktop.db.nul_char": "NUL文字",
+  "desktop.db.oversize_kb": "内容が大きすぎるため先頭 {shown}KB のみ表示（計 {total}KB）",
+  "desktop.db.repl_char_pct": "置換文字 {pct}%",
+  "desktop.db.unprintable_pct": "印字不可バイト {pct}%"
+}

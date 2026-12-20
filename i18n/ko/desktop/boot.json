@@ -1,0 +1,9 @@
+{
+  "desktop.boot.exiting": "종료 중…",
+  "desktop.boot.init_error": "페이지 초기화에 실패했습니다. 진단 로그를 확인하세요.",
+  "desktop.boot.loading": "불러오는 중…",
+  "desktop.boot.loading_rewrite": "재작성 규칙 불러오는 중…",
+  "desktop.boot.loading_settings": "설정 불러오는 중…",
+  "desktop.boot.settings_unsupported": "이 환경에서는 설정 창을 열 수 없습니다",
+  "desktop.boot.starting": "시작 중…"
+}

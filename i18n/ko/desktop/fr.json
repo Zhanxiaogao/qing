@@ -1,0 +1,11 @@
+{
+  "desktop.fr.dropped_tip": "{n}개의 연결이 캡처 목록에 추가되지 않았습니다. 클릭하여 이유 보기",
+  "desktop.fr.perf_high": "높음",
+  "desktop.fr.perf_high_hint": "실시간(매 프레임 갱신)",
+  "desktop.fr.perf_low": "낮음",
+  "desktop.fr.perf_low_hint": "약 500ms 단위",
+  "desktop.fr.perf_mid": "보통",
+  "desktop.fr.perf_mid_hint": "약 100ms 단위",
+  "desktop.fr.perf_toast": "캡처 성능: {label}({hint})",
+  "desktop.fr.reconnected": "코어에 다시 연결됨"
+}

@@ -1,0 +1,19 @@
+{
+  "desktop.cap.autosave_reason": "일시정지 시 자동 저장",
+  "desktop.cap.btn_debug": "캡처",
+  "desktop.cap.btn_pause": "일시정지",
+  "desktop.cap.listening": "수신 대기 중",
+  "desktop.cap.op_failed": "작업 실패",
+  "desktop.cap.paused": "일시정지됨",
+  "desktop.cap.paused_released": "캡처 일시정지됨 (포트 해제됨)",
+  "desktop.cap.started_listen": "캡처 시작됨 ({addr} 수신 대기)",
+  "desktop.cap.started_no_cert": "캡처 시작됨 (루트 인증서 미설치로 HTTPS 오류가 발생합니다. 상단 SSL 아이콘에서 설치하세요)",
+  "desktop.cap.sysproxy_auto_web": "프록시 인증 활성화로 시스템 프록시가 Web으로 전환되었습니다",
+  "desktop.cap.sysproxy_fail": "시스템 프록시 설정 실패 (먼저 캡처를 시작하세요)",
+  "desktop.cap.sysproxy_fail_msg": "시스템 프록시 설정 실패: {msg}",
+  "desktop.cap.sysproxy_off": "시스템 프록시 꺼짐",
+  "desktop.cap.sysproxy_on": "시스템 프록시 켜짐",
+  "desktop.cap.tip_pause": "캡처 일시정지",
+  "desktop.cap.tip_start": "캡처 시작",
+  "desktop.cap.toggle_retrying": "전환 실패: 코어 응답 없음, 재연결 중…"
+}

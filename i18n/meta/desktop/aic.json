@@ -1,0 +1,374 @@
+{
+  "desktop.aic.a_prefix": {
+    "desc": "答：{a}",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.aic.add_all": {
+    "desc": "全部加入",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.aic.add_btn": {
+    "desc": "加入",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.aic.add_ep_first": {
+    "desc": "先添加一个接入点",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.aic.add_model_fail": {
+    "desc": "添加模型失败：{msg}",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.aic.add_n_models_cfm": {
+    "desc": "把 {n} 个模型加入「{name}」？",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.aic.ask_hint": {
+    "desc": "直接提问，或先选几条会话",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.aic.clear_all_hist_cfm": {
+    "desc": "确定清空全部历史记录？（不可恢复）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.aic.clear_day_hist_cfm": {
+    "desc": "确定清空 {day} 的历史记录？（不可恢复）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.aic.clear_fail": {
+    "desc": "清空失败：{msg}",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.aic.cleared_all_hist": {
+    "desc": "已清空全部历史",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.aic.cleared_day_hist": {
+    "desc": "已清空 {day}",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.aic.clearing": {
+    "desc": "清空中…",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.aic.click_zoom": {
+    "desc": "点击放大",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.aic.del_hist_cfm": {
+    "desc": "删除这条历史记录？",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.aic.del_this_rec": {
+    "desc": "删除这条记录",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.aic.dur_m_s": {
+    "desc": "{m} 分 {s} 秒",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.aic.dur_ms_short": {
+    "desc": "{m}分{s}s",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.aic.dur_s_dec": {
+    "desc": "{n} 秒",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.aic.empty_paren": {
+    "desc": "(空)",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.aic.exec_plan": {
+    "desc": "执行计划",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.aic.exit_code_n": {
+    "desc": "退出码 {code}",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.aic.flows_n": {
+    "desc": "会话 {n}",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.aic.go_settings": {
+    "desc": "去设置",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.aic.hist_day_empty": {
+    "desc": "这一天暂无记录。",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.aic.hist_disabled_hint": {
+    "desc": "历史记录未开启：请在 设置 → AI 里打开「对话历史」",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.aic.hist_load_fail": {
+    "desc": "读取历史失败：{msg}",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.aic.img_max_n": {
+    "desc": "单轮最多 {n} 张图片",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.aic.img_missing": {
+    "desc": "图片已不存在（可能被清理）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.aic.img_too_big": {
+    "desc": "图片太大（>5MB）：{name}",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.aic.n_steps": {
+    "desc": "{n} 步",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.aic.new_chat_btn": {
+    "desc": "新建对话",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.aic.new_chat_queue_cfm": {
+    "desc": "待发送队列中还有 {n} 条消息，新建对话将一并清空，确定继续？",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.aic.no_matching_model": {
+    "desc": "没有匹配的模型",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.aic.no_model_cfg": {
+    "desc": "未配置模型",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.aic.no_usable_model": {
+    "desc": "暂无可用模型",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.aic.no_vision": {
+    "desc": "当前模型不支持图片输入，请在 设置 → AI 换一个支持视觉的模型",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.aic.ph_assembling": {
+    "desc": "组装上下文",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.aic.ph_calling": {
+    "desc": "等待响应",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.aic.ph_compacting": {
+    "desc": "压缩重试中",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.aic.ph_reading_flows": {
+    "desc": "读取上下文",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.aic.ph_thinking": {
+    "desc": "思考中",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.aic.ph_waiting_prev": {
+    "desc": "等待上一轮收尾",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.aic.pick_model": {
+    "desc": "选择模型",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.aic.plan_doing": {
+    "desc": "（{n} 进行中）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.aic.plan_prog": {
+    "desc": "{done}/{total} 已完成",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.aic.pull_upstream": {
+    "desc": "拉取上游",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.aic.pull_upstream_fail": {
+    "desc": "拉取上游模型失败：{msg}",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.aic.q_prefix": {
+    "desc": "问：{q}",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.aic.ready": {
+    "desc": "就绪",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.aic.refresh_upstream": {
+    "desc": "刷新上游",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.aic.selected_n_flows": {
+    "desc": "已选 {n} 条会话",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.aic.settings_desktop_only": {
+    "desc": "设置窗口需要在桌面端打开",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.aic.tag_image": {
+    "desc": "图片",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.aic.tag_reasoning": {
+    "desc": "思考",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.aic.thinking_dots": {
+    "desc": "思考中…",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.aic.thinking_now": {
+    "desc": "正在思考",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.aic.thought_dur": {
+    "desc": "已思考 · 持续 {dur}",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.aic.thought_proc": {
+    "desc": "思考过程",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.aic.timed_out": {
+    "desc": "超时",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.aic.tools_n": {
+    "desc": "工具 {n}",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.aic.tpl_fallback": {
+    "desc": "模板",
+    "platforms": [
+      "web"
+    ]
+  }
+}

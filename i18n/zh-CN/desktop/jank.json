@@ -1,0 +1,11 @@
+{
+  "desktop.jank.clear_btn": "清空",
+  "desktop.jank.clear_confirm": "清空卡顿日志？清空后会留一行 cleared，记录本次清除的总量。",
+  "desktop.jank.cleared_msg": "已清空 {size}（{lines} 行）",
+  "desktop.jank.level_detail": "详细档已开启：阈值 30ms，日志写得快（上限 30MB，重启后仍生效）",
+  "desktop.jank.level_lite": "轻量档：只记超过 100ms 的卡顿（上限 6MB）",
+  "desktop.jank.meta": "占用 {used} / {limit} · {files} 个文件",
+  "desktop.jank.open_dir_desktop_only": "仅桌面版支持打开目录",
+  "desktop.jank.switched_detail": "已切到详细档（重启后仍生效）",
+  "desktop.jank.switched_lite": "已切回轻量档"
+}

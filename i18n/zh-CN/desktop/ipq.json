@@ -1,0 +1,7 @@
+{
+  "desktop.ipq.loading": "查询中…",
+  "desktop.ipq.local": "本机网卡",
+  "desktop.ipq.note": "归属地需要外部 IP 库；当前版本只做 DNS 解析与内网判定。",
+  "desktop.ipq.ph": "输入 IP 或域名（留空只看本机）",
+  "desktop.ipq.run": "查询"
+}

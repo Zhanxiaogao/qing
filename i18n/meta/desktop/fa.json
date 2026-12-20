@@ -1,0 +1,380 @@
+{
+  "desktop.fa.archive_body_incomplete": {
+    "desc": "flow_actions: 归档请求体不完整，无法原样重发",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fa.archive_incomplete": {
+    "desc": "flow_actions: 归档会话数据不完整",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fa.archive_read_fail": {
+    "desc": "flow_actions: 无法读取归档会话（HTTP {status}）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fa.batch_resend_failed": {
+    "desc": "flow_actions: 批量重发失败：{msg}",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fa.batch_resend_ok": {
+    "desc": "flow_actions: 批量重发完成：成功 {ok} 条",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fa.batch_resend_partial": {
+    "desc": "flow_actions: 批量重发：成功 {ok} 条，失败 {failed} 条 —— {reason}",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fa.batch_resend_title": {
+    "desc": "flow_actions: 批量重发（已选 {n} 条）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fa.bin_body_ph": {
+    "desc": "flow_actions: （二进制正文，本编辑器不支持改写）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fa.collapse": {
+    "desc": "flow_actions: 收起",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fa.copy_url": {
+    "desc": "Copy URL tooltip",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fa.core_http_status": {
+    "desc": "flow_actions: 内核返回 {status}",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fa.count_max_100": {
+    "desc": "flow_actions: 次数最多 100",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fa.count_min_1": {
+    "desc": "flow_actions: 次数需为不小于 1 的整数",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fa.custom_tabs": {
+    "desc": "flow_actions: 自定义选项卡",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fa.expand": {
+    "desc": "flow_actions: 展开",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fa.http_label_cfg": {
+    "desc": "flow_actions: HTTP标签配置…",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fa.lan_suffix": {
+    "desc": "flow_actions:  · 局域网",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fa.maximize": {
+    "desc": "flow_actions: 最大化",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fa.modify_failed": {
+    "desc": "flow_actions: 修改失败",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fa.no_flow_selected": {
+    "desc": "flow_actions: 未选中会话",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fa.no_nic_ip": {
+    "desc": "flow_actions: 未发现可用网卡 IP",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fa.no_req_body": {
+    "desc": "flow_actions: （无请求体）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fa.no_standalone_detail": {
+    "desc": "flow_actions: 当前环境不支持独立详情窗口",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fa.no_tabs_selected": {
+    "desc": "flow_actions: 未选择标签",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fa.not_listening_nic": {
+    "desc": "flow_actions:  · 当前未监听网卡",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fa.open_new_win": {
+    "desc": "flow_actions: 新窗口打开",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fa.pinned_cannot_hide": {
+    "desc": "flow_actions: 固定显示，无法取消",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fa.port_changed": {
+    "desc": "flow_actions: 端口已改为 {port}",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fa.port_must_number": {
+    "desc": "flow_actions: 端口需为数字",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fa.port_range": {
+    "desc": "flow_actions: 端口范围 1~65535",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fa.port_unsaved_confirm": {
+    "desc": "flow_actions: 端口还没保存，确定放弃并关闭？",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fa.req_body_bin_lbl": {
+    "desc": "flow_actions: 请求体：二进制（{n} 字节）—— 重发时按原始字节原样发送，不可在此编辑",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fa.req_body_text_lbl": {
+    "desc": "flow_actions: 请求体（文本）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fa.req_body_truncated_warn": {
+    "desc": "flow_actions: 注意：这条会话的请求体在捕获时被截断过，发送的是残缺的体，请自行补全",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fa.req_tabs_fixed": {
+    "desc": "flow_actions: 「请求头」「请求体」是固定显示，无法取消",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fa.resend": {
+    "desc": "flow_actions: 重发",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fa.resend_failed_msg": {
+    "desc": "flow_actions: 重发失败：{msg}",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fa.resend_selected": {
+    "desc": "flow_actions: 重发选中",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fa.resending": {
+    "desc": "flow_actions: 重发中…",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fa.resent_one_id": {
+    "desc": "flow_actions: 已重发 1 条{idPart}，结果见列表",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fa.resp_tabs_fixed": {
+    "desc": "flow_actions: 「响应头」「响应体」是固定显示，无法取消",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fa.restore": {
+    "desc": "flow_actions: 还原",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fa.selected_all_toast": {
+    "desc": "flow_actions: 已全选 {total} 条（当前视图显示 {shown} 条）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fa.selected_gone": {
+    "desc": "flow_actions: 选中的会话已不在当前列表里",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fa.send": {
+    "desc": "flow_actions: 发送",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fa.sending": {
+    "desc": "flow_actions: 发送中…",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fa.switch_failed": {
+    "desc": "flow_actions: 切换失败",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fa.switch_failed_msg": {
+    "desc": "flow_actions: 切换失败：{msg}",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fa.switched_ip": {
+    "desc": "flow_actions: 已切换监听 IP：{ip}",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fa.tab_early_hint": {
+    "desc": "flow_actions: 早期提示",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fa.tab_overview": {
+    "desc": "flow_actions: 总览",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fa.tab_query": {
+    "desc": "flow_actions: 参数",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fa.tab_raw": {
+    "desc": "flow_actions: 原始",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fa.tab_req_size": {
+    "desc": "flow_actions: 请求大小",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fa.tab_resp_size": {
+    "desc": "flow_actions: 响应大小",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fa.tab_time": {
+    "desc": "flow_actions: 用时",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fa.tab_trailers": {
+    "desc": "flow_actions: 尾部",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fa.total_max_100": {
+    "desc": "flow_actions: 总重发次数不能超过 100（当前 {a} × {b} = {total}）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fa.total_selected_html": {
+    "desc": "flow_actions: 共 <b>{total}</b> 项（选择 <b>{sel}</b> 项）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fa.tunnel_no_resend": {
+    "desc": "flow_actions: 未解密隧道会话没有可重发的请求",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fa.unknown_error": {
+    "desc": "flow_actions: 未知错误",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fa.unsaved_label": {
+    "desc": "Unsaved dirty dot aria label",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fa.ws_no_resend": {
+    "desc": "flow_actions: WebSocket 会话暂不支持重发",
+    "platforms": [
+      "web"
+    ]
+  }
+}

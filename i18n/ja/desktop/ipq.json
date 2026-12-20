@@ -1,0 +1,7 @@
+{
+  "desktop.ipq.loading": "検索中…",
+  "desktop.ipq.local": "ローカルNIC",
+  "desktop.ipq.note": "位置情報は外部 DB が必要です。現在は DNS 解決と LAN 判定を行います。",
+  "desktop.ipq.ph": "IP またはドメインを入力（空欄でローカル確認）",
+  "desktop.ipq.run": "検索"
+}

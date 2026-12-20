@@ -1,0 +1,14 @@
+{
+  "desktop.qlist.col_width_reset": "Column width reset",
+  "desktop.qlist.cols_reset_default": "Columns reset to default",
+  "desktop.qlist.drag_resize": "Drag to resize column",
+  "desktop.qlist.fixed_col_no_resize": "Fixed column width cannot be resized",
+  "desktop.qlist.keep_one_col": "Keep at least one column",
+  "desktop.qlist.no_multi_edit": "Editing is not supported with multiple selection",
+  "desktop.qlist.order_reset": "Default order restored",
+  "desktop.qlist.order_saved": "Column order saved",
+  "desktop.qlist.reset_all": "Reset All",
+  "desktop.qlist.reset_col_width": "Reset Column Width",
+  "desktop.qlist.sorted_asc": "Sorted by \"{col}\" ascending",
+  "desktop.qlist.sorted_desc": "Sorted by \"{col}\" descending"
+}

@@ -1,0 +1,65 @@
+{
+  "mobile.network_settings.block_quic": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/settings/network_settings_page.dart:101"
+  },
+  "mobile.network_settings.block_quic_sub": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/settings/network_settings_page.dart:105"
+  },
+  "mobile.network_settings.custom_dns_hint": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/settings/network_settings_page.dart:191"
+  },
+  "mobile.network_settings.custom_dns_label": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/settings/network_settings_page.dart:171"
+  },
+  "mobile.network_settings.dns_ali": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/settings/network_settings_page.dart:148"
+  },
+  "mobile.network_settings.dns_tencent": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/settings/network_settings_page.dart:148"
+  },
+  "mobile.network_settings.err_invalid_dns": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/settings/network_settings_page.dart:52"
+  },
+  "mobile.network_settings.err_invalid_dns_snack": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/settings/network_settings_page.dart:54"
+  },
+  "mobile.network_settings.hint_footer": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/settings/network_settings_page.dart:221"
+  },
+  "mobile.network_settings.quick_select_dns": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/settings/network_settings_page.dart:133"
+  },
+  "mobile.network_settings.saved_custom_dns": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/settings/network_settings_page.dart:70",
+    "types": {
+      "dns": "String"
+    }
+  },
+  "mobile.network_settings.saved_system_dns": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/settings/network_settings_page.dart:70"
+  },
+  "mobile.network_settings.sec_quic": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/settings/network_settings_page.dart:93"
+  },
+  "mobile.network_settings.sec_upstream_dns": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/settings/network_settings_page.dart:118"
+  },
+  "mobile.network_settings.title": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/settings/network_settings_page.dart:87"
+  }
+}

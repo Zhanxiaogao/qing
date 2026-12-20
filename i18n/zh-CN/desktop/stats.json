@@ -1,0 +1,21 @@
+{
+  "desktop.stats.by_app": "按应用",
+  "desktop.stats.by_device": "按设备",
+  "desktop.stats.by_host": "按域名",
+  "desktop.stats.by_method": "按方法",
+  "desktop.stats.by_mime": "按响应类型",
+  "desktop.stats.by_proto": "按协议",
+  "desktop.stats.by_status": "按状态码",
+  "desktop.stats.calculating": "统计中…",
+  "desktop.stats.export_csv": "导出 CSV",
+  "desktop.stats.export_csv_tip": "把当前报表导出为 CSV",
+  "desktop.stats.group_by": "分组维度",
+  "desktop.stats.kw_ph": "过滤分组（如 example.com）",
+  "desktop.stats.refresh_tip": "重新统计",
+  "desktop.stats.sort_avg": "按平均耗时",
+  "desktop.stats.sort_by": "排序口径",
+  "desktop.stats.sort_count": "按条数",
+  "desktop.stats.sort_errors": "按异常数",
+  "desktop.stats.sort_name": "按名称",
+  "desktop.stats.sort_size": "按体积"
+}

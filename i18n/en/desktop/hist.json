@@ -1,0 +1,6 @@
+{
+  "desktop.hist.clear_aria": "Clear history",
+  "desktop.hist.clear_tip": "Clear history (keep starred)",
+  "desktop.hist.mode_tip": "Click to switch Capture / API history",
+  "desktop.hist.retention_tip": "Retention"
+}

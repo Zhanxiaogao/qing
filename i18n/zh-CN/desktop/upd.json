@@ -1,0 +1,23 @@
+{
+  "desktop.upd.all_pkgs_label": "发行产物（未匹配到当前设备专属包，点击用浏览器下载）",
+  "desktop.upd.check_fail": "检查更新失败，请稍后重试",
+  "desktop.upd.check_fail_msg": "检查更新失败：{msg}",
+  "desktop.upd.checking": "正在检查 GitHub 最新正式版本…",
+  "desktop.upd.checksum_label": "完整性校验",
+  "desktop.upd.cur_dev_label": "当前设备",
+  "desktop.upd.cur_ver_label": "当前版本",
+  "desktop.upd.dev_build": "当前为开发构建，最新正式版为 {ver}",
+  "desktop.upd.download": "下载",
+  "desktop.upd.found_new": "发现新版本 {ver}",
+  "desktop.upd.invalid_resp": "返回数据格式无效",
+  "desktop.upd.latest_ver_label": "最新正式版",
+  "desktop.upd.net_err": "网络错误",
+  "desktop.upd.notes_label": "更新说明",
+  "desktop.upd.open_release": "前往 Release 页面",
+  "desktop.upd.open_releases": "前往 Releases 页面",
+  "desktop.upd.other_pkgs": "其他平台产物（{n} 项）",
+  "desktop.upd.rec": "推荐",
+  "desktop.upd.rec_dl_label": "推荐下载（已匹配当前设备，点击用浏览器下载）",
+  "desktop.upd.up_to_date": "当前已是最新版本",
+  "desktop.upd.via_upstream": "已通过二级代理查询"
+}

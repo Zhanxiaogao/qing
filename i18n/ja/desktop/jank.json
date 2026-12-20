@@ -1,0 +1,11 @@
+{
+  "desktop.jank.clear_btn": "クリア",
+  "desktop.jank.clear_confirm": "遅延ログを消去しますか？消去量を示す cleared 行が1行残ります。",
+  "desktop.jank.cleared_msg": "{size}（{lines} 行）を消去しました",
+  "desktop.jank.level_detail": "詳細モード有効: 閾値 30ms（上限 30MB、再起動後も維持）",
+  "desktop.jank.level_lite": "軽量モード: 100ms 超の遅延のみ記録（上限 6MB）",
+  "desktop.jank.meta": "使用量 {used} / {limit} · {files} ファイル",
+  "desktop.jank.open_dir_desktop_only": "フォルダを開く操作はデスクトップ版のみ対応しています",
+  "desktop.jank.switched_detail": "詳細モードに切り替えました（再起動後も維持）",
+  "desktop.jank.switched_lite": "軽量モードに戻しました"
+}

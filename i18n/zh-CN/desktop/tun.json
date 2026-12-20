@@ -1,0 +1,16 @@
+{
+  "desktop.tun.admin": "管理员",
+  "desktop.tun.btn_start": "开启 TUN",
+  "desktop.tun.btn_stop": "停止 TUN",
+  "desktop.tun.error_prefix": "错误: {msg}",
+  "desktop.tun.filter_save_failed": "保存 TUN 过滤失败：{msg}",
+  "desktop.tun.filter_saved": "已保存 TUN 进程过滤规则",
+  "desktop.tun.non_admin": "非管理员",
+  "desktop.tun.op_failed": "TUN 操作失败：{msg}",
+  "desktop.tun.started": "Windows TUN 透明抓包已开启",
+  "desktop.tun.status_running": "运行中（活跃 {active} / 累计 {total}）",
+  "desktop.tun.status_stopped": "未开启",
+  "desktop.tun.stopped": "已停止 Windows TUN 并恢复路由",
+  "desktop.tun.wintun_missing": "缺少 wintun.dll",
+  "desktop.tun.wintun_ready": "wintun.dll 就绪"
+}

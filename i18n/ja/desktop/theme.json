@@ -1,0 +1,9 @@
+{
+  "desktop.theme.default_suffix": "（デフォルト）",
+  "desktop.theme.mode_dark": "テーマ: ダーク",
+  "desktop.theme.mode_light": "テーマ: ライト",
+  "desktop.theme.mode_system": "テーマ: システムに従う",
+  "desktop.theme.preview_glass": "リキッドグラスプレビュー · ダイアログ / メニュー / ポップオーバー",
+  "desktop.theme.preview_solid": "ソリッドプレビュー · ダイアログ / メニュー / ポップオーバー",
+  "desktop.theme.save_failed_revert": "テーマの保存に失敗したため元に戻しました"
+}

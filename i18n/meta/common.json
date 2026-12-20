@@ -1,0 +1,362 @@
+{
+  "common.add": {
+    "legacy": true,
+    "platforms": [
+      "flutter"
+    ],
+    "ref": "mobile/lib/pages/breakpoint_page.dart:537"
+  },
+  "common.all": {
+    "legacy": true,
+    "platforms": [
+      "flutter"
+    ],
+    "ref": "mobile/lib/pages/capture_list_page.dart:2441"
+  },
+  "common.all_count": {
+    "legacy": true,
+    "platforms": [
+      "flutter"
+    ],
+    "ref": "mobile/lib/pages/capture_list_page.dart:1193",
+    "types": {
+      "count": "int"
+    }
+  },
+  "common.apply": {
+    "legacy": true
+  },
+  "common.cancel": {
+    "legacy": true
+  },
+  "common.clear": {
+    "legacy": true,
+    "platforms": [
+      "flutter"
+    ],
+    "ref": "mobile/lib/pages/capture_list_page.dart:137"
+  },
+  "common.clear_search": {
+    "legacy": true,
+    "platforms": [
+      "flutter"
+    ],
+    "ref": "mobile/lib/pages/rewrite_page.dart:866"
+  },
+  "common.close": {
+    "legacy": true
+  },
+  "common.confirm": {
+    "legacy": true
+  },
+  "common.copied": {
+    "legacy": true
+  },
+  "common.copied_label": {
+    "legacy": true,
+    "platforms": [
+      "flutter"
+    ],
+    "ref": "mobile/lib/pages/composer_page.dart:1082",
+    "types": {
+      "label": "String"
+    }
+  },
+  "common.copy": {
+    "legacy": true
+  },
+  "common.copy_failed": {
+    "legacy": true
+  },
+  "common.delete": {
+    "legacy": true,
+    "platforms": [
+      "flutter"
+    ],
+    "ref": "mobile/lib/pages/breakpoint_page.dart:1473"
+  },
+  "common.deselect_all": {
+    "legacy": true,
+    "platforms": [
+      "flutter"
+    ],
+    "ref": "mobile/lib/widgets/qing_ui_kit.dart:436"
+  },
+  "common.desktop_only_export": {
+    "legacy": true
+  },
+  "common.disabled": {
+    "legacy": true,
+    "platforms": [
+      "flutter"
+    ],
+    "ref": "mobile/lib/pages/cert_page.dart:1219"
+  },
+  "common.done": {
+    "legacy": true,
+    "platforms": [
+      "flutter"
+    ],
+    "ref": "mobile/lib/widgets/qing_ui_kit.dart:452"
+  },
+  "common.edit": {
+    "legacy": true,
+    "platforms": [
+      "flutter"
+    ],
+    "ref": "mobile/lib/pages/rewrite_page.dart:1099"
+  },
+  "common.enabled": {
+    "legacy": true,
+    "platforms": [
+      "flutter"
+    ],
+    "ref": "mobile/lib/pages/capture_list_page.dart:2237"
+  },
+  "common.export_failed": {
+    "legacy": true
+  },
+  "common.follow_system": {
+    "legacy": true,
+    "platforms": [
+      "flutter"
+    ],
+    "ref": "mobile/lib/pages/settings/appearance_settings_page.dart:150"
+  },
+  "common.import_failed": {
+    "legacy": true,
+    "platforms": [
+      "flutter"
+    ],
+    "ref": "mobile/lib/core/kernel_api.dart:2968"
+  },
+  "common.import_failed_err": {
+    "legacy": true,
+    "platforms": [
+      "flutter"
+    ],
+    "ref": "mobile/lib/core/kernel_api.dart:3552",
+    "types": {
+      "err": "String"
+    }
+  },
+  "common.import_failed_http": {
+    "legacy": true,
+    "platforms": [
+      "flutter"
+    ],
+    "ref": "mobile/lib/core/kernel_api.dart:3549",
+    "types": {
+      "code": "int"
+    }
+  },
+  "common.invalid_resp_format": {
+    "legacy": true,
+    "platforms": [
+      "flutter"
+    ],
+    "ref": "mobile/lib/core/kernel_api_ext.dart:1270"
+  },
+  "common.manage": {
+    "legacy": true,
+    "platforms": [
+      "flutter"
+    ],
+    "ref": "mobile/lib/widgets/qing_ui_kit.dart:154"
+  },
+  "common.network_err": {
+    "legacy": true,
+    "platforms": [
+      "flutter"
+    ],
+    "ref": "mobile/lib/core/kernel_api.dart:3094",
+    "types": {
+      "err": "String"
+    }
+  },
+  "common.no_content": {
+    "legacy": true,
+    "platforms": [
+      "flutter"
+    ],
+    "ref": "mobile/lib/widgets/qing_ui_kit.dart:1477"
+  },
+  "common.no_response": {
+    "legacy": true,
+    "platforms": [
+      "flutter"
+    ],
+    "ref": "mobile/lib/core/native_bridge.dart:849"
+  },
+  "common.not_started": {
+    "legacy": true,
+    "platforms": [
+      "flutter"
+    ],
+    "ref": "mobile/lib/pages/about_page.dart:65"
+  },
+  "common.nothing_to_copy": {
+    "legacy": true
+  },
+  "common.off": {
+    "legacy": true,
+    "platforms": [
+      "flutter"
+    ]
+  },
+  "common.on": {
+    "legacy": true,
+    "platforms": [
+      "flutter"
+    ]
+  },
+  "common.open_folder_failed": {
+    "legacy": true
+  },
+  "common.parse_failed_http": {
+    "legacy": true,
+    "platforms": [
+      "flutter"
+    ],
+    "ref": "mobile/lib/core/kernel_api.dart:3159",
+    "types": {
+      "code": "int"
+    }
+  },
+  "common.ready": {
+    "legacy": true,
+    "platforms": [
+      "flutter"
+    ],
+    "ref": "mobile/lib/pages/about_page.dart:65"
+  },
+  "common.refresh": {
+    "legacy": true,
+    "platforms": [
+      "flutter"
+    ],
+    "ref": "mobile/lib/pages/mcp_page.dart:402"
+  },
+  "common.reload": {
+    "legacy": true,
+    "platforms": [
+      "flutter"
+    ],
+    "ref": "mobile/lib/widgets/confirm_dialog.dart:84"
+  },
+  "common.req_failed_err": {
+    "legacy": true,
+    "platforms": [
+      "flutter"
+    ],
+    "ref": "mobile/lib/core/kernel_api.dart:3166",
+    "types": {
+      "err": "String"
+    }
+  },
+  "common.retry": {
+    "legacy": true,
+    "platforms": [
+      "flutter"
+    ],
+    "ref": "mobile/lib/pages/auto_highlight_page.dart:170"
+  },
+  "common.root_count": {
+    "legacy": true,
+    "platforms": [
+      "flutter"
+    ],
+    "ref": "mobile/lib/pages/rewrite_page.dart:927",
+    "types": {
+      "count": "int"
+    }
+  },
+  "common.running": {
+    "legacy": true,
+    "platforms": [
+      "flutter"
+    ],
+    "ref": "mobile/lib/pages/about_page.dart:66"
+  },
+  "common.save": {
+    "legacy": true,
+    "platforms": [
+      "flutter"
+    ],
+    "ref": "mobile/lib/pages/app_filter_page.dart:114"
+  },
+  "common.save_failed": {
+    "legacy": true
+  },
+  "common.save_failed_http": {
+    "legacy": true,
+    "platforms": [
+      "flutter"
+    ],
+    "ref": "mobile/lib/core/kernel_api.dart:3092",
+    "types": {
+      "code": "int"
+    }
+  },
+  "common.save_failed_plain": {
+    "legacy": true,
+    "platforms": [
+      "flutter"
+    ],
+    "ref": "mobile/lib/pages/auto_highlight_page.dart:92"
+  },
+  "common.saved_to": {
+    "legacy": true
+  },
+  "common.select_all": {
+    "legacy": true,
+    "platforms": [
+      "flutter"
+    ],
+    "ref": "mobile/lib/widgets/qing_ui_kit.dart:436"
+  },
+  "common.selected_count": {
+    "legacy": true,
+    "platforms": [
+      "flutter"
+    ],
+    "ref": "mobile/lib/pages/history_page.dart:726",
+    "types": {
+      "count": "int"
+    }
+  },
+  "common.show_in_folder": {
+    "legacy": true
+  },
+  "common.stopped": {
+    "legacy": true,
+    "platforms": [
+      "flutter"
+    ],
+    "ref": "mobile/lib/pages/about_page.dart:66"
+  },
+  "common.unknown": {
+    "legacy": true,
+    "platforms": [
+      "flutter"
+    ],
+    "ref": "mobile/lib/core/native_bridge.dart:672"
+  },
+  "common.unnamed": {
+    "legacy": true,
+    "platforms": [
+      "flutter"
+    ],
+    "ref": "mobile/lib/core/code_generator.dart:1372"
+  },
+  "common.upload_failed_http": {
+    "legacy": true,
+    "platforms": [
+      "flutter"
+    ],
+    "ref": "mobile/lib/core/kernel_api.dart:3043",
+    "types": {
+      "code": "int"
+    }
+  }
+}

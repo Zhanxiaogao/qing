@@ -23,6 +23,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"qing/core/internal/i18n"
 )
 
 // ProxyOptions 字段与 Windows 版逐字对齐（uisrv 共用同一份调用）。
@@ -96,7 +98,7 @@ func SetSystemProxyEx(opts ProxyOptions) error {
 	}
 	host, port, err := net.SplitHostPort(opts.Server)
 	if err != nil {
-		return fmt.Errorf("代理地址 %q 不是 host:port 形式: %w", opts.Server, err)
+		return fmt.Errorf("%s: %w", i18n.TActive(i18n.KeyCoreSysopsBadProxyAddr, "addr", opts.Server, "err", err), err)
 	}
 	if opts.Socks {
 		if err := setServiceProxy("socks", svc, host, port); err != nil {
@@ -383,7 +385,7 @@ func InstallCert(certPath string) error {
 	}
 	fpBytes, err := certSHA1(certPath)
 	if err != nil {
-		return fmt.Errorf("读取证书失败: %w", err)
+		return fmt.Errorf("%s: %w", i18n.TActive(i18n.KeyCoreSysopsReadCertFail, "err", err), err)
 	}
 	fpHex := fmt.Sprintf("%X", fpBytes)
 
@@ -395,10 +397,10 @@ func InstallCert(certPath string) error {
 		certPath,
 	)
 	if err != nil {
-		return fmt.Errorf("security add-trusted-cert 失败: %v\n%s", err, strings.TrimSpace(string(out)))
+		return fmt.Errorf("%s", i18n.TActive(i18n.KeyCoreSysopsSecAddFail, "err", err, "out", strings.TrimSpace(string(out))))
 	}
 	if !certSHA1InKeychain(fpHex, kc) {
-		return errors.New("命令执行成功，但在 login keychain 中未找到对应指纹的证书（可能被系统拒绝）")
+		return errors.New(i18n.TActive(i18n.KeyCoreSysopsKeychainVerifyFail))
 	}
 	return nil
 }
@@ -414,7 +416,7 @@ func UninstallCert(certPath string) error {
 			if e == nil {
 				return nil
 			}
-			firstErr = fmt.Errorf("security delete-certificate 失败: %v\n%s", e, strings.TrimSpace(string(out)))
+			firstErr = fmt.Errorf("%s", i18n.TActive(i18n.KeyCoreSysopsSecDelFail, "err", e, "out", strings.TrimSpace(string(out))))
 		}
 		if certSHA1InKeychain(fpHex, systemKeychainPath) {
 			out, e := runCmdCombined(cmdTimeoutInteractive, "security", "delete-certificate", "-Z", fpHex, systemKeychainPath)
@@ -422,7 +424,7 @@ func UninstallCert(certPath string) error {
 				return nil
 			}
 			if firstErr == nil {
-				firstErr = fmt.Errorf("System.keychain 需要管理员权限删除: %s", strings.TrimSpace(string(out)))
+				firstErr = fmt.Errorf("%s", i18n.TActive(i18n.KeyCoreSysopsSysKeychainAdmin, "out", strings.TrimSpace(string(out))))
 			}
 		}
 	}
@@ -431,7 +433,7 @@ func UninstallCert(certPath string) error {
 		if firstErr != nil {
 			return firstErr
 		}
-		return fmt.Errorf("security remove-trusted-cert 失败: %v\n%s", e, strings.TrimSpace(string(out)))
+		return fmt.Errorf("%s", i18n.TActive(i18n.KeyCoreSysopsSecRmTrustFail, "err", e, "out", strings.TrimSpace(string(out))))
 	}
 	return nil
 }
@@ -522,7 +524,7 @@ func DeleteRootCerts(thumbprints []string) (int, error) {
 			if err == nil {
 				removed++
 			} else {
-				errs = append(errs, fmt.Sprintf("%s(system 需管理员权限请在钥匙串访问中删除): %s", fp[:8], strings.TrimSpace(string(out))))
+				errs = append(errs, i18n.TActive(i18n.KeyCoreSysopsSysKeychainManual, "fp", fp[:8], "out", strings.TrimSpace(string(out))))
 			}
 		}
 	}
@@ -572,13 +574,13 @@ func activeService() (string, error) {
 	dev := defaultRouteDevice()
 	out, err := runCmdOutput(cmdTimeoutFast, "networksetup", "-listnetworkserviceorder")
 	if err != nil {
-		return "", fmt.Errorf("networksetup 不可用: %w", err)
+		return "", fmt.Errorf("%s: %w", i18n.TActive(i18n.KeyCoreSysopsNetsetupUnavail, "err", err), err)
 	}
 	services := parseNetworkServiceOrder(string(out))
 	if svc := pickActiveNetworkService(services, dev); svc != "" {
 		return svc, nil
 	}
-	return "", errors.New("找不到可用的网络服务（networksetup -listnetworkserviceorder 无已启用服务）")
+	return "", errors.New(i18n.TActive(i18n.KeyCoreSysopsNoNetSvc))
 }
 
 func defaultRouteDevice() string {
@@ -601,10 +603,10 @@ func setServiceProxy(kind, svc, host, port string) error {
 		return err
 	}
 	if out, err := runCmdCombined(cmdTimeoutFast, "networksetup", setFlag, svc, host, port); err != nil {
-		return fmt.Errorf("networksetup %s %s 失败: %v\n%s", setFlag, svc, err, strings.TrimSpace(string(out)))
+		return fmt.Errorf("%s", i18n.TActive(i18n.KeyCoreSysopsNetsetupSetFail, "flag", setFlag, "svc", svc, "err", err, "out", strings.TrimSpace(string(out))))
 	}
 	if out, err := runCmdCombined(cmdTimeoutFast, "networksetup", stateFlag, svc, "on"); err != nil {
-		return fmt.Errorf("networksetup %s %s on 失败: %v\n%s", stateFlag, svc, err, strings.TrimSpace(string(out)))
+		return fmt.Errorf("%s", i18n.TActive(i18n.KeyCoreSysopsNetsetupOnFail, "flag", stateFlag, "svc", svc, "err", err, "out", strings.TrimSpace(string(out))))
 	}
 	return nil
 }
@@ -626,7 +628,7 @@ func proxyFlags(kind string) (setFlag, stateFlag string, err error) {
 	case "socks":
 		return "-setsocksfirewallproxy", "-setsocksfirewallproxystate", nil
 	}
-	return "", "", fmt.Errorf("未知代理类型 %q", kind)
+	return "", "", fmt.Errorf("%s", i18n.TActive(i18n.KeyCoreSysopsUnknownProxyKind, "kind", kind))
 }
 
 func setBypassDomains(svc string, domains []string) {
@@ -662,7 +664,7 @@ func readProxyState(kind, svc string) (darwinProxyState, error) {
 	case "socks":
 		flag = "-getsocksfirewallproxy"
 	default:
-		return st, fmt.Errorf("未知代理类型 %q", kind)
+		return st, fmt.Errorf("%s", i18n.TActive(i18n.KeyCoreSysopsUnknownProxyKind, "kind", kind))
 	}
 	out, err := runCmdOutput(cmdTimeoutFast, "networksetup", flag, svc)
 	if err != nil {

@@ -1,0 +1,526 @@
+{
+  "mobile.history.action_cleanup": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/history_page.dart:1015"
+  },
+  "mobile.history.action_export": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/breakpoint_page.dart:1468"
+  },
+  "mobile.history.action_import": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/history_page.dart:1005"
+  },
+  "mobile.history.action_snapshot": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/history_page.dart:979"
+  },
+  "mobile.history.auto_save_sub": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/history_page.dart:937"
+  },
+  "mobile.history.auto_save_title": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/history_page.dart:930"
+  },
+  "mobile.history.batch_delete_btn": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/history_page.dart:1364"
+  },
+  "mobile.history.batch_delete_msg": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/history_page.dart:670",
+    "types": {
+      "count": "int"
+    }
+  },
+  "mobile.history.batch_delete_title": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/history_page.dart:669"
+  },
+  "mobile.history.batch_fallback": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/history_page.dart:287",
+    "types": {
+      "id": "String"
+    }
+  },
+  "mobile.history.batch_manage_tip": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/history_page.dart:730"
+  },
+  "mobile.history.batch_name_label": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/history_page.dart:534"
+  },
+  "mobile.history.chip_err": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/history_page.dart:1905"
+  },
+  "mobile.history.chip_hl": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/history_page.dart:1906"
+  },
+  "mobile.history.clean_expired_forever": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/history_page.dart:206"
+  },
+  "mobile.history.clean_expired_sub": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/history_page.dart:207",
+    "types": {
+      "label": "String"
+    }
+  },
+  "mobile.history.clean_expired_title": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/history_page.dart:203"
+  },
+  "mobile.history.clean_fail": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/history_page.dart:216"
+  },
+  "mobile.history.cleaned_count": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/history_page.dart:216",
+    "types": {
+      "n": "int"
+    }
+  },
+  "mobile.history.cleanup_sub": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/history_page.dart:195",
+    "types": {
+      "size": "String",
+      "star": "int",
+      "total": "int"
+    }
+  },
+  "mobile.history.cleanup_title": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/history_page.dart:193"
+  },
+  "mobile.history.clear_fail": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/history_page.dart:255",
+    "types": {
+      "err": "String"
+    }
+  },
+  "mobile.history.clear_sub": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/history_page.dart:233"
+  },
+  "mobile.history.cleared_all": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/history_page.dart:251",
+    "types": {
+      "removed": "int"
+    }
+  },
+  "mobile.history.cleared_keep_star": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/history_page.dart:250",
+    "types": {
+      "removed": "int",
+      "star": "int"
+    }
+  },
+  "mobile.history.collab_notice": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/history_page.dart:766"
+  },
+  "mobile.history.core_stopped_notice": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/history_page.dart:759"
+  },
+  "mobile.history.count_items": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/history_page.dart:1137",
+    "types": {
+      "count": "int"
+    }
+  },
+  "mobile.history.deep_search_tip": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/history_page.dart:1880"
+  },
+  "mobile.history.delete_batch_msg": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/history_page.dart:650",
+    "types": {
+      "count": "int",
+      "title": "String"
+    }
+  },
+  "mobile.history.delete_batch_title": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/history_page.dart:649"
+  },
+  "mobile.history.delete_fail": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/capture_list_page.dart:532"
+  },
+  "mobile.history.delete_flow_msg": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/history_page.dart:1779"
+  },
+  "mobile.history.delete_flow_title": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/history_page.dart:1778"
+  },
+  "mobile.history.delete_from_batch": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/history_page.dart:1773"
+  },
+  "mobile.history.deleted_batch": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/history_page.dart:657"
+  },
+  "mobile.history.deleted_count": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/history_page.dart:689",
+    "types": {
+      "count": "int"
+    }
+  },
+  "mobile.history.edit_remark_title": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/capture_list_page.dart:1704"
+  },
+  "mobile.history.empty_batches_sub": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/history_page.dart:1122"
+  },
+  "mobile.history.empty_batches_title": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/history_page.dart:1120"
+  },
+  "mobile.history.exit_select_tip": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/capture_list_page.dart:747"
+  },
+  "mobile.history.export_archive_tip": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/history_page.dart:1855"
+  },
+  "mobile.history.export_batch_named": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/history_page.dart:1255",
+    "types": {
+      "label": "String"
+    }
+  },
+  "mobile.history.export_batch_title": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/history_page.dart:590"
+  },
+  "mobile.history.export_current_tip": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/history_page.dart:997"
+  },
+  "mobile.history.export_flow_empty": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/history_page.dart:358"
+  },
+  "mobile.history.export_har_empty": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/history_page.dart:325"
+  },
+  "mobile.history.export_share_flow": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/history_page.dart:429"
+  },
+  "mobile.history.export_share_flow_sub": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/history_page.dart:430"
+  },
+  "mobile.history.export_share_har": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/history_page.dart:402"
+  },
+  "mobile.history.export_share_har_sub": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/history_page.dart:403"
+  },
+  "mobile.history.export_sheet_sub": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/history_page.dart:397"
+  },
+  "mobile.history.filter_flows_hint": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/history_page.dart:1870"
+  },
+  "mobile.history.flow_remark_label": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/history_page.dart:1746"
+  },
+  "mobile.history.flow_saved_to": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/history_page.dart:373",
+    "types": {
+      "path": "String"
+    }
+  },
+  "mobile.history.flow_shared": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/history_page.dart:372"
+  },
+  "mobile.history.har_saved_to": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/history_page.dart:340",
+    "types": {
+      "path": "String"
+    }
+  },
+  "mobile.history.har_shared": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/history_page.dart:339"
+  },
+  "mobile.history.imported_sub": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/history_page.dart:1047",
+    "types": {
+      "count": "int"
+    }
+  },
+  "mobile.history.imported_title": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/history_page.dart:1038",
+    "types": {
+      "name": "String"
+    }
+  },
+  "mobile.history.load_more": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/history_page.dart:1931",
+    "types": {
+      "loaded": "int",
+      "total": "int"
+    }
+  },
+  "mobile.history.loading": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/breakpoint_page.dart:2694"
+  },
+  "mobile.history.menu_delete_batch": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/history_page.dart:1278"
+  },
+  "mobile.history.menu_export_both": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/history_page.dart:1272"
+  },
+  "mobile.history.menu_rename": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/breakpoint_page.dart:621"
+  },
+  "mobile.history.metric_batches": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/history_page.dart:868"
+  },
+  "mobile.history.metric_disk": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/history_page.dart:894"
+  },
+  "mobile.history.metric_flows": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/history_page.dart:881"
+  },
+  "mobile.history.no_file_selected": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/breakpoint_page.dart:208"
+  },
+  "mobile.history.no_finished_flows": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/history_page.dart:299"
+  },
+  "mobile.history.no_flow_match_sub": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/history_page.dart:1916"
+  },
+  "mobile.history.no_flow_match_title": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/history_page.dart:1915"
+  },
+  "mobile.history.no_match_batches_sub": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/history_page.dart:1123"
+  },
+  "mobile.history.no_match_batches_title": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/history_page.dart:1120"
+  },
+  "mobile.history.parsed_file": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/history_page.dart:503",
+    "types": {
+      "count": "int",
+      "name": "String"
+    }
+  },
+  "mobile.history.read_batch_fail": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/history_page.dart:575"
+  },
+  "mobile.history.read_file_fail": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/breakpoint_page.dart:208",
+    "types": {
+      "err": "String"
+    }
+  },
+  "mobile.history.refresh_batches_tip": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/history_page.dart:742"
+  },
+  "mobile.history.regrant_still_no": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/history_page.dart:152"
+  },
+  "mobile.history.regranted": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/history_page.dart:148"
+  },
+  "mobile.history.remark_prefix": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/history_page.dart:2067",
+    "types": {
+      "text": "String"
+    }
+  },
+  "mobile.history.rename_fail": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/history_page.dart:563"
+  },
+  "mobile.history.rename_title": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/history_page.dart:527"
+  },
+  "mobile.history.renamed_to": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/collab_page.dart:292",
+    "types": {
+      "name": "String"
+    }
+  },
+  "mobile.history.retention_title": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/history_page.dart:905"
+  },
+  "mobile.history.save_flow_local": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/history_page.dart:442"
+  },
+  "mobile.history.save_flow_local_sub": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/history_page.dart:443"
+  },
+  "mobile.history.save_har_local": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/history_page.dart:415"
+  },
+  "mobile.history.save_har_local_sub": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/history_page.dart:416"
+  },
+  "mobile.history.save_share_fail": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/history_page.dart:342",
+    "types": {
+      "err": "String"
+    }
+  },
+  "mobile.history.save_snapshot_fail": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/history_page.dart:310",
+    "types": {
+      "err": "String"
+    }
+  },
+  "mobile.history.saved_snapshot": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/history_page.dart:307",
+    "types": {
+      "count": "String"
+    }
+  },
+  "mobile.history.search_batch_hint": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/history_page.dart:1083"
+  },
+  "mobile.history.search_empty_warn": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/history_page.dart:1676"
+  },
+  "mobile.history.search_fail": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/history_page.dart:1697",
+    "types": {
+      "err": "String"
+    }
+  },
+  "mobile.history.sec_local_batches": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/history_page.dart:1068"
+  },
+  "mobile.history.star_chip": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/history_page.dart:1086"
+  },
+  "mobile.history.star_tip": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/history_page.dart:1193"
+  },
+  "mobile.history.star_update_fail": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/history_page.dart:515"
+  },
+  "mobile.history.storage_dir_tap": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/history_page.dart:963"
+  },
+  "mobile.history.storage_dir_title": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/history_page.dart:960",
+    "types": {
+      "loc": "String"
+    }
+  },
+  "mobile.history.storage_lost_sub": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/history_page.dart:806"
+  },
+  "mobile.history.storage_lost_title": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/history_page.dart:794"
+  },
+  "mobile.history.switch_default_fail": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/history_page.dart:175"
+  },
+  "mobile.history.tag_auto": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/history_page.dart:626"
+  },
+  "mobile.history.tag_capture": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/history_page.dart:629"
+  },
+  "mobile.history.tag_snapshot": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/history_page.dart:632"
+  },
+  "mobile.history.title": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/capture_list_page.dart:806"
+  },
+  "mobile.history.unknown_error": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/breakpoint_page.dart:198"
+  },
+  "mobile.history.unstar_tip": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/history_page.dart:1193"
+  }
+}

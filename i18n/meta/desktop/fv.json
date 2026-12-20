@@ -1,0 +1,62 @@
+{
+  "desktop.fv.click_reload": {
+    "desc": "Group 2A: 点击重新加载",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fv.debug_tab": {
+    "desc": "Group 2A: 调试({n})",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fv.file_missing": {
+    "desc": "Group 2A: 未找到文件：{path}",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fv.filtered": {
+    "desc": "Group 2A: 已过滤 {n} 条",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fv.load_fail_retry": {
+    "desc": "Group 2A: 加载失败，点击重试",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fv.loading_file": {
+    "desc": "Group 2A: 正在加载文件…",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fv.loading_history": {
+    "desc": "Group 2A: 正在加载历史详情…",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fv.retry": {
+    "desc": "Group 2A: 重试",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fv.shown": {
+    "desc": "Group 2A: 显示: {n}",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fv.total": {
+    "desc": "Group 2A: 总流量: {n}",
+    "platforms": [
+      "web"
+    ]
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "desktop.flow.deleted_count": "{n} 件のセッションを削除しました",
+  "desktop.flow.deleted_from_file": "ファイルタブから {n} 件削除しました（元ファイルは未変更）",
+  "desktop.flow.none_selected": "セッションが選択されていません",
+  "desktop.flow.status_code": "ステータス {code}",
+  "desktop.flow.status_err": "エラー {code}",
+  "desktop.flow.status_failed": "リクエスト失敗",
+  "desktop.flow.status_ok": "成功 {code}",
+  "desktop.flow.status_pending": "処理中",
+  "desktop.flow.status_redir": "リダイレクト {code}",
+  "desktop.flow.status_tunnel": "CONNECT トンネル（未復号または直接接続）"
+}

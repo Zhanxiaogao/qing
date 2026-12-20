@@ -1,0 +1,17 @@
+{
+  "desktop.ipq.loading": {
+    "desc": "查询中"
+  },
+  "desktop.ipq.local": {
+    "desc": "本机网卡按钮"
+  },
+  "desktop.ipq.note": {
+    "desc": "IP 查询说明"
+  },
+  "desktop.ipq.ph": {
+    "desc": "IP 查询输入占位"
+  },
+  "desktop.ipq.run": {
+    "desc": "查询按钮"
+  }
+}

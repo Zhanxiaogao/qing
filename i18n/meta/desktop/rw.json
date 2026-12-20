@@ -1,0 +1,140 @@
+{
+  "desktop.rw.any_url": {
+    "desc": "Group 3A-1: （任意 URL）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rw.exclude_prefix": {
+    "desc": "Group 3A-1: 排除 {v}",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rw.exported_n": {
+    "desc": "Group 3A-1: 已导出 {n} 条重写规则",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rw.master_off": {
+    "desc": "Group 3A-1: 重写总开关已禁用，请先启用",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rw.master_off_toast": {
+    "desc": "Group 3A-1: 重写已禁用",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rw.master_on_toast": {
+    "desc": "Group 3A-1: 重写已启用",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rw.mod_n_items": {
+    "desc": "Group 3A-1: 修改 {n} 项",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rw.no_rules_in_file": {
+    "desc": "Group 3A-1: 文件里没有重写规则",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rw.none_enabled": {
+    "desc": "Group 3A-1: （未启用任何项）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rw.preserve_host": {
+    "desc": "Group 3A-1: 保留 Host",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rw.req_line": {
+    "desc": "Group 3A-1: 请求行 {v}",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rw.rule_hash": {
+    "desc": "Group 3A-1: 规则 #{n}",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rw.side_body_empty": {
+    "desc": "Group 3A-1: {side}体 置空",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rw.side_body_len": {
+    "desc": "Group 3A-1: {side}体 {n} 字符",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rw.side_hdr_clear": {
+    "desc": "Group 3A-1: {side}头 清空",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rw.side_hdr_n": {
+    "desc": "Group 3A-1: {side}头 {n} 条",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rw.side_line": {
+    "desc": "Group 3A-1: {side}行 {v}",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rw.toggle_unsaved": {
+    "desc": "Group 3A-1: 重写开关未保存，已恢复原状态",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rw.type_modify_req": {
+    "desc": "Group 3A-1: 修改 请求",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rw.type_modify_resp": {
+    "desc": "Group 3A-1: 修改 响应",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rw.type_redirect": {
+    "desc": "Group 3A-1: 重定向",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rw.type_replace_req": {
+    "desc": "Group 3A-1: 替换 请求",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rw.type_replace_resp": {
+    "desc": "Group 3A-1: 替换 响应体",
+    "platforms": [
+      "web"
+    ]
+  }
+}

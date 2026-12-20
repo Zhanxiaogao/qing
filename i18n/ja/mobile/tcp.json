@@ -1,0 +1,7 @@
+{
+  "mobile.tcp.empty_sub": "生の TCP セグメントは未取得です",
+  "mobile.tcp.empty_title": "TCP ストリームがありません",
+  "mobile.tcp.no_seg_sub": "まだデータが転送されていません",
+  "mobile.tcp.no_seg_title": "TCP セグメントなし",
+  "mobile.tcp.sniffed_proto": "検出プロトコル: {proto}"
+}

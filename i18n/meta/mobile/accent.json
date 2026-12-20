@@ -1,0 +1,66 @@
+{
+  "mobile.accent.blue": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/settings/appearance_settings_page.dart:47"
+  },
+  "mobile.accent.brown": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/settings/appearance_settings_page.dart:53"
+  },
+  "mobile.accent.chocolate": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/settings/appearance_settings_page.dart:51"
+  },
+  "mobile.accent.coral": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/settings/appearance_settings_page.dart:37"
+  },
+  "mobile.accent.default_yellow": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/settings/appearance_settings_page.dart:31"
+  },
+  "mobile.accent.forest_green": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/settings/appearance_settings_page.dart:41"
+  },
+  "mobile.accent.graphite": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/settings/appearance_settings_page.dart:61"
+  },
+  "mobile.accent.green": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/settings/appearance_settings_page.dart:39"
+  },
+  "mobile.accent.indigo": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/settings/appearance_settings_page.dart:49"
+  },
+  "mobile.accent.olive": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/settings/appearance_settings_page.dart:43"
+  },
+  "mobile.accent.orange": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/settings/appearance_settings_page.dart:35"
+  },
+  "mobile.accent.pink": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/settings/appearance_settings_page.dart:59"
+  },
+  "mobile.accent.purple": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/settings/appearance_settings_page.dart:57"
+  },
+  "mobile.accent.red": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/settings/appearance_settings_page.dart:55"
+  },
+  "mobile.accent.teal": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/settings/appearance_settings_page.dart:45"
+  },
+  "mobile.accent.yellow": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/settings/appearance_settings_page.dart:33"
+  }
+}

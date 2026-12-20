@@ -1,0 +1,333 @@
+{
+  "mobile.history_storage.btn_already_current": {
+    "legacy": true,
+    "ref": "mobile/lib/widgets/history_storage_sheets.dart:827"
+  },
+  "mobile.history_storage.btn_migrate_apply": {
+    "legacy": true,
+    "ref": "mobile/lib/widgets/history_storage_sheets.dart:830"
+  },
+  "mobile.history_storage.btn_migrating": {
+    "legacy": true,
+    "ref": "mobile/lib/widgets/history_storage_sheets.dart:821"
+  },
+  "mobile.history_storage.btn_opening_picker": {
+    "legacy": true,
+    "ref": "mobile/lib/widgets/history_storage_sheets.dart:823"
+  },
+  "mobile.history_storage.btn_pick_folder": {
+    "legacy": true,
+    "ref": "mobile/lib/widgets/history_storage_sheets.dart:825"
+  },
+  "mobile.history_storage.btn_switch_no_migrate": {
+    "legacy": true,
+    "ref": "mobile/lib/widgets/history_storage_sheets.dart:829"
+  },
+  "mobile.history_storage.change_folder": {
+    "legacy": true,
+    "ref": "mobile/lib/widgets/history_storage_sheets.dart:1013"
+  },
+  "mobile.history_storage.clear_all_btn": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/mcp_page.dart:537"
+  },
+  "mobile.history_storage.clear_all_msg": {
+    "legacy": true,
+    "ref": "mobile/lib/widgets/history_storage_sheets.dart:375",
+    "types": {
+      "total": "int"
+    }
+  },
+  "mobile.history_storage.clear_keep_star_msg": {
+    "legacy": true,
+    "ref": "mobile/lib/widgets/history_storage_sheets.dart:374",
+    "types": {
+      "del": "int",
+      "star": "int"
+    }
+  },
+  "mobile.history_storage.clear_title": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/history_page.dart:230"
+  },
+  "mobile.history_storage.clear_unstarred_btn": {
+    "legacy": true,
+    "ref": "mobile/lib/widgets/history_storage_sheets.dart:428"
+  },
+  "mobile.history_storage.confirm_switch_back": {
+    "legacy": true,
+    "ref": "mobile/lib/widgets/history_storage_sheets.dart:125"
+  },
+  "mobile.history_storage.current_badge": {
+    "legacy": true,
+    "ref": "mobile/lib/widgets/history_storage_sheets.dart:946"
+  },
+  "mobile.history_storage.custom_appended_sub": {
+    "legacy": true,
+    "ref": "mobile/lib/widgets/history_storage_sheets.dart:992",
+    "types": {
+      "raw": "String"
+    }
+  },
+  "mobile.history_storage.custom_days": {
+    "legacy": true,
+    "ref": "mobile/lib/widgets/history_storage_sheets.dart:251"
+  },
+  "mobile.history_storage.custom_days_hint": {
+    "legacy": true,
+    "ref": "mobile/lib/widgets/history_storage_sheets.dart:267"
+  },
+  "mobile.history_storage.custom_note": {
+    "legacy": true,
+    "ref": "mobile/lib/widgets/history_storage_sheets.dart:993"
+  },
+  "mobile.history_storage.custom_picker_sub": {
+    "legacy": true,
+    "ref": "mobile/lib/widgets/history_storage_sheets.dart:990"
+  },
+  "mobile.history_storage.custom_title": {
+    "legacy": true,
+    "ref": "mobile/lib/widgets/history_storage_sheets.dart:982"
+  },
+  "mobile.history_storage.dir_app_internal_label": {
+    "legacy": true,
+    "ref": "mobile/lib/widgets/history_storage_sheets.dart:503"
+  },
+  "mobile.history_storage.dir_custom": {
+    "legacy": true,
+    "ref": "mobile/lib/widgets/history_storage_sheets.dart:33"
+  },
+  "mobile.history_storage.dir_default_short": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/history_page.dart:172"
+  },
+  "mobile.history_storage.dir_external_app": {
+    "legacy": true,
+    "ref": "mobile/lib/widgets/history_storage_sheets.dart:28"
+  },
+  "mobile.history_storage.dir_internal_default": {
+    "legacy": true,
+    "ref": "mobile/lib/widgets/history_storage_sheets.dart:22"
+  },
+  "mobile.history_storage.dir_unusable": {
+    "legacy": true,
+    "ref": "mobile/lib/widgets/history_storage_sheets.dart:613"
+  },
+  "mobile.history_storage.err_days_range": {
+    "legacy": true,
+    "ref": "mobile/lib/widgets/history_storage_sheets.dart:299"
+  },
+  "mobile.history_storage.err_invalid_days": {
+    "legacy": true,
+    "ref": "mobile/lib/widgets/history_storage_sheets.dart:294"
+  },
+  "mobile.history_storage.external_note": {
+    "legacy": true,
+    "ref": "mobile/lib/widgets/history_storage_sheets.dart:969"
+  },
+  "mobile.history_storage.internal_note": {
+    "legacy": true,
+    "ref": "mobile/lib/widgets/history_storage_sheets.dart:951"
+  },
+  "mobile.history_storage.keep_days": {
+    "legacy": true,
+    "ref": "mobile/lib/widgets/history_storage_sheets.dart:13",
+    "types": {
+      "days": "int"
+    }
+  },
+  "mobile.history_storage.keep_forever": {
+    "legacy": true,
+    "ref": "mobile/lib/widgets/history_storage_sheets.dart:12"
+  },
+  "mobile.history_storage.keep_forever_short": {
+    "legacy": true,
+    "ref": "mobile/lib/widgets/history_storage_sheets.dart:228"
+  },
+  "mobile.history_storage.keep_starred_option": {
+    "legacy": true,
+    "ref": "mobile/lib/widgets/history_storage_sheets.dart:403"
+  },
+  "mobile.history_storage.migrate_desc": {
+    "legacy": true,
+    "ref": "mobile/lib/widgets/history_storage_sheets.dart:686"
+  },
+  "mobile.history_storage.migrate_fail": {
+    "legacy": true,
+    "ref": "mobile/lib/widgets/history_storage_sheets.dart:798"
+  },
+  "mobile.history_storage.migrate_title": {
+    "legacy": true,
+    "ref": "mobile/lib/widgets/history_storage_sheets.dart:677"
+  },
+  "mobile.history_storage.migrated_backup_kept": {
+    "legacy": true,
+    "ref": "mobile/lib/widgets/history_storage_sheets.dart:790"
+  },
+  "mobile.history_storage.migrated_cleaned": {
+    "legacy": true,
+    "ref": "mobile/lib/widgets/history_storage_sheets.dart:788"
+  },
+  "mobile.history_storage.migrated_partial_clean": {
+    "legacy": true,
+    "ref": "mobile/lib/widgets/history_storage_sheets.dart:789"
+  },
+  "mobile.history_storage.new_dir": {
+    "legacy": true,
+    "ref": "mobile/lib/widgets/history_storage_sheets.dart:695"
+  },
+  "mobile.history_storage.no_all_files_pick": {
+    "legacy": true,
+    "ref": "mobile/lib/widgets/history_storage_sheets.dart:599"
+  },
+  "mobile.history_storage.old_dir": {
+    "legacy": true,
+    "ref": "mobile/lib/widgets/history_storage_sheets.dart:693"
+  },
+  "mobile.history_storage.pending_move": {
+    "legacy": true,
+    "ref": "mobile/lib/widgets/history_storage_sheets.dart:698",
+    "types": {
+      "size": "String"
+    }
+  },
+  "mobile.history_storage.perm_all_files_body": {
+    "legacy": true,
+    "ref": "mobile/lib/widgets/history_storage_sheets.dart:69"
+  },
+  "mobile.history_storage.perm_all_files_title": {
+    "legacy": true,
+    "ref": "mobile/lib/widgets/history_storage_sheets.dart:65"
+  },
+  "mobile.history_storage.perm_go_grant": {
+    "legacy": true,
+    "ref": "mobile/lib/widgets/history_storage_sheets.dart:84"
+  },
+  "mobile.history_storage.perm_lost_sub": {
+    "legacy": true,
+    "ref": "mobile/lib/widgets/history_storage_sheets.dart:890"
+  },
+  "mobile.history_storage.perm_lost_title": {
+    "legacy": true,
+    "ref": "mobile/lib/widgets/history_storage_sheets.dart:878"
+  },
+  "mobile.history_storage.perm_not_now": {
+    "legacy": true,
+    "ref": "mobile/lib/widgets/history_storage_sheets.dart:79"
+  },
+  "mobile.history_storage.quick_presets": {
+    "legacy": true,
+    "ref": "mobile/lib/widgets/history_storage_sheets.dart:215"
+  },
+  "mobile.history_storage.regrant_btn": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/history_page.dart:826"
+  },
+  "mobile.history_storage.remove_old_sub": {
+    "legacy": true,
+    "ref": "mobile/lib/widgets/history_storage_sheets.dart:735"
+  },
+  "mobile.history_storage.remove_old_toggle": {
+    "legacy": true,
+    "ref": "mobile/lib/widgets/history_storage_sheets.dart:728"
+  },
+  "mobile.history_storage.retention_note": {
+    "legacy": true,
+    "ref": "mobile/lib/widgets/history_storage_sheets.dart:329"
+  },
+  "mobile.history_storage.retention_set": {
+    "legacy": true,
+    "ref": "mobile/lib/widgets/history_storage_sheets.dart:174",
+    "types": {
+      "label": "String"
+    }
+  },
+  "mobile.history_storage.retention_set_removed": {
+    "legacy": true,
+    "ref": "mobile/lib/widgets/history_storage_sheets.dart:173",
+    "types": {
+      "label": "String",
+      "removed": "int"
+    }
+  },
+  "mobile.history_storage.retention_sheet_sub": {
+    "legacy": true,
+    "ref": "mobile/lib/widgets/history_storage_sheets.dart:211",
+    "types": {
+      "label": "String"
+    }
+  },
+  "mobile.history_storage.retention_sheet_title": {
+    "legacy": true,
+    "ref": "mobile/lib/widgets/history_storage_sheets.dart:209"
+  },
+  "mobile.history_storage.save_need_core": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/upstream_proxy_page.dart:90"
+  },
+  "mobile.history_storage.size_detail": {
+    "legacy": true,
+    "ref": "mobile/lib/widgets/history_storage_sheets.dart:674",
+    "types": {
+      "bodies": "String",
+      "history": "String"
+    }
+  },
+  "mobile.history_storage.size_unknown_ok": {
+    "legacy": true,
+    "ref": "mobile/lib/widgets/history_storage_sheets.dart:673"
+  },
+  "mobile.history_storage.start_migrate": {
+    "legacy": true,
+    "ref": "mobile/lib/widgets/history_storage_sheets.dart:760"
+  },
+  "mobile.history_storage.still_no_all_files": {
+    "legacy": true,
+    "ref": "mobile/lib/widgets/history_storage_sheets.dart:532"
+  },
+  "mobile.history_storage.storage_sub_default": {
+    "legacy": true,
+    "ref": "mobile/lib/widgets/history_storage_sheets.dart:851"
+  },
+  "mobile.history_storage.storage_sub_stats": {
+    "legacy": true,
+    "ref": "mobile/lib/widgets/history_storage_sheets.dart:850",
+    "types": {
+      "size": "String"
+    }
+  },
+  "mobile.history_storage.storage_title": {
+    "legacy": true,
+    "ref": "mobile/lib/widgets/history_storage_sheets.dart:848"
+  },
+  "mobile.history_storage.switch_back_fail": {
+    "legacy": true,
+    "ref": "mobile/lib/widgets/history_storage_sheets.dart:570"
+  },
+  "mobile.history_storage.switch_default_body": {
+    "legacy": true,
+    "ref": "mobile/lib/widgets/history_storage_sheets.dart:110",
+    "types": {
+      "target": "String"
+    }
+  },
+  "mobile.history_storage.switch_default_btn": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/history_page.dart:838"
+  },
+  "mobile.history_storage.switch_default_title": {
+    "legacy": true,
+    "ref": "mobile/lib/widgets/history_storage_sheets.dart:106"
+  },
+  "mobile.history_storage.switched_back_msg": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/history_page.dart:172",
+    "types": {
+      "label": "String"
+    }
+  },
+  "mobile.history_storage.unit_day": {
+    "legacy": true,
+    "ref": "mobile/lib/widgets/history_storage_sheets.dart:269"
+  }
+}

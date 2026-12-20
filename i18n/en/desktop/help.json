@@ -1,0 +1,7 @@
+{
+  "desktop.help.about_toast": "qing {ver} — HTTP/HTTPS packet capture & debugging tool",
+  "desktop.help.docs_check_fail": "Unable to check docs folder",
+  "desktop.help.docs_checking": "Checking docs folder",
+  "desktop.help.docs_open_fail": "Failed to open docs folder",
+  "desktop.help.env_copied": "Version and environment info copied"
+}

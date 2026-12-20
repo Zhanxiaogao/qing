@@ -1,0 +1,26 @@
+{
+  "desktop.rp.dlg_new": {
+    "desc": "新建反向代理标题"
+  },
+  "desktop.rp.empty": {
+    "desc": "反向代理空态"
+  },
+  "desktop.rp.enable": {
+    "desc": "启用反向代理"
+  },
+  "desktop.rp.foot_tip": {
+    "desc": "反向代理底部提示"
+  },
+  "desktop.rp.port_ph": {
+    "desc": "本地端口占位"
+  },
+  "desktop.rp.preserve_host": {
+    "desc": "保留原始 Host 头"
+  },
+  "desktop.rp.remote_ph": {
+    "desc": "反向代理远程地址占位"
+  },
+  "desktop.rp.stat_0": {
+    "desc": "0 条规则"
+  }
+}

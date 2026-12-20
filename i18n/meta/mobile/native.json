@@ -1,0 +1,22 @@
+{
+  "mobile.native.android_device": {
+    "legacy": true,
+    "ref": "mobile/lib/core/native_bridge.dart:648"
+  },
+  "mobile.native.build_debug": {
+    "legacy": true,
+    "ref": "mobile/lib/core/native_bridge.dart:672"
+  },
+  "mobile.native.sig_debug": {
+    "legacy": true,
+    "ref": "mobile/lib/core/native_bridge.dart:670"
+  },
+  "mobile.native.sig_release": {
+    "legacy": true,
+    "ref": "mobile/lib/core/native_bridge.dart:668"
+  },
+  "mobile.native.unknown_cert": {
+    "legacy": true,
+    "ref": "mobile/lib/core/native_bridge.dart:448"
+  }
+}

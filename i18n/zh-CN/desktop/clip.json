@@ -1,0 +1,7 @@
+{
+  "desktop.clip.empty": "剪贴板是空的",
+  "desktop.clip.import_name": "剪贴板导入",
+  "desktop.clip.read_fail": "读取剪贴板失败（可能没有权限）",
+  "desktop.clip.unrecognized": "无法识别剪贴板内容（支持 HAR / .flow / 原始 HTTP 报文）",
+  "desktop.clip.unsupported": "当前环境不支持读取剪贴板"
+}

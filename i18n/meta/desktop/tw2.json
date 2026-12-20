@@ -1,0 +1,602 @@
+{
+  "desktop.tw2.algo_html": {
+    "desc": "HTML 实体",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tw2.algo_json_esc": {
+    "desc": "JSON 转义",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tw2.algo_json_fmt": {
+    "desc": "JSON 格式化",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tw2.algo_json_unesc": {
+    "desc": "JSON 反转义",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tw2.algo_qrcode": {
+    "desc": "二维码内容",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tw2.algo_ts": {
+    "desc": "时间戳转换",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tw2.algo_unicode": {
+    "desc": "Unicode 转义",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tw2.algo_url_params": {
+    "desc": "URL 参数视图",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tw2.algo_xml_fmt": {
+    "desc": "XML 格式化",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tw2.bin_resp_omitted": {
+    "desc": "（二进制响应，已省略 {n} 字节）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tw2.cat_decode": {
+    "desc": "解码",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tw2.cat_decrypt": {
+    "desc": "解密",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tw2.cat_encode": {
+    "desc": "编码",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tw2.cat_encrypt": {
+    "desc": "加密",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tw2.cat_hash": {
+    "desc": "Hash",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tw2.cat_hmac": {
+    "desc": "HMAC",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tw2.cat_view": {
+    "desc": "视图",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tw2.copied_out": {
+    "desc": "已复制输出",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tw2.cur_ms": {
+    "desc": "当前毫秒：{val}",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tw2.cur_sec": {
+    "desc": "当前秒：{val}",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tw2.devtools_aria": {
+    "desc": "开发工具",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tw2.empty_body_paren": {
+    "desc": "（空响应体）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tw2.err_bad_jwt": {
+    "desc": "不是合法 JWT（应为 3 段，用 . 分隔）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tw2.err_curl_only": {
+    "desc": "只支持 curl 命令",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tw2.err_empty_in": {
+    "desc": "请输入内容",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tw2.err_enter_curl": {
+    "desc": "请输入 curl 命令",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tw2.err_enter_regex": {
+    "desc": "请输入正则",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tw2.err_enter_ts": {
+    "desc": "请输入时间戳或日期时间",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tw2.err_regex_syntax": {
+    "desc": "正则语法错误：{msg}",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tw2.executing": {
+    "desc": "执行中…",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tw2.fail_prefix": {
+    "desc": "失败：{msg}",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tw2.hint_cipher": {
+    "desc": "加密输出 Base64；解密输入请填 Base64 密文",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tw2.hint_codec": {
+    "desc": "编码/解码按所选字符集处理文本",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tw2.hint_hash": {
+    "desc": "Hash 是单向运算，输出为十六进制摘要",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tw2.hint_hmac": {
+    "desc": "HMAC 需要密钥；输出为十六进制摘要",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tw2.hint_view": {
+    "desc": "视图类只做格式转换，不改动内容",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tw2.ip_all_res": {
+    "desc": "全部解析：{val}",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tw2.ip_isp": {
+    "desc": "运营商：{val}",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tw2.ip_loc": {
+    "desc": "归属地：{val}",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tw2.ip_local_ifaces": {
+    "desc": "=== 本机网卡 ===",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tw2.ip_lookup_err": {
+    "desc": "解析失败：{val}",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tw2.ip_note": {
+    "desc": "注：{val}",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tw2.ip_org": {
+    "desc": "组织：{val}",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tw2.ip_ptr": {
+    "desc": "反向解析：{val}",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tw2.ip_res_title": {
+    "desc": "=== 查询结果：{q} ===",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tw2.ip_resolved": {
+    "desc": "解析 IP：{val}",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tw2.ip_type": {
+    "desc": "类型：{val}",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tw2.jwt_warn": {
+    "desc": "⚠ 仅解码展示，未校验签名",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tw2.local_time": {
+    "desc": "本地时间：{val}",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tw2.ms_val": {
+    "desc": "毫秒：{val}",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tw2.no_query_params": {
+    "desc": "（没有查询参数）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tw2.none_paren": {
+    "desc": "（无）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tw2.parse_fail": {
+    "desc": "（解析失败：{msg}）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tw2.ph_decode": {
+    "desc": "在此粘贴要解码的内容（如 Base64 密文）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tw2.ph_decrypt": {
+    "desc": "在此粘贴要解密的 Base64 密文",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tw2.ph_encode": {
+    "desc": "在此粘贴要编码的明文",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tw2.ph_encrypt": {
+    "desc": "在此粘贴要加密的明文",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tw2.ph_hash": {
+    "desc": "在此粘贴要计算摘要的内容",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tw2.ph_view": {
+    "desc": "在此粘贴要转换的内容（JSON / XML / URL / 时间）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tw2.processing": {
+    "desc": "处理中…",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tw2.qr_raw_prefix": {
+    "desc": "二维码内容（原始文本）：",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tw2.querying": {
+    "desc": "查询中…",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tw2.regex_groups": {
+    "desc": "捕获：{val}",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tw2.regex_hit": {
+    "desc": "命中 \"{val}\" @ {idx}",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tw2.regex_hits_n": {
+    "desc": "{n} 处命中",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tw2.regex_no_hit": {
+    "desc": "没有命中",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tw2.rp_created": {
+    "desc": "已新建",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tw2.rp_del_n_cfm": {
+    "desc": "确定删除选中的 {n} 条反向代理规则？",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tw2.rp_del_one_cfm": {
+    "desc": "确定删除规则「{name}」？",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tw2.rp_deleted": {
+    "desc": "已删除",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tw2.rp_deleted_n": {
+    "desc": "已删除 {n} 条规则",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tw2.rp_disabled_n": {
+    "desc": "已停用 {n} 条规则",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tw2.rp_discard_cfm": {
+    "desc": "反向代理规则还没保存，确定放弃修改？",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tw2.rp_dlg_edit": {
+    "desc": "编辑反向代理",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tw2.rp_dlg_new": {
+    "desc": "新建反向代理",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tw2.rp_empty_filt": {
+    "desc": "没有匹配的反向代理规则",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tw2.rp_empty_none": {
+    "desc": "暂无反向代理规则，点击右上角「+ 新建规则」添加",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tw2.rp_enabled_n": {
+    "desc": "已启用 {n} 条规则",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tw2.rp_err_name": {
+    "desc": "请填写名称",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tw2.rp_err_port": {
+    "desc": "本地端口必须是 1-65535（留空 = 自动）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tw2.rp_err_remote": {
+    "desc": "请填写远程地址",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tw2.rp_off": {
+    "desc": "已停用反向代理",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tw2.rp_on": {
+    "desc": "已启用反向代理",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tw2.rp_partial_fail": {
+    "desc": "部分规则启动失败：{msg}",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tw2.rp_port_auto": {
+    "desc": "（自动）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tw2.rp_read_fail": {
+    "desc": "读取反向代理配置失败：{msg}",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tw2.rp_reset_done": {
+    "desc": "已恢复默认",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tw2.rp_rule_off": {
+    "desc": "已停用规则「{name}」",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tw2.rp_rule_on": {
+    "desc": "已启用规则「{name}」",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tw2.rp_save_fail_hint": {
+    "desc": "保存失败（规则可能起不来，请看列表里的「启动失败」提示）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tw2.rp_saved_off": {
+    "desc": "已保存：{label} 关闭",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tw2.rp_saved_on": {
+    "desc": "已保存：{label} 开启",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tw2.rp_start_fail": {
+    "desc": "启动失败",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tw2.rp_stat_all": {
+    "desc": "共 {total} 条规则",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tw2.rp_stat_filt": {
+    "desc": "显示 {shown} / 共 {total} 条规则",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tw2.sec_val": {
+    "desc": "秒：{val}",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tw2.truncated_paren": {
+    "desc": "（已截断）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tw2.unknown_err": {
+    "desc": "未知错误",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tw2.unknown_view": {
+    "desc": "未知视图类型：{algo}",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tw2.unparseable": {
+    "desc": "无法解析：{val}",
+    "platforms": [
+      "web"
+    ]
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "desktop.history.batch_emptied": "该历史批次的会话已全部删除，批次已移除",
+  "desktop.history.clear_all_confirm_html": "确定永久删除全部历史记录（星标除外）？",
+  "desktop.history.clear_failed": "清空历史记录失败：{msg}",
+  "desktop.history.cleared": "历史记录已清空",
+  "desktop.history.cleared_keep_star": "已删除 {removed} 个历史记录（保留 {kept} 个星标）",
+  "desktop.history.delete_confirm_html": "确定永久删除历史记录 <b>{name}</b> ？",
+  "desktop.history.delete_failed": "删除历史记录失败：{msg}",
+  "desktop.history.deleted": "已删除历史记录",
+  "desktop.history.deleted_from_batch": "已从该历史批次删除 {n} 条",
+  "desktop.history.empty": "暂无历史记录",
+  "desktop.history.rename_dup": "已存在同名历史记录，请换一个名字",
+  "desktop.history.rename_failed": "重命名失败：{msg}",
+  "desktop.history.rename_label": "名称",
+  "desktop.history.rename_title": "重命名历史记录",
+  "desktop.history.renamed": "已重命名"
+}

@@ -1,0 +1,29 @@
+{
+  "desktop.jank.clear_btn": {
+    "desc": "清空按钮文案"
+  },
+  "desktop.jank.clear_confirm": {
+    "desc": "清空卡顿日志确认文案"
+  },
+  "desktop.jank.cleared_msg": {
+    "desc": "已清空卡顿日志 toast"
+  },
+  "desktop.jank.level_detail": {
+    "desc": "卡顿日志详细档说明"
+  },
+  "desktop.jank.level_lite": {
+    "desc": "卡顿日志轻量档说明"
+  },
+  "desktop.jank.meta": {
+    "desc": "卡顿日志占用统计"
+  },
+  "desktop.jank.open_dir_desktop_only": {
+    "desc": "仅桌面版支持打开目录提示"
+  },
+  "desktop.jank.switched_detail": {
+    "desc": "切换到详细档 toast"
+  },
+  "desktop.jank.switched_lite": {
+    "desc": "切回轻量档 toast"
+  }
+}

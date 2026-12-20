@@ -1,0 +1,41 @@
+{
+  "desktop.qr.copy": {
+    "legacy": true
+  },
+  "desktop.qr.doc_title": {
+    "legacy": true
+  },
+  "desktop.qr.ecc": {
+    "legacy": true
+  },
+  "desktop.qr.empty": {
+    "legacy": true
+  },
+  "desktop.qr.empty_content": {
+    "desc": "Group 3B: 没有可生成的内容",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.qr.input": {
+    "legacy": true
+  },
+  "desktop.qr.save": {
+    "legacy": true
+  },
+  "desktop.qr.title": {
+    "legacy": true
+  },
+  "desktop.qr.too_long": {
+    "desc": "Group 3B: 内容过长，无法生成二维码",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.qr.win_title": {
+    "desc": "Group 3B: 二维码 — qing",
+    "platforms": [
+      "web"
+    ]
+  }
+}

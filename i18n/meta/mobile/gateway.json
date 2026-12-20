@@ -1,0 +1,357 @@
+{
+  "mobile.gateway.act_allow": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/gateway_page.dart:40"
+  },
+  "mobile.gateway.act_block_in": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/gateway_page.dart:43"
+  },
+  "mobile.gateway.act_block_out": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/gateway_page.dart:42"
+  },
+  "mobile.gateway.act_block_short": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/gateway_page.dart:1331"
+  },
+  "mobile.gateway.act_bypass": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/gateway_page.dart:41"
+  },
+  "mobile.gateway.act_suspend_in": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/gateway_page.dart:45"
+  },
+  "mobile.gateway.act_suspend_out": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/gateway_page.dart:44"
+  },
+  "mobile.gateway.action_policy_label": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/gateway_page.dart:1320"
+  },
+  "mobile.gateway.add_target": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/gateway_page.dart:1377"
+  },
+  "mobile.gateway.bar_move": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/breakpoint_page.dart:1459"
+  },
+  "mobile.gateway.batch_delete_msg": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/gateway_page.dart:338",
+    "types": {
+      "count": "int"
+    }
+  },
+  "mobile.gateway.batch_delete_title": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/gateway_page.dart:337"
+  },
+  "mobile.gateway.default_name_prefix": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/gateway_page.dart:1154",
+    "types": {
+      "host": "String"
+    }
+  },
+  "mobile.gateway.delete_folder_tip": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/gateway_page.dart:598"
+  },
+  "mobile.gateway.delete_msg": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/gateway_page.dart:991",
+    "types": {
+      "title": "String"
+    }
+  },
+  "mobile.gateway.delete_title": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/gateway_page.dart:989"
+  },
+  "mobile.gateway.deleted_count": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/gateway_page.dart:350",
+    "types": {
+      "count": "int"
+    }
+  },
+  "mobile.gateway.editor_edit_title": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/gateway_page.dart:1260"
+  },
+  "mobile.gateway.editor_new_title": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/gateway_page.dart:1260"
+  },
+  "mobile.gateway.empty_sub": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/gateway_page.dart:816"
+  },
+  "mobile.gateway.empty_title": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/gateway_page.dart:813"
+  },
+  "mobile.gateway.err_need_rule": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/gateway_page.dart:1201"
+  },
+  "mobile.gateway.export_fail": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/gateway_page.dart:135"
+  },
+  "mobile.gateway.exported_share": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/gateway_page.dart:144"
+  },
+  "mobile.gateway.fallback_name": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/gateway_page.dart:200"
+  },
+  "mobile.gateway.folder_enabled_ratio": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/breakpoint_page.dart:594",
+    "types": {
+      "enabled": "int",
+      "total": "int"
+    }
+  },
+  "mobile.gateway.folder_label": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/breakpoint_page.dart:3351"
+  },
+  "mobile.gateway.folders_sub": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/gateway_page.dart:436"
+  },
+  "mobile.gateway.folders_title": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/gateway_page.dart:435"
+  },
+  "mobile.gateway.imported_count": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/gateway_page.dart:160",
+    "types": {
+      "count": "String"
+    }
+  },
+  "mobile.gateway.layer_l4": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/gateway_page.dart:1306"
+  },
+  "mobile.gateway.layer_l7": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/gateway_page.dart:1304"
+  },
+  "mobile.gateway.layer_label": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/gateway_page.dart:1298"
+  },
+  "mobile.gateway.load_err_ex": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/gateway_page.dart:112",
+    "types": {
+      "err": "String"
+    }
+  },
+  "mobile.gateway.load_err_lock": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/gateway_page.dart:84"
+  },
+  "mobile.gateway.load_fail_title": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/gateway_page.dart:783"
+  },
+  "mobile.gateway.match_type_label": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/gateway_page.dart:1344"
+  },
+  "mobile.gateway.menu_batch_manage": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/breakpoint_page.dart:890"
+  },
+  "mobile.gateway.menu_delete": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/breakpoint_page.dart:1411"
+  },
+  "mobile.gateway.menu_edit": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/breakpoint_page.dart:1396"
+  },
+  "mobile.gateway.menu_export": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/gateway_page.dart:763"
+  },
+  "mobile.gateway.menu_folders": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/breakpoint_page.dart:884"
+  },
+  "mobile.gateway.menu_import": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/gateway_page.dart:762"
+  },
+  "mobile.gateway.menu_move_down": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/breakpoint_page.dart:1406"
+  },
+  "mobile.gateway.menu_move_folder": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/breakpoint_page.dart:1402"
+  },
+  "mobile.gateway.menu_move_up": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/breakpoint_page.dart:1404"
+  },
+  "mobile.gateway.menu_suspend_sec": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/gateway_page.dart:757",
+    "types": {
+      "sec": "int"
+    }
+  },
+  "mobile.gateway.move_to_folder_title": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/gateway_page.dart:253",
+    "types": {
+      "count": "int"
+    }
+  },
+  "mobile.gateway.move_up_tip": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/breakpoint_page.dart:601"
+  },
+  "mobile.gateway.moved_to": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/breakpoint_page.dart:362",
+    "types": {
+      "dest": "String"
+    }
+  },
+  "mobile.gateway.new_folder_label": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/breakpoint_page.dart:521"
+  },
+  "mobile.gateway.no_folders": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/gateway_page.dart:470"
+  },
+  "mobile.gateway.no_match_sub": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/gateway_page.dart:817"
+  },
+  "mobile.gateway.no_match_title": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/gateway_page.dart:814"
+  },
+  "mobile.gateway.rename_folder_title": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/breakpoint_page.dart:630"
+  },
+  "mobile.gateway.rename_title": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/gateway_page.dart:172"
+  },
+  "mobile.gateway.root_short": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/breakpoint_page.dart:362"
+  },
+  "mobile.gateway.root_ungrouped": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/breakpoint_page.dart:333"
+  },
+  "mobile.gateway.rule_name_label": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/breakpoint_page.dart:251"
+  },
+  "mobile.gateway.save_blocked": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/gateway_page.dart:119"
+  },
+  "mobile.gateway.save_err": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/gateway_page.dart:125",
+    "types": {
+      "err": "String"
+    }
+  },
+  "mobile.gateway.save_rule_btn": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/gateway_page.dart:1492"
+  },
+  "mobile.gateway.search_hint": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/gateway_page.dart:793"
+  },
+  "mobile.gateway.selected_count": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/gateway_page.dart:716",
+    "types": {
+      "count": "int"
+    }
+  },
+  "mobile.gateway.show_blocked": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/gateway_page.dart:1478"
+  },
+  "mobile.gateway.state_disable": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/breakpoint_page.dart:400"
+  },
+  "mobile.gateway.state_enable": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/breakpoint_page.dart:400"
+  },
+  "mobile.gateway.suspend_desc": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/gateway_page.dart:367"
+  },
+  "mobile.gateway.suspend_saved": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/gateway_page.dart:407",
+    "types": {
+      "sec": "int"
+    }
+  },
+  "mobile.gateway.suspend_sec_label": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/gateway_page.dart:378"
+  },
+  "mobile.gateway.suspend_title": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/gateway_page.dart:361"
+  },
+  "mobile.gateway.targets_sec": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/gateway_page.dart:1367",
+    "types": {
+      "count": "int"
+    }
+  },
+  "mobile.gateway.title": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/gateway_page.dart:719"
+  },
+  "mobile.gateway.toggled_count": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/gateway_page.dart:327",
+    "types": {
+      "count": "int",
+      "state": "String"
+    }
+  },
+  "mobile.gateway.type_domain": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/gateway_page.dart:49"
+  },
+  "mobile.gateway.unit_sec": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/breakpoint_page.dart:452"
+  },
+  "mobile.gateway.wildcard_hint": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/gateway_page.dart:1456"
+  }
+}

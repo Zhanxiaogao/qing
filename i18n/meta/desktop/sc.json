@@ -1,0 +1,581 @@
+{
+  "desktop.sc.builtin_tpl": {
+    "desc": "Group 3C-1: 内置模板",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.sc.builtin_tpl_ro": {
+    "desc": "Group 3C-1: 内置模板（只读）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.sc.clear_live_only": {
+    "desc": "清空仅作用于调试会话"
+  },
+  "desktop.sc.conflict": {
+    "desc": "快捷键冲突徽章"
+  },
+  "desktop.sc.conflict_confirm": {
+    "desc": "快捷键冲突替换确认"
+  },
+  "desktop.sc.conflict_tip": {
+    "desc": "快捷键冲突悬停提示"
+  },
+  "desktop.sc.console_empty": {
+    "desc": "Group 3C-1: 脚本运行日志显示在这里",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.sc.console_title": {
+    "desc": "Group 3C-1: 脚本控制台",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.sc.copied_code": {
+    "desc": "Group 3C-1: 已复制脚本代码",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.sc.copied_to_mine": {
+    "desc": "Group 3C-1: 已复制到我的模板",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.sc.copy_code": {
+    "desc": "Group 3C-1: 复制代码",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.sc.copy_suffix_dash": {
+    "desc": "Group 3C-1:  - 复制",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.sc.copy_to_mine": {
+    "desc": "Group 3C-1: 复制到我的模板",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.sc.del_fail": {
+    "desc": "Group 3C-1: 删除失败：{msg}",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.sc.del_folder_scripts": {
+    "desc": "Group 3C-1: 确定删除文件夹「{name}」及其下的 {n} 条脚本？删除后无法恢复。",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.sc.del_n_scripts": {
+    "desc": "Group 3C-1: 确定删除选中的 {n} 条脚本规则？删除后无法恢复。",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.sc.del_one_script": {
+    "desc": "Group 3C-1: 确定删除脚本「{name}」？删除后无法恢复。",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.sc.desktop_only_ed": {
+    "desc": "Group 3C-1: 仅桌面版支持打开脚本编辑器",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.sc.desktop_only_list": {
+    "desc": "Group 3C-1: 仅桌面版支持打开脚本列表",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.sc.desktop_only_tpl": {
+    "desc": "Group 3C-1: 仅桌面版支持打开模板窗口",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.sc.disabled_n": {
+    "desc": "Group 3C-1: 已停用 {n} 条",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.sc.edit": {
+    "desc": "快捷键修改按钮"
+  },
+  "desktop.sc.edit_canceled": {
+    "desc": "已取消修改"
+  },
+  "desktop.sc.empty_scripts": {
+    "desc": "Group 3C-1: 暂无脚本",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.sc.enable_script": {
+    "desc": "Group 3C-1: 启用脚本",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.sc.enabled_skip": {
+    "desc": "Group 3C-1: 已启用 {n} 条{skip}",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.sc.env_node": {
+    "desc": "Group 3C-1: Node 解释器",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.sc.env_note": {
+    "desc": "Group 3C-1: 留空表示使用系统环境变量里的 python / node",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.sc.env_ph": {
+    "desc": "Group 3C-1: 留空 = 走 PATH",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.sc.env_py": {
+    "desc": "Group 3C-1: Python 解释器",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.sc.env_read_fail": {
+    "desc": "Group 3C-1: 读取脚本环境失败：{msg}",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.sc.env_saved": {
+    "desc": "Group 3C-1: 脚本环境已保存",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.sc.env_title": {
+    "desc": "Group 3C-1: 设置脚本环境",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.sc.exported_n": {
+    "desc": "Group 3C-1: 已导出 {n} 条脚本",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.sc.external_ro": {
+    "desc": "Group 3C-1: 该脚本指向外部文件（{path}），编辑器只读。新建脚本会自动放到配置目录 scripts/ 下。",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.sc.fill_url_multi": {
+    "desc": "Group 3C-1: 选中的脚本均未配置匹配，请先填写 URL",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.sc.fill_url_one": {
+    "desc": "Group 3C-1: 请先在编辑器中填写匹配 URL，再启用",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.sc.fill_url_save": {
+    "desc": "Group 3C-1: 请先填写匹配 URL 后再保存",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.sc.group_cnt": {
+    "desc": "快捷键分组项数"
+  },
+  "desktop.sc.hide_console": {
+    "desc": "Group 3C-1: 隐藏控制台",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.sc.hl_all_alt": {
+    "desc": "全部用 Alt 按钮"
+  },
+  "desktop.sc.hl_all_ctrl": {
+    "desc": "全部用 Ctrl 按钮"
+  },
+  "desktop.sc.hl_batch_tip": {
+    "desc": "高亮修饰键批量切换说明"
+  },
+  "desktop.sc.hl_conflict_warn": {
+    "desc": "高亮修饰键冲突提示"
+  },
+  "desktop.sc.hl_switched": {
+    "desc": "高亮修饰键已切换"
+  },
+  "desktop.sc.insert_to_ed": {
+    "desc": "Group 3C-1: 插入到编辑器",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.sc.inserted_to_ed": {
+    "desc": "Group 3C-1: 已插入到编辑器",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.sc.list_cleared": {
+    "desc": "已清空抓包列表"
+  },
+  "desktop.sc.local_tpl": {
+    "desc": "Group 3C-1: 本地模板",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.sc.match_cond": {
+    "desc": "Group 3C-1: 匹配条件",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.sc.modified": {
+    "desc": "快捷键已修改徽章"
+  },
+  "desktop.sc.my_tpl": {
+    "desc": "Group 3C-1: 我的模板",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.sc.n_scripts": {
+    "desc": "Group 3C-1: {n} 条脚本",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.sc.name_req": {
+    "desc": "Group 3C-1: 名称 *",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.sc.need_modifier": {
+    "desc": "需要包含修饰键"
+  },
+  "desktop.sc.new_btn": {
+    "desc": "Group 3C-1: 新建",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.sc.new_fail": {
+    "desc": "Group 3C-1: 新建失败：{msg}",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.sc.new_plus": {
+    "desc": "Group 3C-1: + 新建",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.sc.new_tpl": {
+    "desc": "Group 3C-1: 新建模板",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.sc.no_arr_in_file": {
+    "desc": "Group 3C-1: 文件里没有脚本数组",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.sc.no_edit_target": {
+    "desc": "Group 3C-1: 没有要编辑的脚本（请从脚本列表里打开一条）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.sc.no_export_scripts": {
+    "desc": "Group 3C-1: 没有可导出的脚本",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.sc.no_match_cfg": {
+    "desc": "Group 3C-1: 未配置匹配",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.sc.no_match_found": {
+    "desc": "Group 3C-1: 未找到匹配的脚本",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.sc.no_mixed_new": {
+    "desc": "Group 3C-1: 混选时不支持新建脚本",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.sc.no_multi_new": {
+    "desc": "Group 3C-1: 多选时不支持新建脚本",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.sc.no_unpin_yet": {
+    "desc": "Group 3C-1: 顶栏图标暂不支持解除固定",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.sc.press_key": {
+    "desc": "录制快捷键提示"
+  },
+  "desktop.sc.press_new_toast": {
+    "desc": "请按下新快捷键 toast"
+  },
+  "desktop.sc.read_cfg_fail": {
+    "desc": "Group 3C-1: 读取配置失败：{msg}",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.sc.read_file_fail": {
+    "desc": "Group 3C-1: 读取脚本文件失败：{msg}",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.sc.read_tpl_fail": {
+    "desc": "Group 3C-1: 读取模板失败：{msg}",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.sc.refreshed": {
+    "desc": "Group 3C-1: 已刷新",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.sc.renamed": {
+    "desc": "Group 3C-1: 已重命名",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.sc.replace_canceled": {
+    "desc": "已取消替换"
+  },
+  "desktop.sc.replaced": {
+    "desc": "已替换冲突快捷键"
+  },
+  "desktop.sc.reset": {
+    "desc": "快捷键重置按钮"
+  },
+  "desktop.sc.reset_all_done": {
+    "desc": "已重置为默认快捷键"
+  },
+  "desktop.sc.reset_done": {
+    "desc": "已恢复默认快捷键"
+  },
+  "desktop.sc.reset_tip": {
+    "desc": "快捷键重置提示"
+  },
+  "desktop.sc.rule_deleted": {
+    "desc": "Group 3C-1: 规则已被删除",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.sc.save_as_script": {
+    "desc": "Group 3C-1: 另存为脚本文件",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.sc.save_ctrl_s": {
+    "desc": "Group 3C-1: 保存 Ctrl+S",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.sc.script_env": {
+    "desc": "Group 3C-1: 脚本环境",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.sc.script_off": {
+    "desc": "Group 3C-1: 脚本已禁用",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.sc.script_on": {
+    "desc": "Group 3C-1: 脚本已启用",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.sc.select_single": {
+    "desc": "Group 3C-1: 请先选中单条脚本",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.sc.show_console": {
+    "desc": "Group 3C-1: 显示控制台",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.sc.skip_no_url": {
+    "desc": "Group 3C-1: （跳过 {n} 条未配置匹配）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.sc.stat_conflict": {
+    "desc": "冲突快捷键数"
+  },
+  "desktop.sc.stat_filtered": {
+    "desc": "快捷键过滤统计"
+  },
+  "desktop.sc.stat_mod": {
+    "desc": "已修改快捷键数"
+  },
+  "desktop.sc.stat_total": {
+    "desc": "快捷键总数统计"
+  },
+  "desktop.sc.system_fixed": {
+    "desc": "系统固定快捷键徽章"
+  },
+  "desktop.sc.tpl_btn_tip": {
+    "desc": "Group 3C-1: 模板 - 管理模板",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.sc.tpl_created": {
+    "desc": "Group 3C-1: 已新建模板",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.sc.tpl_empty": {
+    "desc": "Group 3C-1: 这里空空如也",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.sc.tpl_inserted": {
+    "desc": "Group 3C-1: 模板已插入",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.sc.unbind": {
+    "desc": "快捷键解绑按钮"
+  },
+  "desktop.sc.unbind_tip": {
+    "desc": "快捷键解绑提示"
+  },
+  "desktop.sc.unbound": {
+    "desc": "已解绑快捷键"
+  },
+  "desktop.sc.unpin_bar": {
+    "desc": "Group 3C-1: 解除固定",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.sc.unset": {
+    "desc": "快捷键未设置"
+  },
+  "desktop.sc.unset_paren": {
+    "desc": "快捷键未设置（括号）"
+  },
+  "desktop.sc.updated_elsewhere": {
+    "desc": "Group 3C-1: 脚本列表已在其他位置更新，完成重命名后将刷新",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.sc.updated_item": {
+    "desc": "指定快捷键已更新"
+  },
+  "desktop.sc.url_required_hint": {
+    "desc": "Group 3C-1: 必填：填写后本条规则才会参与匹配",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.sc.wildcard_on": {
+    "desc": "Group 3C-1: 通配符已启用",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.sc.win_desktop_only": {
+    "desc": "快捷键窗口仅桌面端"
+  },
+  "desktop.sc.win_editor": {
+    "desc": "Group 3C-1: 脚本编辑器 — qing",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.sc.win_list": {
+    "desc": "Group 3C-1: 脚本列表 — qing",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.sc.win_open_failed": {
+    "desc": "快捷键窗口打开失败"
+  },
+  "desktop.sc.win_open_failed_msg": {
+    "desc": "快捷键窗口打开失败带原因"
+  },
+  "desktop.sc.win_tpl": {
+    "desc": "Group 3C-1: 脚本模板 — qing",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.sc.zen_off": {
+    "desc": "已退出禅模式"
+  },
+  "desktop.sc.zen_on": {
+    "desc": "禅模式已开启"
+  }
+}

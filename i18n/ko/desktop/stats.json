@@ -1,0 +1,21 @@
+{
+  "desktop.stats.by_app": "앱별",
+  "desktop.stats.by_device": "기기별",
+  "desktop.stats.by_host": "호스트별",
+  "desktop.stats.by_method": "메서드별",
+  "desktop.stats.by_mime": "응답 유형별",
+  "desktop.stats.by_proto": "프로토콜별",
+  "desktop.stats.by_status": "상태 코드별",
+  "desktop.stats.calculating": "집계 중…",
+  "desktop.stats.export_csv": "CSV 내보내기",
+  "desktop.stats.export_csv_tip": "현재 리포트를 CSV로 내보내기",
+  "desktop.stats.group_by": "그룹 기준",
+  "desktop.stats.kw_ph": "그룹 필터 (예: example.com)",
+  "desktop.stats.refresh_tip": "다시 집계",
+  "desktop.stats.sort_avg": "평균 시간순",
+  "desktop.stats.sort_by": "정렬 기준",
+  "desktop.stats.sort_count": "개수순",
+  "desktop.stats.sort_errors": "오류 수순",
+  "desktop.stats.sort_name": "이름순",
+  "desktop.stats.sort_size": "크기순"
+}

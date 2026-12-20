@@ -1,0 +1,6 @@
+{
+  "desktop.recent.cleared": "最近開いたファイルの履歴を消去しました",
+  "desktop.recent.empty": "（履歴なし）",
+  "desktop.recent.invalid": "履歴が無効です",
+  "desktop.recent.no_path_why": "この履歴には有効なパスがありません。「ファイルを開く」を使用してください"
+}

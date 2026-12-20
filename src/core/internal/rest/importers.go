@@ -6,26 +6,28 @@ import (
 	"fmt"
 	"net/url"
 	"strings"
+
+	"qing/core/internal/i18n"
 )
 
 // ParseCurl 解析 cURL 命令为 APIItem（覆盖 25+ 常用选项、多行续行与 Windows/POSIX 引号）。
 func ParseCurl(raw string) (APIItem, error) {
 	tokens := tokenizeShell(raw)
 	if len(tokens) == 0 {
-		return APIItem{}, errors.New("cURL 命令为空")
+		return APIItem{}, errors.New(i18n.TActive(i18n.KeyCoreRestImpCurlEmpty))
 	}
 	cmd := strings.ToLower(tokens[0])
 	if cmd == "curl" || cmd == "curl.exe" {
 		tokens = tokens[1:]
 	}
 	if len(tokens) == 0 {
-		return APIItem{}, errors.New("cURL 缺少目标 URL")
+		return APIItem{}, errors.New(i18n.TActive(i18n.KeyCoreRestImpCurlNoUrl))
 	}
 
 	item := APIItem{
 		ID:       newUUIDv4(),
 		Type:     "api",
-		Name:     "cURL 导入请求",
+		Name:     i18n.TActive(i18n.KeyCoreRestImpCurlReqName),
 		Method:   "",
 		Body:     BodySpec{Mode: "none"},
 		Auth:     AuthSpec{Mode: "none"},
@@ -224,7 +226,7 @@ func ParseCurl(raw string) (APIItem, error) {
 	}
 
 	if targetURL == "" {
-		return APIItem{}, errors.New("cURL 中未找到 URL")
+		return APIItem{}, errors.New(i18n.TActive(i18n.KeyCoreRestImpCurlNoUrl))
 	}
 	item.URL = splitURLSpec(targetURL)
 	if u, err := url.Parse(item.URL.Base); err == nil && u.Path != "" {
@@ -292,7 +294,7 @@ func ParseCurl(raw string) (APIItem, error) {
 func ImportCollections(format, content, nameHint string) ([]*CollectionNode, []Environment, error) {
 	trim := strings.TrimSpace(content)
 	if trim == "" {
-		return nil, nil, errors.New("导入内容为空")
+		return nil, nil, errors.New(i18n.TActive(i18n.KeyCoreRestImpEmpty))
 	}
 	fmtLower := strings.ToLower(strings.TrimSpace(format))
 	if fmtLower == "" || fmtLower == "auto" {
@@ -312,7 +314,7 @@ func ImportCollections(format, content, nameHint string) ([]*CollectionNode, []E
 		api.CollectionID = colID
 		col := &CollectionNode{
 			ID:   colID,
-			Name: nonEmpty(nameHint, "cURL 导入集合"),
+			Name: nonEmpty(nameHint, i18n.TActive(i18n.KeyCoreRestImpCurlColl)),
 			Type: "collection",
 			Items: []*CollectionNode{{
 				ID:   api.ID,
@@ -331,7 +333,7 @@ func ImportCollections(format, content, nameHint string) ([]*CollectionNode, []E
 	case "qing":
 		return importQing(trim)
 	default:
-		return nil, nil, fmt.Errorf("不支持的导入格式: %s", format)
+		return nil, nil, fmt.Errorf("%s", i18n.TActive(i18n.KeyCoreRestImpBadFormat, "fmt", format))
 	}
 }
 
@@ -387,7 +389,7 @@ func importQing(trim string) ([]*CollectionNode, []Environment, error) {
 	}
 	var single CollectionNode
 	if err := json.Unmarshal([]byte(trim), &single); err != nil {
-		return nil, nil, fmt.Errorf("JSON 解析失败: %w", err)
+		return nil, nil, fmt.Errorf("%s: %w", i18n.TActive(i18n.KeyCoreRestImpJsonFail, "err", err), err)
 	}
 	if single.ID == "" {
 		single.ID = newUUIDv4()
@@ -444,12 +446,12 @@ func importPostman(trim string) ([]*CollectionNode, []Environment, error) {
 		} `json:"variable"`
 	}
 	if err := json.Unmarshal([]byte(trim), &doc); err != nil {
-		return nil, nil, fmt.Errorf("Postman JSON 解析失败: %w", err)
+		return nil, nil, fmt.Errorf("%s: %w", i18n.TActive(i18n.KeyCoreRestImpPostmanFail, "err", err), err)
 	}
 	colID := newUUIDv4()
 	col := &CollectionNode{
 		ID:            colID,
-		Name:          nonEmpty(doc.Info.Name, "Postman 导入集合"),
+		Name:          nonEmpty(doc.Info.Name, i18n.TActive(i18n.KeyCoreRestImpPostmanColl)),
 		Type:          "collection",
 		Documentation: DocSpec{Content: doc.Info.Description},
 	}
@@ -463,7 +465,7 @@ func importPostman(trim string) ([]*CollectionNode, []Environment, error) {
 	if len(doc.Variable) > 0 {
 		env := Environment{
 			ID:   newUUIDv4(),
-			Name: col.Name + " 变量",
+			Name: i18n.TActive(i18n.KeyCoreRestImpVarsSuffix, "name", col.Name),
 			Tag:  "blue",
 		}
 		for _, v := range doc.Variable {
@@ -537,7 +539,7 @@ func parsePostmanItem(raw json.RawMessage, colID string, depth int) *CollectionN
 	if len(item.Item) > 0 && item.Request == nil {
 		if depth >= MaxCollectionDepth {
 			// 超过 4 层深度时把子项平铺进当前层
-			folder := &CollectionNode{ID: newUUIDv4(), Name: nonEmpty(item.Name, "文件夹"), Type: "folder"}
+			folder := &CollectionNode{ID: newUUIDv4(), Name: nonEmpty(item.Name, i18n.TActive(i18n.KeyCoreRestImpFolder)), Type: "folder"}
 			for _, sub := range item.Item {
 				if n := parsePostmanItem(sub, colID, depth); n != nil && n.Type == "api" {
 					folder.Items = append(folder.Items, n)
@@ -547,7 +549,7 @@ func parsePostmanItem(raw json.RawMessage, colID string, depth int) *CollectionN
 		}
 		folder := &CollectionNode{
 			ID:            newUUIDv4(),
-			Name:          nonEmpty(item.Name, "文件夹"),
+			Name:          nonEmpty(item.Name, i18n.TActive(i18n.KeyCoreRestImpFolder)),
 			Type:          "folder",
 			Documentation: DocSpec{Content: item.Description},
 		}
@@ -566,7 +568,7 @@ func parsePostmanItem(raw json.RawMessage, colID string, depth int) *CollectionN
 	api := APIItem{
 		ID:           apiID,
 		Type:         "api",
-		Name:         nonEmpty(item.Name, "未命名接口"),
+		Name:         nonEmpty(item.Name, i18n.TActive(i18n.KeyCoreRestImpUnnamedApi)),
 		Method:       nonEmpty(strings.ToUpper(item.Request.Method), "GET"),
 		URL:          parsePostmanURL(item.Request.URL),
 		Body:         BodySpec{Mode: "none"},
@@ -684,16 +686,16 @@ func importOpenAPI(trim string) ([]*CollectionNode, []Environment, error) {
 	var doc map[string]interface{}
 	if strings.HasPrefix(trim, "{") {
 		if err := json.Unmarshal([]byte(trim), &doc); err != nil {
-			return nil, nil, fmt.Errorf("OpenAPI JSON 解析失败: %w", err)
+			return nil, nil, fmt.Errorf("%s: %w", i18n.TActive(i18n.KeyCoreRestImpOpenapiFail, "err", err), err)
 		}
 	} else {
 		doc = parseSimpleYAML(trim)
 	}
 	if doc == nil {
-		return nil, nil, errors.New("无法解析 OpenAPI/Swagger 文档")
+		return nil, nil, errors.New(i18n.TActive(i18n.KeyCoreRestImpOpenapiBad))
 	}
 
-	title := "OpenAPI 导入集合"
+	title := i18n.TActive(i18n.KeyCoreRestImpOpenapiColl)
 	if info, ok := doc["info"].(map[string]interface{}); ok {
 		if t, _ := info["title"].(string); t != "" {
 			title = t
@@ -791,7 +793,7 @@ func importOpenAPI(trim string) ([]*CollectionNode, []Environment, error) {
 
 	env := Environment{
 		ID:   newUUIDv4(),
-		Name: title + " 环境",
+		Name: i18n.TActive(i18n.KeyCoreRestImpEnvSuffix, "name", title),
 		Tag:  "green",
 		Variables: []EnvVar{
 			{Name: "baseUrl", Value: baseURL, Enabled: true},
@@ -821,12 +823,12 @@ func importHAR(trim, nameHint string) ([]*CollectionNode, []Environment, error) 
 		} `json:"log"`
 	}
 	if err := json.Unmarshal([]byte(trim), &har); err != nil {
-		return nil, nil, fmt.Errorf("HAR 解析失败: %w", err)
+		return nil, nil, fmt.Errorf("%s: %w", i18n.TActive(i18n.KeyCoreRestImpHarFail, "err", err), err)
 	}
 	colID := newUUIDv4()
 	col := &CollectionNode{
 		ID:   colID,
-		Name: nonEmpty(nameHint, "HAR 导入集合"),
+		Name: nonEmpty(nameHint, i18n.TActive(i18n.KeyCoreRestImpHarColl)),
 		Type: "collection",
 	}
 	for _, ent := range har.Log.Entries {

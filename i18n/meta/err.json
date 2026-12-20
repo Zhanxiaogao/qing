@@ -1,0 +1,26 @@
+{
+  "err.core_disconnected": {
+    "desc": "前端请求内核连接失败提示（HTTP 层）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "err.invalid_json": {
+    "legacy": true
+  },
+  "err.invalid_json_response": {
+    "desc": "前端解析内核响应 JSON 失败提示",
+    "platforms": [
+      "web"
+    ]
+  },
+  "err.invalid_locale": {
+    "legacy": true
+  },
+  "err.invalid_png": {
+    "legacy": true
+  },
+  "err.method_not_allowed": {
+    "legacy": true
+  }
+}

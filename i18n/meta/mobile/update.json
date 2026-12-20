@@ -1,0 +1,21 @@
+{
+  "mobile.update.check_failed": {
+    "legacy": true,
+    "ref": "mobile/lib/core/app_info.dart:448"
+  },
+  "mobile.update.check_failed_err": {
+    "legacy": true,
+    "ref": "mobile/lib/state/update_controller.dart:201",
+    "types": {
+      "err": "String"
+    }
+  },
+  "mobile.update.invalid_resp": {
+    "legacy": true,
+    "ref": "mobile/lib/core/app_info.dart:463"
+  },
+  "mobile.update.no_release": {
+    "legacy": true,
+    "ref": "mobile/lib/core/app_info.dart:476"
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "desktop.rp.dlg_new": "新建反向代理",
+  "desktop.rp.empty": "暂无规则，点击「新建」添加。",
+  "desktop.rp.enable": "启用反向代理",
+  "desktop.rp.foot_tip": "本地监听并转发到远程，客户端直连 http://localhost:端口 即可抓包",
+  "desktop.rp.port_ph": "留空 = 自动选空闲端口",
+  "desktop.rp.preserve_host": "保留原始 Host 头",
+  "desktop.rp.remote_ph": "example.com:443 或 https://example.com",
+  "desktop.rp.stat_0": "0 条规则"
+}

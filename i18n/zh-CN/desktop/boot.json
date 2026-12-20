@@ -1,0 +1,9 @@
+{
+  "desktop.boot.exiting": "正在退出…",
+  "desktop.boot.init_error": "页面初始化异常，请查看诊断日志",
+  "desktop.boot.loading": "正在加载…",
+  "desktop.boot.loading_rewrite": "正在加载重写规则…",
+  "desktop.boot.loading_settings": "正在加载设置…",
+  "desktop.boot.settings_unsupported": "当前环境不支持打开设置窗口",
+  "desktop.boot.starting": "正在启动…"
+}

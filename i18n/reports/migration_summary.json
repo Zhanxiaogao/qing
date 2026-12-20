@@ -1,0 +1,44 @@
+{
+  "totalKeys": 2391,
+  "commonMerged": [
+    {
+      "key": "common.apply",
+      "flutterOld": "commonApply",
+      "diffs": {}
+    },
+    {
+      "key": "common.cancel",
+      "flutterOld": "commonCancel",
+      "diffs": {}
+    },
+    {
+      "key": "common.close",
+      "flutterOld": "commonClose",
+      "diffs": {}
+    },
+    {
+      "key": "common.confirm",
+      "flutterOld": "commonConfirm",
+      "diffs": {}
+    },
+    {
+      "key": "common.copied",
+      "flutterOld": "commonCopied",
+      "diffs": {
+        "ja": {
+          "web": "コピーしました",
+          "flutter": "コピー済み"
+        }
+      }
+    },
+    {
+      "key": "common.copy",
+      "flutterOld": "commonCopy",
+      "diffs": {}
+    }
+  ],
+  "dartRenameMapCount": 1821,
+  "dartRenamedHits": 2214,
+  "dartSkippedSuspicious": [],
+  "duplicateGroups": 37
+}

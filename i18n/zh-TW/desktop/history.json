@@ -1,0 +1,17 @@
+{
+  "desktop.history.batch_emptied": "該歷史批次的工作階段已全部刪除，批次已移除",
+  "desktop.history.clear_all_confirm_html": "確定永久刪除全部歷史紀錄（星號除外）？",
+  "desktop.history.clear_failed": "清空歷史紀錄失敗：{msg}",
+  "desktop.history.cleared": "歷史紀錄已清空",
+  "desktop.history.cleared_keep_star": "已刪除 {removed} 個歷史紀錄（保留 {kept} 個星號）",
+  "desktop.history.delete_confirm_html": "確定永久刪除歷史紀錄 <b>{name}</b> ？",
+  "desktop.history.delete_failed": "刪除歷史紀錄失敗：{msg}",
+  "desktop.history.deleted": "已刪除歷史紀錄",
+  "desktop.history.deleted_from_batch": "已從該歷史批次刪除 {n} 筆",
+  "desktop.history.empty": "暫無歷史紀錄",
+  "desktop.history.rename_dup": "已存在同名歷史紀錄，請換一個名稱",
+  "desktop.history.rename_failed": "重新命名失敗：{msg}",
+  "desktop.history.rename_label": "名稱",
+  "desktop.history.rename_title": "重新命名歷史紀錄",
+  "desktop.history.renamed": "已重新命名"
+}

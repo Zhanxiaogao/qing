@@ -1,0 +1,10 @@
+{
+  "mobile.qr.hint": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/qr_scan_page.dart:44"
+  },
+  "mobile.qr.title": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/qr_scan_page.dart:18"
+  }
+}

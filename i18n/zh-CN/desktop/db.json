@@ -1,0 +1,20 @@
+{
+  "desktop.db.bin_detected_html": "检测到二进制内容{reason}——不能作为文本显示，请切到 <b>Hex</b> 查看",
+  "desktop.db.click_expand_line": "点击展开完整单行",
+  "desktop.db.ct_binary": "Content-Type 表示二进制",
+  "desktop.db.ctrl_char_pct": "控制字符 {pct}%",
+  "desktop.db.empty_paren": "（空）",
+  "desktop.db.fold_collapse": "折叠",
+  "desktop.db.fold_expand": "展开",
+  "desktop.db.full_body_unavail": "完整正文不可用（{msg}），已显示当前缓存内容",
+  "desktop.db.invalid_utf8": "不是有效 UTF-8",
+  "desktop.db.line_more": "…（该行共 {size}，点击展开）",
+  "desktop.db.load_fail_msg": "加载失败：{msg}",
+  "desktop.db.n_lines": "{n} 行",
+  "desktop.db.not_json_raw": "非 JSON 内容，已按原文展示",
+  "desktop.db.nul_byte": "NUL 字节",
+  "desktop.db.nul_char": "NUL 字符",
+  "desktop.db.oversize_kb": "内容过大，仅显示前 {shown}KB（共 {total}KB）",
+  "desktop.db.repl_char_pct": "替换字符 {pct}%",
+  "desktop.db.unprintable_pct": "不可打印字节 {pct}%"
+}

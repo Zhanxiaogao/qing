@@ -1,0 +1,10 @@
+{
+  "desktop.rp.dlg_new": "New Reverse Proxy",
+  "desktop.rp.empty": "No rules yet. Click New to add one.",
+  "desktop.rp.enable": "Enable Reverse Proxy",
+  "desktop.rp.foot_tip": "Listens locally and forwards upstream; point clients to http://localhost:port to capture",
+  "desktop.rp.port_ph": "Blank = auto-pick free port",
+  "desktop.rp.preserve_host": "Preserve original Host header",
+  "desktop.rp.remote_ph": "example.com:443 or https://example.com",
+  "desktop.rp.stat_0": "0 rules"
+}

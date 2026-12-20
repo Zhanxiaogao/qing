@@ -1,0 +1,9 @@
+{
+  "desktop.theme.default_suffix": "(Default)",
+  "desktop.theme.mode_dark": "Theme: Dark",
+  "desktop.theme.mode_light": "Theme: Light",
+  "desktop.theme.mode_system": "Theme: Follow System",
+  "desktop.theme.preview_glass": "Liquid Glass Preview · Dialogs / Menus / Popovers",
+  "desktop.theme.preview_solid": "Solid Surface Preview · Dialogs / Menus / Popovers",
+  "desktop.theme.save_failed_revert": "Failed to save theme; reverted to previous theme"
+}

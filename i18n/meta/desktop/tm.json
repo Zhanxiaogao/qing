@@ -1,0 +1,590 @@
+{
+  "desktop.tm.added_n_devs": {
+    "desc": "Group 3C-2: 已从当前列表登记 {n} 台新设备",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tm.ai_banner_tip": {
+    "desc": "Group 3C-2: 点击打开 MCP 窗口查看/清理",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tm.ai_banner_touched": {
+    "desc": "Group 3C-2:  · AI 改过你的规则 {n} 处（点此还原）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tm.ai_banner_txt": {
+    "desc": "Group 3C-2: AI 独立配置已启用 · {n} 条 · 只对 AI 来源生效",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tm.ai_changed_rules_n": {
+    "desc": "rules_throttle_mcp: AI 改过你的规则（{n}）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tm.ai_ind_title": {
+    "desc": "Group 3C-2: AI 独立功能",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tm.ai_port_closed": {
+    "desc": "Group 3C-2: AI 调试端口已关闭",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tm.ai_port_off": {
+    "desc": "Group 3C-2: AI 调试端口未开启",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tm.ai_port_on": {
+    "desc": "Group 3C-2: AI 调试端口 {addr}",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tm.ai_port_opened": {
+    "desc": "Group 3C-2: AI 调试端口已开启：{addr}",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tm.ai_port_title": {
+    "desc": "Group 3C-2: AI 调试端口",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tm.ai_proxy_desc": {
+    "desc": "Group 3C-2: 独立监听端口：AI 操控手机时，把手机的 HTTP 代理指到这个端口，进来的流量会被标成「AI·操控」，与你正常使用手机完全区分开。<br>端口要与主代理不同；改完点保存会立即生效（占用失败会提示）。",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tm.ai_rules_title": {
+    "desc": "Group 3C-2: AI 规则",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tm.alias_ph": {
+    "desc": "Group 3C-2: 别名",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tm.all_devs_short": {
+    "desc": "Group 3C-2: 全设备",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tm.bound_dev": {
+    "desc": "Group 3C-2: 已绑定设备",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tm.clear_ai_confirm": {
+    "desc": "Group 3C-2: 清空 AI 独立配置（含改过你规则的还原记录）？此操作不可撤销。",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tm.clear_fail": {
+    "desc": "Group 3C-2: 清空失败",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tm.cleared_ai_n": {
+    "desc": "Group 3C-2: 已清空 {n} 条 AI 配置",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tm.current_addr": {
+    "desc": "rules_throttle_mcp: 当前：{addr}",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tm.debug_session": {
+    "desc": "rules_throttle_mcp: 调试会话 {id}",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tm.del_ai_rule_confirm": {
+    "desc": "Group 3C-2: 删除这条 AI 独立规则？",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tm.del_fail_short": {
+    "desc": "Group 3C-2: 删除失败",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tm.dev_mgr_title": {
+    "desc": "Group 3C-2: 设备管理",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tm.dev_tip_all": {
+    "desc": "Group 3C-2: 已识别到的全部设备（点「刷新」按当前抓包列表过滤）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tm.dev_tip_filtered": {
+    "desc": "Group 3C-2: 当前抓包列表 + 固定 + 有 AI 规则的设备",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tm.enable_ai_proxy_aria": {
+    "desc": "Group 3C-2: 启用 AI 代理",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tm.end_btn": {
+    "desc": "Group 3C-2: 结束",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tm.end_fail": {
+    "desc": "Group 3C-2: 结束失败",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tm.manage_dev": {
+    "desc": "Group 3C-2: 管理设备",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tm.mcp_cfg_menu": {
+    "desc": "Group 3C-2: 配置MCP服务器",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tm.mcp_desktop_only": {
+    "desc": "Group 3C-2: 仅桌面版支持打开 MCP 窗口",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tm.mcp_none": {
+    "desc": "Group 3C-2: 没有运行中的MCP服务器",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tm.mcp_running_n": {
+    "desc": "Group 3C-2: {n}个MCP实例正在运行中",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tm.mcp_unavail": {
+    "desc": "Group 3C-2: MCP 不可用",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tm.n_items": {
+    "desc": "rules_throttle_mcp: {n} 条",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tm.n_items_short": {
+    "desc": "Group 3C-2: {n} 条",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tm.no_ai_rules": {
+    "desc": "Group 3C-2: 暂无 AI 规则",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tm.no_bound_dev": {
+    "desc": "Group 3C-2: 暂无（AI 指定设备后出现在这里）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tm.no_calls": {
+    "desc": "Group 3C-2: 暂无调用记录",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tm.no_dev_yet": {
+    "desc": "Group 3C-2: 暂未识别到设备（有流量经过 qing 后出现在这里）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tm.no_th_rules": {
+    "desc": "Group 3C-2: 暂无网络限制规则：右键图标 → 添加规则",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tm.no_tools": {
+    "desc": "Group 3C-2: （没有可用工具）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tm.not_listening": {
+    "desc": "rules_throttle_mcp: 未监听",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tm.open_in_mcp": {
+    "desc": "Group 3C-2: 在 MCP 窗口查看",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tm.pin_always": {
+    "desc": "Group 3C-2: 固定（始终显示）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tm.pin_fail": {
+    "desc": "Group 3C-2: 固定失败",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tm.read_cfg_retry": {
+    "desc": "Group 3C-2: 读取配置失败，请重试",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tm.refresh_fail": {
+    "desc": "Group 3C-2: 刷新失败",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tm.refreshed_devs": {
+    "desc": "Group 3C-2: 已按当前抓包列表刷新",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tm.refreshing": {
+    "desc": "Group 3C-2: 刷新中…",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tm.revert_ai_confirm": {
+    "desc": "Group 3C-2: 还原 AI 对这条规则的改动？",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tm.revert_fail_short": {
+    "desc": "Group 3C-2: 还原失败",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tm.rule_idx_name": {
+    "desc": "rules_throttle_mcp: 规则{n}: {name}",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tm.rule_missing": {
+    "desc": "Group 3C-2: 这条规则已经不存在了",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tm.save_alias_fail": {
+    "desc": "Group 3C-2: 保存别名失败",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tm.save_fail_msg": {
+    "desc": "Group 3C-2: 保存失败：{msg}",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tm.saved_alias": {
+    "desc": "Group 3C-2: 已保存别名",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tm.th_all_devs": {
+    "desc": "Group 3C-2: 全部设备",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tm.th_all_devs_new": {
+    "desc": "Group 3C-2: 全部设备（含后续新接入）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tm.th_bad": {
+    "desc": "Group 3C-2: 弱网",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tm.th_bw": {
+    "desc": "Group 3C-2: 带宽",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tm.th_cur_all": {
+    "desc": "Group 3C-2: 当前：全部设备（含后续新接入）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tm.th_cur_n": {
+    "desc": "Group 3C-2: 当前：指定 {n} 台设备",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tm.th_delay": {
+    "desc": "Group 3C-2: 延迟放行",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tm.th_delay_both": {
+    "desc": "Group 3C-2: 延迟放行 · 请求 {req} / 响应 {resp}",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tm.th_delay_req": {
+    "desc": "Group 3C-2: 延迟放行 · 请求 {req}",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tm.th_delay_resp": {
+    "desc": "Group 3C-2: 延迟放行 · 响应 {resp}",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tm.th_desktop_only": {
+    "desc": "Group 3C-2: 仅桌面版支持打开限速窗口",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tm.th_fast": {
+    "desc": "Group 3C-2: 较快",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tm.th_found_devs": {
+    "desc": "Group 3C-2: 新发现 {added} 台设备，共 {total} 台",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tm.th_lat": {
+    "desc": "Group 3C-2: 延迟",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tm.th_loading_devs": {
+    "desc": "Group 3C-2: 正在读取设备…",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tm.th_loss": {
+    "desc": "Group 3C-2: 丢包",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tm.th_master_off": {
+    "desc": "Group 3C-2: 网络限制总开关已禁用，请先启用",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tm.th_mindur": {
+    "desc": "Group 3C-2: 最小耗时",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tm.th_no_dev_traffic": {
+    "desc": "Group 3C-2: 当前暂无已识别设备，请先产生抓包流量",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tm.th_no_devs": {
+    "desc": "Group 3C-2: 暂无已识别设备",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tm.th_no_devs_hint": {
+    "desc": "Group 3C-2: 有流量经过抓包代理后将自动出现，也可点击下方「刷新设备」立即同步",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tm.th_no_match_dev": {
+    "desc": "Group 3C-2: 没有匹配的设备",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tm.th_no_match_hint": {
+    "desc": "Group 3C-2: 可清空搜索词或点击下方「刷新设备」",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tm.th_off": {
+    "desc": "Group 3C-2: 网络限制已禁用",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tm.th_offline": {
+    "desc": "Group 3C-2: 离线（无响应）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tm.th_offline_dev": {
+    "desc": "Group 3C-2: 未在当前列表（离线 / 历史设备）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tm.th_offline_drop": {
+    "desc": "Group 3C-2: 离线（断开）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tm.th_on": {
+    "desc": "Group 3C-2: 网络限制已启用",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tm.th_pick_devs": {
+    "desc": "Group 3C-2: 勾选目标设备",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tm.th_refresh_devs": {
+    "desc": "Group 3C-2: 刷新设备",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tm.th_refresh_err": {
+    "desc": "Group 3C-2: 刷新失败：{msg}",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tm.th_search_dev_ph": {
+    "desc": "Group 3C-2: 搜索设备（别名 / IP / MAC）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tm.th_selected_n": {
+    "desc": "Group 3C-2: 已选 {n} 台",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tm.th_slow": {
+    "desc": "Group 3C-2: 较慢",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tm.th_synced_devs": {
+    "desc": "Group 3C-2: 已同步设备，共 {total} 台",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tm.th_syncing_devs": {
+    "desc": "Group 3C-2: 正在同步已识别的抓包设备…",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tm.token_off_tip": {
+    "desc": "Group 3C-2: 未启用访问令牌：任何能访问该端点的本机程序都可调用（设置 → 特性 → 访问令牌 可开启）。",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tm.token_on_tip": {
+    "desc": "Group 3C-2: 已启用访问令牌：请求必须带 Authorization: Bearer TOKEN（设置 → 特性 → 访问令牌）。",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tm.token_placeholder": {
+    "desc": "Group 3C-2: Bearer 您的令牌",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tm.total_n_devs": {
+    "desc": "rules_throttle_mcp: 共 {n} 台",
+    "platforms": [
+      "web"
+    ]
+  }
+}

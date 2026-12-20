@@ -1,0 +1,182 @@
+{
+  "desktop.aih.allow": {
+    "desc": "允许",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.aih.allowed": {
+    "desc": "已允许",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.aih.always_allow": {
+    "desc": "始终允许",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.aih.always_paren": {
+    "desc": "（始终）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.aih.appr_fail": {
+    "desc": "审批答复失败：{msg}",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.aih.denied": {
+    "desc": "已拒绝",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.aih.deny": {
+    "desc": "拒绝",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.aih.edit_retry": {
+    "desc": "编辑重发",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.aih.error_generic": {
+    "desc": "发生错误",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.aih.expired_invalid": {
+    "desc": "已过期 / 已失效",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.aih.img_badge_n": {
+    "desc": "图×{n}",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.aih.img_msg_paren": {
+    "desc": "(图片消息)",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.aih.interrupted_msg": {
+    "desc": "已中断当前生成（插队发送）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.aih.missing_flows_warn": {
+    "desc": "有 {n} 条会话取不到正文（可能已被清理）：{ids}",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.aih.mode_interrupt": {
+    "desc": "插队",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.aih.mode_queue": {
+    "desc": "排队",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.aih.need_approval": {
+    "desc": "需要授权：{tool}",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.aih.no_flows_sel": {
+    "desc": "未选择会话",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.aih.overwrite_btn": {
+    "desc": "覆盖",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.aih.overwrite_draft_cfm": {
+    "desc": "输入框中已有未发送的内容，确定用出错的这条消息覆盖当前草稿？",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.aih.queue_title": {
+    "desc": "待发送队列 ({n})",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.aih.req_fail_msg": {
+    "desc": "请求失败：{msg}",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.aih.scope_lbl": {
+    "desc": "范围：{scope}",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.aih.send_interrupt": {
+    "desc": "插队发送",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.aih.send_now": {
+    "desc": "立即发送",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.aih.send_queue": {
+    "desc": "排队发送",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.aih.stopped": {
+    "desc": "已停止",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.aih.stopped_queue_n": {
+    "desc": "已停止（队列中仍有 {n} 条待发）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.aih.tokens_summary": {
+    "desc": "Tokens {t} · 入 {p} / 出 {c}",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.aih.win_title": {
+    "desc": "AI 助手 — qing",
+    "platforms": [
+      "web"
+    ]
+  }
+}

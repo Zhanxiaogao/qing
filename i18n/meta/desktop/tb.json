@@ -1,0 +1,47 @@
+{
+  "desktop.tb.ai": {
+    "desc": "顶栏 AI 操作"
+  },
+  "desktop.tb.bp_off": {
+    "desc": "断点已禁用"
+  },
+  "desktop.tb.bp_pause_tip": {
+    "desc": "断点暂停徽章提示"
+  },
+  "desktop.tb.clear_flows": {
+    "desc": "清空会话提示"
+  },
+  "desktop.tb.edit_port": {
+    "desc": "顶栏修改端口号"
+  },
+  "desktop.tb.gw_off": {
+    "desc": "网关已禁用"
+  },
+  "desktop.tb.mcp_none": {
+    "desc": "无运行中 MCP 服务器提示"
+  },
+  "desktop.tb.mirror_off": {
+    "desc": "镜像已禁用"
+  },
+  "desktop.tb.qr": {
+    "desc": "顶栏证书二维码"
+  },
+  "desktop.tb.rw_off": {
+    "desc": "重写已禁用"
+  },
+  "desktop.tb.script_off": {
+    "desc": "脚本已禁用"
+  },
+  "desktop.tb.ssl_on": {
+    "desc": "SSL已启用"
+  },
+  "desktop.tb.switch_ip": {
+    "desc": "顶栏切换 IP"
+  },
+  "desktop.tb.sysproxy_off": {
+    "desc": "系统代理未设置"
+  },
+  "desktop.tb.upstream_off_tip": {
+    "desc": "二级代理未启用提示"
+  }
+}

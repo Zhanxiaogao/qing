@@ -1,0 +1,8 @@
+{
+  "err.core_disconnected": "코어 연결 끊김: {msg}",
+  "err.invalid_json": "요청 본문이 올바른 JSON이 아닙니다",
+  "err.invalid_json_response": "응답이 올바른 JSON이 아닙니다",
+  "err.invalid_locale": "지원하지 않는 언어 모드입니다: {mode}",
+  "err.invalid_png": "유효하지 않은 PNG 데이터입니다",
+  "err.method_not_allowed": "허용되지 않는 요청 메서드입니다"
+}

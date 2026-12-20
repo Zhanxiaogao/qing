@@ -1,0 +1,134 @@
+{
+  "desktop.settings.appearance.group.appearance": {
+    "legacy": true
+  },
+  "desktop.settings.appearance.language.desc": {
+    "legacy": true
+  },
+  "desktop.settings.appearance.language.title": {
+    "legacy": true
+  },
+  "desktop.settings.appearance.title": {
+    "legacy": true
+  },
+  "desktop.settings.auto_debug_off": {
+    "desc": "已关闭自动调试"
+  },
+  "desktop.settings.auto_debug_on": {
+    "desc": "已开启自动调试"
+  },
+  "desktop.settings.clear_failed_msg": {
+    "desc": "清空失败带原因"
+  },
+  "desktop.settings.default_dir": {
+    "desc": "默认目录"
+  },
+  "desktop.settings.desktop_only": {
+    "desc": "设置窗口仅桌面端打开提示"
+  },
+  "desktop.settings.dialog_err": {
+    "desc": "打不开系统对话框"
+  },
+  "desktop.settings.doc_title": {
+    "desc": "设置独立窗口 document.title"
+  },
+  "desktop.settings.effective_dir": {
+    "desc": "当前实际生效保存目录"
+  },
+  "desktop.settings.hcc_cert_ph": {
+    "desc": "按域名证书文件占位"
+  },
+  "desktop.settings.hcc_empty": {
+    "desc": "暂未配置按域名证书"
+  },
+  "desktop.settings.hcc_host_ph": {
+    "desc": "按域名证书域名占位"
+  },
+  "desktop.settings.hcc_key_ph": {
+    "desc": "按域名证书私钥占位"
+  },
+  "desktop.settings.hcc_label": {
+    "desc": "按域名客户端证书保存标签"
+  },
+  "desktop.settings.hcc_pwd_ph": {
+    "desc": "按域名证书口令占位"
+  },
+  "desktop.settings.invalid_number": {
+    "desc": "请输入有效的数值提示"
+  },
+  "desktop.settings.label_saved": {
+    "desc": "指定设置项已保存"
+  },
+  "desktop.settings.layout_switched_h": {
+    "desc": "切换水平布局 toast"
+  },
+  "desktop.settings.layout_switched_v": {
+    "desc": "切换垂直布局 toast"
+  },
+  "desktop.settings.move_btn": {
+    "desc": "迁移并生效按钮"
+  },
+  "desktop.settings.move_confirm_html": {
+    "desc": "迁移数据目录确认框 HTML"
+  },
+  "desktop.settings.move_stat_fail": {
+    "desc": "迁移统计失败"
+  },
+  "desktop.settings.move_stat_val": {
+    "desc": "迁移统计大小与文件数"
+  },
+  "desktop.settings.no_open_dir": {
+    "desc": "暂无可打开的目录"
+  },
+  "desktop.settings.open_failed": {
+    "desc": "设置窗口打开失败"
+  },
+  "desktop.settings.open_failed_msg": {
+    "desc": "设置窗口打开失败带原因"
+  },
+  "desktop.settings.open_failed_plain": {
+    "desc": "打开失败"
+  },
+  "desktop.settings.pick_desktop_only": {
+    "desc": "仅桌面版支持选择"
+  },
+  "desktop.settings.pick_failed": {
+    "desc": "选择失败"
+  },
+  "desktop.settings.pick_file": {
+    "desc": "选择文件标题"
+  },
+  "desktop.settings.pick_folder": {
+    "desc": "选择文件夹标题"
+  },
+  "desktop.settings.proxy_auth_label": {
+    "desc": "代理认证保存标签"
+  },
+  "desktop.settings.proxy_auth_off": {
+    "desc": "取消限制保存标签"
+  },
+  "desktop.settings.read_failed": {
+    "desc": "读取设置失败 toast"
+  },
+  "desktop.settings.save_failed": {
+    "desc": "设置保存失败无参"
+  },
+  "desktop.settings.save_failed_msg": {
+    "desc": "设置保存失败带原因"
+  },
+  "desktop.settings.saved": {
+    "desc": "设置已保存状态"
+  },
+  "desktop.settings.saving": {
+    "desc": "设置保存中状态"
+  },
+  "desktop.settings.sticky_cleared": {
+    "desc": "粘性数据已清空"
+  },
+  "desktop.settings.sticky_empty": {
+    "desc": "已记住粘性数据空"
+  },
+  "desktop.settings.sticky_val": {
+    "desc": "已记住 Cookie 与授权统计"
+  }
+}

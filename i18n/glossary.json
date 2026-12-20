@@ -1,0 +1,418 @@
+[
+  {
+    "zh-CN": "抓包",
+    "zh-TW": "擷取封包",
+    "en": "Capture",
+    "ja": "キャプチャ",
+    "ko": "캡처",
+    "note": "核心动作"
+  },
+  {
+    "zh-CN": "调试",
+    "zh-TW": "偵錯",
+    "en": "Debug",
+    "ja": "デバッグ",
+    "ko": "디버그",
+    "note": "工具栏主开关"
+  },
+  {
+    "zh-CN": "重写",
+    "zh-TW": "重寫",
+    "en": "Rewrite",
+    "ja": "リライト",
+    "ko": "리라이트",
+    "note": "规则模块"
+  },
+  {
+    "zh-CN": "断点",
+    "zh-TW": "中斷點",
+    "en": "Breakpoint",
+    "ja": "ブレークポイント",
+    "ko": "중단점",
+    "note": "规则模块"
+  },
+  {
+    "zh-CN": "镜像",
+    "zh-TW": "鏡像",
+    "en": "Mirror",
+    "ja": "ミラー",
+    "ko": "미러",
+    "note": "本地映射/镜像"
+  },
+  {
+    "zh-CN": "网关",
+    "zh-TW": "閘道",
+    "en": "Gateway",
+    "ja": "ゲートウェイ",
+    "ko": "게이트웨이",
+    "note": "规则模块"
+  },
+  {
+    "zh-CN": "限速 / 网络限制",
+    "zh-TW": "限速 / 網路限制",
+    "en": "Throttle",
+    "ja": "スロットリング",
+    "ko": "속도 제한",
+    "note": "弱网模拟"
+  },
+  {
+    "zh-CN": "SSL 代理",
+    "zh-TW": "SSL 代理",
+    "en": "SSL Proxying",
+    "ja": "SSL プロキシ",
+    "ko": "SSL 프록시",
+    "note": "HTTPS 解密列表"
+  },
+  {
+    "zh-CN": "二级代理 / 上游代理",
+    "zh-TW": "上游代理",
+    "en": "Upstream Proxy",
+    "ja": "アップストリームプロキシ",
+    "ko": "상위 프록시",
+    "note": "链式代理"
+  },
+  {
+    "zh-CN": "反向代理",
+    "zh-TW": "反向代理",
+    "en": "Reverse Proxy",
+    "ja": "リバースプロキシ",
+    "ko": "리버스 프록시",
+    "note": "转发规则"
+  },
+  {
+    "zh-CN": "无痕模式",
+    "zh-TW": "無痕模式",
+    "en": "Incognito",
+    "ja": "シークレットモード",
+    "ko": "시크릿 모드",
+    "note": "不写入历史"
+  },
+  {
+    "zh-CN": "协同模式",
+    "zh-TW": "協同模式",
+    "en": "Collaborative Mode",
+    "ja": "連携モード",
+    "ko": "협업 모드",
+    "note": "APK 与桌面端协同"
+  },
+  {
+    "zh-CN": "单体模式",
+    "zh-TW": "單機模式",
+    "en": "Standalone Mode",
+    "ja": "スタンドアロンモード",
+    "ko": "단독 모드",
+    "note": "手机本地抓包"
+  },
+  {
+    "zh-CN": "自动解密",
+    "zh-TW": "自動解密",
+    "en": "Auto Decrypt",
+    "ja": "自動復号",
+    "ko": "자동 복호화",
+    "note": "HTTPS MITM"
+  },
+  {
+    "zh-CN": "会话",
+    "zh-TW": "工作階段",
+    "en": "Session",
+    "ja": "セッション",
+    "ko": "세션",
+    "note": "列表中单条 Flow"
+  },
+  {
+    "zh-CN": "流量",
+    "zh-TW": "流量",
+    "en": "Traffic",
+    "ja": "トラフィック",
+    "ko": "트래픽",
+    "note": "抓包流量"
+  },
+  {
+    "zh-CN": "请求",
+    "zh-TW": "請求",
+    "en": "Request",
+    "ja": "リクエスト",
+    "ko": "요청",
+    "note": "HTTP Request"
+  },
+  {
+    "zh-CN": "响应",
+    "zh-TW": "回應",
+    "en": "Response",
+    "ja": "レスポンス",
+    "ko": "응답",
+    "note": "HTTP Response"
+  },
+  {
+    "zh-CN": "请求头 / 响应头",
+    "zh-TW": "標頭",
+    "en": "Headers",
+    "ja": "ヘッダー",
+    "ko": "헤더",
+    "note": "HTTP Headers"
+  },
+  {
+    "zh-CN": "请求体 / 响应体",
+    "zh-TW": "內容主體",
+    "en": "Body",
+    "ja": "ボディ",
+    "ko": "본문",
+    "note": "HTTP Body"
+  },
+  {
+    "zh-CN": "证书",
+    "zh-TW": "憑證",
+    "en": "Certificate",
+    "ja": "証明書",
+    "ko": "인증서",
+    "note": "CA 证书"
+  },
+  {
+    "zh-CN": "根证书",
+    "zh-TW": "根憑證",
+    "en": "Root CA",
+    "ja": "ルート証明書",
+    "ko": "루트 인증서",
+    "note": "MITM CA"
+  },
+  {
+    "zh-CN": "脚本",
+    "zh-TW": "指令碼",
+    "en": "Script",
+    "ja": "スクリプト",
+    "ko": "스크립트",
+    "note": "自定义脚本"
+  },
+  {
+    "zh-CN": "工具箱",
+    "zh-TW": "工具箱",
+    "en": "Toolkit",
+    "ja": "ツールキット",
+    "ko": "도구 모음",
+    "note": "编解码等工具"
+  },
+  {
+    "zh-CN": "历史记录",
+    "zh-TW": "歷史紀錄",
+    "en": "History",
+    "ja": "履歴",
+    "ko": "기록",
+    "note": "历史批次"
+  },
+  {
+    "zh-CN": "应用过滤",
+    "zh-TW": "應用程式過濾",
+    "en": "App Filter",
+    "ja": "アプリフィルター",
+    "ko": "앱 필터",
+    "note": "Android 分应用抓包"
+  },
+  {
+    "zh-CN": "悬浮窗",
+    "zh-TW": "懸浮視窗",
+    "en": "Floating Overlay",
+    "ja": "フローティング表示",
+    "ko": "플로팅 창",
+    "note": "Android 悬浮控制"
+  },
+  {
+    "zh-CN": "快捷磁贴",
+    "zh-TW": "快速設定方塊",
+    "en": "Quick Settings Tile",
+    "ja": "クイック設定タイル",
+    "ko": "빠른 설정 타일",
+    "note": "Android 状态栏磁贴"
+  },
+  {
+    "zh-CN": "外观与主题",
+    "zh-TW": "外觀與主題",
+    "en": "Appearance & Theme",
+    "ja": "外観とテーマ",
+    "ko": "모양 및 테마",
+    "note": "设置分组"
+  },
+  {
+    "zh-CN": "界面语言",
+    "zh-TW": "介面語言",
+    "en": "Language",
+    "ja": "言語",
+    "ko": "언어",
+    "note": "设置项"
+  },
+  {
+    "zh-CN": "跟随系统",
+    "zh-TW": "跟隨系統",
+    "en": "Follow System",
+    "ja": "システムに従う",
+    "ko": "시스템 설정 따르기",
+    "note": "选项默认项"
+  },
+  {
+    "zh-CN": "浅色",
+    "zh-TW": "淺色",
+    "en": "Light",
+    "ja": "ライト",
+    "ko": "라이트",
+    "note": "主题模式"
+  },
+  {
+    "zh-CN": "深色",
+    "zh-TW": "深色",
+    "en": "Dark",
+    "ja": "ダーク",
+    "ko": "다크",
+    "note": "主题模式"
+  },
+  {
+    "zh-CN": "强调色",
+    "zh-TW": "強調色",
+    "en": "Accent Color",
+    "ja": "アクセントカラー",
+    "ko": "강조 색상",
+    "note": "主题色"
+  },
+  {
+    "zh-CN": "代码配色",
+    "zh-TW": "程式碼配色",
+    "en": "Code Theme",
+    "ja": "コードテーマ",
+    "ko": "코드 테마",
+    "note": "高亮配色"
+  },
+  {
+    "zh-CN": "界面字体",
+    "zh-TW": "介面字型",
+    "en": "UI Font",
+    "ja": "UI フォント",
+    "ko": "UI 글꼴",
+    "note": "字体设置"
+  },
+  {
+    "zh-CN": "二维码",
+    "zh-TW": "QR 碼",
+    "en": "QR Code",
+    "ja": "QR コード",
+    "ko": "QR 코드",
+    "note": "独立子窗"
+  },
+  {
+    "zh-CN": "容错级别",
+    "zh-TW": "容錯等級",
+    "en": "Error Correction",
+    "ja": "誤り訂正レベル",
+    "ko": "오류 수정 수준",
+    "note": "QR ECC"
+  },
+  {
+    "zh-CN": "复制",
+    "zh-TW": "複製",
+    "en": "Copy",
+    "ja": "コピー",
+    "ko": "복사",
+    "note": "通用动作"
+  },
+  {
+    "zh-CN": "已复制",
+    "zh-TW": "已複製",
+    "en": "Copied",
+    "ja": "コピーしました",
+    "ko": "복사됨",
+    "note": "Toast"
+  },
+  {
+    "zh-CN": "复制失败",
+    "zh-TW": "複製失敗",
+    "en": "Copy failed",
+    "ja": "コピーに失敗しました",
+    "ko": "복사 실패",
+    "note": "Toast"
+  },
+  {
+    "zh-CN": "保存",
+    "zh-TW": "儲存",
+    "en": "Save",
+    "ja": "保存",
+    "ko": "저장",
+    "note": "通用动作"
+  },
+  {
+    "zh-CN": "导出失败",
+    "zh-TW": "匯出失敗",
+    "en": "Export failed",
+    "ja": "エクスポートに失敗しました",
+    "ko": "내보내기 실패",
+    "note": "Toast"
+  },
+  {
+    "zh-CN": "打开文件夹",
+    "zh-TW": "開啟資料夾",
+    "en": "Show in Folder",
+    "ja": "フォルダーを開く",
+    "ko": "폴더 열기",
+    "note": "Toast 操作"
+  },
+  {
+    "zh-CN": "取消",
+    "zh-TW": "取消",
+    "en": "Cancel",
+    "ja": "キャンセル",
+    "ko": "취소",
+    "note": "通用按钮"
+  },
+  {
+    "zh-CN": "应用",
+    "zh-TW": "套用",
+    "en": "Apply",
+    "ja": "適用",
+    "ko": "적용",
+    "note": "通用按钮"
+  },
+  {
+    "zh-CN": "确认",
+    "zh-TW": "確認",
+    "en": "Confirm",
+    "ja": "確認",
+    "ko": "확인",
+    "note": "通用按钮"
+  },
+  {
+    "zh-CN": "关闭",
+    "zh-TW": "關閉",
+    "en": "Close",
+    "ja": "閉じる",
+    "ko": "닫기",
+    "note": "通用按钮"
+  },
+  {
+    "zh-CN": "最小化",
+    "zh-TW": "最小化",
+    "en": "Minimize",
+    "ja": "最小化",
+    "ko": "최소화",
+    "note": "窗口按钮"
+  },
+  {
+    "zh-CN": "最大化",
+    "zh-TW": "最大化",
+    "en": "Maximize",
+    "ja": "最大化",
+    "ko": "최대화",
+    "note": "窗口按钮"
+  },
+  {
+    "zh-CN": "还原",
+    "zh-TW": "還原",
+    "en": "Restore",
+    "ja": "元に戻す",
+    "ko": "이전 크기로 복원",
+    "note": "窗口按钮"
+  },
+  {
+    "zh-CN": "正在启动…",
+    "zh-TW": "正在啟動…",
+    "en": "Starting…",
+    "ja": "起動中…",
+    "ko": "시작 중…",
+    "note": "启动遮罩"
+  }
+]

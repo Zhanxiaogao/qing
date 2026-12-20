@@ -1,0 +1,10 @@
+{
+  "desktop.cp.exec_fail": "執行失敗：{msg}",
+  "desktop.cp.expand_in_menu": "該項需要在選單裡展開",
+  "desktop.cp.hint": "輸入關鍵字搜尋命令（選單項 / 設定）",
+  "desktop.cp.no_match": "沒有符合的項",
+  "desktop.cp.open_settings": "設定 › 開啟設定",
+  "desktop.cp.placeholder": "搜尋命令（選單項 / 設定）…",
+  "desktop.cp.quickbar": "設定 › 自訂快捷列",
+  "desktop.cp.shortcuts": "設定 › 快捷鍵"
+}

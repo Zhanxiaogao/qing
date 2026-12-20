@@ -1,0 +1,11 @@
+{
+  "desktop.fr.dropped_tip": "有 {n} 条连接没进抓包列表，点击查看原因",
+  "desktop.fr.perf_high": "高",
+  "desktop.fr.perf_high_hint": "实时（每帧刷新）",
+  "desktop.fr.perf_low": "低",
+  "desktop.fr.perf_low_hint": "约 500ms 一批",
+  "desktop.fr.perf_mid": "中",
+  "desktop.fr.perf_mid_hint": "约 100ms 一批",
+  "desktop.fr.perf_toast": "抓包性能：{label}（{hint}）",
+  "desktop.fr.reconnected": "已重新连接内核"
+}

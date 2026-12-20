@@ -1,0 +1,233 @@
+{
+  "mobile.controller.collab_need_desktop": {
+    "legacy": true,
+    "ref": "mobile/lib/state/capture_controller.dart:635"
+  },
+  "mobile.controller.collab_need_target": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/capture_list_page.dart:952"
+  },
+  "mobile.controller.collab_reconnect_failed": {
+    "legacy": true,
+    "ref": "mobile/lib/state/capture_controller.dart:659",
+    "types": {
+      "err": "String"
+    }
+  },
+  "mobile.controller.collab_reconnect_title": {
+    "legacy": true,
+    "ref": "mobile/lib/state/capture_controller.dart:656"
+  },
+  "mobile.controller.collab_unreachable": {
+    "legacy": true,
+    "ref": "mobile/lib/state/capture_controller.dart:655"
+  },
+  "mobile.controller.history_auto_save": {
+    "legacy": true,
+    "ref": "mobile/lib/state/capture_controller.dart:1427"
+  },
+  "mobile.controller.history_stop_save": {
+    "legacy": true,
+    "ref": "mobile/lib/state/capture_controller.dart:1452"
+  },
+  "mobile.controller.kernel_init_failed": {
+    "legacy": true,
+    "ref": "mobile/lib/state/capture_controller.dart:398",
+    "types": {
+      "err": "String"
+    }
+  },
+  "mobile.controller.kernel_not_ready_later": {
+    "legacy": true,
+    "ref": "mobile/lib/state/capture_controller.dart:803"
+  },
+  "mobile.controller.kernel_not_ready_retry": {
+    "legacy": true,
+    "ref": "mobile/lib/state/capture_controller.dart:392"
+  },
+  "mobile.controller.refresh_flows_failed": {
+    "legacy": true,
+    "ref": "mobile/lib/state/capture_controller.dart:836",
+    "types": {
+      "err": "String"
+    }
+  },
+  "mobile.controller.start_err": {
+    "legacy": true,
+    "ref": "mobile/lib/state/capture_controller.dart:1063",
+    "types": {
+      "err": "String"
+    }
+  },
+  "mobile.controller.start_failed": {
+    "legacy": true,
+    "ref": "mobile/lib/state/capture_controller.dart:1054"
+  },
+  "mobile.controller.stop_failed": {
+    "legacy": true,
+    "ref": "mobile/lib/state/capture_controller.dart:1009",
+    "types": {
+      "err": "String"
+    }
+  },
+  "mobile.controller.switch_desktop_failed": {
+    "legacy": true,
+    "ref": "mobile/lib/state/capture_controller.dart:1118"
+  },
+  "mobile.controller.sync_bp_err": {
+    "legacy": true,
+    "ref": "mobile/lib/state/capture_controller.dart:1260",
+    "types": {
+      "err": "String"
+    }
+  },
+  "mobile.controller.sync_bp_merge": {
+    "legacy": true,
+    "ref": "mobile/lib/state/capture_controller.dart:1289",
+    "types": {
+      "count": "int"
+    }
+  },
+  "mobile.controller.sync_bp_read_err": {
+    "legacy": true,
+    "ref": "mobile/lib/state/capture_controller.dart:1265"
+  },
+  "mobile.controller.sync_bp_replace": {
+    "legacy": true,
+    "ref": "mobile/lib/state/capture_controller.dart:1261",
+    "types": {
+      "count": "int"
+    }
+  },
+  "mobile.controller.sync_done": {
+    "legacy": true,
+    "ref": "mobile/lib/state/capture_controller.dart:1383",
+    "types": {
+      "summary": "String"
+    }
+  },
+  "mobile.controller.sync_empty": {
+    "legacy": true,
+    "ref": "mobile/lib/state/capture_controller.dart:1382"
+  },
+  "mobile.controller.sync_failed": {
+    "legacy": true,
+    "ref": "mobile/lib/state/capture_controller.dart:1386",
+    "types": {
+      "err": "String"
+    }
+  },
+  "mobile.controller.sync_fetch_failed": {
+    "legacy": true,
+    "ref": "mobile/lib/state/capture_controller.dart:1211"
+  },
+  "mobile.controller.sync_gw_err": {
+    "legacy": true,
+    "ref": "mobile/lib/state/capture_controller.dart:1296",
+    "types": {
+      "err": "String"
+    }
+  },
+  "mobile.controller.sync_gw_merge": {
+    "legacy": true,
+    "ref": "mobile/lib/state/capture_controller.dart:1325",
+    "types": {
+      "count": "int"
+    }
+  },
+  "mobile.controller.sync_gw_read_err": {
+    "legacy": true,
+    "ref": "mobile/lib/state/capture_controller.dart:1301"
+  },
+  "mobile.controller.sync_gw_replace": {
+    "legacy": true,
+    "ref": "mobile/lib/state/capture_controller.dart:1297",
+    "types": {
+      "count": "int"
+    }
+  },
+  "mobile.controller.sync_hl_done": {
+    "legacy": true,
+    "ref": "mobile/lib/state/capture_controller.dart:1369"
+  },
+  "mobile.controller.sync_hl_err": {
+    "legacy": true,
+    "ref": "mobile/lib/state/capture_controller.dart:1368",
+    "types": {
+      "err": "String"
+    }
+  },
+  "mobile.controller.sync_not_collab": {
+    "legacy": true,
+    "ref": "mobile/lib/state/capture_controller.dart:1206"
+  },
+  "mobile.controller.sync_rewrite_err": {
+    "legacy": true,
+    "ref": "mobile/lib/state/capture_controller.dart:1222",
+    "types": {
+      "err": "String"
+    }
+  },
+  "mobile.controller.sync_rewrite_folder_err": {
+    "legacy": true,
+    "ref": "mobile/lib/state/capture_controller.dart:1234"
+  },
+  "mobile.controller.sync_rewrite_merge": {
+    "legacy": true,
+    "ref": "mobile/lib/state/capture_controller.dart:1250",
+    "types": {
+      "count": "int"
+    }
+  },
+  "mobile.controller.sync_rewrite_read_err": {
+    "legacy": true,
+    "ref": "mobile/lib/state/capture_controller.dart:1228"
+  },
+  "mobile.controller.sync_rewrite_replace": {
+    "legacy": true,
+    "ref": "mobile/lib/state/capture_controller.dart:1223",
+    "types": {
+      "count": "int"
+    }
+  },
+  "mobile.controller.sync_ssl_done": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/tools_page.dart:222"
+  },
+  "mobile.controller.sync_ssl_err": {
+    "legacy": true,
+    "ref": "mobile/lib/state/capture_controller.dart:1375",
+    "types": {
+      "err": "String"
+    }
+  },
+  "mobile.controller.sync_th_err": {
+    "legacy": true,
+    "ref": "mobile/lib/state/capture_controller.dart:1332",
+    "types": {
+      "err": "String"
+    }
+  },
+  "mobile.controller.sync_th_merge": {
+    "legacy": true,
+    "ref": "mobile/lib/state/capture_controller.dart:1361",
+    "types": {
+      "count": "int"
+    }
+  },
+  "mobile.controller.sync_th_read_err": {
+    "legacy": true,
+    "ref": "mobile/lib/state/capture_controller.dart:1337"
+  },
+  "mobile.controller.sync_th_replace": {
+    "legacy": true,
+    "ref": "mobile/lib/state/capture_controller.dart:1333",
+    "types": {
+      "count": "int"
+    }
+  },
+  "mobile.controller.unknown_app": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/flow_detail_page.dart:849"
+  }
+}

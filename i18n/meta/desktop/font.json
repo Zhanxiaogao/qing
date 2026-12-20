@@ -1,0 +1,17 @@
+{
+  "desktop.font.current_default": {
+    "desc": "字体列表置顶项：当前默认"
+  },
+  "desktop.font.default_sans": {
+    "desc": "字体设置：当前默认（系统无衬线）"
+  },
+  "desktop.font.follow_system": {
+    "desc": "字体设置：跟随系统"
+  },
+  "desktop.font.no_match": {
+    "desc": "字体搜索无结果"
+  },
+  "desktop.font.system_sans": {
+    "desc": "字体列表置顶副标：系统无衬线"
+  }
+}

@@ -1,0 +1,113 @@
+{
+  "desktop.win.maximize": {
+    "desc": "子窗标题栏最大化按钮提示"
+  },
+  "desktop.win.minimize": {
+    "desc": "窗口最小化按钮提示"
+  },
+  "desktop.win.no_standalone": {
+    "desc": "当前环境不支持独立窗口"
+  },
+  "desktop.win.open_desktop_only": {
+    "desc": "某窗口需要在桌面端打开"
+  },
+  "desktop.win.open_failed_msg": {
+    "desc": "打开窗口失败"
+  },
+  "desktop.win.restore": {
+    "desc": "子窗标题栏还原按钮提示"
+  },
+  "desktop.win.this_prefix": {
+    "desc": "该"
+  },
+  "desktop.win.title.aiwin": {
+    "desc": "子窗标题：AI 助手"
+  },
+  "desktop.win.title.bpeditwin": {
+    "desc": "子窗标题：断点详情"
+  },
+  "desktop.win.title.bpexecwin": {
+    "desc": "子窗标题：断点执行器"
+  },
+  "desktop.win.title.bpwin": {
+    "desc": "子窗标题：断点列表"
+  },
+  "desktop.win.title.codecwin": {
+    "desc": "子窗标题：工具箱"
+  },
+  "desktop.win.title.curloptwin": {
+    "desc": "子窗标题：cURL 选项"
+  },
+  "desktop.win.title.detailwin": {
+    "desc": "子窗标题：会话详情"
+  },
+  "desktop.win.title.devtoolswin": {
+    "desc": "子窗标题：开发小工具"
+  },
+  "desktop.win.title.dynassistwin": {
+    "desc": "子窗标题：变量助手"
+  },
+  "desktop.win.title.gatewaywin": {
+    "desc": "子窗标题：网关列表"
+  },
+  "desktop.win.title.hostswin": {
+    "desc": "子窗标题：Hosts 管理"
+  },
+  "desktop.win.title.interceptwin": {
+    "desc": "子窗标题：拦截器"
+  },
+  "desktop.win.title.ipquerywin": {
+    "desc": "子窗标题：IP 查询"
+  },
+  "desktop.win.title.mcpwin": {
+    "desc": "子窗标题：MCP 服务器"
+  },
+  "desktop.win.title.mirrorwin": {
+    "desc": "子窗标题：镜像"
+  },
+  "desktop.win.title.modassistwin": {
+    "desc": "子窗标题：修改助手"
+  },
+  "desktop.win.title.qrwin": {
+    "desc": "子窗标题：二维码"
+  },
+  "desktop.win.title.reverseproxywin": {
+    "desc": "子窗标题：反向代理"
+  },
+  "desktop.win.title.rewriteeditwin": {
+    "desc": "子窗标题：重写详情"
+  },
+  "desktop.win.title.rewritewin": {
+    "desc": "子窗标题：重写规则"
+  },
+  "desktop.win.title.scripteditwin": {
+    "desc": "子窗标题：脚本编辑器"
+  },
+  "desktop.win.title.scripttplwin": {
+    "desc": "子窗标题：脚本模板"
+  },
+  "desktop.win.title.scriptwin": {
+    "desc": "子窗标题：脚本列表"
+  },
+  "desktop.win.title.setwin": {
+    "desc": "子窗标题：设置"
+  },
+  "desktop.win.title.shortcutswin": {
+    "desc": "子窗标题：快捷键"
+  },
+  "desktop.win.title.sslwin": {
+    "desc": "子窗标题：SSL代理"
+  },
+  "desktop.win.title.terminalwin": {
+    "desc": "子窗标题：代理终端"
+  },
+  "desktop.win.title.throttlewin": {
+    "desc": "子窗标题：网络限制列表"
+  },
+  "desktop.win.title.upstreamwin": {
+    "desc": "子窗标题：二级代理"
+  },
+  "desktop.win.unknown_tool": {
+    "desc": "未知工具窗口"
+  }
+}

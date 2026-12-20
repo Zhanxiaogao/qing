@@ -1,0 +1,7 @@
+{
+  "mobile.native.android_device": "Android 裝置",
+  "mobile.native.build_debug": "除錯建置",
+  "mobile.native.sig_debug": "除錯簽章",
+  "mobile.native.sig_release": "正式簽章",
+  "mobile.native.unknown_cert": "未知憑證"
+}

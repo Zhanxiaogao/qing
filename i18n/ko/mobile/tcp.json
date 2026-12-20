@@ -1,0 +1,7 @@
+{
+  "mobile.tcp.empty_sub": "캡처된 원본 TCP 세그먼트가 없습니다",
+  "mobile.tcp.empty_title": "TCP 메시지 스트림 없음",
+  "mobile.tcp.no_seg_sub": "아직 전송된 데이터가 없습니다",
+  "mobile.tcp.no_seg_title": "TCP 세그먼트 없음",
+  "mobile.tcp.sniffed_proto": "감지 프로토콜: {proto}"
+}

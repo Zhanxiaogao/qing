@@ -1,0 +1,299 @@
+{
+  "mobile.collab.active_tag": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/collab_page.dart:734"
+  },
+  "mobile.collab.add_target_desc": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/collab_page.dart:428"
+  },
+  "mobile.collab.add_target_title": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/collab_page.dart:422"
+  },
+  "mobile.collab.addr_hint": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/collab_page.dart:462"
+  },
+  "mobile.collab.addr_label": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/collab_page.dart:460"
+  },
+  "mobile.collab.apps_synced": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/collab_page.dart:335",
+    "types": {
+      "apps": "String",
+      "icons": "String"
+    }
+  },
+  "mobile.collab.apps_up_to_date": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/collab_page.dart:334",
+    "types": {
+      "count": "String"
+    }
+  },
+  "mobile.collab.broadcasting_hint": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/collab_page.dart:545"
+  },
+  "mobile.collab.ca_active_note": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/collab_page.dart:194"
+  },
+  "mobile.collab.ca_auto_added_note": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/collab_page.dart:195"
+  },
+  "mobile.collab.ca_need_install_note": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/collab_page.dart:197"
+  },
+  "mobile.collab.connect_btn": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/collab_page.dart:573"
+  },
+  "mobile.collab.connect_save_btn": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/collab_page.dart:480"
+  },
+  "mobile.collab.connected_desk_msg": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/collab_page.dart:209",
+    "types": {
+      "cert": "String",
+      "hint": "String",
+      "name": "String"
+    }
+  },
+  "mobile.collab.current_actions_sec": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/collab_page.dart:583"
+  },
+  "mobile.collab.custom_name_hint": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/collab_page.dart:263"
+  },
+  "mobile.collab.custom_name_label": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/collab_page.dart:262"
+  },
+  "mobile.collab.custom_name_tip": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/collab_page.dart:747"
+  },
+  "mobile.collab.custom_name_title": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/collab_page.dart:245"
+  },
+  "mobile.collab.default_name_info": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/collab_page.dart:251",
+    "types": {
+      "name": "String"
+    }
+  },
+  "mobile.collab.desk_capturing": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/collab_page.dart:205"
+  },
+  "mobile.collab.desk_stopped_hint": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/collab_page.dart:206"
+  },
+  "mobile.collab.disc_state_idle": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/collab_page.dart:563"
+  },
+  "mobile.collab.disc_state_run": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/collab_page.dart:563"
+  },
+  "mobile.collab.err_invalid_addr": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/collab_page.dart:84"
+  },
+  "mobile.collab.err_need_port": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/collab_page.dart:128"
+  },
+  "mobile.collab.lan_discovery_title": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/collab_page.dart:528"
+  },
+  "mobile.collab.no_lan_found": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/collab_page.dart:546"
+  },
+  "mobile.collab.note_name_hint": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/collab_page.dart:489"
+  },
+  "mobile.collab.note_name_label": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/collab_page.dart:488"
+  },
+  "mobile.collab.orig_name": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/collab_page.dart:662",
+    "types": {
+      "name": "String"
+    }
+  },
+  "mobile.collab.push_fail": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/collab_page.dart:338",
+    "types": {
+      "err": "String"
+    }
+  },
+  "mobile.collab.refresh_lan_tip": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/collab_page.dart:387"
+  },
+  "mobile.collab.remove_btn": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/collab_page.dart:301"
+  },
+  "mobile.collab.remove_desktop_tip": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/collab_page.dart:757"
+  },
+  "mobile.collab.remove_err": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/collab_page.dart:313",
+    "types": {
+      "err": "String"
+    }
+  },
+  "mobile.collab.remove_msg": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/collab_page.dart:300",
+    "types": {
+      "addr": "String",
+      "name": "String"
+    }
+  },
+  "mobile.collab.remove_title": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/collab_page.dart:299"
+  },
+  "mobile.collab.removed_fail": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/collab_page.dart:309",
+    "types": {
+      "name": "String"
+    }
+  },
+  "mobile.collab.removed_ok": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/collab_page.dart:309",
+    "types": {
+      "name": "String"
+    }
+  },
+  "mobile.collab.rename_fail": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/collab_page.dart:293"
+  },
+  "mobile.collab.rescan": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/collab_page.dart:535"
+  },
+  "mobile.collab.restore_default": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/collab_page.dart:278"
+  },
+  "mobile.collab.restored_default_name": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/collab_page.dart:292"
+  },
+  "mobile.collab.resync_apps_sub": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/collab_page.dart:597"
+  },
+  "mobile.collab.resync_apps_title": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/collab_page.dart:594",
+    "types": {
+      "name": "String"
+    }
+  },
+  "mobile.collab.saved_ext_msg": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/collab_page.dart:148",
+    "types": {
+      "addr": "String",
+      "name": "String"
+    }
+  },
+  "mobile.collab.saved_ext_toast": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/collab_page.dart:150",
+    "types": {
+      "name": "String"
+    }
+  },
+  "mobile.collab.saved_switch_toast": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/collab_page.dart:211",
+    "types": {
+      "name": "String"
+    }
+  },
+  "mobile.collab.saved_targets_count": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/collab_page.dart:698",
+    "types": {
+      "count": "int"
+    }
+  },
+  "mobile.collab.scan_qr_btn": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/collab_page.dart:447"
+  },
+  "mobile.collab.searching": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/collab_page.dart:535"
+  },
+  "mobile.collab.switched_collab": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/collab_page.dart:632"
+  },
+  "mobile.collab.switched_standalone": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/collab_page.dart:633"
+  },
+  "mobile.collab.switched_target": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/collab_page.dart:232",
+    "types": {
+      "name": "String"
+    }
+  },
+  "mobile.collab.tag_ext_proxy": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/collab_page.dart:715"
+  },
+  "mobile.collab.tag_qing_desktop": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/collab_page.dart:715"
+  },
+  "mobile.collab.title": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/collab_page.dart:384"
+  },
+  "mobile.collab.toggle_collab_off": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/collab_page.dart:620"
+  },
+  "mobile.collab.toggle_collab_on": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/collab_page.dart:619"
+  },
+  "mobile.collab.toggle_collab_sub": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/collab_page.dart:623"
+  }
+}

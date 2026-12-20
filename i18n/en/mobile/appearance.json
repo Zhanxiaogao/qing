@@ -1,0 +1,17 @@
+{
+  "mobile.appearance.accent_button": "Accent Button Preview",
+  "mobile.appearance.accent_custom": "Custom",
+  "mobile.appearance.accent_hint": "Matches desktop default amber #FCB334. Changes sync with the floating overlay.",
+  "mobile.appearance.accent_title": "Accent Color",
+  "mobile.appearance.custom_accent_error": "Enter a valid HEX color (e.g. #1e88e5)",
+  "mobile.appearance.custom_accent_label": "HEX Color",
+  "mobile.appearance.custom_accent_title": "Custom Accent Color (HEX)",
+  "mobile.appearance.language": "Language",
+  "mobile.appearance.language_hint": "Follow System matches your device locale (falling back to English if unsupported). Changes apply immediately.",
+  "mobile.appearance.preview": "Live Preview",
+  "mobile.appearance.theme_dark": "Dark",
+  "mobile.appearance.theme_light": "Light",
+  "mobile.appearance.theme_mode": "Theme Mode",
+  "mobile.appearance.theme_system_hint": "Follow System automatically syncs with Android light/dark mode.",
+  "mobile.appearance.title": "Appearance & Theme"
+}

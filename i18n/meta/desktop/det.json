@@ -1,0 +1,176 @@
+{
+  "desktop.det.ab_badge_auto": {
+    "desc": "自动绕行横幅徽章：自动绕行"
+  },
+  "desktop.det.ab_badge_cert": {
+    "desc": "自动绕行横幅徽章：证书拒认"
+  },
+  "desktop.det.ab_btn_promote": {
+    "desc": "转永久绕行按钮"
+  },
+  "desktop.det.ab_btn_remove": {
+    "desc": "移出临时绕行按钮"
+  },
+  "desktop.det.ab_btn_settings": {
+    "desc": "打开 SSL 代理设置按钮"
+  },
+  "desktop.det.ab_no_ssl_win": {
+    "desc": "不支持打开独立 SSL 窗口提示"
+  },
+  "desktop.det.ab_not_in_table": {
+    "desc": "自动绕行横幅摘要（已移出绕行表）"
+  },
+  "desktop.det.ab_not_in_table_tip": {
+    "desc": "移出临时绕行按钮禁用原因"
+  },
+  "desktop.det.ab_promoted": {
+    "desc": "转永久绕行成功提示"
+  },
+  "desktop.det.ab_removed": {
+    "desc": "移出临时绕行成功提示"
+  },
+  "desktop.det.ab_summary_bypassed": {
+    "desc": "自动绕行横幅摘要（已绕行）"
+  },
+  "desktop.det.ab_summary_bypassed_rule": {
+    "desc": "自动绕行横幅摘要（命中泛域名规则）"
+  },
+  "desktop.det.ab_summary_failed": {
+    "desc": "自动绕行横幅摘要（证书拒认）"
+  },
+  "desktop.det.ab_summary_failed_rule": {
+    "desc": "自动绕行横幅摘要（证书拒认命中规则）"
+  },
+  "desktop.det.b64_decode_title": {
+    "desc": "Base64 解码弹窗标题"
+  },
+  "desktop.det.click_expand_decode": {
+    "desc": "智能解码按钮悬停提示"
+  },
+  "desktop.det.copied_decode": {
+    "desc": "复制解码结果成功提示"
+  },
+  "desktop.det.copy_decode_tip": {
+    "desc": "复制解码结果按钮提示"
+  },
+  "desktop.det.ct_req_suffix": {
+    "desc": "仅存在请求内容类型时的标注"
+  },
+  "desktop.det.ip_aria": {
+    "desc": "服务器 IP 浮窗无障碍标签"
+  },
+  "desktop.det.ip_copied": {
+    "desc": "复制 IP 成功提示"
+  },
+  "desktop.det.ip_copy": {
+    "desc": "复制 IP 按钮"
+  },
+  "desktop.det.ip_copy_all": {
+    "desc": "复制全部 IP 信息按钮"
+  },
+  "desktop.det.ip_fail": {
+    "desc": "IP 查询失败兜底"
+  },
+  "desktop.det.ip_fail_msg": {
+    "desc": "IP 查询失败详情"
+  },
+  "desktop.det.ip_info_copied": {
+    "desc": "复制 IP 信息成功提示"
+  },
+  "desktop.det.ip_isp": {
+    "desc": "IP 信息字段：运营商"
+  },
+  "desktop.det.ip_loading": {
+    "desc": "IP 查询浮窗加载中文案"
+  },
+  "desktop.det.ip_loc": {
+    "desc": "IP 信息字段：归属地"
+  },
+  "desktop.det.ip_open_win": {
+    "desc": "打开独立 IP 查询窗口按钮"
+  },
+  "desktop.det.ip_org": {
+    "desc": "IP 信息字段：组织"
+  },
+  "desktop.det.ip_port": {
+    "desc": "IP 信息字段：目标端口"
+  },
+  "desktop.det.ip_ptr": {
+    "desc": "IP 信息字段：反向解析"
+  },
+  "desktop.det.ip_query_tip": {
+    "desc": "服务器 IP 按钮悬停提示"
+  },
+  "desktop.det.jwt_decode_title": {
+    "desc": "JWT 解码弹窗标题"
+  },
+  "desktop.det.jwt_expired": {
+    "desc": "JWT 令牌已过期徽章"
+  },
+  "desktop.det.jwt_valid_until": {
+    "desc": "JWT 令牌有效期徽章"
+  },
+  "desktop.det.op_fail": {
+    "desc": "通用操作失败提示"
+  },
+  "desktop.det.ov_conn_id": {
+    "desc": "总览字段：连接 ID"
+  },
+  "desktop.det.ov_err_reason": {
+    "desc": "总览字段：错误原因"
+  },
+  "desktop.det.ov_replay_val": {
+    "desc": "总览值：重放请求"
+  },
+  "desktop.det.ov_server_ip": {
+    "desc": "总览字段：服务器 IP"
+  },
+  "desktop.det.ov_src_app": {
+    "desc": "总览字段：来源应用"
+  },
+  "desktop.det.ov_src_dev": {
+    "desc": "总览字段：来源设备"
+  },
+  "desktop.det.ov_tunnel": {
+    "desc": "总览字段：隧道"
+  },
+  "desktop.det.ov_tunnel_val": {
+    "desc": "总览值：未解密隧道"
+  },
+  "desktop.det.size_split": {
+    "desc": "总览大小拆分（头+体）"
+  },
+  "desktop.det.smart_decode_aria": {
+    "desc": "智能解码浮窗无障碍标签"
+  },
+  "desktop.det.tls_cert_warn": {
+    "desc": "TLS 字段：证书告警"
+  },
+  "desktop.det.ts_detail": {
+    "desc": "时间戳解码后的本地与 UTC 时间详情"
+  },
+  "desktop.det.ts_ms_title": {
+    "desc": "Unix 毫秒级时间戳解码标题"
+  },
+  "desktop.det.ts_sec_title": {
+    "desc": "Unix 秒级时间戳解码标题"
+  },
+  "desktop.det.url_decode_title": {
+    "desc": "URL 解码弹窗标题"
+  },
+  "desktop.det.wf_download": {
+    "desc": "耗时瀑布图：内容下载阶段"
+  },
+  "desktop.det.wf_head": {
+    "desc": "耗时分析折叠头标题"
+  },
+  "desktop.det.wf_send": {
+    "desc": "耗时瀑布图：请求发送阶段"
+  },
+  "desktop.det.wf_total": {
+    "desc": "耗时瀑布图：总耗时行"
+  },
+  "desktop.det.wf_ttfb": {
+    "desc": "耗时瀑布图：等待响应阶段"
+  }
+}

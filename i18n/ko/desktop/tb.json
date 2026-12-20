@@ -1,0 +1,17 @@
+{
+  "desktop.tb.ai": "AI 작업",
+  "desktop.tb.bp_off": "중단점 비활성화됨",
+  "desktop.tb.bp_pause_tip": "중단점에 의해 일시정지된 요청이 있습니다",
+  "desktop.tb.clear_flows": "세션 비우기",
+  "desktop.tb.edit_port": "포트 변경",
+  "desktop.tb.gw_off": "게이트웨이 비활성화됨",
+  "desktop.tb.mcp_none": "실행 중인 MCP 서버 없음",
+  "desktop.tb.mirror_off": "미러 비활성화됨",
+  "desktop.tb.qr": "인증서 QR 코드",
+  "desktop.tb.rw_off": "재작성 비활성화됨",
+  "desktop.tb.script_off": "스크립트 비활성화됨",
+  "desktop.tb.ssl_on": "SSL 활성화됨",
+  "desktop.tb.switch_ip": "IP 전환",
+  "desktop.tb.sysproxy_off": "시스템 프록시 꺼짐",
+  "desktop.tb.upstream_off_tip": "업스트림 프록시 꺼짐 (클릭: 전환 / 우클릭: 메뉴)"
+}

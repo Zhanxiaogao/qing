@@ -1,0 +1,20 @@
+{
+  "desktop.hw.autosave": "Auto-save",
+  "desktop.hw.batch_cnt": "{batches} batches · {items} items",
+  "desktop.hw.close_tab": "Close tab",
+  "desktop.hw.cur_debug_tip": "Current debug session",
+  "desktop.hw.empty_html": "No history yet.<br>The current batch is auto-saved when pausing or exiting.",
+  "desktop.hw.fav_session_tip": "{name} · Favorite session",
+  "desktop.hw.legacy_reason": "Pre-upgrade history",
+  "desktop.hw.load_failed": "Load failed",
+  "desktop.hw.loading": "Loading history…",
+  "desktop.hw.manual_fav": "Manual favorite",
+  "desktop.hw.manual_save": "Manual save",
+  "desktop.hw.meta_line": "Records: {count}  Duration: {dur}",
+  "desktop.hw.new_api_tab": "New API request (Ctrl+T · Right-click to import from clipboard)",
+  "desktop.hw.pruned_toast": "History too large; older batches were pruned automatically",
+  "desktop.hw.save_failed": "Failed to save history: {msg}",
+  "desktop.hw.sidebar_aria": "Sidebar panel",
+  "desktop.hw.star": "Add star",
+  "desktop.hw.unstar": "Remove star"
+}

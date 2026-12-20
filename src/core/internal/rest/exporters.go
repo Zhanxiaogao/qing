@@ -5,6 +5,8 @@ import (
 	"fmt"
 	"net/url"
 	"strings"
+
+	"qing/core/internal/i18n"
 )
 
 // CurlExportOptions 控制 cURL 生成选项。
@@ -193,8 +195,13 @@ func toPostmanItems(nodes []*CollectionNode) []interface{} {
 	return out
 }
 
-// ExportCollectionMarkdown 生成集合接口文档 Markdown。
+// ExportCollectionMarkdown 生成集合接口文档 Markdown（按当前生效语言）。
 func ExportCollectionMarkdown(c *CollectionNode) string {
+	return ExportCollectionMarkdownLocale(c, i18n.ActiveLocale())
+}
+
+// ExportCollectionMarkdownLocale 按指定语言生成集合接口文档 Markdown。
+func ExportCollectionMarkdownLocale(c *CollectionNode, locale string) string {
 	if c == nil {
 		return ""
 	}
@@ -212,14 +219,14 @@ func ExportCollectionMarkdown(c *CollectionNode) string {
 					sb.WriteString(n.API.Documentation.Content + "\n\n")
 				}
 				if len(n.API.URL.Query) > 0 {
-					sb.WriteString("**Query 参数**\n\n| 参数 | 值 | 说明 |\n|---|---|---|\n")
+					sb.WriteString(i18n.T(locale, i18n.KeyCoreRestMdQueryHdr))
 					for _, q := range n.API.URL.Query {
 						sb.WriteString(fmt.Sprintf("| %s | %s | %s |\n", q.Key, q.Value, q.Desc))
 					}
 					sb.WriteString("\n")
 				}
 				if len(n.API.Headers) > 0 {
-					sb.WriteString("**请求头**\n\n| Header | Value |\n|---|---|\n")
+					sb.WriteString(i18n.T(locale, i18n.KeyCoreRestMdHeadersHdr))
 					for _, h := range n.API.Headers {
 						if !h.Internal {
 							sb.WriteString(fmt.Sprintf("| %s | %s |\n", h.Key, h.Value))
@@ -228,7 +235,7 @@ func ExportCollectionMarkdown(c *CollectionNode) string {
 					sb.WriteString("\n")
 				}
 				if n.API.Body.Text != "" {
-					sb.WriteString("**请求体 (" + n.API.Body.Mode + ")**\n\n```\n" + n.API.Body.Text + "\n```\n\n")
+					sb.WriteString(i18n.T(locale, i18n.KeyCoreRestMdBodyHdr, "mode", n.API.Body.Mode) + "\n\n```\n" + n.API.Body.Text + "\n```\n\n")
 				}
 			} else {
 				sb.WriteString(fmt.Sprintf("%s %s\n\n", strings.Repeat("#", level), n.Name))

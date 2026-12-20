@@ -1,0 +1,10 @@
+{
+  "desktop.rp.dlg_new": "새 리버스 프록시",
+  "desktop.rp.empty": "규칙이 없습니다. 새로 만들기를 클릭하세요.",
+  "desktop.rp.enable": "리버스 프록시 활성화",
+  "desktop.rp.foot_tip": "로컬에서 수신하여 원격으로 전달합니다. http://localhost:port 연결",
+  "desktop.rp.port_ph": "비워두면 빈 포트 자동 선택",
+  "desktop.rp.preserve_host": "원본 Host 헤더 유지",
+  "desktop.rp.remote_ph": "example.com:443 또는 https://example.com",
+  "desktop.rp.stat_0": "규칙 0개"
+}

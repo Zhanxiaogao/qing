@@ -1,0 +1,80 @@
+{
+  "desktop.dbt.copied_big_mb": {
+    "desc": "Group 2D: 正文较大（{mb} MB），已直接复制全文到剪贴板",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.dbt.copy_big_fail": {
+    "desc": "Group 2D: 正文较大，复制失败请使用另存为",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.dbt.early_hint_empty": {
+    "desc": "Group 2D: 这条 1xx 没有带任何头",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.dbt.item_seq_prefix": {
+    "desc": "Group 2D: 第 {i} 条 ·",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.dbt.no_console": {
+    "desc": "Group 2D: 本会话没有控制台输出",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.dbt.no_early_hints": {
+    "desc": "Group 2D: 本次请求没有早期提示（1xx 中间响应）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.dbt.no_query_params": {
+    "desc": "Group 2D: 无查询参数",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.dbt.no_resp_headers": {
+    "desc": "Group 2D: 无响应头",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.dbt.no_set_cookie": {
+    "desc": "Group 2D: 无 Set-Cookie",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.dbt.query_params": {
+    "desc": "Group 2D: 查询参数",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.dbt.resp_content_view": {
+    "desc": "Response content view aria label",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.dbt.status_code_n": {
+    "desc": "Group 2D: 状态码 {code}",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.dbt.view_decoded": {
+    "desc": "Group 2D: 解码",
+    "platforms": [
+      "web"
+    ]
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "desktop.clip.empty": "クリップボードが空です",
+  "desktop.clip.import_name": "クリップボードからインポート",
+  "desktop.clip.read_fail": "クリップボードの読み取りに失敗しました",
+  "desktop.clip.unrecognized": "クリップボードの内容を認識できません（HAR / .flow / HTTP）",
+  "desktop.clip.unsupported": "この環境はクリップボード読み取り非対応です"
+}

@@ -1,0 +1,326 @@
+{
+  "desktop.fg.batch_limit_exceeded": {
+    "desc": "flow_codegen: 批量重发总次数超过上限（{a} × {b} = {total}，上限 100 次）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fg.batch_resend_done_skip": {
+    "desc": "flow_codegen: 已批量重发 {ok} 条{skipPart}",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fg.batch_resend_started": {
+    "desc": "flow_codegen: 已开始批量重发 {flows} 条会话 × {n} 次（共 {total} 次）{failPart}{skipPart}",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fg.batch_resend_summary": {
+    "desc": "flow_codegen: 批量重发：成功 {ok} 条，失败 {fail} 条{skipPart}",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fg.body_truncated": {
+    "desc": "flow_codegen: （请求体共 {total}，已截断：仅解析前 {kept}）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fg.body_unavailable": {
+    "desc": "flow_codegen: （正文 {size} 未取到：可能超过 64MB 上限或已落盘未加载）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fg.body_word": {
+    "desc": "flow_codegen: 正文",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fg.content_fallback": {
+    "desc": "flow_codegen: 内容",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fg.copied_all": {
+    "desc": "flow_codegen: 已复制全部内容",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fg.copied_code": {
+    "desc": "flow_codegen: 已复制代码",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fg.copied_curl": {
+    "desc": "flow_codegen: 已复制 cURL 命令",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fg.copied_curl_multi": {
+    "desc": "flow_codegen: 已复制 {n} 条 cURL 命令{skipPart}",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fg.copied_field_multi": {
+    "desc": "flow_codegen: 已复制 {n} 个{label}{suffix}",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fg.copied_label": {
+    "desc": "flow_codegen: 已复制{label}",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fg.copied_summary_multi": {
+    "desc": "flow_codegen: 已复制 {n} 条接口摘要",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fg.deduped_suffix": {
+    "desc": "flow_codegen: （已去重）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fg.fail_part": {
+    "desc": "flow_codegen: ，失败 {n} 条",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fg.file_entry": {
+    "desc": "flow_codegen: （文件，{prefix}{size}）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fg.hdr_req_body": {
+    "desc": "flow_codegen: --- 请求体 ---",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fg.hdr_req_headers": {
+    "desc": "flow_codegen: --- 请求头 ---",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fg.hdr_resp_body": {
+    "desc": "flow_codegen: --- 响应体 ---",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fg.hdr_resp_headers": {
+    "desc": "flow_codegen: --- 响应头 ---",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fg.interval_part": {
+    "desc": "flow_codegen: ，间隔 {ms}ms",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fg.inverted_n": {
+    "desc": "flow_codegen: 已反选 {n} 条",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fg.list_no_flows": {
+    "desc": "flow_codegen: 列表里没有会话",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fg.more_langs_tip": {
+    "desc": "flow_codegen: 若需要更多语言或网络库，可前往 GitHub 提交需求",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fg.no_codegen_req": {
+    "desc": "flow_codegen: 该会话没有可生成代码的 http(s) 请求",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fg.no_field_multi": {
+    "desc": "flow_codegen: 选中的会话没有可复制的{label}",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fg.no_http_url": {
+    "desc": "flow_codegen: 该会话没有可复制的 http(s) URL",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fg.no_http_url_multi": {
+    "desc": "flow_codegen: 选中的会话没有可复制的 http(s) URL",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fg.no_summary_multi": {
+    "desc": "flow_codegen: 选中的会话没有可复制的接口摘要",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fg.none_replayable": {
+    "desc": "flow_codegen: 选中的会话均不可重发：{reason}",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fg.not_captured_fmt": {
+    "desc": "flow_codegen: （未抓取{kind}：{why}{sizePart}）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fg.omitted_bin": {
+    "desc": "flow_codegen: （已省略：二进制内容）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fg.omitted_bin_req": {
+    "desc": "flow_codegen: （已省略：二进制请求体，{size}）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fg.omitted_bin_size": {
+    "desc": "flow_codegen: （已省略：二进制内容，{size}）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fg.omitted_img_bin": {
+    "desc": "flow_codegen: （已省略：图片/二进制内容，约 {size}）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fg.reason_binary_type": {
+    "desc": "flow_codegen: 二进制类型",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fg.reason_not_captured": {
+    "desc": "flow_codegen: 未抓取",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fg.reason_spool_evicted": {
+    "desc": "flow_codegen: 缓存已被淘汰",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fg.reason_spool_failed": {
+    "desc": "flow_codegen: 落盘失败",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fg.reason_too_large": {
+    "desc": "flow_codegen: 正文过大",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fg.req_body_unavailable": {
+    "desc": "flow_codegen: （请求体 {size} 未取到：可能超过 64MB 上限或已落盘未加载）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fg.resend_scheduled": {
+    "desc": "flow_codegen: 已开始重发 {n} 次{ivPart}，结果会陆续出现在列表里",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fg.resent_one": {
+    "desc": "flow_codegen: 已重发 1 条{idPart}",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fg.same_host_multi": {
+    "desc": "flow_codegen: （涉及 {n} 个域名）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fg.selected_same_host": {
+    "desc": "flow_codegen: 已选中同域名 {n} 条{tip}",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fg.size_total_part": {
+    "desc": "flow_codegen: ，共 {size}",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fg.skip_unreplayable": {
+    "desc": "flow_codegen: （跳过 {n} 条不可重发）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fg.skipped_non_http": {
+    "desc": "flow_codegen: （跳过 {n} 条非 HTTP(S)）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fg.sum_path": {
+    "desc": "flow_codegen: 接口路径：",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fg.sum_req": {
+    "desc": "flow_codegen: 请求参数：",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fg.sum_req_id": {
+    "desc": "flow_codegen: 请求id：",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fg.sum_resp": {
+    "desc": "flow_codegen: 响应结果：",
+    "platforms": [
+      "web"
+    ]
+  }
+}

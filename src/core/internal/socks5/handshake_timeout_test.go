@@ -12,6 +12,8 @@ import (
 	"net"
 	"testing"
 	"time"
+
+	"qing/core/internal/testutil"
 )
 
 // startEchoServer 起一个把收到的字节原样回写的靶子。
@@ -73,7 +75,7 @@ func TestHandshakeTimeoutClosesSilentClient(t *testing.T) {
 	defer c.Close()
 	// 故意一个字节都不发。
 
-	_ = c.SetReadDeadline(time.Now().Add(3 * time.Second))
+	_ = c.SetReadDeadline(time.Now().Add(testutil.RelaxUpper(3 * time.Second)))
 	start := time.Now()
 	buf := make([]byte, 1)
 	_, rerr := c.Read(buf)
@@ -82,8 +84,9 @@ func TestHandshakeTimeoutClosesSilentClient(t *testing.T) {
 	if rerr == nil {
 		t.Fatalf("服务端竟然回了字节 %v（不该有任何应答）", buf)
 	}
-	if elapsed >= 1500*time.Millisecond {
-		t.Fatalf("静默客户端在 %v 后才断开 —— 说明握手阶段没有读超时（期望 ~150ms）", elapsed)
+	limit := testutil.RelaxUpper(1500 * time.Millisecond)
+	if elapsed >= limit {
+		t.Fatalf("静默客户端在 %v 后才断开（上限 %v）—— 说明握手阶段没有读超时（期望 ~150ms）", elapsed, limit)
 	}
 	t.Logf("静默客户端在 %v 后被断开（handshakeTimeout=%v）", elapsed, s.handshakeTimeout())
 }

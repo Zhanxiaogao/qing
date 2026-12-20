@@ -1,0 +1,59 @@
+{
+  "desktop.stats.by_app": {
+    "desc": "按应用"
+  },
+  "desktop.stats.by_device": {
+    "desc": "按设备"
+  },
+  "desktop.stats.by_host": {
+    "desc": "按域名"
+  },
+  "desktop.stats.by_method": {
+    "desc": "按方法"
+  },
+  "desktop.stats.by_mime": {
+    "desc": "按响应类型"
+  },
+  "desktop.stats.by_proto": {
+    "desc": "按协议"
+  },
+  "desktop.stats.by_status": {
+    "desc": "按状态码"
+  },
+  "desktop.stats.calculating": {
+    "desc": "统计中"
+  },
+  "desktop.stats.export_csv": {
+    "desc": "导出 CSV 按钮"
+  },
+  "desktop.stats.export_csv_tip": {
+    "desc": "导出 CSV 提示"
+  },
+  "desktop.stats.group_by": {
+    "desc": "分组维度"
+  },
+  "desktop.stats.kw_ph": {
+    "desc": "过滤分组占位"
+  },
+  "desktop.stats.refresh_tip": {
+    "desc": "重新统计提示"
+  },
+  "desktop.stats.sort_avg": {
+    "desc": "按平均耗时"
+  },
+  "desktop.stats.sort_by": {
+    "desc": "排序口径"
+  },
+  "desktop.stats.sort_count": {
+    "desc": "按条数"
+  },
+  "desktop.stats.sort_errors": {
+    "desc": "按异常数"
+  },
+  "desktop.stats.sort_name": {
+    "desc": "按名称"
+  },
+  "desktop.stats.sort_size": {
+    "desc": "按体积"
+  }
+}

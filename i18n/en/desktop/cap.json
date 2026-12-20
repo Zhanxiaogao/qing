@@ -1,0 +1,19 @@
+{
+  "desktop.cap.autosave_reason": "Auto-saved on pause",
+  "desktop.cap.btn_debug": "Capture",
+  "desktop.cap.btn_pause": "Pause",
+  "desktop.cap.listening": "Listening",
+  "desktop.cap.op_failed": "Operation failed",
+  "desktop.cap.paused": "Paused",
+  "desktop.cap.paused_released": "Capture paused (port released)",
+  "desktop.cap.started_listen": "Capture started (listening on {addr})",
+  "desktop.cap.started_no_cert": "Capture started (root CA not installed; HTTPS will fail — click the SSL icon to install)",
+  "desktop.cap.sysproxy_auto_web": "Proxy auth enabled; system proxy switched to Web",
+  "desktop.cap.sysproxy_fail": "Failed to set system proxy (start capture first)",
+  "desktop.cap.sysproxy_fail_msg": "Failed to set system proxy: {msg}",
+  "desktop.cap.sysproxy_off": "System proxy disabled",
+  "desktop.cap.sysproxy_on": "System proxy enabled",
+  "desktop.cap.tip_pause": "Pause capture",
+  "desktop.cap.tip_start": "Start capture",
+  "desktop.cap.toggle_retrying": "Toggle failed: core unresponsive, retrying…"
+}

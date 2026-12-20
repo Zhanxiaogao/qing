@@ -1,0 +1,20 @@
+{
+  "desktop.hw.autosave": "자동 저장",
+  "desktop.hw.batch_cnt": "{batches}배치 · {items}개",
+  "desktop.hw.close_tab": "탭 닫기",
+  "desktop.hw.cur_debug_tip": "현재 디버그 세션",
+  "desktop.hw.empty_html": "기록이 없습니다.<br>일시 중지하거나 종료할 때 현재 배치가 자동 저장됩니다.",
+  "desktop.hw.fav_session_tip": "{name} · 즐겨찾기 세션",
+  "desktop.hw.legacy_reason": "업그레이드 전 기록",
+  "desktop.hw.load_failed": "불러오기 실패",
+  "desktop.hw.loading": "기록 불러오는 중…",
+  "desktop.hw.manual_fav": "수동 즐겨찾기",
+  "desktop.hw.manual_save": "수동 저장",
+  "desktop.hw.meta_line": "기록 수: {count}  지속 시간: {dur}",
+  "desktop.hw.new_api_tab": "새 API 요청(Ctrl+T · 마우스 오른쪽 버튼 클릭으로 클립보드에서 가져오기)",
+  "desktop.hw.pruned_toast": "기록 데이터가 너무 커서 이전 배치를 자동으로 정리했습니다",
+  "desktop.hw.save_failed": "기록 저장 실패: {msg}",
+  "desktop.hw.sidebar_aria": "사이드바 패널",
+  "desktop.hw.star": "별표 추가",
+  "desktop.hw.unstar": "별표 해제"
+}

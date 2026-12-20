@@ -1,0 +1,11 @@
+{
+  "desktop.jank.clear_btn": "Clear",
+  "desktop.jank.clear_confirm": "Clear jank logs? A 'cleared' entry will remain recording the cleared total.",
+  "desktop.jank.cleared_msg": "Cleared {size} ({lines} lines)",
+  "desktop.jank.level_detail": "Detailed mode on: 30ms threshold (30MB cap, persists across restarts)",
+  "desktop.jank.level_lite": "Lite mode: records stalls over 100ms only (6MB cap)",
+  "desktop.jank.meta": "Using {used} / {limit} · {files} files",
+  "desktop.jank.open_dir_desktop_only": "Opening the folder is supported on desktop only",
+  "desktop.jank.switched_detail": "Switched to detailed mode (persists across restarts)",
+  "desktop.jank.switched_lite": "Switched back to lite mode"
+}

@@ -1,0 +1,6 @@
+{
+  "desktop.hist.clear_aria": "清空历史记录",
+  "desktop.hist.clear_tip": "清空历史记录（星标除外）",
+  "desktop.hist.mode_tip": "点击切换「调试 / 接口」历史",
+  "desktop.hist.retention_tip": "缓存时间"
+}

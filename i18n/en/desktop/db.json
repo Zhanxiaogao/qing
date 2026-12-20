@@ -1,0 +1,20 @@
+{
+  "desktop.db.bin_detected_html": "Binary content detected{reason} — cannot display as text; switch to <b>Hex</b> view",
+  "desktop.db.click_expand_line": "Click to expand full line",
+  "desktop.db.ct_binary": "Content-Type indicates binary",
+  "desktop.db.ctrl_char_pct": "Control chars {pct}%",
+  "desktop.db.empty_paren": "(empty)",
+  "desktop.db.fold_collapse": "Collapse",
+  "desktop.db.fold_expand": "Expand",
+  "desktop.db.full_body_unavail": "Full body unavailable ({msg}); showing cached content",
+  "desktop.db.invalid_utf8": "Invalid UTF-8",
+  "desktop.db.line_more": "… ({size} on this line; click to expand)",
+  "desktop.db.load_fail_msg": "Load failed: {msg}",
+  "desktop.db.n_lines": "{n} lines",
+  "desktop.db.not_json_raw": "Not JSON; shown as plain text",
+  "desktop.db.nul_byte": "NUL byte",
+  "desktop.db.nul_char": "NUL character",
+  "desktop.db.oversize_kb": "Content too large; showing first {shown}KB of {total}KB",
+  "desktop.db.repl_char_pct": "Replacement chars {pct}%",
+  "desktop.db.unprintable_pct": "Unprintable bytes {pct}%"
+}

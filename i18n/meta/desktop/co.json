@@ -1,0 +1,38 @@
+{
+  "desktop.co.compressed": {
+    "desc": "添加 --compressed"
+  },
+  "desktop.co.compressed_desc": {
+    "desc": "compressed 说明"
+  },
+  "desktop.co.cookie": {
+    "desc": "包含 Cookie"
+  },
+  "desktop.co.cookie_desc": {
+    "desc": "Cookie 说明"
+  },
+  "desktop.co.escape": {
+    "desc": "转义引号"
+  },
+  "desktop.co.escape_desc": {
+    "desc": "转义引号说明"
+  },
+  "desktop.co.inc_headers": {
+    "desc": "包含请求头"
+  },
+  "desktop.co.inc_headers_desc": {
+    "desc": "请求头说明"
+  },
+  "desktop.co.long_form": {
+    "desc": "使用长参数"
+  },
+  "desktop.co.long_form_desc": {
+    "desc": "长参数说明"
+  },
+  "desktop.co.note": {
+    "desc": "cURL 选项底部说明"
+  },
+  "desktop.co.sub": {
+    "desc": "cURL 选项副标题"
+  }
+}

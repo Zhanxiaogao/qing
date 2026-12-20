@@ -13,6 +13,7 @@ import (
 	"strings"
 	"time"
 
+	"qing/core/internal/i18n"
 	"qing/core/internal/proxy"
 )
 
@@ -278,21 +279,21 @@ func RunRestScript(ctx context.Context, env proxy.ScriptEnv, phase, code string,
 		}
 	}
 	if py == "" {
-		return out, fmt.Errorf("未找到 Python 解释器（可在设置中配置脚本环境）")
+		return out, fmt.Errorf("%s", i18n.TActive(i18n.KeyCoreRestScNoPython))
 	}
 
 	runnerFile, err := os.CreateTemp("", "qing-rest-runner-*.py")
 	if err != nil {
-		return out, fmt.Errorf("创建临时脚本运行器失败: %w", err)
+		return out, fmt.Errorf("%s: %w", i18n.TActive(i18n.KeyCoreRestScTmpCreate, "err", err), err)
 	}
 	runnerPath := runnerFile.Name()
 	defer os.Remove(runnerPath)
 	if _, err := runnerFile.WriteString(pyScriptRunner); err != nil {
 		_ = runnerFile.Close()
-		return out, fmt.Errorf("写入临时脚本运行器失败: %w", err)
+		return out, fmt.Errorf("%s: %w", i18n.TActive(i18n.KeyCoreRestScTmpWrite, "err", err), err)
 	}
 	if err := runnerFile.Close(); err != nil {
-		return out, fmt.Errorf("关闭临时脚本运行器失败: %w", err)
+		return out, fmt.Errorf("%s: %w", i18n.TActive(i18n.KeyCoreRestScTmpClose, "err", err), err)
 	}
 
 	runCtx, cancel := context.WithTimeout(ctx, 10*time.Second)
@@ -321,10 +322,10 @@ func RunRestScript(ctx context.Context, env proxy.ScriptEnv, phase, code string,
 		if msg == "" {
 			msg = err.Error()
 		}
-		return out, fmt.Errorf("脚本执行失败: %s", msg)
+		return out, fmt.Errorf("%s", i18n.TActive(i18n.KeyCoreRestScExecFail, "msg", msg))
 	}
 	if err := json.Unmarshal(bytes.TrimSpace(stdout.Bytes()), &out); err != nil {
-		return out, fmt.Errorf("脚本输出解析失败: %w", err)
+		return out, fmt.Errorf("%s: %w", i18n.TActive(i18n.KeyCoreRestScOutParse, "err", err), err)
 	}
 	return out, nil
 }

@@ -17,7 +17,7 @@
     {
       "id": "exit-mask",
       "file": "src/core/cmd/desktop/nativewindow_windows.go",
-      "script": "(function(){\n  var m = document.getElementById('bootMask');\n  if (!m) return;\n  var t = document.getElementById('bootText');\n  if (t) t.textContent = '正在退出…';\n  m.style.display = 'flex';\n  m.style.opacity = '1';\n  m.classList.remove('hide');\n  m.style.pointerEvents = 'auto';\n})()",
+      "script": "(function(){\n  var m = document.getElementById('bootMask');\n  if (!m) return;\n  var t = document.getElementById('bootText');\n  if (t) t.textContent = (window.QI18N && window.QI18N.t) ? window.QI18N.t('boot.exiting') : 'Exiting…';\n  m.style.display = 'flex';\n  m.style.opacity = '1';\n  m.classList.remove('hide');\n  m.style.pointerEvents = 'auto';\n})()",
       "desc": "退出遮罩：把页面内 #bootMask 显示出来并把 #bootText 改写为「正在退出…」；对应壳契约表「启动/退出遮罩 #bootMask、#bootText（只切 .hide 类，禁止条件渲染卸载）」"
     },
     {

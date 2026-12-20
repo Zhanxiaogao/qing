@@ -1,0 +1,17 @@
+{
+  "mobile.network_settings.block_quic": "QUIC 차단 (UDP 443)",
+  "mobile.network_settings.block_quic_sub": "앱을 TCP HTTPS/H2로 전환시켜 캡처 완전성을 높입니다",
+  "mobile.network_settings.custom_dns_hint": "예: 223.5.5.5 (비우면 시스템)",
+  "mobile.network_settings.custom_dns_label": "사용자 지정 DNS 주소",
+  "mobile.network_settings.dns_ali": "AliDNS 223.5.5.5",
+  "mobile.network_settings.dns_tencent": "DNSPod 119.29.29.29",
+  "mobile.network_settings.err_invalid_dns": "유효한 IPv4 / IPv6 주소를 입력하세요",
+  "mobile.network_settings.err_invalid_dns_snack": "잘못된 DNS 형식입니다. 유효한 IPv4/IPv6 주소를 입력하세요",
+  "mobile.network_settings.hint_footer": "팁: 비우고 저장하면 기본 DNS로 돌아갑니다. 다음 VPN 시작 시 적용됩니다.",
+  "mobile.network_settings.quick_select_dns": "자주 사용하는 DNS",
+  "mobile.network_settings.saved_custom_dns": "DNS 설정 저장됨: {dns}",
+  "mobile.network_settings.saved_system_dns": "시스템 DNS로 전환했습니다",
+  "mobile.network_settings.sec_quic": "QUIC 및 전송 제어",
+  "mobile.network_settings.sec_upstream_dns": "업스트림 DNS 서버",
+  "mobile.network_settings.title": "네트워크 및 DNS"
+}

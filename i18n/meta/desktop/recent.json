@@ -1,0 +1,14 @@
+{
+  "desktop.recent.cleared": {
+    "desc": "已清除最近打开记录"
+  },
+  "desktop.recent.empty": {
+    "desc": "暂无记录"
+  },
+  "desktop.recent.invalid": {
+    "desc": "记录已失效"
+  },
+  "desktop.recent.no_path_why": {
+    "desc": "记录无可用路径"
+  }
+}

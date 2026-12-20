@@ -1,0 +1,21 @@
+{
+  "desktop.stats.by_app": "アプリ別",
+  "desktop.stats.by_device": "端末別",
+  "desktop.stats.by_host": "ホスト別",
+  "desktop.stats.by_method": "メソッド別",
+  "desktop.stats.by_mime": "MIME 別",
+  "desktop.stats.by_proto": "プロトコル別",
+  "desktop.stats.by_status": "ステータス別",
+  "desktop.stats.calculating": "集計中…",
+  "desktop.stats.export_csv": "CSV 出力",
+  "desktop.stats.export_csv_tip": "現在のレポートを CSV 出力",
+  "desktop.stats.group_by": "グループ化",
+  "desktop.stats.kw_ph": "グループで絞り込み（例: example.com）",
+  "desktop.stats.refresh_tip": "再集計",
+  "desktop.stats.sort_avg": "平均時間順",
+  "desktop.stats.sort_by": "並び替え",
+  "desktop.stats.sort_count": "件数順",
+  "desktop.stats.sort_errors": "エラー数順",
+  "desktop.stats.sort_name": "名前順",
+  "desktop.stats.sort_size": "サイズ順"
+}

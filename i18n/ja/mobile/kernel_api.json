@@ -1,0 +1,18 @@
+{
+  "mobile.kernel_api.action_failed_http": "処理失敗 (HTTP {code})",
+  "mobile.kernel_api.extend_failed_http": "延長失敗 (HTTP {code})",
+  "mobile.kernel_api.invalid_expr": "式が無効です",
+  "mobile.kernel_api.parse_curl_err": "cURL 解析エラー：{err}",
+  "mobile.kernel_api.parse_curl_failed": "cURL の解析に失敗しました",
+  "mobile.kernel_api.parse_flow_failed": ".flow の解析に失敗しました",
+  "mobile.kernel_api.preview_failed_err": "プレビュー失敗：{err}",
+  "mobile.kernel_api.preview_failed_http": "プレビュー失敗 (HTTP {code})",
+  "mobile.kernel_api.replace_file_failed_http": "ファイル置換失敗 (HTTP {code})",
+  "mobile.kernel_api.save_note_failed": "メモの保存に失敗しました",
+  "mobile.kernel_api.save_note_failed_http": "メモ保存失敗 (HTTP {code})",
+  "mobile.kernel_api.save_timeout_failed_http": "タイムアウト保存失敗 (HTTP {code})",
+  "mobile.kernel_api.search_err": "検索エラー：{err}",
+  "mobile.kernel_api.search_failed_http": "検索失敗 (HTTP {code})",
+  "mobile.kernel_api.undo_replace_failed_http": "置換取り消し失敗 (HTTP {code})",
+  "mobile.kernel_api.validate_failed_http": "検証失敗 (HTTP {code})"
+}

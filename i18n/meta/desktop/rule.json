@@ -1,0 +1,74 @@
+{
+  "desktop.rule.add_rule": {
+    "desc": "添加规则"
+  },
+  "desktop.rule.disable": {
+    "desc": "禁用"
+  },
+  "desktop.rule.disabled_item": {
+    "desc": "已停用某规则"
+  },
+  "desktop.rule.empty_folder": {
+    "desc": "文件夹为空"
+  },
+  "desktop.rule.empty_list": {
+    "desc": "暂无规则"
+  },
+  "desktop.rule.enable": {
+    "desc": "启用"
+  },
+  "desktop.rule.enabled_item": {
+    "desc": "已启用某规则"
+  },
+  "desktop.rule.fallback_n": {
+    "desc": "规则序号兜底名"
+  },
+  "desktop.rule.label.breakpoint": {
+    "desc": "规则名：断点"
+  },
+  "desktop.rule.label.gateway": {
+    "desc": "规则名：网关"
+  },
+  "desktop.rule.label.hosts": {
+    "desc": "规则名：Hosts 管理"
+  },
+  "desktop.rule.label.mirror": {
+    "desc": "规则名：镜像"
+  },
+  "desktop.rule.label.reverseproxy": {
+    "desc": "规则名：反向代理"
+  },
+  "desktop.rule.label.rewrite": {
+    "desc": "规则名：重写"
+  },
+  "desktop.rule.label.script": {
+    "desc": "规则名：脚本"
+  },
+  "desktop.rule.label.throttle": {
+    "desc": "规则名：网络限制"
+  },
+  "desktop.rule.manage_rules": {
+    "desc": "管理规则"
+  },
+  "desktop.rule.master_disabled": {
+    "desc": "规则总开关已禁用"
+  },
+  "desktop.rule.speed_disabled": {
+    "desc": "网速限制已禁用"
+  },
+  "desktop.rule.speed_enabled": {
+    "desc": "网速限制已启用"
+  },
+  "desktop.rule.state_disabled": {
+    "desc": "某规则已禁用"
+  },
+  "desktop.rule.state_enabled": {
+    "desc": "某规则已启用"
+  },
+  "desktop.rule.toggle_fail_msg": {
+    "desc": "切换规则失败"
+  },
+  "desktop.rule.unknown_kind": {
+    "desc": "未知规则类型"
+  }
+}

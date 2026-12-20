@@ -1,0 +1,59 @@
+{
+  "desktop.rewrite.doc_title": {
+    "desc": "重写规则独立窗口 document.title"
+  },
+  "desktop.rewrite.edit_title_prefix": {
+    "desc": "编辑重写规则窗标题前缀"
+  },
+  "desktop.rewrite.empty_list": {
+    "desc": "暂无重写规则"
+  },
+  "desktop.rewrite.enable_label": {
+    "desc": "启用重写复选框"
+  },
+  "desktop.rewrite.help": {
+    "desc": "使用说明菜单项"
+  },
+  "desktop.rewrite.list_title": {
+    "desc": "重写列表标题"
+  },
+  "desktop.rewrite.method_tip": {
+    "desc": "重写方法下拉提示"
+  },
+  "desktop.rewrite.more_ops": {
+    "desc": "更多操作提示"
+  },
+  "desktop.rewrite.name_ph": {
+    "desc": "重写规则名称占位"
+  },
+  "desktop.rewrite.new_btn": {
+    "desc": "新建按钮"
+  },
+  "desktop.rewrite.new_folder": {
+    "desc": "新建文件夹菜单项"
+  },
+  "desktop.rewrite.new_rule_title": {
+    "desc": "新建规则窗标题"
+  },
+  "desktop.rewrite.new_title_prefix": {
+    "desc": "新建重写规则窗标题前缀"
+  },
+  "desktop.rewrite.pick_type": {
+    "desc": "选择重写类型标题"
+  },
+  "desktop.rewrite.replace_response": {
+    "desc": "重写类型：替换响应"
+  },
+  "desktop.rewrite.rule_fallback_name": {
+    "desc": "规则默认名"
+  },
+  "desktop.rewrite.rule_not_found": {
+    "desc": "重写规则已不存在 toast"
+  },
+  "desktop.rewrite.rule_not_found_short": {
+    "desc": "规则已不存在 toast"
+  },
+  "desktop.rewrite.unnamed": {
+    "desc": "未命名规则占位"
+  }
+}

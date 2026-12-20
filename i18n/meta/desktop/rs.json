@@ -1,0 +1,1073 @@
+{
+  "desktop.rs.activate": {
+    "desc": "激活",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rs.activated": {
+    "desc": "已激活",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rs.add_plus": {
+    "desc": "+ 新增",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rs.add_to_env": {
+    "desc": "变量悬浮预览：添加到当前激活环境按钮"
+  },
+  "desktop.rs.add_to_global": {
+    "desc": "变量悬浮预览：添加到全局变量按钮"
+  },
+  "desktop.rs.add_var": {
+    "desc": "+ 添加变量",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rs.api_coll": {
+    "desc": "API 集合",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rs.api_name_lbl": {
+    "desc": "接口名称",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rs.auto_cookie_off": {
+    "desc": "自动 Cookie：已关闭",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rs.auto_cookie_on": {
+    "desc": "自动 Cookie：已开启",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rs.auto_id_off": {
+    "desc": "自动 Request ID：已关闭",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rs.auto_id_on": {
+    "desc": "自动 Request ID：已开启",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rs.auto_save_off": {
+    "desc": "自动保存历史：已关闭",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rs.auto_save_on": {
+    "desc": "自动保存历史：已开启",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rs.batch_no_convert": {
+    "desc": "选中的会话均无法转换为 API 接口",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rs.batch_save_cnt": {
+    "desc": "待保存条数",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rs.batch_save_desc": {
+    "desc": "已选中 {n} 条会话（自动按路径命名）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rs.batch_save_title": {
+    "desc": "批量保存到 API 集合",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rs.batch_saved_fail_n": {
+    "desc": "（{n} 条转换失败）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rs.batch_saved_ok": {
+    "desc": "已保存 {n} 条接口到「{name}」",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rs.builtin_var_src": {
+    "desc": "变量来源标签：内置动态变量"
+  },
+  "desktop.rs.builtin_vars_title": {
+    "desc": "内置动态变量（{n} 个，只读）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rs.bulk_imp": {
+    "desc": "批量导入",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rs.cancel_all": {
+    "desc": "取消全部",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rs.cancel_all_req": {
+    "desc": "取消全部请求",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rs.ce_env": {
+    "desc": "提取环境变量",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rs.ce_long": {
+    "desc": "长选项(--request)",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rs.ce_multi": {
+    "desc": "多行",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rs.ce_proxy": {
+    "desc": "代理(-x)",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rs.ce_single": {
+    "desc": "单引号",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rs.ck_attrs": {
+    "desc": "属性",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rs.ck_bulk_prompt": {
+    "desc": "Cookie 行（将导入到域 {dom}）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rs.ck_clear_cfm": {
+    "desc": "确定永久清空所有保存的 Cookie？",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rs.ck_clear_title": {
+    "desc": "清空 Cookie",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rs.ck_dom_path": {
+    "desc": "域名 / 路径",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rs.ck_edit_short": {
+    "desc": "改",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rs.ck_empty": {
+    "desc": "无任何 Cookie",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rs.ck_name_empty": {
+    "desc": "Cookie 名称不能为空",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rs.ck_name_val": {
+    "desc": "名称 / 值",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rs.ck_save": {
+    "desc": "保存 Cookie",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rs.ck_saved": {
+    "desc": "Cookie 已保存",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rs.ck_search_ph": {
+    "desc": "按域名或名称筛选…",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rs.ck_title": {
+    "desc": "Cookie Jar 管理",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rs.clear_btn": {
+    "desc": "清空按钮",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rs.clear_cur_req": {
+    "desc": "清空当前请求",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rs.clear_hist_cfm": {
+    "desc": "确定永久删除全部接口历史记录？",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rs.clear_hist_title": {
+    "desc": "清空接口历史",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rs.clip_no_curl_blank": {
+    "desc": "右键新建请求时剪贴板无 cURL 或 HTTP 报文提示"
+  },
+  "desktop.rs.close_other_rest": {
+    "desc": "关闭其它 REST 标签",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rs.close_right": {
+    "desc": "关闭右侧标签",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rs.close_tab": {
+    "desc": "关闭标签",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rs.close_tab_dirty_cfm": {
+    "desc": "关闭有未保存修改的标签页确认提示"
+  },
+  "desktop.rs.close_tab_title": {
+    "desc": "关闭未保存标签页确认框标题"
+  },
+  "desktop.rs.codegen_dots": {
+    "desc": "生成代码…",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rs.col_dom": {
+    "desc": "域名",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rs.col_live_sample": {
+    "desc": "实时示例",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rs.col_path": {
+    "desc": "路径",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rs.col_secret": {
+    "desc": "私密",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rs.col_var_name": {
+    "desc": "变量名",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rs.col_var_val": {
+    "desc": "变量值",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rs.coll_cfg_fail": {
+    "desc": "保存集合配置失败：{msg}",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rs.coll_cfg_saved": {
+    "desc": "集合配置已保存",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rs.coll_doc": {
+    "desc": "集合说明",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rs.coll_hint": {
+    "desc": "公共参数 / 请求头 / 授权 / 脚本可被子接口自动继承",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rs.coll_not_found": {
+    "desc": "未找到该集合",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rs.color_indigo": {
+    "desc": "环境标签色：靛蓝"
+  },
+  "desktop.rs.color_unset": {
+    "desc": "环境标签色：无颜色"
+  },
+  "desktop.rs.compose_fail": {
+    "desc": "从抓包会话构造 REST 请求失败提示"
+  },
+  "desktop.rs.copied_curl": {
+    "desc": "已复制 cURL",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rs.copied_url": {
+    "desc": "已复制 URL",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rs.copy_curl": {
+    "desc": "复制 cURL",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rs.copy_url": {
+    "desc": "复制 URL",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rs.create_fail": {
+    "desc": "创建失败",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rs.curl_imported": {
+    "desc": "从 cURL 导入请求成功提示"
+  },
+  "desktop.rs.curl_parse_fail": {
+    "desc": "解析 cURL 失败提示"
+  },
+  "desktop.rs.default_coll": {
+    "desc": "默认集合",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rs.del_confirm_named": {
+    "desc": "确定永久删除「{name}」吗？",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rs.del_confirm_title": {
+    "desc": "删除确认",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rs.del_env": {
+    "desc": "删除环境",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rs.del_env_cfm": {
+    "desc": "确定永久删除环境「{name}」？",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rs.del_record": {
+    "desc": "删除记录",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rs.del_var": {
+    "desc": "删除此变量",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rs.done_btn": {
+    "desc": "完成",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rs.dup_cur_tab": {
+    "desc": "复制当前标签页",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rs.dup_tab": {
+    "desc": "复制标签",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rs.earlier": {
+    "desc": "更早",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rs.empty_coll": {
+    "desc": "暂无 API 集合，点右上角「+ 新建」或「导入」",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rs.empty_str": {
+    "desc": "空字符串占位显示"
+  },
+  "desktop.rs.enable_shared_sc": {
+    "desc": "启用公共脚本",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rs.env_bad_json": {
+    "desc": "环境 JSON 格式无效",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rs.env_hint": {
+    "desc": "作用于发送请求与重放，不影响实时抓包转发",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rs.env_imp_ph": {
+    "desc": "粘贴环境 JSON（含 name 与 variables）…",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rs.env_imported": {
+    "desc": "环境已导入",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rs.env_name": {
+    "desc": "环境名称",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rs.env_not_found": {
+    "desc": "未找到该环境",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rs.env_ref_hint": {
+    "desc": "在请求中使用 <<变量名>> 引用",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rs.env_saved": {
+    "desc": "环境变量已保存",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rs.env_short": {
+    "desc": "环境",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rs.env_switch_tip": {
+    "desc": "切换激活环境变量按钮提示"
+  },
+  "desktop.rs.env_text_hint": {
+    "desc": "每行 name: value，// 禁用",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rs.env_vars": {
+    "desc": "环境变量",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rs.exp_curl_dots": {
+    "desc": "导出 cURL…",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rs.exp_curl_title": {
+    "desc": "导出 cURL",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rs.exp_md": {
+    "desc": "导出 Markdown 文档",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rs.exp_pm": {
+    "desc": "导出 Postman",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rs.exp_qing": {
+    "desc": "导出 qing JSON",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rs.fmt_auto": {
+    "desc": "自动识别（cURL / Postman / OpenAPI / HAR / qing）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rs.fmt_curl": {
+    "desc": "cURL 命令",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rs.format_lbl": {
+    "desc": "格式",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rs.global_and_builtin": {
+    "desc": "全局变量与内置动态变量",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rs.global_vars": {
+    "desc": "全局变量",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rs.hist_by_url": {
+    "desc": "按 URL",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rs.hist_empty": {
+    "desc": "暂无接口发送历史",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rs.hist_no_match": {
+    "desc": "无匹配的历史记录",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rs.hist_search_ph": {
+    "desc": "筛选历史…",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rs.hist_timeline": {
+    "desc": "时间线",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rs.imp_and_open": {
+    "desc": "导入并打开",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rs.imp_col_ph": {
+    "desc": "在此粘贴 cURL 或 JSON / YAML 内容…",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rs.imp_col_title": {
+    "desc": "导入集合 / 接口",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rs.imp_curl_dots": {
+    "desc": "导入 cURL…",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rs.imp_curl_title": {
+    "desc": "导入 cURL 命令",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rs.imp_env_title": {
+    "desc": "导入环境变量",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rs.imp_from_curl_here": {
+    "desc": "从 cURL 导入到此集合",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rs.imp_from_raw_here": {
+    "desc": "从原始报文导入到此集合",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rs.import_fail": {
+    "desc": "导入失败",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rs.imported_api_name": {
+    "desc": "导入接口",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rs.imported_cols_n": {
+    "desc": "已导入 {n} 个集合",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rs.imported_env_name": {
+    "desc": "导入环境",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rs.imported_opened": {
+    "desc": "已导入并打开接口",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rs.manage_ck_dots": {
+    "desc": "管理 Cookie Jar…",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rs.manage_global_vars": {
+    "desc": "环境切换菜单：管理全局变量入口"
+  },
+  "desktop.rs.max_depth_err": {
+    "desc": "超过集合最大深度 (4 层)",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rs.menu_col_settings": {
+    "desc": "集合/文件夹设置",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rs.menu_imp_curl": {
+    "desc": "从 cURL 导入…",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rs.menu_imp_raw": {
+    "desc": "从原始报文导入…",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rs.menu_new_api": {
+    "desc": "新建接口",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rs.menu_open_api": {
+    "desc": "打开接口",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rs.mode_api": {
+    "desc": "接口",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rs.mode_debug": {
+    "desc": "调试",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rs.name_lbl": {
+    "desc": "名称",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rs.new_api_name": {
+    "desc": "新接口",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rs.new_coll": {
+    "desc": "新建 API 集合",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rs.new_env": {
+    "desc": "新建环境",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rs.new_folder": {
+    "desc": "新建文件夹",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rs.new_name_lbl": {
+    "desc": "新名称",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rs.new_plus": {
+    "desc": "+ 新建",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rs.new_req": {
+    "desc": "新建 REST 请求默认名称"
+  },
+  "desktop.rs.new_var_title": {
+    "desc": "新建变量弹窗标题"
+  },
+  "desktop.rs.no_env": {
+    "desc": "未选中任何环境时的展示名称"
+  },
+  "desktop.rs.ok_btn": {
+    "desc": "确定按钮",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rs.open_env_pane": {
+    "desc": "环境切换菜单：打开环境变量面板入口"
+  },
+  "desktop.rs.open_new_tab": {
+    "desc": "在新标签页打开",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rs.parse_fail": {
+    "desc": "解析失败，请检查格式",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rs.read_flow_fail": {
+    "desc": "读取抓包会话数据失败提示"
+  },
+  "desktop.rs.reset_cur_req": {
+    "desc": "重置当前请求",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rs.reset_edits": {
+    "desc": "重置修改",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rs.restore_cur_tab": {
+    "desc": "还原到当前标签页",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rs.restore_hist_cfm": {
+    "desc": "确定还原此次会话？此操作将覆盖当前请求数据！",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rs.restore_hist_title": {
+    "desc": "还原历史会话",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rs.retry_later": {
+    "desc": "请稍后重试",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rs.reveal_val": {
+    "desc": "私密变量预览浮窗：显示原值按钮"
+  },
+  "desktop.rs.rm_empty": {
+    "desc": "暂无自定义方法",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rs.rm_ph": {
+    "desc": "输入方法名如 PURGE",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rs.rm_title": {
+    "desc": "自定义请求方法",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rs.save_coll_cfg": {
+    "desc": "保存集合配置",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rs.save_env": {
+    "desc": "保存环境变量",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rs.save_to_coll": {
+    "desc": "保存到 API 集合",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rs.save_to_coll_dots": {
+    "desc": "保存到 API 集合…",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rs.save_to_coll_short": {
+    "desc": "保存到集合…",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rs.saved_to_coll": {
+    "desc": "已保存到集合",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rs.saved_to_named": {
+    "desc": "已保存到「{name}」",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rs.search_coll_ph": {
+    "desc": "搜索集合或接口…",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rs.send_all": {
+    "desc": "发送全部",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rs.send_all_req": {
+    "desc": "发送全部请求",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rs.send_req": {
+    "desc": "发送请求",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rs.shared_auth": {
+    "desc": "公共授权（子接口选「继承集合」时生效）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rs.shared_hdr": {
+    "desc": "公共请求头",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rs.shared_query": {
+    "desc": "公共 Query 参数",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rs.shared_script": {
+    "desc": "公共前置/后置脚本",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rs.target_pos": {
+    "desc": "目标位置",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rs.today": {
+    "desc": "今天",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rs.unknown_url": {
+    "desc": "未知 URL",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rs.unnamed_api": {
+    "desc": "未命名接口",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rs.url_src_clip": {
+    "desc": "URL 自动补全来源：剪贴板"
+  },
+  "desktop.rs.url_src_hist": {
+    "desc": "URL 自动补全来源：历史记录"
+  },
+  "desktop.rs.var_added": {
+    "desc": "添加变量成功提示"
+  },
+  "desktop.rs.var_empty": {
+    "desc": "变量名不能为空",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rs.var_invalid": {
+    "desc": "变量名只能包含字母/数字/下划线，且以字母/下划线/$开头",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rs.var_undefined": {
+    "desc": "变量悬浮预览：未定义变量标题"
+  },
+  "desktop.rs.var_undefined_hint": {
+    "desc": "变量悬浮预览：未定义变量操作提示"
+  },
+  "desktop.rs.yesterday": {
+    "desc": "昨天",
+    "platforms": [
+      "web"
+    ]
+  }
+}

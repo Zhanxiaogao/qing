@@ -23,6 +23,8 @@ import (
 	"time"
 	"unicode/utf16"
 	"unsafe"
+
+	"qing/core/internal/i18n"
 )
 
 var (
@@ -57,11 +59,11 @@ const (
 // 只要其中一种写成功即视为成功（两种都失败才返回错误）。
 func SetClipboardImagePNG(pngBytes []byte) error {
 	if len(pngBytes) == 0 {
-		return errors.New("图片数据为空")
+		return errors.New(i18n.TActive(i18n.KeyCoreClipImgEmpty))
 	}
 	img, err := png.Decode(bytes.NewReader(pngBytes))
 	if err != nil {
-		return errors.New("不是有效的 PNG 图片")
+		return errors.New(i18n.TActive(i18n.KeyCoreClipNotPng))
 	}
 	dib, err := encodeDIB(img)
 	if err != nil {
@@ -94,7 +96,7 @@ func SetClipboardImagePNG(pngBytes []byte) error {
 		}
 	}
 	if !wrote {
-		return errors.New("写入剪贴板失败（可能被其他程序占用）")
+		return errors.New(i18n.TActive(i18n.KeyCoreClipWriteBusy))
 	}
 	return nil
 }
@@ -108,7 +110,7 @@ func openClipboard() error {
 		}
 		time.Sleep(15 * time.Millisecond)
 	}
-	return errors.New("剪贴板被其他程序占用，请稍后再试")
+	return errors.New(i18n.TActive(i18n.KeyCoreClipOpenBusy))
 }
 
 // encodeDIB 把任意 image.Image 编码成 CF_DIB 需要的「BITMAPINFOHEADER + 32bpp 像素」。
@@ -117,7 +119,7 @@ func encodeDIB(src image.Image) ([]byte, error) {
 	b := src.Bounds()
 	w, h := b.Dx(), b.Dy()
 	if w <= 0 || h <= 0 || w > 20000 || h > 20000 {
-		return nil, errors.New("图片尺寸无效")
+		return nil, errors.New(i18n.TActive(i18n.KeyCoreClipBadSize))
 	}
 	// 统一转 NRGBA（内存序 R,G,B,A），与 DIB 的 BGRA 只差通道顺序，取像素最省事
 	rgba := image.NewNRGBA(image.Rect(0, 0, w, h))

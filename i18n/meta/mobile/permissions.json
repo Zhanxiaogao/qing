@@ -1,0 +1,102 @@
+{
+  "mobile.permissions.battery_sub_manual": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/settings/system_permissions_settings_page.dart:191"
+  },
+  "mobile.permissions.battery_sub_missing": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/settings/system_permissions_settings_page.dart:192"
+  },
+  "mobile.permissions.battery_sub_restricted": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/settings/system_permissions_settings_page.dart:189"
+  },
+  "mobile.permissions.battery_sub_whitelist": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/settings/system_permissions_settings_page.dart:187"
+  },
+  "mobile.permissions.battery_title": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/settings/system_permissions_settings_page.dart:170"
+  },
+  "mobile.permissions.confirmed": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/settings/system_permissions_settings_page.dart:179"
+  },
+  "mobile.permissions.go_settings": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/capture_list_page.dart:2251"
+  },
+  "mobile.permissions.notif_enable_btn": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/settings/system_permissions_settings_page.dart:252"
+  },
+  "mobile.permissions.notif_sub_off": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/settings/system_permissions_settings_page.dart:243"
+  },
+  "mobile.permissions.notif_sub_on": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/settings/system_permissions_settings_page.dart:242"
+  },
+  "mobile.permissions.notif_title": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/settings/system_permissions_settings_page.dart:234"
+  },
+  "mobile.permissions.overlay_need_grant": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/settings/system_permissions_settings_page.dart:42"
+  },
+  "mobile.permissions.overlay_sub_granted": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/settings/system_permissions_settings_page.dart:146"
+  },
+  "mobile.permissions.overlay_sub_need": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/settings/system_permissions_settings_page.dart:147"
+  },
+  "mobile.permissions.overlay_sub_running": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/settings/system_permissions_settings_page.dart:145"
+  },
+  "mobile.permissions.overlay_title": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/settings/system_permissions_settings_page.dart:136"
+  },
+  "mobile.permissions.restore_reminder": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/about_page.dart:455"
+  },
+  "mobile.permissions.sec_bg": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/settings/system_permissions_settings_page.dart:159"
+  },
+  "mobile.permissions.sec_shortcuts": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/settings/system_permissions_settings_page.dart:64"
+  },
+  "mobile.permissions.tile_add_btn": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/settings/system_permissions_settings_page.dart:116"
+  },
+  "mobile.permissions.tile_desc": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/settings/system_permissions_settings_page.dart:95"
+  },
+  "mobile.permissions.tile_manual_fallback": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/settings/system_permissions_settings_page.dart:31"
+  },
+  "mobile.permissions.tile_req_sent": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/settings/system_permissions_settings_page.dart:30"
+  },
+  "mobile.permissions.tile_title": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/settings/system_permissions_settings_page.dart:82"
+  },
+  "mobile.permissions.title": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/settings/system_permissions_settings_page.dart:58"
+  }
+}

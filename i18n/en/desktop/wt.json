@@ -1,0 +1,14 @@
+{
+  "desktop.wt.confirm_unavail": "Confirm dialog unavailable; deletion canceled",
+  "desktop.wt.enter_name_first": "Enter a name first",
+  "desktop.wt.fav_group": "Favorites",
+  "desktop.wt.filter_reset": "Filters reset (pinned items and search kept)",
+  "desktop.wt.my_bookmarks": "My Bookmarks",
+  "desktop.wt.name_too_long": "Name can be at most {max} characters",
+  "desktop.wt.new_title": "New",
+  "desktop.wt.no_fav_selected": "No favorite items selected",
+  "desktop.wt.phone_ip": "Phone {ip}",
+  "desktop.wt.removed_from_fav": "Removed {n} items from \"{name}\"",
+  "desktop.wt.struct_group": "Structure",
+  "desktop.wt.toggle_expand_aria": "Expand or collapse"
+}

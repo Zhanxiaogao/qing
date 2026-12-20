@@ -11,6 +11,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"qing/core/internal/i18n"
 )
 
 var clipboardMu sync.Mutex
@@ -26,23 +28,23 @@ var clipboardMu sync.Mutex
 // 无人值守（无 GUI 会话）时 osascript 会失败，调用方按「可选能力」处理即可。
 func SetClipboardImagePNG(png []byte) error {
 	if len(png) == 0 {
-		return fmt.Errorf("剪贴板图片为空")
+		return fmt.Errorf("%s", i18n.TActive(i18n.KeyCoreClipImgEmpty))
 	}
 	clipboardMu.Lock()
 	defer clipboardMu.Unlock()
 
 	f, err := os.CreateTemp("", "qing-clip-*.png")
 	if err != nil {
-		return fmt.Errorf("创建临时文件失败: %w", err)
+		return fmt.Errorf("%s: %w", i18n.TActive(i18n.KeyCoreClipTmpCreate, "err", err), err)
 	}
 	path := f.Name()
 	defer os.Remove(path)
 	if _, err := f.Write(png); err != nil {
 		f.Close()
-		return fmt.Errorf("写临时文件失败: %w", err)
+		return fmt.Errorf("%s: %w", i18n.TActive(i18n.KeyCoreClipTmpWrite, "err", err), err)
 	}
 	if err := f.Close(); err != nil {
-		return fmt.Errorf("关闭临时文件失败: %w", err)
+		return fmt.Errorf("%s: %w", i18n.TActive(i18n.KeyCoreClipTmpClose, "err", err), err)
 	}
 
 	script := fmt.Sprintf(
@@ -54,9 +56,9 @@ func SetClipboardImagePNG(png []byte) error {
 	out, err := exec.CommandContext(ctx, "osascript", "-e", script).CombinedOutput()
 	if err != nil {
 		if errors.Is(ctx.Err(), context.DeadlineExceeded) {
-			return fmt.Errorf("osascript 写剪贴板超时（无 GUI 会话时属预期）")
+			return fmt.Errorf("%s", i18n.TActive(i18n.KeyCoreClipOsascriptTimeout))
 		}
-		return fmt.Errorf("osascript 写剪贴板失败: %v\n%s", err, strings.TrimSpace(string(out)))
+		return fmt.Errorf("%s", i18n.TActive(i18n.KeyCoreClipOsascriptFail, "err", err, "out", strings.TrimSpace(string(out))))
 	}
 	return nil
 }

@@ -26,6 +26,7 @@ import (
 
 	"golang.org/x/net/http2"
 
+	"qing/core/internal/i18n"
 	"qing/core/internal/proxy"
 )
 
@@ -129,7 +130,7 @@ func (c *Client) Send(ctx context.Context, reqID string, rawItem APIItem) *SendR
 	}
 	baseURL := strings.TrimSpace(ResolveVars(item.URL.Base, vars, proxyPort))
 	if baseURL == "" {
-		res.Error = "请求 URL 不能为空"
+		res.Error = i18n.TActive(i18n.KeyCoreRestErrUrlEmpty)
 		return res
 	}
 	if !strings.Contains(baseURL, "://") {
@@ -137,12 +138,12 @@ func (c *Client) Send(ctx context.Context, reqID string, rawItem APIItem) *SendR
 	}
 	parsedBase, err := url.Parse(baseURL)
 	if err != nil {
-		res.Error = fmt.Sprintf("URL 解析失败: %v", err)
+		res.Error = i18n.TActive(i18n.KeyCoreRestErrUrlParse, "err", err)
 		return res
 	}
 	scheme := strings.ToLower(parsedBase.Scheme)
 	if scheme != "http" && scheme != "https" {
-		res.Error = fmt.Sprintf("不支持的协议 %q，仅支持 http/https", parsedBase.Scheme)
+		res.Error = i18n.TActive(i18n.KeyCoreRestErrBadScheme, "scheme", parsedBase.Scheme)
 		return res
 	}
 
@@ -260,7 +261,7 @@ func (c *Client) Send(ctx context.Context, reqID string, rawItem APIItem) *SendR
 			return res
 		}
 		if sr.Abort {
-			res.Error = "请求已被前置脚本中断"
+			res.Error = i18n.TActive(i18n.KeyCoreRestErrPreAbort)
 			return res
 		}
 		if sr.Method != "" {
@@ -333,7 +334,7 @@ func (c *Client) Send(ctx context.Context, reqID string, rawItem APIItem) *SendR
 				}
 			}
 			if len(via) >= maxR {
-				return fmt.Errorf("重定向次数超过上限 (%d)", maxR)
+				return fmt.Errorf("%s", i18n.TActive(i18n.KeyCoreRestErrMaxRedirect, "max", maxR))
 			}
 			return nil
 		},
@@ -386,7 +387,7 @@ func (c *Client) Send(ctx context.Context, reqID string, rawItem APIItem) *SendR
 	if err != nil {
 		if errors.Is(err, context.Canceled) {
 			res.Cancelled = true
-			res.Error = "请求已取消"
+			res.Error = i18n.TActive(i18n.KeyCoreRestErrCanceled)
 		} else {
 			res.Error = formatFriendlyNetError(err)
 		}
@@ -443,35 +444,35 @@ func (c *Client) Send(ctx context.Context, reqID string, rawItem APIItem) *SendR
 		}
 		if errors.Is(runCtx.Err(), context.Canceled) {
 			res.Cancelled = true
-			res.Error = "请求已取消"
+			res.Error = i18n.TActive(i18n.KeyCoreRestErrCanceled)
 		} else if errors.Is(runCtx.Err(), context.DeadlineExceeded) {
-			res.Error = "读取 SSE 响应超时"
+			res.Error = i18n.TActive(i18n.KeyCoreRestErrSseTimeout)
 		} else if sseErr != nil {
-			res.Error = "读取 SSE 响应失败: " + sseErr.Error()
+			res.Error = i18n.TActive(i18n.KeyCoreRestErrSseRead, "err", sseErr)
 		}
 	} else {
 		rawBytes, rerr := io.ReadAll(io.LimitReader(resp.Body, maxBodyBytes+1))
 		if int64(len(rawBytes)) > maxBodyBytes {
 			rawBytes = rawBytes[:maxBodyBytes]
 			res.Truncated = true
-			res.TruncatedReason = "响应体超过 16 MiB 上限，已截断展示"
+			res.TruncatedReason = i18n.TActive(i18n.KeyCoreRestTrunc16m)
 		}
 		if rerr != nil {
 			if errors.Is(rerr, context.Canceled) || errors.Is(runCtx.Err(), context.Canceled) {
 				res.Cancelled = true
-				res.Error = "请求已取消"
+				res.Error = i18n.TActive(i18n.KeyCoreRestErrCanceled)
 			} else {
 				res.Error = rerr.Error()
 			}
 		} else if errors.Is(runCtx.Err(), context.Canceled) {
 			res.Cancelled = true
-			res.Error = "请求已取消"
+			res.Error = i18n.TActive(i18n.KeyCoreRestErrCanceled)
 		}
 		res.Metrics.RespBodyBytes = int64(len(rawBytes))
 		decoded, decTrunc := decodeRespBodyChecked(rawBytes, strings.Join(resp.Header.Values("Content-Encoding"), ", "))
 		if decTrunc && !res.Truncated {
 			res.Truncated = true
-			res.TruncatedReason = "解压后响应体超过 16 MiB 上限，已截断展示"
+			res.TruncatedReason = i18n.TActive(i18n.KeyCoreRestTrunc16mDecomp)
 		}
 		res.Metrics.RespBodyUnzipBytes = int64(len(decoded))
 		res.Size = int64(len(decoded))
@@ -522,9 +523,9 @@ func (c *Client) Send(ctx context.Context, reqID string, rawItem APIItem) *SendR
 			}
 		}
 		if serr != nil {
-			res.Logs = append(res.Logs, "[后置脚本错误] "+serr.Error())
+			res.Logs = append(res.Logs, i18n.TActive(i18n.KeyCoreRestPostScriptErr, "err", serr))
 		} else if sr.Abort {
-			res.Error = "响应已被后置脚本中断"
+			res.Error = i18n.TActive(i18n.KeyCoreRestErrPostAbort)
 		} else {
 			if len(sr.Headers) > 0 {
 				res.Headers = sr.Headers
@@ -666,11 +667,11 @@ func (c *Client) buildTransport(s RequestSettings) (*http.Transport, string) {
 					tlsCfg.RootCAs = pool
 				}
 			} else {
-				logMsg = "本地调试代理端口不可达，本次请求已直连发送"
+				logMsg = i18n.TActive(i18n.KeyCoreRestLogProxyUnreach)
 				proxyFn = nil
 			}
 		} else {
-			logMsg = "未配置本地调试代理地址，本次请求已直连发送"
+			logMsg = i18n.TActive(i18n.KeyCoreRestLogProxyUnset)
 			proxyFn = nil
 		}
 	case "custom":
@@ -682,7 +683,7 @@ func (c *Client) buildTransport(s RequestSettings) (*http.Transport, string) {
 			if u, err := url.Parse(raw); err == nil {
 				proxyFn = http.ProxyURL(u)
 			} else {
-				logMsg = fmt.Sprintf("自定义代理地址无效 (%s)，已回退直连", s.Proxy.Value)
+				logMsg = i18n.TActive(i18n.KeyCoreRestLogProxyInvalid, "val", s.Proxy.Value)
 			}
 		}
 	default: // system
@@ -756,12 +757,12 @@ func buildRequestBody(b BodySpec, vars map[string]string, proxyPort int) (data [
 				if part.ContentB64 != "" {
 					fileBytes, err = base64.StdEncoding.DecodeString(part.ContentB64)
 					if err != nil {
-						return nil, "", true, fmt.Errorf("Form 文件解码失败: %w", err)
+						return nil, "", true, fmt.Errorf("%s: %w", i18n.TActive(i18n.KeyCoreRestErrFormDecode, "err", err), err)
 					}
 				} else if part.Payload != "" {
 					fileBytes, err = os.ReadFile(part.Payload)
 					if err != nil {
-						return nil, "", true, fmt.Errorf("读取 Form 文件失败 (%s): %w", part.Payload, err)
+						return nil, "", true, fmt.Errorf("%s: %w", i18n.TActive(i18n.KeyCoreRestErrFormRead, "path", part.Payload, "err", err), err)
 					}
 					if fn == "" {
 						fn = filepath.Base(part.Payload)
@@ -810,7 +811,7 @@ func buildRequestBody(b BodySpec, vars map[string]string, proxyPort int) (data [
 		if b.ContentB64 != "" {
 			raw, derr := base64.StdEncoding.DecodeString(b.ContentB64)
 			if derr != nil {
-				return nil, "", true, fmt.Errorf("二进制文件解码失败: %w", derr)
+				return nil, "", true, fmt.Errorf("%s: %w", i18n.TActive(i18n.KeyCoreRestErrBinDecode, "err", derr), derr)
 			}
 			ct := mime.TypeByExtension(filepath.Ext(b.FileName))
 			if ct == "" {
@@ -821,7 +822,7 @@ func buildRequestBody(b BodySpec, vars map[string]string, proxyPort int) (data [
 		if b.Path != "" {
 			raw, rerr := os.ReadFile(b.Path)
 			if rerr != nil {
-				return nil, "", true, fmt.Errorf("读取请求体文件失败 (%s): %w", b.Path, rerr)
+				return nil, "", true, fmt.Errorf("%s: %w", i18n.TActive(i18n.KeyCoreRestErrBodyRead, "path", b.Path, "err", rerr), rerr)
 			}
 			ct := mime.TypeByExtension(filepath.Ext(b.Path))
 			if ct == "" {
@@ -887,12 +888,12 @@ func readSSEStream(ctx context.Context, r io.Reader) ([]SSEEvent, string, bool, 
 		line := scanner.Text()
 		if raw.Len()+len(line)+1 > maxSSEBytes {
 			truncated = true
-			truncReason = "SSE 响应超过 4 MiB 上限，已截断展示"
+			truncReason = i18n.TActive(i18n.KeyCoreRestTruncSse4m)
 			break
 		}
 		if hitEventCap {
 			truncated = true
-			truncReason = fmt.Sprintf("SSE 事件数超过 %d 条上限，已截断展示", maxSSEEvents)
+			truncReason = i18n.TActive(i18n.KeyCoreRestTruncSseEvents, "max", maxSSEEvents)
 			break
 		}
 		raw.WriteString(line)
@@ -922,7 +923,7 @@ func readSSEStream(ctx context.Context, r io.Reader) ([]SSEEvent, string, bool, 
 	}
 	if !truncated && lr.N <= 0 {
 		truncated = true
-		truncReason = "SSE 响应超过 4 MiB 上限，已截断展示"
+		truncReason = i18n.TActive(i18n.KeyCoreRestTruncSse4m)
 	}
 	if !hitEventCap {
 		flush()
@@ -948,7 +949,7 @@ func decodeRespBodyChecked(raw []byte, ce string) ([]byte, bool) {
 			return out[:maxBodyBytes], true
 		}
 		return out, false
-	} else if strings.Contains(strings.ToLower(err.Error()), "limit") || strings.Contains(err.Error(), "上限") {
+	} else if errors.Is(err, proxy.ErrBodyTooLarge) || strings.Contains(strings.ToLower(err.Error()), "limit") || strings.Contains(err.Error(), "上限") { // i18n-ignore: error text fallback
 		if out, err2 := proxy.DecodeBodyBytes(raw, ce, maxBodyBytes); err2 == nil {
 			return out, true
 		}
@@ -1033,13 +1034,13 @@ func validateHeaderPair(k, v string) string {
 	for i := 0; i < len(k); i++ {
 		b := k[i]
 		if b <= 0x20 || b >= 0x7f || b == ':' {
-			return fmt.Sprintf("请求头名称 %q 包含非法或非 ASCII 字符", k)
+			return i18n.TActive(i18n.KeyCoreRestErrHdrName, "name", k)
 		}
 	}
 	for i := 0; i < len(v); i++ {
 		b := v[i]
 		if (b < 0x20 && b != '\t') || b == 0x7f {
-			return fmt.Sprintf("请求头 %q 的值包含非法控制字符", k)
+			return i18n.TActive(i18n.KeyCoreRestErrHdrVal, "name", k)
 		}
 	}
 	return ""
@@ -1050,29 +1051,29 @@ func formatFriendlyNetError(err error) string {
 		return ""
 	}
 	if errors.Is(err, context.DeadlineExceeded) {
-		return "请求超时（" + err.Error() + "）"
+		return i18n.TActive(i18n.KeyCoreRestErrTimeout, "err", err)
 	}
 	var dnsErr *net.DNSError
 	if errors.As(err, &dnsErr) {
-		return "解析域名失败：" + dnsErr.Name + "（" + dnsErr.Err + "）"
+		return i18n.TActive(i18n.KeyCoreRestErrDnsHost, "host", dnsErr.Name, "err", dnsErr.Err)
 	}
 	var netErr net.Error
 	if errors.As(err, &netErr) && netErr.Timeout() {
-		return "连接或读取超时（" + err.Error() + "）"
+		return i18n.TActive(i18n.KeyCoreRestErrNetTimeout, "err", err)
 	}
 	msg := err.Error()
 	low := strings.ToLower(msg)
 	switch {
 	case strings.Contains(low, "connection refused") || strings.Contains(low, "actively refused"):
-		return "连接被拒绝：" + msg
+		return i18n.TActive(i18n.KeyCoreRestErrConnRefused, "msg", msg)
 	case strings.Contains(low, "connection reset"):
-		return "连接被重置：" + msg
+		return i18n.TActive(i18n.KeyCoreRestErrConnReset, "msg", msg)
 	case strings.Contains(low, "eof") || strings.Contains(low, "closed"):
-		return "连接已关闭：" + msg
+		return i18n.TActive(i18n.KeyCoreRestErrConnEof, "msg", msg)
 	case strings.Contains(low, "x509:") || strings.Contains(low, "tls:"):
-		return "SSL 证书/握手错误：" + msg
+		return i18n.TActive(i18n.KeyCoreRestErrTls, "msg", msg)
 	case strings.Contains(low, "no such host"):
-		return "解析域名失败：" + msg
+		return i18n.TActive(i18n.KeyCoreRestErrDns, "msg", msg)
 	default:
 		return msg
 	}

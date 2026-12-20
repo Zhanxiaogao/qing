@@ -1,0 +1,230 @@
+{
+  "desktop.dv.big_json_tree": {
+    "desc": "Group 2E-1: JSON 正文较大（{mb} MB），为避免切页阻塞已默认折叠树形视图",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.dv.build_json_tree": {
+    "desc": "Group 2E-1: 构建 JSON 树",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.dv.collapse_sub": {
+    "desc": "Group 2E-1: 折叠此子树",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.dv.copied_decode_res": {
+    "desc": "Group 2E-1: 已复制 {title}结果",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.dv.copied_fmt_json": {
+    "desc": "Group 2E-1: 已复制格式化 JSON",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.dv.copied_hex_all": {
+    "desc": "Group 2E-1: 已复制全部 Hex（{n} 字节）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.dv.copied_hex_bytes": {
+    "desc": "Group 2E-1: 已复制 {n} 字节 Hex",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.dv.copied_hex_first": {
+    "desc": "Group 2E-1: 已复制前 {size} Hex",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.dv.copied_jsonpath": {
+    "desc": "Group 2E-1: 已复制 JSONPath",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.dv.copied_key": {
+    "desc": "Group 2E-1: 已复制键名",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.dv.copied_n_items": {
+    "desc": "Group 2E-1: 已复制 {n} 项",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.dv.copy_all_hex": {
+    "desc": "Group 2E-1: 复制全部 Hex",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.dv.copy_decode_res": {
+    "desc": "Group 2E-1: 复制 {title}结果",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.dv.copy_fmt_json": {
+    "desc": "Group 2E-1: 复制格式化 JSON",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.dv.copy_jsonpath": {
+    "desc": "Group 2E-1: 复制 JSONPath",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.dv.copy_key": {
+    "desc": "Group 2E-1: 复制键名",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.dv.copy_sel_hex": {
+    "desc": "Group 2E-1: 复制选中 Hex",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.dv.expand_2": {
+    "desc": "Group 2E-1: 展开 2 层",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.dv.expand_capped": {
+    "desc": "Group 2E-1: 节点较多，已展开前 {max} 个节点，请使用搜索筛选或逐级展开",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.dv.expand_sub": {
+    "desc": "Group 2E-1: 展开此子树",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.dv.filter_key_val_ph": {
+    "desc": "Group 2E-1: 筛选键名或值…",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.dv.goto_offset": {
+    "desc": "Group 2E-1: 跳转偏移",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.dv.hex_summary_html": {
+    "desc": "Group 2E-1: 共 <b>{bytes}</b> 字节（{compact} · {rows} 行）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.dv.invalid_json_tree": {
+    "desc": "Group 2E-1: 当前内容不是有效 JSON，无法构建树形视图",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.dv.n_keys": {
+    "desc": "Group 2E-1: {n} 键",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.dv.n_nodes": {
+    "desc": "Group 2E-1: {n} 节点",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.dv.no_bytes": {
+    "desc": "Group 2E-1: 无字节数据",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.dv.no_data": {
+    "desc": "Group 2E-1: 暂无数据",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.dv.nodes_10k_plus": {
+    "desc": "Group 2E-1: 10000+ 节点",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.dv.offset": {
+    "desc": "Group 2E-1: 偏移",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.dv.offset_lbl_html": {
+    "desc": "Group 2E-1: 偏移 <b>{hex} ({dec})</b>",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.dv.offset_oor": {
+    "desc": "Group 2E-1: 偏移超出范围（0 ~ {max}）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.dv.offset_ph": {
+    "desc": "Group 2E-1: 如 0x100",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.dv.sel_lbl_html": {
+    "desc": "Group 2E-1: 选区 <b>{len} B</b>",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.dv.show_more_left": {
+    "desc": "Group 2E-1: 显示更多（剩余 {n} 项）…",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.dv.table_mode": {
+    "desc": "Group 2E-1: 表格模式",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.dv.text_mode": {
+    "desc": "Group 2E-1: 文本模式",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.dv.wrap": {
+    "desc": "Group 2E-1: 自动折行",
+    "platforms": [
+      "web"
+    ]
+  }
+}

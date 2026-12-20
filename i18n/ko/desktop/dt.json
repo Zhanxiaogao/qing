@@ -1,0 +1,11 @@
+{
+  "desktop.dt.convert": "변환",
+  "desktop.dt.count": "개수",
+  "desktop.dt.gen_out_ph": "생성 결과가 여기에 표시됩니다",
+  "desktop.dt.generate": "생성",
+  "desktop.dt.now": "현재 시간",
+  "desktop.dt.re_out_ph": "일치 결과가 여기에 표시됩니다",
+  "desktop.dt.re_text_ph": "일치시킬 텍스트",
+  "desktop.dt.test": "테스트",
+  "desktop.dt.ts_ph": "10/13자리 타임스탬프 또는 날짜 입력"
+}

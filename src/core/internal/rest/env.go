@@ -8,6 +8,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"qing/core/internal/i18n"
 )
 
 const GlobalEnvID = "environment-global"
@@ -17,98 +19,98 @@ const GlobalEnvID = "environment-global"
 var varPattern = regexp.MustCompile(`<<\s*([A-Za-z0-9_.$]+)\s*>>|\{\{\s*([A-Za-z0-9_.$]+)\s*\}\}`)
 
 type builtinDef struct {
-	name string
-	desc string
-	fn   func(proxyPort int) string
+	name    string
+	descKey string
+	fn      func(proxyPort int) string
 }
 
 var builtinDefs = []builtinDef{
-	{"$date", "当前日期 (yyyy-MM-dd)", func(int) string { return time.Now().Format("2006-01-02") }},
-	{"$datetime", "当前日期时间 (yyyy-MM-dd HH:mm:ss)", func(int) string { return time.Now().Format("2006-01-02 15:04:05") }},
-	{"$timestamp", "当前毫秒时间戳", func(int) string { return strconv.FormatInt(time.Now().UnixMilli(), 10) }},
-	{"$timestampInSeconds", "当前秒级时间戳", func(int) string { return strconv.FormatInt(time.Now().Unix(), 10) }},
-	{"$timestampISO", "当前 UTC ISO8601 时间", func(int) string { return time.Now().UTC().Format(time.RFC3339) }},
-	{"$guid", "随机 UUID v4", func(int) string { return newUUIDv4() }},
-	{"$randomIPv4", "随机 IPv4 地址", func(int) string {
+	{"$date", i18n.KeyCoreRestBuiltinDate, func(int) string { return time.Now().Format("2006-01-02") }},
+	{"$datetime", i18n.KeyCoreRestBuiltinDatetime, func(int) string { return time.Now().Format("2006-01-02 15:04:05") }},
+	{"$timestamp", i18n.KeyCoreRestBuiltinTimestamp, func(int) string { return strconv.FormatInt(time.Now().UnixMilli(), 10) }},
+	{"$timestampInSeconds", i18n.KeyCoreRestBuiltinTsSec, func(int) string { return strconv.FormatInt(time.Now().Unix(), 10) }},
+	{"$timestampISO", i18n.KeyCoreRestBuiltinTsIso, func(int) string { return time.Now().UTC().Format(time.RFC3339) }},
+	{"$guid", i18n.KeyCoreRestBuiltinGuid, func(int) string { return newUUIDv4() }},
+	{"$randomIPv4", i18n.KeyCoreRestBuiltinIpv4, func(int) string {
 		return fmt.Sprintf("%d.%d.%d.%d", randInt(1, 223), randInt(0, 255), randInt(0, 255), randInt(1, 254))
 	}},
-	{"$randomIPv6", "随机 IPv6 地址", func(int) string {
+	{"$randomIPv6", i18n.KeyCoreRestBuiltinIpv6, func(int) string {
 		parts := make([]string, 8)
 		for i := range parts {
 			parts[i] = fmt.Sprintf("%04x", randInt(0, 0xffff))
 		}
 		return strings.Join(parts, ":")
 	}},
-	{"$randomMACAddress", "随机 MAC 地址", func(int) string {
+	{"$randomMACAddress", i18n.KeyCoreRestBuiltinMac, func(int) string {
 		b := make([]byte, 6)
 		_, _ = rand.Read(b)
 		b[0] = (b[0] | 2) & 0xfe
 		return fmt.Sprintf("%02x:%02x:%02x:%02x:%02x:%02x", b[0], b[1], b[2], b[3], b[4], b[5])
 	}},
-	{"$qingPort", "当前 qing 代理监听端口", func(p int) string {
+	{"$qingPort", i18n.KeyCoreRestBuiltinQingPort, func(p int) string {
 		if p <= 0 {
 			p = 9000
 		}
 		return strconv.Itoa(p)
 	}},
-	{"$randomHttpUrl", "随机 HTTP URL", func(int) string {
+	{"$randomHttpUrl", i18n.KeyCoreRestBuiltinHttpUrl, func(int) string {
 		return fmt.Sprintf("http://%s.example.com/%s", randAlpha(6), randAlpha(5))
 	}},
-	{"$randomHttpsUrl", "随机 HTTPS URL", func(int) string {
+	{"$randomHttpsUrl", i18n.KeyCoreRestBuiltinHttpsUrl, func(int) string {
 		return fmt.Sprintf("https://%s.example.com/%s", randAlpha(6), randAlpha(5))
 	}},
-	{"$randomImageUrl", "随机图片 URL", func(int) string {
+	{"$randomImageUrl", i18n.KeyCoreRestBuiltinImgUrl, func(int) string {
 		return fmt.Sprintf("https://picsum.photos/seed/%s/400/300", randAlpha(8))
 	}},
-	{"$randomBoolean", "随机布尔值 (true/false)", func(int) string {
+	{"$randomBoolean", i18n.KeyCoreRestBuiltinBool, func(int) string {
 		if randInt(0, 1) == 0 {
 			return "false"
 		}
 		return "true"
 	}},
-	{"$randomInt1", "随机整数 (0-10)", func(int) string { return strconv.Itoa(randInt(0, 10)) }},
-	{"$randomInt2", "随机整数 (0-100)", func(int) string { return strconv.Itoa(randInt(0, 100)) }},
-	{"$randomInt3", "随机整数 (0-1000)", func(int) string { return strconv.Itoa(randInt(0, 1000)) }},
-	{"$randomInt4", "随机整数 (0-10000)", func(int) string { return strconv.Itoa(randInt(0, 10000)) }},
-	{"$randomLetterLower", "随机小写字母", func(int) string { return string(byte('a' + randInt(0, 25))) }},
-	{"$randomLetterUpper", "随机大写字母", func(int) string { return string(byte('A' + randInt(0, 25))) }},
-	{"$randomColor", "随机十六进制颜色", func(int) string {
+	{"$randomInt1", i18n.KeyCoreRestBuiltinInt1, func(int) string { return strconv.Itoa(randInt(0, 10)) }},
+	{"$randomInt2", i18n.KeyCoreRestBuiltinInt2, func(int) string { return strconv.Itoa(randInt(0, 100)) }},
+	{"$randomInt3", i18n.KeyCoreRestBuiltinInt3, func(int) string { return strconv.Itoa(randInt(0, 1000)) }},
+	{"$randomInt4", i18n.KeyCoreRestBuiltinInt4, func(int) string { return strconv.Itoa(randInt(0, 10000)) }},
+	{"$randomLetterLower", i18n.KeyCoreRestBuiltinLower, func(int) string { return string(byte('a' + randInt(0, 25))) }},
+	{"$randomLetterUpper", i18n.KeyCoreRestBuiltinUpper, func(int) string { return string(byte('A' + randInt(0, 25))) }},
+	{"$randomColor", i18n.KeyCoreRestBuiltinColor, func(int) string {
 		return fmt.Sprintf("#%02X%02X%02X", randInt(0, 255), randInt(0, 255), randInt(0, 255))
 	}},
-	{"$randomPassword", "随机 12 位密码", func(int) string {
+	{"$randomPassword", i18n.KeyCoreRestBuiltinPassword, func(int) string {
 		return randFromCharset(12, "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$%^&*")
 	}},
-	{"$randomUsername", "随机用户名", func(int) string { return "user_" + randAlpha(7) }},
-	{"$randomEmail", "随机电子邮箱", func(int) string { return randAlpha(7) + "@example.com" }},
-	{"$randomPhoneNumberCN", "随机中国大陆手机号", func(int) string {
+	{"$randomUsername", i18n.KeyCoreRestBuiltinUsername, func(int) string { return "user_" + randAlpha(7) }},
+	{"$randomEmail", i18n.KeyCoreRestBuiltinEmail, func(int) string { return randAlpha(7) + "@example.com" }},
+	{"$randomPhoneNumberCN", i18n.KeyCoreRestBuiltinPhoneCn, func(int) string {
 		prefixes := []string{"138", "139", "150", "158", "186", "188", "199"}
 		return prefixes[randInt(0, len(prefixes)-1)] + fmt.Sprintf("%08d", randInt(0, 99999999))
 	}},
-	{"$randomPhoneNumberUS", "随机美国手机号", func(int) string {
+	{"$randomPhoneNumberUS", i18n.KeyCoreRestBuiltinPhoneUs, func(int) string {
 		return fmt.Sprintf("(%03d) %03d-%04d", randInt(200, 999), randInt(200, 999), randInt(0, 9999))
 	}},
-	{"$randomLatitude", "随机纬度", func(int) string {
+	{"$randomLatitude", i18n.KeyCoreRestBuiltinLat, func(int) string {
 		return fmt.Sprintf("%.6f", float64(randInt(-90000000, 90000000))/1e6)
 	}},
-	{"$randomLongitude", "随机经度", func(int) string {
+	{"$randomLongitude", i18n.KeyCoreRestBuiltinLng, func(int) string {
 		return fmt.Sprintf("%.6f", float64(randInt(-180000000, 180000000))/1e6)
 	}},
-	{"$randomJustTime", "随机时间 (HH:mm)", func(int) string {
+	{"$randomJustTime", i18n.KeyCoreRestBuiltinTime, func(int) string {
 		return fmt.Sprintf("%02d:%02d", randInt(0, 23), randInt(0, 59))
 	}},
-	{"$randomMonth", "随机月份", func(int) string {
+	{"$randomMonth", i18n.KeyCoreRestBuiltinMonth, func(int) string {
 		months := []string{"January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"}
 		return months[randInt(0, len(months)-1)]
 	}},
-	{"$randomWeekday", "随机星期", func(int) string {
+	{"$randomWeekday", i18n.KeyCoreRestBuiltinWeekday, func(int) string {
 		days := []string{"Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"}
 		return days[randInt(0, len(days)-1)]
 	}},
-	{"$randomCurrencyCode", "随机货币代码 (ISO-4217)", func(int) string {
+	{"$randomCurrencyCode", i18n.KeyCoreRestBuiltinCurrCode, func(int) string {
 		codes := []string{"USD", "CNY", "EUR", "JPY", "GBP", "HKD", "AUD", "CAD", "SGD", "CHF"}
 		return codes[randInt(0, len(codes)-1)]
 	}},
-	{"$randomCurrencyName", "随机货币名称", func(int) string {
+	{"$randomCurrencyName", i18n.KeyCoreRestBuiltinCurrName, func(int) string {
 		names := []string{"US Dollar", "Chinese Yuan", "Euro", "Japanese Yen", "British Pound", "Hong Kong Dollar", "Australian Dollar", "Canadian Dollar"}
 		return names[randInt(0, len(names)-1)]
 	}},
@@ -122,13 +124,18 @@ var builtinMap = func() map[string]builtinDef {
 	return m
 }()
 
-// BuiltinVarInfos 返回内置动态变量列表与实时示例值。
+// BuiltinVarInfos 返回内置动态变量列表与实时示例值（按当前生效语言）。
 func BuiltinVarInfos(proxyPort int) []BuiltinVarInfo {
+	return BuiltinVarInfosLocale(proxyPort, i18n.ActiveLocale())
+}
+
+// BuiltinVarInfosLocale 按指定语言返回内置动态变量列表与实时示例值。
+func BuiltinVarInfosLocale(proxyPort int, locale string) []BuiltinVarInfo {
 	out := make([]BuiltinVarInfo, 0, len(builtinDefs))
 	for _, d := range builtinDefs {
 		out = append(out, BuiltinVarInfo{
 			Name:    d.name,
-			Desc:    d.desc,
+			Desc:    i18n.T(locale, d.descKey),
 			Example: d.fn(proxyPort),
 		})
 	}

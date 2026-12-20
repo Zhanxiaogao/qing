@@ -1,0 +1,26 @@
+{
+  "desktop.cp.exec_fail": {
+    "desc": "命令执行失败"
+  },
+  "desktop.cp.expand_in_menu": {
+    "desc": "该项需要在菜单里展开"
+  },
+  "desktop.cp.hint": {
+    "desc": "命令面板空态提示"
+  },
+  "desktop.cp.no_match": {
+    "desc": "命令面板无匹配"
+  },
+  "desktop.cp.open_settings": {
+    "desc": "命令面板：打开设置"
+  },
+  "desktop.cp.placeholder": {
+    "desc": "命令面板搜索框占位"
+  },
+  "desktop.cp.quickbar": {
+    "desc": "命令面板：自定义快捷栏"
+  },
+  "desktop.cp.shortcuts": {
+    "desc": "命令面板：快捷键"
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "mobile.nav.capture": {
+    "legacy": true,
+    "ref": "mobile/lib/main.dart:244"
+  },
+  "mobile.nav.cert": {
+    "legacy": true,
+    "ref": "mobile/lib/main.dart:260"
+  },
+  "mobile.nav.collab": {
+    "legacy": true,
+    "ref": "mobile/lib/main.dart:255"
+  },
+  "mobile.nav.settings": {
+    "legacy": true,
+    "ref": "mobile/lib/main.dart:265"
+  },
+  "mobile.nav.tools": {
+    "legacy": true,
+    "ref": "mobile/lib/main.dart:249"
+  }
+}

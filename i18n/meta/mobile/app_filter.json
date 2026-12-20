@@ -1,0 +1,71 @@
+{
+  "mobile.app_filter.all_mode_hint": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/app_filter_page.dart:259"
+  },
+  "mobile.app_filter.clear_selection": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/app_filter_page.dart:183"
+  },
+  "mobile.app_filter.err_allowlist_empty": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/app_filter_page.dart:50"
+  },
+  "mobile.app_filter.mode_all": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/app_filter_page.dart:127"
+  },
+  "mobile.app_filter.mode_blacklist": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/app_filter_page.dart:129"
+  },
+  "mobile.app_filter.mode_whitelist": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/app_filter_page.dart:128"
+  },
+  "mobile.app_filter.reapply_fallback": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/app_filter_page.dart:75"
+  },
+  "mobile.app_filter.save_err": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/app_filter_page.dart:64",
+    "types": {
+      "err": "String"
+    }
+  },
+  "mobile.app_filter.saved_only": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/app_filter_page.dart:87"
+  },
+  "mobile.app_filter.saved_reapplied": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/app_filter_page.dart:89"
+  },
+  "mobile.app_filter.saved_restart_fail": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/app_filter_page.dart:90",
+    "types": {
+      "err": "String"
+    }
+  },
+  "mobile.app_filter.search_hint": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/app_filter_page.dart:144"
+  },
+  "mobile.app_filter.selected_apps_count": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/app_filter_page.dart:173",
+    "types": {
+      "count": "int"
+    }
+  },
+  "mobile.app_filter.system_apps": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/app_filter_page.dart:153"
+  },
+  "mobile.app_filter.title": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/app_filter_page.dart:109"
+  }
+}

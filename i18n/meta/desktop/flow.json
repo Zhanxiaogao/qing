@@ -1,0 +1,32 @@
+{
+  "desktop.flow.deleted_count": {
+    "desc": "删除会话数量提示"
+  },
+  "desktop.flow.deleted_from_file": {
+    "desc": "从文件标签删除会话 toast"
+  },
+  "desktop.flow.none_selected": {
+    "desc": "未选中任何会话提示"
+  },
+  "desktop.flow.status_code": {
+    "desc": "其他状态码提示"
+  },
+  "desktop.flow.status_err": {
+    "desc": "4xx/5xx 错误状态提示"
+  },
+  "desktop.flow.status_failed": {
+    "desc": "请求失败状态提示"
+  },
+  "desktop.flow.status_ok": {
+    "desc": "2xx 成功状态提示"
+  },
+  "desktop.flow.status_pending": {
+    "desc": "会话进行中状态提示"
+  },
+  "desktop.flow.status_redir": {
+    "desc": "3xx 重定向状态提示"
+  },
+  "desktop.flow.status_tunnel": {
+    "desc": "CONNECT 隧道状态提示"
+  }
+}

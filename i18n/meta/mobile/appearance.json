@@ -1,0 +1,62 @@
+{
+  "mobile.appearance.accent_button": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/settings/appearance_settings_page.dart:293"
+  },
+  "mobile.appearance.accent_custom": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/settings/appearance_settings_page.dart:74"
+  },
+  "mobile.appearance.accent_hint": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/settings/appearance_settings_page.dart:384"
+  },
+  "mobile.appearance.accent_title": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/settings/appearance_settings_page.dart:349"
+  },
+  "mobile.appearance.custom_accent_error": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/settings/appearance_settings_page.dart:127"
+  },
+  "mobile.appearance.custom_accent_label": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/settings/appearance_settings_page.dart:107"
+  },
+  "mobile.appearance.custom_accent_title": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/settings/appearance_settings_page.dart:86"
+  },
+  "mobile.appearance.language": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/settings/appearance_settings_page.dart:154"
+  },
+  "mobile.appearance.language_hint": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/settings/appearance_settings_page.dart:195"
+  },
+  "mobile.appearance.preview": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/settings/appearance_settings_page.dart:229"
+  },
+  "mobile.appearance.theme_dark": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/settings/appearance_settings_page.dart:327"
+  },
+  "mobile.appearance.theme_light": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/settings/appearance_settings_page.dart:326"
+  },
+  "mobile.appearance.theme_mode": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/settings/appearance_settings_page.dart:316"
+  },
+  "mobile.appearance.theme_system_hint": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/settings/appearance_settings_page.dart:334"
+  },
+  "mobile.appearance.title": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/settings/appearance_settings_page.dart:223"
+  }
+}

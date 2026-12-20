@@ -1,0 +1,17 @@
+{
+  "desktop.history.batch_emptied": "이 기록 배치의 모든 세션이 삭제되어 배치가 제거되었습니다",
+  "desktop.history.clear_all_confirm_html": "모든 기록(별표 제외)을 영구 삭제하시겠습니까?",
+  "desktop.history.clear_failed": "기록 비우기 실패: {msg}",
+  "desktop.history.cleared": "기록이 비워졌습니다",
+  "desktop.history.cleared_keep_star": "기록 {removed}개 삭제됨 (별표 {kept}개 유지)",
+  "desktop.history.delete_confirm_html": "기록 <b>{name}</b>을(를) 영구 삭제하시겠습니까?",
+  "desktop.history.delete_failed": "기록 삭제 실패: {msg}",
+  "desktop.history.deleted": "기록이 삭제되었습니다",
+  "desktop.history.deleted_from_batch": "이 기록 배치에서 {n}개 삭제됨",
+  "desktop.history.empty": "기록이 없습니다",
+  "desktop.history.rename_dup": "같은 이름의 기록이 이미 존재합니다",
+  "desktop.history.rename_failed": "이름 변경 실패: {msg}",
+  "desktop.history.rename_label": "이름",
+  "desktop.history.rename_title": "기록 이름 변경",
+  "desktop.history.renamed": "이름이 변경되었습니다"
+}

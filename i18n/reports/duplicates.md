@@ -1,0 +1,41 @@
+# 跨端同义重复候选报告（仅报告，未自动合并）
+
+共发现 **37** 组 5 语种文本完全一致的重复键：
+
+- `未知证书` → `android.cert_unknown_cn`, `mobile.native.unknown_cert`
+- `导出失败` → `android.main_err_export_failed`, `common.export_failed`
+- `关闭` → `android.overlay_action_close`, `common.close`, `desktop.window.close`
+- `协同` → `android.overlay_mode_collab`, `mobile.diagnostics.mode_collab_short`, `mobile.nav.collab`
+- `一键重连 / 唤起桌面` → `android.vpn_collab_action_reconnect`, `mobile.capture_list.reconnect_wake_btn`
+- `复制` → `common.copy`, `desktop.qr.copy`
+- `跟随系统` → `common.follow_system`, `locale.system`
+- `界面语言` → `desktop.settings.appearance.language.title`, `mobile.appearance.language`
+- `外观与主题` → `desktop.settings.appearance.title`, `mobile.appearance.title`
+- `分应用抓包过滤` → `mobile.app_filter.title`, `mobile.settings.item_app_filter`
+- `断点` → `mobile.breakpoint.fallback_name`, `mobile.flow_detail.hit_breakpoint`
+- `文本` → `mobile.breakpoint.mode_text`, `mobile.rewrite.body_mode_text`
+- `CA 证书管理` → `mobile.capture_list.ca_cert_mgmt`, `mobile.cert.title`
+- `自动高亮规则` → `mobile.capture_list.menu_auto_highlight`, `mobile.highlight.title`
+- `表单` → `mobile.capture_list.type_form`, `mobile.highlight.type_form`
+- `图片` → `mobile.capture_list.type_image`, `mobile.highlight.type_image`
+- `历史记录与存储` → `mobile.capture_settings.sec_history`, `mobile.settings.item_history_storage`
+- `抓包与协议` → `mobile.capture_settings.title`, `mobile.settings.item_capture_proto`
+- `已过期` → `mobile.cert.expired_short`, `mobile.flow_detail.jwt_expired`
+- `未选择文件` → `mobile.composer.no_file_picked`, `mobile.history.no_file_selected`
+- `无` → `mobile.composer.none`, `mobile.flow_detail.none`
+- `内核状态与诊断` → `mobile.diagnostics.title`, `mobile.settings.item_diag`
+- `{count} 条` → `mobile.diagnostics.val_pending_bp`, `mobile.history.count_items`
+- `网关` → `mobile.flow_detail.hit_gate`, `mobile.gateway.fallback_name`
+- `总览` → `mobile.flow_detail.tab_overview`, `mobile.flow_diff.tab_overview`
+- `请求` → `mobile.flow_detail.tab_request`, `mobile.rewrite.side_req`
+- `响应` → `mobile.flow_detail.tab_response`, `mobile.rewrite.side_resp`
+- `请求体` → `mobile.flow_diff.tab_req_body`, `mobile.rewrite_modify_assist.scope_req_body`
+- `响应体` → `mobile.flow_diff.tab_resp_body`, `mobile.rewrite_modify_assist.scope_resp_body`
+- `批量删除` → `mobile.history.batch_delete_btn`, `mobile.rewrite.batch_delete_menu`
+- `自动` → `mobile.history.tag_auto`, `mobile.rewrite_dynamic_assist.auto`
+- `MCP 服务器` → `mobile.mcp.title`, `mobile.tools.mcp_title`
+- `设置` → `mobile.nav.settings`, `mobile.settings.title`
+- `网络与 DNS` → `mobile.network_settings.title`, `mobile.settings.item_net_dns`
+- `快捷方式与系统权限` → `mobile.permissions.title`, `mobile.settings.item_shortcuts_perm`
+- `JSON 路径（如 data.user.isVip 或 data.list[*].status）` → `mobile.rewrite.json_path_hint_full`, `mobile.rewrite_modify_assist.lbl_json_path`
+- `上游代理与预设` → `mobile.settings.item_upstream`, `mobile.upstream.title`

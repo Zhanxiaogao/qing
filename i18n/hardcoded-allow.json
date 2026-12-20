@@ -1,0 +1,12 @@
+{
+  "files": [
+    "src/core/internal/i18n/registry_gen.go",
+    "src/core/internal/i18n/keys_gen.go",
+    "mobile/lib/l10n/locale_registry.g.dart",
+    "mobile/android/app/src/main/kotlin/com/qing/proxy/QingLocaleRegistry.kt",
+    "frontend/src/lib/i18n/registry.gen.ts",
+    "frontend/src/lib/i18n/params.gen.ts",
+    "src/core/internal/uisrv/web/js/i18n.js"
+  ],
+  "patterns": []
+}

@@ -1,0 +1,236 @@
+{
+  "desktop.mr.col_script_file": {
+    "desc": "Group 3C-1: 脚本文件",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.mr.col_target": {
+    "desc": "Group 3C-1: 目标地址",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.mr.created_rule": {
+    "desc": "Group 3C-1: 已新建规则",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.mr.desc_mirror": {
+    "desc": "Group 3C-1: 镜像：把命中的请求整体改向到目标地址（相当于改 hosts），客户端收到的是镜像目标的响应。",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.mr.desc_script": {
+    "desc": "Group 3C-1: 脚本：把命中的请求/响应以 JSON 交给你的脚本，脚本改什么就应用什么。",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.mr.desktop_only_kind": {
+    "desc": "Group 3C-1: 仅桌面版支持打开{kind}窗口",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.mr.disabled": {
+    "desc": "Group 3C-1: 已停用",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.mr.disabled_named": {
+    "desc": "rules_mirror: 已停用「{name}」",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.mr.disabled_state": {
+    "desc": "Group 3C-1: 已禁用",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.mr.edit_mirror": {
+    "desc": "Group 3C-1: 编辑镜像规则",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.mr.edit_script": {
+    "desc": "Group 3C-1: 编辑脚本规则",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.mr.empty_mirror": {
+    "desc": "Group 3C-1: 暂无镜像规则 —— 命中的请求会被改向发到目标地址",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.mr.empty_script": {
+    "desc": "Group 3C-1: 暂无脚本规则 —— 命中的请求/响应会交给你的脚本处理",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.mr.enabled": {
+    "desc": "Group 3C-1: 已启用",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.mr.enabled_named": {
+    "desc": "rules_mirror: 已启用「{name}」",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.mr.exported_n": {
+    "desc": "Group 3C-1: 已导出 {n} 条规则",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.mr.fill_filter": {
+    "desc": "Group 3C-1: 请填写匹配条件",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.mr.fill_target": {
+    "desc": "Group 3C-1: 请填写目标地址",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.mr.import_fail": {
+    "desc": "Group 3C-1: 导入失败：{msg}",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.mr.imported_n": {
+    "desc": "Group 3C-1: 已导入 {n} 条",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.mr.invalid_expr": {
+    "desc": "Group 3C-1: 表达式非法",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.mr.load_fail": {
+    "desc": "Group 3C-1: 拦截器配置读取失败：{msg}",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.mr.new_mirror": {
+    "desc": "Group 3C-1: 新建镜像规则",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.mr.new_script": {
+    "desc": "Group 3C-1: 新建脚本规则",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.mr.no_export_rules": {
+    "desc": "Group 3C-1: 没有可导出的规则",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.mr.no_import_filter": {
+    "desc": "Group 3C-1: 文件里没有可导入的规则（必须带 filter 字段）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.mr.no_mirror_win": {
+    "desc": "Group 3C-1: 打开独立镜像窗口失败：当前环境不支持",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.mr.no_script": {
+    "desc": "Group 3C-1: (未填脚本)",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.mr.no_script_win": {
+    "desc": "Group 3C-1: 打开独立脚本窗口失败：当前环境不支持",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.mr.no_target": {
+    "desc": "Group 3C-1: (未填目标地址)",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.mr.pick_script": {
+    "desc": "Group 3C-1: 请选择脚本文件",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.mr.rule_missing": {
+    "desc": "Group 3C-1: 该规则已不存在（可能已被删除）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.mr.saved_changes": {
+    "desc": "Group 3C-1: 已保存修改",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.mr.target_http": {
+    "desc": "Group 3C-1: 目标地址需形如 http://host:port",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.mr.uncategorized": {
+    "desc": "Group 3C-1: （不归类）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.mr.updated_elsewhere": {
+    "desc": "Group 3C-1: 规则已在其他位置更新，当前编辑内容已保留",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.mr.win_itc": {
+    "desc": "Group 3C-1: 拦截器 — qing",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.mr.win_mirror": {
+    "desc": "Group 3C-1: 镜像 — qing",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.mr.win_script": {
+    "desc": "Group 3C-1: 脚本 — qing",
+    "platforms": [
+      "web"
+    ]
+  }
+}

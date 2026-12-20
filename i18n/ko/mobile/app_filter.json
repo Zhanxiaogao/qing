@@ -1,0 +1,17 @@
+{
+  "mobile.app_filter.all_mode_hint": "현재 모든 앱을 캡처 중입니다(루프 방지를 위해 Qing 자체는 제외).\n특정 앱만 캡처하거나 제외하려면 모드를 전환하세요.",
+  "mobile.app_filter.clear_selection": "선택 지우기",
+  "mobile.app_filter.err_allowlist_empty": "'선택한 앱만' 모드에서는 1개 이상 선택하거나 '전체 앱'으로 전환하세요",
+  "mobile.app_filter.mode_all": "전체 앱",
+  "mobile.app_filter.mode_blacklist": "선택 앱 제외",
+  "mobile.app_filter.mode_whitelist": "선택한 앱만",
+  "mobile.app_filter.reapply_fallback": "VPN 권한 미완료 또는 재시작 미적용",
+  "mobile.app_filter.save_err": "앱 필터 정책 저장 실패: {err}",
+  "mobile.app_filter.saved_only": "앱 필터 정책 저장됨",
+  "mobile.app_filter.saved_reapplied": "저장 및 VPN 재적용 완료",
+  "mobile.app_filter.saved_restart_fail": "정책 저장됨, VPN 재시작 실패: {err}",
+  "mobile.app_filter.search_hint": "앱 이름 또는 패키지명 검색…",
+  "mobile.app_filter.selected_apps_count": "{count}개 앱 선택됨",
+  "mobile.app_filter.system_apps": "시스템 앱",
+  "mobile.app_filter.title": "앱별 캡처 필터"
+}

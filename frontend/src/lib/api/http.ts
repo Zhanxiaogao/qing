@@ -11,6 +11,8 @@
 // 提示类反馈（toast）归共享 UI 原语（工单 #28），本层只负责抛错。
 // ============================================================
 
+import { t } from '../i18n.svelte';
+
 /** 统一请求错误：非 2xx 响应或网络层失败 */
 export class ApiError extends Error {
   /** HTTP 状态码；网络层失败（fetch reject）时为 0 */
@@ -95,7 +97,7 @@ export async function request<T>(method: string, path: string, opts: RequestOpti
     });
   } catch (err) {
     if (err instanceof DOMException && err.name === 'AbortError') throw err;
-    throw new ApiError(0, path, `内核未连接：${String(err)}`);
+    throw new ApiError(0, path, t('err.core_disconnected', { msg: String(err) }));
   }
   if (!res.ok) {
     throw new ApiError(res.status, path, await responseMessage(res));
@@ -104,7 +106,7 @@ export async function request<T>(method: string, path: string, opts: RequestOpti
   try {
     return (await res.json()) as T;
   } catch {
-    throw new ApiError(res.status, path, '响应不是合法 JSON');
+    throw new ApiError(res.status, path, t('err.invalid_json_response'));
   }
 }
 

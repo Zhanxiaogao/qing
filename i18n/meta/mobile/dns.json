@@ -1,0 +1,18 @@
+{
+  "mobile.dns.empty_sub": {
+    "legacy": true,
+    "ref": "mobile/lib/widgets/ws_sse_detail_view.dart:1209"
+  },
+  "mobile.dns.empty_title": {
+    "legacy": true,
+    "ref": "mobile/lib/widgets/ws_sse_detail_view.dart:1208"
+  },
+  "mobile.dns.sec_detail": {
+    "legacy": true,
+    "ref": "mobile/lib/widgets/ws_sse_detail_view.dart:1216"
+  },
+  "mobile.dns.sec_raw_json": {
+    "legacy": true,
+    "ref": "mobile/lib/widgets/ws_sse_detail_view.dart:1220"
+  }
+}

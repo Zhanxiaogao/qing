@@ -1,0 +1,245 @@
+{
+  "mobile.tools.bp_pending_banner": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/tools_page.dart:402",
+    "types": {
+      "count": "int"
+    }
+  },
+  "mobile.tools.bp_pending_banner_sub": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/tools_page.dart:408"
+  },
+  "mobile.tools.bp_read_fail": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/tools_page.dart:525"
+  },
+  "mobile.tools.bp_save_toggle_fail": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/tools_page.dart:534",
+    "types": {
+      "err": "String"
+    }
+  },
+  "mobile.tools.bp_sub_idle": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/tools_page.dart:510",
+    "types": {
+      "count": "int"
+    }
+  },
+  "mobile.tools.bp_sub_pending": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/tools_page.dart:509",
+    "types": {
+      "pending": "int",
+      "total": "int"
+    }
+  },
+  "mobile.tools.collab_banner_anon": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/tools_page.dart:350"
+  },
+  "mobile.tools.collab_banner_desc": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/tools_page.dart:361"
+  },
+  "mobile.tools.collab_banner_named": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/tools_page.dart:349",
+    "types": {
+      "name": "String"
+    }
+  },
+  "mobile.tools.composer_sub": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/tools_page.dart:426"
+  },
+  "mobile.tools.desktop_controlled": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/tools_page.dart:478"
+  },
+  "mobile.tools.fetch_rules_fail": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/tools_page.dart:134"
+  },
+  "mobile.tools.gw_read_fail": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/tools_page.dart:567"
+  },
+  "mobile.tools.gw_save_toggle_fail": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/tools_page.dart:576",
+    "types": {
+      "err": "String"
+    }
+  },
+  "mobile.tools.gw_sub": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/tools_page.dart:553",
+    "types": {
+      "count": "int"
+    }
+  },
+  "mobile.tools.history_sub": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/tools_page.dart:438"
+  },
+  "mobile.tools.history_title": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/tools_page.dart:436"
+  },
+  "mobile.tools.hl_sub": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/tools_page.dart:641"
+  },
+  "mobile.tools.manual_sync_btn": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/tools_page.dart:383"
+  },
+  "mobile.tools.mcp_lan_on": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/tools_page.dart:719"
+  },
+  "mobile.tools.mcp_sub_collab": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/tools_page.dart:731"
+  },
+  "mobile.tools.mcp_sub_local": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/tools_page.dart:732"
+  },
+  "mobile.tools.mcp_title": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/tools_page.dart:702"
+  },
+  "mobile.tools.need_pair_sync": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/tools_page.dart:124"
+  },
+  "mobile.tools.overlay_sub_off": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/tools_page.dart:452"
+  },
+  "mobile.tools.overlay_sub_on": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/tools_page.dart:451"
+  },
+  "mobile.tools.overlay_title": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/tools_page.dart:448"
+  },
+  "mobile.tools.refresh_tip": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/tools_page.dart:315"
+  },
+  "mobile.tools.rw_sub": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/tools_page.dart:479",
+    "types": {
+      "count": "int"
+    }
+  },
+  "mobile.tools.rw_toggle_fail": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/tools_page.dart:491"
+  },
+  "mobile.tools.sec_ai": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/tools_page.dart:688"
+  },
+  "mobile.tools.sec_debug": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/tools_page.dart:417"
+  },
+  "mobile.tools.sec_intercept_collab": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/tools_page.dart:463"
+  },
+  "mobile.tools.sec_intercept_local": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/tools_page.dart:464"
+  },
+  "mobile.tools.ssl_sub": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/tools_page.dart:671"
+  },
+  "mobile.tools.sync_bp_count": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/tools_page.dart:191",
+    "types": {
+      "count": "int"
+    }
+  },
+  "mobile.tools.sync_dialog_sub": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/tools_page.dart:174"
+  },
+  "mobile.tools.sync_dialog_title": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/tools_page.dart:168"
+  },
+  "mobile.tools.sync_fail": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/tools_page.dart:282"
+  },
+  "mobile.tools.sync_gw_count": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/tools_page.dart:198",
+    "types": {
+      "count": "int"
+    }
+  },
+  "mobile.tools.sync_mode_merge": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/tools_page.dart:230"
+  },
+  "mobile.tools.sync_mode_replace": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/tools_page.dart:231"
+  },
+  "mobile.tools.sync_now_btn": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/tools_page.dart:250"
+  },
+  "mobile.tools.sync_ok": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/tools_page.dart:281"
+  },
+  "mobile.tools.sync_rw_count": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/tools_page.dart:184",
+    "types": {
+      "count": "int"
+    }
+  },
+  "mobile.tools.sync_th_count": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/tools_page.dart:205",
+    "types": {
+      "count": "int"
+    }
+  },
+  "mobile.tools.th_read_fail": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/tools_page.dart:606"
+  },
+  "mobile.tools.th_save_toggle_fail": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/tools_page.dart:615",
+    "types": {
+      "err": "String"
+    }
+  },
+  "mobile.tools.th_sub": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/tools_page.dart:592",
+    "types": {
+      "count": "int"
+    }
+  },
+  "mobile.tools.title": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/tools_page.dart:311"
+  }
+}

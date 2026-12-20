@@ -1,0 +1,184 @@
+{
+  "mobile.diagnostics.clip_disk_line": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/settings/engine_diagnostics_page.dart:75",
+    "types": {
+      "bodies": "String",
+      "history": "String",
+      "total": "String"
+    }
+  },
+  "mobile.diagnostics.clip_text": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/settings/engine_diagnostics_page.dart:78",
+    "types": {
+      "active": "int",
+      "api": "String",
+      "bp": "int",
+      "core": "String",
+      "disk": "String",
+      "mode": "String",
+      "net": "String",
+      "overlay": "String",
+      "proxy": "String",
+      "total": "int",
+      "tun": "String"
+    }
+  },
+  "mobile.diagnostics.copied": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/settings/engine_diagnostics_page.dart:84"
+  },
+  "mobile.diagnostics.copy_full_btn": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/settings/engine_diagnostics_page.dart:202"
+  },
+  "mobile.diagnostics.copy_tip": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/settings/engine_diagnostics_page.dart:124"
+  },
+  "mobile.diagnostics.disk_bodies": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/settings/engine_diagnostics_page.dart:361"
+  },
+  "mobile.diagnostics.disk_empty_core_off": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/settings/engine_diagnostics_page.dart:292"
+  },
+  "mobile.diagnostics.disk_empty_core_on": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/settings/engine_diagnostics_page.dart:291"
+  },
+  "mobile.diagnostics.disk_history": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/settings/engine_diagnostics_page.dart:365"
+  },
+  "mobile.diagnostics.disk_total": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/settings/engine_diagnostics_page.dart:314"
+  },
+  "mobile.diagnostics.hero_ready": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/settings/engine_diagnostics_page.dart:160"
+  },
+  "mobile.diagnostics.hero_stopped": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/settings/engine_diagnostics_page.dart:161"
+  },
+  "mobile.diagnostics.hero_tun_off": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/settings/engine_diagnostics_page.dart:183",
+    "types": {
+      "count": "int"
+    }
+  },
+  "mobile.diagnostics.hero_tun_on": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/settings/engine_diagnostics_page.dart:182",
+    "types": {
+      "count": "int"
+    }
+  },
+  "mobile.diagnostics.lbl_conns": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/settings/engine_diagnostics_page.dart:244"
+  },
+  "mobile.diagnostics.lbl_core": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/settings/engine_diagnostics_page.dart:224"
+  },
+  "mobile.diagnostics.lbl_local_api": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/settings/engine_diagnostics_page.dart:229"
+  },
+  "mobile.diagnostics.lbl_local_proxy": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/settings/engine_diagnostics_page.dart:234"
+  },
+  "mobile.diagnostics.lbl_mode": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/about_page.dart:395"
+  },
+  "mobile.diagnostics.lbl_net": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/settings/engine_diagnostics_page.dart:249"
+  },
+  "mobile.diagnostics.lbl_overlay": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/settings/engine_diagnostics_page.dart:255"
+  },
+  "mobile.diagnostics.lbl_pending_bp": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/settings/engine_diagnostics_page.dart:259"
+  },
+  "mobile.diagnostics.lbl_tun": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/settings/engine_diagnostics_page.dart:239"
+  },
+  "mobile.diagnostics.mode_collab_short": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/settings/engine_diagnostics_page.dart:172"
+  },
+  "mobile.diagnostics.mode_local_short": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/settings/engine_diagnostics_page.dart:172"
+  },
+  "mobile.diagnostics.refresh_tip": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/mcp_page.dart:626"
+  },
+  "mobile.diagnostics.sec_disk": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/settings/engine_diagnostics_page.dart:271"
+  },
+  "mobile.diagnostics.sec_metrics": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/settings/engine_diagnostics_page.dart:213"
+  },
+  "mobile.diagnostics.title": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/settings/engine_diagnostics_page.dart:104"
+  },
+  "mobile.diagnostics.val_collab": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/settings/engine_diagnostics_page.dart:220"
+  },
+  "mobile.diagnostics.val_collab_addr": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/about_page.dart:64",
+    "types": {
+      "addr": "String"
+    }
+  },
+  "mobile.diagnostics.val_conns": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/about_page.dart:66",
+    "types": {
+      "active": "int",
+      "total": "int"
+    }
+  },
+  "mobile.diagnostics.val_detecting": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/about_page.dart:68"
+  },
+  "mobile.diagnostics.val_local": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/about_page.dart:64"
+  },
+  "mobile.diagnostics.val_overlay_off": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/settings/engine_diagnostics_page.dart:78"
+  },
+  "mobile.diagnostics.val_overlay_on": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/settings/engine_diagnostics_page.dart:78"
+  },
+  "mobile.diagnostics.val_pending_bp": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/settings/engine_diagnostics_page.dart:260",
+    "types": {
+      "count": "int"
+    }
+  }
+}

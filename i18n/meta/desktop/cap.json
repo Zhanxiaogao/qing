@@ -1,0 +1,53 @@
+{
+  "desktop.cap.autosave_reason": {
+    "desc": "暂停抓包时自动保存原因"
+  },
+  "desktop.cap.btn_debug": {
+    "desc": "调试抓包按钮"
+  },
+  "desktop.cap.btn_pause": {
+    "desc": "暂停抓包按钮"
+  },
+  "desktop.cap.listening": {
+    "desc": "代理监听状态"
+  },
+  "desktop.cap.op_failed": {
+    "desc": "操作失败兜底"
+  },
+  "desktop.cap.paused": {
+    "desc": "已暂停状态"
+  },
+  "desktop.cap.paused_released": {
+    "desc": "已暂停抓包端口释放"
+  },
+  "desktop.cap.started_listen": {
+    "desc": "已开始调试抓包监听地址"
+  },
+  "desktop.cap.started_no_cert": {
+    "desc": "无证书启动抓包提醒"
+  },
+  "desktop.cap.sysproxy_auto_web": {
+    "desc": "代理认证自动切换 Web 代理"
+  },
+  "desktop.cap.sysproxy_fail": {
+    "desc": "系统代理设置失败"
+  },
+  "desktop.cap.sysproxy_fail_msg": {
+    "desc": "系统代理设置失败带原因"
+  },
+  "desktop.cap.sysproxy_off": {
+    "desc": "系统代理已关闭"
+  },
+  "desktop.cap.sysproxy_on": {
+    "desc": "系统代理已开启"
+  },
+  "desktop.cap.tip_pause": {
+    "desc": "暂停抓包提示"
+  },
+  "desktop.cap.tip_start": {
+    "desc": "开始调试抓包提示"
+  },
+  "desktop.cap.toggle_retrying": {
+    "desc": "切换失败内核无响应重试"
+  }
+}

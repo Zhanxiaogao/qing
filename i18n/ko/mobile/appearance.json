@@ -1,0 +1,17 @@
+{
+  "mobile.appearance.accent_button": "강조 버튼 미리보기",
+  "mobile.appearance.accent_custom": "사용자 지정",
+  "mobile.appearance.accent_hint": "데스크톱 기본값인 앰버 #FCB334와 동일하며 플로팅 창 색상에도 즉시 반영됩니다.",
+  "mobile.appearance.accent_title": "강조 색상",
+  "mobile.appearance.custom_accent_error": "올바른 HEX 코드를 입력하세요 (예: #1e88e5)",
+  "mobile.appearance.custom_accent_label": "HEX 색상 코드",
+  "mobile.appearance.custom_accent_title": "사용자 지정 강조 색상 (HEX)",
+  "mobile.appearance.language": "언어",
+  "mobile.appearance.language_hint": "'시스템 설정 따르기'는 기기 언어에 자동으로 맞춥니다(미지원 언어는 영어로 대체). 즉시 적용됩니다.",
+  "mobile.appearance.preview": "실시간 미리보기",
+  "mobile.appearance.theme_dark": "다크",
+  "mobile.appearance.theme_light": "라이트",
+  "mobile.appearance.theme_mode": "테마 모드",
+  "mobile.appearance.theme_system_hint": "'시스템 설정 따르기'는 Android 라이트/다크 모드와 자동 동기화됩니다.",
+  "mobile.appearance.title": "모양 및 테마"
+}

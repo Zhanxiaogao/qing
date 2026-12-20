@@ -1,0 +1,968 @@
+{
+  "desktop.di.bytes_decode_fail": {
+    "desc": "Group 2E-2: 图片字节无法解码。",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.di.clip_fail": {
+    "desc": "Group 2E-2: 写剪贴板失败",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.di.col_data": {
+    "desc": "Group 2E-2: 数据",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.di.col_dir": {
+    "desc": "Group 2E-2: 方向",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.di.col_size": {
+    "desc": "Group 2E-2: 大小",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.di.col_time": {
+    "desc": "Group 2E-2: 时间",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.di.copied_img": {
+    "desc": "Group 2E-2: 已复制图片",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.di.copy_img_fail": {
+    "desc": "Group 2E-2: 复制图片失败：{msg}",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.di.decode_fail": {
+    "desc": "Group 2E-2: 该图片格式无法解码",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.di.decode_img_title": {
+    "desc": "Group 2E-2: 解码图片失败",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.di.dir_down": {
+    "desc": "Group 2E-2: ↓ 服务端",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.di.dir_up": {
+    "desc": "Group 2E-2: ↑ 客户端",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.di.dropped_oldest_n": {
+    "desc": "Group 2E-2: （已淘汰最旧 {n} 条）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.di.empty_resp_body": {
+    "desc": "Group 2E-2: （空响应体）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.di.event_stream": {
+    "desc": "Group 2E-2: 事件流",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.di.filter_sse_ph": {
+    "desc": "Group 2E-2: 过滤 event / data…",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.di.filter_tcp_ph": {
+    "desc": "Group 2E-2: 过滤分块内容…",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.di.img_trunc_no_file": {
+    "desc": "Group 2E-2: 图片超过内存副本上限且落盘文件不可用（未写入或已被清理），无法完整预览。",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.di.large_img_desc": {
+    "desc": "Group 2E-2: 超过 16MB 不自动加载完整图片；点击下方按钮后再读盘解码。",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.di.large_img_title": {
+    "desc": "Group 2E-2: 图片较大（{size}）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.di.load_full_img": {
+    "desc": "Group 2E-2: 加载完整图片",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.di.loading_img": {
+    "desc": "Group 2E-2: 正在加载图片…",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.di.loading_sse": {
+    "desc": "Group 2E-2: 正在加载 SSE 事件…",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.di.loading_tcp": {
+    "desc": "Group 2E-2: 正在加载 TCP 数据流…",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.di.no_img_bytes": {
+    "desc": "Group 2E-2: 没有捕获到图片字节。",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.di.no_img_title": {
+    "desc": "Group 2E-2: 没有捕获到图片字节",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.di.no_raw_sse": {
+    "desc": "Group 2E-2: （无原始 SSE 文本）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.di.no_req_img_bytes": {
+    "desc": "Group 2E-2: 没有捕获到请求体图片字节",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.di.no_resp_body": {
+    "desc": "Group 2E-2: 该响应没有正文。",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.di.no_resp_trailers": {
+    "desc": "Group 2E-2: 无响应尾字段",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.di.no_sse_body": {
+    "desc": "Group 2E-2: （本会话没有 SSE 事件流正文）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.di.not_tcp_tunnel": {
+    "desc": "Group 2E-2: （非 TCP 隧道会话）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.di.omit_bin_short": {
+    "desc": "Group 2E-2: （二进制内容，未保留文本副本）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.di.omit_bin_type": {
+    "desc": "Group 2E-2: 该响应类型不保留内存副本；完整字节在落盘文件里（无「另存为」入口 = 落盘失败或文件已被清理）。",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.di.omit_evicted": {
+    "desc": "Group 2E-2: 原始正文文件已被目录总量上限清理。",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.di.omit_evicted_short": {
+    "desc": "Group 2E-2: （原始正文文件已被清理）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.di.omit_large_short": {
+    "desc": "Group 2E-2: （响应体过大，未保留内存副本）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.di.omit_spool_fail": {
+    "desc": "Group 2E-2: 完整正文落盘失败（磁盘满或目录不可写）。",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.di.omit_spool_short": {
+    "desc": "Group 2E-2: （正文落盘失败，未保留内存副本）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.di.omit_too_large": {
+    "desc": "Group 2E-2: 响应体未保留内存副本；完整字节在落盘文件里（无入口 = 落盘失败或文件已被清理）。",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.di.omitted_kb": {
+    "desc": "Group 2E-2: （已省略，共 {kb} KB）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.di.png_convert_fail": {
+    "desc": "Group 2E-2: 转成 PNG 失败",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.di.raw_text": {
+    "desc": "Group 2E-2: 原始文本",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.di.read_img_fail": {
+    "desc": "Group 2E-2: 读取完整图片失败",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.di.req_img_alt": {
+    "desc": "Group 2E-2: 请求图片",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.di.req_img_missing_desc": {
+    "desc": "Group 2E-2: 请求体是图片，但没有保留原始字节（可能超过 512KB 记录上限，或该字段被裁剪）。",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.di.resp_204": {
+    "desc": "Group 2E-2: （204 No Content，协议规定无响应体）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.di.resp_head": {
+    "desc": "Group 2E-2: （HEAD 请求，协议规定无响应体）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.di.resp_img_alt": {
+    "desc": "Group 2E-2: 响应图片",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.di.retry_load": {
+    "desc": "Group 2E-2: 重试加载",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.di.save_img_fail": {
+    "desc": "Group 2E-2: 图片保存失败：{msg}",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.di.sse_badge_txt": {
+    "desc": "Group 2E-2: {st} · 共 {total} 条事件{drop}",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.di.sse_empty": {
+    "desc": "Group 2E-2: （无匹配 SSE 事件）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.di.sse_ended": {
+    "desc": "Group 2E-2: 已结束",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.di.sse_live": {
+    "desc": "Group 2E-2: ● 实时接收中",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.di.sse_waiting": {
+    "desc": "Group 2E-2: 等待服务端推送事件…",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.di.status_304_cached": {
+    "desc": "Group 2E-2: 304 Not Modified：响应没有正文，图片取自本地缓存。",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.di.tcp_badge_txt": {
+    "desc": "Group 2E-2: {st}{proto} · 共 {total} 块{drop}",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.di.tcp_closed": {
+    "desc": "Group 2E-2: 已关闭",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.di.tcp_dropped": {
+    "desc": "Group 2E-2: （已淘汰最旧 {n} 块）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.di.tcp_empty": {
+    "desc": "Group 2E-2: （无 TCP 数据块）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.di.tcp_open": {
+    "desc": "Group 2E-2: ● 传输中",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.di.tcp_waiting": {
+    "desc": "Group 2E-2: 等待 TCP 数据块…",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.di.transfer_size": {
+    "desc": "Group 2E-2: （传输 {size}）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.di.truncated_tag": {
+    "desc": "Group 2E-2: （已截断）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.di.tunnel_resp_hint": {
+    "desc": "Group 2E-2: （未解密隧道，无法查看明文响应内容）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.di.view_hex": {
+    "desc": "Group 2E-2: 查看 Hex",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.di.ws_1000": {
+    "desc": "Group 2E-2: 正常关闭",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.di.ws_1001": {
+    "desc": "Group 2E-2: 端点离开",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.di.ws_1002": {
+    "desc": "Group 2E-2: 协议错误",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.di.ws_1003": {
+    "desc": "Group 2E-2: 不支持的数据类型",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.di.ws_1005": {
+    "desc": "Group 2E-2: 无状态码",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.di.ws_1006": {
+    "desc": "Group 2E-2: 异常关闭",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.di.ws_1007": {
+    "desc": "Group 2E-2: 载荷数据不合法",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.di.ws_1008": {
+    "desc": "Group 2E-2: 违反策略",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.di.ws_1009": {
+    "desc": "Group 2E-2: 消息过大",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.di.ws_1010": {
+    "desc": "Group 2E-2: 缺少必需扩展",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.di.ws_1011": {
+    "desc": "Group 2E-2: 服务端内部错误",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.di.ws_1012": {
+    "desc": "Group 2E-2: 服务重启",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.di.ws_1013": {
+    "desc": "Group 2E-2: 稍后重试",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.di.ws_1014": {
+    "desc": "Group 2E-2: 网关错误",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.di.ws_1015": {
+    "desc": "Group 2E-2: TLS 握手失败",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.di.ws_act_allow": {
+    "desc": "Group 2E-2: 放行",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.di.ws_act_allow_tip": {
+    "desc": "Group 2E-2: 原样放行（帧字节不变）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.di.ws_act_drop": {
+    "desc": "Group 2E-2: 丢弃",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.di.ws_act_drop_tip": {
+    "desc": "Group 2E-2: 丢弃，不转发给对端",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.di.ws_act_edit": {
+    "desc": "Group 2E-2: 编辑并发送",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.di.ws_act_edit_tip": {
+    "desc": "Group 2E-2: 载入这条消息的正文，编辑后作为新消息发送",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.di.ws_act_full": {
+    "desc": "Group 2E-2: 加载全文",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.di.ws_act_full_tip": {
+    "desc": "Group 2E-2: 按需加载完整正文（落盘日志）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.di.ws_act_modify_tip": {
+    "desc": "Group 2E-2: 改完正文再放行",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.di.ws_app_custom": {
+    "desc": "Group 2E-2: 应用自定义",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.di.ws_auto_aria": {
+    "desc": "Group 2E-2: 自动滚动到最新",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.di.ws_auto_tip": {
+    "desc": "Group 2E-2: 自动滚动到最新（开关）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.di.ws_badge_cap": {
+    "desc": "Group 2E-2: 日志达上限",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.di.ws_badge_cap_tip": {
+    "desc": "Group 2E-2: ws 消息日志达单文件上限（默认 512MB），本条正文只保存了前一段",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.di.ws_badge_drop": {
+    "desc": "Group 2E-2: 已丢弃",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.di.ws_badge_drop_tip": {
+    "desc": "Group 2E-2: 已丢弃，没有转发给对端",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.di.ws_badge_inj": {
+    "desc": "Group 2E-2: 注入",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.di.ws_badge_inj_tip": {
+    "desc": "Group 2E-2: 由界面主动发送，不来自任何一端",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.di.ws_badge_opq": {
+    "desc": "Group 2E-2: 压缩·未解码",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.di.ws_badge_opq_tip": {
+    "desc": "Group 2E-2: permessage-deflate 压缩，且压缩窗口跨消息延续，无法逐条独立解压，下方为原始压缩字节",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.di.ws_badge_stream": {
+    "desc": "Group 2E-2: 流式",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.di.ws_badge_stream_tip": {
+    "desc": "Group 2E-2: 超大消息：流式转发，正文完整落盘但不驻留内存，不支持改写或挂起",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.di.ws_badge_zip": {
+    "desc": "Group 2E-2: 压缩",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.di.ws_badge_zip_tip": {
+    "desc": "Group 2E-2: permessage-deflate 压缩，已解出明文",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.di.ws_batch_no_hold": {
+    "desc": "Group 2E-2: 历史记录中的 WebSocket 为只读快照，无法挂起",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.di.ws_batch_no_send": {
+    "desc": "Group 2E-2: 历史记录中的 WebSocket 为只读快照，无法发送",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.di.ws_bot": {
+    "desc": "Group 2E-2: 滚动到底部",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.di.ws_clear_aria": {
+    "desc": "Group 2E-2: 清空显示",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.di.ws_clear_tip": {
+    "desc": "Group 2E-2: 清空显示（不影响记录）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.di.ws_closed_no_hold": {
+    "desc": "Group 2E-2: 该 WebSocket 连接已关闭，无法开启挂起",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.di.ws_closed_no_send": {
+    "desc": "Group 2E-2: 该 WebSocket 连接已关闭，无法发送消息",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.di.ws_conn_err": {
+    "desc": "Group 2E-2: 连接异常",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.di.ws_connected": {
+    "desc": "Group 2E-2: 已连接",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.di.ws_copy_tip": {
+    "desc": "Group 2E-2: 复制消息内容",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.di.ws_expand_full": {
+    "desc": "Group 2E-2: 展开全文",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.di.ws_expanded": {
+    "desc": "Group 2E-2: 已展开全文",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.di.ws_filter_ph": {
+    "desc": "Group 2E-2: 筛选消息…",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.di.ws_fmt_bin_tip": {
+    "desc": "Group 2E-2: 点击切换二进制视图（Hex / Base64 / UTF-8）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.di.ws_folded": {
+    "desc": "Group 2E-2: … 其余 {size} 已折叠",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.di.ws_full_fail": {
+    "desc": "Group 2E-2: 加载全文失败：{msg}",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.di.ws_hb_aria": {
+    "desc": "Group 2E-2: 显示或隐藏心跳帧",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.di.ws_hb_hid_st": {
+    "desc": "Group 2E-2: 已隐藏，点脉冲图标可显",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.di.ws_hb_hidden": {
+    "desc": "Group 2E-2: 当前已隐藏心跳帧（PING / PONG），点击显示",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.di.ws_hb_shown": {
+    "desc": "Group 2E-2: 当前显示心跳帧（PING / PONG），点击隐藏",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.di.ws_hb_vis_st": {
+    "desc": "Group 2E-2: 已显示",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.di.ws_held_part": {
+    "desc": "Group 2E-2:  · 挂起 {n}",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.di.ws_hold_tip": {
+    "desc": "Group 2E-2: 挂起消息：放行前可改写或丢弃",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.di.ws_json_compact": {
+    "desc": "Group 2E-2: 切换回紧凑原文",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.di.ws_json_fmt_btn": {
+    "desc": "Group 2E-2: JSON 格式化",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.di.ws_json_pretty": {
+    "desc": "Group 2E-2: 按缩进格式化 JSON",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.di.ws_lib_reserved": {
+    "desc": "Group 2E-2: 库/框架保留",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.di.ws_load_fail": {
+    "desc": "Group 2E-2: 消息加载失败（{err}）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.di.ws_mode_aria": {
+    "desc": "Group 2E-2: 切换对话模式",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.di.ws_mode_chat": {
+    "desc": "Group 2E-2: 当前为对话模式，点击切换回列表模式",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.di.ws_mode_list": {
+    "desc": "Group 2E-2: 切换为对话模式（气泡视图）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.di.ws_no_match": {
+    "desc": "Group 2E-2: （无匹配消息）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.di.ws_no_msg": {
+    "desc": "Group 2E-2: 暂无消息",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.di.ws_only_hb": {
+    "desc": "Group 2E-2: 暂无业务消息（已隐藏 {n} 条心跳帧，点击工具栏脉冲图标可显示）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.di.ws_pv_6": {
+    "desc": "Group 2E-2: 最多预览 6 行",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.di.ws_pv_cap": {
+    "desc": "Group 2E-2: 预览 · 日志达上限（仅前 {size}）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.di.ws_pv_full": {
+    "desc": "Group 2E-2: 预览 · 全文 {size}",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.di.ws_resp_hint": {
+    "desc": "Group 2E-2: （WebSocket 升级会话，消息帧请切换至「WebSocket」页签查看）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.di.ws_rfc_code": {
+    "desc": "Group 2E-2: RFC 6455 状态码 {code}",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.di.ws_send_aria": {
+    "desc": "Group 2E-2: 主动发送消息",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.di.ws_send_tip": {
+    "desc": "Group 2E-2: 主动发送一条消息（方向可选）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.di.ws_sender_down": {
+    "desc": "Group 2E-2: 服务端 ↓",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.di.ws_sender_up": {
+    "desc": "Group 2E-2: 客户端 ↑",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.di.ws_stat_close": {
+    "desc": "Group 2E-2: 关闭帧 {n}",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.di.ws_stat_data": {
+    "desc": "Group 2E-2: 有效数据帧：发送 {up}，接收 {down}",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.di.ws_stat_drop": {
+    "desc": "Group 2E-2: 已丢弃 {n}（未计入收发）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.di.ws_stat_evict": {
+    "desc": "Group 2E-2: 超出上限已淘汰 {n} 条",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.di.ws_stat_hb": {
+    "desc": "Group 2E-2: 心跳帧 {n}（{state}，未计入收发）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.di.ws_stats_inline": {
+    "desc": "Group 2E-2: · 发送 {up} · 接收 {down}{held}",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.di.ws_sys_close": {
+    "desc": "Group 2E-2: 连接关闭",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.di.ws_sys_hb": {
+    "desc": "Group 2E-2: 心跳",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.di.ws_too_big_toast": {
+    "desc": "Group 2E-2: 该消息过大（{size}），不在界面展开",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.di.ws_top": {
+    "desc": "Group 2E-2: 滚动到顶部",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.di.ws_wrap_chat_why": {
+    "desc": "Group 2E-2: 对话模式下默认多行折行，无需手动开关",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.di.ws_wrap_tip": {
+    "desc": "Group 2E-2: 自动换行（开关）",
+    "platforms": [
+      "web"
+    ]
+  }
+}

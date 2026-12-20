@@ -1,0 +1,7 @@
+{
+  "mobile.native.android_device": "Android 设备",
+  "mobile.native.build_debug": "调试构建",
+  "mobile.native.sig_debug": "调试签名",
+  "mobile.native.sig_release": "正式签名",
+  "mobile.native.unknown_cert": "未知证书"
+}

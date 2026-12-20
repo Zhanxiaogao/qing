@@ -1,0 +1,7 @@
+{
+  "desktop.ipq.loading": "조회 중…",
+  "desktop.ipq.local": "로컬 NIC",
+  "desktop.ipq.note": "지역 정보는 외부 DB가 필요하며 현재는 DNS 조회 및 내부망 판별만 수행합니다.",
+  "desktop.ipq.ph": "IP 또는 도메인 입력 (비워두면 로컬 확인)",
+  "desktop.ipq.run": "조회"
+}

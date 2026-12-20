@@ -1,0 +1,21 @@
+{
+  "desktop.rewrite.doc_title": "재작성 규칙 — qing",
+  "desktop.rewrite.edit_title_prefix": "편집: {name}",
+  "desktop.rewrite.empty_list": "재작성 규칙이 없습니다",
+  "desktop.rewrite.enable_label": "재작성 활성화",
+  "desktop.rewrite.help": "사용 안내",
+  "desktop.rewrite.list_title": "재작성 규칙",
+  "desktop.rewrite.method_tip": "메서드 일치 (ANY = 전체)",
+  "desktop.rewrite.more_ops": "추가 작업",
+  "desktop.rewrite.name_ph": "예: 응답 바꾸기",
+  "desktop.rewrite.new_btn": "새로 만들기",
+  "desktop.rewrite.new_folder": "새 폴더",
+  "desktop.rewrite.new_rule_title": "새 규칙",
+  "desktop.rewrite.new_title_prefix": "새로 만들기: {name}",
+  "desktop.rewrite.pick_type": "재작성 유형 선택",
+  "desktop.rewrite.replace_response": "응답 바꾸기",
+  "desktop.rewrite.rule_fallback_name": "규칙",
+  "desktop.rewrite.rule_not_found": "해당 재작성 규칙이 존재하지 않습니다 (삭제되었을 수 있음)",
+  "desktop.rewrite.rule_not_found_short": "해당 규칙이 존재하지 않습니다 (삭제되었을 수 있음)",
+  "desktop.rewrite.unnamed": "제목 없음"
+}

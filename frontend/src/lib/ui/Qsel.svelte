@@ -29,6 +29,7 @@
   // 变化经响应式重渲染），不登记 LAYER（新前端无全局浮层登记表，互斥用模块级单例）。
   // ============================================================
   import { qmCancelLeave, qmStartLeave } from './motion';
+  import { t } from '../i18n.svelte';
 
   export interface QselOption {
     value: string;
@@ -83,7 +84,7 @@
     return out;
   });
 
-  const label = $derived(rows.find((r) => r.selected)?.text ?? '（空）');
+  const label = $derived(rows.find((r) => r.selected)?.text ?? t('qsel.empty'));
   const usable = $derived(rows.map((r, i) => (r.disabled ? -1 : i)).filter((i) => i >= 0));
 
   function syncAria(): void {

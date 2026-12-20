@@ -1,0 +1,7 @@
+{
+  "mobile.tcp.empty_sub": "No raw TCP segments captured.",
+  "mobile.tcp.empty_title": "No TCP stream data",
+  "mobile.tcp.no_seg_sub": "No data transferred in this session.",
+  "mobile.tcp.no_seg_title": "No TCP segments",
+  "mobile.tcp.sniffed_proto": "Protocol: {proto}"
+}

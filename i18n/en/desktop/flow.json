@@ -1,0 +1,12 @@
+{
+  "desktop.flow.deleted_count": "Deleted {n} sessions",
+  "desktop.flow.deleted_from_file": "Removed {n} sessions from file tab (original file unchanged)",
+  "desktop.flow.none_selected": "No session selected",
+  "desktop.flow.status_code": "Status {code}",
+  "desktop.flow.status_err": "Error {code}",
+  "desktop.flow.status_failed": "Request failed",
+  "desktop.flow.status_ok": "OK {code}",
+  "desktop.flow.status_pending": "Pending",
+  "desktop.flow.status_redir": "Redirect {code}",
+  "desktop.flow.status_tunnel": "CONNECT tunnel (undecrypted or direct)"
+}

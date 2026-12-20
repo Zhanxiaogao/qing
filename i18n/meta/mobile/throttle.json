@@ -1,0 +1,408 @@
+{
+  "mobile.throttle.active_badge": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/throttle_page.dart:715"
+  },
+  "mobile.throttle.batch_delete_msg": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/throttle_page.dart:286",
+    "types": {
+      "count": "int"
+    }
+  },
+  "mobile.throttle.batch_delete_title": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/throttle_page.dart:285"
+  },
+  "mobile.throttle.copied_named": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/breakpoint_page.dart:309",
+    "types": {
+      "name": "String"
+    }
+  },
+  "mobile.throttle.copy_suffix": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/breakpoint_page.dart:277"
+  },
+  "mobile.throttle.default_name_prefix": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/throttle_page.dart:962",
+    "types": {
+      "host": "String"
+    }
+  },
+  "mobile.throttle.delete_msg": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/throttle_page.dart:808",
+    "types": {
+      "title": "String"
+    }
+  },
+  "mobile.throttle.delete_selected": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/throttle_page.dart:889"
+  },
+  "mobile.throttle.delete_title": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/throttle_page.dart:806"
+  },
+  "mobile.throttle.deleted_count": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/throttle_page.dart:308",
+    "types": {
+      "count": "int"
+    }
+  },
+  "mobile.throttle.down_band_lat": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/throttle_page.dart:1373"
+  },
+  "mobile.throttle.editor_edit_title": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/throttle_page.dart:1169"
+  },
+  "mobile.throttle.editor_mode_label": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/throttle_page.dart:1185"
+  },
+  "mobile.throttle.editor_name_hint": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/throttle_page.dart:1176"
+  },
+  "mobile.throttle.editor_new_title": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/throttle_page.dart:1169"
+  },
+  "mobile.throttle.empty_sub": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/throttle_page.dart:570"
+  },
+  "mobile.throttle.empty_title": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/throttle_page.dart:567"
+  },
+  "mobile.throttle.err_need_both_host_path": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/throttle_page.dart:1036"
+  },
+  "mobile.throttle.err_need_delay": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/throttle_page.dart:1061"
+  },
+  "mobile.throttle.err_need_host": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/throttle_page.dart:1040"
+  },
+  "mobile.throttle.err_need_min_dur": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/throttle_page.dart:1065"
+  },
+  "mobile.throttle.err_need_path": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/throttle_page.dart:1031"
+  },
+  "mobile.throttle.export_fail": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/throttle_page.dart:158"
+  },
+  "mobile.throttle.exported_share": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/throttle_page.dart:167"
+  },
+  "mobile.throttle.global_preset_name": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/throttle_page.dart:132",
+    "types": {
+      "name": "String"
+    }
+  },
+  "mobile.throttle.host_match_label": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/throttle_page.dart:1219"
+  },
+  "mobile.throttle.imported_count": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/throttle_page.dart:183",
+    "types": {
+      "count": "String"
+    }
+  },
+  "mobile.throttle.lbl_lat_ms": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/throttle_page.dart:1365"
+  },
+  "mobile.throttle.lbl_loss_pct": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/throttle_page.dart:1418"
+  },
+  "mobile.throttle.lbl_max_floor_ms": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/throttle_page.dart:1325"
+  },
+  "mobile.throttle.lbl_max_kbps": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/throttle_page.dart:1354"
+  },
+  "mobile.throttle.lbl_max_ms": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/throttle_page.dart:1267"
+  },
+  "mobile.throttle.lbl_min_floor_ms": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/throttle_page.dart:1314"
+  },
+  "mobile.throttle.lbl_min_kbps": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/throttle_page.dart:1343"
+  },
+  "mobile.throttle.lbl_min_ms": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/throttle_page.dart:1256"
+  },
+  "mobile.throttle.load_err_ex": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/throttle_page.dart:98",
+    "types": {
+      "err": "String"
+    }
+  },
+  "mobile.throttle.load_err_lock": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/throttle_page.dart:69"
+  },
+  "mobile.throttle.load_fail_sub": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/breakpoint_page.dart:930"
+  },
+  "mobile.throttle.load_fail_title": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/throttle_page.dart:497"
+  },
+  "mobile.throttle.loss_suffix": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/throttle_page.dart:333",
+    "types": {
+      "pct": "String"
+    }
+  },
+  "mobile.throttle.match_by_host": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/throttle_page.dart:1204"
+  },
+  "mobile.throttle.match_by_path": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/throttle_page.dart:1206"
+  },
+  "mobile.throttle.match_host_path": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/throttle_page.dart:1208"
+  },
+  "mobile.throttle.menu_batch_delete": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/throttle_page.dart:474"
+  },
+  "mobile.throttle.menu_delete_profile": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/throttle_page.dart:851"
+  },
+  "mobile.throttle.menu_duplicate": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/breakpoint_page.dart:1400"
+  },
+  "mobile.throttle.menu_edit_profile": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/throttle_page.dart:840"
+  },
+  "mobile.throttle.menu_export": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/throttle_page.dart:477"
+  },
+  "mobile.throttle.menu_import": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/throttle_page.dart:476"
+  },
+  "mobile.throttle.menu_offline_drop": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/throttle_page.dart:471"
+  },
+  "mobile.throttle.menu_offline_hang": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/throttle_page.dart:470"
+  },
+  "mobile.throttle.menu_set_active": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/throttle_page.dart:837"
+  },
+  "mobile.throttle.menu_sort": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/throttle_page.dart:473"
+  },
+  "mobile.throttle.min_dur_range": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/throttle_page.dart:1304"
+  },
+  "mobile.throttle.mode_custom_desc": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/throttle_page.dart:1145"
+  },
+  "mobile.throttle.mode_delay_desc": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/throttle_page.dart:1143"
+  },
+  "mobile.throttle.mode_min_dur_desc": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/throttle_page.dart:1144"
+  },
+  "mobile.throttle.no_match_sub": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/throttle_page.dart:571"
+  },
+  "mobile.throttle.no_match_title": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/throttle_page.dart:568"
+  },
+  "mobile.throttle.offline_drop_name": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/throttle_page.dart:459"
+  },
+  "mobile.throttle.offline_hang_name": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/throttle_page.dart:451"
+  },
+  "mobile.throttle.path_match_label": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/throttle_page.dart:1231"
+  },
+  "mobile.throttle.path_wildcard": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/throttle_page.dart:1238"
+  },
+  "mobile.throttle.preset_enabled": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/throttle_page.dart:150",
+    "types": {
+      "name": "String"
+    }
+  },
+  "mobile.throttle.presets_sec_title": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/throttle_page.dart:517"
+  },
+  "mobile.throttle.profile_name_label": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/throttle_page.dart:199"
+  },
+  "mobile.throttle.rename_title": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/throttle_page.dart:195"
+  },
+  "mobile.throttle.req_delay_range": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/throttle_page.dart:1246"
+  },
+  "mobile.throttle.resp_delay_range": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/throttle_page.dart:1275"
+  },
+  "mobile.throttle.save_blocked": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/throttle_page.dart:105"
+  },
+  "mobile.throttle.save_err": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/throttle_page.dart:111",
+    "types": {
+      "err": "String"
+    }
+  },
+  "mobile.throttle.save_profile_btn": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/throttle_page.dart:1434"
+  },
+  "mobile.throttle.scope_host": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/throttle_page.dart:746",
+    "types": {
+      "host": "String"
+    }
+  },
+  "mobile.throttle.scope_host_path": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/throttle_page.dart:745",
+    "types": {
+      "host": "String",
+      "path": "String"
+    }
+  },
+  "mobile.throttle.scope_path": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/throttle_page.dart:743",
+    "types": {
+      "path": "String"
+    }
+  },
+  "mobile.throttle.search_hint": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/throttle_page.dart:507"
+  },
+  "mobile.throttle.selected_count": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/throttle_page.dart:415",
+    "types": {
+      "count": "int"
+    }
+  },
+  "mobile.throttle.sort_title": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/throttle_page.dart:404"
+  },
+  "mobile.throttle.sum_custom": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/throttle_page.dart:335",
+    "types": {
+      "down": "String",
+      "downLat": "int",
+      "loss": "String",
+      "up": "String",
+      "upLat": "int"
+    }
+  },
+  "mobile.throttle.sum_delay": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/throttle_page.dart:326",
+    "types": {
+      "req": "String",
+      "resp": "String"
+    }
+  },
+  "mobile.throttle.sum_min_dur": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/throttle_page.dart:329",
+    "types": {
+      "val": "String"
+    }
+  },
+  "mobile.throttle.sum_preset": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/throttle_page.dart:339",
+    "types": {
+      "down": "int",
+      "lat": "int",
+      "loss": "String",
+      "name": "String"
+    }
+  },
+  "mobile.throttle.title": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/throttle_page.dart:418"
+  },
+  "mobile.throttle.unsupported_fmt": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/composer_page.dart:809"
+  },
+  "mobile.throttle.up_band_lat": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/throttle_page.dart:1333"
+  }
+}

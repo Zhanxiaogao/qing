@@ -1,0 +1,17 @@
+{
+  "desktop.clip.empty": {
+    "desc": "剪贴板为空"
+  },
+  "desktop.clip.import_name": {
+    "desc": "剪贴板导入默认名"
+  },
+  "desktop.clip.read_fail": {
+    "desc": "读取剪贴板失败"
+  },
+  "desktop.clip.unrecognized": {
+    "desc": "无法识别剪贴板内容"
+  },
+  "desktop.clip.unsupported": {
+    "desc": "不支持读取剪贴板"
+  }
+}

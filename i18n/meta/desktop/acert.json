@@ -1,0 +1,266 @@
+{
+  "desktop.acert.adb_device": {
+    "desc": "已授权 ADB 设备标签"
+  },
+  "desktop.acert.add_exists_desc": {
+    "desc": "新增模式已存在说明"
+  },
+  "desktop.acert.add_new_desc": {
+    "desc": "新增模式追加说明"
+  },
+  "desktop.acert.already_in_module_toast": {
+    "desc": "当前 CA 已在模块中 toast"
+  },
+  "desktop.acert.already_in_module_why": {
+    "desc": "模块已含当前 CA 不可重复添加"
+  },
+  "desktop.acert.back": {
+    "desc": "返回按钮"
+  },
+  "desktop.acert.btn_add_cert": {
+    "desc": "新增证书按钮"
+  },
+  "desktop.acert.btn_direct_install": {
+    "desc": "直写安装按钮"
+  },
+  "desktop.acert.btn_flash_module": {
+    "desc": "刷入证书模块按钮"
+  },
+  "desktop.acert.btn_install": {
+    "desc": "安装按钮"
+  },
+  "desktop.acert.btn_install_module": {
+    "desc": "安装模块按钮"
+  },
+  "desktop.acert.btn_manage_certs": {
+    "desc": "管理证书按钮"
+  },
+  "desktop.acert.btn_overwrite_cert": {
+    "desc": "覆盖证书按钮"
+  },
+  "desktop.acert.btn_overwrite_upgrade": {
+    "desc": "覆盖并升级模块按钮"
+  },
+  "desktop.acert.btn_switch_module": {
+    "desc": "切换至证书模块按钮"
+  },
+  "desktop.acert.busy_wait": {
+    "desc": "正在执行操作请稍候"
+  },
+  "desktop.acert.busy_wait_ellipsis": {
+    "desc": "正在执行操作请稍候（省略号）"
+  },
+  "desktop.acert.check_fail": {
+    "desc": "检查失败"
+  },
+  "desktop.acert.check_to_delete": {
+    "desc": "请先勾选要删除的证书"
+  },
+  "desktop.acert.checking_status": {
+    "desc": "正在检查设备权限与证书状态"
+  },
+  "desktop.acert.clear_sel": {
+    "desc": "清空勾选"
+  },
+  "desktop.acert.count_unit": {
+    "desc": "证书张数单位"
+  },
+  "desktop.acert.del_confirm": {
+    "desc": "删除所选模块证书确认"
+  },
+  "desktop.acert.del_fail": {
+    "desc": "删除失败"
+  },
+  "desktop.acert.del_selected": {
+    "desc": "删除所选证书"
+  },
+  "desktop.acert.deleting": {
+    "desc": "正在删除所选证书"
+  },
+  "desktop.acert.detected_banner_html": {
+    "desc": "检测到证书模块横幅 HTML"
+  },
+  "desktop.acert.device_line": {
+    "desc": "Android 设备信息行"
+  },
+  "desktop.acert.direct_ro_long": {
+    "desc": "直写只读长提示"
+  },
+  "desktop.acert.direct_ro_tip": {
+    "desc": "系统分区只读直写提示"
+  },
+  "desktop.acert.direct_rw_long": {
+    "desc": "直写可写长提示"
+  },
+  "desktop.acert.direct_rw_tip": {
+    "desc": "系统证书目录可写提示"
+  },
+  "desktop.acert.direct_unsupported": {
+    "desc": "不支持直写系统分区"
+  },
+  "desktop.acert.finding_devices": {
+    "desc": "正在查找设备"
+  },
+  "desktop.acert.flash_banner_html": {
+    "desc": "自动打包刷入横幅 HTML"
+  },
+  "desktop.acert.fp_line": {
+    "desc": "设备指纹行"
+  },
+  "desktop.acert.has_current_ca": {
+    "desc": "已包含当前本机 CA"
+  },
+  "desktop.acert.mgr_banner_html": {
+    "desc": "模块管理横幅 HTML"
+  },
+  "desktop.acert.mgr_entry_sub": {
+    "desc": "模块管理入口副标题"
+  },
+  "desktop.acert.missing_current_ca": {
+    "desc": "未包含当前本机 CA"
+  },
+  "desktop.acert.mode_aria": {
+    "desc": "安装方式 aria-label"
+  },
+  "desktop.acert.mode_direct_long": {
+    "desc": "Android 证书弹窗：直写系统分区页签"
+  },
+  "desktop.acert.mode_module_long": {
+    "desc": "Android 证书弹窗：证书模块页签"
+  },
+  "desktop.acert.module_cond_fail": {
+    "desc": "不满足模块安装条件"
+  },
+  "desktop.acert.module_empty": {
+    "desc": "模块目录中暂无证书"
+  },
+  "desktop.acert.module_has_ca_upgrade": {
+    "desc": "模块含当前 CA 可升级"
+  },
+  "desktop.acert.module_missing_ca": {
+    "desc": "模块未包含当前 CA"
+  },
+  "desktop.acert.module_not_installed_tip": {
+    "desc": "未安装模块可一键刷入"
+  },
+  "desktop.acert.module_ready_has_ca": {
+    "desc": "模块已就绪且包含当前 CA"
+  },
+  "desktop.acert.module_unsupported": {
+    "desc": "不支持证书模块安装"
+  },
+  "desktop.acert.need_auth_device": {
+    "desc": "请先选择已授权 Android 设备"
+  },
+  "desktop.acert.no_adb_device": {
+    "desc": "未发现已授权 ADB 设备"
+  },
+  "desktop.acert.no_auth_device_opt": {
+    "desc": "未检测到已授权设备下拉"
+  },
+  "desktop.acert.no_module": {
+    "desc": "未安装证书模块"
+  },
+  "desktop.acert.no_module_period": {
+    "desc": "未安装模块横幅"
+  },
+  "desktop.acert.no_other_certs": {
+    "desc": "无其他非当前 CA 证书"
+  },
+  "desktop.acert.none_checked": {
+    "desc": "当前未勾选任何证书"
+  },
+  "desktop.acert.op_failed": {
+    "desc": "操作失败"
+  },
+  "desktop.acert.op_incomplete": {
+    "desc": "操作未完成"
+  },
+  "desktop.acert.overwrite_desc": {
+    "desc": "覆盖说明"
+  },
+  "desktop.acert.overwrite_upg_desc": {
+    "desc": "覆盖并升级说明"
+  },
+  "desktop.acert.pick_device_check": {
+    "desc": "请选择设备检查系统证书"
+  },
+  "desktop.acert.pick_others": {
+    "desc": "选其他"
+  },
+  "desktop.acert.pick_passed_device": {
+    "desc": "请先选择检测通过的设备"
+  },
+  "desktop.acert.query_fail": {
+    "desc": "设备查询失败"
+  },
+  "desktop.acert.radio_add_html": {
+    "desc": "新增证书单选标题"
+  },
+  "desktop.acert.radio_overwrite_html": {
+    "desc": "覆盖安装单选标题"
+  },
+  "desktop.acert.reboot_btn": {
+    "desc": "重启设备按钮"
+  },
+  "desktop.acert.reboot_confirm": {
+    "desc": "立即重启设备确认"
+  },
+  "desktop.acert.reboot_fail": {
+    "desc": "重启失败"
+  },
+  "desktop.acert.reboot_now": {
+    "desc": "立即重启按钮"
+  },
+  "desktop.acert.reboot_sent": {
+    "desc": "已发送重启指令"
+  },
+  "desktop.acert.refresh": {
+    "desc": "刷新按钮"
+  },
+  "desktop.acert.root_unknown": {
+    "desc": "无法确定 Root 权限"
+  },
+  "desktop.acert.sel_meta": {
+    "desc": "已选证书统计"
+  },
+  "desktop.acert.select_all": {
+    "desc": "全选"
+  },
+  "desktop.acert.tag_current_ca": {
+    "desc": "当前本机 CA 标签"
+  },
+  "desktop.acert.tag_exists": {
+    "desc": "已存在标签"
+  },
+  "desktop.acert.tag_old_invalid": {
+    "desc": "旧版失效标签"
+  },
+  "desktop.acert.tag_wifi": {
+    "desc": "无线调试标签"
+  },
+  "desktop.acert.title_install": {
+    "desc": "安装 CA 到 Android 设备标题"
+  },
+  "desktop.acert.title_mgr": {
+    "desc": "模块证书管理标题"
+  },
+  "desktop.acert.unknown": {
+    "desc": "未知"
+  },
+  "desktop.acert.unknown_cert": {
+    "desc": "未知证书"
+  },
+  "desktop.acert.unknown_model": {
+    "desc": "未知型号"
+  },
+  "desktop.acert.unknown_ver": {
+    "desc": "未知版本"
+  },
+  "desktop.acert.upgrade_suffix": {
+    "desc": "可升级至后缀"
+  },
+  "desktop.acert.valid_until": {
+    "desc": "有效期至"
+  }
+}

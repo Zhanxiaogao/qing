@@ -1,0 +1,20 @@
+{
+  "mobile.ui_kit.code_gen_title": "Generate Code ({count})",
+  "mobile.ui_kit.collapse_all": "Collapse all",
+  "mobile.ui_kit.count_items": "{count} items",
+  "mobile.ui_kit.diff_no_changes": "Both sides are identical",
+  "mobile.ui_kit.expand_all": "Expand all",
+  "mobile.ui_kit.find_close": "Close search",
+  "mobile.ui_kit.find_in_content_hint": "Find in content…",
+  "mobile.ui_kit.find_next": "Next match",
+  "mobile.ui_kit.find_open": "Find in page",
+  "mobile.ui_kit.find_prev": "Previous match",
+  "mobile.ui_kit.find_zero": "0 items",
+  "mobile.ui_kit.format": "Format",
+  "mobile.ui_kit.json_err": "Invalid JSON: {err}",
+  "mobile.ui_kit.json_fix_before_save": "Fix JSON syntax before saving: {err}",
+  "mobile.ui_kit.minify": "Minify",
+  "mobile.ui_kit.text_truncated": "… (Content truncated, showing first {kb}KB)",
+  "mobile.ui_kit.wrap_disable": "Disable word wrap",
+  "mobile.ui_kit.wrap_enable": "Enable word wrap"
+}

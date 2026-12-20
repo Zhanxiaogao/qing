@@ -1,0 +1,22 @@
+{
+  "desktop.common.action_unavailable": "目前條件不滿足，暫不可執行",
+  "desktop.common.all": "全部",
+  "desktop.common.case_sensitive": "區分大小寫",
+  "desktop.common.clear_search": "清除搜尋",
+  "desktop.common.close_esc": "關閉 (Escape)",
+  "desktop.common.core_offline": "核心未連線",
+  "desktop.common.custom": "自訂",
+  "desktop.common.delete": "刪除",
+  "desktop.common.discard_and_close": "放棄並關閉",
+  "desktop.common.find_placeholder": "尋找…",
+  "desktop.common.fulltext_suffix": "（全文）",
+  "desktop.common.next_match": "下一個 (Enter)",
+  "desktop.common.no_results": "無結果",
+  "desktop.common.prev_match": "上一個 (Shift+Enter)",
+  "desktop.common.regex": "正規表示式",
+  "desktop.common.regex_error": "正規錯誤",
+  "desktop.common.save": "儲存",
+  "desktop.common.search": "搜尋",
+  "desktop.common.switch_label": "開關",
+  "desktop.common.unsaved_confirm": "有未儲存的修改，確定放棄並關閉？"
+}

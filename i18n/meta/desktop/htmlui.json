@@ -1,0 +1,1421 @@
+{
+  "desktop.htmlui.about_check_upd_tip": {
+    "desc": "index.html static UI: Check latest stable release on GitHub"
+  },
+  "desktop.htmlui.about_copy_env": {
+    "desc": "index.html static UI: Copy Environment Info"
+  },
+  "desktop.htmlui.about_copy_env_tip": {
+    "desc": "index.html static UI: Copy version and environment info for bug reports"
+  },
+  "desktop.htmlui.about_home_tip": {
+    "desc": "index.html static UI: Open GitHub repository in default browser"
+  },
+  "desktop.htmlui.about_homepage": {
+    "desc": "index.html static UI: Homepage"
+  },
+  "desktop.htmlui.about_issues_tip": {
+    "desc": "index.html static UI: Report bugs or request features on GitHub Issues"
+  },
+  "desktop.htmlui.about_lic_editor": {
+    "desc": "index.html static UI: Code Editor · MIT (Click to expand)"
+  },
+  "desktop.htmlui.about_lic_hljs": {
+    "desc": "index.html static UI: Syntax Highlighting · BSD-3-Clause (Click to expand)"
+  },
+  "desktop.htmlui.about_lic_icons": {
+    "desc": "index.html static UI: UI Icons · Apache-2.0 (Click to expand)"
+  },
+  "desktop.htmlui.about_license": {
+    "desc": "index.html static UI: License"
+  },
+  "desktop.htmlui.about_platform": {
+    "desc": "index.html static UI: Platform"
+  },
+  "desktop.htmlui.about_runtime": {
+    "desc": "index.html static UI: Runtime"
+  },
+  "desktop.htmlui.about_tagline": {
+    "desc": "index.html static UI: Open-source cross-platform HTTP/HTTPS packet capture & debug"
+  },
+  "desktop.htmlui.about_third_party": {
+    "desc": "index.html static UI: Third-Party Open Source Licenses"
+  },
+  "desktop.htmlui.acc_brown": {
+    "desc": "index.html static UI: Brown"
+  },
+  "desktop.htmlui.acc_chocolate": {
+    "desc": "index.html static UI: Chocolate"
+  },
+  "desktop.htmlui.acc_coral": {
+    "desc": "index.html static UI: Coral"
+  },
+  "desktop.htmlui.acc_custom": {
+    "desc": "index.html static UI: Custom Accent Color"
+  },
+  "desktop.htmlui.acc_default": {
+    "desc": "index.html static UI: Default"
+  },
+  "desktop.htmlui.acc_forest": {
+    "desc": "index.html static UI: Forest Green"
+  },
+  "desktop.htmlui.acc_graphite": {
+    "desc": "index.html static UI: Graphite"
+  },
+  "desktop.htmlui.acc_indigo": {
+    "desc": "index.html static UI: Indigo"
+  },
+  "desktop.htmlui.acc_olive": {
+    "desc": "index.html static UI: Olive"
+  },
+  "desktop.htmlui.acc_orange": {
+    "desc": "index.html static UI: Orange"
+  },
+  "desktop.htmlui.acc_pink": {
+    "desc": "index.html static UI: Pink"
+  },
+  "desktop.htmlui.acc_purple": {
+    "desc": "index.html static UI: Purple"
+  },
+  "desktop.htmlui.ah_config_title": {
+    "desc": "index.html static UI: Configure Auto Highlight"
+  },
+  "desktop.htmlui.ai_add_model_manual_ph": {
+    "desc": "index.html static UI: Add model manually"
+  },
+  "desktop.htmlui.ai_attach_tip": {
+    "desc": "index.html static UI: Attach / Templates"
+  },
+  "desktop.htmlui.ai_clear_day": {
+    "desc": "index.html static UI: Clear Day"
+  },
+  "desktop.htmlui.ai_effort_tip": {
+    "desc": "index.html static UI: Reasoning effort (from upstream model metadata)"
+  },
+  "desktop.htmlui.ai_hist_tip": {
+    "desc": "index.html static UI: View chat history"
+  },
+  "desktop.htmlui.ai_input_ph": {
+    "desc": "index.html static UI: Ask a question or enter a task… (Enter to send / Shift+Enter"
+  },
+  "desktop.htmlui.ai_new_chat_tip": {
+    "desc": "index.html static UI: Clear chat and start a new conversation"
+  },
+  "desktop.htmlui.ai_open_set_tip": {
+    "desc": "index.html static UI: Open AI Settings"
+  },
+  "desktop.htmlui.ai_perm_aria": {
+    "desc": "index.html static UI: Permission Level"
+  },
+  "desktop.htmlui.ai_perm_short": {
+    "desc": "index.html static UI: Permissions"
+  },
+  "desktop.htmlui.ai_pick_img_tip": {
+    "desc": "index.html static UI: Choose image (or Ctrl+V / drag & drop)"
+  },
+  "desktop.htmlui.ai_queue_zero": {
+    "desc": "index.html static UI: Pending Queue (0)"
+  },
+  "desktop.htmlui.ai_refresh_models_tip": {
+    "desc": "index.html static UI: Refresh upstream models"
+  },
+  "desktop.htmlui.ai_search_models_ph": {
+    "desc": "index.html static UI: Search models"
+  },
+  "desktop.htmlui.ai_send_mode_tip": {
+    "desc": "index.html static UI: Switch send mode (Queue / Interrupt)"
+  },
+  "desktop.htmlui.ai_target_ep_aria": {
+    "desc": "index.html static UI: Target endpoint"
+  },
+  "desktop.htmlui.ai_view_sel_flows": {
+    "desc": "index.html static UI: View selected sessions"
+  },
+  "desktop.htmlui.allowlist": {
+    "desc": "index.html static UI: Allowlist"
+  },
+  "desktop.htmlui.blocklist": {
+    "desc": "index.html static UI: Blocklist"
+  },
+  "desktop.htmlui.bp_abort": {
+    "desc": "index.html static UI: Abort"
+  },
+  "desktop.htmlui.bp_abort_all": {
+    "desc": "index.html static UI: Abort All"
+  },
+  "desktop.htmlui.bp_abort_all_tip": {
+    "desc": "index.html static UI: Abort all pending items and discard drafts (Alt+Shift+Esc)"
+  },
+  "desktop.htmlui.bp_abort_tip": {
+    "desc": "index.html static UI: Abort and close connection (simulates network failure with n"
+  },
+  "desktop.htmlui.bp_continue": {
+    "desc": "index.html static UI: Continue"
+  },
+  "desktop.htmlui.bp_continue_all": {
+    "desc": "index.html static UI: Continue All"
+  },
+  "desktop.htmlui.bp_continue_all_tip": {
+    "desc": "index.html static UI: Forward all pending items unchanged"
+  },
+  "desktop.htmlui.bp_continue_tip": {
+    "desc": "index.html static UI: Forward unchanged without applying draft edits"
+  },
+  "desktop.htmlui.bp_edit_part": {
+    "desc": "index.html static UI: Edit Part"
+  },
+  "desktop.htmlui.bp_empty": {
+    "desc": "index.html static UI: No breakpoints"
+  },
+  "desktop.htmlui.bp_enable": {
+    "desc": "index.html static UI: Enable Breakpoints"
+  },
+  "desktop.htmlui.bp_exec_all": {
+    "desc": "index.html static UI: Execute All"
+  },
+  "desktop.htmlui.bp_exec_all_tip": {
+    "desc": "index.html static UI: Execute all pending items with their draft edits (Alt+Shift+"
+  },
+  "desktop.htmlui.bp_extend": {
+    "desc": "index.html static UI: Extend"
+  },
+  "desktop.htmlui.bp_extend_tip": {
+    "desc": "index.html static UI: Extend by 60s (max 5 min per item)"
+  },
+  "desktop.htmlui.bp_part_hdrs_open": {
+    "desc": "index.html static UI: Headers ("
+  },
+  "desktop.htmlui.bp_pending": {
+    "desc": "index.html static UI: Pending"
+  },
+  "desktop.htmlui.bp_phase_hint": {
+    "desc": "index.html static UI: Request = pause before sending to server; Response = pause a"
+  },
+  "desktop.htmlui.bp_url_hint": {
+    "desc": "index.html static UI: Supports * and ? wildcards; each breakpoint matches one endp"
+  },
+  "desktop.htmlui.browse_ellipsis": {
+    "desc": "index.html static UI: Browse…"
+  },
+  "desktop.htmlui.cert_checking_local": {
+    "desc": "index.html static UI: Checking local Root CA status…"
+  },
+  "desktop.htmlui.cert_copy_pem": {
+    "desc": "index.html static UI: Copy PEM"
+  },
+  "desktop.htmlui.cert_dlg_title": {
+    "desc": "index.html static UI: Root CA Certificate & HTTPS Decryption"
+  },
+  "desktop.htmlui.cert_enable_decrypt": {
+    "desc": "index.html static UI: Enable Auto Decrypt Now"
+  },
+  "desktop.htmlui.cert_exp_crt": {
+    "desc": "index.html static UI: Export .crt (Android / General)"
+  },
+  "desktop.htmlui.cert_exp_dot0": {
+    "desc": "index.html static UI: Export .0 (Root System Cert)"
+  },
+  "desktop.htmlui.cert_exp_mobileconfig": {
+    "desc": "index.html static UI: Export .mobileconfig (iOS Recommended)"
+  },
+  "desktop.htmlui.cert_exp_p12": {
+    "desc": "index.html static UI: Export .p12 (Firefox)"
+  },
+  "desktop.htmlui.cert_exp_pem": {
+    "desc": "index.html static UI: Export .pem"
+  },
+  "desktop.htmlui.cert_export_ca": {
+    "desc": "index.html static UI: Export Root CA Certificate"
+  },
+  "desktop.htmlui.cert_install_jvm": {
+    "desc": "index.html static UI: Install to Java VM"
+  },
+  "desktop.htmlui.cert_lan_proxy_addr": {
+    "desc": "index.html static UI: Mobile / LAN Proxy Address"
+  },
+  "desktop.htmlui.cert_lan_wifi_hint": {
+    "desc": "index.html static UI: Connect phone to the same Wi-Fi and point its proxy to the a"
+  },
+  "desktop.htmlui.cert_manual_steps": {
+    "desc": "index.html static UI: Manual Install Steps (if auto-elevation fails)"
+  },
+  "desktop.htmlui.cert_mobile_only_force": {
+    "desc": "index.html static UI: Mobile traffic only: skip local install & force enable"
+  },
+  "desktop.htmlui.cert_pem_raw": {
+    "desc": "index.html static UI: Certificate Public Key (PEM)"
+  },
+  "desktop.htmlui.cert_qr_install": {
+    "desc": "index.html static UI: QR Code Installer"
+  },
+  "desktop.htmlui.cert_root_name": {
+    "desc": "index.html static UI: Root CA Name: qing Root CA"
+  },
+  "desktop.htmlui.cert_sha1": {
+    "desc": "index.html static UI: SHA-1 Fingerprint"
+  },
+  "desktop.htmlui.cert_sha256": {
+    "desc": "index.html static UI: SHA-256 Fingerprint"
+  },
+  "desktop.htmlui.cert_subject": {
+    "desc": "index.html static UI: Subject"
+  },
+  "desktop.htmlui.cert_tab_details": {
+    "desc": "index.html static UI: Certificate Details"
+  },
+  "desktop.htmlui.cert_tab_local": {
+    "desc": "index.html static UI: Local Install"
+  },
+  "desktop.htmlui.cert_tab_mobile": {
+    "desc": "index.html static UI: Mobile / Other Devices"
+  },
+  "desktop.htmlui.cert_troubleshoot_q": {
+    "desc": "index.html static UI: Still seeing 'Certificate Untrusted / Capture Error'?"
+  },
+  "desktop.htmlui.cert_trust_status": {
+    "desc": "index.html static UI: Trust Status"
+  },
+  "desktop.htmlui.cert_usb_android": {
+    "desc": "index.html static UI: Install to Android via USB"
+  },
+  "desktop.htmlui.cert_valid_period": {
+    "desc": "index.html static UI: Valid Period"
+  },
+  "desktop.htmlui.cg_language": {
+    "desc": "index.html static UI: Language"
+  },
+  "desktop.htmlui.cg_more_langs": {
+    "desc": "index.html static UI: Need more languages or HTTP libraries?"
+  },
+  "desktop.htmlui.cg_save_file": {
+    "desc": "index.html static UI: Save to File"
+  },
+  "desktop.htmlui.check_updates": {
+    "desc": "index.html static UI: Check for Updates"
+  },
+  "desktop.htmlui.checking_dots": {
+    "desc": "index.html static UI: Checking…"
+  },
+  "desktop.htmlui.clear_form": {
+    "desc": "index.html static UI: Clear Form"
+  },
+  "desktop.htmlui.clear_key": {
+    "desc": "index.html static UI: Clear Key"
+  },
+  "desktop.htmlui.clear_logs": {
+    "desc": "index.html static UI: Clear Logs"
+  },
+  "desktop.htmlui.coming_soon_tip": {
+    "desc": "index.html static UI: Coming soon"
+  },
+  "desktop.htmlui.date_lbl": {
+    "desc": "index.html static UI: Date"
+  },
+  "desktop.htmlui.edit_replay": {
+    "desc": "index.html static UI: Edit & Replay"
+  },
+  "desktop.htmlui.endpoint_short": {
+    "desc": "index.html static UI: Endpoint"
+  },
+  "desktop.htmlui.export_ctrl_e": {
+    "desc": "index.html static UI: Export (Ctrl+E)"
+  },
+  "desktop.htmlui.fav_del_confirm": {
+    "desc": "index.html static UI: Delete the selected favorite items? This cannot be undone!"
+  },
+  "desktop.htmlui.full_url": {
+    "desc": "index.html static UI: Full URL"
+  },
+  "desktop.htmlui.gw_add_matcher": {
+    "desc": "index.html static UI: + Add Matcher"
+  },
+  "desktop.htmlui.gw_empty": {
+    "desc": "index.html static UI: No gateway rules"
+  },
+  "desktop.htmlui.gw_enable": {
+    "desc": "index.html static UI: Enable Gateway"
+  },
+  "desktop.htmlui.gw_enable_rule": {
+    "desc": "index.html static UI: Enable this rule"
+  },
+  "desktop.htmlui.gw_layer_l4": {
+    "desc": "index.html static UI: Network Layer (L4)"
+  },
+  "desktop.htmlui.gw_layer_l7": {
+    "desc": "index.html static UI: Application Layer (L7)"
+  },
+  "desktop.htmlui.gw_rule_title": {
+    "desc": "index.html static UI: Gateway Rule"
+  },
+  "desktop.htmlui.gw_rule_type": {
+    "desc": "index.html static UI: Rule Type"
+  },
+  "desktop.htmlui.gw_show_in_list": {
+    "desc": "index.html static UI: Show matched traffic in list"
+  },
+  "desktop.htmlui.hosts_enable": {
+    "desc": "index.html static UI: Enable Hosts"
+  },
+  "desktop.htmlui.hosts_global_scope": {
+    "desc": "index.html static UI: Global Device Scope"
+  },
+  "desktop.htmlui.hosts_global_scope_mode": {
+    "desc": "index.html static UI: Global Device Scope Mode"
+  },
+  "desktop.htmlui.hosts_priority_hint": {
+    "desc": "index.html static UI: Priority: per-profile device rules override global scope; sa"
+  },
+  "desktop.htmlui.hosts_profile_dev": {
+    "desc": "index.html static UI: Profile Target Devices"
+  },
+  "desktop.htmlui.hosts_profile_ph": {
+    "desc": "index.html static UI: e.g., Staging / QA"
+  },
+  "desktop.htmlui.hosts_rules_lbl": {
+    "desc": "index.html static UI: Hosts Rules"
+  },
+  "desktop.htmlui.hosts_textarea_ph": {
+    "desc": "index.html static UI: # Example: IP host1 host2 (supports *.wildcards, IPv6, optio"
+  },
+  "desktop.htmlui.hosts_zero_valid": {
+    "desc": "index.html static UI: 0 valid rules"
+  },
+  "desktop.htmlui.html_about_notices": {
+    "desc": "index.html static UI: Icons: Material Symbols (Outlined) · Apache-2.0 · Editor: Co"
+  },
+  "desktop.htmlui.html_ai_file_soon": {
+    "desc": "index.html static UI: File <em>(Coming soon)</em>"
+  },
+  "desktop.htmlui.html_cert_android_steps": {
+    "desc": "index.html static UI: <b style=\"color:var(--fg)\">Android Steps:</b><br>① Scan QR o"
+  },
+  "desktop.htmlui.html_cert_gate_tip": {
+    "desc": "index.html static UI: <b>Install the local Root CA before enabling HTTPS Auto Decr"
+  },
+  "desktop.htmlui.html_cert_ios_steps": {
+    "desc": "index.html static UI: <b style=\"color:var(--fg)\">iOS Steps:</b><br>① Scan QR or im"
+  },
+  "desktop.htmlui.html_gw_hint": {
+    "desc": "index.html static UI: Tip: Matchers support <b>*</b> and <b>?</b> wildcards (e.g.,"
+  },
+  "desktop.htmlui.html_hosts_syntax": {
+    "desc": "index.html static UI: One entry per line: <code>IP host1 host2</code>; <code>#</co"
+  },
+  "desktop.htmlui.html_itc_expr_hint": {
+    "desc": "index.html static UI: Predicates: <b>~m</b> method / <b>~u</b> URL / <b>~d</b> hos"
+  },
+  "desktop.htmlui.html_itc_mirror_hint": {
+    "desc": "index.html static UI: Matched requests are <b>redirected</b> to this target (the c"
+  },
+  "desktop.htmlui.html_itc_script_hint": {
+    "desc": "index.html static UI: Relative paths resolve against the config directory. Scripts"
+  },
+  "desktop.htmlui.html_qr_hint": {
+    "desc": "index.html static UI: Connect phone and PC to the <b>same Wi-Fi / LAN</b> and scan"
+  },
+  "desktop.htmlui.html_rp_note": {
+    "desc": "index.html static UI: Each replay creates a <b>new session</b> with a fresh ID and"
+  },
+  "desktop.htmlui.html_rpd_hdr_hint": {
+    "desc": "index.html static UI: Request Headers (one <code>Name: Value</code> per line; hop-"
+  },
+  "desktop.htmlui.html_set_auth_hint": {
+    "desc": "index.html static UI: Setting a username enables proxy auth (Proxy-Authorization f"
+  },
+  "desktop.htmlui.html_set_jank_desc": {
+    "desc": "index.html static UI: Automatically logs frame timings, slow functions, and list c"
+  },
+  "desktop.htmlui.html_set_maxflows_warn": {
+    "desc": "index.html static UI: ⚠ 0 = <b>Unlimited</b>: sessions and bodies stay in memory u"
+  },
+  "desktop.htmlui.html_set_mcp_auth_desc": {
+    "desc": "index.html static UI: Applies only to the <code class=\"inline\">/mcp</code> endpoin"
+  },
+  "desktop.htmlui.html_set_sc_hint": {
+    "desc": "index.html static UI: <b>Ctrl+F</b> Area Search · <b>Ctrl+A</b> Select All · <b>De"
+  },
+  "desktop.htmlui.html_set_search_url_desc": {
+    "desc": "index.html static UI: Leave blank for the default URL; <code class=\"inline\">{q}</c"
+  },
+  "desktop.htmlui.html_set_storage_desc": {
+    "desc": "index.html static UI: Shared root directory for bodies (<b>bodies</b>) and history"
+  },
+  "desktop.htmlui.http_label_cfg": {
+    "desc": "index.html static UI: HTTP Badge Settings"
+  },
+  "desktop.htmlui.import_ctrl_i": {
+    "desc": "index.html static UI: Import (Ctrl+I)"
+  },
+  "desktop.htmlui.interval_lbl": {
+    "desc": "index.html static UI: Interval"
+  },
+  "desktop.htmlui.itc_cn_hint": {
+    "desc": "index.html static UI: Certificate CN is determined by the decrypted domain and mus"
+  },
+  "desktop.htmlui.itc_cn_keep": {
+    "desc": "index.html static UI: Keep Original Domain CN (only option currently)"
+  },
+  "desktop.htmlui.itc_folder": {
+    "desc": "index.html static UI: Folder"
+  },
+  "desktop.htmlui.itc_host_hdr": {
+    "desc": "index.html static UI: Host Header"
+  },
+  "desktop.htmlui.itc_host_keep": {
+    "desc": "index.html static UI: Keep Client Header Value"
+  },
+  "desktop.htmlui.itc_host_mirror": {
+    "desc": "index.html static UI: Use Mirror Host (Recommended)"
+  },
+  "desktop.htmlui.itc_host_orig": {
+    "desc": "index.html static UI: Use Original Host"
+  },
+  "desktop.htmlui.itc_match_ph": {
+    "desc": "index.html static UI: e.g., ~d api.example.com || ~d cdn.example.com"
+  },
+  "desktop.htmlui.itc_match_req_hint": {
+    "desc": "index.html static UI: (Required; same filter expression syntax as Rewrite rules)"
+  },
+  "desktop.htmlui.itc_new_title": {
+    "desc": "index.html static UI: New Interceptor"
+  },
+  "desktop.htmlui.itc_phase": {
+    "desc": "index.html static UI: Phase"
+  },
+  "desktop.htmlui.itc_phase_both": {
+    "desc": "index.html static UI: Request + Response"
+  },
+  "desktop.htmlui.itc_phase_req": {
+    "desc": "index.html static UI: Request Only"
+  },
+  "desktop.htmlui.itc_phase_resp": {
+    "desc": "index.html static UI: Response Only"
+  },
+  "desktop.htmlui.itc_runner": {
+    "desc": "index.html static UI: Runner"
+  },
+  "desktop.htmlui.itc_runner_auto": {
+    "desc": "index.html static UI: Auto (by extension: .py → Python, .js → Node)"
+  },
+  "desktop.htmlui.itc_script_path_ph": {
+    "desc": "index.html static UI: e.g., D:\\scripts\\sign.py"
+  },
+  "desktop.htmlui.itc_sni_lbl": {
+    "desc": "index.html static UI: SNI (TLS Handshake Hostname)"
+  },
+  "desktop.htmlui.itc_sni_mirror": {
+    "desc": "index.html static UI: Use Mirror Domain (Recommended)"
+  },
+  "desktop.htmlui.itc_sni_orig": {
+    "desc": "index.html static UI: Use Original Domain"
+  },
+  "desktop.htmlui.loading_ascii": {
+    "desc": "index.html static UI: Loading..."
+  },
+  "desktop.htmlui.mcp_add_http_hint": {
+    "desc": "index.html static UI: Add an HTTP MCP server in your AI client:"
+  },
+  "desktop.htmlui.mcp_ai_indep_desc": {
+    "desc": "index.html static UI: When enabled, checked features use isolated AI rules applyin"
+  },
+  "desktop.htmlui.mcp_ai_indep_enable": {
+    "desc": "index.html static UI: Enable Isolated AI Config"
+  },
+  "desktop.htmlui.mcp_ai_indep_tip": {
+    "desc": "index.html static UI: When enabled, checked features use isolated AI config affect"
+  },
+  "desktop.htmlui.mcp_avail_tools_open": {
+    "desc": "index.html static UI: Available Tools ("
+  },
+  "desktop.htmlui.mcp_clear_ai_cfg": {
+    "desc": "index.html static UI: Clear AI Config"
+  },
+  "desktop.htmlui.mcp_copy_cfg": {
+    "desc": "index.html static UI: Copy Config"
+  },
+  "desktop.htmlui.mcp_copy_endpoint": {
+    "desc": "index.html static UI: Copy Endpoint"
+  },
+  "desktop.htmlui.mcp_endpoint_lbl": {
+    "desc": "index.html static UI: Endpoint:"
+  },
+  "desktop.htmlui.mcp_http_mode": {
+    "desc": "index.html static UI: HTTP Mode"
+  },
+  "desktop.htmlui.mcp_recent_calls": {
+    "desc": "index.html static UI: Recent Calls"
+  },
+  "desktop.htmlui.mcp_stdio_mode": {
+    "desc": "index.html static UI: Stdio Mode"
+  },
+  "desktop.htmlui.mcp_stdio_only_http": {
+    "desc": "index.html static UI: Only HTTP mode is available right now. Switch to HTTP Mode f"
+  },
+  "desktop.htmlui.mcp_stdio_unsupported": {
+    "desc": "index.html static UI: Stdio mode is not supported yet"
+  },
+  "desktop.htmlui.mcp_view_ai_rules": {
+    "desc": "index.html static UI: View AI Rules"
+  },
+  "desktop.htmlui.mcp_zero_instances": {
+    "desc": "index.html static UI: 0 instances running"
+  },
+  "desktop.htmlui.merge_har": {
+    "desc": "index.html static UI: Merge HAR"
+  },
+  "desktop.htmlui.merge_har_desc": {
+    "desc": "index.html static UI: Select file tabs to merge; sessions are concatenated in tab-"
+  },
+  "desktop.htmlui.motion_eco": {
+    "desc": "index.html static UI: Eco"
+  },
+  "desktop.htmlui.motion_full": {
+    "desc": "index.html static UI: Full"
+  },
+  "desktop.htmlui.motion_reduced": {
+    "desc": "index.html static UI: Reduced"
+  },
+  "desktop.htmlui.new_rule_ctrl_n": {
+    "desc": "index.html static UI: New Rule (Ctrl+N)"
+  },
+  "desktop.htmlui.no_rules": {
+    "desc": "index.html static UI: No rules"
+  },
+  "desktop.htmlui.open_dir": {
+    "desc": "index.html static UI: Open Folder"
+  },
+  "desktop.htmlui.password_lbl": {
+    "desc": "index.html static UI: Password"
+  },
+  "desktop.htmlui.perm_full": {
+    "desc": "index.html static UI: Full"
+  },
+  "desktop.htmlui.perm_readonly": {
+    "desc": "index.html static UI: Read-only"
+  },
+  "desktop.htmlui.perm_readonly_def": {
+    "desc": "index.html static UI: Read-only (Default)"
+  },
+  "desktop.htmlui.pick_ca_file": {
+    "desc": "index.html static UI: Choose CA File"
+  },
+  "desktop.htmlui.pick_client_cert": {
+    "desc": "index.html static UI: Choose Client Certificate"
+  },
+  "desktop.htmlui.pick_client_key": {
+    "desc": "index.html static UI: Choose Client Private Key"
+  },
+  "desktop.htmlui.pick_storage_dir": {
+    "desc": "index.html static UI: Choose Storage Directory"
+  },
+  "desktop.htmlui.port_lbl": {
+    "desc": "index.html static UI: Port"
+  },
+  "desktop.htmlui.port_random": {
+    "desc": "index.html static UI: Random Port (8000–9999)"
+  },
+  "desktop.htmlui.port_restart_warn": {
+    "desc": "index.html static UI: Changing the port restarts the listener and drops active con"
+  },
+  "desktop.htmlui.qb_reorder_hint": {
+    "desc": "index.html static UI: Drag handles or use arrows to reorder; toggle switches to sh"
+  },
+  "desktop.htmlui.qb_shown_12": {
+    "desc": "index.html static UI: Showing 12 / 12"
+  },
+  "desktop.htmlui.qr_cert_url": {
+    "desc": "index.html static UI: Certificate Page URL"
+  },
+  "desktop.htmlui.qr_nic": {
+    "desc": "index.html static UI: Interface"
+  },
+  "desktop.htmlui.recheck": {
+    "desc": "index.html static UI: Recheck"
+  },
+  "desktop.htmlui.reset_all": {
+    "desc": "index.html static UI: Reset All"
+  },
+  "desktop.htmlui.rp_count": {
+    "desc": "index.html static UI: Count"
+  },
+  "desktop.htmlui.rp_delay_ms": {
+    "desc": "index.html static UI: Delay (ms)"
+  },
+  "desktop.htmlui.rp_follow_cur": {
+    "desc": "index.html static UI: Follow Current Settings"
+  },
+  "desktop.htmlui.rp_force_direct": {
+    "desc": "index.html static UI: Force Direct (Bypass Upstream Proxy)"
+  },
+  "desktop.htmlui.rp_interval_ms": {
+    "desc": "index.html static UI: Interval (ms)"
+  },
+  "desktop.htmlui.rp_perf_mode": {
+    "desc": "index.html static UI: Performance mode: reuse idle connections via connection pool"
+  },
+  "desktop.htmlui.rule_name_opt_ph": {
+    "desc": "index.html static UI: Name this rule (optional)"
+  },
+  "desktop.htmlui.rule_name_ph": {
+    "desc": "index.html static UI: Name this rule"
+  },
+  "desktop.htmlui.sc_categories": {
+    "desc": "index.html static UI: Shortcut Categories"
+  },
+  "desktop.htmlui.sc_no_match": {
+    "desc": "index.html static UI: No matching shortcuts"
+  },
+  "desktop.htmlui.sc_record_hint": {
+    "desc": "index.html static UI: Click Edit then press F1–F12 or a key combo to apply (Esc to"
+  },
+  "desktop.htmlui.sc_replace_unbind": {
+    "desc": "index.html static UI: Replace & Unbind Original"
+  },
+  "desktop.htmlui.sc_search_ph": {
+    "desc": "index.html static UI: Search command, description, or shortcut"
+  },
+  "desktop.htmlui.sc_status_filter": {
+    "desc": "index.html static UI: Status Filter"
+  },
+  "desktop.htmlui.sched_daily": {
+    "desc": "index.html static UI: Daily"
+  },
+  "desktop.htmlui.sched_every_n": {
+    "desc": "index.html static UI: Every N Minutes"
+  },
+  "desktop.htmlui.set_accent_desc": {
+    "desc": "index.html static UI: Applied to switches, active indicators, focus rings, and pri"
+  },
+  "desktop.htmlui.set_accent_title": {
+    "desc": "index.html static UI: Accent Color"
+  },
+  "desktop.htmlui.set_add_host_cert": {
+    "desc": "index.html static UI: + Add Host Certificate"
+  },
+  "desktop.htmlui.set_ai_add_model_ph": {
+    "desc": "index.html static UI: Add model name (Enter)"
+  },
+  "desktop.htmlui.set_ai_appr_timeout_desc": {
+    "desc": "index.html static UI: Max wait time for manual approval before auto-denying (blank"
+  },
+  "desktop.htmlui.set_ai_appr_timeout_title": {
+    "desc": "index.html static UI: Approval Timeout"
+  },
+  "desktop.htmlui.set_ai_chat_short": {
+    "desc": "index.html static UI: Chat"
+  },
+  "desktop.htmlui.set_ai_chat_title": {
+    "desc": "index.html static UI: AI · Chat"
+  },
+  "desktop.htmlui.set_ai_clear_saved_key": {
+    "desc": "index.html static UI: Clear saved key"
+  },
+  "desktop.htmlui.set_ai_del_ep": {
+    "desc": "index.html static UI: Delete Endpoint"
+  },
+  "desktop.htmlui.set_ai_enable_reasoning": {
+    "desc": "index.html static UI: Enable Reasoning"
+  },
+  "desktop.htmlui.set_ai_ep_list_desc": {
+    "desc": "index.html static UI: Click any endpoint card to edit"
+  },
+  "desktop.htmlui.set_ai_ep_list_title": {
+    "desc": "index.html static UI: Configured Model Endpoints"
+  },
+  "desktop.htmlui.set_ai_fetch_upstream": {
+    "desc": "index.html static UI: Fetch from Upstream"
+  },
+  "desktop.htmlui.set_ai_grp_chat": {
+    "desc": "index.html static UI: Chat & Permissions"
+  },
+  "desktop.htmlui.set_ai_grp_endpoints": {
+    "desc": "index.html static UI: Model Endpoints"
+  },
+  "desktop.htmlui.set_ai_grp_limits": {
+    "desc": "index.html static UI: Per-Turn Execution Limits"
+  },
+  "desktop.htmlui.set_ai_grp_mcp_auth": {
+    "desc": "index.html static UI: Access Authentication"
+  },
+  "desktop.htmlui.set_ai_grp_search": {
+    "desc": "index.html static UI: Search Provider"
+  },
+  "desktop.htmlui.set_ai_grp_tasks": {
+    "desc": "index.html static UI: Task List"
+  },
+  "desktop.htmlui.set_ai_grp_workdir": {
+    "desc": "index.html static UI: Working Directory"
+  },
+  "desktop.htmlui.set_ai_guard_short": {
+    "desc": "index.html static UI: Guardrails & Budget"
+  },
+  "desktop.htmlui.set_ai_guard_title": {
+    "desc": "index.html static UI: AI · Guardrails & Budget"
+  },
+  "desktop.htmlui.set_ai_hist_desc": {
+    "desc": "index.html static UI: Persist AI conversations in the local history drawer."
+  },
+  "desktop.htmlui.set_ai_hist_title": {
+    "desc": "index.html static UI: Save Chat History"
+  },
+  "desktop.htmlui.set_ai_inflight_desc": {
+    "desc": "index.html static UI: How new messages are handled while AI is still replying."
+  },
+  "desktop.htmlui.set_ai_inflight_interrupt": {
+    "desc": "index.html static UI: Interrupt Immediately"
+  },
+  "desktop.htmlui.set_ai_inflight_queue": {
+    "desc": "index.html static UI: Queue (Recommended)"
+  },
+  "desktop.htmlui.set_ai_inflight_title": {
+    "desc": "index.html static UI: Send While Generating"
+  },
+  "desktop.htmlui.set_ai_max_steps_desc": {
+    "desc": "index.html static UI: Max consecutive tool-call steps per turn (blank = default 30"
+  },
+  "desktop.htmlui.set_ai_max_steps_title": {
+    "desc": "index.html static UI: Max Steps"
+  },
+  "desktop.htmlui.set_ai_mcp_short": {
+    "desc": "index.html static UI: MCP Access Tokens"
+  },
+  "desktop.htmlui.set_ai_mcp_tab": {
+    "desc": "index.html static UI: MCP Tokens"
+  },
+  "desktop.htmlui.set_ai_mcp_title": {
+    "desc": "index.html static UI: AI · MCP Access Tokens"
+  },
+  "desktop.htmlui.set_ai_models_lbl": {
+    "desc": "index.html static UI: Models"
+  },
+  "desktop.htmlui.set_ai_models_short": {
+    "desc": "index.html static UI: Models"
+  },
+  "desktop.htmlui.set_ai_models_title": {
+    "desc": "index.html static UI: AI · Models"
+  },
+  "desktop.htmlui.set_ai_name_ph": {
+    "desc": "index.html static UI: e.g., My GPT-4o"
+  },
+  "desktop.htmlui.set_ai_perm_desc": {
+    "desc": "index.html static UI: Controls default approval policy when AI invokes write/mutat"
+  },
+  "desktop.htmlui.set_ai_perm_title": {
+    "desc": "index.html static UI: Default Permission Level"
+  },
+  "desktop.htmlui.set_ai_preset": {
+    "desc": "index.html static UI: Provider Preset"
+  },
+  "desktop.htmlui.set_ai_reasoning_effort": {
+    "desc": "index.html static UI: Reasoning Effort"
+  },
+  "desktop.htmlui.set_ai_reasoning_lbl": {
+    "desc": "index.html static UI: Reasoning"
+  },
+  "desktop.htmlui.set_ai_search_key_desc": {
+    "desc": "index.html static UI: API key for third-party search providers (optional for free"
+  },
+  "desktop.htmlui.set_ai_search_key_title": {
+    "desc": "index.html static UI: Search API Key"
+  },
+  "desktop.htmlui.set_ai_search_prov_desc": {
+    "desc": "index.html static UI: Select the search engine or API provider for AI web search."
+  },
+  "desktop.htmlui.set_ai_search_prov_title": {
+    "desc": "index.html static UI: Search Engine"
+  },
+  "desktop.htmlui.set_ai_search_short": {
+    "desc": "index.html static UI: Web Search"
+  },
+  "desktop.htmlui.set_ai_search_title": {
+    "desc": "index.html static UI: AI · Web Search"
+  },
+  "desktop.htmlui.set_ai_search_url_title": {
+    "desc": "index.html static UI: Custom Search URL"
+  },
+  "desktop.htmlui.set_ai_show_think_desc": {
+    "desc": "index.html static UI: Expand reasoning models' thought process inside reply bubble"
+  },
+  "desktop.htmlui.set_ai_show_think_title": {
+    "desc": "index.html static UI: Show Reasoning Process"
+  },
+  "desktop.htmlui.set_ai_subbar_aria": {
+    "desc": "index.html static UI: AI Settings Sections"
+  },
+  "desktop.htmlui.set_ai_submenu_aria": {
+    "desc": "index.html static UI: AI Settings Submenu"
+  },
+  "desktop.htmlui.set_ai_task_name": {
+    "desc": "index.html static UI: Task Name"
+  },
+  "desktop.htmlui.set_ai_task_name_ph": {
+    "desc": "index.html static UI: e.g., Daily Health Check"
+  },
+  "desktop.htmlui.set_ai_task_perm_status": {
+    "desc": "index.html static UI: Permissions & Status"
+  },
+  "desktop.htmlui.set_ai_task_prompt": {
+    "desc": "index.html static UI: Prompt"
+  },
+  "desktop.htmlui.set_ai_task_prompt_ph": {
+    "desc": "index.html static UI: Required, e.g., Check error sessions and summarize"
+  },
+  "desktop.htmlui.set_ai_task_sched": {
+    "desc": "index.html static UI: Schedule"
+  },
+  "desktop.htmlui.set_ai_tasks_desc_item": {
+    "desc": "index.html static UI: Tasks without a permission level run as Read-only by default"
+  },
+  "desktop.htmlui.set_ai_tasks_short": {
+    "desc": "index.html static UI: Scheduled Tasks"
+  },
+  "desktop.htmlui.set_ai_tasks_title": {
+    "desc": "index.html static UI: AI · Scheduled Tasks"
+  },
+  "desktop.htmlui.set_ai_tasks_title_item": {
+    "desc": "index.html static UI: Configured Scheduled Tasks"
+  },
+  "desktop.htmlui.set_ai_token_budget_desc": {
+    "desc": "index.html static UI: Total input + output token budget per chat session (blank ="
+  },
+  "desktop.htmlui.set_ai_token_budget_title": {
+    "desc": "index.html static UI: Token Budget"
+  },
+  "desktop.htmlui.set_ai_tool_auto": {
+    "desc": "index.html static UI: Auto (Default)"
+  },
+  "desktop.htmlui.set_ai_tool_mode": {
+    "desc": "index.html static UI: Tool Mode"
+  },
+  "desktop.htmlui.set_ai_tool_native": {
+    "desc": "index.html static UI: Native Tool Calls (native)"
+  },
+  "desktop.htmlui.set_ai_tool_out_desc": {
+    "desc": "index.html static UI: Truncation threshold per tool output to prevent context over"
+  },
+  "desktop.htmlui.set_ai_tool_out_title": {
+    "desc": "index.html static UI: Single Tool Output Limit"
+  },
+  "desktop.htmlui.set_ai_tool_text": {
+    "desc": "index.html static UI: Text Mode (text)"
+  },
+  "desktop.htmlui.set_ai_url_ph": {
+    "desc": "index.html static UI: e.g., https://api.openai.com/v1"
+  },
+  "desktop.htmlui.set_ai_workdir_desc": {
+    "desc": "index.html static UI: Default root directory for AI file read/write and export too"
+  },
+  "desktop.htmlui.set_ai_workdir_ph": {
+    "desc": "index.html static UI: Blank = default directory"
+  },
+  "desktop.htmlui.set_ai_workdir_title": {
+    "desc": "index.html static UI: AI Working Directory"
+  },
+  "desktop.htmlui.set_anticache_desc": {
+    "desc": "index.html static UI: Strips conditional cache headers sent upstream (avoids 304);"
+  },
+  "desktop.htmlui.set_anticache_title": {
+    "desc": "index.html static UI: anticache: Capture Full Exchanges"
+  },
+  "desktop.htmlui.set_anticomp_desc": {
+    "desc": "index.html static UI: Strips Accept-Encoding headers so servers return uncompresse"
+  },
+  "desktop.htmlui.set_anticomp_title": {
+    "desc": "index.html static UI: anticomp: Request Uncompressed Body"
+  },
+  "desktop.htmlui.set_auth_clients_ph": {
+    "desc": "index.html static UI: Client rules: 192.168.1.0/24, 10.0.0.5, 192.168.1.* (blank ="
+  },
+  "desktop.htmlui.set_auth_deny_mode": {
+    "desc": "index.html static UI: Deny Mode"
+  },
+  "desktop.htmlui.set_auth_desc": {
+    "desc": "index.html static UI: Unrestricted when off; when on, configure credentials and IP"
+  },
+  "desktop.htmlui.set_auth_mode_tip": {
+    "desc": "index.html static UI: Allow = only matched clients allowed; Deny = matched clients"
+  },
+  "desktop.htmlui.set_auth_title": {
+    "desc": "index.html static UI: Proxy Auth & Client Access Control"
+  },
+  "desktop.htmlui.set_auth_user_ph": {
+    "desc": "index.html static UI: Username (blank = no auth)"
+  },
+  "desktop.htmlui.set_auto_debug_desc": {
+    "desc": "index.html static UI: Off by default: click Capture at top-right to start. When on"
+  },
+  "desktop.htmlui.set_auto_debug_title": {
+    "desc": "index.html static UI: Auto-start Capture on Launch"
+  },
+  "desktop.htmlui.set_autodecrypt_desc": {
+    "desc": "index.html static UI: Requires a trusted Root CA to inspect HTTPS plaintext; when"
+  },
+  "desktop.htmlui.set_autodecrypt_title": {
+    "desc": "index.html static UI: Auto Decrypt HTTPS Requests"
+  },
+  "desktop.htmlui.set_bp_timeout_desc": {
+    "desc": "index.html static UI: Max wait time for a paused breakpoint before auto-forwarding"
+  },
+  "desktop.htmlui.set_bp_timeout_title": {
+    "desc": "index.html static UI: Breakpoint Timeout"
+  },
+  "desktop.htmlui.set_client_cert_desc": {
+    "desc": "index.html static UI: Supports PEM cert/key or PKCS#12 (.p12 / .pfx); leave passph"
+  },
+  "desktop.htmlui.set_client_cert_ph": {
+    "desc": "index.html static UI: Client cert PEM / .p12 / .pfx (optional)"
+  },
+  "desktop.htmlui.set_client_cert_title": {
+    "desc": "index.html static UI: Global Client Certificate (mTLS)"
+  },
+  "desktop.htmlui.set_client_key_ph": {
+    "desc": "index.html static UI: Client private key PEM (blank for .p12/.pfx)"
+  },
+  "desktop.htmlui.set_client_pwd_ph": {
+    "desc": "index.html static UI: Global PKCS#12 (.p12/.pfx) passphrase (optional)"
+  },
+  "desktop.htmlui.set_code_theme_desc": {
+    "desc": "index.html static UI: Used for JSON highlighting, raw messages, and hex views (def"
+  },
+  "desktop.htmlui.set_code_theme_title": {
+    "desc": "index.html static UI: Code Theme"
+  },
+  "desktop.htmlui.set_flow_bytes_desc": {
+    "desc": "index.html static UI: Works alongside max sessions; evicts oldest records when exc"
+  },
+  "desktop.htmlui.set_flow_bytes_hint": {
+    "desc": "index.html static UI: When disabled, only Max Retained Sessions above applies."
+  },
+  "desktop.htmlui.set_flow_bytes_title": {
+    "desc": "index.html static UI: Session Memory Budget"
+  },
+  "desktop.htmlui.set_font_list_aria": {
+    "desc": "index.html static UI: Font List"
+  },
+  "desktop.htmlui.set_font_search_ph": {
+    "desc": "index.html static UI: Search fonts…"
+  },
+  "desktop.htmlui.set_grp_about_env": {
+    "desc": "index.html static UI: About qing & Environment"
+  },
+  "desktop.htmlui.set_grp_capacity": {
+    "desc": "index.html static UI: Session Capacity & Guardrails"
+  },
+  "desktop.htmlui.set_grp_code_fonts": {
+    "desc": "index.html static UI: Code & Fonts"
+  },
+  "desktop.htmlui.set_grp_compat": {
+    "desc": "index.html static UI: Protocol Compatibility & Tweaks"
+  },
+  "desktop.htmlui.set_grp_disk": {
+    "desc": "index.html static UI: Disk Storage"
+  },
+  "desktop.htmlui.set_grp_exec_limits": {
+    "desc": "index.html static UI: Execution Limits"
+  },
+  "desktop.htmlui.set_grp_https_decrypt": {
+    "desc": "index.html static UI: HTTPS Decryption"
+  },
+  "desktop.htmlui.set_grp_mcp_auth_tok": {
+    "desc": "index.html static UI: MCP Auth & Tokens"
+  },
+  "desktop.htmlui.set_grp_sched_tasks": {
+    "desc": "index.html static UI: Scheduled Tasks & Checks"
+  },
+  "desktop.htmlui.set_grp_startup": {
+    "desc": "index.html static UI: Startup & Shortcuts"
+  },
+  "desktop.htmlui.set_grp_sticky_diag": {
+    "desc": "index.html static UI: Session Stickiness & Diagnostics"
+  },
+  "desktop.htmlui.set_grp_tls": {
+    "desc": "index.html static UI: TLS & Upstream Certificates"
+  },
+  "desktop.htmlui.set_grp_tun": {
+    "desc": "index.html static UI: Transparent Capture"
+  },
+  "desktop.htmlui.set_grp_workspace_motion": {
+    "desc": "index.html static UI: Workspace & Motion"
+  },
+  "desktop.htmlui.set_h2_desc": {
+    "desc": "index.html static UI: Recommended on; required to capture h2-only services (e.g.,"
+  },
+  "desktop.htmlui.set_h2_title": {
+    "desc": "index.html static UI: Negotiate HTTP/2 with Clients"
+  },
+  "desktop.htmlui.set_h3_block": {
+    "desc": "index.html static UI: Block QUIC & Fall Back to TCP (Default)"
+  },
+  "desktop.htmlui.set_h3_desc": {
+    "desc": "index.html static UI: Controls whether client UDP QUIC traffic is blocked to TCP,"
+  },
+  "desktop.htmlui.set_h3_mitm": {
+    "desc": "index.html static UI: HTTP/3 MITM Decrypt (Fallback on Error)"
+  },
+  "desktop.htmlui.set_h3_pass": {
+    "desc": "index.html static UI: UDP Passthrough (No Block / No Decrypt)"
+  },
+  "desktop.htmlui.set_h3_title": {
+    "desc": "index.html static UI: QUIC / HTTP/3 Policy"
+  },
+  "desktop.htmlui.set_host_cert_desc": {
+    "desc": "index.html static UI: Takes precedence over the global client cert; supports wildc"
+  },
+  "desktop.htmlui.set_host_cert_title": {
+    "desc": "index.html static UI: Per-Host Client Certificates (mTLS)"
+  },
+  "desktop.htmlui.set_insecure_upstream_desc": {
+    "desc": "index.html static UI: For self-signed or staging upstreams (avoids 502). Disables"
+  },
+  "desktop.htmlui.set_insecure_upstream_title": {
+    "desc": "index.html static UI: Skip Upstream Certificate Verification"
+  },
+  "desktop.htmlui.set_jank_title": {
+    "desc": "index.html static UI: Verbose Jank Diagnostic Log (30ms Threshold)"
+  },
+  "desktop.htmlui.set_layout_desc": {
+    "desc": "index.html static UI: Horizontal: list on left, detail on right. Vertical: list on"
+  },
+  "desktop.htmlui.set_layout_h": {
+    "desc": "index.html static UI: Horizontal (List Left / Detail Right)"
+  },
+  "desktop.htmlui.set_layout_title": {
+    "desc": "index.html static UI: Layout"
+  },
+  "desktop.htmlui.set_layout_v": {
+    "desc": "index.html static UI: Vertical (List Top / Detail Bottom)"
+  },
+  "desktop.htmlui.set_legacy_tls_desc": {
+    "desc": "index.html static UI: Allows connecting to legacy upstream servers that only suppo"
+  },
+  "desktop.htmlui.set_legacy_tls_title": {
+    "desc": "index.html static UI: Allow Legacy TLS 1.0 / 1.1"
+  },
+  "desktop.htmlui.set_max_flows_desc": {
+    "desc": "index.html static UI: Max sessions kept in memory; oldest are evicted when exceede"
+  },
+  "desktop.htmlui.set_max_flows_title": {
+    "desc": "index.html static UI: Max Retained Sessions"
+  },
+  "desktop.htmlui.set_mcp_auth_title": {
+    "desc": "index.html static UI: Enable MCP Token Authentication"
+  },
+  "desktop.htmlui.set_mcp_tok_create": {
+    "desc": "index.html static UI: New Token"
+  },
+  "desktop.htmlui.set_mcp_tok_desc": {
+    "desc": "index.html static UI: Save the full token after creation, or click Copy in the lis"
+  },
+  "desktop.htmlui.set_mcp_tok_ph": {
+    "desc": "index.html static UI: New token name (e.g., Claude Desktop)"
+  },
+  "desktop.htmlui.set_mcp_tok_title": {
+    "desc": "index.html static UI: Token Management"
+  },
+  "desktop.htmlui.set_motion_desc": {
+    "desc": "index.html static UI: Follow System adapts automatically; Full: all transitions; E"
+  },
+  "desktop.htmlui.set_motion_title": {
+    "desc": "index.html static UI: Motion"
+  },
+  "desktop.htmlui.set_nav_about": {
+    "desc": "index.html static UI: About"
+  },
+  "desktop.htmlui.set_nav_ai": {
+    "desc": "index.html static UI: AI Settings"
+  },
+  "desktop.htmlui.set_nav_aria": {
+    "desc": "index.html static UI: Settings Categories"
+  },
+  "desktop.htmlui.set_nav_interface": {
+    "desc": "index.html static UI: Interface & Interaction"
+  },
+  "desktop.htmlui.set_nav_network": {
+    "desc": "index.html static UI: Proxy & Network"
+  },
+  "desktop.htmlui.set_nav_security": {
+    "desc": "index.html static UI: HTTPS & Security"
+  },
+  "desktop.htmlui.set_nav_storage": {
+    "desc": "index.html static UI: Storage & Performance"
+  },
+  "desktop.htmlui.set_open_shortcuts": {
+    "desc": "index.html static UI: Open Shortcut Settings"
+  },
+  "desktop.htmlui.set_open_ssl": {
+    "desc": "index.html static UI: Open SSL Settings…"
+  },
+  "desktop.htmlui.set_search_empty": {
+    "desc": "index.html static UI: No matching settings found"
+  },
+  "desktop.htmlui.set_search_ph": {
+    "desc": "index.html static UI: Search settings"
+  },
+  "desktop.htmlui.set_skip_loopback_desc": {
+    "desc": "index.html static UI: When off, localhost / 127.0.0.1 traffic is captured (qing's"
+  },
+  "desktop.htmlui.set_skip_loopback_title": {
+    "desc": "index.html static UI: Bypass Localhost Loopback Traffic"
+  },
+  "desktop.htmlui.set_spool_file_desc": {
+    "desc": "index.html static UI: Max disk spool size for a single large body (blank = default"
+  },
+  "desktop.htmlui.set_spool_file_title": {
+    "desc": "index.html static UI: Per-File Body Limit"
+  },
+  "desktop.htmlui.set_spool_total_desc": {
+    "desc": "index.html static UI: Total disk quota for stored bodies; oldest files are pruned"
+  },
+  "desktop.htmlui.set_spool_total_title": {
+    "desc": "index.html static UI: Total Body Spool Limit"
+  },
+  "desktop.htmlui.set_ssl_rules_desc": {
+    "desc": "index.html static UI: Configure per-domain decrypt (include) or bypass (exclude) r"
+  },
+  "desktop.htmlui.set_ssl_rules_title": {
+    "desc": "index.html static UI: SSL Proxying Rules"
+  },
+  "desktop.htmlui.set_sticky_clear": {
+    "desc": "index.html static UI: Clear Sticky Data"
+  },
+  "desktop.htmlui.set_sticky_filter_ph": {
+    "desc": "index.html static UI: Blank = all domains, or enter *.example.com"
+  },
+  "desktop.htmlui.set_sticky_scope_title": {
+    "desc": "index.html static UI: Sticky Scope & Cleanup"
+  },
+  "desktop.htmlui.set_stickyauth_desc": {
+    "desc": "index.html static UI: Fills Authorization only when absent from client requests (c"
+  },
+  "desktop.htmlui.set_stickyauth_title": {
+    "desc": "index.html static UI: Remember Authorization per Domain (stickyauth)"
+  },
+  "desktop.htmlui.set_stickycookie_desc": {
+    "desc": "index.html static UI: Fills missing cookies only when not sent by client; stored i"
+  },
+  "desktop.htmlui.set_stickycookie_title": {
+    "desc": "index.html static UI: Remember Cookies per Domain (stickycookie)"
+  },
+  "desktop.htmlui.set_storage_path_ph": {
+    "desc": "index.html static UI: Blank = default (%APPDATA%\\qing)"
+  },
+  "desktop.htmlui.set_storage_path_title": {
+    "desc": "index.html static UI: Data Storage Directory"
+  },
+  "desktop.htmlui.set_strip_altsvc_desc": {
+    "desc": "index.html static UI: Prevents browsers from upgrading to QUIC / HTTP/3 via server"
+  },
+  "desktop.htmlui.set_strip_altsvc_title": {
+    "desc": "index.html static UI: Strip Alt-Svc Response Header"
+  },
+  "desktop.htmlui.set_surface_desc": {
+    "desc": "index.html static UI: Liquid Glass uses backdrop blur and highlights; Solid uses o"
+  },
+  "desktop.htmlui.set_surface_title": {
+    "desc": "index.html static UI: Surface Style"
+  },
+  "desktop.htmlui.set_sysproxy_socks": {
+    "desc": "index.html static UI: SOCKS (SOCKS5 Proxy)"
+  },
+  "desktop.htmlui.set_sysproxy_type_desc": {
+    "desc": "index.html static UI: Proxy protocol written to the OS when toggling System Proxy."
+  },
+  "desktop.htmlui.set_sysproxy_type_title": {
+    "desc": "index.html static UI: System Proxy Type"
+  },
+  "desktop.htmlui.set_sysproxy_web": {
+    "desc": "index.html static UI: Web (HTTP Proxy)"
+  },
+  "desktop.htmlui.set_theme_desc": {
+    "desc": "index.html static UI: Follow System syncs the UI and title bar with your OS light/"
+  },
+  "desktop.htmlui.set_theme_title": {
+    "desc": "index.html static UI: Appearance Mode"
+  },
+  "desktop.htmlui.set_tun_desc": {
+    "desc": "index.html static UI: Requires Administrator privileges and wintun.dll next to qin"
+  },
+  "desktop.htmlui.set_tun_exc_ph": {
+    "desc": "index.html static UI: Exclude processes (comma-separated, qing.exe excluded by def"
+  },
+  "desktop.htmlui.set_tun_inc_ph": {
+    "desc": "index.html static UI: Include processes (comma-separated, blank = all)"
+  },
+  "desktop.htmlui.set_tun_save_filter": {
+    "desc": "index.html static UI: Save Filter"
+  },
+  "desktop.htmlui.set_tun_title": {
+    "desc": "index.html static UI: Windows TUN Transparent Capture (Wintun)"
+  },
+  "desktop.htmlui.set_ui_font_desc": {
+    "desc": "index.html static UI: Applies to UI and editor text while keeping code monospace;"
+  },
+  "desktop.htmlui.set_ui_font_title": {
+    "desc": "index.html static UI: UI Font"
+  },
+  "desktop.htmlui.set_upstream_ca_desc": {
+    "desc": "index.html static UI: Path to an extra trusted upstream root CA (PEM / CRT / CER;"
+  },
+  "desktop.htmlui.set_upstream_ca_ph": {
+    "desc": "index.html static UI: Extra trusted CA file (PEM path, optional)"
+  },
+  "desktop.htmlui.set_upstream_ca_title": {
+    "desc": "index.html static UI: Additional Trusted CA File"
+  },
+  "desktop.htmlui.socks_proxy": {
+    "desc": "index.html static UI: SOCKS Proxy"
+  },
+  "desktop.htmlui.ssl_ab_enable": {
+    "desc": "index.html static UI: Auto-Bypass Handshake-Failed Hosts"
+  },
+  "desktop.htmlui.ssl_ab_master_tip": {
+    "desc": "index.html static UI: Off by default; auto-bypasses only when the client explicitl"
+  },
+  "desktop.htmlui.ssl_ab_silent_tip": {
+    "desc": "index.html static UI: Off by default (requires Auto Bypass): treats 3 consecutive"
+  },
+  "desktop.htmlui.ssl_enable": {
+    "desc": "index.html static UI: Enable SSL"
+  },
+  "desktop.htmlui.ssl_hide_bypass": {
+    "desc": "index.html static UI: Hide bypassed traffic"
+  },
+  "desktop.htmlui.ssl_mode_req": {
+    "desc": "index.html static UI: Mode *"
+  },
+  "desktop.htmlui.ssl_rules_hint": {
+    "desc": "index.html static UI: One domain or IP per line. Include = decrypt only matched ho"
+  },
+  "desktop.htmlui.ssl_rules_ph": {
+    "desc": "index.html static UI: Enter one domain per line to match SSL traffic.\nSupports * a"
+  },
+  "desktop.htmlui.ssl_rules_req": {
+    "desc": "index.html static UI: Rules *"
+  },
+  "desktop.htmlui.ssl_settings_ellipsis": {
+    "desc": "index.html static UI: SSL Settings…"
+  },
+  "desktop.htmlui.ssl_tab_autobypass": {
+    "desc": "index.html static UI: Auto Bypass"
+  },
+  "desktop.htmlui.ssl_tab_policies": {
+    "desc": "index.html static UI: Policies"
+  },
+  "desktop.htmlui.ssl_views_aria": {
+    "desc": "index.html static UI: SSL Proxying Views"
+  },
+  "desktop.htmlui.stop_lbl": {
+    "desc": "index.html static UI: Stop"
+  },
+  "desktop.htmlui.surface_glass": {
+    "desc": "index.html static UI: Liquid Glass"
+  },
+  "desktop.htmlui.surface_solid": {
+    "desc": "index.html static UI: Solid"
+  },
+  "desktop.htmlui.surface_translucency": {
+    "desc": "index.html static UI: Translucency"
+  },
+  "desktop.htmlui.surface_translucency_aria": {
+    "desc": "index.html static UI: Liquid Glass Translucency"
+  },
+  "desktop.htmlui.th_drop_rule": {
+    "desc": "index.html static UI: Whole rule · drop connection on match (100%)"
+  },
+  "desktop.htmlui.th_enable": {
+    "desc": "index.html static UI: Enable Throttle"
+  },
+  "desktop.htmlui.th_path_ph": {
+    "desc": "index.html static UI: /api/v2/* (without query string)"
+  },
+  "desktop.htmlui.th_preset_mode": {
+    "desc": "index.html static UI: Preset Mode"
+  },
+  "desktop.htmlui.th_spec_dev": {
+    "desc": "index.html static UI: Specific Devices"
+  },
+  "desktop.htmlui.th_target_dev": {
+    "desc": "index.html static UI: Target Device"
+  },
+  "desktop.htmlui.theme_dark": {
+    "desc": "index.html static UI: Dark"
+  },
+  "desktop.htmlui.theme_light": {
+    "desc": "index.html static UI: Light"
+  },
+  "desktop.htmlui.total_zero_items": {
+    "desc": "index.html static UI: 0 items"
+  },
+  "desktop.htmlui.unit_bytes": {
+    "desc": "index.html static UI: bytes"
+  },
+  "desktop.htmlui.unit_items": {
+    "desc": "index.html static UI: items"
+  },
+  "desktop.htmlui.unit_min": {
+    "desc": "index.html static UI: min"
+  },
+  "desktop.htmlui.unit_sec": {
+    "desc": "index.html static UI: s"
+  },
+  "desktop.htmlui.unit_steps": {
+    "desc": "index.html static UI: steps"
+  },
+  "desktop.htmlui.up_auth_opt": {
+    "desc": "index.html static UI: Authentication (Optional)"
+  },
+  "desktop.htmlui.up_bypass_local_lbl": {
+    "desc": "index.html static UI: Bypass Loopback"
+  },
+  "desktop.htmlui.up_bypass_local_tip": {
+    "desc": "index.html static UI: Access localhost / 127.0.0.1 / ::1 directly without upstream"
+  },
+  "desktop.htmlui.up_detect_again": {
+    "desc": "index.html static UI: Detect Again"
+  },
+  "desktop.htmlui.up_detect_local": {
+    "desc": "index.html static UI: Detect Local"
+  },
+  "desktop.htmlui.up_detect_title": {
+    "desc": "index.html static UI: Detect Local Proxies"
+  },
+  "desktop.htmlui.up_empty": {
+    "desc": "index.html static UI: No upstream proxy rules"
+  },
+  "desktop.htmlui.up_fallback_lbl": {
+    "desc": "index.html static UI: Fallback to Direct"
+  },
+  "desktop.htmlui.up_fallback_tip": {
+    "desc": "index.html static UI: Fall back to direct connection when upstream proxy is unreac"
+  },
+  "desktop.htmlui.up_filter_hint": {
+    "desc": "index.html static UI: Allow = only matched hosts use upstream proxy; Bypass = matc"
+  },
+  "desktop.htmlui.up_filter_mode": {
+    "desc": "index.html static UI: Filter Mode"
+  },
+  "desktop.htmlui.up_host_ph": {
+    "desc": "index.html static UI: Host or IP (full URL can be pasted)"
+  },
+  "desktop.htmlui.up_name_ph": {
+    "desc": "index.html static UI: e.g., Clash 7890 (blank = host:port)"
+  },
+  "desktop.htmlui.up_rules_ph": {
+    "desc": "index.html static UI: One domain or CIDR per line (* and ? wildcards supported), e"
+  },
+  "desktop.htmlui.up_search_ph": {
+    "desc": "index.html static UI: Search name / address / rules"
+  },
+  "desktop.htmlui.up_server_req": {
+    "desc": "index.html static UI: Proxy Server *"
+  },
+  "desktop.htmlui.usage_dash": {
+    "desc": "index.html static UI: Used -"
+  },
+  "desktop.htmlui.username_lbl": {
+    "desc": "index.html static UI: Username"
+  },
+  "desktop.htmlui.web_proxy": {
+    "desc": "index.html static UI: Web Proxy"
+  }
+}

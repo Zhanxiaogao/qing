@@ -1,0 +1,7 @@
+{
+  "desktop.clip.empty": "Clipboard is empty",
+  "desktop.clip.import_name": "Clipboard Import",
+  "desktop.clip.read_fail": "Failed to read clipboard (permission denied?)",
+  "desktop.clip.unrecognized": "Unrecognized clipboard content (supports HAR / .flow / raw HTTP)",
+  "desktop.clip.unsupported": "Clipboard reading is not supported in this environment"
+}

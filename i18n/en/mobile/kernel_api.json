@@ -1,0 +1,18 @@
+{
+  "mobile.kernel_api.action_failed_http": "Action failed (HTTP {code})",
+  "mobile.kernel_api.extend_failed_http": "Extend failed (HTTP {code})",
+  "mobile.kernel_api.invalid_expr": "Invalid expression",
+  "mobile.kernel_api.parse_curl_err": "Error parsing cURL: {err}",
+  "mobile.kernel_api.parse_curl_failed": "Failed to parse cURL",
+  "mobile.kernel_api.parse_flow_failed": "Failed to parse .flow file",
+  "mobile.kernel_api.preview_failed_err": "Preview failed: {err}",
+  "mobile.kernel_api.preview_failed_http": "Preview failed (HTTP {code})",
+  "mobile.kernel_api.replace_file_failed_http": "Replace file failed (HTTP {code})",
+  "mobile.kernel_api.save_note_failed": "Failed to save note",
+  "mobile.kernel_api.save_note_failed_http": "Failed to save note (HTTP {code})",
+  "mobile.kernel_api.save_timeout_failed_http": "Save timeout failed (HTTP {code})",
+  "mobile.kernel_api.search_err": "Search error: {err}",
+  "mobile.kernel_api.search_failed_http": "Search failed (HTTP {code})",
+  "mobile.kernel_api.undo_replace_failed_http": "Undo replace failed (HTTP {code})",
+  "mobile.kernel_api.validate_failed_http": "Validation failed (HTTP {code})"
+}

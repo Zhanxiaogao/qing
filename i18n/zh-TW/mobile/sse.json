@@ -1,0 +1,13 @@
+{
+  "mobile.sse.copied_all": "已複製全部 SSE 事件資料",
+  "mobile.sse.copied_event": "已複製事件內容",
+  "mobile.sse.copy_all_btn": "複製全部",
+  "mobile.sse.copy_event_tip": "複製此事件",
+  "mobile.sse.empty_sub": "伺服端推送的 text/event-stream 事件將逐條解析展示。",
+  "mobile.sse.empty_title": "暫無 SSE 事件",
+  "mobile.sse.no_match_title": "沒有比對的 SSE 事件",
+  "mobile.sse.search_hint": "搜尋事件類型、ID 或 Data 內容…",
+  "mobile.sse.state_closed": "事件流已結束",
+  "mobile.sse.state_open": "事件流接收中",
+  "mobile.sse.status_summary": "{state} · 共 {total} 條事件"
+}

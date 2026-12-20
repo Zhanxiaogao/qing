@@ -1,0 +1,16 @@
+{
+  "desktop.tun.admin": "Admin",
+  "desktop.tun.btn_start": "Start TUN",
+  "desktop.tun.btn_stop": "Stop TUN",
+  "desktop.tun.error_prefix": "Error: {msg}",
+  "desktop.tun.filter_save_failed": "Failed to save TUN filter: {msg}",
+  "desktop.tun.filter_saved": "Saved TUN process filter rules",
+  "desktop.tun.non_admin": "Standard user",
+  "desktop.tun.op_failed": "TUN operation failed: {msg}",
+  "desktop.tun.started": "Windows TUN transparent capture enabled",
+  "desktop.tun.status_running": "Running (Active {active} / Total {total})",
+  "desktop.tun.status_stopped": "Stopped",
+  "desktop.tun.stopped": "Stopped Windows TUN and restored routes",
+  "desktop.tun.wintun_missing": "Missing wintun.dll",
+  "desktop.tun.wintun_ready": "wintun.dll ready"
+}

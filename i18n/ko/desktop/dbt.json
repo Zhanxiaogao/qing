@@ -1,0 +1,15 @@
+{
+  "desktop.dbt.copied_big_mb": "본문이 큼({mb} MB), 전체 텍스트를 클립보드에 복사함",
+  "desktop.dbt.copy_big_fail": "큰 본문 복사 실패, 다른 이름으로 저장을 사용하세요",
+  "desktop.dbt.early_hint_empty": "이 1xx 응답에는 헤더가 없습니다",
+  "desktop.dbt.item_seq_prefix": "#{i} ·",
+  "desktop.dbt.no_console": "이 세션에는 콘솔 출력이 없습니다",
+  "desktop.dbt.no_early_hints": "이 요청에는 Early Hints(1xx 중간 응답)가 없습니다",
+  "desktop.dbt.no_query_params": "쿼리 매개변수 없음",
+  "desktop.dbt.no_resp_headers": "응답 헤더 없음",
+  "desktop.dbt.no_set_cookie": "Set-Cookie 없음",
+  "desktop.dbt.query_params": "쿼리 매개변수",
+  "desktop.dbt.resp_content_view": "응답 내용 보기",
+  "desktop.dbt.status_code_n": "상태 코드 {code}",
+  "desktop.dbt.view_decoded": "디코딩"
+}

@@ -1,0 +1,6 @@
+{
+  "desktop.hist.clear_aria": "清空歷史紀錄",
+  "desktop.hist.clear_tip": "清空歷史紀錄（星號除外）",
+  "desktop.hist.mode_tip": "點選切換「偵錯 / 介面」歷史",
+  "desktop.hist.retention_tip": "快取時間"
+}

@@ -1,0 +1,6 @@
+{
+  "mobile.dns.empty_sub": "Only standard DNS or DoH binary queries/responses are supported.",
+  "mobile.dns.empty_title": "No DNS payload parsed",
+  "mobile.dns.sec_detail": "DNS Details",
+  "mobile.dns.sec_raw_json": "Raw JSON"
+}

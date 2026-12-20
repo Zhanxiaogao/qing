@@ -1,0 +1,140 @@
+{
+  "desktop.ex.already_minified": {
+    "desc": "Group 2C: 已是压缩格式",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ex.already_pretty": {
+    "desc": "Group 2C: 已是美化格式",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ex.cursor_pos": {
+    "desc": "Group 2C: 行 {line}, 列 {col}",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ex.hit_pos": {
+    "desc": "Group 2C: 第 {cur}/{total}{cap} 项",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ex.json_fmt_err": {
+    "desc": "Group 2C: JSON 格式错误：第 {line} 行第 {col} 列 · {msg}",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ex.json_syntax_err": {
+    "desc": "Group 2C: JSON 语法错误",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ex.minified": {
+    "desc": "Group 2C: 已压缩",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ex.minify": {
+    "desc": "Group 2C: 压缩",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ex.minify_tip": {
+    "desc": "Group 2C: 压缩成一行（解析后重排）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ex.not_json_xml": {
+    "desc": "Group 2C: 不是 JSON/XML 文本，未处理",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ex.not_json_xml_tip": {
+    "desc": "Group 2C: 当前正文不是 JSON/XML",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ex.prettified": {
+    "desc": "Group 2C: 已美化",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ex.pretty": {
+    "desc": "Group 2C: 美化",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ex.pretty_tip": {
+    "desc": "Group 2C: 美化（2 空格缩进）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ex.regex_invalid": {
+    "desc": "Group 2C: 正则无效",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ex.replace": {
+    "desc": "Group 2C: 替换",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ex.replace_all": {
+    "desc": "Group 2C: 全部替换",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ex.replace_all_tip": {
+    "desc": "Group 2C: 替换全部命中（可一次撤销）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ex.replace_cur": {
+    "desc": "Group 2C: 替换当前命中",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ex.replaced_n": {
+    "desc": "Group 2C: 已替换 {n}{cap} 处",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ex.risky_number": {
+    "desc": "Group 2C: 含超长数字/超大指数（{val}），重排会改值，已取消",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ex.toggle_replace": {
+    "desc": "Group 2C: 展开/收起替换",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ex.xml_no_minify": {
+    "desc": "Group 2C: XML/HTML 不支持压缩",
+    "platforms": [
+      "web"
+    ]
+  }
+}

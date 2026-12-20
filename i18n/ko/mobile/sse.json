@@ -1,0 +1,13 @@
+{
+  "mobile.sse.copied_all": "모든 SSE 이벤트 복사됨",
+  "mobile.sse.copied_event": "이벤트 내용 복사됨",
+  "mobile.sse.copy_all_btn": "모두 복사",
+  "mobile.sse.copy_event_tip": "이벤트 복사",
+  "mobile.sse.empty_sub": "서버의 text/event-stream 이벤트가 여기에 표시됩니다",
+  "mobile.sse.empty_title": "SSE 이벤트가 없습니다",
+  "mobile.sse.no_match_title": "일치하는 SSE 이벤트가 없습니다",
+  "mobile.sse.search_hint": "이벤트 유형, ID 또는 데이터 검색…",
+  "mobile.sse.state_closed": "스트림 종료됨",
+  "mobile.sse.state_open": "스트림 수신 중",
+  "mobile.sse.status_summary": "{state} · 총 {total}개 이벤트"
+}

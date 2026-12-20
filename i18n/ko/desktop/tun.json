@@ -1,0 +1,16 @@
+{
+  "desktop.tun.admin": "관리자",
+  "desktop.tun.btn_start": "TUN 시작",
+  "desktop.tun.btn_stop": "TUN 중지",
+  "desktop.tun.error_prefix": "오류: {msg}",
+  "desktop.tun.filter_save_failed": "TUN 필터 저장 실패: {msg}",
+  "desktop.tun.filter_saved": "TUN 프로세스 필터 규칙 저장됨",
+  "desktop.tun.non_admin": "일반 사용자",
+  "desktop.tun.op_failed": "TUN 작업 실패: {msg}",
+  "desktop.tun.started": "Windows TUN 투명 캡처 활성화됨",
+  "desktop.tun.status_running": "실행 중 (활성 {active} / 누적 {total})",
+  "desktop.tun.status_stopped": "꺼짐",
+  "desktop.tun.stopped": "Windows TUN 중지 및 경로 복원됨",
+  "desktop.tun.wintun_missing": "wintun.dll 없음",
+  "desktop.tun.wintun_ready": "wintun.dll 준비됨"
+}

@@ -1,0 +1,19 @@
+{
+  "desktop.cap.autosave_reason": "一時停止時に自動保存",
+  "desktop.cap.btn_debug": "開始",
+  "desktop.cap.btn_pause": "一時停止",
+  "desktop.cap.listening": "待受中",
+  "desktop.cap.op_failed": "操作に失敗しました",
+  "desktop.cap.paused": "一時停止",
+  "desktop.cap.paused_released": "キャプチャを一時停止しました（ポート解放）",
+  "desktop.cap.started_listen": "キャプチャを開始しました（{addr}）",
+  "desktop.cap.started_no_cert": "キャプチャを開始しました（ルート証明書未インストールのため HTTPS は失敗します）",
+  "desktop.cap.sysproxy_auto_web": "プロキシ認証有効のためシステムプロキシを Web に切り替えました",
+  "desktop.cap.sysproxy_fail": "システムプロキシの設定に失敗しました（先にキャプチャを開始してください）",
+  "desktop.cap.sysproxy_fail_msg": "システムプロキシ設定失敗: {msg}",
+  "desktop.cap.sysproxy_off": "システムプロキシを無効にしました",
+  "desktop.cap.sysproxy_on": "システムプロキシを有効にしました",
+  "desktop.cap.tip_pause": "キャプチャを一時停止",
+  "desktop.cap.tip_start": "キャプチャを開始",
+  "desktop.cap.toggle_retrying": "切り替え失敗: コア応答なし、再接続中…"
+}

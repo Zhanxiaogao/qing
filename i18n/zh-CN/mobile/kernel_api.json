@@ -1,0 +1,18 @@
+{
+  "mobile.kernel_api.action_failed_http": "处理失败 (HTTP {code})",
+  "mobile.kernel_api.extend_failed_http": "延长失败 (HTTP {code})",
+  "mobile.kernel_api.invalid_expr": "表达式无效",
+  "mobile.kernel_api.parse_curl_err": "解析 cURL 异常：{err}",
+  "mobile.kernel_api.parse_curl_failed": "解析 cURL 失败",
+  "mobile.kernel_api.parse_flow_failed": "解析 .flow 失败",
+  "mobile.kernel_api.preview_failed_err": "试算失败：{err}",
+  "mobile.kernel_api.preview_failed_http": "试算失败 (HTTP {code})",
+  "mobile.kernel_api.replace_file_failed_http": "替换文件失败 (HTTP {code})",
+  "mobile.kernel_api.save_note_failed": "保存备注失败",
+  "mobile.kernel_api.save_note_failed_http": "保存备注失败 (HTTP {code})",
+  "mobile.kernel_api.save_timeout_failed_http": "保存超时失败 (HTTP {code})",
+  "mobile.kernel_api.search_err": "搜索异常：{err}",
+  "mobile.kernel_api.search_failed_http": "搜索失败 (HTTP {code})",
+  "mobile.kernel_api.undo_replace_failed_http": "撤销替换失败 (HTTP {code})",
+  "mobile.kernel_api.validate_failed_http": "校验失败 (HTTP {code})"
+}

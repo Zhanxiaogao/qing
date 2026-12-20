@@ -1,0 +1,15 @@
+{
+  "desktop.dbt.copied_big_mb": "主體較大（{mb} MB），已直接複製全文至剪貼簿",
+  "desktop.dbt.copy_big_fail": "主體較大，複製失敗請使用另存為",
+  "desktop.dbt.early_hint_empty": "此 1xx 沒有任何標頭",
+  "desktop.dbt.item_seq_prefix": "第 {i} 筆 ·",
+  "desktop.dbt.no_console": "本工作階段沒有主控台輸出",
+  "desktop.dbt.no_early_hints": "本次請求沒有早期提示（1xx 中間回應）",
+  "desktop.dbt.no_query_params": "無查詢參數",
+  "desktop.dbt.no_resp_headers": "無回應標頭",
+  "desktop.dbt.no_set_cookie": "無 Set-Cookie",
+  "desktop.dbt.query_params": "查詢參數",
+  "desktop.dbt.resp_content_view": "回應內容檢視",
+  "desktop.dbt.status_code_n": "狀態碼 {code}",
+  "desktop.dbt.view_decoded": "解碼"
+}

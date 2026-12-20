@@ -1,0 +1,9 @@
+{
+  "desktop.boot.exiting": "終了中…",
+  "desktop.boot.init_error": "ページの初期化に失敗しました。診断ログを確認してください。",
+  "desktop.boot.loading": "読み込み中…",
+  "desktop.boot.loading_rewrite": "リライトルールを読み込み中…",
+  "desktop.boot.loading_settings": "設定を読み込み中…",
+  "desktop.boot.settings_unsupported": "この環境では設定ウィンドウを開けません",
+  "desktop.boot.starting": "起動中…"
+}

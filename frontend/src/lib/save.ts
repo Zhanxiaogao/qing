@@ -9,6 +9,7 @@
 // 不可控、会冒浏览器下载条）。保存成功后 toast 带「打开文件夹」（3 秒，单条）。
 // ============================================================
 import { ApiError, postJSON } from './api/http';
+import { t } from './i18n.svelte';
 import { probeNativeDialogs } from './native';
 import { toast } from './ui/toast';
 
@@ -60,7 +61,7 @@ export async function revealPath(path: string): Promise<void> {
   try {
     await postJSON('/api/reveal', { path });
   } catch (e) {
-    toast('打开文件夹失败：' + ((e instanceof Error && e.message) || String(e)));
+    toast(t('common.open_folder_failed', { msg: (e instanceof Error && e.message) || String(e) }));
   }
 }
 
@@ -80,7 +81,7 @@ export async function saveFile(name: string, blob: Blob): Promise<QSaveStatus> {
   } catch (e) {
     if (e instanceof ApiError) {
       if (e.status === 501) return 'unsupported'; // 无桌面壳
-      toast('保存失败：' + (e.message || `HTTP ${e.status}`));
+      toast(t('common.save_failed', { msg: e.message || `HTTP ${e.status}` }));
     }
     return 'error';
   }
@@ -90,11 +91,11 @@ export async function saveFile(name: string, blob: Blob): Promise<QSaveStatus> {
   if (lastSaved) {
     const canReveal = await probeNativeDialogs();
     toast(
-      '已保存到 ' + lastSaved,
+      t('common.saved_to', { path: lastSaved }),
       canReveal
         ? {
             act: {
-              label: '打开文件夹',
+              label: t('common.show_in_folder'),
               onClick: () => {
                 void revealPath(lastSaved);
               },
@@ -110,6 +111,6 @@ export async function saveFile(name: string, blob: Blob): Promise<QSaveStatus> {
 export async function downloadFile(name: string, blob: Blob): Promise<QSaveStatus> {
   if (!(blob instanceof Blob)) blob = new Blob([blob]);
   const st = await saveFile(name, blob);
-  if (st === 'unsupported') toast('仅桌面版支持导出');
+  if (st === 'unsupported') toast(t('common.desktop_only_export'));
   return st;
 }

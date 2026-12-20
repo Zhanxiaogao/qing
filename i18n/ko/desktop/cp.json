@@ -1,0 +1,10 @@
+{
+  "desktop.cp.exec_fail": "실행 실패: {msg}",
+  "desktop.cp.expand_in_menu": "메뉴에서 이 항목을 여세요",
+  "desktop.cp.hint": "키워드로 명령 검색 (메뉴 / 설정)",
+  "desktop.cp.no_match": "일치하는 항목 없음",
+  "desktop.cp.open_settings": "설정 › 설정 열기",
+  "desktop.cp.placeholder": "명령 검색 (메뉴 / 설정)…",
+  "desktop.cp.quickbar": "설정 › 빠른 도구 모음",
+  "desktop.cp.shortcuts": "설정 › 단축키"
+}

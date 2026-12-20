@@ -1,0 +1,14 @@
+{
+  "desktop.fcu.ctx_col_hint": "請右鍵點擊具體欄頭",
+  "desktop.fcu.grp_addr": "位址",
+  "desktop.fcu.grp_headers": "標頭資訊",
+  "desktop.fcu.grp_time": "時間",
+  "desktop.fcu.keep_one": "至少保留一欄",
+  "desktop.fcu.pinned_no_resize": "固定欄寬度不可調",
+  "desktop.fcu.req_panel_aria": "請求面板",
+  "desktop.fcu.reset_all": "重設全部",
+  "desktop.fcu.reset_done": "欄位已重設為預設值",
+  "desktop.fcu.reset_one": "重設本欄寬度",
+  "desktop.fcu.reset_one_done": "已重設本欄寬度",
+  "desktop.fcu.unsupported": "暫不支援"
+}

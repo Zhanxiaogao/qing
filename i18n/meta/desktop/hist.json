@@ -1,0 +1,14 @@
+{
+  "desktop.hist.clear_aria": {
+    "desc": "清空历史 aria-label"
+  },
+  "desktop.hist.clear_tip": {
+    "desc": "清空历史提示"
+  },
+  "desktop.hist.mode_tip": {
+    "desc": "切换历史模式提示"
+  },
+  "desktop.hist.retention_tip": {
+    "desc": "缓存时间提示"
+  }
+}

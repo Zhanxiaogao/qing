@@ -1,0 +1,12 @@
+{
+  "desktop.qr.copy": "복사",
+  "desktop.qr.doc_title": "{title} — qing",
+  "desktop.qr.ecc": "오류 수정 수준",
+  "desktop.qr.empty": "생성할 내용이 없습니다",
+  "desktop.qr.empty_content": "생성할 내용이 없음",
+  "desktop.qr.input": "입력",
+  "desktop.qr.save": "QR 코드 저장",
+  "desktop.qr.title": "QR 코드",
+  "desktop.qr.too_long": "내용이 너무 길어 QR 코드를 생성할 수 없음",
+  "desktop.qr.win_title": "QR 코드 — qing"
+}

@@ -1,0 +1,17 @@
+{
+  "mobile.appearance.accent_button": "強調色按鈕效果",
+  "mobile.appearance.accent_custom": "自訂",
+  "mobile.appearance.accent_hint": "預設與桌面端一致為琥珀黃 #FCB334，切換後同步更新懸浮視窗配色。",
+  "mobile.appearance.accent_title": "主題強調色",
+  "mobile.appearance.custom_accent_error": "請輸入合法 HEX（如 #1e88e5）",
+  "mobile.appearance.custom_accent_label": "十六進位色彩",
+  "mobile.appearance.custom_accent_title": "自訂強調色 (HEX)",
+  "mobile.appearance.language": "介面語言",
+  "mobile.appearance.language_hint": "選擇「跟隨系統」時將自動匹配系統語言（未支援語言回退為英文）；切換後立即生效。",
+  "mobile.appearance.preview": "即時預覽",
+  "mobile.appearance.theme_dark": "深色",
+  "mobile.appearance.theme_light": "淺色",
+  "mobile.appearance.theme_mode": "外觀模式",
+  "mobile.appearance.theme_system_hint": "選擇「跟隨系統」時將自動同步 Android 深淺色模式。",
+  "mobile.appearance.title": "外觀與主題"
+}

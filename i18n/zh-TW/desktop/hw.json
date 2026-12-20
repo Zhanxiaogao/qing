@@ -1,0 +1,20 @@
+{
+  "desktop.hw.autosave": "自動儲存",
+  "desktop.hw.batch_cnt": "{batches} 批 · {items} 筆",
+  "desktop.hw.close_tab": "關閉分頁",
+  "desktop.hw.cur_debug_tip": "目前偵錯工作階段",
+  "desktop.hw.empty_html": "尚無歷史紀錄<br>點擊暫停或結束應用程式時，目前批次會自動儲存",
+  "desktop.hw.fav_session_tip": "{name} · 收藏的工作階段",
+  "desktop.hw.legacy_reason": "升級前的歷史紀錄",
+  "desktop.hw.load_failed": "載入失敗",
+  "desktop.hw.loading": "正在載入歷史…",
+  "desktop.hw.manual_fav": "手動收藏",
+  "desktop.hw.manual_save": "手動儲存",
+  "desktop.hw.meta_line": "紀錄數: {count} 持續時間: {dur}",
+  "desktop.hw.new_api_tab": "新增 API 請求 (Ctrl+T · 右鍵從剪貼簿匯入)",
+  "desktop.hw.pruned_toast": "歷史資料過大，已自動精簡較早的批次",
+  "desktop.hw.save_failed": "儲存歷史失敗：{msg}",
+  "desktop.hw.sidebar_aria": "側邊面板",
+  "desktop.hw.star": "新增星號",
+  "desktop.hw.unstar": "移除星號"
+}

@@ -1,0 +1,6 @@
+{
+  "mobile.dns.empty_sub": "標準 DNS または DoH バイナリのみ対応",
+  "mobile.dns.empty_title": "解析可能な DNS パケットがありません",
+  "mobile.dns.sec_detail": "DNS 詳細",
+  "mobile.dns.sec_raw_json": "生 JSON"
+}

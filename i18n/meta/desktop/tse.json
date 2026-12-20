@@ -1,0 +1,284 @@
+{
+  "desktop.tse.all": {
+    "desc": "全部",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tse.batch_empty_export": {
+    "desc": "这个历史批次里没有可导出的会话",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tse.batch_n": {
+    "desc": "本批 {n} 条",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tse.clear": {
+    "desc": "清除",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tse.core_offline_clear": {
+    "desc": "内核未连接，无法清除",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tse.core_offline_export": {
+    "desc": "内核未连接，无法导出",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tse.days_n": {
+    "desc": "{n}天",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tse.dev_readonly": {
+    "desc": "当前版本只有只读设备列表，没有独立设备面板",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tse.export_fail": {
+    "desc": "导出失败",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tse.export_http_fail": {
+    "desc": "导出失败：内核返回 {status}",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tse.exported_body": {
+    "desc": "已导出（含正文）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tse.exported_n_flows": {
+    "desc": "已导出 {n} 条会话",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tse.exported_n_json": {
+    "desc": "已导出 {n} 条 JSON（含正文）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tse.exported_n_tip": {
+    "desc": "已导出 {n} 条会话（{tip}）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tse.file_export_fail": {
+    "desc": "「{name}」导出失败（HTTP {status}）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tse.file_missing": {
+    "desc": "「{name}」文件已不存在",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tse.file_no_flows": {
+    "desc": "「{name}」没有可导出的会话",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tse.file_not_found": {
+    "desc": "「{name}」不存在",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tse.forever": {
+    "desc": "永远",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tse.loading": {
+    "desc": "读取中…",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tse.merge_btn": {
+    "desc": "合并",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tse.merge_fail": {
+    "desc": "合并失败",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tse.merge_har": {
+    "desc": "合并 HAR…",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tse.merge_pick_one": {
+    "desc": "请先至少勾选一个要合并的文件",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tse.merge_sel_loading": {
+    "desc": "已选 {n} 个文件 · 条数读取中…",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tse.merge_sel_total": {
+    "desc": "已选 {n} 个文件 · {total} 条",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tse.merged_ok": {
+    "desc": "已合并 {n} 条会话（{files} 个文件）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tse.merging": {
+    "desc": "合并中…",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tse.no_merge_tabs": {
+    "desc": "没有可合并的文件标签",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tse.no_standalone_win": {
+    "desc": "当前环境不支持独立窗口",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tse.open_rw_fail": {
+    "desc": "打开重写窗口失败",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tse.pick_one_file": {
+    "desc": "请至少选择一个文件",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tse.pick_one_flow": {
+    "desc": "请先选中一条会话",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tse.pruned_n": {
+    "desc": "已清理 {n} 个历史批次",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tse.read_fail": {
+    "desc": "读取失败",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tse.reading_n_files": {
+    "desc": "正在读取 {n} 个文件…",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tse.rename": {
+    "desc": "重命名",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tse.retention_set": {
+    "desc": "历史缓存时间：{val}",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tse.rw_desktop_only": {
+    "desc": "重写规则窗口需要在桌面端打开",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tse.save_all_har": {
+    "desc": "保存全部（导出 HAR，{n} 条）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tse.sel_no_complete": {
+    "desc": "选中的会话没有可导出的完整数据",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tse.selected_n": {
+    "desc": "选中 {n} 条",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tse.star_add_btn": {
+    "desc": "添加星标",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tse.star_added": {
+    "desc": "已添加星标（不会被自动清理）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tse.star_removed": {
+    "desc": "已移除星标",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tse.star_rm_btn": {
+    "desc": "移除星标",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.tse.star_save_fail": {
+    "desc": "星标保存失败",
+    "platforms": [
+      "web"
+    ]
+  }
+}

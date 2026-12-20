@@ -1,0 +1,19 @@
+{
+  "desktop.cap.autosave_reason": "暫停抓包時自動儲存",
+  "desktop.cap.btn_debug": "偵錯",
+  "desktop.cap.btn_pause": "暫停",
+  "desktop.cap.listening": "代理監聽",
+  "desktop.cap.op_failed": "操作失敗",
+  "desktop.cap.paused": "已暫停",
+  "desktop.cap.paused_released": "已暫停抓包（連接埠已釋放）",
+  "desktop.cap.started_listen": "已開始偵錯抓包（監聽 {addr}）",
+  "desktop.cap.started_no_cert": "已開始偵錯（本機未安裝根憑證，HTTPS 請求將報錯，請點選頂部 SSL 圖示安裝）",
+  "desktop.cap.sysproxy_auto_web": "已開啟代理驗證，系統代理自動使用 Web",
+  "desktop.cap.sysproxy_fail": "系統代理設定失敗（請先開啟抓包）",
+  "desktop.cap.sysproxy_fail_msg": "系統代理設定失敗：{msg}",
+  "desktop.cap.sysproxy_off": "系統代理已關閉",
+  "desktop.cap.sysproxy_on": "系統代理已開啟",
+  "desktop.cap.tip_pause": "暫停抓包",
+  "desktop.cap.tip_start": "開始偵錯抓包",
+  "desktop.cap.toggle_retrying": "切換失敗：核心暫時無回應，正在重試連線…"
+}

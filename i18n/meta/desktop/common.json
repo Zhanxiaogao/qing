@@ -1,0 +1,62 @@
+{
+  "desktop.common.action_unavailable": {
+    "desc": "按钮禁用兜底原因提示"
+  },
+  "desktop.common.all": {
+    "desc": "全部选项文案"
+  },
+  "desktop.common.case_sensitive": {
+    "desc": "区分大小写提示"
+  },
+  "desktop.common.clear_search": {
+    "desc": "清空搜索按钮 aria-label"
+  },
+  "desktop.common.close_esc": {
+    "desc": "关闭 (Escape) 提示"
+  },
+  "desktop.common.core_offline": {
+    "desc": "内核未连接错误提示（桌面旧前端）"
+  },
+  "desktop.common.custom": {
+    "desc": "自定义标签"
+  },
+  "desktop.common.delete": {
+    "desc": "删除操作按钮（桌面端默认确认按钮）"
+  },
+  "desktop.common.discard_and_close": {
+    "desc": "放弃并关闭按钮"
+  },
+  "desktop.common.find_placeholder": {
+    "desc": "查找输入框默认占位"
+  },
+  "desktop.common.fulltext_suffix": {
+    "desc": "全文搜索计数后缀"
+  },
+  "desktop.common.next_match": {
+    "desc": "查找下一个提示"
+  },
+  "desktop.common.no_results": {
+    "desc": "搜索无结果"
+  },
+  "desktop.common.prev_match": {
+    "desc": "查找上一个提示"
+  },
+  "desktop.common.regex": {
+    "desc": "正则表达式提示"
+  },
+  "desktop.common.regex_error": {
+    "desc": "正则错误提示"
+  },
+  "desktop.common.save": {
+    "desc": "保存按钮（桌面端）"
+  },
+  "desktop.common.search": {
+    "desc": "搜索通用标签"
+  },
+  "desktop.common.switch_label": {
+    "desc": "开关控件默认 aria-label 兜底文案"
+  },
+  "desktop.common.unsaved_confirm": {
+    "desc": "未保存修改放弃确认文案"
+  }
+}

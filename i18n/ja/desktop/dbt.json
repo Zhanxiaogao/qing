@@ -1,0 +1,15 @@
+{
+  "desktop.dbt.copied_big_mb": "大きいボディ（{mb} MB）のため全文をクリップボードにコピーしました",
+  "desktop.dbt.copy_big_fail": "大きいボディのコピーに失敗しました。「名前を付けて保存」をご使用ください",
+  "desktop.dbt.early_hint_empty": "この1xxレスポンスにはヘッダーがありません",
+  "desktop.dbt.item_seq_prefix": "{i}件目・",
+  "desktop.dbt.no_console": "このセッションにはコンソール出力がありません",
+  "desktop.dbt.no_early_hints": "このリクエストにはEarly Hints（1xx中間レスポンス）がありません",
+  "desktop.dbt.no_query_params": "クエリパラメータなし",
+  "desktop.dbt.no_resp_headers": "レスポンスヘッダーなし",
+  "desktop.dbt.no_set_cookie": "Set-Cookieなし",
+  "desktop.dbt.query_params": "クエリパラメータ",
+  "desktop.dbt.resp_content_view": "レスポンス内容ビュー",
+  "desktop.dbt.status_code_n": "ステータスコード {code}",
+  "desktop.dbt.view_decoded": "デコード"
+}

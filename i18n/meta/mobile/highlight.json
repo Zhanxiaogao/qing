@@ -1,0 +1,109 @@
+{
+  "mobile.highlight.clear_color": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/auto_highlight_page.dart:298",
+    "types": {
+      "label": "String"
+    }
+  },
+  "mobile.highlight.color_blue": {
+    "legacy": true,
+    "ref": "mobile/lib/theme/qing_theme.dart:115"
+  },
+  "mobile.highlight.color_cyan": {
+    "legacy": true,
+    "ref": "mobile/lib/theme/qing_theme.dart:116"
+  },
+  "mobile.highlight.color_green": {
+    "legacy": true,
+    "ref": "mobile/lib/theme/qing_theme.dart:114"
+  },
+  "mobile.highlight.color_red": {
+    "legacy": true,
+    "ref": "mobile/lib/theme/qing_theme.dart:112"
+  },
+  "mobile.highlight.color_strike": {
+    "legacy": true,
+    "ref": "mobile/lib/theme/qing_theme.dart:117"
+  },
+  "mobile.highlight.color_yellow": {
+    "legacy": true,
+    "ref": "mobile/lib/theme/qing_theme.dart:113"
+  },
+  "mobile.highlight.desc": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/auto_highlight_page.dart:181"
+  },
+  "mobile.highlight.load_err_lock": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/auto_highlight_page.dart:73"
+  },
+  "mobile.highlight.load_fail_sub": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/auto_highlight_page.dart:165"
+  },
+  "mobile.highlight.load_fail_title": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/auto_highlight_page.dart:164"
+  },
+  "mobile.highlight.save_apply_btn": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/auto_highlight_page.dart:314"
+  },
+  "mobile.highlight.save_apply_tip": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/auto_highlight_page.dart:147"
+  },
+  "mobile.highlight.saved_applied": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/auto_highlight_page.dart:99"
+  },
+  "mobile.highlight.sec_content_type": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/auto_highlight_page.dart:249"
+  },
+  "mobile.highlight.sec_interceptor": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/auto_highlight_page.dart:267"
+  },
+  "mobile.highlight.sec_method": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/auto_highlight_page.dart:233"
+  },
+  "mobile.highlight.sec_status": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/auto_highlight_page.dart:241"
+  },
+  "mobile.highlight.title": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/auto_highlight_page.dart:129"
+  },
+  "mobile.highlight.type_audio": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/auto_highlight_page.dart:258"
+  },
+  "mobile.highlight.type_binary": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/auto_highlight_page.dart:261"
+  },
+  "mobile.highlight.type_font": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/auto_highlight_page.dart:259"
+  },
+  "mobile.highlight.type_form": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/auto_highlight_page.dart:255"
+  },
+  "mobile.highlight.type_image": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/auto_highlight_page.dart:256"
+  },
+  "mobile.highlight.type_text": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/auto_highlight_page.dart:260"
+  },
+  "mobile.highlight.type_video": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/auto_highlight_page.dart:257"
+  }
+}

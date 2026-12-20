@@ -1,0 +1,266 @@
+{
+  "desktop.menu.cert": {
+    "desc": "顶栏菜单：证书"
+  },
+  "desktop.menu.cert.exp_crt": {
+    "desc": "导出CA公钥证书(.crt)"
+  },
+  "desktop.menu.cert.exp_mobileconfig": {
+    "desc": "导出iOS描述文件"
+  },
+  "desktop.menu.cert.exp_p12": {
+    "desc": "导出CA证书(.p12)"
+  },
+  "desktop.menu.cert.exp_pem": {
+    "desc": "导出CA公钥证书(.pem)"
+  },
+  "desktop.menu.cert.exp_zero": {
+    "desc": "导出CA公钥证书(.0)"
+  },
+  "desktop.menu.cert.export": {
+    "desc": "导出CA证书"
+  },
+  "desktop.menu.cert.install_android": {
+    "desc": "安装CA证书到Android设备"
+  },
+  "desktop.menu.cert.install_firefox": {
+    "desc": "安装CA证书到Firefox浏览器"
+  },
+  "desktop.menu.cert.install_ios": {
+    "desc": "安装CA证书到iOS设备"
+  },
+  "desktop.menu.cert.install_java": {
+    "desc": "安装CA证书到Java VM"
+  },
+  "desktop.menu.cert.install_local": {
+    "desc": "安装CA证书到本机"
+  },
+  "desktop.menu.cert.manage": {
+    "desc": "菜单：管理CA证书"
+  },
+  "desktop.menu.cert.ssl": {
+    "desc": "SSL证书"
+  },
+  "desktop.menu.debug": {
+    "desc": "顶栏菜单：调试"
+  },
+  "desktop.menu.debug.access_ctrl": {
+    "desc": "菜单：访问控制"
+  },
+  "desktop.menu.debug.dns_cache": {
+    "desc": "菜单：DNS缓存"
+  },
+  "desktop.menu.debug.dns_cache_why": {
+    "desc": "DNS缓存禁用原因"
+  },
+  "desktop.menu.debug.incognito": {
+    "desc": "菜单：无痕模式"
+  },
+  "desktop.menu.debug.report_srv": {
+    "desc": "菜单：报告服务器"
+  },
+  "desktop.menu.debug.report_srv_why": {
+    "desc": "报告服务器禁用原因"
+  },
+  "desktop.menu.debug.run": {
+    "desc": "菜单：运行"
+  },
+  "desktop.menu.debug.ssl": {
+    "desc": "菜单：SSL代理"
+  },
+  "desktop.menu.debug.turbo": {
+    "desc": "菜单：极速模式"
+  },
+  "desktop.menu.file": {
+    "desc": "顶栏菜单：文件"
+  },
+  "desktop.menu.file.close_all_tabs": {
+    "desc": "菜单：关闭全部Tab"
+  },
+  "desktop.menu.file.close_tab": {
+    "desc": "菜单：关闭Tab"
+  },
+  "desktop.menu.file.new_http": {
+    "desc": "菜单：新建HTTP"
+  },
+  "desktop.menu.file.new_raw": {
+    "desc": "菜单：新建HTTP报文"
+  },
+  "desktop.menu.file.new_ws": {
+    "desc": "菜单：新建WebSocket"
+  },
+  "desktop.menu.file.new_ws_why": {
+    "desc": "新建WS禁用原因"
+  },
+  "desktop.menu.file.open": {
+    "desc": "菜单：打开文件"
+  },
+  "desktop.menu.file.open_clip": {
+    "desc": "菜单：从剪贴板打开"
+  },
+  "desktop.menu.file.open_recent": {
+    "desc": "菜单：打开最近"
+  },
+  "desktop.menu.file.quit": {
+    "desc": "菜单：退出 qing"
+  },
+  "desktop.menu.file.quit_fail": {
+    "desc": "关闭窗口失败"
+  },
+  "desktop.menu.file.quit_manual": {
+    "desc": "请直接关闭窗口"
+  },
+  "desktop.menu.help": {
+    "desc": "顶栏菜单：帮助"
+  },
+  "desktop.menu.help.about": {
+    "desc": "帮助-关于 qing"
+  },
+  "desktop.menu.help.check_update": {
+    "desc": "帮助-检查更新"
+  },
+  "desktop.menu.help.docs": {
+    "desc": "帮助-文档"
+  },
+  "desktop.menu.help.feedback": {
+    "desc": "帮助-问题反馈"
+  },
+  "desktop.menu.help.shortcuts": {
+    "desc": "帮助-快捷键"
+  },
+  "desktop.menu.proxy": {
+    "desc": "顶栏菜单：代理"
+  },
+  "desktop.menu.proxy.auto_enable": {
+    "desc": "菜单：自动启用"
+  },
+  "desktop.menu.proxy.edit_port": {
+    "desc": "菜单：修改端口号"
+  },
+  "desktop.menu.proxy.loopback": {
+    "desc": "菜单：配置回环"
+  },
+  "desktop.menu.proxy.rules": {
+    "desc": "菜单：代理规则"
+  },
+  "desktop.menu.proxy.socks": {
+    "desc": "菜单：Socks代理"
+  },
+  "desktop.menu.proxy.system": {
+    "desc": "菜单：系统代理"
+  },
+  "desktop.menu.proxy.upstream": {
+    "desc": "菜单：二级代理"
+  },
+  "desktop.menu.proxy.web": {
+    "desc": "菜单：Web代理"
+  },
+  "desktop.menu.tools": {
+    "desc": "顶栏菜单：工具"
+  },
+  "desktop.menu.tools.cmd_palette": {
+    "desc": "菜单：命令面板"
+  },
+  "desktop.menu.tools.curl_opt": {
+    "desc": "菜单：cURL选项"
+  },
+  "desktop.menu.tools.decode": {
+    "desc": "菜单：解码"
+  },
+  "desktop.menu.tools.decrypt": {
+    "desc": "菜单：解密"
+  },
+  "desktop.menu.tools.encode": {
+    "desc": "菜单：编码"
+  },
+  "desktop.menu.tools.encrypt": {
+    "desc": "菜单：加密"
+  },
+  "desktop.menu.tools.grpc_why": {
+    "desc": "gRPC 禁用原因"
+  },
+  "desktop.menu.tools.ipquery": {
+    "desc": "菜单：IP查询"
+  },
+  "desktop.menu.tools.proto_why": {
+    "desc": "Protobuf 禁用原因"
+  },
+  "desktop.menu.tools.qr": {
+    "desc": "菜单：二维码"
+  },
+  "desktop.menu.tools.regex": {
+    "desc": "菜单：正则表达式"
+  },
+  "desktop.menu.tools.script_env": {
+    "desc": "菜单：脚本环境"
+  },
+  "desktop.menu.tools.terminal": {
+    "desc": "菜单：代理终端"
+  },
+  "desktop.menu.tools.token": {
+    "desc": "菜单：访问令牌"
+  },
+  "desktop.menu.tools.token_unsupported": {
+    "desc": "不支持打开访问令牌设置"
+  },
+  "desktop.menu.tools.ts": {
+    "desc": "菜单：时间戳"
+  },
+  "desktop.menu.tools.view": {
+    "desc": "菜单：视图"
+  },
+  "desktop.menu.view": {
+    "desc": "顶栏菜单：视图"
+  },
+  "desktop.menu.view.collapse_sidebar": {
+    "desc": "收起侧边栏"
+  },
+  "desktop.menu.view.collections": {
+    "desc": "菜单：集合"
+  },
+  "desktop.menu.view.devices": {
+    "desc": "菜单：设备"
+  },
+  "desktop.menu.view.devices_why": {
+    "desc": "独立设备面板禁用原因"
+  },
+  "desktop.menu.view.envs": {
+    "desc": "菜单：环境变量"
+  },
+  "desktop.menu.view.expand_sidebar": {
+    "desc": "展开侧边栏"
+  },
+  "desktop.menu.view.history": {
+    "desc": "菜单：历史"
+  },
+  "desktop.menu.view.layout_h": {
+    "desc": "水平布局"
+  },
+  "desktop.menu.view.layout_v": {
+    "desc": "垂直布局"
+  },
+  "desktop.menu.view.quickbar": {
+    "desc": "自定义快捷栏"
+  },
+  "desktop.menu.view.shortcuts": {
+    "desc": "自定义快捷键"
+  },
+  "desktop.menu.view.toolbox": {
+    "desc": "菜单：工具箱"
+  },
+  "desktop.menu.view.workbench": {
+    "desc": "菜单：工作台"
+  },
+  "desktop.menu.view.zen": {
+    "desc": "禅模式"
+  },
+  "desktop.menu.view.zoom_in": {
+    "desc": "放大"
+  },
+  "desktop.menu.view.zoom_out": {
+    "desc": "缩小"
+  },
+  "desktop.menu.view.zoom_reset": {
+    "desc": "重置缩放"
+  }
+}

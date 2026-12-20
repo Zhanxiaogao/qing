@@ -1,0 +1,536 @@
+{
+  "desktop.up.add_and_enable": {
+    "desc": "添加并启用",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.up.add_rule": {
+    "desc": "添加规则",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.up.added": {
+    "desc": "二级代理已添加",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.up.added_and_enabled": {
+    "desc": "已添加并启用：{name}",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.up.all_traffic": {
+    "desc": "全部流量",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.up.autodebug_off": {
+    "desc": "已关闭自动调试：启动时不自动抓包",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.up.autodebug_on": {
+    "desc": "已开启自动调试：下次启动自动开始抓包",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.up.bypass_local_off": {
+    "desc": "已关闭本地回环绕行",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.up.bypass_local_on": {
+    "desc": "已开启：本地回环绕行二级代理",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.up.check_fail": {
+    "desc": "检测失败：{msg}",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.up.collab_ctrl": {
+    "desc": "协同控制",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.up.confirm_del_n": {
+    "desc": "确定删除选中的 {n} 条二级代理规则？",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.up.confirm_discard": {
+    "desc": "有未保存的修改，确定放弃并关闭吗？",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.up.conn_fail": {
+    "desc": "连接失败",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.up.conn_ok_dlg": {
+    "desc": "连接成功（{ms}ms）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.up.conn_ok_ms": {
+    "desc": "二级代理连接正常（{ms}ms）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.up.conn_ok_short": {
+    "desc": "已连接（{ms}ms）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.up.deleted_n": {
+    "desc": "已删除 {n} 条二级代理规则",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.up.deleted_one": {
+    "desc": "已删除二级代理规则",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.up.detect_fail": {
+    "desc": "探测失败：{msg}",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.up.detect_none": {
+    "desc": "未探测到运行中的本机常见代理端口（如 Clash 7890/7897、v2rayN 10808/10809）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.up.device_discover": {
+    "desc": "设备发现",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.up.device_qr": {
+    "desc": "设备二维码",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.up.disable_btn": {
+    "desc": "禁用",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.up.disabled": {
+    "desc": "二级代理已禁用",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.up.disabled_short": {
+    "desc": "二级代理已停用",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.up.discard_btn": {
+    "desc": "放弃",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.up.dlg_edit": {
+    "desc": "编辑二级代理",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.up.dlg_new": {
+    "desc": "新建二级代理",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.up.duplicated": {
+    "desc": "已复制副本",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.up.empty_no_match": {
+    "desc": "未找到匹配的二级代理规则",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.up.empty_none": {
+    "desc": "暂无二级代理规则，点击右上角「新建」或「探测本机」添加",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.up.enable_auth_access": {
+    "desc": "启用代理认证与来源限制",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.up.enable_btn": {
+    "desc": "启用",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.up.enabled": {
+    "desc": "二级代理已启用",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.up.enabled_named": {
+    "desc": "已启用二级代理：{name}",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.up.err_host": {
+    "desc": "请输入代理服务器主机地址",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.up.err_host_port": {
+    "desc": "请先填写主机和端口",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.up.err_port": {
+    "desc": "请输入有效的端口号（1-65535）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.up.fallback_on": {
+    "desc": "已开启：不可达时自动回退直连",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.up.incognito_off": {
+    "desc": "无痕模式已关闭",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.up.incognito_on": {
+    "desc": "无痕模式已开启：该时段流量不写入历史",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.up.load_fail": {
+    "desc": "二级代理配置载入失败",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.up.local_port_name": {
+    "desc": "本机 {port}",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.up.local_proxy": {
+    "desc": "本机代理",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.up.loopback_off": {
+    "desc": "已关闭配置回环（本机地址绕过代理）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.up.loopback_on": {
+    "desc": "已开启配置回环",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.up.manage_rules": {
+    "desc": "管理规则",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.up.mode_allow": {
+    "desc": "允许模式",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.up.mode_bypass": {
+    "desc": "绕行模式",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.up.need_rule_first": {
+    "desc": "请先新建或探测一条二级代理规则",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.up.no_collab_toggle": {
+    "desc": "当前版本没有设备协同控制开关",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.up.no_discover_toggle": {
+    "desc": "当前版本没有设备发现开关",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.up.no_port_edit": {
+    "desc": "当前窗口不支持修改监听端口",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.up.no_qr_dlg": {
+    "desc": "当前环境不支持二维码弹窗",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.up.no_rules_paren": {
+    "desc": "（暂无规则）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.up.no_unified_toggle": {
+    "desc": "请打开设置分别配置代理认证和来源限制；此处没有统一开关",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.up.none": {
+    "desc": "不使用",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.up.op_fail": {
+    "desc": "操作失败：{msg}",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.up.open_auth_settings": {
+    "desc": "打开设置（代理认证与来源限制）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.up.retry_now": {
+    "desc": "立即重连检测",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.up.rule_idx": {
+    "desc": "规则{n}",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.up.rule_switched": {
+    "desc": "已切换代理规则 {n}",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.up.save_fail": {
+    "desc": "保存失败：{msg}",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.up.scanning": {
+    "desc": "正在扫描本机常见代理端口…",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.up.st_degraded": {
+    "desc": "已降级直连{n}",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.up.st_degraded_tip": {
+    "desc": "二级代理不可达，已自动回退直连",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.up.st_err": {
+    "desc": "不可达",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.up.st_err_tip": {
+    "desc": "二级代理不可达（严格模式未降级）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.up.st_fallback_n": {
+    "desc": "（已回退 {n} 次）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.up.st_off": {
+    "desc": "未启用",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.up.st_ok": {
+    "desc": "正常",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.up.st_ok_tip": {
+    "desc": "二级代理运行正常",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.up.status_fetch_fail": {
+    "desc": "获取二级代理状态失败",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.up.strict_on": {
+    "desc": "已切换为严格模式",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.up.test_conn": {
+    "desc": "测试连接",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.up.test_cur": {
+    "desc": "测试当前连接",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.up.test_fail_msg": {
+    "desc": "测试失败：{msg}",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.up.testing": {
+    "desc": "正在测试连接…",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.up.toggle_fail": {
+    "desc": "切换失败",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.up.toggle_fail_msg": {
+    "desc": "切换失败：{msg}",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.up.turbo_enter": {
+    "desc": "已进入极速模式（列表每 500ms 刷新，规则照常）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.up.turbo_exit": {
+    "desc": "已退出极速模式（列表实时刷新）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.up.unreachable_msg": {
+    "desc": "二级代理不可达：{msg}",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.up.unreachable_short": {
+    "desc": "不可达",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.up.updated": {
+    "desc": "二级代理已更新",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.up.why_multi_test": {
+    "desc": "多选时不支持测试连接",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.up.why_single_only": {
+    "desc": "二级代理仅支持单条生效",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.up.win_title": {
+    "desc": "二级代理 — qing",
+    "platforms": [
+      "web"
+    ]
+  }
+}

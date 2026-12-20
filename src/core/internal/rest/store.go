@@ -9,6 +9,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"qing/core/internal/i18n"
 )
 
 const (
@@ -17,7 +19,13 @@ const (
 	MaxHistoryBodySize = 256 * 1024
 )
 
-var ErrCollectionDepth = errors.New("集合层级深度不能超过 4 层")
+type collectionDepthError struct{}
+
+func (collectionDepthError) Error() string {
+	return i18n.TActive(i18n.KeyCoreRestCollDepthErr)
+}
+
+var ErrCollectionDepth error = collectionDepthError{}
 
 // Store 管理 REST 模块的本地持久化状态（集合 / 环境 / Cookie / 历史 / 工作区）。
 type Store struct {
@@ -69,7 +77,7 @@ func (s *Store) normalizeEnvsLocked() {
 	if !hasGlobal {
 		s.envs.Environments = append([]Environment{{
 			ID:        GlobalEnvID,
-			Name:      "全局变量",
+			Name:      "全局变量", // i18n-ignore: default global env name
 			Tag:       "unset",
 			Variables: []EnvVar{},
 		}}, s.envs.Environments...)
@@ -134,7 +142,7 @@ func (s *Store) SaveCollections(nodes []*CollectionNode) error {
 
 func (s *Store) UpsertCollection(node *CollectionNode) error {
 	if node == nil || strings.TrimSpace(node.ID) == "" {
-		return errors.New("集合节点缺少 id")
+		return errors.New(i18n.TActive(i18n.KeyCoreRestCollMissingId))
 	}
 	if err := validateCollectionDepth(node, 1); err != nil {
 		return err
@@ -173,7 +181,7 @@ func validateCollectionDepth(n *CollectionNode, depth int) error {
 		return nil
 	}
 	if depth > MaxCollectionDepth {
-		return fmt.Errorf("%w（当前第 %d 层）", ErrCollectionDepth, depth)
+		return fmt.Errorf("%s: %w", i18n.TActive(i18n.KeyCoreRestCollDepthCur, "err", ErrCollectionDepth.Error(), "depth", depth), ErrCollectionDepth)
 	}
 	for _, ch := range n.Items {
 		if err := validateCollectionDepth(ch, depth+1); err != nil {
@@ -227,7 +235,7 @@ func (s *Store) ActivateEnvironment(id string) error {
 			}
 		}
 		if !found {
-			return fmt.Errorf("未找到环境: %s", id)
+			return errors.New(i18n.TActive(i18n.KeyCoreRestEnvNotFound, "id", id))
 		}
 		s.envs.ActivatedID = id
 	}

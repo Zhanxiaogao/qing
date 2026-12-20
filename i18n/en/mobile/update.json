@@ -1,0 +1,6 @@
+{
+  "mobile.update.check_failed": "Failed to check for updates. Retry later or visit the Releases page.",
+  "mobile.update.check_failed_err": "Update check failed: {err}",
+  "mobile.update.invalid_resp": "Invalid update response format. Please try again later.",
+  "mobile.update.no_release": "No official release found. Please visit the Releases page."
+}

@@ -4,7 +4,6 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
-	"runtime"
 	"strings"
 	"testing"
 )
@@ -67,9 +66,7 @@ func TestDecodeUpdateStrictAndNonEmpty(t *testing.T) {
 
 // Key 往返：明文进 → 磁盘上无明文 → hasKey=true → ResolveKey 还原。
 func TestProfileKeyRoundTrip(t *testing.T) {
-	if runtime.GOOS == "linux" {
-		t.Skip("linux 无密钥加密通道（dpapi_stub 落 plain）")
-	}
+	installTestSecretProtector(t)
 	dir := t.TempDir()
 	s := NewStoreInDir(dir)
 	const secret = "sk-secret-1234567890"

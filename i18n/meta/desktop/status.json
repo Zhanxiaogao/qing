@@ -1,0 +1,11 @@
+{
+  "desktop.status.sel_init_html": {
+    "desc": "状态栏选中统计初始 HTML"
+  },
+  "desktop.status.shown_0": {
+    "desc": "状态栏显示数初始"
+  },
+  "desktop.status.total_0": {
+    "desc": "状态栏总流量初始"
+  }
+}

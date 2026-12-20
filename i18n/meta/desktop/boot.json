@@ -1,0 +1,24 @@
+{
+  "desktop.boot.exiting": {
+    "desc": "桌面主窗退出时遮罩文案",
+    "dynamic": true
+  },
+  "desktop.boot.init_error": {
+    "desc": "页面初始化异常提示"
+  },
+  "desktop.boot.loading": {
+    "desc": "启动遮罩：正在加载"
+  },
+  "desktop.boot.loading_rewrite": {
+    "desc": "启动遮罩：正在加载重写规则"
+  },
+  "desktop.boot.loading_settings": {
+    "desc": "启动遮罩：正在加载设置"
+  },
+  "desktop.boot.settings_unsupported": {
+    "desc": "当前环境不支持打开设置窗口提示"
+  },
+  "desktop.boot.starting": {
+    "desc": "启动遮罩：正在启动"
+  }
+}

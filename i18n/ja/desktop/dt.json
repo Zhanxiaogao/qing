@@ -1,0 +1,11 @@
+{
+  "desktop.dt.convert": "変換",
+  "desktop.dt.count": "個数",
+  "desktop.dt.gen_out_ph": "生成結果がここに表示されます",
+  "desktop.dt.generate": "生成",
+  "desktop.dt.now": "現在時刻",
+  "desktop.dt.re_out_ph": "一致結果がここに表示されます",
+  "desktop.dt.re_text_ph": "一致確認するテキスト",
+  "desktop.dt.test": "テスト",
+  "desktop.dt.ts_ph": "10/13桁タイムスタンプまたは日時を入力"
+}

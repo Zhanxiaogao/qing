@@ -14,6 +14,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"sort"
 	"strings"
 	"sync"
 	"syscall"
@@ -341,6 +342,7 @@ func baseName(path string) string {
 var (
 	appMu        sync.RWMutex
 	appPaths     = map[string]string{}
+	appNames     = map[string]string{}
 	iconCache    = map[string][]byte{}
 	iconTried    = map[string]bool{} // 失败也记一笔，免得每次渲染都重试 SHGetFileInfo
 	resolveTried = map[string]bool{} // 按需补查负缓存，防已卸载/不存在的历史进程反复探测
@@ -355,6 +357,7 @@ func RegisterApp(name, exePath string) {
 	}
 	key := strings.ToLower(name)
 	appMu.Lock()
+	appNames[key] = name
 	prev := appPaths[key]
 	// 仅在首次登记或可执行路径发生变化时才刷新记录与负缓存，避免每条本机流量重复登记同路径时把无图标进程的负缓存清掉。
 	if prev == "" || !strings.EqualFold(prev, exePath) {
@@ -366,6 +369,24 @@ func RegisterApp(name, exePath string) {
 		}
 	}
 	appMu.Unlock()
+}
+
+// RegisteredAppNames 返回所有已登记的本机进程名列表（已排序、保留原始大小写）。
+func RegisteredAppNames() []string {
+	appMu.RLock()
+	out := make([]string, 0, len(appPaths))
+	for k := range appPaths {
+		if orig := appNames[k]; orig != "" {
+			out = append(out, orig)
+		} else if k != "" {
+			out = append(out, k)
+		}
+	}
+	appMu.RUnlock()
+	sort.Slice(out, func(i, j int) bool {
+		return strings.ToLower(out[i]) < strings.ToLower(out[j])
+	})
+	return out
 }
 
 // AppPath 返回已登记的「进程名 → 可执行文件绝对路径」；未登记返回空串。

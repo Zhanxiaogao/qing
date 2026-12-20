@@ -6,7 +6,7 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
-	"runtime"
+	"path/filepath"
 	"strings"
 	"sync"
 	"testing"
@@ -285,24 +285,27 @@ func TestAgentAlwaysAllow(t *testing.T) {
 	}
 }
 
-// 完全档 + 越界写 → 仍要确认。
+// 完全档 + 越界写 → 仍要确认（Windows / macOS / Linux 三端均验证真实跨目录越界）。
 func TestAgentFullModeOutsideWorkDirStillAsks(t *testing.T) {
-	if runtime.GOOS != "windows" {
-		t.Skip("用例依赖 Windows 盘符/路径越界语义")
+	workDir := t.TempDir()
+	outsidePath := filepath.Join(t.TempDir(), "x.txt")
+	argsJSON, err := json.Marshal(map[string]string{"path": outsidePath})
+	if err != nil {
+		t.Fatal(err)
 	}
-	srv := newSeqServer(t, []string{sseToolCall("c1", "w", `{"path":"C:/other/x.txt"}`), sseText("ok")}, nil)
+	srv := newSeqServer(t, []string{sseToolCall("c1", "w", string(argsJSON)), sseText("ok")}, nil)
 	defer srv.Close()
 	reg := NewRegistry()
 	reg.Add(Tool{
 		Name: "w", Mutating: true,
 		Run:   func(context.Context, json.RawMessage) (string, error) { return "wrote", nil },
-		Paths: func(json.RawMessage) []string { return []string{"C:/other/x.txt"} },
+		Paths: func(json.RawMessage) []string { return []string{outsidePath} },
 	})
 	col := &collector{}
 	r := NewRunner(NewClientWith(srv.Client()), reg)
 	r.Profile = Profile{BaseURL: srv.URL, Model: "m"}
 	r.Permission = PermFull
-	r.WorkDir = t.TempDir()
+	r.WorkDir = workDir
 	r.ApprovalTimeout = 200 * time.Millisecond
 	r.Emit = col.add
 

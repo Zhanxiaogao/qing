@@ -1,0 +1,7 @@
+{
+  "mobile.native.android_device": "Android Device",
+  "mobile.native.build_debug": "Debug build",
+  "mobile.native.sig_debug": "Debug signed",
+  "mobile.native.sig_release": "Release signed",
+  "mobile.native.unknown_cert": "Unknown certificate"
+}

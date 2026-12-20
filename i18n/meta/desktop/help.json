@@ -1,0 +1,17 @@
+{
+  "desktop.help.about_toast": {
+    "desc": "关于 qing toast"
+  },
+  "desktop.help.docs_check_fail": {
+    "desc": "无法检查文档目录"
+  },
+  "desktop.help.docs_checking": {
+    "desc": "正在检查文档目录"
+  },
+  "desktop.help.docs_open_fail": {
+    "desc": "打开文档目录失败"
+  },
+  "desktop.help.env_copied": {
+    "desc": "已复制版本与环境信息"
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "desktop.req.body_text_label": "请求体（文本）",
+  "desktop.req.body_ws_label": "请求体：WebSocket 握手不带体",
+  "desktop.req.editor_unavailable": "请求编辑器不可用",
+  "desktop.req.no_body": "（无请求体）",
+  "desktop.req.raw_ph": "粘贴整段请求报文（例如 POST /api/x HTTP/1.1 换行 Host: a.com）",
+  "desktop.req.ws_no_body": "（WebSocket 不发送请求体）",
+  "desktop.req.ws_note": "WebSocket 新建：发出后按握手 + 帧收发处理，暂不支持在编辑器里改帧"
+}

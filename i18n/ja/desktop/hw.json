@@ -1,0 +1,20 @@
+{
+  "desktop.hw.autosave": "自動保存",
+  "desktop.hw.batch_cnt": "{batches} バッチ・{items} 件",
+  "desktop.hw.close_tab": "タブを閉じる",
+  "desktop.hw.cur_debug_tip": "現在のデバッグセッション",
+  "desktop.hw.empty_html": "履歴はまだありません。<br>一時停止または終了時に現在のバッチが自動保存されます。",
+  "desktop.hw.fav_session_tip": "{name}・お気に入りセッション",
+  "desktop.hw.legacy_reason": "アップグレード前の履歴",
+  "desktop.hw.load_failed": "読み込み失敗",
+  "desktop.hw.loading": "履歴を読み込み中…",
+  "desktop.hw.manual_fav": "手動お気に入り",
+  "desktop.hw.manual_save": "手動保存",
+  "desktop.hw.meta_line": "件数: {count}  期間: {dur}",
+  "desktop.hw.new_api_tab": "新規APIリクエスト (Ctrl+T・右クリックでクリップボードから取込)",
+  "desktop.hw.pruned_toast": "履歴が大きすぎるため古いバッチを自動整理しました",
+  "desktop.hw.save_failed": "履歴の保存に失敗しました: {msg}",
+  "desktop.hw.sidebar_aria": "サイドバーパネル",
+  "desktop.hw.star": "スターを付ける",
+  "desktop.hw.unstar": "スターを外す"
+}

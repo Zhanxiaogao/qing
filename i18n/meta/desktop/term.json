@@ -1,0 +1,17 @@
+{
+  "desktop.term.clear": {
+    "desc": "清空输出按钮"
+  },
+  "desktop.term.empty": {
+    "desc": "暂无执行结果"
+  },
+  "desktop.term.help": {
+    "desc": "代理终端支持参数说明"
+  },
+  "desktop.term.run": {
+    "desc": "执行按钮"
+  },
+  "desktop.term.sub": {
+    "desc": "代理终端副标题"
+  }
+}

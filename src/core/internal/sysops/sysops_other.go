@@ -4,9 +4,17 @@
 // 这些功能仅 Windows 需要；其他平台返回"不支持"，保证跨平台可编译。
 package sysops
 
-import "errors"
+import (
+	"qing/core/internal/i18n"
+)
 
-var errUnsupported = errors.New("该操作仅在 Windows 上支持")
+type unsupportedOSError struct{}
+
+func (unsupportedOSError) Error() string {
+	return i18n.TActive(i18n.KeyCoreSysopsWinOnly)
+}
+
+var errUnsupported error = unsupportedOSError{}
 
 // ProxyOptions 与 Windows 版签名保持一致（非 Windows 无实际作用）。
 type ProxyOptions struct {

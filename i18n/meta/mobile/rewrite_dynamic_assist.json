@@ -1,0 +1,144 @@
+{
+  "mobile.rewrite_dynamic_assist.append_body_btn": {
+    "legacy": true,
+    "ref": "mobile/lib/widgets/rewrite_dynamic_assist_sheet.dart:554"
+  },
+  "mobile.rewrite_dynamic_assist.appended_body": {
+    "legacy": true,
+    "ref": "mobile/lib/widgets/rewrite_dynamic_assist_sheet.dart:168",
+    "types": {
+      "expr": "String"
+    }
+  },
+  "mobile.rewrite_dynamic_assist.auto": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/composer_page.dart:1302"
+  },
+  "mobile.rewrite_dynamic_assist.filter_recent_hint": {
+    "legacy": true,
+    "ref": "mobile/lib/widgets/rewrite_dynamic_assist_sheet.dart:303"
+  },
+  "mobile.rewrite_dynamic_assist.live_val": {
+    "legacy": true,
+    "ref": "mobile/lib/widgets/rewrite_dynamic_assist_sheet.dart:524",
+    "types": {
+      "val": "String"
+    }
+  },
+  "mobile.rewrite_dynamic_assist.lookup_hint": {
+    "legacy": true,
+    "ref": "mobile/lib/widgets/rewrite_dynamic_assist_sheet.dart:461"
+  },
+  "mobile.rewrite_dynamic_assist.lookup_label": {
+    "legacy": true,
+    "ref": "mobile/lib/widgets/rewrite_dynamic_assist_sheet.dart:460"
+  },
+  "mobile.rewrite_dynamic_assist.match_contains_key": {
+    "legacy": true,
+    "ref": "mobile/lib/widgets/rewrite_dynamic_assist_sheet.dart:52"
+  },
+  "mobile.rewrite_dynamic_assist.match_contains_value": {
+    "legacy": true,
+    "ref": "mobile/lib/widgets/rewrite_dynamic_assist_sheet.dart:51"
+  },
+  "mobile.rewrite_dynamic_assist.match_exact_key": {
+    "legacy": true,
+    "ref": "mobile/lib/widgets/rewrite_dynamic_assist_sheet.dart:50"
+  },
+  "mobile.rewrite_dynamic_assist.match_exact_value": {
+    "legacy": true,
+    "ref": "mobile/lib/widgets/rewrite_dynamic_assist_sheet.dart:48"
+  },
+  "mobile.rewrite_dynamic_assist.match_list_item": {
+    "legacy": true,
+    "ref": "mobile/lib/widgets/rewrite_dynamic_assist_sheet.dart:49"
+  },
+  "mobile.rewrite_dynamic_assist.match_rule": {
+    "legacy": true,
+    "ref": "mobile/lib/widgets/rewrite_dynamic_assist_sheet.dart:394"
+  },
+  "mobile.rewrite_dynamic_assist.matches_sec": {
+    "legacy": true,
+    "ref": "mobile/lib/widgets/rewrite_dynamic_assist_sheet.dart:651",
+    "types": {
+      "count": "int"
+    }
+  },
+  "mobile.rewrite_dynamic_assist.need_target_val": {
+    "legacy": true,
+    "ref": "mobile/lib/widgets/rewrite_dynamic_assist_sheet.dart:179"
+  },
+  "mobile.rewrite_dynamic_assist.no_recent_flows": {
+    "legacy": true,
+    "ref": "mobile/lib/widgets/rewrite_dynamic_assist_sheet.dart:334"
+  },
+  "mobile.rewrite_dynamic_assist.output_list": {
+    "legacy": true,
+    "ref": "mobile/lib/widgets/rewrite_dynamic_assist_sheet.dart:511"
+  },
+  "mobile.rewrite_dynamic_assist.paste_label": {
+    "legacy": true,
+    "ref": "mobile/lib/widgets/rewrite_dynamic_assist_sheet.dart:427"
+  },
+  "mobile.rewrite_dynamic_assist.paste_sample": {
+    "legacy": true,
+    "ref": "mobile/lib/widgets/rewrite_dynamic_assist_sheet.dart:275"
+  },
+  "mobile.rewrite_dynamic_assist.preview_fail": {
+    "legacy": true,
+    "ref": "mobile/lib/widgets/rewrite_dynamic_assist_sheet.dart:611"
+  },
+  "mobile.rewrite_dynamic_assist.preview_ok": {
+    "legacy": true,
+    "ref": "mobile/lib/widgets/rewrite_dynamic_assist_sheet.dart:612"
+  },
+  "mobile.rewrite_dynamic_assist.recent_captures": {
+    "legacy": true,
+    "ref": "mobile/lib/widgets/rewrite_dynamic_assist_sheet.dart:265"
+  },
+  "mobile.rewrite_dynamic_assist.refresh_flows_tip": {
+    "legacy": true,
+    "ref": "mobile/lib/widgets/rewrite_dynamic_assist_sheet.dart:313"
+  },
+  "mobile.rewrite_dynamic_assist.retry_preview": {
+    "legacy": true,
+    "ref": "mobile/lib/widgets/rewrite_dynamic_assist_sheet.dart:627"
+  },
+  "mobile.rewrite_dynamic_assist.smart_replace_btn": {
+    "legacy": true,
+    "ref": "mobile/lib/widgets/rewrite_dynamic_assist_sheet.dart:545"
+  },
+  "mobile.rewrite_dynamic_assist.smart_replaced": {
+    "legacy": true,
+    "ref": "mobile/lib/widgets/rewrite_dynamic_assist_sheet.dart:192",
+    "types": {
+      "count": "int"
+    }
+  },
+  "mobile.rewrite_dynamic_assist.sub": {
+    "legacy": true,
+    "ref": "mobile/lib/widgets/rewrite_dynamic_assist_sheet.dart:233"
+  },
+  "mobile.rewrite_dynamic_assist.target_not_found": {
+    "legacy": true,
+    "ref": "mobile/lib/widgets/rewrite_dynamic_assist_sheet.dart:189",
+    "types": {
+      "target": "String"
+    }
+  },
+  "mobile.rewrite_dynamic_assist.title_req": {
+    "legacy": true,
+    "ref": "mobile/lib/widgets/rewrite_dynamic_assist_sheet.dart:226"
+  },
+  "mobile.rewrite_dynamic_assist.title_resp": {
+    "legacy": true,
+    "ref": "mobile/lib/widgets/rewrite_dynamic_assist_sheet.dart:226"
+  },
+  "mobile.rewrite_dynamic_assist.vars_tree_sec": {
+    "legacy": true,
+    "ref": "mobile/lib/widgets/rewrite_dynamic_assist_sheet.dart:694",
+    "types": {
+      "count": "int"
+    }
+  }
+}

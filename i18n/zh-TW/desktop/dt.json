@@ -1,0 +1,11 @@
+{
+  "desktop.dt.convert": "轉換",
+  "desktop.dt.count": "數量",
+  "desktop.dt.gen_out_ph": "產生結果在這裡",
+  "desktop.dt.generate": "產生",
+  "desktop.dt.now": "目前時間",
+  "desktop.dt.re_out_ph": "命中結果在這裡",
+  "desktop.dt.re_text_ph": "待比對的文字",
+  "desktop.dt.test": "測試",
+  "desktop.dt.ts_ph": "輸入 10/13 位時間戳，或 2026-11-24 10:00:00 這樣的時間"
+}

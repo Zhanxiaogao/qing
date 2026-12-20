@@ -1,0 +1,110 @@
+{
+  "desktop.hw.autosave": {
+    "desc": "Group 2C: 自动保存",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.hw.batch_cnt": {
+    "desc": "Group 2C: {batches} 批 · {items} 条",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.hw.close_tab": {
+    "desc": "Group 2C: 关闭标签",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.hw.cur_debug_tip": {
+    "desc": "Group 2C: 当前调试会话",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.hw.empty_html": {
+    "desc": "Group 2C: 暂无历史记录<br>点击暂停或退出应用时，当前批次会自动保存",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.hw.fav_session_tip": {
+    "desc": "Group 2C: {name} · 收藏的会话",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.hw.legacy_reason": {
+    "desc": "Group 2C: 升级前的历史记录",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.hw.load_failed": {
+    "desc": "Group 2C: 加载失败",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.hw.loading": {
+    "desc": "Group 2C: 正在加载历史…",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.hw.manual_fav": {
+    "desc": "Group 2C: 手动收藏",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.hw.manual_save": {
+    "desc": "Group 2C: 手动保存",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.hw.meta_line": {
+    "desc": "Group 2C: 记录数: {count} 持续时间: {dur}",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.hw.new_api_tab": {
+    "desc": "Group 2C: 新建 API 请求 (Ctrl+T · 右键从剪贴板导入)",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.hw.pruned_toast": {
+    "desc": "Group 2C: 历史数据过大，已自动精简较早的批次",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.hw.save_failed": {
+    "desc": "Group 2C: 保存历史失败：{msg}",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.hw.sidebar_aria": {
+    "desc": "Group 2C: 侧边面板",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.hw.star": {
+    "desc": "Group 2C: 添加星标",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.hw.unstar": {
+    "desc": "Group 2C: 移除星标",
+    "platforms": [
+      "web"
+    ]
+  }
+}

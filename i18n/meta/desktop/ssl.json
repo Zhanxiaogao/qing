@@ -1,0 +1,716 @@
+{
+  "desktop.ssl.ab_added_n": {
+    "desc": "已新增 {n} 个自动绕行域名（{first} 等），可在「SSL 代理 → 自动绕行」管理",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ssl.ab_added_one": {
+    "desc": "已自动绕行 {host}{dev}，可在「SSL 代理 → 自动绕行」管理",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ssl.ab_btn": {
+    "desc": "自动绕行…",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ssl.ab_btn_n": {
+    "desc": "自动绕行 ({n})…",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ssl.ab_cleared": {
+    "desc": "已清空全部临时绕行域名",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ssl.ab_empty_clear": {
+    "desc": "暂无可清空的临时绕行域名",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ssl.ab_empty_no_match": {
+    "desc": "没有匹配的临时绕行域名",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ssl.ab_empty_none": {
+    "desc": "暂无临时绕行域名",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ssl.ab_removed": {
+    "desc": "已移除临时绕行：{host}（本次运行不再自动绕行）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ssl.ab_toggled_off": {
+    "desc": "已关闭自动绕行并清空临时绕行列表",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ssl.ab_toggled_on": {
+    "desc": "已开启自动绕行握手失败域名",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ssl.added_bypass_batch": {
+    "desc": "已将 {n} 个域名加入「{name}」{skip}（不再解密）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ssl.added_bypass_one": {
+    "desc": "已加入「{name}」：{host}（不再解密该域名）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ssl.added_named": {
+    "desc": "已新建「{name}」；点行首圆点让它生效",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ssl.all_builtin_no_del": {
+    "desc": "选中的均为内置策略，不可删除",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ssl.already_bypassed_all": {
+    "desc": "选中的域名均已在跳过解密列表里",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ssl.already_bypassed_one": {
+    "desc": "「{host}」已在跳过解密列表里",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ssl.already_included": {
+    "desc": "「{host}」已在拦截列表里",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ssl.any_device": {
+    "desc": "不限设备",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ssl.badge_current": {
+    "desc": "当前",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ssl.btn_add": {
+    "desc": "添加",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ssl.btn_promote": {
+    "desc": "转永久绕行",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ssl.btn_remove": {
+    "desc": "移除",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ssl.builtin_no_del": {
+    "desc": "内置策略不可删除",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ssl.builtin_no_edit": {
+    "desc": "内置策略不可编辑",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ssl.bypass_list_name": {
+    "desc": "跳过解密的域名",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ssl.ca_not_installed": {
+    "desc": "尚未安装本机根 CA 证书，请先完成安装",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ssl.cfg_missing": {
+    "desc": "配置未载入",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ssl.cfg_not_loaded": {
+    "desc": "SSL 配置尚未载入",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ssl.clear_all_btn": {
+    "desc": "清空全部",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ssl.clear_fail": {
+    "desc": "清空失败：{msg}",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ssl.col_act": {
+    "desc": "操作",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ssl.col_count": {
+    "desc": "触发 / 绕行",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ssl.col_device": {
+    "desc": "设备",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ssl.col_host": {
+    "desc": "域名",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ssl.col_reason": {
+    "desc": "原因",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ssl.col_remain": {
+    "desc": "剩余时间",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ssl.confirm_clear_ab": {
+    "desc": "确定清空全部 {n} 条临时绕行域名？清空后这些域名将重新尝试 HTTPS 解密。",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ssl.confirm_del_n": {
+    "desc": "确定删除选中的 {n} 条自定义 SSL 策略？",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ssl.confirm_del_one": {
+    "desc": "确定删除策略「{name}」？",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ssl.copied_named": {
+    "desc": "已复制为「{name}」",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ssl.copy_suffix": {
+    "desc": "{name} 副本",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ssl.count_tip": {
+    "desc": "触发来源：{kind}；触发失败 {hits} 次，已自动绕行 {bypasses} 次",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ssl.deleted": {
+    "desc": "已删除",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ssl.deleted_n": {
+    "desc": "已删除 {n} 条策略",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ssl.disabled": {
+    "desc": "SSL 解密已禁用（仅转发）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ssl.dlg_edit": {
+    "desc": "编辑SSL代理",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ssl.dlg_new": {
+    "desc": "新建SSL代理",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ssl.empty_no_match": {
+    "desc": "未找到匹配的策略",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ssl.empty_none": {
+    "desc": "暂无 SSL 策略",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ssl.enabled": {
+    "desc": "SSL 解密已启用",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ssl.err_one_rule": {
+    "desc": "请至少填一条规则（一行一个域名）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ssl.expire_at": {
+    "desc": "到期时间：{ts}",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ssl.expired": {
+    "desc": "已过期",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ssl.export_desktop_only": {
+    "desc": "仅桌面版支持导出文件",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ssl.export_empty": {
+    "desc": "没有可导出的策略",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ssl.export_fail": {
+    "desc": "导出失败：{msg}",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ssl.exported_to": {
+    "desc": "已导出 {n} 条策略到 {path}",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ssl.ext_updated": {
+    "desc": "SSL 代理配置已在其他位置更新，当前编辑内容已保留",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ssl.flow_no_host": {
+    "desc": "这条会话没有域名",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ssl.forced_on": {
+    "desc": "已强制开启 SSL 解密（仅已安装证书的设备可正常解密）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ssl.help_text": {
+    "desc": "左键行首圆点切换生效策略（同一时刻仅一条生效）；一行一条域名规则，支持 * 与 ?；右键可新建 / 复制 / 启用禁用 / 编辑 / 删除 / 排序 / 导入导出。",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ssl.import_bad_json": {
+    "desc": "导入失败：不是有效的 JSON 文件",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ssl.import_empty": {
+    "desc": "文件里没有可导入的策略（需要 profiles[].rules）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ssl.imported_n": {
+    "desc": "已导入 {n} 条策略",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ssl.imported_name_n": {
+    "desc": "导入的策略 {n}",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ssl.inc_mode_note_batch": {
+    "desc": "当前是拦截模式（只解密列表中的域名），选中域名默认不解密",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ssl.inc_mode_note_one": {
+    "desc": "当前是拦截模式（只解密列表中的域名），{host} 本来就不解密",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ssl.load_fail": {
+    "desc": "SSL 配置载入失败：{msg}",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ssl.m_s": {
+    "desc": "{m}分{s}秒",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ssl.menu_dup": {
+    "desc": "复制副本",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ssl.menu_new": {
+    "desc": "新建",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ssl.mode_exclude": {
+    "desc": "绕行模式",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ssl.mode_include": {
+    "desc": "拦截模式",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ssl.n_hours": {
+    "desc": "{n} 小时",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ssl.n_items": {
+    "desc": "{n} 项",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ssl.no_expire": {
+    "desc": "无到期时间",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ssl.no_file_picker": {
+    "desc": "当前环境不支持文件选择",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ssl.op_fail": {
+    "desc": "操作失败：{msg}",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ssl.parent_lbl": {
+    "desc": "同父域自动联动",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ssl.parent_off": {
+    "desc": "已关闭同父域自动联动",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ssl.parent_on": {
+    "desc": "已开启同父域自动联动",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ssl.parent_tip_need_ab": {
+    "desc": "需先开启「自动绕行握手失败域名」才能启用同父域自动联动",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ssl.parent_tip_on": {
+    "desc": "默认关闭：同一设备同一父域 60 秒内有 ≥3 个不同子域被明确证书告警拒认时，自动联动绕行 *.父域",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ssl.profile_n": {
+    "desc": "配置 {n}",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ssl.promote_fail": {
+    "desc": "转永久绕行失败：{msg}",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ssl.promoted": {
+    "desc": "已转为永久绕行：{host}",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ssl.remove_fail": {
+    "desc": "移除失败：{msg}",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ssl.save_fail": {
+    "desc": "保存失败：{msg}",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ssl.saving": {
+    "desc": "正在保存…",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ssl.sel_no_host": {
+    "desc": "选中的会话没有域名",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ssl.silent_lbl": {
+    "desc": "静默断连检测",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ssl.silent_off": {
+    "desc": "已关闭静默断连检测",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ssl.silent_on": {
+    "desc": "已开启静默断连检测",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ssl.silent_only_exclude": {
+    "desc": "仅「绕行模式」有效",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ssl.silent_tip_need_ab": {
+    "desc": "需先开启「自动绕行握手失败域名」才能启用静默断连检测",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ssl.silent_tip_on": {
+    "desc": "默认关闭：连续 3 波无 TLS 告警的 0 字节握手/首包中断时视为疑似证书固定（已成功解密域名本次运行全程免疫）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ssl.skip_builtin_n": {
+    "desc": "（将跳过 {n} 条内置策略）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ssl.skipped_builtin_n": {
+    "desc": "（跳过 {n} 条内置策略）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ssl.skipped_exist_n": {
+    "desc": "（跳过 {n} 个已存在）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ssl.tls_handshake_fail": {
+    "desc": "TLS 握手失败",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ssl.toggle_fail": {
+    "desc": "SSL 切换失败",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ssl.toggle_fail_msg": {
+    "desc": "SSL 切换失败：{msg}",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ssl.trig_cert_alert": {
+    "desc": "证书告警",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ssl.trig_parent_wc": {
+    "desc": "父域联动",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ssl.trig_silent_pin": {
+    "desc": "静默断连",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ssl.unknown": {
+    "desc": "未知",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ssl.unnamed": {
+    "desc": "未命名",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ssl.why_first": {
+    "desc": "已经是第一条",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ssl.why_last": {
+    "desc": "已经是最后一条",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ssl.why_multi_down": {
+    "desc": "多选时不支持下移",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ssl.why_multi_dup": {
+    "desc": "多选时不支持复制副本",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ssl.why_multi_edit": {
+    "desc": "多选时不支持编辑",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ssl.why_multi_up": {
+    "desc": "多选时不支持上移",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ssl.why_single_only": {
+    "desc": "SSL 策略仅支持单条生效",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ssl.win_desktop_only": {
+    "desc": "当前环境不支持独立 SSL 窗口（请在桌面版使用）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ssl.win_open_fail": {
+    "desc": "SSL 窗口打开失败",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ssl.win_open_fail_msg": {
+    "desc": "SSL 窗口打开失败：{msg}",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ssl.win_title": {
+    "desc": "SSL代理 — qing",
+    "platforms": [
+      "web"
+    ]
+  }
+}

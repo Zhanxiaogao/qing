@@ -1,0 +1,12 @@
+{
+  "desktop.qr.copy": "Copy",
+  "desktop.qr.doc_title": "{title} — qing",
+  "desktop.qr.ecc": "Error Correction",
+  "desktop.qr.empty": "Nothing to encode",
+  "desktop.qr.empty_content": "Nothing to encode",
+  "desktop.qr.input": "Input",
+  "desktop.qr.save": "Save QR Code",
+  "desktop.qr.title": "QR Code",
+  "desktop.qr.too_long": "Content too long for QR code",
+  "desktop.qr.win_title": "QR Code — qing"
+}

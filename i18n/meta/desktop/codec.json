@@ -1,0 +1,68 @@
+{
+  "desktop.codec.algo": {
+    "desc": "算法标签"
+  },
+  "desktop.codec.charset": {
+    "desc": "字符编码标签"
+  },
+  "desktop.codec.copy_out": {
+    "desc": "复制输出按钮"
+  },
+  "desktop.codec.html_entity": {
+    "desc": "编解码子项 HTML 实体"
+  },
+  "desktop.codec.input": {
+    "desc": "输入标签"
+  },
+  "desktop.codec.input_ph": {
+    "desc": "输入占位"
+  },
+  "desktop.codec.iv": {
+    "desc": "初始向量标签"
+  },
+  "desktop.codec.iv_ph": {
+    "desc": "IV 占位"
+  },
+  "desktop.codec.json_esc": {
+    "desc": "编解码子项 JSON 转义"
+  },
+  "desktop.codec.json_fmt": {
+    "desc": "编解码子项 JSON 格式化"
+  },
+  "desktop.codec.json_unesc": {
+    "desc": "编解码子项 JSON 反转义"
+  },
+  "desktop.codec.key": {
+    "desc": "密钥标签"
+  },
+  "desktop.codec.key_ph": {
+    "desc": "密钥占位"
+  },
+  "desktop.codec.op": {
+    "desc": "操作标签"
+  },
+  "desktop.codec.output": {
+    "desc": "输出标签"
+  },
+  "desktop.codec.output_ph": {
+    "desc": "输出占位"
+  },
+  "desktop.codec.qrcode": {
+    "desc": "编解码子项 二维码内容"
+  },
+  "desktop.codec.rsa_note": {
+    "desc": "RSA 提示"
+  },
+  "desktop.codec.timestamp": {
+    "desc": "编解码子项 时间戳转换"
+  },
+  "desktop.codec.unicode_esc": {
+    "desc": "编解码子项 Unicode 转义"
+  },
+  "desktop.codec.url_params": {
+    "desc": "编解码子项 URL 参数视图"
+  },
+  "desktop.codec.xml_fmt": {
+    "desc": "编解码子项 XML 格式化"
+  }
+}

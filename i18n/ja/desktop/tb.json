@@ -1,0 +1,17 @@
+{
+  "desktop.tb.ai": "AI 操作",
+  "desktop.tb.bp_off": "ブレークポイント無効",
+  "desktop.tb.bp_pause_tip": "ブレークポイントで一時停止中のリクエストがあります",
+  "desktop.tb.clear_flows": "セッションをクリア",
+  "desktop.tb.edit_port": "ポート変更",
+  "desktop.tb.gw_off": "ゲートウェイ無効",
+  "desktop.tb.mcp_none": "実行中の MCP サーバーはありません",
+  "desktop.tb.mirror_off": "ミラー無効",
+  "desktop.tb.qr": "証明書 QR コード",
+  "desktop.tb.rw_off": "リライト無効",
+  "desktop.tb.script_off": "スクリプト無効",
+  "desktop.tb.ssl_on": "SSL 有効",
+  "desktop.tb.switch_ip": "IP 切替",
+  "desktop.tb.sysproxy_off": "システムプロキシ未設定",
+  "desktop.tb.upstream_off_tip": "アップストリームプロキシ無効（クリックで切替 / 右クリックでメニュー）"
+}

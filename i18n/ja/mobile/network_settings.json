@@ -1,0 +1,17 @@
+{
+  "mobile.network_settings.block_quic": "QUIC をブロック (UDP 443)",
+  "mobile.network_settings.block_quic_sub": "アプリを TCP HTTPS/H2 にフォールバックさせ捕捉率を向上します",
+  "mobile.network_settings.custom_dns_hint": "例: 223.5.5.5（空欄でシステム）",
+  "mobile.network_settings.custom_dns_label": "カスタム DNS アドレス",
+  "mobile.network_settings.dns_ali": "AliDNS 223.5.5.5",
+  "mobile.network_settings.dns_tencent": "DNSPod 119.29.29.29",
+  "mobile.network_settings.err_invalid_dns": "有効な IPv4 / IPv6 アドレスを入力してください",
+  "mobile.network_settings.err_invalid_dns_snack": "DNS 形式が無効です。有効な IPv4/IPv6 を入力してください",
+  "mobile.network_settings.hint_footer": "ヒント：空欄保存でデフォルト DNS に戻ります。次回 VPN 起動時に反映されます。",
+  "mobile.network_settings.quick_select_dns": "よく使う DNS",
+  "mobile.network_settings.saved_custom_dns": "DNS 設定を保存しました：{dns}",
+  "mobile.network_settings.saved_system_dns": "システム DNS に切り替えました",
+  "mobile.network_settings.sec_quic": "QUIC と転送制御",
+  "mobile.network_settings.sec_upstream_dns": "上流 DNS サーバー",
+  "mobile.network_settings.title": "ネットワークと DNS"
+}

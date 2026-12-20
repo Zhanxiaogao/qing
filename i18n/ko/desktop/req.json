@@ -1,0 +1,9 @@
+{
+  "desktop.req.body_text_label": "본문 (텍스트)",
+  "desktop.req.body_ws_label": "본문: WebSocket 핸드셰이크는 본문 없음",
+  "desktop.req.editor_unavailable": "요청 편집기를 사용할 수 없습니다",
+  "desktop.req.no_body": "(본문 없음)",
+  "desktop.req.raw_ph": "전체 원시 HTTP 요청 붙여넣기 (예: POST /api/x HTTP/1.1)",
+  "desktop.req.ws_no_body": "(WebSocket은 요청 본문을 보내지 않습니다)",
+  "desktop.req.ws_note": "새 WebSocket: 핸드셰이크 및 프레임 송수신으로 처리됩니다"
+}

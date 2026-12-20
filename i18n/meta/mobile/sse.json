@@ -1,0 +1,50 @@
+{
+  "mobile.sse.copied_all": {
+    "legacy": true,
+    "ref": "mobile/lib/widgets/ws_sse_detail_view.dart:1047"
+  },
+  "mobile.sse.copied_event": {
+    "legacy": true,
+    "ref": "mobile/lib/widgets/ws_sse_detail_view.dart:1137"
+  },
+  "mobile.sse.copy_all_btn": {
+    "legacy": true,
+    "ref": "mobile/lib/widgets/ws_sse_detail_view.dart:1051"
+  },
+  "mobile.sse.copy_event_tip": {
+    "legacy": true,
+    "ref": "mobile/lib/widgets/ws_sse_detail_view.dart:1128"
+  },
+  "mobile.sse.empty_sub": {
+    "legacy": true,
+    "ref": "mobile/lib/widgets/ws_sse_detail_view.dart:1070"
+  },
+  "mobile.sse.empty_title": {
+    "legacy": true,
+    "ref": "mobile/lib/widgets/ws_sse_detail_view.dart:1069"
+  },
+  "mobile.sse.no_match_title": {
+    "legacy": true,
+    "ref": "mobile/lib/widgets/ws_sse_detail_view.dart:1069"
+  },
+  "mobile.sse.search_hint": {
+    "legacy": true,
+    "ref": "mobile/lib/widgets/ws_sse_detail_view.dart:1058"
+  },
+  "mobile.sse.state_closed": {
+    "legacy": true,
+    "ref": "mobile/lib/widgets/ws_sse_detail_view.dart:1030"
+  },
+  "mobile.sse.state_open": {
+    "legacy": true,
+    "ref": "mobile/lib/widgets/ws_sse_detail_view.dart:1030"
+  },
+  "mobile.sse.status_summary": {
+    "legacy": true,
+    "ref": "mobile/lib/widgets/ws_sse_detail_view.dart:1030",
+    "types": {
+      "state": "String",
+      "total": "int"
+    }
+  }
+}

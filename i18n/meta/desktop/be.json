@@ -1,0 +1,410 @@
+{
+  "desktop.be.aborted": {
+    "desc": "Group 3B: 已中止该请求",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.be.aborted_n": {
+    "desc": "Group 3B: 已中止 {ok} 条待办{fail}",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.be.auto_forwarded": {
+    "desc": "Group 3B: 这条已经自动放行了",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.be.auto_forwarded_60": {
+    "desc": "Group 3B: 这条已经自动放行了（超过 60 秒未处理）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.be.big_body_hint": {
+    "desc": "Group 3B: 大正文默认不加载——否则整个执行器会被一次渲染拖住",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.be.bin_hint": {
+    "desc": "Group 3B: 二进制正文，不能当文本编辑；可以整体替换成任意文件（字节原样发送）。",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.be.change_file": {
+    "desc": "Group 3B: 换文件",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.be.change_img": {
+    "desc": "Group 3B: 换图",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.be.content_empty": {
+    "desc": "Group 3B: 内容为空",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.be.copied_json_ok": {
+    "desc": "Group 3B: 已复制 JSON",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.be.countdown": {
+    "desc": "Group 3B: {n}s 后自动放行",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.be.dl_http": {
+    "desc": "Group 3B: 下载失败：HTTP {status}",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.be.dl_msg": {
+    "desc": "Group 3B: 下载失败：{msg}",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.be.download": {
+    "desc": "Group 3B: 下载",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.be.download_orig": {
+    "desc": "Group 3B: 原图下载",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.be.exec_http": {
+    "desc": "Group 3B: 执行失败：HTTP {status}",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.be.exec_msg": {
+    "desc": "Group 3B: 执行失败：{msg}",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.be.executed_n": {
+    "desc": "Group 3B: 已按草稿执行 {ok} 条待办{fail}",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.be.extend_capped": {
+    "desc": "Group 3B: 已达单条延长上限（5 分钟）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.be.extend_http": {
+    "desc": "Group 3B: 延长失败：HTTP {status}",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.be.extend_msg": {
+    "desc": "Group 3B: 延长失败：{msg}",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.be.extended_60": {
+    "desc": "Group 3B: 已延长 60 秒",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.be.fail_count_part": {
+    "desc": "Group 3B: ，{n} 条失败",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.be.forwarded_n": {
+    "desc": "Group 3B: 已按原样放行 {ok} 条待办{fail}",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.be.forwarded_orig": {
+    "desc": "Group 3B: 已按原样放行",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.be.img_load_fail": {
+    "desc": "Group 3B: 图片加载失败 {msg}",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.be.json_apply_hint": {
+    "desc": "Group 3B: 应用后自动压缩并回写表单字段",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.be.json_discard_confirm": {
+    "desc": "Group 3B: JSON 编辑内容尚未应用，确定放弃并关闭？",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.be.json_editor_title": {
+    "desc": "Group 3B: JSON 查看与编辑",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.be.json_err_no_fmt": {
+    "desc": "Group 3B: 当前 JSON 有语法错误，无法格式化",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.be.json_err_no_min": {
+    "desc": "Group 3B: 当前 JSON 有语法错误，无法压缩",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.be.json_fix_first": {
+    "desc": "Group 3B: JSON 语法有误，请修正后再应用",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.be.json_valid": {
+    "desc": "Group 3B: JSON 合法 · {kind}",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.be.kind_arr": {
+    "desc": "Group 3B: 数组（{n} 项）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.be.kind_form": {
+    "desc": "Group 3B: 表单",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.be.kind_multipart": {
+    "desc": "Group 3B: 表单（multipart）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.be.kind_none": {
+    "desc": "Group 3B: 无正文",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.be.kind_obj": {
+    "desc": "Group 3B: 对象（{n} 键）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.be.load_body_btn": {
+    "desc": "Group 3B: 加载正文（{size}）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.be.load_body_http": {
+    "desc": "Group 3B: 加载正文失败：HTTP {status}",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.be.load_body_msg": {
+    "desc": "Group 3B: 加载正文失败：{msg}",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.be.load_raw_btn": {
+    "desc": "Group 3B: 加载原文（{size}）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.be.load_raw_http": {
+    "desc": "Group 3B: 加载原文失败：HTTP {status}",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.be.load_raw_msg": {
+    "desc": "Group 3B: 加载原文失败：{msg}",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.be.multipart_hint": {
+    "desc": "Group 3B: 图片/文件可以单独替换，其余字段与 boundary 按原字节透传；文本字段改不了（用「原文」页签看）。",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.be.no_exec_win": {
+    "desc": "Group 3B: 当前环境不支持独立断点执行器",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.be.no_pending": {
+    "desc": "Group 3B: 没有待处理的断点",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.be.no_resp_exec": {
+    "desc": "Group 3B: 当前环境不支持响应执行器窗口",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.be.none_short": {
+    "desc": "Group 3B: 无",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.be.not_json_obj_arr": {
+    "desc": "Group 3B: 当前字段值不是合法 JSON 对象或数组",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.be.part_n": {
+    "desc": "Group 3B: 第 {n} 段",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.be.raw_ro_hint": {
+    "desc": "Group 3B: 这是二进制报文的可读转义形式，只读（改它会把图片/boundary 改坏）。",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.be.read_file_fail": {
+    "desc": "Group 3B: 读取文件失败",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.be.replace_http": {
+    "desc": "Group 3B: 替换失败：HTTP {status}",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.be.replace_msg": {
+    "desc": "Group 3B: 替换失败：{msg}",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.be.replaced": {
+    "desc": "Group 3B: 已替换",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.be.replaced_apply_hint": {
+    "desc": "Group 3B: 已替换，点「执行」后才会发给上游",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.be.replaced_pending_hint": {
+    "desc": "Group 3B: 已替换，点「执行」后生效",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.be.restored_orig": {
+    "desc": "Group 3B: 已恢复为原始值",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.be.revert_all": {
+    "desc": "Group 3B: 全部还原",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.be.revert_http": {
+    "desc": "Group 3B: 还原失败：HTTP {status}",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.be.revert_msg": {
+    "desc": "Group 3B: 还原失败：{msg}",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.be.revert_orig": {
+    "desc": "Group 3B: 还原原图",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.be.reverted": {
+    "desc": "Group 3B: 已还原",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.be.syntax_err": {
+    "desc": "Group 3B: 语法错误：{msg}",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.be.updated_json_field": {
+    "desc": "Group 3B: 已更新表单 JSON 字段",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.be.win_title_req": {
+    "desc": "Group 3B: 断点执行器 · 请求 — qing",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.be.win_title_resp": {
+    "desc": "Group 3B: 断点执行器 · 响应 — qing",
+    "platforms": [
+      "web"
+    ]
+  }
+}

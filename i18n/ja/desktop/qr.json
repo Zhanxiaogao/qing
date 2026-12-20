@@ -1,0 +1,12 @@
+{
+  "desktop.qr.copy": "コピー",
+  "desktop.qr.doc_title": "{title} — qing",
+  "desktop.qr.ecc": "誤り訂正レベル",
+  "desktop.qr.empty": "生成できる内容がありません",
+  "desktop.qr.empty_content": "生成する内容がありません",
+  "desktop.qr.input": "入力",
+  "desktop.qr.save": "QR コードを保存",
+  "desktop.qr.title": "QR コード",
+  "desktop.qr.too_long": "内容が長すぎてQRコードを生成できません",
+  "desktop.qr.win_title": "QRコード — qing"
+}

@@ -1,0 +1,23 @@
+{
+  "desktop.upd.all_pkgs_label": "發行產物（未符合目前裝置專屬包，點選用瀏覽器下載）",
+  "desktop.upd.check_fail": "檢查更新失敗，請稍後重試",
+  "desktop.upd.check_fail_msg": "檢查更新失敗：{msg}",
+  "desktop.upd.checking": "正在檢查 GitHub 最新正式版本…",
+  "desktop.upd.checksum_label": "完整性校驗",
+  "desktop.upd.cur_dev_label": "目前裝置",
+  "desktop.upd.cur_ver_label": "目前版本",
+  "desktop.upd.dev_build": "目前為開發建置，最新正式版為 {ver}",
+  "desktop.upd.download": "下載",
+  "desktop.upd.found_new": "發現新版本 {ver}",
+  "desktop.upd.invalid_resp": "回傳資料格式無效",
+  "desktop.upd.latest_ver_label": "最新正式版",
+  "desktop.upd.net_err": "網路錯誤",
+  "desktop.upd.notes_label": "更新說明",
+  "desktop.upd.open_release": "前往 Release 頁面",
+  "desktop.upd.open_releases": "前往 Releases 頁面",
+  "desktop.upd.other_pkgs": "其他平台產物（{n} 項）",
+  "desktop.upd.rec": "建議",
+  "desktop.upd.rec_dl_label": "建議下載（已符合目前裝置，點選用瀏覽器下載）",
+  "desktop.upd.up_to_date": "目前已是最新版本",
+  "desktop.upd.via_upstream": "已透過二級代理查詢"
+}

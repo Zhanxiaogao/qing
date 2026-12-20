@@ -1,0 +1,17 @@
+{
+  "desktop.tb.ai": "AI 操作",
+  "desktop.tb.bp_off": "中斷點已停用",
+  "desktop.tb.bp_pause_tip": "有請求被中斷點攔下，點選開啟中斷點執行器",
+  "desktop.tb.clear_flows": "清空工作階段",
+  "desktop.tb.edit_port": "修改連接埠",
+  "desktop.tb.gw_off": "閘道已停用",
+  "desktop.tb.mcp_none": "沒有執行中的 MCP 伺服器",
+  "desktop.tb.mirror_off": "鏡像已停用",
+  "desktop.tb.qr": "憑證 QR 碼",
+  "desktop.tb.rw_off": "重寫已停用",
+  "desktop.tb.script_off": "腳本已停用",
+  "desktop.tb.ssl_on": "SSL 已啟用",
+  "desktop.tb.switch_ip": "切換 IP",
+  "desktop.tb.sysproxy_off": "系統代理未設定",
+  "desktop.tb.upstream_off_tip": "二級代理未啟用（左鍵開關 / 右鍵選單）"
+}

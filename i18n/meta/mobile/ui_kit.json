@@ -1,0 +1,89 @@
+{
+  "mobile.ui_kit.code_gen_title": {
+    "legacy": true,
+    "ref": "mobile/lib/widgets/qing_ui_kit.dart:618",
+    "types": {
+      "count": "int"
+    }
+  },
+  "mobile.ui_kit.collapse_all": {
+    "legacy": true,
+    "ref": "mobile/lib/widgets/qing_ui_kit.dart:1235"
+  },
+  "mobile.ui_kit.count_items": {
+    "legacy": true,
+    "ref": "mobile/lib/widgets/qing_ui_kit.dart:1308",
+    "types": {
+      "count": "int"
+    }
+  },
+  "mobile.ui_kit.diff_no_changes": {
+    "legacy": true,
+    "ref": "mobile/lib/widgets/qing_ui_kit.dart:1477"
+  },
+  "mobile.ui_kit.expand_all": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/mcp_page.dart:1145"
+  },
+  "mobile.ui_kit.find_close": {
+    "legacy": true,
+    "ref": "mobile/lib/widgets/qing_ui_kit.dart:967"
+  },
+  "mobile.ui_kit.find_in_content_hint": {
+    "legacy": true,
+    "ref": "mobile/lib/widgets/qing_ui_kit.dart:926"
+  },
+  "mobile.ui_kit.find_next": {
+    "legacy": true,
+    "ref": "mobile/lib/widgets/qing_ui_kit.dart:955"
+  },
+  "mobile.ui_kit.find_open": {
+    "legacy": true,
+    "ref": "mobile/lib/widgets/qing_ui_kit.dart:967"
+  },
+  "mobile.ui_kit.find_prev": {
+    "legacy": true,
+    "ref": "mobile/lib/widgets/qing_ui_kit.dart:945"
+  },
+  "mobile.ui_kit.find_zero": {
+    "legacy": true,
+    "ref": "mobile/lib/widgets/qing_ui_kit.dart:935"
+  },
+  "mobile.ui_kit.format": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/composer_page.dart:1761"
+  },
+  "mobile.ui_kit.json_err": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/flow_detail_page.dart:465",
+    "types": {
+      "err": "String"
+    }
+  },
+  "mobile.ui_kit.json_fix_before_save": {
+    "legacy": true,
+    "ref": "mobile/lib/widgets/qing_ui_kit.dart:1133",
+    "types": {
+      "err": "String"
+    }
+  },
+  "mobile.ui_kit.minify": {
+    "legacy": true,
+    "ref": "mobile/lib/widgets/qing_ui_kit.dart:1080"
+  },
+  "mobile.ui_kit.text_truncated": {
+    "legacy": true,
+    "ref": "mobile/lib/widgets/qing_ui_kit.dart:894",
+    "types": {
+      "kb": "String"
+    }
+  },
+  "mobile.ui_kit.wrap_disable": {
+    "legacy": true,
+    "ref": "mobile/lib/widgets/qing_ui_kit.dart:985"
+  },
+  "mobile.ui_kit.wrap_enable": {
+    "legacy": true,
+    "ref": "mobile/lib/widgets/qing_ui_kit.dart:985"
+  }
+}

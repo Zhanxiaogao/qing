@@ -1,0 +1,7 @@
+{
+  "desktop.term.clear": "出力をクリア",
+  "desktop.term.empty": "実行結果はありません",
+  "desktop.term.help": "対応: -X / -H / -d / -u / -k / --compressed / -F / -I。Ctrl+Enter で実行。",
+  "desktop.term.run": "実行",
+  "desktop.term.sub": "curl コマンドを入力（直接接続）"
+}

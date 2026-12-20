@@ -1,0 +1,20 @@
+{
+  "mobile.ui_kit.code_gen_title": "產生程式碼（{count} 種）",
+  "mobile.ui_kit.collapse_all": "摺疊全部",
+  "mobile.ui_kit.count_items": "{count} 項",
+  "mobile.ui_kit.diff_no_changes": "兩邊內容完全一致，無差異",
+  "mobile.ui_kit.expand_all": "展開全部",
+  "mobile.ui_kit.find_close": "收合尋找",
+  "mobile.ui_kit.find_in_content_hint": "在目前內容中尋找…",
+  "mobile.ui_kit.find_next": "下一處",
+  "mobile.ui_kit.find_open": "頁內尋找",
+  "mobile.ui_kit.find_prev": "上一處",
+  "mobile.ui_kit.find_zero": "0 項",
+  "mobile.ui_kit.format": "格式化",
+  "mobile.ui_kit.json_err": "JSON 格式錯誤：{err}",
+  "mobile.ui_kit.json_fix_before_save": "儲存前請修正 JSON 語法：{err}",
+  "mobile.ui_kit.minify": "壓縮為單行",
+  "mobile.ui_kit.text_truncated": "…（內容過長，僅顯示前 {kb}KB）",
+  "mobile.ui_kit.wrap_disable": "關閉自動換行",
+  "mobile.ui_kit.wrap_enable": "開啟自動換行"
+}

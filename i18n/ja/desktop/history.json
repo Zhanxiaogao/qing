@@ -1,0 +1,17 @@
+{
+  "desktop.history.batch_emptied": "この履歴バッチの全セッションを削除したため、バッチを削除しました",
+  "desktop.history.clear_all_confirm_html": "すべての履歴（スター付きを除く）を完全に削除しますか？",
+  "desktop.history.clear_failed": "履歴の消去に失敗しました: {msg}",
+  "desktop.history.cleared": "履歴を消去しました",
+  "desktop.history.cleared_keep_star": "{removed} 件の履歴を削除しました（スター付き {kept} 件を保持）",
+  "desktop.history.delete_confirm_html": "履歴 <b>{name}</b> を完全に削除しますか？",
+  "desktop.history.delete_failed": "履歴の削除に失敗しました: {msg}",
+  "desktop.history.deleted": "履歴を削除しました",
+  "desktop.history.deleted_from_batch": "この履歴バッチから {n} 件削除しました",
+  "desktop.history.empty": "履歴はありません",
+  "desktop.history.rename_dup": "同じ名前の履歴がすでに存在します",
+  "desktop.history.rename_failed": "名前の変更に失敗しました: {msg}",
+  "desktop.history.rename_label": "名前",
+  "desktop.history.rename_title": "履歴の名前を変更",
+  "desktop.history.renamed": "名前を変更しました"
+}

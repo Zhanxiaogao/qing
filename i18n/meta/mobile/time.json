@@ -1,0 +1,31 @@
+{
+  "mobile.time.days_ago": {
+    "legacy": true,
+    "ref": "mobile/lib/core/app_info.dart:529",
+    "types": {
+      "n": "int"
+    }
+  },
+  "mobile.time.hours_ago": {
+    "legacy": true,
+    "ref": "mobile/lib/core/app_info.dart:528",
+    "types": {
+      "n": "int"
+    }
+  },
+  "mobile.time.just_now": {
+    "legacy": true,
+    "ref": "mobile/lib/core/app_info.dart:526"
+  },
+  "mobile.time.minutes_ago": {
+    "legacy": true,
+    "ref": "mobile/lib/core/app_info.dart:527",
+    "types": {
+      "n": "int"
+    }
+  },
+  "mobile.time.never_checked": {
+    "legacy": true,
+    "ref": "mobile/lib/core/app_info.dart:523"
+  }
+}

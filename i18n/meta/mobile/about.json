@@ -1,0 +1,420 @@
+{
+  "mobile.about.all_downloads": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/about_page.dart:824"
+  },
+  "mobile.about.auto_check_sub": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/about_page.dart:438"
+  },
+  "mobile.about.auto_check_title": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/about_page.dart:436"
+  },
+  "mobile.about.cannot_open_browser": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/about_page.dart:90"
+  },
+  "mobile.about.check_failed_title": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/about_page.dart:697"
+  },
+  "mobile.about.check_updates": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/about_page.dart:328"
+  },
+  "mobile.about.checking_btn": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/about_page.dart:325"
+  },
+  "mobile.about.checking_release": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/about_page.dart:234"
+  },
+  "mobile.about.checksum_title": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/about_page.dart:888"
+  },
+  "mobile.about.copied_env": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/about_page.dart:79"
+  },
+  "mobile.about.copied_env_opening": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/about_page.dart:190"
+  },
+  "mobile.about.copied_kv": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/about_page.dart:627",
+    "types": {
+      "label": "String",
+      "val": "String"
+    }
+  },
+  "mobile.about.copied_link_suffix": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/about_page.dart:94",
+    "types": {
+      "err": "String"
+    }
+  },
+  "mobile.about.copy_env_open_issue": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/about_page.dart:171"
+  },
+  "mobile.about.copy_env_open_issue_sub": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/about_page.dart:172"
+  },
+  "mobile.about.copy_env_short": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/about_page.dart:379"
+  },
+  "mobile.about.dev_build_badge": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/about_page.dart:705",
+    "types": {
+      "ver": "String"
+    }
+  },
+  "mobile.about.dev_build_latest": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/about_page.dart:241",
+    "types": {
+      "ver": "String"
+    }
+  },
+  "mobile.about.download_btn": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/about_page.dart:1112"
+  },
+  "mobile.about.env_card_title": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/about_page.dart:366"
+  },
+  "mobile.about.feedback_item_sub": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/about_page.dart:487"
+  },
+  "mobile.about.feedback_sub": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/about_page.dart:165"
+  },
+  "mobile.about.feedback_title": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/about_page.dart:164"
+  },
+  "mobile.about.footer_tagline": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/about_page.dart:525",
+    "types": {
+      "ver": "String"
+    }
+  },
+  "mobile.about.found_new_ver": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/about_page.dart:701",
+    "types": {
+      "ver": "String"
+    }
+  },
+  "mobile.about.github_home": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/about_page.dart:470"
+  },
+  "mobile.about.ignore_ver_btn": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/about_page.dart:969"
+  },
+  "mobile.about.ignored_ver_sub": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/about_page.dart:452"
+  },
+  "mobile.about.ignored_ver_title": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/about_page.dart:450",
+    "types": {
+      "ver": "String"
+    }
+  },
+  "mobile.about.last_check": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/about_page.dart:236",
+    "types": {
+      "time": "String"
+    }
+  },
+  "mobile.about.last_check_failed": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/about_page.dart:243"
+  },
+  "mobile.about.lbl_core_engine": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/about_page.dart:401"
+  },
+  "mobile.about.lbl_device": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/about_page.dart:393"
+  },
+  "mobile.about.lbl_license": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/about_page.dart:417"
+  },
+  "mobile.about.lbl_package": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/about_page.dart:386"
+  },
+  "mobile.about.lbl_platform": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/about_page.dart:392"
+  },
+  "mobile.about.lbl_signature": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/about_page.dart:408"
+  },
+  "mobile.about.lbl_version": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/about_page.dart:384"
+  },
+  "mobile.about.lic_copied_all": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/about_page.dart:1683"
+  },
+  "mobile.about.lic_copy_all": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/about_page.dart:1678"
+  },
+  "mobile.about.lic_flutter_sub": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/about_page.dart:1577"
+  },
+  "mobile.about.lic_flutter_title": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/about_page.dart:1576"
+  },
+  "mobile.about.lic_mit_sub": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/about_page.dart:1552"
+  },
+  "mobile.about.lic_mit_title": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/about_page.dart:1551"
+  },
+  "mobile.about.lic_read_fail": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/about_page.dart:1648"
+  },
+  "mobile.about.lic_repo_online": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/about_page.dart:1596"
+  },
+  "mobile.about.lic_third_sub": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/about_page.dart:1564"
+  },
+  "mobile.about.lic_third_title": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/about_page.dart:1563"
+  },
+  "mobile.about.lic_view_md": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/about_page.dart:1670"
+  },
+  "mobile.about.lic_view_raw": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/about_page.dart:1670"
+  },
+  "mobile.about.licenses_sub": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/about_page.dart:495"
+  },
+  "mobile.about.licenses_title": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/about_page.dart:494"
+  },
+  "mobile.about.new_ver_found": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/about_page.dart:239",
+    "types": {
+      "time": "String",
+      "ver": "String"
+    }
+  },
+  "mobile.about.no_browser_copied": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/about_page.dart:100"
+  },
+  "mobile.about.open_issues_direct": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/about_page.dart:179"
+  },
+  "mobile.about.open_issues_direct_sub": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/about_page.dart:180"
+  },
+  "mobile.about.open_release_one": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/about_page.dart:989"
+  },
+  "mobile.about.open_releases_all": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/about_page.dart:990"
+  },
+  "mobile.about.other_platforms": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/about_page.dart:859",
+    "types": {
+      "count": "int"
+    }
+  },
+  "mobile.about.pill_abi": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/about_page.dart:814",
+    "types": {
+      "abi": "String"
+    }
+  },
+  "mobile.about.pill_current": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/about_page.dart:811",
+    "types": {
+      "tag": "String"
+    }
+  },
+  "mobile.about.pill_latest": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/about_page.dart:812",
+    "types": {
+      "tag": "String"
+    }
+  },
+  "mobile.about.pill_published": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/about_page.dart:813",
+    "types": {
+      "date": "String"
+    }
+  },
+  "mobile.about.priv_disc_body": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/about_page.dart:1762"
+  },
+  "mobile.about.priv_disc_title": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/about_page.dart:1761"
+  },
+  "mobile.about.priv_local_body": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/about_page.dart:1738"
+  },
+  "mobile.about.priv_local_title": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/about_page.dart:1737"
+  },
+  "mobile.about.priv_no_tel_body": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/about_page.dart:1744"
+  },
+  "mobile.about.priv_no_tel_title": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/about_page.dart:1743"
+  },
+  "mobile.about.priv_perm_body": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/about_page.dart:1756"
+  },
+  "mobile.about.priv_perm_title": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/about_page.dart:1755"
+  },
+  "mobile.about.priv_sec_sub": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/about_page.dart:1769"
+  },
+  "mobile.about.priv_sec_title": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/about_page.dart:1768"
+  },
+  "mobile.about.priv_upd_body": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/about_page.dart:1750"
+  },
+  "mobile.about.priv_upd_title": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/about_page.dart:1749"
+  },
+  "mobile.about.privacy_sub": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/about_page.dart:503"
+  },
+  "mobile.about.privacy_title": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/about_page.dart:502"
+  },
+  "mobile.about.rate_limited": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/about_page.dart:697"
+  },
+  "mobile.about.rec_downloads": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/about_page.dart:823"
+  },
+  "mobile.about.recheck": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/about_page.dart:747"
+  },
+  "mobile.about.recommended_badge": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/about_page.dart:1083"
+  },
+  "mobile.about.release_notes_title": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/about_page.dart:915"
+  },
+  "mobile.about.releases_page": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/about_page.dart:478"
+  },
+  "mobile.about.releases_sub": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/about_page.dart:479"
+  },
+  "mobile.about.title": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/about_page.dart:246"
+  },
+  "mobile.about.unsigned_badge": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/about_page.dart:1086"
+  },
+  "mobile.about.unsigned_warn": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/about_page.dart:841"
+  },
+  "mobile.about.up_to_date": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/about_page.dart:242",
+    "types": {
+      "time": "String"
+    }
+  },
+  "mobile.about.up_to_date_title": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/about_page.dart:709"
+  },
+  "mobile.about.val_desktop_collab": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/about_page.dart:397"
+  },
+  "mobile.about.val_local_standalone": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/about_page.dart:398"
+  },
+  "mobile.about.view_new_ver": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/about_page.dart:327",
+    "types": {
+      "ver": "String"
+    }
+  }
+}

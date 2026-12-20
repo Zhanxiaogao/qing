@@ -1,0 +1,188 @@
+{
+  "desktop.bp.add_bp": {
+    "desc": "Group 3B: 添加断点",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.bp.added": {
+    "desc": "Group 3B: 断点已添加",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.bp.already_in_dest_multi": {
+    "desc": "Group 3B: 选中的断点都已在{dest}里了",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.bp.any": {
+    "desc": "Group 3B: 任意",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.bp.cannot_empty": {
+    "desc": "Group 3B: 不能为空",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.bp.del_n": {
+    "desc": "Group 3B: 确定删除选中的 {n} 条断点？",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.bp.del_one": {
+    "desc": "Group 3B: 确定删除断点「{name}」？",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.bp.deleted_n": {
+    "desc": "Group 3B: 已删除 {n} 条",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.bp.deleted_one": {
+    "desc": "Group 3B: 已删除",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.bp.disabled_n": {
+    "desc": "Group 3B: 已停用 {n} 条断点",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.bp.edit_bp": {
+    "desc": "Group 3B: 编辑断点",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.bp.enabled_n": {
+    "desc": "Group 3B: 已启用 {n} 条断点",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.bp.fill_url": {
+    "desc": "Group 3B: 请填写 URL（这是匹配条件）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.bp.folder_empty": {
+    "desc": "Group 3B: （该文件夹为空）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.bp.manage_bp": {
+    "desc": "Group 3B: 管理断点",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.bp.master_off": {
+    "desc": "Group 3B: 断点总开关已禁用，请先启用",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.bp.master_off_toast": {
+    "desc": "Group 3B: 断点已禁用",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.bp.master_on": {
+    "desc": "Group 3B: 断点已启用",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.bp.new_bp": {
+    "desc": "Group 3B: 新建断点",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.bp.no_bps_paren": {
+    "desc": "Group 3B: （暂无断点）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.bp.no_mixed_new": {
+    "desc": "Group 3B: 混选时不支持新建断点",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.bp.no_multi_new": {
+    "desc": "Group 3B: 多选时不支持新建断点",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.bp.not_loaded_toggle": {
+    "desc": "Group 3B: 断点配置未载入，无法切换断点",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.bp.pick_req_or_resp": {
+    "desc": "Group 3B: 「请求」和「响应」至少要勾一个",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.bp.prefilled_url": {
+    "desc": "Group 3B: 已按当前会话预填断点 URL",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.bp.save_fail_http": {
+    "desc": "Group 3B: 断点保存失败：HTTP {status}",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.bp.save_fail_msg": {
+    "desc": "Group 3B: 断点保存失败：{msg}",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.bp.save_not_loaded": {
+    "desc": "Group 3B: 断点保存失败：断点配置尚未载入",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.bp.saved": {
+    "desc": "Group 3B: 断点已保存",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.bp.select_single_bp": {
+    "desc": "Group 3B: 请先选中单条断点",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.bp.unsaved_reverted": {
+    "desc": "Group 3B: 未保存，已恢复原状态",
+    "platforms": [
+      "web"
+    ]
+  }
+}

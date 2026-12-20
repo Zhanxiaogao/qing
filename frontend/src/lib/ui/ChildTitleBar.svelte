@@ -10,6 +10,7 @@
   //   document.hidden 时停）；
   // - 提示不落原生 title（#27 铁律）：改挂共享悬停提示的 data-tip（与旧前端
   //   adoptTitle 后的等效形态一致；#30 验收列的两处有意差异之一）。
+  import { t } from '../i18n.svelte';
   import { hasMacShell, hasShellFn, shellWindow } from '../shell';
   import { bindCaptionGestures, installSnapHover } from './caption';
 
@@ -83,7 +84,7 @@
     };
   });
 
-  const maxTip = $derived(maximized ? '还原' : '最大化');
+  const maxTip = $derived(maximized ? t('window.restore') : t('window.maximize'));
 
   // 图标切换走 toggleAttribute（旧前端 syncMaxState 同款；Svelte 的 svg 属性类型不认
   // hidden，初始态也由这里在首帧前落：effect 在 DOM 更新后、浏览器绘制前冲刷）
@@ -107,8 +108,8 @@
         id="ctbMin"
         type="button"
         tabindex="-1"
-        data-tip="最小化"
-        aria-label="最小化"
+        data-tip={t('window.minimize')}
+        aria-label={t('window.minimize')}
         data-testid="win-min"
         onclick={() => void shellWindow.minimize()}
       >
@@ -146,8 +147,8 @@
         id="ctbClose"
         type="button"
         tabindex="-1"
-        data-tip="关闭"
-        aria-label="关闭"
+        data-tip={t('window.close')}
+        aria-label={t('window.close')}
         data-testid="win-close"
         onclick={() => void shellWindow.close()}
       >

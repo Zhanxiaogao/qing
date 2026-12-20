@@ -1,0 +1,14 @@
+{
+  "desktop.co.compressed": "--compressed を追加",
+  "desktop.co.compressed_desc": "（圧縮レスポンスを要求）",
+  "desktop.co.cookie": "Cookie を含める",
+  "desktop.co.cookie_desc": "（Cookie ヘッダーを付与）",
+  "desktop.co.escape": "引用符をエスケープ",
+  "desktop.co.escape_desc": "（本文を単一引用符で囲みエスケープ）",
+  "desktop.co.inc_headers": "ヘッダーを含める",
+  "desktop.co.inc_headers_desc": "（各ヘッダーを -H で出力）",
+  "desktop.co.long_form": "長いオプションを使用",
+  "desktop.co.long_form_desc": "（-X / -H の代わりに --request / --header）",
+  "desktop.co.note": "これらの設定はコピーする文字列のみに影響します。",
+  "desktop.co.sub": "「cURL をコピー」の出力に影響します"
+}

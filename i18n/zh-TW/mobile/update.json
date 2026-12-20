@@ -1,0 +1,6 @@
+{
+  "mobile.update.check_failed": "檢查更新失敗，請稍後重試或直接前往 Releases 頁面查看",
+  "mobile.update.check_failed_err": "檢查更新失敗：{err}",
+  "mobile.update.invalid_resp": "更新回應格式無效，請稍後重試",
+  "mobile.update.no_release": "找不到可用的正式發行版，請前往 Releases 頁面查看"
+}

@@ -1,0 +1,398 @@
+{
+  "desktop.da.applied_n": {
+    "desc": "Group 3A-2: 本次已应用 {n} 处",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.da.arr_wrap": {
+    "desc": "Group 3A-2:  · 整块数组替换",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.da.auto_lbl": {
+    "desc": "Group 3A-2: 自动",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.da.auto_quoted": {
+    "desc": "Group 3A-2: {expr}（已自动补全 JSON 引号）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.da.body_empty_ins_hint": {
+    "desc": "Group 3A-2: 下方正文编辑器为空，可先粘贴响应/请求模板或直接「插入光标处」",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.da.copied_expr": {
+    "desc": "Group 3A-2: 已复制参数：{expr}",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.da.detected_fmt": {
+    "desc": "Group 3A-2: 已识别：{fmt}",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.da.done": {
+    "desc": "Group 3A-2: 完成",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.da.empty_matches": {
+    "desc": "Group 3A-2: 在左侧输入想替换的值（如单号、token），自动定位匹配路径；也可直接点击字段树",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.da.empty_rep_box": {
+    "desc": "Group 3A-2: 选定变量后，自动扫描下方正文编辑器中的对应值并展示替换对比",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.da.empty_str": {
+    "desc": "Group 3A-2: （空字符串）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.da.empty_tree": {
+    "desc": "Group 3A-2: 粘贴原始请求或选择最近抓包后，自动解析全部可用字段",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.da.expr_empty": {
+    "desc": "Group 3A-2: 请先在左侧输入目标值或点选字段",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.da.expr_lbl": {
+    "desc": "Group 3A-2: 生成的可用参数",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.da.fill_sel": {
+    "desc": "Group 3A-2: 填入划选文本",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.da.filter_url_ph": {
+    "desc": "Group 3A-2: 筛选抓包 URL…",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.da.fmt_data": {
+    "desc": "Group 3A-2: data 解包 JSON",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.da.fmt_empty": {
+    "desc": "Group 3A-2: 未输入",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.da.fmt_flow": {
+    "desc": "Group 3A-2: 抓包请求",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.da.fmt_form": {
+    "desc": "Group 3A-2: 表单 (urlencoded)",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.da.fmt_http": {
+    "desc": "Group 3A-2: 完整 HTTP 报文",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.da.fmt_multipart": {
+    "desc": "Group 3A-2: 表单 (multipart)",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.da.foot_note": {
+    "desc": "Group 3A-2: 支持连续提取多个字段并应用；生成语法与内核运行态完全同源",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.da.insert_cursor": {
+    "desc": "Group 3A-2: 插入光标处",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.da.insert_fail": {
+    "desc": "Group 3A-2: 插入失败",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.da.inserted_at": {
+    "desc": "Group 3A-2: 已插入到光标处：{expr}",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.da.line_n": {
+    "desc": "Group 3A-2: 第 {n} 行",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.da.list_chk_html": {
+    "desc": "Group 3A-2: 转为数组 <code>| list</code>（标量/逗号串自动包成 JSON 数组）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.da.list_tip": {
+    "desc": "Group 3A-2: 正文中是数组，建议开启",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.da.manual_paste_opt": {
+    "desc": "Group 3A-2: 手动粘贴原始请求",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.da.match_contains_key": {
+    "desc": "Group 3A-2: 字段包含",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.da.match_contains_val": {
+    "desc": "Group 3A-2: 值包含",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.da.match_exact_key": {
+    "desc": "Group 3A-2: 字段名命中",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.da.match_exact_val": {
+    "desc": "Group 3A-2: 值精确命中",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.da.match_lbl": {
+    "desc": "Group 3A-2: 反查命中候选",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.da.match_list_item": {
+    "desc": "Group 3A-2: 列表项命中",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.da.match_tag": {
+    "desc": "Group 3A-2: [匹配]",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.da.matched_n": {
+    "desc": "Group 3A-2: 命中 {n} 项",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.da.matched_places": {
+    "desc": "Group 3A-2: 命中 {n} 处",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.da.more_omitted": {
+    "desc": "Group 3A-2: 其余 {n} 处略…",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.da.no_match": {
+    "desc": "Group 3A-2: 无命中",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.da.no_needle_in_body": {
+    "desc": "Group 3A-2: 当前正文中未找到可替换的目标值",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.da.not_body_tab": {
+    "desc": "Group 3A-2: 当前重写详情窗未处于正文编辑页",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.da.not_found_tpl": {
+    "desc": "Group 3A-2: 未在当前样本中找到「{q}」。若粘贴的是 data 内部 JSON，请尝试切换上方「取值前缀」",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.da.parse_fail": {
+    "desc": "Group 3A-2: 解析失败",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.da.parsed_word": {
+    "desc": "Group 3A-2: 已解析",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.da.pick_var_first": {
+    "desc": "Group 3A-2: 请先选择一个变量",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.da.raw_ph": {
+    "desc": "Group 3A-2: 粘贴原始请求（JSON / 表单 / Multipart / URL Query / 完整 HTTP 报文），或从上方选择最近抓包…",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.da.raw_req_lbl": {
+    "desc": "Group 3A-2: 原始请求内容",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.da.recent_flows": {
+    "desc": "Group 3A-2: 最近抓包",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.da.rep_box_empty": {
+    "desc": "Group 3A-2: 下方正文编辑器目前为空，可直接点「插入光标处」或「复制」使用",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.da.rep_box_nomatch": {
+    "desc": "Group 3A-2: 下方正文中未找到与「{q}」匹配的值位，可使用「插入光标处」手动放置",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.da.rep_preview": {
+    "desc": "Group 3A-2: 正文智能替换预览",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.da.replace_body_btn": {
+    "desc": "Group 3A-2: 一键替换正文",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.da.replace_fail": {
+    "desc": "Group 3A-2: 替换失败",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.da.replaced_n_body": {
+    "desc": "Group 3A-2: 已智能替换正文中的 {n} 处内容",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.da.runtime_preview": {
+    "desc": "Group 3A-2: 运行态取值预览",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.da.target_lbl": {
+    "desc": "Group 3A-2: 想要替换的内容（目标值或字段名）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.da.target_ph": {
+    "desc": "Group 3A-2: 输入想动态提取的值（如 ORD20260001）或字段名（如 order_no）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.da.title_side": {
+    "desc": "Group 3A-2: 变量助手（{side}）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.da.tpl_err_pfx": {
+    "desc": "Group 3A-2: 模板试算提示：",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.da.tpl_ok_cur": {
+    "desc": "Group 3A-2: 当前模板同源试算通过：",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.da.tpl_ok_rep": {
+    "desc": "Group 3A-2: 替换后同源试算通过：",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.da.tree_lbl": {
+    "desc": "Group 3A-2: 字段解析树（点击任意字段直接生成）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.da.val_prefix": {
+    "desc": "Group 3A-2: 取值前缀",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.da.win_closed_copied": {
+    "desc": "Group 3A-2: 原重写详情窗已关闭，已复制参数：{expr}",
+    "platforms": [
+      "web"
+    ]
+  }
+}

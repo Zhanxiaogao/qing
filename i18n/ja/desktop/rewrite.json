@@ -1,0 +1,21 @@
+{
+  "desktop.rewrite.doc_title": "リライトルール — qing",
+  "desktop.rewrite.edit_title_prefix": "編集: {name}",
+  "desktop.rewrite.empty_list": "リライトルールはありません",
+  "desktop.rewrite.enable_label": "リライトを有効化",
+  "desktop.rewrite.help": "使い方",
+  "desktop.rewrite.list_title": "リライトルール",
+  "desktop.rewrite.method_tip": "メソッド一致（ANY = すべて）",
+  "desktop.rewrite.more_ops": "その他の操作",
+  "desktop.rewrite.name_ph": "例: レスポンス置換",
+  "desktop.rewrite.new_btn": "新規",
+  "desktop.rewrite.new_folder": "新規フォルダ",
+  "desktop.rewrite.new_rule_title": "新規ルール",
+  "desktop.rewrite.new_title_prefix": "新規: {name}",
+  "desktop.rewrite.pick_type": "リライト種別を選択",
+  "desktop.rewrite.replace_response": "レスポンス置換",
+  "desktop.rewrite.rule_fallback_name": "ルール",
+  "desktop.rewrite.rule_not_found": "このリライトルールは存在しません（削除された可能性があります）",
+  "desktop.rewrite.rule_not_found_short": "このルールは存在しません（削除された可能性があります）",
+  "desktop.rewrite.unnamed": "無題"
+}

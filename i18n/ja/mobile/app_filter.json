@@ -1,0 +1,17 @@
+{
+  "mobile.app_filter.all_mode_hint": "現在すべてのアプリを対象にしています（Qing 自身は自動除外）。\n特定アプリのみ取得・除外する場合はモードを切り替えてください。",
+  "mobile.app_filter.clear_selection": "選択クリア",
+  "mobile.app_filter.err_allowlist_empty": "「選択のみ」では 1 つ以上選択するか「すべて」に切り替えてください",
+  "mobile.app_filter.mode_all": "すべて",
+  "mobile.app_filter.mode_blacklist": "選択を除外",
+  "mobile.app_filter.mode_whitelist": "選択のみ",
+  "mobile.app_filter.reapply_fallback": "VPN 許可未完了または再起動が反映されませんでした",
+  "mobile.app_filter.save_err": "アプリフィルタの保存に失敗しました：{err}",
+  "mobile.app_filter.saved_only": "アプリフィルタを保存しました",
+  "mobile.app_filter.saved_reapplied": "保存して VPN に再適用しました",
+  "mobile.app_filter.saved_restart_fail": "保存しましたが VPN 再起動に失敗しました：{err}",
+  "mobile.app_filter.search_hint": "アプリ名またはパッケージ名で検索…",
+  "mobile.app_filter.selected_apps_count": "{count} アプリ選択中",
+  "mobile.app_filter.system_apps": "システムアプリ",
+  "mobile.app_filter.title": "アプリ別フィルタ"
+}

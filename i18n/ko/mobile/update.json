@@ -1,0 +1,6 @@
+{
+  "mobile.update.check_failed": "업데이트 확인 실패. 잠시 후 다시 시도하거나 Releases 페이지를 확인하세요",
+  "mobile.update.check_failed_err": "업데이트 확인 실패: {err}",
+  "mobile.update.invalid_resp": "잘못된 업데이트 응답 형식입니다. 잠시 후 다시 시도하세요",
+  "mobile.update.no_release": "사용 가능한 공식 릴리스가 없습니다. Releases 페이지를 확인하세요"
+}

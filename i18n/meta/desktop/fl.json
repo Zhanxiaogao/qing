@@ -1,0 +1,290 @@
+{
+  "desktop.fl.bookmarked": {
+    "desc": "Group 2A: 已书签",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fl.find_client": {
+    "desc": "Group 2A: 客户端地址",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fl.find_console": {
+    "desc": "Group 2A: 控制台",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fl.find_highlight": {
+    "desc": "Group 2A: 高亮",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fl.find_interceptor": {
+    "desc": "Group 2A: 拦截器",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fl.find_method": {
+    "desc": "Group 2A: 方法",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fl.find_note": {
+    "desc": "Group 2A: 备注",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fl.find_req_body": {
+    "desc": "Group 2A: 请求体",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fl.find_req_header": {
+    "desc": "Group 2A: 请求头",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fl.find_req_type": {
+    "desc": "Group 2A: 请求类型",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fl.find_resp_body": {
+    "desc": "Group 2A: 响应体",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fl.find_resp_header": {
+    "desc": "Group 2A: 响应头",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fl.find_resp_type": {
+    "desc": "Group 2A: 响应类型",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fl.find_server": {
+    "desc": "Group 2A: 服务器地址",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fl.find_status": {
+    "desc": "Group 2A: 状态码",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fl.hl_blue": {
+    "desc": "Group 2A: 蓝色",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fl.hl_green": {
+    "desc": "Group 2A: 绿色",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fl.hl_none": {
+    "desc": "Group 2A: 无",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fl.hl_red": {
+    "desc": "Group 2A: 红色",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fl.hl_strike": {
+    "desc": "Group 2A: 划线",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fl.hl_teal": {
+    "desc": "Group 2A: 青色",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fl.hl_yellow": {
+    "desc": "Group 2A: 黄色",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fl.itc_breakpoint": {
+    "desc": "Group 2A: 断点",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fl.itc_gate": {
+    "desc": "Group 2A: 网关",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fl.itc_mirror": {
+    "desc": "Group 2A: 镜像",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fl.itc_rewrite": {
+    "desc": "Group 2A: 重写",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fl.itc_script": {
+    "desc": "Group 2A: 脚本",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fl.list_empty": {
+    "desc": "Group 2A: 列表为空",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fl.load_failed": {
+    "desc": "Group 2A: 载入失败：{msg}",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fl.load_older": {
+    "desc": "Group 2A: 载入更早 {n} 条",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fl.loaded_older": {
+    "desc": "Group 2A: 已载入更早的 {n} 条",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fl.loading": {
+    "desc": "Group 2A: 载入中…",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fl.mime_binary": {
+    "desc": "Group 2A: 二进制",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fl.mime_image": {
+    "desc": "Group 2A: 图片",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fl.mime_media": {
+    "desc": "Group 2A: 媒体",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fl.mime_text": {
+    "desc": "Group 2A: 文本",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fl.no_older": {
+    "desc": "Group 2A: 没有更早的会话了",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fl.op_contains": {
+    "desc": "Group 2A: 包含",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fl.op_ends_with": {
+    "desc": "Group 2A: 结束于",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fl.op_eq": {
+    "desc": "Group 2A: 等于",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fl.op_ncontains": {
+    "desc": "Group 2A: 不包含",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fl.op_neq": {
+    "desc": "Group 2A: 不等于",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fl.op_nregex": {
+    "desc": "Group 2A: 不匹配正则",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fl.op_nwildcard": {
+    "desc": "Group 2A: 不匹配通配符",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fl.op_regex": {
+    "desc": "Group 2A: 匹配正则",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fl.op_starts_with": {
+    "desc": "Group 2A: 开始于",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fl.op_wildcard": {
+    "desc": "Group 2A: 匹配通配符",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.fl.searching": {
+    "desc": "Group 2A: 搜索中…",
+    "platforms": [
+      "web"
+    ]
+  }
+}

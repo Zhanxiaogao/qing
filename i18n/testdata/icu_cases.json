@@ -1,0 +1,79 @@
+[
+  {
+    "name": "simple_interpolation",
+    "locale": "en",
+    "template": "Saved to {path}",
+    "params": { "path": "/tmp/a.json" },
+    "expected": "Saved to /tmp/a.json"
+  },
+  {
+    "name": "missing_param_preserved",
+    "locale": "en",
+    "template": "Hello {name}",
+    "params": {},
+    "expected": "Hello {name}"
+  },
+  {
+    "name": "plural_en_zero_exact",
+    "locale": "en",
+    "template": "{count, plural, =0{No sessions} one{# session} other{# sessions}}",
+    "params": { "count": 0 },
+    "expected": "No sessions"
+  },
+  {
+    "name": "plural_en_one",
+    "locale": "en",
+    "template": "{count, plural, =0{No sessions} one{# session} other{# sessions}}",
+    "params": { "count": 1 },
+    "expected": "1 session"
+  },
+  {
+    "name": "plural_en_other",
+    "locale": "en",
+    "template": "{count, plural, =0{No sessions} one{# session} other{# sessions}}",
+    "params": { "count": 5 },
+    "expected": "5 sessions"
+  },
+  {
+    "name": "plural_zh_other",
+    "locale": "zh-CN",
+    "template": "{count, plural, =0{暂无会话} other{共 # 条会话}}",
+    "params": { "count": 3 },
+    "expected": "共 3 条会话"
+  },
+  {
+    "name": "plural_ja_other",
+    "locale": "ja",
+    "template": "{count, plural, other{# 件のセッション}}",
+    "params": { "count": 1 },
+    "expected": "1 件のセッション"
+  },
+  {
+    "name": "plural_ko_other",
+    "locale": "ko",
+    "template": "{count, plural, other{세션 #개}}",
+    "params": { "count": 2 },
+    "expected": "세션 2개"
+  },
+  {
+    "name": "select_branch",
+    "locale": "en",
+    "template": "{mode, select, collab{Collaborative} standalone{Standalone} other{Unknown}}",
+    "params": { "mode": "collab" },
+    "expected": "Collaborative"
+  },
+  {
+    "name": "select_fallback_other",
+    "locale": "en",
+    "template": "{mode, select, collab{Collaborative} standalone{Standalone} other{Unknown}}",
+    "params": { "mode": "custom" },
+    "expected": "Unknown"
+  },
+  {
+    "name": "nested_plural_and_interp",
+    "locale": "en",
+    "template": "{name}: {count, plural, one{# rule enabled} other{# rules enabled}}",
+    "params": { "name": "Rewrite", "count": 4 },
+    "expected": "Rewrite: 4 rules enabled"
+  }
+]

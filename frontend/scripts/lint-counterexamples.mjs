@@ -82,6 +82,13 @@ const CASES = [
     expectCount: 1,
     cleanLinePatterns: ['.marked-one', '.marked-two', '.marked-three'],
   },
+  {
+    file: 'no-cjk-literal.svelte',
+    asPath: 'frontend/src/features/counterexample.svelte',
+    rule: 'no-cjk-literal',
+    expectCount: 3,
+    cleanLinePatterns: ['const allowed =', 'const allowedInline ='],
+  },
 ];
 
 const linter = new Linter({ configType: 'flat' });
@@ -157,15 +164,15 @@ for (const c of CASES) {
   );
 }
 
-// 五条规则都必须至少有一个反例（规则被删/漏配反例时失败）
+// 六条规则都必须至少有一个反例（规则被删/漏配反例时失败）
 for (const id of Object.keys(qingPlugin.rules)) {
   if (!coveredRules.has(id)) {
     console.error(`FAIL qing/${id}：规则已登记但没有反例样本`);
     failures++;
   }
 }
-if (Object.keys(qingPlugin.rules).length !== 5) {
-  console.error(`FAIL：铁律规则应为 5 条，实际登记 ${Object.keys(qingPlugin.rules).length} 条`);
+if (Object.keys(qingPlugin.rules).length !== 6) {
+  console.error(`FAIL：铁律规则应为 6 条，实际登记 ${Object.keys(qingPlugin.rules).length} 条`);
   failures++;
 }
 

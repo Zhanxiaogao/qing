@@ -1,0 +1,14 @@
+{
+  "desktop.window.close": {
+    "legacy": true
+  },
+  "desktop.window.maximize": {
+    "legacy": true
+  },
+  "desktop.window.minimize": {
+    "legacy": true
+  },
+  "desktop.window.restore": {
+    "legacy": true
+  }
+}

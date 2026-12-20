@@ -1,0 +1,6 @@
+{
+  "desktop.recent.cleared": "已清除最近開啟紀錄",
+  "desktop.recent.empty": "（暫無紀錄）",
+  "desktop.recent.invalid": "紀錄已失效",
+  "desktop.recent.no_path_why": "這條紀錄沒有可用的檔案路徑；請使用「開啟檔案」重新選擇"
+}

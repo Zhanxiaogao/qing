@@ -1,0 +1,7 @@
+{
+  "desktop.term.clear": "Clear Output",
+  "desktop.term.empty": "No output yet",
+  "desktop.term.help": "Supports: -X / -H / -d / -u / -k / --compressed / -F / -I. No pipes, redirects, or @file uploads. Press Ctrl+Enter to run.",
+  "desktop.term.run": "Run",
+  "desktop.term.sub": "Enter a curl command (direct, bypasses system proxy)"
+}

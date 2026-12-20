@@ -1,0 +1,200 @@
+{
+  "desktop.ait.cur_active_opt": {
+    "desc": "（当前激活）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ait.daily_at": {
+    "desc": "每日 {time}",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ait.del_task_cfm": {
+    "desc": "确定删除这个定时任务？",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ait.disabled_badge": {
+    "desc": "已停用",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ait.discard_cfm": {
+    "desc": "定时任务有未保存的改动，确定放弃？",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ait.edit_task": {
+    "desc": "编辑任务",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ait.empty_answer": {
+    "desc": "（空回答）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ait.empty_tasks": {
+    "desc": "暂无定时任务，点下方「新增任务」添加。",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ait.ep_default_opt": {
+    "desc": "（接入点默认）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ait.err_daily_fmt": {
+    "desc": "时间需为 HH:MM",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ait.err_every_pos": {
+    "desc": "间隔需为正整数分钟",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ait.err_prompt_req": {
+    "desc": "提示词必填",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ait.every_min": {
+    "desc": "每 {n} 分钟",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ait.form_dirty_cfm": {
+    "desc": "当前表单有未保存的改动，切换分组将放弃修改，确定继续？",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ait.last_never": {
+    "desc": "上次：未运行",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ait.last_run": {
+    "desc": "上次 {t}{mark}",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ait.n_tasks": {
+    "desc": "· 共 {n} 个任务",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ait.new_task": {
+    "desc": "新增任务",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ait.no_schedule": {
+    "desc": "（未设排期）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ait.run_fail": {
+    "desc": "运行失败",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ait.run_now": {
+    "desc": "立即运行",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ait.running": {
+    "desc": "运行中…",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ait.save_before_run": {
+    "desc": "请先保存任务再运行",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ait.task_del_fail": {
+    "desc": "删除任务失败：{msg}",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ait.task_deleted": {
+    "desc": "已删除任务",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ait.task_done": {
+    "desc": "任务已运行",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ait.task_run_fail": {
+    "desc": "任务运行失败：{msg}",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ait.task_running": {
+    "desc": "任务运行中…",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ait.task_saved": {
+    "desc": "已保存任务",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ait.task_saved_toast": {
+    "desc": "已保存定时任务",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ait.tool_calls_n": {
+    "desc": "[工具调用 {n} 次]",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ait.unnamed_task": {
+    "desc": "(未命名任务)",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.ait.web_scrape_opt": {
+    "desc": "（不用官方 API，走网页抓取）",
+    "platforms": [
+      "web"
+    ]
+  }
+}

@@ -1,0 +1,71 @@
+{
+  "desktop.qb.ai_desc": {
+    "desc": "快捷栏项说明：AI 操作"
+  },
+  "desktop.qb.ai_lbl": {
+    "desc": "快捷栏项：AI 操作"
+  },
+  "desktop.qb.bp_desc": {
+    "desc": "快捷栏项说明：断点"
+  },
+  "desktop.qb.drag_tip": {
+    "desc": "快捷栏项拖拽手柄提示"
+  },
+  "desktop.qb.gateway_desc": {
+    "desc": "快捷栏项说明：网关"
+  },
+  "desktop.qb.hide_icon": {
+    "desc": "隐藏快捷栏图标提示"
+  },
+  "desktop.qb.main_only": {
+    "desc": "非主窗口打开快捷栏自定义提示"
+  },
+  "desktop.qb.mcp_desc": {
+    "desc": "快捷栏项说明：MCP"
+  },
+  "desktop.qb.menu_customize": {
+    "desc": "顶栏右键菜单：自定义快捷栏"
+  },
+  "desktop.qb.mirror_desc": {
+    "desc": "快捷栏项说明：镜像"
+  },
+  "desktop.qb.qr_desc": {
+    "desc": "快捷栏项说明：证书二维码"
+  },
+  "desktop.qb.qr_lbl": {
+    "desc": "快捷栏项：证书二维码"
+  },
+  "desktop.qb.reset_ok": {
+    "desc": "恢复快捷栏默认设置提示"
+  },
+  "desktop.qb.rewrite_desc": {
+    "desc": "快捷栏项说明：重写"
+  },
+  "desktop.qb.script_desc": {
+    "desc": "快捷栏项说明：脚本"
+  },
+  "desktop.qb.show_aria": {
+    "desc": "快捷栏开关无障碍标签"
+  },
+  "desktop.qb.show_icon": {
+    "desc": "显示快捷栏图标提示"
+  },
+  "desktop.qb.shown_count": {
+    "desc": "自定义快捷栏计数文案"
+  },
+  "desktop.qb.ssl_desc": {
+    "desc": "快捷栏项说明：SSL 代理"
+  },
+  "desktop.qb.sysproxy_desc": {
+    "desc": "快捷栏项说明：系统代理"
+  },
+  "desktop.qb.throttle_desc": {
+    "desc": "快捷栏项说明：网速限制"
+  },
+  "desktop.qb.throttle_lbl": {
+    "desc": "快捷栏项：网速限制"
+  },
+  "desktop.qb.upstream_desc": {
+    "desc": "快捷栏项说明：二级代理"
+  }
+}

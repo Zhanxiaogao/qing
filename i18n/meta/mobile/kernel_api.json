@@ -1,0 +1,102 @@
+{
+  "mobile.kernel_api.action_failed_http": {
+    "legacy": true,
+    "ref": "mobile/lib/core/kernel_api.dart:3312",
+    "types": {
+      "code": "int"
+    }
+  },
+  "mobile.kernel_api.extend_failed_http": {
+    "legacy": true,
+    "ref": "mobile/lib/core/kernel_api.dart:3327",
+    "types": {
+      "code": "int"
+    }
+  },
+  "mobile.kernel_api.invalid_expr": {
+    "legacy": true,
+    "ref": "mobile/lib/core/kernel_api.dart:3059"
+  },
+  "mobile.kernel_api.parse_curl_err": {
+    "legacy": true,
+    "ref": "mobile/lib/core/kernel_api.dart:3890",
+    "types": {
+      "err": "String"
+    }
+  },
+  "mobile.kernel_api.parse_curl_failed": {
+    "legacy": true,
+    "ref": "mobile/lib/core/kernel_api.dart:3826"
+  },
+  "mobile.kernel_api.parse_flow_failed": {
+    "legacy": true,
+    "ref": "mobile/lib/core/kernel_api.dart:3800"
+  },
+  "mobile.kernel_api.preview_failed_err": {
+    "legacy": true,
+    "ref": "mobile/lib/core/kernel_api.dart:3230",
+    "types": {
+      "err": "String"
+    }
+  },
+  "mobile.kernel_api.preview_failed_http": {
+    "legacy": true,
+    "ref": "mobile/lib/core/kernel_api.dart:3223",
+    "types": {
+      "code": "int"
+    }
+  },
+  "mobile.kernel_api.replace_file_failed_http": {
+    "legacy": true,
+    "ref": "mobile/lib/core/kernel_api.dart:3379",
+    "types": {
+      "code": "int"
+    }
+  },
+  "mobile.kernel_api.save_note_failed": {
+    "legacy": true,
+    "ref": "mobile/lib/core/kernel_api.dart:3665"
+  },
+  "mobile.kernel_api.save_note_failed_http": {
+    "legacy": true,
+    "ref": "mobile/lib/core/kernel_api.dart:3667",
+    "types": {
+      "code": "int"
+    }
+  },
+  "mobile.kernel_api.save_timeout_failed_http": {
+    "legacy": true,
+    "ref": "mobile/lib/core/kernel_api.dart:3353",
+    "types": {
+      "code": "int"
+    }
+  },
+  "mobile.kernel_api.search_err": {
+    "legacy": true,
+    "ref": "mobile/lib/core/kernel_api.dart:3622",
+    "types": {
+      "err": "String"
+    }
+  },
+  "mobile.kernel_api.search_failed_http": {
+    "legacy": true,
+    "ref": "mobile/lib/core/kernel_api.dart:3612",
+    "types": {
+      "code": "int"
+    }
+  },
+  "mobile.kernel_api.undo_replace_failed_http": {
+    "legacy": true,
+    "ref": "mobile/lib/core/kernel_api.dart:3398",
+    "types": {
+      "code": "int"
+    }
+  },
+  "mobile.kernel_api.validate_failed_http": {
+    "legacy": true,
+    "ref": "mobile/lib/core/kernel_api.dart:3061",
+    "types": {
+      "code": "int"
+    }
+  }
+}

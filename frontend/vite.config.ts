@@ -75,14 +75,18 @@ function flattenEntryHtml(): Plugin {
 export default defineConfig({
   plugins: [svelte(), flattenEntryHtml()],
   server: {
+    fs: {
+      allow: ['..'],
+    },
     proxy: {
       // SSE 两路必须排在 '/api' 之前（前缀匹配先到先得），拿到不缓冲、零超时的专用配置
       '/api/flows/stream': proxyToKernel(true),
       '/api/mcp/approval/stream': proxyToKernel(true),
       '/api': proxyToKernel(false),
-      // Dev 页面（无壳自验）需要的其余内核资源：字体单一来源 + 图标（qr.html / Icon.svelte 引用）
+      // Dev 页面（无壳自验）需要的其余内核资源：字体单一来源 + 图标 + 多语言词典
       '/fonts': proxyToKernel(false),
       '/web/icons': proxyToKernel(false),
+      '/web/i18n': proxyToKernel(false),
       '/favicon.ico': proxyToKernel(false),
     },
   },

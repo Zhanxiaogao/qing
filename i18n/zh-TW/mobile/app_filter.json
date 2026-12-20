@@ -1,0 +1,17 @@
+{
+  "mobile.app_filter.all_mode_hint": "目前策略為「全部應用」（自動排除 Qing 自身，避免迴圈）。\n如需只抓單個測試 App 或排除聊天/系統應用程式，請切換為「僅抓選取」或「跳過選取」。",
+  "mobile.app_filter.clear_selection": "清空選擇",
+  "mobile.app_filter.err_allowlist_empty": "「僅抓選取」模式下請至少選擇 1 個應用程式，或切換為「全部應用」",
+  "mobile.app_filter.mode_all": "全部應用程式",
+  "mobile.app_filter.mode_blacklist": "跳過選取",
+  "mobile.app_filter.mode_whitelist": "僅抓選取",
+  "mobile.app_filter.reapply_fallback": "未完成 VPN 授權或重啟未生效",
+  "mobile.app_filter.save_err": "儲存分應用程式策略失敗：{err}",
+  "mobile.app_filter.saved_only": "已儲存分應用程式過濾策略",
+  "mobile.app_filter.saved_reapplied": "已儲存分應用程式策略並重新套用到 VPN",
+  "mobile.app_filter.saved_restart_fail": "分應用程式策略已儲存，但重啟 VPN 失敗：{err}",
+  "mobile.app_filter.search_hint": "搜尋應用程式名稱或套件名…",
+  "mobile.app_filter.selected_apps_count": "已選 {count} 個應用程式",
+  "mobile.app_filter.system_apps": "系統應用程式",
+  "mobile.app_filter.title": "分應用程式抓包篩選"
+}

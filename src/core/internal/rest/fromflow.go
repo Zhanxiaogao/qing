@@ -18,7 +18,7 @@ func APIItemFromFlow(f *proxy.Flow, fullBody []byte, defaults RequestSettings) A
 	if f == nil {
 		return APIItem{
 			Type:     "api",
-			Name:     "新建请求",
+			Name:     "新建请求", // i18n-ignore: default api sentinel
 			Method:   "GET",
 			Body:     BodySpec{Mode: "none"},
 			Auth:     AuthSpec{Mode: "none"},

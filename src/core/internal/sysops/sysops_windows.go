@@ -18,6 +18,8 @@ import (
 	"unsafe"
 
 	"golang.org/x/sys/windows/registry"
+
+	"qing/core/internal/i18n"
 )
 
 // WinINET 选项常量：直接改注册表后必须广播，否则已运行的浏览器/WebView2/
@@ -140,10 +142,10 @@ func InstallCert(certPath string) error {
 	}
 	// 回退：当前用户存储
 	if err := runCertutil("-addstore", "-f", "-user", "Root", certPath); err != nil {
-		return fmt.Errorf("证书安装失败（本机与当前用户存储均未成功，可能被安全策略拦截）：%v", err)
+		return fmt.Errorf("%s", i18n.TActive(i18n.KeyCoreSysopsCertInstallFail, "err", err))
 	}
 	if !certInstalledPS(certPath, true) {
-		return fmt.Errorf("证书命令执行成功，但未能在证书库中确认该证书（可能被系统策略拦截）")
+		return fmt.Errorf("%s", i18n.TActive(i18n.KeyCoreSysopsCertVerifyFail))
 	}
 	return nil
 }
@@ -246,7 +248,7 @@ func runCertutil(args ...string) error {
 	cmd.SysProcAttr = &syscall.SysProcAttr{HideWindow: true}
 	out, err := cmd.CombinedOutput()
 	if err != nil {
-		return fmt.Errorf("certutil %v 失败: %v\n%s", args, err, string(out))
+		return fmt.Errorf("%s", i18n.TActive(i18n.KeyCoreSysopsCertutilFail, "args", args, "err", err, "out", string(out)))
 	}
 	return nil
 }
@@ -334,7 +336,7 @@ func UninstallCert(certPath string) error {
 	cmd.SysProcAttr = &syscall.SysProcAttr{HideWindow: true}
 	out, err := cmd.CombinedOutput()
 	if err != nil {
-		return fmt.Errorf("certutil 卸载失败: %v\n%s", err, string(out))
+		return fmt.Errorf("%s", i18n.TActive(i18n.KeyCoreSysopsCertutilUninstallFail, "err", err, "out", string(out)))
 	}
 	return nil
 }
@@ -407,7 +409,7 @@ func CheckCertInstalled(certPath string) CertTrustStatus {
 		procCertCloseStore.Call(hStore, 0)
 	}
 	if opened == 0 {
-		msg := "无法打开系统证书存储"
+		msg := i18n.TActive(i18n.KeyCoreSysopsOpenStoreFail)
 		if lastErr != nil {
 			msg = lastErr.Error()
 		}
@@ -468,12 +470,12 @@ func SetSystemProxyEx(opts ProxyOptions) error {
 	server := opts.buildProxyServer()
 	if err := regWriteString("ProxyServer", server); err != nil {
 		if e2 := regCmdSet("ProxyServer", server, "REG_SZ"); e2 != nil {
-			return fmt.Errorf("设置代理地址失败: %w", err)
+			return fmt.Errorf("%s: %w", i18n.TActive(i18n.KeyCoreSysopsProxySetFail, "err", err), err)
 		}
 	}
 	if err := regWriteDWORD("ProxyEnable", 1); err != nil {
 		if e2 := regCmdSet("ProxyEnable", "1", "REG_DWORD"); e2 != nil {
-			return fmt.Errorf("开启代理失败: %w", err)
+			return fmt.Errorf("%s: %w", i18n.TActive(i18n.KeyCoreSysopsProxyOnFail, "err", err), err)
 		}
 	}
 	// 配置回环：勾选 <-loopback>（回环也走代理）；不勾选 <local>（绕过本机）
@@ -510,7 +512,7 @@ func setWinHTTPProxy(opts ProxyOptions) {
 func ClearSystemProxy() error {
 	if err := regWriteDWORD("ProxyEnable", 0); err != nil {
 		if e2 := regCmdSet("ProxyEnable", "0", "REG_DWORD"); e2 != nil {
-			return fmt.Errorf("关闭代理失败: %w", err)
+			return fmt.Errorf("%s: %w", i18n.TActive(i18n.KeyCoreSysopsProxyOffFail, "err", err), err)
 		}
 	}
 	// WinHTTP 层异步清理（需管理员；失败静默，与旧实现一致）

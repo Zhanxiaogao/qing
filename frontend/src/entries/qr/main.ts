@@ -18,6 +18,7 @@ import '../../styles/boot.css';
 // 共享 UI 原语（工单 #28）：子窗标题栏外壳 / 悬停抑制 / 悬停提示 / Toast
 import '../../styles/primitives.css';
 import { bootMarkFirstPaintAndFlush, hideBootMask, markBoot } from '../../lib/boot';
+import { bindLocaleSync, bootLocale, t } from '../../lib/i18n.svelte';
 import { bindMotionSync, bootMotion } from '../../lib/motion';
 import { bindThemeSync, bootTheme } from '../../lib/theme';
 import { installStaleHover } from '../../lib/ui/stale-hover';
@@ -44,6 +45,10 @@ async function boot(): Promise<void> {
   markBoot('initStart');
   bootMotion();
   bindMotionSync(); // 档位跨窗口实时跟随（#29）
+  await bootLocale();
+  const bootText = document.getElementById('bootText');
+  if (bootText) bootText.textContent = t('boot.starting');
+  bindLocaleSync();
   await bootTheme();
   bindThemeSync(); // 启动序列完成后再接管主题 / 强调色 / 配色 / 字体的实时同步（#29）
   hideBootMask();

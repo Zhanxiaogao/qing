@@ -21,3 +21,6 @@ func ResolveAppIcon(string) []byte { return nil }
 
 // AppPath 在非 Windows 平台拿不到进程路径。
 func AppPath(string) string { return "" }
+
+// RegisteredAppNames 在非 Windows/macOS 平台返回空切片。
+func RegisteredAppNames() []string { return nil }

@@ -1,0 +1,14 @@
+{
+  "desktop.qlist.col_width_reset": "已重設此欄寬度",
+  "desktop.qlist.cols_reset_default": "欄位已重設為預設",
+  "desktop.qlist.drag_resize": "拖曳調整欄寬",
+  "desktop.qlist.fixed_col_no_resize": "固定欄位寬度無法調整",
+  "desktop.qlist.keep_one_col": "至少保留一欄",
+  "desktop.qlist.no_multi_edit": "多選時不支援編輯",
+  "desktop.qlist.order_reset": "已恢復預設順序",
+  "desktop.qlist.order_saved": "欄位順序已儲存",
+  "desktop.qlist.reset_all": "重設全部",
+  "desktop.qlist.reset_col_width": "重設此欄寬度",
+  "desktop.qlist.sorted_asc": "依「{col}」遞增",
+  "desktop.qlist.sorted_desc": "依「{col}」遞減"
+}

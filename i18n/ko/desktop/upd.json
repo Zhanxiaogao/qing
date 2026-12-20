@@ -1,0 +1,23 @@
+{
+  "desktop.upd.all_pkgs_label": "릴리스 파일 (브라우저로 다운로드)",
+  "desktop.upd.check_fail": "업데이트 확인 실패. 잠시 후 다시 시도하세요.",
+  "desktop.upd.check_fail_msg": "업데이트 확인 실패: {msg}",
+  "desktop.upd.checking": "GitHub 최신 릴리스 확인 중…",
+  "desktop.upd.checksum_label": "무결성 검증",
+  "desktop.upd.cur_dev_label": "현재 기기",
+  "desktop.upd.cur_ver_label": "현재 버전",
+  "desktop.upd.dev_build": "개발 빌드입니다. 최신 정식 버전은 {ver}입니다",
+  "desktop.upd.download": "다운로드",
+  "desktop.upd.found_new": "새 버전 {ver} 발견",
+  "desktop.upd.invalid_resp": "응답 형식이 올바르지 않습니다",
+  "desktop.upd.latest_ver_label": "최신 릴리스",
+  "desktop.upd.net_err": "네트워크 오류",
+  "desktop.upd.notes_label": "릴리스 노트",
+  "desktop.upd.open_release": "Release 페이지 열기",
+  "desktop.upd.open_releases": "Releases 페이지 열기",
+  "desktop.upd.other_pkgs": "기타 플랫폼 ({n}개)",
+  "desktop.upd.rec": "권장",
+  "desktop.upd.rec_dl_label": "권장 다운로드 (현재 기기 일치, 브라우저로 열기)",
+  "desktop.upd.up_to_date": "최신 버전입니다",
+  "desktop.upd.via_upstream": "업스트림 프록시를 통해 확인됨"
+}

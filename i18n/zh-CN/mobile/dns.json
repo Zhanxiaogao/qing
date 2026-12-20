@@ -1,0 +1,6 @@
+{
+  "mobile.dns.empty_sub": "仅支持标准 DNS 或 DoH 二进制查询/响应。",
+  "mobile.dns.empty_title": "暂无可解析的 DNS 报文",
+  "mobile.dns.sec_detail": "DNS 解析详情",
+  "mobile.dns.sec_raw_json": "原始 JSON"
+}

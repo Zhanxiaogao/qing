@@ -1,0 +1,7 @@
+{
+  "mobile.native.android_device": "Android 端末",
+  "mobile.native.build_debug": "デバッグビルド",
+  "mobile.native.sig_debug": "デバッグ署名",
+  "mobile.native.sig_release": "リリース署名",
+  "mobile.native.unknown_cert": "不明な証明書"
+}

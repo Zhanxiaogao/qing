@@ -563,3 +563,25 @@ func TestOpsSignature(t *testing.T) {
 	}
 	ops.FinishClose()
 }
+
+func TestSpecsLocalizedTitle(t *testing.T) {
+	for _, s := range Specs {
+		if s.TitleKey == "" {
+			t.Errorf("%s 缺少 TitleKey", s.Name)
+			continue
+		}
+		zh := s.LocalizedTitle("zh-CN")
+		if zh != s.Title {
+			t.Errorf("%s zh-CN title = %q, want %q", s.Name, zh, s.Title)
+		}
+		for _, loc := range []string{"zh-TW", "en", "ja", "ko"} {
+			got := s.LocalizedTitle(loc)
+			if got == "" || got == s.TitleKey {
+				t.Errorf("%s %s title 无效: %q", s.Name, loc, got)
+			}
+		}
+		if en := s.LocalizedTitle("en"); en == s.Title {
+			t.Errorf("%s en title 未翻译: %q", s.Name, en)
+		}
+	}
+}

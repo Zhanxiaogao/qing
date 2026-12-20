@@ -1,0 +1,7 @@
+{
+  "desktop.clip.empty": "剪貼簿是空的",
+  "desktop.clip.import_name": "剪貼簿匯入",
+  "desktop.clip.read_fail": "讀取剪貼簿失敗（可能沒有權限）",
+  "desktop.clip.unrecognized": "無法識別剪貼簿內容（支援 HAR / .flow / 原始 HTTP 報文）",
+  "desktop.clip.unsupported": "目前環境不支援讀取剪貼簿"
+}

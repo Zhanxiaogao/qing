@@ -1,0 +1,7 @@
+{
+  "desktop.help.about_toast": "qing {ver} — HTTP/HTTPS 패킷 캡처 디버깅 도구",
+  "desktop.help.docs_check_fail": "문서 폴더를 확인할 수 없습니다",
+  "desktop.help.docs_checking": "문서 폴더 확인 중",
+  "desktop.help.docs_open_fail": "문서 폴더 열기 실패",
+  "desktop.help.env_copied": "버전 및 환경 정보 복사됨"
+}

@@ -1,0 +1,188 @@
+{
+  "shell.boot.starting": {
+    "desc": "Windows 启动画面状态文案"
+  },
+  "shell.dialog.err_no_folder_path": {
+    "desc": "Windows 目录对话框取路径失败提示"
+  },
+  "shell.dialog.err_open": {
+    "desc": "原生打开对话框错误提示"
+  },
+  "shell.dialog.err_pick": {
+    "desc": "原生选择对话框错误提示"
+  },
+  "shell.dialog.err_save": {
+    "desc": "原生保存对话框错误提示"
+  },
+  "shell.dialog.err_unavailable": {
+    "desc": "Windows 文件对话框不可用提示"
+  },
+  "shell.dialog.err_write": {
+    "desc": "原生保存写入文件失败提示"
+  },
+  "shell.dialog.filter_all": {
+    "desc": "所有文件过滤器标签"
+  },
+  "shell.dialog.filter_capture": {
+    "desc": "抓包文件过滤器标签（含扩展名）"
+  },
+  "shell.dialog.filter_ext": {
+    "desc": "动态扩展名文件过滤器标签"
+  },
+  "shell.dialog.filter_sessions": {
+    "desc": "会话文件过滤器名称"
+  },
+  "shell.dialog.filter_single_ext": {
+    "desc": "保存对话框单扩展名过滤器标签"
+  },
+  "shell.dialog.filter_supported": {
+    "desc": "支持的文件过滤器名称"
+  },
+  "shell.dialog.open_file": {
+    "desc": "原生打开文件对话框标题"
+  },
+  "shell.dialog.open_session": {
+    "desc": "原生打开会话文件对话框标题"
+  },
+  "shell.dialog.pick_file": {
+    "desc": "原生选择文件对话框标题"
+  },
+  "shell.dialog.pick_folder": {
+    "desc": "原生选择文件夹对话框标题"
+  },
+  "shell.dialog.save_file": {
+    "desc": "原生保存文件对话框标题"
+  },
+  "shell.err.backend_start_fail": {
+    "desc": "桌面启动后端失败弹窗标题"
+  },
+  "shell.err.cert_init_fail": {
+    "desc": "桌面启动初始化证书失败"
+  },
+  "shell.err.com_init_fail": {
+    "desc": "Windows CoInitializeEx 失败"
+  },
+  "shell.err.com_mta": {
+    "desc": "Windows COM 多线程单元错误"
+  },
+  "shell.err.dlg_hr_fail": {
+    "desc": "Windows 对话框返回错误"
+  },
+  "shell.err.dlg_no_path": {
+    "desc": "Windows 对话框取不到文件路径"
+  },
+  "shell.err.dlg_no_result": {
+    "desc": "Windows 对话框取不到选择结果"
+  },
+  "shell.err.file_and_dir_missing": {
+    "desc": "文件与所在目录都不存在"
+  },
+  "shell.err.file_not_found": {
+    "desc": "macOS 定位文件不存在"
+  },
+  "shell.err.open_r_fail": {
+    "desc": "macOS open -R 失败"
+  },
+  "shell.err.path_empty": {
+    "desc": "文件定位路径为空"
+  },
+  "shell.menu.settings": {
+    "legacy": true
+  },
+  "shell.single_instance.already_running": {
+    "desc": "Windows 单实例重复启动弹窗提示"
+  },
+  "shell.title.ai": {
+    "desc": "AI 助手子窗标题"
+  },
+  "shell.title.bp_edit": {
+    "desc": "断点编辑子窗默认标题"
+  },
+  "shell.title.bp_exec": {
+    "desc": "断点执行器请求子窗标题"
+  },
+  "shell.title.bp_resp": {
+    "desc": "断点执行器响应子窗标题"
+  },
+  "shell.title.breakpoint": {
+    "legacy": true
+  },
+  "shell.title.codec": {
+    "desc": "工具箱/编解码子窗标题"
+  },
+  "shell.title.curlopt": {
+    "desc": "cURL 选项子窗标题"
+  },
+  "shell.title.detail": {
+    "legacy": true
+  },
+  "shell.title.devtools": {
+    "desc": "开发小工具子窗标题"
+  },
+  "shell.title.dyn_assist": {
+    "desc": "变量助手子窗标题"
+  },
+  "shell.title.edit_item": {
+    "desc": "编辑规则或断点动态子窗标题"
+  },
+  "shell.title.gateway": {
+    "desc": "网关列表子窗标题"
+  },
+  "shell.title.hosts": {
+    "desc": "Hosts 管理子窗标题"
+  },
+  "shell.title.ipquery": {
+    "desc": "IP 查询子窗标题"
+  },
+  "shell.title.mcp": {
+    "desc": "MCP 服务器子窗标题"
+  },
+  "shell.title.mirror": {
+    "desc": "镜像子窗标题"
+  },
+  "shell.title.mod_assist": {
+    "desc": "修改助手子窗标题"
+  },
+  "shell.title.qr": {
+    "legacy": true
+  },
+  "shell.title.reverseproxy": {
+    "desc": "反向代理子窗标题"
+  },
+  "shell.title.rewrite": {
+    "legacy": true
+  },
+  "shell.title.rewrite_edit": {
+    "desc": "重写规则编辑子窗默认标题"
+  },
+  "shell.title.rewrite_new": {
+    "desc": "新建重写规则子窗标题"
+  },
+  "shell.title.script": {
+    "desc": "脚本列表子窗标题"
+  },
+  "shell.title.script_edit": {
+    "desc": "脚本编辑器子窗标题"
+  },
+  "shell.title.script_tpl": {
+    "desc": "脚本模板子窗标题"
+  },
+  "shell.title.settings": {
+    "legacy": true
+  },
+  "shell.title.shortcuts": {
+    "desc": "快捷键子窗标题"
+  },
+  "shell.title.ssl": {
+    "desc": "SSL 代理子窗标题"
+  },
+  "shell.title.terminal": {
+    "desc": "代理终端子窗标题"
+  },
+  "shell.title.throttle": {
+    "desc": "网络限制列表子窗标题"
+  },
+  "shell.title.upstream": {
+    "desc": "二级代理子窗标题"
+  }
+}

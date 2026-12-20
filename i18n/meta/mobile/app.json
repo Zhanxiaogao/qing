@@ -1,0 +1,6 @@
+{
+  "mobile.app.tagline": {
+    "legacy": true,
+    "ref": "mobile/lib/core/app_info.dart:13"
+  }
+}

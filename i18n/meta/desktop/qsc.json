@@ -1,0 +1,548 @@
+{
+  "desktop.qsc.batch_remark_cleared": {
+    "desc": "批量清除备注成功提示"
+  },
+  "desktop.qsc.batch_remark_ph": {
+    "desc": "批量备注输入框占位符"
+  },
+  "desktop.qsc.batch_remark_set": {
+    "desc": "批量设置备注成功提示"
+  },
+  "desktop.qsc.batch_remark_title": {
+    "desc": "批量备注弹窗标题"
+  },
+  "desktop.qsc.bm_added_n": {
+    "desc": "批量添加域名书签成功提示"
+  },
+  "desktop.qsc.bm_all_exist": {
+    "desc": "选中域名均已有书签提示"
+  },
+  "desktop.qsc.bm_removed": {
+    "desc": "取消单条书签成功提示"
+  },
+  "desktop.qsc.bm_removed_n": {
+    "desc": "批量取消域名书签成功提示"
+  },
+  "desktop.qsc.cat_all": {
+    "desc": "快捷键分类：全部"
+  },
+  "desktop.qsc.cat_debug": {
+    "desc": "快捷键分类：调试与规则"
+  },
+  "desktop.qsc.cat_file": {
+    "desc": "快捷键分类：文件与标签"
+  },
+  "desktop.qsc.cat_flow": {
+    "desc": "快捷键分类：会话列表与详情"
+  },
+  "desktop.qsc.cat_general": {
+    "desc": "快捷键分类：通用与窗口"
+  },
+  "desktop.qsc.cat_highlight": {
+    "desc": "快捷键分类：高亮标记"
+  },
+  "desktop.qsc.close_window_manual": {
+    "desc": "浏览器模式提示手动关闭窗口"
+  },
+  "desktop.qsc.copied_full_url": {
+    "desc": "复制完整 URL 成功提示"
+  },
+  "desktop.qsc.e.app_quit_d": {
+    "desc": "快捷键说明：退出 qing"
+  },
+  "desktop.qsc.e.app_settings_d": {
+    "desc": "快捷键说明：打开设置"
+  },
+  "desktop.qsc.e.app_settings_l": {
+    "desc": "快捷键名称：打开设置"
+  },
+  "desktop.qsc.e.cert_mgr_d": {
+    "desc": "快捷键说明：管理 CA 证书"
+  },
+  "desktop.qsc.e.cert_mgr_l": {
+    "desc": "快捷键名称：管理 CA 证书"
+  },
+  "desktop.qsc.e.cert_qr_d": {
+    "desc": "快捷键说明：证书二维码"
+  },
+  "desktop.qsc.e.dbg_cap_d": {
+    "desc": "快捷键说明：开始 / 暂停抓包"
+  },
+  "desktop.qsc.e.dbg_cap_l": {
+    "desc": "快捷键名称：开始 / 暂停抓包"
+  },
+  "desktop.qsc.e.dbg_incog_d": {
+    "desc": "快捷键说明：无痕模式"
+  },
+  "desktop.qsc.e.dbg_ssltgl_d": {
+    "desc": "快捷键说明：切换 SSL 自动解密"
+  },
+  "desktop.qsc.e.dbg_ssltgl_l": {
+    "desc": "快捷键名称：切换 SSL 自动解密"
+  },
+  "desktop.qsc.e.dbg_sslwin_d": {
+    "desc": "快捷键说明：SSL 代理窗口"
+  },
+  "desktop.qsc.e.dbg_sslwin_l": {
+    "desc": "快捷键名称：SSL 代理窗口"
+  },
+  "desktop.qsc.e.dbg_turbo_d": {
+    "desc": "快捷键说明：极速模式"
+  },
+  "desktop.qsc.e.edit_find_d": {
+    "desc": "快捷键说明：查找 / 筛选"
+  },
+  "desktop.qsc.e.edit_find_l": {
+    "desc": "快捷键名称：查找 / 筛选"
+  },
+  "desktop.qsc.e.file_clip_d": {
+    "desc": "快捷键说明：从剪贴板打开"
+  },
+  "desktop.qsc.e.file_close_d": {
+    "desc": "快捷键说明：关闭当前 Tab"
+  },
+  "desktop.qsc.e.file_close_l": {
+    "desc": "快捷键名称：关闭当前 Tab"
+  },
+  "desktop.qsc.e.file_closeall_d": {
+    "desc": "快捷键说明：关闭全部 Tab"
+  },
+  "desktop.qsc.e.file_newhttp_d": {
+    "desc": "快捷键说明：新建 HTTP"
+  },
+  "desktop.qsc.e.file_newraw_d": {
+    "desc": "快捷键说明：新建 HTTP 报文"
+  },
+  "desktop.qsc.e.file_open_d": {
+    "desc": "快捷键说明：打开文件"
+  },
+  "desktop.qsc.e.flow_ai_d": {
+    "desc": "快捷键说明：AI 操作选中会话"
+  },
+  "desktop.qsc.e.flow_ai_l": {
+    "desc": "快捷键名称：AI 操作选中会话"
+  },
+  "desktop.qsc.e.flow_aiopen_d": {
+    "desc": "快捷键说明：打开 AI 助手"
+  },
+  "desktop.qsc.e.flow_aiopen_l": {
+    "desc": "快捷键名称：打开 AI 助手"
+  },
+  "desktop.qsc.e.flow_bm_d": {
+    "desc": "快捷键说明：新建 / 取消书签"
+  },
+  "desktop.qsc.e.flow_bm_l": {
+    "desc": "快捷键名称：新建 / 取消书签"
+  },
+  "desktop.qsc.e.flow_code_d": {
+    "desc": "快捷键说明：生成代码"
+  },
+  "desktop.qsc.e.flow_code_l": {
+    "desc": "快捷键名称：生成代码"
+  },
+  "desktop.qsc.e.flow_curl_d": {
+    "desc": "快捷键说明：复制 cURL"
+  },
+  "desktop.qsc.e.flow_edit_d": {
+    "desc": "快捷键说明：编辑并重发"
+  },
+  "desktop.qsc.e.flow_edit_l": {
+    "desc": "快捷键名称：编辑并重发"
+  },
+  "desktop.qsc.e.flow_loc_d": {
+    "desc": "快捷键说明：定位到选中会话"
+  },
+  "desktop.qsc.e.flow_loc_l": {
+    "desc": "快捷键名称：定位到选中会话"
+  },
+  "desktop.qsc.e.flow_qr_d": {
+    "desc": "快捷键说明：会话二维码"
+  },
+  "desktop.qsc.e.flow_qr_l": {
+    "desc": "快捷键名称：会话二维码"
+  },
+  "desktop.qsc.e.flow_read_d": {
+    "desc": "快捷键说明：标记已阅 / 未阅"
+  },
+  "desktop.qsc.e.flow_read_l": {
+    "desc": "快捷键名称：标记已阅 / 未阅"
+  },
+  "desktop.qsc.e.flow_rem_d": {
+    "desc": "快捷键说明：添加备注"
+  },
+  "desktop.qsc.e.flow_rem_l": {
+    "desc": "快捷键名称：添加备注"
+  },
+  "desktop.qsc.e.flow_rep_d": {
+    "desc": "快捷键说明：重发会话"
+  },
+  "desktop.qsc.e.flow_rep_l": {
+    "desc": "快捷键名称：重发会话"
+  },
+  "desktop.qsc.e.flow_url_d": {
+    "desc": "快捷键说明：查看完整 URL"
+  },
+  "desktop.qsc.e.flow_url_l": {
+    "desc": "快捷键名称：查看完整 URL"
+  },
+  "desktop.qsc.e.flow_win_d": {
+    "desc": "快捷键说明：新窗口打开详情"
+  },
+  "desktop.qsc.e.flow_win_l": {
+    "desc": "快捷键名称：新窗口打开详情"
+  },
+  "desktop.qsc.e.flows_clr_d": {
+    "desc": "快捷键说明：清除抓包列表"
+  },
+  "desktop.qsc.e.flows_clr_l": {
+    "desc": "快捷键名称：清除抓包列表"
+  },
+  "desktop.qsc.e.help_about_d": {
+    "desc": "快捷键说明：关于 qing"
+  },
+  "desktop.qsc.e.help_fb_d": {
+    "desc": "快捷键说明：问题反馈"
+  },
+  "desktop.qsc.e.help_upd_d": {
+    "desc": "快捷键说明：检查更新"
+  },
+  "desktop.qsc.e.help_upd_l": {
+    "desc": "快捷键名称：检查更新"
+  },
+  "desktop.qsc.e.hl_clear_d": {
+    "desc": "高亮快捷键说明：重置"
+  },
+  "desktop.qsc.e.hl_clear_l": {
+    "desc": "高亮快捷键名称：重置"
+  },
+  "desktop.qsc.e.hl_color_d": {
+    "desc": "高亮快捷键说明：颜色"
+  },
+  "desktop.qsc.e.hl_color_l": {
+    "desc": "高亮快捷键名称：颜色"
+  },
+  "desktop.qsc.e.hl_strike_d": {
+    "desc": "高亮快捷键说明：划线"
+  },
+  "desktop.qsc.e.hl_strike_l": {
+    "desc": "高亮快捷键名称：划线"
+  },
+  "desktop.qsc.e.proxy_auto_d": {
+    "desc": "快捷键说明：切换自动启用抓包"
+  },
+  "desktop.qsc.e.proxy_auto_l": {
+    "desc": "快捷键名称：切换自动启用抓包"
+  },
+  "desktop.qsc.e.proxy_port_d": {
+    "desc": "快捷键说明：修改端口号"
+  },
+  "desktop.qsc.e.proxy_sys_d": {
+    "desc": "快捷键说明：切换系统代理"
+  },
+  "desktop.qsc.e.proxy_sys_l": {
+    "desc": "快捷键名称：切换系统代理"
+  },
+  "desktop.qsc.e.proxy_up_d": {
+    "desc": "快捷键说明：切换二级代理"
+  },
+  "desktop.qsc.e.proxy_up_l": {
+    "desc": "快捷键名称：切换二级代理"
+  },
+  "desktop.qsc.e.proxy_upwin_d": {
+    "desc": "快捷键说明：管理二级代理"
+  },
+  "desktop.qsc.e.proxy_upwin_l": {
+    "desc": "快捷键名称：管理二级代理"
+  },
+  "desktop.qsc.e.rule_add_d": {
+    "desc": "规则快捷键说明：添加规则"
+  },
+  "desktop.qsc.e.rule_add_l": {
+    "desc": "规则快捷键名称：添加规则"
+  },
+  "desktop.qsc.e.rule_hosts_d": {
+    "desc": "快捷键说明：Hosts 管理"
+  },
+  "desktop.qsc.e.rule_hosts_l": {
+    "desc": "快捷键名称：Hosts 管理"
+  },
+  "desktop.qsc.e.rule_manage_d": {
+    "desc": "规则快捷键说明：管理规则"
+  },
+  "desktop.qsc.e.rule_manage_l": {
+    "desc": "规则快捷键名称：管理规则"
+  },
+  "desktop.qsc.e.rule_rp_d": {
+    "desc": "快捷键说明：反向代理管理"
+  },
+  "desktop.qsc.e.rule_rp_l": {
+    "desc": "快捷键名称：反向代理管理"
+  },
+  "desktop.qsc.e.rule_toggle_d": {
+    "desc": "规则快捷键说明：开关"
+  },
+  "desktop.qsc.e.rule_toggle_l": {
+    "desc": "规则快捷键名称：开关"
+  },
+  "desktop.qsc.e.sys_copyurl_d": {
+    "desc": "固定快捷键说明：复制 URL"
+  },
+  "desktop.qsc.e.sys_copyurl_l": {
+    "desc": "固定快捷键名称：复制 URL"
+  },
+  "desktop.qsc.e.sys_del_d": {
+    "desc": "固定快捷键说明：删除选中会话"
+  },
+  "desktop.qsc.e.sys_del_l": {
+    "desc": "固定快捷键名称：删除选中会话"
+  },
+  "desktop.qsc.e.sys_esc_d": {
+    "desc": "固定快捷键说明：关闭浮层 / 取消选中"
+  },
+  "desktop.qsc.e.sys_esc_l": {
+    "desc": "固定快捷键名称：关闭浮层 / 取消选中"
+  },
+  "desktop.qsc.e.sys_nav_d": {
+    "desc": "固定快捷键说明：上下移动选中"
+  },
+  "desktop.qsc.e.sys_nav_l": {
+    "desc": "固定快捷键名称：上下移动选中"
+  },
+  "desktop.qsc.e.sys_navedge_d": {
+    "desc": "固定快捷键说明：跳转首条 / 末条"
+  },
+  "desktop.qsc.e.sys_navedge_l": {
+    "desc": "固定快捷键名称：跳转首条 / 末条"
+  },
+  "desktop.qsc.e.sys_navrng_d": {
+    "desc": "固定快捷键说明：上下连续选择"
+  },
+  "desktop.qsc.e.sys_navrng_l": {
+    "desc": "固定快捷键名称：上下连续选择"
+  },
+  "desktop.qsc.e.sys_opendet_d": {
+    "desc": "固定快捷键说明：打开详情"
+  },
+  "desktop.qsc.e.sys_opendet_l": {
+    "desc": "固定快捷键名称：打开详情"
+  },
+  "desktop.qsc.e.sys_rangesel_d": {
+    "desc": "固定快捷键说明：区间全选"
+  },
+  "desktop.qsc.e.sys_rangesel_l": {
+    "desc": "固定快捷键名称：区间全选"
+  },
+  "desktop.qsc.e.sys_selall_d": {
+    "desc": "固定快捷键说明：区域全选"
+  },
+  "desktop.qsc.e.sys_selall_l": {
+    "desc": "固定快捷键名称：区域全选"
+  },
+  "desktop.qsc.e.tab_back_d": {
+    "desc": "快捷键说明：上一次的 Tab"
+  },
+  "desktop.qsc.e.tab_back_l": {
+    "desc": "快捷键名称：上一次的 Tab"
+  },
+  "desktop.qsc.e.tab_last_d": {
+    "desc": "快捷键说明：最右侧 Tab"
+  },
+  "desktop.qsc.e.tab_last_l": {
+    "desc": "快捷键名称：最右侧 Tab"
+  },
+  "desktop.qsc.e.tab_n_d": {
+    "desc": "快捷键说明：切换到第 N 个 Tab"
+  },
+  "desktop.qsc.e.tab_n_l": {
+    "desc": "快捷键名称：切换到第 N 个 Tab"
+  },
+  "desktop.qsc.e.tab_next_d": {
+    "desc": "快捷键说明：切换到右侧 Tab"
+  },
+  "desktop.qsc.e.tab_next_l": {
+    "desc": "快捷键名称：切换到右侧 Tab"
+  },
+  "desktop.qsc.e.tab_nextalt_d": {
+    "desc": "快捷键说明：右侧 Tab（备用）"
+  },
+  "desktop.qsc.e.tab_nextalt_l": {
+    "desc": "快捷键名称：右侧 Tab（备用）"
+  },
+  "desktop.qsc.e.tab_prev_d": {
+    "desc": "快捷键说明：切换到左侧 Tab"
+  },
+  "desktop.qsc.e.tab_prev_l": {
+    "desc": "快捷键名称：切换到左侧 Tab"
+  },
+  "desktop.qsc.e.tab_prevalt_d": {
+    "desc": "快捷键说明：左侧 Tab（备用）"
+  },
+  "desktop.qsc.e.tab_prevalt_l": {
+    "desc": "快捷键名称：左侧 Tab（备用）"
+  },
+  "desktop.qsc.e.tools_curl_d": {
+    "desc": "快捷键说明：cURL 选项"
+  },
+  "desktop.qsc.e.tools_ip_d": {
+    "desc": "快捷键说明：IP 查询"
+  },
+  "desktop.qsc.e.tools_mcp_d": {
+    "desc": "快捷键说明：MCP 服务器"
+  },
+  "desktop.qsc.e.tools_mcp_l": {
+    "desc": "快捷键名称：MCP 服务器"
+  },
+  "desktop.qsc.e.tools_palette_d": {
+    "desc": "快捷键说明：命令面板"
+  },
+  "desktop.qsc.e.tools_palette_l": {
+    "desc": "快捷键名称：命令面板"
+  },
+  "desktop.qsc.e.tools_qr_d": {
+    "desc": "快捷键说明：二维码工具"
+  },
+  "desktop.qsc.e.tools_qr_l": {
+    "desc": "快捷键名称：二维码工具"
+  },
+  "desktop.qsc.e.tools_re_d": {
+    "desc": "快捷键说明：正则表达式工具"
+  },
+  "desktop.qsc.e.tools_re_l": {
+    "desc": "快捷键名称：正则表达式工具"
+  },
+  "desktop.qsc.e.tools_scenv_d": {
+    "desc": "快捷键说明：脚本环境"
+  },
+  "desktop.qsc.e.tools_term_d": {
+    "desc": "快捷键说明：代理终端"
+  },
+  "desktop.qsc.e.tools_tok_d": {
+    "desc": "快捷键说明：访问令牌"
+  },
+  "desktop.qsc.e.tools_ts_d": {
+    "desc": "快捷键说明：时间戳工具"
+  },
+  "desktop.qsc.e.tools_ts_l": {
+    "desc": "快捷键名称：时间戳工具"
+  },
+  "desktop.qsc.e.tools_uuid_d": {
+    "desc": "快捷键说明：UUID 工具"
+  },
+  "desktop.qsc.e.tools_uuid_l": {
+    "desc": "快捷键名称：UUID 工具"
+  },
+  "desktop.qsc.e.view_coll_d": {
+    "desc": "快捷键说明：集合"
+  },
+  "desktop.qsc.e.view_dev_d": {
+    "desc": "快捷键说明：设备"
+  },
+  "desktop.qsc.e.view_envs_d": {
+    "desc": "快捷键说明：环境变量"
+  },
+  "desktop.qsc.e.view_hist_d": {
+    "desc": "快捷键说明：历史"
+  },
+  "desktop.qsc.e.view_layout_d": {
+    "desc": "快捷键说明：切换水平/垂直布局"
+  },
+  "desktop.qsc.e.view_layout_l": {
+    "desc": "快捷键名称：切换水平/垂直布局"
+  },
+  "desktop.qsc.e.view_quickbar_d": {
+    "desc": "快捷键说明：自定义快捷栏"
+  },
+  "desktop.qsc.e.view_quickbar_l": {
+    "desc": "快捷键名称：自定义快捷栏"
+  },
+  "desktop.qsc.e.view_shortcuts_d": {
+    "desc": "快捷键说明：自定义快捷键"
+  },
+  "desktop.qsc.e.view_shortcuts_l": {
+    "desc": "快捷键名称：自定义快捷键"
+  },
+  "desktop.qsc.e.view_sidebar_d": {
+    "desc": "快捷键说明：展开/收起侧边栏"
+  },
+  "desktop.qsc.e.view_sidebar_l": {
+    "desc": "快捷键名称：展开/收起侧边栏"
+  },
+  "desktop.qsc.e.view_tb_d": {
+    "desc": "快捷键说明：工具箱"
+  },
+  "desktop.qsc.e.view_wb_d": {
+    "desc": "快捷键说明：工作台"
+  },
+  "desktop.qsc.e.view_zen_d": {
+    "desc": "快捷键说明：禅模式"
+  },
+  "desktop.qsc.e.view_zen_l": {
+    "desc": "快捷键名称：禅模式"
+  },
+  "desktop.qsc.e.view_zoomin_d": {
+    "desc": "快捷键说明：放大界面"
+  },
+  "desktop.qsc.e.view_zoomin_l": {
+    "desc": "快捷键名称：放大界面"
+  },
+  "desktop.qsc.e.view_zoomout_d": {
+    "desc": "快捷键说明：缩小界面"
+  },
+  "desktop.qsc.e.view_zoomout_l": {
+    "desc": "快捷键名称：缩小界面"
+  },
+  "desktop.qsc.e.view_zoomrst_d": {
+    "desc": "快捷键说明：重置缩放"
+  },
+  "desktop.qsc.e.view_zoomrst_l": {
+    "desc": "快捷键名称：重置缩放"
+  },
+  "desktop.qsc.exec_fail": {
+    "desc": "快捷键执行失败提示"
+  },
+  "desktop.qsc.hint_manage": {
+    "desc": "快捷栏快捷键提示：管理后缀"
+  },
+  "desktop.qsc.hint_toggle": {
+    "desc": "快捷栏快捷键提示：开关后缀"
+  },
+  "desktop.qsc.marked_read": {
+    "desc": "标记为已阅成功提示"
+  },
+  "desktop.qsc.marked_unread": {
+    "desc": "标记为未阅成功提示"
+  },
+  "desktop.qsc.new_bm_title": {
+    "desc": "新建书签弹窗标题"
+  },
+  "desktop.qsc.no_device_pane": {
+    "desc": "设备快捷键提示无独立面板"
+  },
+  "desktop.qsc.no_host": {
+    "desc": "单条会话无域名提示"
+  },
+  "desktop.qsc.no_hosts_multi": {
+    "desc": "多选会话均无域名提示"
+  },
+  "desktop.qsc.no_standalone_win": {
+    "desc": "当前环境不支持打开独立规则窗口提示"
+  },
+  "desktop.qsc.no_token_settings": {
+    "desc": "不支持打开访问令牌设置提示"
+  },
+  "desktop.qsc.no_url": {
+    "desc": "会话无 URL 提示"
+  },
+  "desktop.qsc.pick_one_flow": {
+    "desc": "未选中会话时触发快捷键提示"
+  },
+  "desktop.qsc.single_flow_only": {
+    "desc": "多选会话时触发单会话快捷键提示"
+  },
+  "desktop.qsc.single_remark_ph": {
+    "desc": "单条备注输入框占位符"
+  },
+  "desktop.qsc.url_chars": {
+    "desc": "完整 URL 字符数"
+  }
+}

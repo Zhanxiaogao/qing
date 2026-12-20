@@ -1,0 +1,22 @@
+{
+  "desktop.common.action_unavailable": "当前条件不满足，暂不可执行",
+  "desktop.common.all": "全部",
+  "desktop.common.case_sensitive": "区分大小写",
+  "desktop.common.clear_search": "清空搜索",
+  "desktop.common.close_esc": "关闭 (Escape)",
+  "desktop.common.core_offline": "内核未连接",
+  "desktop.common.custom": "自定义",
+  "desktop.common.delete": "删除",
+  "desktop.common.discard_and_close": "放弃并关闭",
+  "desktop.common.find_placeholder": "查找…",
+  "desktop.common.fulltext_suffix": "（全文）",
+  "desktop.common.next_match": "下一个 (Enter)",
+  "desktop.common.no_results": "无结果",
+  "desktop.common.prev_match": "上一个 (Shift+Enter)",
+  "desktop.common.regex": "正则表达式",
+  "desktop.common.regex_error": "正则错误",
+  "desktop.common.save": "保存",
+  "desktop.common.search": "搜索",
+  "desktop.common.switch_label": "开关",
+  "desktop.common.unsaved_confirm": "有未保存的修改，确定放弃并关闭？"
+}

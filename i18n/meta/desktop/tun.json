@@ -1,0 +1,44 @@
+{
+  "desktop.tun.admin": {
+    "desc": "管理员状态"
+  },
+  "desktop.tun.btn_start": {
+    "desc": "开启 TUN 按钮"
+  },
+  "desktop.tun.btn_stop": {
+    "desc": "停止 TUN 按钮"
+  },
+  "desktop.tun.error_prefix": {
+    "desc": "错误前缀"
+  },
+  "desktop.tun.filter_save_failed": {
+    "desc": "保存 TUN 过滤失败"
+  },
+  "desktop.tun.filter_saved": {
+    "desc": "已保存 TUN 进程过滤规则"
+  },
+  "desktop.tun.non_admin": {
+    "desc": "非管理员状态"
+  },
+  "desktop.tun.op_failed": {
+    "desc": "TUN 操作失败"
+  },
+  "desktop.tun.started": {
+    "desc": "已开启 Windows TUN"
+  },
+  "desktop.tun.status_running": {
+    "desc": "TUN 运行中状态"
+  },
+  "desktop.tun.status_stopped": {
+    "desc": "TUN 未开启"
+  },
+  "desktop.tun.stopped": {
+    "desc": "已停止 Windows TUN"
+  },
+  "desktop.tun.wintun_missing": {
+    "desc": "缺少 wintun.dll"
+  },
+  "desktop.tun.wintun_ready": {
+    "desc": "wintun.dll 就绪"
+  }
+}

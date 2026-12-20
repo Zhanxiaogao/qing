@@ -1,0 +1,12 @@
+{
+  "desktop.flow.deleted_count": "已刪除 {n} 筆工作階段",
+  "desktop.flow.deleted_from_file": "已從檔案分頁刪除 {n} 筆（原檔案未變動）",
+  "desktop.flow.none_selected": "未選取任何工作階段",
+  "desktop.flow.status_code": "狀態 {code}",
+  "desktop.flow.status_err": "錯誤 {code}",
+  "desktop.flow.status_failed": "請求失敗",
+  "desktop.flow.status_ok": "成功 {code}",
+  "desktop.flow.status_pending": "進行中",
+  "desktop.flow.status_redir": "重新導向 {code}",
+  "desktop.flow.status_tunnel": "CONNECT 通道（未解密或直連通道）"
+}

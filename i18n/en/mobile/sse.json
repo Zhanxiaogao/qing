@@ -1,0 +1,13 @@
+{
+  "mobile.sse.copied_all": "Copied all SSE events",
+  "mobile.sse.copied_event": "Copied event",
+  "mobile.sse.copy_all_btn": "Copy All",
+  "mobile.sse.copy_event_tip": "Copy event",
+  "mobile.sse.empty_sub": "Server-sent text/event-stream events appear here.",
+  "mobile.sse.empty_title": "No SSE events yet",
+  "mobile.sse.no_match_title": "No matching SSE events",
+  "mobile.sse.search_hint": "Search event type, ID or data…",
+  "mobile.sse.state_closed": "Stream closed",
+  "mobile.sse.state_open": "Stream open",
+  "mobile.sse.status_summary": "{state} · {total} event(s)"
+}

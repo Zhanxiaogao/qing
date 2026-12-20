@@ -1,0 +1,17 @@
+{
+  "mobile.network_settings.block_quic": "Block QUIC (UDP 443)",
+  "mobile.network_settings.block_quic_sub": "Forces apps to fall back to TCP HTTPS/H2 for complete capture",
+  "mobile.network_settings.custom_dns_hint": "e.g. 223.5.5.5 (empty for system)",
+  "mobile.network_settings.custom_dns_label": "Custom DNS Address",
+  "mobile.network_settings.dns_ali": "AliDNS 223.5.5.5",
+  "mobile.network_settings.dns_tencent": "DNSPod 119.29.29.29",
+  "mobile.network_settings.err_invalid_dns": "Enter a valid IPv4 / IPv6 address",
+  "mobile.network_settings.err_invalid_dns_snack": "Invalid DNS format. Enter a valid IPv4/IPv6 address.",
+  "mobile.network_settings.hint_footer": "Tip: Save empty to use network default DNS; changes apply on next VPN start.",
+  "mobile.network_settings.quick_select_dns": "Quick DNS Presets",
+  "mobile.network_settings.saved_custom_dns": "Saved DNS: {dns}",
+  "mobile.network_settings.saved_system_dns": "Switched to system DNS",
+  "mobile.network_settings.sec_quic": "QUIC & Transport",
+  "mobile.network_settings.sec_upstream_dns": "Upstream DNS Server",
+  "mobile.network_settings.title": "Network & DNS"
+}

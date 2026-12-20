@@ -1,0 +1,22 @@
+{
+  "desktop.common.action_unavailable": "현재 조건에서는 실행할 수 없습니다",
+  "desktop.common.all": "전체",
+  "desktop.common.case_sensitive": "대소문자 구분",
+  "desktop.common.clear_search": "검색 지우기",
+  "desktop.common.close_esc": "닫기 (Escape)",
+  "desktop.common.core_offline": "코어 연결 끊김",
+  "desktop.common.custom": "사용자 지정",
+  "desktop.common.delete": "삭제",
+  "desktop.common.discard_and_close": "취소하고 닫기",
+  "desktop.common.find_placeholder": "찾기…",
+  "desktop.common.fulltext_suffix": "(전체)",
+  "desktop.common.next_match": "다음 (Enter)",
+  "desktop.common.no_results": "결과 없음",
+  "desktop.common.prev_match": "이전 (Shift+Enter)",
+  "desktop.common.regex": "정규식",
+  "desktop.common.regex_error": "정규식 오류",
+  "desktop.common.save": "저장",
+  "desktop.common.search": "검색",
+  "desktop.common.switch_label": "토글",
+  "desktop.common.unsaved_confirm": "저장되지 않은 변경 사항이 있습니다. 취소하고 닫으시겠습니까?"
+}

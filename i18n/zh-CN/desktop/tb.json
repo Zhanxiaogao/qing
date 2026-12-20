@@ -1,0 +1,17 @@
+{
+  "desktop.tb.ai": "AI 操作",
+  "desktop.tb.bp_off": "断点已禁用",
+  "desktop.tb.bp_pause_tip": "有请求被断点拦下，点击打开断点执行器",
+  "desktop.tb.clear_flows": "清空会话",
+  "desktop.tb.edit_port": "修改端口号",
+  "desktop.tb.gw_off": "网关已禁用",
+  "desktop.tb.mcp_none": "没有运行中的MCP服务器",
+  "desktop.tb.mirror_off": "镜像已禁用",
+  "desktop.tb.qr": "证书二维码",
+  "desktop.tb.rw_off": "重写已禁用",
+  "desktop.tb.script_off": "脚本已禁用",
+  "desktop.tb.ssl_on": "SSL已启用",
+  "desktop.tb.switch_ip": "切换IP",
+  "desktop.tb.sysproxy_off": "系统代理未设置",
+  "desktop.tb.upstream_off_tip": "二级代理未启用（左键开关 / 右键菜单）"
+}

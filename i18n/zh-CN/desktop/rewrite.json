@@ -1,0 +1,21 @@
+{
+  "desktop.rewrite.doc_title": "重写规则 — qing",
+  "desktop.rewrite.edit_title_prefix": "编辑：{name}",
+  "desktop.rewrite.empty_list": "暂无重写规则",
+  "desktop.rewrite.enable_label": "启用重写",
+  "desktop.rewrite.help": "使用说明",
+  "desktop.rewrite.list_title": "重写列表",
+  "desktop.rewrite.method_tip": "匹配方法（ANY = 全部方法）",
+  "desktop.rewrite.more_ops": "更多操作",
+  "desktop.rewrite.name_ph": "例如：替换响应",
+  "desktop.rewrite.new_btn": "新建",
+  "desktop.rewrite.new_folder": "新建文件夹",
+  "desktop.rewrite.new_rule_title": "新建规则",
+  "desktop.rewrite.new_title_prefix": "新建：{name}",
+  "desktop.rewrite.pick_type": "选择重写类型",
+  "desktop.rewrite.replace_response": "替换响应",
+  "desktop.rewrite.rule_fallback_name": "规则",
+  "desktop.rewrite.rule_not_found": "该重写规则已不存在（可能已被删除）",
+  "desktop.rewrite.rule_not_found_short": "该规则已不存在（可能已被删除）",
+  "desktop.rewrite.unnamed": "未命名"
+}

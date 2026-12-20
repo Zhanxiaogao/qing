@@ -1,0 +1,21 @@
+{
+  "desktop.stats.by_app": "By App",
+  "desktop.stats.by_device": "By Device",
+  "desktop.stats.by_host": "By Host",
+  "desktop.stats.by_method": "By Method",
+  "desktop.stats.by_mime": "By MIME",
+  "desktop.stats.by_proto": "By Protocol",
+  "desktop.stats.by_status": "By Status",
+  "desktop.stats.calculating": "Calculating…",
+  "desktop.stats.export_csv": "Export CSV",
+  "desktop.stats.export_csv_tip": "Export report as CSV",
+  "desktop.stats.group_by": "Group by",
+  "desktop.stats.kw_ph": "Filter groups (e.g. example.com)",
+  "desktop.stats.refresh_tip": "Recalculate",
+  "desktop.stats.sort_avg": "By Avg Time",
+  "desktop.stats.sort_by": "Sort by",
+  "desktop.stats.sort_count": "By Count",
+  "desktop.stats.sort_errors": "By Errors",
+  "desktop.stats.sort_name": "By Name",
+  "desktop.stats.sort_size": "By Size"
+}

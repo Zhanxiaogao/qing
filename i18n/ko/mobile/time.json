@@ -1,0 +1,7 @@
+{
+  "mobile.time.days_ago": "{n}일 전",
+  "mobile.time.hours_ago": "{n}시간 전",
+  "mobile.time.just_now": "방금 전",
+  "mobile.time.minutes_ago": "{n}분 전",
+  "mobile.time.never_checked": "아직 확인 안 함"
+}

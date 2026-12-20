@@ -1,0 +1,12 @@
+{
+  "desktop.fv.click_reload": "Click to reload",
+  "desktop.fv.debug_tab": "Debug ({n})",
+  "desktop.fv.file_missing": "File not found: {path}",
+  "desktop.fv.filtered": "{n} filtered",
+  "desktop.fv.load_fail_retry": "Load failed, click to retry",
+  "desktop.fv.loading_file": "Loading file…",
+  "desktop.fv.loading_history": "Loading history details…",
+  "desktop.fv.retry": "Retry",
+  "desktop.fv.shown": "Shown: {n}",
+  "desktop.fv.total": "Total: {n}"
+}

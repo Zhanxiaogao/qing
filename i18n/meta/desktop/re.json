@@ -1,0 +1,1034 @@
+{
+  "desktop.re.act_form_del": {
+    "desc": "rules_rewrite_editor: 表单删除",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.re.act_form_jdel": {
+    "desc": "rules_rewrite_editor: 表单 JSON 删除",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.re.act_form_jset": {
+    "desc": "rules_rewrite_editor: 表单 JSON 设置值",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.re.act_form_rep": {
+    "desc": "rules_rewrite_editor: 表单局部替换",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.re.act_form_set": {
+    "desc": "rules_rewrite_editor: 表单设置",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.re.act_format": {
+    "desc": "rules_rewrite_editor: 格式化",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.re.act_json_del": {
+    "desc": "rules_rewrite_editor: JSON 删除",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.re.act_json_set": {
+    "desc": "rules_rewrite_editor: JSON 设置值",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.re.act_minify": {
+    "desc": "rules_rewrite_editor: 压缩",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.re.act_replace": {
+    "desc": "rules_rewrite_editor: 局部替换",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.re.act_set": {
+    "desc": "rules_rewrite_editor: 设置",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.re.act_text_rep": {
+    "desc": "rules_rewrite_editor: 文本/正则替换",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.re.add_form_field": {
+    "desc": "rules_rewrite_editor: ＋ 添加表单字段",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.re.add_json_field": {
+    "desc": "rules_rewrite_editor: ＋ 添加 JSON 字段",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.re.add_param": {
+    "desc": "rules_rewrite_editor: ＋ 添加参数",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.re.add_side_hdr": {
+    "desc": "rules_rewrite_editor: ＋ 添加{side}头",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.re.add_text_rep": {
+    "desc": "rules_rewrite_editor: ＋ 添加文本/正则替换",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.re.all_already_dis": {
+    "desc": "rules_rewrite_editor: 当前可见修改项已全部停用",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.re.all_already_en": {
+    "desc": "rules_rewrite_editor: 当前可见修改项已全部启用",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.re.auto_add": {
+    "desc": "rules_rewrite_editor: 自动新增",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.re.auto_add_tip": {
+    "desc": "rules_rewrite_editor: 字段不存在时自动新增；关闭则仅修改已有字段",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.re.back_pick_type": {
+    "desc": "rules_rewrite_editor: ← 重选类型",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.re.body_ph": {
+    "desc": "rules_rewrite_editor: 要整体替换成的{side}体内容（留空 = 置空{side}体）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.re.cleared_added": {
+    "desc": "rules_rewrite_editor: 已清空筛选并添加新修改项",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.re.clip_perm_err": {
+    "desc": "rules_rewrite_editor: 无法读取剪贴板，请检查权限",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.re.clip_unavail": {
+    "desc": "rules_rewrite_editor: 当前环境不支持读取剪贴板",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.re.col_action": {
+    "desc": "rules_rewrite_editor: 动作",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.re.col_val_rep": {
+    "desc": "rules_rewrite_editor: 值 / 替换内容",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.re.cond_val_ph": {
+    "desc": "rules_rewrite_editor: 条件值（留空 = 无条件删除）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.re.copied_n_hdr": {
+    "desc": "rules_rewrite_editor: 已复制 {n} 条{side}头",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.re.copy_hdr_tip": {
+    "desc": "rules_rewrite_editor: 一键复制全部头部（Name: Value 格式）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.re.del_fjpath_ph": {
+    "desc": "rules_rewrite_editor: 要删除的 JSON 路径（如 devDetail.dfp1_token）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.re.del_form_key_ph": {
+    "desc": "rules_rewrite_editor: 要删除的表单字段名",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.re.del_hdr_ph": {
+    "desc": "rules_rewrite_editor: 要删除的头部名",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.re.del_item": {
+    "desc": "rules_rewrite_editor: 删除这一条",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.re.del_jpath_ph": {
+    "desc": "rules_rewrite_editor: 要删除的 JSON 路径（如 data.debug 或 data.list[*].secret）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.re.del_param_ph": {
+    "desc": "rules_rewrite_editor: 要删除的参数名",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.re.del_row": {
+    "desc": "rules_rewrite_editor: 删除此行",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.re.dis_all": {
+    "desc": "rules_rewrite_editor: 全停",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.re.dis_all_tip": {
+    "desc": "rules_rewrite_editor: 批量停用当前可见修改项",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.re.dis_matched": {
+    "desc": "rules_rewrite_editor: 停用命中 ({n})",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.re.disable_mod_tip": {
+    "desc": "rules_rewrite_editor: 停用后本项不参与修改",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.re.disable_part_tip": {
+    "desc": "rules_rewrite_editor: 停用后本项不参与替换",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.re.discard_repick_confirm": {
+    "desc": "rules_rewrite_editor: 当前新建规则有未保存的修改，确定放弃并返回重选类型？",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.re.discard_repick_ok": {
+    "desc": "rules_rewrite_editor: 放弃并重选",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.re.drag_reorder": {
+    "desc": "rules_rewrite_editor: 拖拽调整执行顺序",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.re.dup_row": {
+    "desc": "rules_rewrite_editor: 复制一行",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.re.dyn_req": {
+    "desc": "rules_rewrite_editor: 动态请求",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.re.dyn_resp": {
+    "desc": "rules_rewrite_editor: 动态响应",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.re.eg_data": {
+    "desc": "rules_rewrite_editor: 如 data",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.re.empty_all_fields": {
+    "desc": "rules_rewrite_editor: 留空=全部字段",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.re.empty_body_mod": {
+    "desc": "rules_rewrite_editor: 暂无正文修改项，可点击右上角添加或左侧「修改助手」从抓包 JSON 树一键点选",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.re.empty_side_mod": {
+    "desc": "rules_rewrite_editor: 暂无{title}修改项，可点击右上角添加或左侧「修改助手」从抓包一键点选",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.re.en_all": {
+    "desc": "rules_rewrite_editor: 全启",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.re.en_all_tip": {
+    "desc": "rules_rewrite_editor: 批量启用当前可见修改项",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.re.en_matched": {
+    "desc": "rules_rewrite_editor: 启用命中 ({n})",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.re.enable_toggle": {
+    "desc": "rules_rewrite_editor: 启用/停用",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.re.enter_json_first": {
+    "desc": "rules_rewrite_editor: 请先输入 JSON 内容",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.re.exclude_url": {
+    "desc": "rules_rewrite_editor: 排除URL",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.re.filt_no_drag": {
+    "desc": "rules_rewrite_editor: 筛选中暂不支持拖拽排序，清空筛选后可调序",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.re.filt_no_reorder": {
+    "desc": "rules_rewrite_editor: 筛选中暂不支持调序，清空筛选后可调序",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.re.find_lbl": {
+    "desc": "rules_rewrite_editor: 查找",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.re.find_ta_ph": {
+    "desc": "rules_rewrite_editor: 要查找的文本或正则表达式（支持多行）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.re.fmt_json_tip": {
+    "desc": "rules_rewrite_editor: 按 2 空格缩进格式化 JSON",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.re.form_field": {
+    "desc": "rules_rewrite_editor: 表单字段",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.re.form_val_ph": {
+    "desc": "rules_rewrite_editor: 目标值（自动 URL 编码回写）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.re.formatted_json": {
+    "desc": "rules_rewrite_editor: 已格式化 JSON",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.re.group_hint": {
+    "desc": "rules_rewrite_editor: 正则模式支持 $1 分组",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.re.grp_modify": {
+    "desc": "rules_rewrite_editor: 局部精细修改",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.re.grp_replace": {
+    "desc": "rules_rewrite_editor: 整体替换与转发",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.re.hdr_eg_ph": {
+    "desc": "rules_rewrite_editor: 头部名（如 Authorization）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.re.hdr_empty": {
+    "desc": "rules_rewrite_editor: 当前列表为空，保存后将清空全部{side}头；可点击右上角「＋ 添加{side}头」或「粘贴」录入",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.re.hdr_list_title": {
+    "desc": "rules_rewrite_editor: {side}头列表",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.re.hdr_name_ph": {
+    "desc": "rules_rewrite_editor: Header 名称（如 Content-Type）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.re.hdr_name_req_ph": {
+    "desc": "rules_rewrite_editor: 头部名（必填）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.re.hdr_replace_note": {
+    "desc": "rules_rewrite_editor: 整体替换：原{side}头全部丢弃，只保留下方这些（Content-Length 自动重算）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.re.hdr_val_ph": {
+    "desc": "rules_rewrite_editor: Header 值（如 application/json）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.re.help_body": {
+    "desc": "rules_rewrite_editor: JSON 字段修改与文本/正则替换按列表顺序混排执行；非 JSON 正文自动跳过 JSON 项",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.re.help_hdr": {
+    "desc": "rules_rewrite_editor: 按行序依次执行；头部名不区分大小写，Content-Length 自动重算",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.re.help_query": {
+    "desc": "rules_rewrite_editor: 按行序依次执行；「设置」自动覆盖已有参数或新增缺失参数",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.re.jpath_form_ph": {
+    "desc": "rules_rewrite_editor: JSON 路径（如 wayBillDatas[*].scan_type）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.re.jpath_ph": {
+    "desc": "rules_rewrite_editor: JSON 路径（如 data.ocr_config.address）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.re.json_eg_ph": {
+    "desc": "rules_rewrite_editor: 合法 JSON 数组或对象示例",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.re.json_err_fmt": {
+    "desc": "rules_rewrite_editor: JSON 语法有误，无法{act}",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.re.json_err_prefix": {
+    "desc": "rules_rewrite_editor: JSON 语法有误：{err}",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.re.match_pat_ph": {
+    "desc": "rules_rewrite_editor: 匹配文本 / 正则",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.re.matched_mods": {
+    "desc": "rules_rewrite_editor: 命中修改项",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.re.min_json_tip": {
+    "desc": "rules_rewrite_editor: 压缩为单行紧凑 JSON",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.re.minified_json": {
+    "desc": "rules_rewrite_editor: 已压缩 JSON",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.re.mod_assist": {
+    "desc": "rules_rewrite_editor: 修改助手",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.re.mod_assist_tip": {
+    "desc": "rules_rewrite_editor: 打开修改助手：载入抓包点选字段生成规则并实时 Diff 试算",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.re.mods_word": {
+    "desc": "rules_rewrite_editor: 修改项",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.re.new_typed_title": {
+    "desc": "rules_rewrite_editor: 新建：{name}",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.re.no_dis_items": {
+    "desc": "rules_rewrite_editor: 当前没有可停用的修改项",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.re.no_en_items": {
+    "desc": "rules_rewrite_editor: 当前没有可启用的修改项",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.re.no_hdr_copy": {
+    "desc": "rules_rewrite_editor: 当前没有可复制的{side}头",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.re.no_match_mod": {
+    "desc": "rules_rewrite_editor: 未找到匹配「{kw}」的修改项",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.re.no_replace": {
+    "desc": "rules_rewrite_editor: 不替换",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.re.no_valid_hdr_clip": {
+    "desc": "rules_rewrite_editor: 剪贴板中未识别到有效的 Header（支持 Name: Value 或 JSON）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.re.num_ph": {
+    "desc": "rules_rewrite_editor: 数字（如 100 或 9.9）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.re.optional": {
+    "desc": "rules_rewrite_editor: （可选）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.re.param_eg_ph": {
+    "desc": "rules_rewrite_editor: 参数名（如 env）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.re.param_name_ph": {
+    "desc": "rules_rewrite_editor: 参数名（留空=整串）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.re.part_body": {
+    "desc": "rules_rewrite_editor: {side}体",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.re.part_hdr": {
+    "desc": "rules_rewrite_editor: {side}头",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.re.part_line": {
+    "desc": "rules_rewrite_editor: {side}行",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.re.part_off": {
+    "desc": "rules_rewrite_editor: 此项重写未启用",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.re.paste": {
+    "desc": "rules_rewrite_editor: 粘贴",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.re.paste_hdr_tip": {
+    "desc": "rules_rewrite_editor: 从剪贴板粘贴（支持 Name: Value 多行文本与 JSON 对象）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.re.pasted_n_hdr": {
+    "desc": "rules_rewrite_editor: 已粘贴 {n} 条{side}头",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.re.pick_type_sub": {
+    "desc": "rules_rewrite_editor: 选择一种规则模式开始配置，点击卡片即可进入编辑",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.re.pick_type_title": {
+    "desc": "rules_rewrite_editor: 选择重写规则类型",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.re.preserve_host_lbl": {
+    "desc": "rules_rewrite_editor: 保留Host头部",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.re.preserve_host_note": {
+    "desc": "rules_rewrite_editor: HTTP请求头中的 <b>Host</b> 值将不会变化。（一般不建议开启：不同服务端框架对 Host 的处理逻辑不同，可能导致请求失败）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.re.redirect_dir_html": {
+    "desc": "rules_rewrite_editor: 目录匹配：新 URL 地址以 <b>/*</b> 结尾时，表示匹配原地址的子目录（原 <b>/foo/bar</b> → 目标 <b>/new/*</b> ⇒ <b>/new/foo/bar</b>）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.re.redirect_note": {
+    "desc": "rules_rewrite_editor: 把匹配到的请求转发到目标地址（属于请求转发 Map Remote，与 HTTP 3xx 重定向不同）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.re.redirect_to": {
+    "desc": "rules_rewrite_editor: 重定向到",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.re.rep_ta_ph": {
+    "desc": "rules_rewrite_editor: 替换后的内容（留空 = 删除匹配文本）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.re.rep_with_lbl": {
+    "desc": "rules_rewrite_editor: 替换为",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.re.replace_with_ph": {
+    "desc": "rules_rewrite_editor: 替换为（正则支持 $1）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.re.req_line_note": {
+    "desc": "rules_rewrite_editor: 整体替换请求方法与路径（留空 = 该项不替换）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.re.req_line_title": {
+    "desc": "rules_rewrite_editor: 请求行",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.re.search_mod_ph": {
+    "desc": "rules_rewrite_editor: 筛选路径 / 字段名 / 值…",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.re.stat_matched": {
+    "desc": "rules_rewrite_editor: 命中 {vis} / {total} 条",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.re.stat_total": {
+    "desc": "rules_rewrite_editor: 共 {total} 条（启用 {en}）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.re.stat_zero": {
+    "desc": "rules_rewrite_editor: 共 0 条",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.re.sum_del_hdr": {
+    "desc": "rules_rewrite_editor: 删除头部 {k}{v}",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.re.sum_del_json": {
+    "desc": "rules_rewrite_editor: 删除 JSON {k}",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.re.sum_del_param": {
+    "desc": "rules_rewrite_editor: 删除参数 {k}{v}",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.re.sum_form_del": {
+    "desc": "rules_rewrite_editor: 删除表单 {k}{v}",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.re.sum_form_jdel": {
+    "desc": "rules_rewrite_editor: 删除表单[{fd}] JSON {k}",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.re.sum_form_jset": {
+    "desc": "rules_rewrite_editor: 表单[{fd}] JSON {k} = {v}",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.re.sum_form_rep": {
+    "desc": "rules_rewrite_editor: 替换表单 {k}{p} -> {r}{f}",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.re.sum_form_set": {
+    "desc": "rules_rewrite_editor: 表单字段 {k}={v}",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.re.sum_rep_body": {
+    "desc": "rules_rewrite_editor: 替换正文 {p} -> {r}{f}",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.re.sum_rep_hdr": {
+    "desc": "rules_rewrite_editor: 替换头部 {k}: {p} -> {r}{f}",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.re.sum_rep_param": {
+    "desc": "rules_rewrite_editor: 替换参数 {k}{p} -> {r}{f}",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.re.sum_set_hdr": {
+    "desc": "rules_rewrite_editor: 设置头部 {k}: {v}",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.re.sum_set_param": {
+    "desc": "rules_rewrite_editor: 设置参数 {k}={v}",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.re.syntax_invalid": {
+    "desc": "rules_rewrite_editor: 语法无效",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.re.target_str_ph": {
+    "desc": "rules_rewrite_editor: 目标字符串值",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.re.target_val_ph": {
+    "desc": "rules_rewrite_editor: 目标值（存在即覆盖，不存在即新增）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.re.toggled_n": {
+    "desc": "rules_rewrite_editor: 已{act} {n} 条{kind}",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.re.type_mod_req_d": {
+    "desc": "rules_rewrite_editor: 局部修改请求（增删改、正则替换），保留其余内容",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.re.type_mod_req_n": {
+    "desc": "rules_rewrite_editor: 修改请求",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.re.type_mod_resp_d": {
+    "desc": "rules_rewrite_editor: 局部修改响应（增删改、正则替换），保留其余内容",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.re.type_mod_resp_n": {
+    "desc": "rules_rewrite_editor: 修改响应",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.re.type_redirect_d": {
+    "desc": "rules_rewrite_editor: 把匹配到的请求转发到另一个地址",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.re.type_replace_req_d": {
+    "desc": "rules_rewrite_editor: 整体替换请求方法 / 路径 / 请求头 / 请求体",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.re.type_replace_req_n": {
+    "desc": "rules_rewrite_editor: 替换请求",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.re.type_replace_resp_d": {
+    "desc": "rules_rewrite_editor: 整体替换响应状态码 / 响应头 / 响应体",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.re.type_replace_resp_n": {
+    "desc": "rules_rewrite_editor: 替换响应",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.re.url_query": {
+    "desc": "rules_rewrite_editor: URL 查询参数",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.re.val_bad_fjson": {
+    "desc": "rules_rewrite_editor: 表单[{fd}] JSON 路径「{k}」的 JSON 值语法有误",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.re.val_bad_fnum": {
+    "desc": "rules_rewrite_editor: 表单[{fd}] JSON 路径「{k}」的数字值不合法",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.re.val_bad_json": {
+    "desc": "rules_rewrite_editor: JSON 路径「{k}」的 JSON 值语法有误",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.re.val_bad_num": {
+    "desc": "rules_rewrite_editor: JSON 路径「{k}」的数字值不合法",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.re.val_fill_bpat": {
+    "desc": "rules_rewrite_editor: 请填写正文替换的「查找」内容",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.re.val_fill_field": {
+    "desc": "rules_rewrite_editor: 请填写表单字段名（如 data 或 devDetail）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.re.val_fill_fjpath": {
+    "desc": "rules_rewrite_editor: 请填写表单「{fd}」内的 JSON 路径",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.re.val_fill_fkey": {
+    "desc": "rules_rewrite_editor: 请填写表单字段名（如 app_id）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.re.val_fill_fpat": {
+    "desc": "rules_rewrite_editor: 请填写表单局部替换的「匹配」内容",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.re.val_fill_hdr_rep": {
+    "desc": "rules_rewrite_editor: 请填写要局部替换的头部名称",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.re.val_fill_jpath": {
+    "desc": "rules_rewrite_editor: 请填写 JSON 字段路径（如 data.user.isVip）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.re.val_fill_name": {
+    "desc": "rules_rewrite_editor: 请填写{side}名称",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.re.val_fill_pat": {
+    "desc": "rules_rewrite_editor: 请填写{side}「匹配」内容",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.re.var_assist": {
+    "desc": "rules_rewrite_editor: 变量助手",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.re.var_assist_tip": {
+    "desc": "rules_rewrite_editor: 从原始请求自动生成可直接使用的动态参数",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.re.vt_boolean": {
+    "desc": "rules_rewrite_editor: 布尔",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.re.vt_number": {
+    "desc": "rules_rewrite_editor: 数字",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.re.vt_string": {
+    "desc": "rules_rewrite_editor: 字符串",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.re.wrap_default_tip": {
+    "desc": "rules_rewrite_editor: 自动换行（默认开启）",
+    "platforms": [
+      "web"
+    ]
+  }
+}

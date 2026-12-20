@@ -1,0 +1,74 @@
+{
+  "desktop.wt.confirm_unavail": {
+    "desc": "Group 2C: 确认框不可用，已取消删除",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.wt.enter_name_first": {
+    "desc": "Group 2C: 请先输入名称",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.wt.fav_group": {
+    "desc": "Favorites facet label",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.wt.filter_reset": {
+    "desc": "Group 2C: 筛选条件已重置（固定项与搜索条件保留）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.wt.my_bookmarks": {
+    "desc": "Group 2C: 我的书签",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.wt.name_too_long": {
+    "desc": "Group 2C: 名称最长 {max} 个字符",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.wt.new_title": {
+    "desc": "Group 2C: 新建",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.wt.no_fav_selected": {
+    "desc": "Group 2C: 未选中任何收藏记录",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.wt.phone_ip": {
+    "desc": "Group 2C: 手机 {ip}",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.wt.removed_from_fav": {
+    "desc": "Group 2C: 已从「{name}」移除 {n} 条",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.wt.struct_group": {
+    "desc": "Structure facet label",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.wt.toggle_expand_aria": {
+    "desc": "Group 2C: 展开或收起",
+    "platforms": [
+      "web"
+    ]
+  }
+}

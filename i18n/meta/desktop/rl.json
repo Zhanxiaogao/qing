@@ -1,0 +1,464 @@
+{
+  "desktop.rl.add_rule": {
+    "desc": "Group 3A-1: 添加规则",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rl.already_first": {
+    "desc": "Group 3A-1: 已经是第一条",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rl.already_first_folder": {
+    "desc": "Group 3A-1: 已经是第一个文件夹",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rl.already_in_dest_multi": {
+    "desc": "Group 3A-1: 选中的规则都已在{dest}里了",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rl.already_in_dest_one": {
+    "desc": "Group 3A-1: 已经在{dest}里了",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rl.already_last": {
+    "desc": "Group 3A-1: 已经是最后一条",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rl.already_last_folder": {
+    "desc": "Group 3A-1: 已经是最后一个文件夹",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rl.and_join": {
+    "desc": "Group 3A-1: 和",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rl.clear_sel": {
+    "desc": "Group 3A-1: 取消选中",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rl.copy_suffix": {
+    "desc": "Group 3A-1:  副本",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rl.create_folder_first": {
+    "desc": "Group 3A-1: 请先新建文件夹",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rl.del_folder": {
+    "desc": "Group 3A-1: 确定删除文件夹「{name}」？删除后将无法恢复！",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rl.del_folder_rules": {
+    "desc": "Group 3A-1: 确定删除文件夹「{name}」及其下的 {n} 条规则？删除后将无法恢复！",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rl.del_n_confirm": {
+    "desc": "Group 3A-1: 确定永久删除选中的 {n} 条规则？",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rl.del_one_confirm": {
+    "desc": "Group 3A-1: 确定永久删除规则 {name} ？",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rl.del_selected_confirm": {
+    "desc": "Group 3A-1: 确定删除选中的 {items}？删除后将无法恢复！",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rl.deleted_items": {
+    "desc": "Group 3A-1: 已删除 {items}",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rl.deleted_n_rules": {
+    "desc": "Group 3A-1: 已删除 {n} 条规则",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rl.disable": {
+    "desc": "Group 3A-1: 禁用",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rl.disabled_n": {
+    "desc": "Group 3A-1: 已停用 {n} 条规则",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rl.dup_rule": {
+    "desc": "Group 3A-1: 复制副本",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rl.duplicated": {
+    "desc": "Group 3A-1: 已复制副本",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rl.enable": {
+    "desc": "Group 3A-1: 启用",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rl.enabled_n": {
+    "desc": "Group 3A-1: 已启用 {n} 条规则",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rl.folder_created": {
+    "desc": "Group 3A-1: 已新建文件夹「{name}」",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rl.folder_deleted": {
+    "desc": "Group 3A-1: 已删除文件夹「{name}」",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rl.folder_exists": {
+    "desc": "Group 3A-1: 同名文件夹已存在",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rl.folder_no_rules": {
+    "desc": "Group 3A-1: 该文件夹里暂无规则",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rl.import": {
+    "desc": "Group 3A-1: 导入",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rl.imported_n_rules": {
+    "desc": "Group 3A-1: 已导入 {n} 条规则",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rl.invalid_json_file": {
+    "desc": "Group 3A-1: 文件不是合法 JSON",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rl.manage_rules": {
+    "desc": "Group 3A-1: 管理规则",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rl.move_down": {
+    "desc": "Group 3A-1: 下移",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rl.move_to": {
+    "desc": "Group 3A-1: 移动到",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rl.move_up": {
+    "desc": "Group 3A-1: 上移",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rl.moved_n": {
+    "desc": "Group 3A-1: 已移动 {n} 条到{dest}{skip}",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rl.moved_root": {
+    "desc": "Group 3A-1: 已移回根目录",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rl.moved_skip": {
+    "desc": "Group 3A-1: （跳过 {n} 条已在目标位置）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rl.moved_to": {
+    "desc": "Group 3A-1: 已移动到{dest}",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rl.n_folders": {
+    "desc": "Group 3A-1: {n} 个文件夹",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rl.n_rules": {
+    "desc": "Group 3A-1: {n} 条规则",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rl.new_folder": {
+    "desc": "Group 3A-1: 新建文件夹",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rl.new_rule": {
+    "desc": "Group 3A-1: 新建规则",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rl.no_folders_yet": {
+    "desc": "Group 3A-1: （暂无文件夹）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rl.no_mixed_down": {
+    "desc": "Group 3A-1: 混选时不支持下移",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rl.no_mixed_move": {
+    "desc": "Group 3A-1: 不支持同时移动文件夹和规则",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rl.no_mixed_new_rule": {
+    "desc": "Group 3A-1: 混选时不支持新建规则",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rl.no_mixed_rename": {
+    "desc": "Group 3A-1: 混选时不支持重命名",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rl.no_mixed_up": {
+    "desc": "Group 3A-1: 混选时不支持上移",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rl.no_move_folder": {
+    "desc": "Group 3A-1: 不支持移动文件夹",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rl.no_multi_down": {
+    "desc": "Group 3A-1: 多选时不支持下移",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rl.no_multi_dup": {
+    "desc": "Group 3A-1: 多选时不支持复制副本",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rl.no_multi_edit": {
+    "desc": "Group 3A-1: 多选时不支持编辑",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rl.no_multi_new_rule": {
+    "desc": "Group 3A-1: 多选时不支持新建规则",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rl.no_multi_rename": {
+    "desc": "Group 3A-1: 多选时不支持重命名",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rl.no_multi_up": {
+    "desc": "Group 3A-1: 多选时不支持上移",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rl.no_rename_open_folder": {
+    "desc": "Group 3A-1: 文件夹展开时不支持重命名",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rl.no_rules_paren": {
+    "desc": "Group 3A-1: （暂无规则）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rl.rename_folder": {
+    "desc": "Group 3A-1: 重命名文件夹",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rl.rename_rule": {
+    "desc": "Group 3A-1: 重命名规则",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rl.renamed_to": {
+    "desc": "Group 3A-1: 已重命名为「{name}」",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rl.root_dir": {
+    "desc": "Group 3A-1: 根目录",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rl.rule_disabled_name": {
+    "desc": "Group 3A-1: 已停用「{name}」",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rl.rule_enabled_name": {
+    "desc": "Group 3A-1: 已启用「{name}」",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rl.rule_toggle_unsaved": {
+    "desc": "Group 3A-1: 规则开关未保存，已恢复原状态",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rl.rule_word": {
+    "desc": "Group 3A-1: 规则",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rl.save_fail_http": {
+    "desc": "Group 3A-1: 规则保存失败：HTTP {status}",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rl.save_fail_msg": {
+    "desc": "Group 3A-1: 规则保存失败：{msg}",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rl.save_not_loaded": {
+    "desc": "Group 3A-1: 规则未保存：规则尚未载入，请稍后重试",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rl.save_not_ready": {
+    "desc": "Group 3A-1: 规则未保存：内核未就绪",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rl.sel_folder_no_rules": {
+    "desc": "Group 3A-1: 选中的文件夹内暂无规则",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rl.sel_no_rules": {
+    "desc": "Group 3A-1: 当前选区暂无规则",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rl.select_all_menu": {
+    "desc": "Group 3A-1: 选中全部",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rl.select_single_rule": {
+    "desc": "Group 3A-1: 请先选中单条规则",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rl.stop": {
+    "desc": "Group 3A-1: 停用",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rl.toggle_folder_rules": {
+    "desc": "Group 3A-1: 已{act}「{folder}」下的 {n} 条规则",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.rl.unnamed": {
+    "desc": "Group 3A-1: 未命名",
+    "platforms": [
+      "web"
+    ]
+  }
+}

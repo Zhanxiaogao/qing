@@ -1,0 +1,11 @@
+{
+  "desktop.dt.convert": "Convert",
+  "desktop.dt.count": "Count",
+  "desktop.dt.gen_out_ph": "Generated results appear here",
+  "desktop.dt.generate": "Generate",
+  "desktop.dt.now": "Now",
+  "desktop.dt.re_out_ph": "Matches appear here",
+  "desktop.dt.re_text_ph": "Text to match",
+  "desktop.dt.test": "Test",
+  "desktop.dt.ts_ph": "Enter a 10/13-digit timestamp or date like 2026-11-24 10:00:00"
+}

@@ -3,6 +3,9 @@
 // 或经 QING_E2E_URL 直连外部 uisrv（macos.yml 冒烟复用入口）。
 import { defineConfig, devices } from '@playwright/test';
 
+// 云端 CI（共享 Runner CPU 抖动较大）自动放宽超时与重试，功能断言本身保持严格。
+const isCloudCI = Boolean(process.env.CI || process.env.GITHUB_ACTIONS);
+
 export default defineConfig({
   testDir: './tests',
   globalSetup: './global-setup.ts',
@@ -10,16 +13,17 @@ export default defineConfig({
   // 单 worker：内核是共享被测对象（抓包开关/规则/主题是全局态），串行最稳
   workers: 1,
   fullyParallel: false,
-  timeout: 45_000,
-  expect: { timeout: 7_000 },
-  forbidOnly: !!process.env.CI,
-  retries: process.env.CI ? 1 : 0,
+  timeout: isCloudCI ? 90_000 : 45_000,
+  expect: { timeout: isCloudCI ? 15_000 : 7_000 },
+  forbidOnly: isCloudCI,
+  retries: isCloudCI ? 2 : 0,
   reporter: [['list']],
   use: {
     headless: true,
+    locale: 'zh-CN',
     viewport: { width: 1440, height: 900 },
-    actionTimeout: 10_000,
-    navigationTimeout: 20_000,
+    actionTimeout: isCloudCI ? 20_000 : 10_000,
+    navigationTimeout: isCloudCI ? 35_000 : 20_000,
     trace: 'retain-on-failure',
   },
   projects: [

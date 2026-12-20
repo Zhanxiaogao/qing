@@ -1,0 +1,38 @@
+{
+  "desktop.bc.copied_sel": {
+    "desc": "Group 2C: 已复制选中内容",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.bc.copy_all": {
+    "desc": "Group 2C: 复制全部",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.bc.copy_item": {
+    "desc": "Group 2C: 复制此项",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.bc.copy_sel": {
+    "desc": "Group 2C: 复制选中",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.bc.copy_value": {
+    "desc": "Group 2C: 复制值",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.bc.save_as": {
+    "desc": "Group 2C: 另存为…",
+    "platforms": [
+      "web"
+    ]
+  }
+}

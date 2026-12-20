@@ -1,0 +1,15 @@
+{
+  "desktop.dbt.copied_big_mb": "正文较大（{mb} MB），已直接复制全文到剪贴板",
+  "desktop.dbt.copy_big_fail": "正文较大，复制失败请使用另存为",
+  "desktop.dbt.early_hint_empty": "这条 1xx 没有带任何头",
+  "desktop.dbt.item_seq_prefix": "第 {i} 条 ·",
+  "desktop.dbt.no_console": "本会话没有控制台输出",
+  "desktop.dbt.no_early_hints": "本次请求没有早期提示（1xx 中间响应）",
+  "desktop.dbt.no_query_params": "无查询参数",
+  "desktop.dbt.no_resp_headers": "无响应头",
+  "desktop.dbt.no_set_cookie": "无 Set-Cookie",
+  "desktop.dbt.query_params": "查询参数",
+  "desktop.dbt.resp_content_view": "响应内容视图",
+  "desktop.dbt.status_code_n": "状态码 {code}",
+  "desktop.dbt.view_decoded": "解码"
+}

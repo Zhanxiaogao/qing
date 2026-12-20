@@ -1,0 +1,6 @@
+{
+  "desktop.recent.cleared": "최근 파일 기록이 삭제되었습니다",
+  "desktop.recent.empty": "(기록 없음)",
+  "desktop.recent.invalid": "유효하지 않은 기록입니다",
+  "desktop.recent.no_path_why": "유효한 경로가 없습니다. 파일 열기를 사용하세요"
+}

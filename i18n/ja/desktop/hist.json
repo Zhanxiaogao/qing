@@ -1,0 +1,6 @@
+{
+  "desktop.hist.clear_aria": "履歴を消去",
+  "desktop.hist.clear_tip": "履歴を消去（スター付き除く）",
+  "desktop.hist.mode_tip": "クリックでキャプチャ / API 履歴を切替",
+  "desktop.hist.retention_tip": "保持期間"
+}

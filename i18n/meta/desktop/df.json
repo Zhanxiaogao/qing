@@ -1,0 +1,236 @@
+{
+  "desktop.df.bin_content": {
+    "desc": "Group 2D: 二进制内容",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.df.click_preview_img": {
+    "desc": "Group 2D: 点击预览图片",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.df.click_save_file": {
+    "desc": "Group 2D: 点击保存文件",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.df.copied_filename": {
+    "desc": "Group 2D: 已复制文件名",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.df.copied_json": {
+    "desc": "Group 2D: 已复制为 JSON",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.df.copied_line": {
+    "desc": "Group 2D: 已复制整行",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.df.copied_value": {
+    "desc": "Group 2D: 已复制值",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.df.copy_as_json": {
+    "desc": "Group 2D: 复制为 JSON",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.df.copy_filename": {
+    "desc": "Group 2D: 复制文件名",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.df.copy_image": {
+    "desc": "Group 2D: 复制图片",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.df.copy_line": {
+    "desc": "Group 2D: 复制整行",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.df.dblclick_big_text": {
+    "desc": "Group 2D: 双击加载大文本数据",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.df.file_missing": {
+    "desc": "Group 2D: 文件已不存在",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.df.file_word": {
+    "desc": "Group 2D: 文件",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.df.filter_kv_ph": {
+    "desc": "Group 2D: 筛选名称或值…",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.df.form_fields": {
+    "desc": "Group 2D: 表单字段",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.df.form_guessed": {
+    "desc": "Group 2D: 疑似表单",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.df.form_guessed_full": {
+    "desc": "Group 2D: 疑似表单（无 Content-Type）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.df.form_params": {
+    "desc": "Group 2D: 表单参数",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.df.json_fmt_edit": {
+    "desc": "Group 2D: JSON 格式化编辑",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.df.kv_find_limit": {
+    "desc": "Group 2D: 共 {total} 项，正文内查找只覆盖前 {shown} 项（可用「复制为 JSON」拿全部）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.df.load_req_body_fail": {
+    "desc": "Group 2D: 加载请求体失败：{msg}",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.df.loading_req_body": {
+    "desc": "Group 2D: 正在加载请求体…",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.df.no_bytes_preview": {
+    "desc": "Group 2D: 未捕获到原始字节，无法预览",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.df.no_bytes_save": {
+    "desc": "Group 2D: 未捕获到原始字节，无法保存",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.df.no_cookies": {
+    "desc": "Group 2D: 无 Cookies",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.df.no_form_fields": {
+    "desc": "Group 2D: （无表单字段）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.df.no_match_total": {
+    "desc": "Group 2D: 无匹配项（共 {total} 条）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.df.preview_no_bytes": {
+    "desc": "Group 2D: 预览不可用：未捕获到该文件的原始字节",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.df.read_raw_fail": {
+    "desc": "Group 2D: 读取原始正文失败",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.df.read_raw_fail_cleaned": {
+    "desc": "Group 2D: 读取原始正文失败（文件可能已被清理）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.df.save_as_txt": {
+    "desc": "Group 2D: 保存为 TXT",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.df.save_no_bytes": {
+    "desc": "Group 2D: 未捕获到该文件的原始字节，无法保存",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.df.sort_asc": {
+    "desc": "Group 2D: 排序：按名称升序",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.df.sort_default": {
+    "desc": "Group 2D: 排序：默认顺序",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.df.sort_desc": {
+    "desc": "Group 2D: 排序：按名称降序",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.df.tunnel_req_hint": {
+    "desc": "Group 2D: （未解密隧道，无法查看明文请求内容）",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.df.unnamed_field": {
+    "desc": "Group 2D: (未命名字段)",
+    "platforms": [
+      "web"
+    ]
+  },
+  "desktop.df.ws_req_hint": {
+    "desc": "Group 2D: （WebSocket 升级会话，上行消息请切换至「WebSocket」页签查看）",
+    "platforms": [
+      "web"
+    ]
+  }
+}

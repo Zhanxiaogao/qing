@@ -1,0 +1,17 @@
+{
+  "mobile.network_settings.block_quic": "屏蔽 QUIC (UDP 443)",
+  "mobile.network_settings.block_quic_sub": "促使 App 回落至 TCP HTTPS/H2，大幅提升抓包完整率",
+  "mobile.network_settings.custom_dns_hint": "例如 223.5.5.5（留空跟随系统）",
+  "mobile.network_settings.custom_dns_label": "自定义 DNS 地址",
+  "mobile.network_settings.dns_ali": "阿里 223.5.5.5",
+  "mobile.network_settings.dns_tencent": "腾讯 119.29.29.29",
+  "mobile.network_settings.err_invalid_dns": "请输入合法的 IPv4 / IPv6 地址",
+  "mobile.network_settings.err_invalid_dns_snack": "DNS 地址格式无效，请输入合法的 IPv4/IPv6 地址",
+  "mobile.network_settings.hint_footer": "提示：留空保存将恢复跟随当前网络默认 DNS；修改将在下次启动 VPN 抓包时生效。",
+  "mobile.network_settings.quick_select_dns": "快速选择常用 DNS",
+  "mobile.network_settings.saved_custom_dns": "已保存 DNS 配置：{dns}",
+  "mobile.network_settings.saved_system_dns": "已切换为跟随系统 DNS",
+  "mobile.network_settings.sec_quic": "QUIC 与传输控制",
+  "mobile.network_settings.sec_upstream_dns": "上游 DNS 服务器",
+  "mobile.network_settings.title": "网络与 DNS"
+}

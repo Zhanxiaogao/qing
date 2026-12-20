@@ -1,0 +1,47 @@
+{
+  "desktop.history.batch_emptied": {
+    "desc": "历史批次清空并移除提示"
+  },
+  "desktop.history.clear_all_confirm_html": {
+    "desc": "清空全部历史确认 HTML"
+  },
+  "desktop.history.clear_failed": {
+    "desc": "清空历史失败提示"
+  },
+  "desktop.history.cleared": {
+    "desc": "历史记录已清空 toast"
+  },
+  "desktop.history.cleared_keep_star": {
+    "desc": "清空历史并保留星标 toast"
+  },
+  "desktop.history.delete_confirm_html": {
+    "desc": "删除单条历史确认 HTML"
+  },
+  "desktop.history.delete_failed": {
+    "desc": "删除历史失败提示"
+  },
+  "desktop.history.deleted": {
+    "desc": "已删除历史 toast"
+  },
+  "desktop.history.deleted_from_batch": {
+    "desc": "从历史批次删除提示"
+  },
+  "desktop.history.empty": {
+    "desc": "暂无历史记录 toast"
+  },
+  "desktop.history.rename_dup": {
+    "desc": "重命名历史记录重名校验"
+  },
+  "desktop.history.rename_failed": {
+    "desc": "重命名失败提示"
+  },
+  "desktop.history.rename_label": {
+    "desc": "重命名历史记录字段名"
+  },
+  "desktop.history.rename_title": {
+    "desc": "重命名历史记录弹窗标题"
+  },
+  "desktop.history.renamed": {
+    "desc": "已重命名 toast"
+  }
+}

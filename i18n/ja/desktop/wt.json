@@ -1,0 +1,14 @@
+{
+  "desktop.wt.confirm_unavail": "確認ダイアログが利用できないため削除をキャンセルしました",
+  "desktop.wt.enter_name_first": "先に名前を入力してください",
+  "desktop.wt.fav_group": "お気に入り",
+  "desktop.wt.filter_reset": "フィルターをリセットしました（固定項目と検索条件は保持）",
+  "desktop.wt.my_bookmarks": "マイブックマーク",
+  "desktop.wt.name_too_long": "名前は最大 {max} 文字までです",
+  "desktop.wt.new_title": "新規",
+  "desktop.wt.no_fav_selected": "お気に入りが選択されていません",
+  "desktop.wt.phone_ip": "スマホ {ip}",
+  "desktop.wt.removed_from_fav": "「{name}」から {n} 件削除しました",
+  "desktop.wt.struct_group": "構造",
+  "desktop.wt.toggle_expand_aria": "展開／折りたたみ"
+}

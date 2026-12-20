@@ -1,0 +1,44 @@
+{
+  "namespaces": {
+    "common": {
+      "platforms": ["web", "go", "flutter", "android"],
+      "stripPrefix": false,
+      "split": false
+    },
+    "err": {
+      "platforms": ["web", "go", "flutter", "android"],
+      "stripPrefix": false,
+      "split": false
+    },
+    "locale": {
+      "platforms": ["web", "go", "flutter", "android"],
+      "stripPrefix": false,
+      "split": false
+    },
+    "desktop": {
+      "platforms": ["web"],
+      "stripPrefix": true,
+      "split": true
+    },
+    "shell": {
+      "platforms": ["go"],
+      "stripPrefix": false,
+      "split": false
+    },
+    "core": {
+      "platforms": ["go"],
+      "stripPrefix": false,
+      "split": false
+    },
+    "mobile": {
+      "platforms": ["flutter"],
+      "stripPrefix": true,
+      "split": true
+    },
+    "android": {
+      "platforms": ["android"],
+      "stripPrefix": true,
+      "split": false
+    }
+  }
+}

@@ -1,0 +1,634 @@
+{
+  "mobile.flow_detail.attr_app": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/flow_detail_page.dart:846"
+  },
+  "mobile.flow_detail.attr_client_addr": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/flow_detail_page.dart:859"
+  },
+  "mobile.flow_detail.attr_conn_stream": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/flow_detail_page.dart:863"
+  },
+  "mobile.flow_detail.attr_duration": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/flow_detail_page.dart:879"
+  },
+  "mobile.flow_detail.attr_error": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/flow_detail_page.dart:886"
+  },
+  "mobile.flow_detail.attr_failed": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/flow_detail_page.dart:841",
+    "types": {
+      "err": "String"
+    }
+  },
+  "mobile.flow_detail.attr_gateway": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/flow_detail_page.dart:883"
+  },
+  "mobile.flow_detail.attr_in_progress": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/flow_detail_page.dart:841"
+  },
+  "mobile.flow_detail.attr_method": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/flow_detail_page.dart:836"
+  },
+  "mobile.flow_detail.attr_protocol": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/flow_detail_page.dart:843"
+  },
+  "mobile.flow_detail.attr_replayed": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/flow_detail_page.dart:880"
+  },
+  "mobile.flow_detail.attr_req_size": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/flow_detail_page.dart:867"
+  },
+  "mobile.flow_detail.attr_req_type": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/flow_detail_page.dart:865"
+  },
+  "mobile.flow_detail.attr_resp_size": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/flow_detail_page.dart:873"
+  },
+  "mobile.flow_detail.attr_resp_type": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/flow_detail_page.dart:864"
+  },
+  "mobile.flow_detail.attr_server_addr": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/flow_detail_page.dart:852"
+  },
+  "mobile.flow_detail.attr_size_breakdown": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/flow_detail_page.dart:869",
+    "types": {
+      "body": "String",
+      "hdr": "String",
+      "total": "String"
+    }
+  },
+  "mobile.flow_detail.attr_source": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/flow_detail_page.dart:880"
+  },
+  "mobile.flow_detail.attr_status": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/flow_detail_page.dart:838"
+  },
+  "mobile.flow_detail.attr_time": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/flow_detail_page.dart:844"
+  },
+  "mobile.flow_detail.attr_total_size": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/flow_detail_page.dart:878"
+  },
+  "mobile.flow_detail.bin_b64_invalid": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/flow_detail_page.dart:1923"
+  },
+  "mobile.flow_detail.bin_invalid_text_hint": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/flow_detail_page.dart:1934",
+    "types": {
+      "len": "int"
+    }
+  },
+  "mobile.flow_detail.bin_no_text_hint": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/flow_detail_page.dart:1933",
+    "types": {
+      "imgHint": "String",
+      "len": "int"
+    }
+  },
+  "mobile.flow_detail.binary_body_hint": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/flow_detail_page.dart:61",
+    "types": {
+      "len": "int",
+      "size": "String",
+      "tab": "String"
+    }
+  },
+  "mobile.flow_detail.body_truncated_hint": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/flow_detail_page.dart:1716"
+  },
+  "mobile.flow_detail.copied_base64": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/flow_detail_page.dart:77"
+  },
+  "mobile.flow_detail.copied_body": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/flow_detail_page.dart:85"
+  },
+  "mobile.flow_detail.copied_cookie": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/flow_detail_page.dart:1425"
+  },
+  "mobile.flow_detail.copied_curl": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/flow_detail_page.dart:725"
+  },
+  "mobile.flow_detail.copied_form_field": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/flow_detail_page.dart:1475"
+  },
+  "mobile.flow_detail.copied_hex": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/flow_detail_page.dart:75"
+  },
+  "mobile.flow_detail.copied_json": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/flow_detail_page.dart:1552"
+  },
+  "mobile.flow_detail.copied_raw_req": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/flow_detail_page.dart:1639"
+  },
+  "mobile.flow_detail.copied_raw_resp": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/flow_detail_page.dart:1650"
+  },
+  "mobile.flow_detail.decode_err_empty": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/flow_detail_page.dart:384"
+  },
+  "mobile.flow_detail.decode_result_title": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/flow_detail_page.dart:400",
+    "types": {
+      "kind": "String"
+    }
+  },
+  "mobile.flow_detail.diff_base_set_tip": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/flow_detail_page.dart:748"
+  },
+  "mobile.flow_detail.edit_replay_tip": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/flow_detail_page.dart:699"
+  },
+  "mobile.flow_detail.embedded_json": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/flow_detail_page.dart:1499"
+  },
+  "mobile.flow_detail.embedded_json_sub": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/flow_detail_page.dart:1547"
+  },
+  "mobile.flow_detail.export_flow_only_live": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/flow_detail_page.dart:286"
+  },
+  "mobile.flow_detail.export_har_only_live": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/flow_detail_page.dart:258"
+  },
+  "mobile.flow_detail.exported_flow_share": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/flow_detail_page.dart:299"
+  },
+  "mobile.flow_detail.exported_har_share": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/flow_detail_page.dart:271"
+  },
+  "mobile.flow_detail.field_default": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/breakpoint_page.dart:3131"
+  },
+  "mobile.flow_detail.fmt_json_tip": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/flow_detail_page.dart:1518"
+  },
+  "mobile.flow_detail.form_field_title": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/flow_detail_page.dart:1546",
+    "types": {
+      "name": "String"
+    }
+  },
+  "mobile.flow_detail.hex_truncated": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/flow_detail_page.dart:2065",
+    "types": {
+      "len": "int"
+    }
+  },
+  "mobile.flow_detail.highlight_sub": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/flow_detail_page.dart:532"
+  },
+  "mobile.flow_detail.highlight_title": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/flow_detail_page.dart:531"
+  },
+  "mobile.flow_detail.hit_breakpoint": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/auto_highlight_page.dart:276"
+  },
+  "mobile.flow_detail.hit_count": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/flow_detail_page.dart:1057",
+    "types": {
+      "count": "int"
+    }
+  },
+  "mobile.flow_detail.hit_gate": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/auto_highlight_page.dart:274"
+  },
+  "mobile.flow_detail.hit_map_local": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/flow_detail_page.dart:1287"
+  },
+  "mobile.flow_detail.hit_mirror": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/auto_highlight_page.dart:273"
+  },
+  "mobile.flow_detail.hit_rewrite": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/auto_highlight_page.dart:275"
+  },
+  "mobile.flow_detail.hit_script": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/auto_highlight_page.dart:277"
+  },
+  "mobile.flow_detail.image_b64_invalid": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/flow_detail_page.dart:1917"
+  },
+  "mobile.flow_detail.image_decode_fail": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/breakpoint_page.dart:1879"
+  },
+  "mobile.flow_detail.image_meta_hint": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/flow_detail_page.dart:1896",
+    "types": {
+      "ct": "String",
+      "size": "String"
+    }
+  },
+  "mobile.flow_detail.image_preview": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/flow_detail_page.dart:561"
+  },
+  "mobile.flow_detail.jwt_exp_sub": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/flow_detail_page.dart:331",
+    "types": {
+      "state": "String",
+      "time": "String"
+    }
+  },
+  "mobile.flow_detail.jwt_expired": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/flow_detail_page.dart:331"
+  },
+  "mobile.flow_detail.jwt_no_exp": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/flow_detail_page.dart:332"
+  },
+  "mobile.flow_detail.jwt_result_title": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/flow_detail_page.dart:329"
+  },
+  "mobile.flow_detail.jwt_valid": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/flow_detail_page.dart:331"
+  },
+  "mobile.flow_detail.load_detail_err": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/flow_detail_page.dart:140",
+    "types": {
+      "err": "String"
+    }
+  },
+  "mobile.flow_detail.load_full_body": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/flow_detail_page.dart:1725"
+  },
+  "mobile.flow_detail.load_full_body_fail": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/flow_detail_page.dart:182"
+  },
+  "mobile.flow_detail.menu_code_gen21": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/composer_page.dart:1238"
+  },
+  "mobile.flow_detail.menu_copy_curl": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/flow_detail_page.dart:791"
+  },
+  "mobile.flow_detail.menu_export_flow": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/flow_detail_page.dart:804"
+  },
+  "mobile.flow_detail.menu_export_har": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/flow_detail_page.dart:803"
+  },
+  "mobile.flow_detail.menu_highlight": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/flow_detail_page.dart:786"
+  },
+  "mobile.flow_detail.menu_jwt": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/flow_detail_page.dart:793"
+  },
+  "mobile.flow_detail.menu_new_bp": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/flow_detail_page.dart:807"
+  },
+  "mobile.flow_detail.menu_new_gw": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/flow_detail_page.dart:808"
+  },
+  "mobile.flow_detail.menu_new_rw": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/flow_detail_page.dart:806"
+  },
+  "mobile.flow_detail.menu_new_th": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/flow_detail_page.dart:809"
+  },
+  "mobile.flow_detail.mode_auto_json": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/flow_detail_page.dart:1745"
+  },
+  "mobile.flow_detail.mode_json_tree": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/composer_page.dart:1769"
+  },
+  "mobile.flow_detail.mode_text": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/flow_detail_page.dart:1748"
+  },
+  "mobile.flow_detail.msg_pack_err": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/flow_detail_page.dart:379"
+  },
+  "mobile.flow_detail.multipart_err": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/flow_detail_page.dart:1812"
+  },
+  "mobile.flow_detail.multipart_file": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/flow_detail_page.dart:1837",
+    "types": {
+      "name": "String"
+    }
+  },
+  "mobile.flow_detail.no_body": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/flow_detail_page.dart:1735"
+  },
+  "mobile.flow_detail.no_jwt_found": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/flow_detail_page.dart:310"
+  },
+  "mobile.flow_detail.none": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/flow_detail_page.dart:1980"
+  },
+  "mobile.flow_detail.note_hint": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/flow_detail_page.dart:483"
+  },
+  "mobile.flow_detail.note_title": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/flow_detail_page.dart:476"
+  },
+  "mobile.flow_detail.or_image_view": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/flow_detail_page.dart:1933"
+  },
+  "mobile.flow_detail.proto_cfg_hint": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/flow_detail_page.dart:442"
+  },
+  "mobile.flow_detail.proto_cfg_saved": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/flow_detail_page.dart:460"
+  },
+  "mobile.flow_detail.proto_cfg_title": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/flow_detail_page.dart:433"
+  },
+  "mobile.flow_detail.query_label": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/flow_detail_page.dart:1313"
+  },
+  "mobile.flow_detail.raw_req_title": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/flow_detail_page.dart:1636"
+  },
+  "mobile.flow_detail.raw_resp_title": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/flow_detail_page.dart:1647"
+  },
+  "mobile.flow_detail.replay_ok_detail": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/flow_detail_page.dart:228",
+    "types": {
+      "code": "int",
+      "ms": "int"
+    }
+  },
+  "mobile.flow_detail.replay_tip": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/flow_detail_page.dart:686"
+  },
+  "mobile.flow_detail.sec_attrs": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/flow_detail_page.dart:1107"
+  },
+  "mobile.flow_detail.sec_early_hints": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/flow_detail_page.dart:1366",
+    "types": {
+      "count": "int"
+    }
+  },
+  "mobile.flow_detail.sec_form": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/flow_detail_page.dart:1332",
+    "types": {
+      "count": "int"
+    }
+  },
+  "mobile.flow_detail.sec_hits": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/flow_detail_page.dart:1032",
+    "types": {
+      "count": "int"
+    }
+  },
+  "mobile.flow_detail.sec_notes": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/flow_detail_page.dart:1073",
+    "types": {
+      "count": "int"
+    }
+  },
+  "mobile.flow_detail.sec_query": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/breakpoint_page.dart:2327",
+    "types": {
+      "count": "int"
+    }
+  },
+  "mobile.flow_detail.sec_req_body": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/flow_detail_page.dart:1345",
+    "types": {
+      "size": "String"
+    }
+  },
+  "mobile.flow_detail.sec_req_headers": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/flow_detail_page.dart:1327",
+    "types": {
+      "count": "int"
+    }
+  },
+  "mobile.flow_detail.sec_req_trailers": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/flow_detail_page.dart:1338",
+    "types": {
+      "count": "int"
+    }
+  },
+  "mobile.flow_detail.sec_resp_body": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/flow_detail_page.dart:1446",
+    "types": {
+      "size": "String"
+    }
+  },
+  "mobile.flow_detail.sec_resp_headers": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/flow_detail_page.dart:1434",
+    "types": {
+      "count": "int"
+    }
+  },
+  "mobile.flow_detail.sec_resp_trailers": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/flow_detail_page.dart:1439",
+    "types": {
+      "count": "int"
+    }
+  },
+  "mobile.flow_detail.sec_timing": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/flow_detail_page.dart:1024"
+  },
+  "mobile.flow_detail.sec_tls": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/flow_detail_page.dart:1100"
+  },
+  "mobile.flow_detail.stat_duration": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/flow_detail_page.dart:946"
+  },
+  "mobile.flow_detail.summary_fallback": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/flow_detail_page.dart:130"
+  },
+  "mobile.flow_detail.tab_overview": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/flow_detail_page.dart:591"
+  },
+  "mobile.flow_detail.tab_raw": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/flow_detail_page.dart:598"
+  },
+  "mobile.flow_detail.tab_request": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/breakpoint_page.dart:1292"
+  },
+  "mobile.flow_detail.tab_response": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/breakpoint_page.dart:1299"
+  },
+  "mobile.flow_detail.tab_sse": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/flow_detail_page.dart:593"
+  },
+  "mobile.flow_detail.tab_ws": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/flow_detail_page.dart:592"
+  },
+  "mobile.flow_detail.time_recv": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/flow_detail_page.dart:1240",
+    "types": {
+      "ms": "int"
+    }
+  },
+  "mobile.flow_detail.time_send": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/flow_detail_page.dart:1238",
+    "types": {
+      "ms": "int"
+    }
+  },
+  "mobile.flow_detail.time_wait": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/flow_detail_page.dart:1239",
+    "types": {
+      "ms": "int"
+    }
+  },
+  "mobile.flow_detail.tls_cipher": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/flow_detail_page.dart:1267"
+  },
+  "mobile.flow_detail.tls_cn": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/flow_detail_page.dart:1271"
+  },
+  "mobile.flow_detail.tls_copy_label": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/flow_detail_page.dart:1280"
+  },
+  "mobile.flow_detail.tls_handshake_err": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/flow_detail_page.dart:1278"
+  },
+  "mobile.flow_detail.tls_issuer": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/flow_detail_page.dart:1274"
+  },
+  "mobile.flow_detail.tls_not_after": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/flow_detail_page.dart:1276"
+  },
+  "mobile.flow_detail.tls_version": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/flow_detail_page.dart:1266"
+  },
+  "mobile.flow_detail.tls_warning": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/flow_detail_page.dart:1277"
+  },
+  "mobile.flow_detail.unknown_size": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/flow_detail_page.dart:60"
+  },
+  "mobile.flow_detail.view": {
+    "legacy": true,
+    "ref": "mobile/lib/pages/flow_detail_page.dart:230"
+  }
+}

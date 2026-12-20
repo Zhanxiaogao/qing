@@ -1,0 +1,7 @@
+{
+  "mobile.native.android_device": "Android 기기",
+  "mobile.native.build_debug": "디버그 빌드",
+  "mobile.native.sig_debug": "디버그 서명",
+  "mobile.native.sig_release": "릴리스 서명",
+  "mobile.native.unknown_cert": "알 수 없는 인증서"
+}

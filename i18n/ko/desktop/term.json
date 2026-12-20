@@ -1,0 +1,7 @@
+{
+  "desktop.term.clear": "출력 지우기",
+  "desktop.term.empty": "실행 결과 없음",
+  "desktop.term.help": "지원: -X / -H / -d / -u / -k / --compressed / -F / -I. Ctrl+Enter로 실행.",
+  "desktop.term.run": "실행",
+  "desktop.term.sub": "curl 명령 입력 (직접 연결)"
+}
