@@ -627,11 +627,12 @@ function closeAfterSave(){
   closeRulesEditor();
 }
 function doCloseRewriteEdit(){
-  try{
-    if(typeof window.winFinishClose === 'function'){ window.winFinishClose(); return; }
-    if(window.winClose){ window.winClose(); return; }
-  }catch(e){}
-  closeRulesEditor();
+  try{ if(typeof window.winFinishClose === 'function'){ window.winFinishClose(); return; } }catch(e){}
+  try{ if(typeof window.winClose === 'function'){ window.winClose(); return; } }catch(e){}
+  try{ if(typeof window.childWinClose === 'function'){ window.childWinClose(); return; } }catch(e){}
+  try{ if(typeof window.rewriteWinClose === 'function'){ window.rewriteWinClose(); return; } }catch(e){}
+  if(!REWRITE_EDIT_WIN){ closeRulesEditor(); return; }
+  try{ window.close(); }catch(e){}
 }
 // 兼容入口：断点详情仍在用 reConfirm(msg, onOk, okText)。实现统一到 #cfmDlg 那套。
 function reConfirm(msg, onOk, okText){

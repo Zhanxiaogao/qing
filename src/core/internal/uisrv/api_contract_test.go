@@ -332,3 +332,50 @@ func TestDevicesGetAutoSyncsFromFlows(t *testing.T) {
 		t.Fatalf("GET /api/devices 未自动同步已有 flow 设备 127.0.0.1，实际=%+v", devs)
 	}
 }
+
+// 锁定重写编辑独立窗的关闭契约：
+// macOS 壳不注入 winFinishClose / winClose，只注入 childWinClose（及 rewriteWinClose 别名）；
+// doCloseRewriteEdit 必须按序探测并在独立窗模式下避免无条件回退 closeRulesEditor() 导致白屏。
+func TestRewriteEditCloseSupportsMacChildWinClose(t *testing.T) {
+	baseDir := "."
+	if _, err := os.Stat(filepath.Join(baseDir, "index.html")); err != nil {
+		baseDir = filepath.Join("internal", "uisrv")
+	}
+	b, err := os.ReadFile(filepath.Join(baseDir, "web", "js", "settings_rewrite_win.js"))
+	if err != nil {
+		t.Fatalf("读 settings_rewrite_win.js 失败: %v", err)
+	}
+	src := string(b)
+
+	start := strings.Index(src, "function doCloseRewriteEdit()")
+	if start < 0 {
+		t.Fatal("settings_rewrite_win.js 缺少 function doCloseRewriteEdit()")
+	}
+	rest := src[start:]
+	end := strings.Index(rest, "function reConfirm(")
+	if end < 0 {
+		end = strings.Index(rest, "\n}\n")
+		if end >= 0 {
+			end += 2
+		} else {
+			end = len(rest)
+		}
+	}
+	body := rest[:end]
+
+	idxFinish := strings.Index(body, "window.winFinishClose")
+	idxWinClose := strings.Index(body, "window.winClose")
+	idxChildClose := strings.Index(body, "window.childWinClose")
+	if idxFinish < 0 || idxWinClose < 0 || idxChildClose < 0 {
+		t.Fatalf("doCloseRewriteEdit 缺少必要关闭探测（finish=%d winClose=%d childWinClose=%d）：\n%s",
+			idxFinish, idxWinClose, idxChildClose, body)
+	}
+	if !(idxFinish < idxWinClose && idxWinClose < idxChildClose) {
+		t.Fatalf("doCloseRewriteEdit 探测顺序应为 winFinishClose < winClose < childWinClose（实际 %d, %d, %d）：\n%s",
+			idxFinish, idxWinClose, idxChildClose, body)
+	}
+
+	if strings.Contains(body, "closeRulesEditor()") && !strings.Contains(body, "if(!REWRITE_EDIT_WIN)") {
+		t.Fatalf("doCloseRewriteEdit 在独立窗模式下不得无条件调用 closeRulesEditor()（会把 /rewriteedit 隐藏成空白窗）：\n%s", body)
+	}
+}

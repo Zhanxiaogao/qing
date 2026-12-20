@@ -308,6 +308,7 @@ function bindAddRule(){
         markRewriteBaseline();
         toast('规则已添加');
       } else {
+        markRewriteBaseline();
         toast('规则已添加');
         closeAfterSave();              // 独立窗：加完即关，回到规则列表页
       }
