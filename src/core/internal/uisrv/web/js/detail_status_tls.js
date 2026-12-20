@@ -1074,10 +1074,10 @@ function renderReqHeaders(f){
          <input data-qsearch id="reqHdrFindInput" placeholder="查找…" spellcheck="false" value="${esc(state.reqHdrFind || '')}">
          <span class="cf-btn${state.reqHdrFindCs ? ' on' : ''}" data-hf="cs" title="区分大小写">Aa</span>
          <span class="cf-btn${state.reqHdrFindRe ? ' on' : ''}" data-hf="re" title="正则表达式（.*）">.*</span>
-         <span class="cf-btn" data-hf="prev" title="上一个（Shift+Enter）">${qSvg('ui_arrow_up')}</span>
-         <span class="cf-btn" data-hf="next" title="下一个（Enter）">${qSvg('ui_arrow_down')}</span>
+         <span class="cf-btn" data-hf="prev" title="${window.QPLAT && QPLAT.formatShortcutText ? QPLAT.formatShortcutText('上一个（Shift+Enter）') : '上一个（Shift+Enter）'}">${qSvg('ui_arrow_up')}</span>
+         <span class="cf-btn" data-hf="next" title="${window.QPLAT && QPLAT.formatShortcutText ? QPLAT.formatShortcutText('下一个（Enter）') : '下一个（Enter）'}">${qSvg('ui_arrow_down')}</span>
          <span class="cf-count" data-hf="count"></span>
-         <span class="cf-btn" data-hf="close" title="关闭（Esc）">${qSvg('ic_close')}</span>
+         <span class="cf-btn" data-hf="close" title="${window.QPLAT && QPLAT.formatShortcutText ? QPLAT.formatShortcutText('关闭（Esc）') : '关闭（Esc）'}">${qSvg('ic_close')}</span>
        </div>` : '';
   let body;
   if(!pairs.length){
@@ -1147,10 +1147,10 @@ function renderRespHdrBlock(f){
          <input data-qsearch id="respHdrFindInput" placeholder="查找…" spellcheck="false" value="${esc(state.respHdrFind || '')}">
          <span class="cf-btn${state.respHdrFindCs ? ' on' : ''}" data-hf="cs" title="区分大小写">Aa</span>
          <span class="cf-btn${state.respHdrFindRe ? ' on' : ''}" data-hf="re" title="正则表达式（.*）">.*</span>
-         <span class="cf-btn" data-hf="prev" title="上一个（Shift+Enter）">${qSvg('ui_arrow_up')}</span>
-         <span class="cf-btn" data-hf="next" title="下一个（Enter）">${qSvg('ui_arrow_down')}</span>
+         <span class="cf-btn" data-hf="prev" title="${window.QPLAT && QPLAT.formatShortcutText ? QPLAT.formatShortcutText('上一个（Shift+Enter）') : '上一个（Shift+Enter）'}">${qSvg('ui_arrow_up')}</span>
+         <span class="cf-btn" data-hf="next" title="${window.QPLAT && QPLAT.formatShortcutText ? QPLAT.formatShortcutText('下一个（Enter）') : '下一个（Enter）'}">${qSvg('ui_arrow_down')}</span>
          <span class="cf-count" data-hf="count"></span>
-         <span class="cf-btn" data-hf="close" title="关闭（Esc）">${qSvg('ic_close')}</span>
+         <span class="cf-btn" data-hf="close" title="${window.QPLAT && QPLAT.formatShortcutText ? QPLAT.formatShortcutText('关闭（Esc）') : '关闭（Esc）'}">${qSvg('ic_close')}</span>
        </div>` : '';
   let body;
   if(!pairs.length){

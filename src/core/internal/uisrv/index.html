@@ -209,7 +209,7 @@ document.addEventListener('contextmenu', function (e) { e.preventDefault(); }, f
   <textarea id="termCmd" spellcheck="false"
     placeholder="curl -X POST -H &quot;Content-Type: application/json&quot; -d '{&quot;a&quot;:1}' https://example.com/api"></textarea>
   <pre id="termOut">暂无执行结果</pre>
-  <div class="tw-sub">支持：-X / -H / -d / -u / -k / --compressed / -F / -I。不支持管道、重定向、命令替换、@文件上传。Ctrl+Enter 执行。</div>
+  <div class="tw-sub" data-sc-text>支持：-X / -H / -d / -u / -k / --compressed / -F / -I。不支持管道、重定向、命令替换、@文件上传。Ctrl+Enter 执行。</div>
 </div>
 
 <!-- 编解码 -->
@@ -553,7 +553,7 @@ document.addEventListener('contextmenu', function (e) { e.preventDefault(); }, f
     <span id="btnSimLabel">调试</span>
   </button>
   <span class="tb-sep" aria-hidden="true"></span>
-  <button class="qicon qicon-clear" id="btnClear" data-tip="清空会话 (Ctrl+Shift+R)" type="button">
+  <button class="qicon qicon-clear" id="btnClear" data-tip="清空会话" data-tip-k="Ctrl+Shift+R" type="button">
     <svg viewBox="0 0 24 24" fill="currentColor"><use href="/web/icons/sprite.svg#ic_action_clean"/></svg>
   </button>
   </div><!-- /tbGroupRight -->
@@ -1862,7 +1862,7 @@ document.addEventListener('contextmenu', function (e) { e.preventDefault(); }, f
                 <span class="set-item-ico"><svg class="set-ico" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><use href="/web/icons/sprite.svg#ic_bar_shortcut"/></svg></span>
                 <div class="set-item-info">
                   <div class="set-item-title">快捷键</div>
-                  <div class="set-item-desc"><b>Ctrl+F</b> 区域搜索 · <b>Ctrl+A</b> 区域全选 · <b>Del</b> 删除选中 · <b>Ctrl+Shift+R</b> 清空列表</div>
+                  <div class="set-item-desc"><b data-sc-key>Ctrl+F</b> 区域搜索 · <b data-sc-key>Ctrl+A</b> 区域全选 · <b data-sc-key>Del</b> 删除选中 · <b data-sc-key>Ctrl+Shift+R</b> 清空列表</div>
                 </div>
                 <div class="set-item-ctrl">
                   <button class="btn sm" id="setBtnShortcut" type="button">打开快捷键设置</button>

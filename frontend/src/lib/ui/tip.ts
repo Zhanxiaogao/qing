@@ -198,7 +198,9 @@ export function showTip(node: Element, x: number, y: number): void {
   if (node.getAttribute && node.getAttribute('data-tip-k')) {
     const k = document.createElement('span');
     k.className = 'tt-k';
-    k.textContent = node.getAttribute('data-tip-k');
+    const rawK = node.getAttribute('data-tip-k') || '';
+    const qplat = (window as unknown as { QPLAT?: { formatShortcut?: (s: string) => string } }).QPLAT;
+    k.textContent = (qplat && typeof qplat.formatShortcut === 'function') ? qplat.formatShortcut(rawK) : rawK;
     t.appendChild(k);
   }
   t.classList.remove('scrollable');

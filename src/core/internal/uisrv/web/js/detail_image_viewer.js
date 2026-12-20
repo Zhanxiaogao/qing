@@ -208,14 +208,15 @@ async function imgSave(f){
 
 // ---------- 查看器：工具条 + 状态机 ----------
 // 9 个按钮（id 与 tooltip 一一对应，断言 assert_respimage 会逐字核对）
+const _imgFmtTitle = (s) => (window.QPLAT && QPLAT.formatShortcutText ? QPLAT.formatShortcutText(s) : s);
 const IMG_ACTS_HTML = `
-          <button class="tb" data-imgact="in"     title="缩小 (Alt+-)">${qSvg('ic_action_zoom_out')}</button>
-          <button class="tb" data-imgact="out"    title="放大 (Alt++)">${qSvg('ic_action_zoom_in')}</button>
-          <button class="tb" data-imgact="actual" title="原始大小 1:1 (Alt+1)"><span class="img-1to1">1:1</span></button>
-          <button class="tb" data-imgact="fit"    title="适应窗口 (Alt+0)">${qSvg('ic_action_expand')}</button>
-          <button class="tb" data-imgact="rotl"   title="向左旋转 90° (Alt+Shift+R)">${qSvg('ic_action_rotate', 'qi u-flip-x')}</button>
-          <button class="tb" data-imgact="rotr"   title="向右旋转 90° (Alt+R)">${qSvg('ic_action_rotate')}</button>
-          <button class="tb" data-imgact="bound"  title="显示边界 (Alt+B)">${qSvg('ui_bound')}</button>
+          <button class="tb" data-imgact="in"     title="${_imgFmtTitle('缩小 (Alt+-)')}">${qSvg('ic_action_zoom_out')}</button>
+          <button class="tb" data-imgact="out"    title="${_imgFmtTitle('放大 (Alt++)')}">${qSvg('ic_action_zoom_in')}</button>
+          <button class="tb" data-imgact="actual" title="${_imgFmtTitle('原始大小 1:1 (Alt+1)')}"><span class="img-1to1">1:1</span></button>
+          <button class="tb" data-imgact="fit"    title="${_imgFmtTitle('适应窗口 (Alt+0)')}">${qSvg('ic_action_expand')}</button>
+          <button class="tb" data-imgact="rotl"   title="${_imgFmtTitle('向左旋转 90° (Alt+Shift+R)')}">${qSvg('ic_action_rotate', 'qi u-flip-x')}</button>
+          <button class="tb" data-imgact="rotr"   title="${_imgFmtTitle('向右旋转 90° (Alt+R)')}">${qSvg('ic_action_rotate')}</button>
+          <button class="tb" data-imgact="bound"  title="${_imgFmtTitle('显示边界 (Alt+B)')}">${qSvg('ui_bound')}</button>
           <button class="tb" data-imgact="reset"  title="重置视图">${qSvg('ic_action_zoom_reset')}</button>
           <button class="tb" data-imgact="save"   title="另存为">${qSvg('ic_action_download')}</button>`;
 function renderImageView(f){

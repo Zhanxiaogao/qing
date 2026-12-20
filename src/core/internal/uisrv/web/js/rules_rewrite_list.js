@@ -1056,8 +1056,10 @@ function rwImport(){
 
 function rwCtxHTML(){
   rwEnsureState();
-  const item = (act, label, sc, dis) =>
-    '<div class="mi ' + (dis ? 'dis' : '') + '" data-c="' + act + '"><span>' + label + '</span><span class="sc">' + (sc || '') + '</span></div>';
+  const item = (act, label, sc, dis) => {
+    const scText = sc ? (window.QPLAT ? QPLAT.formatShortcut(sc) : sc) : '';
+    return '<div class="mi ' + (dis ? 'dis' : '') + '" data-c="' + act + '"><span>' + label + '</span><span class="sc">' + scText + '</span></div>';
+  };
 
   // 勾选槽：✓ = 该条规则**已启用**（与文件夹子菜单、列表里的语义一致）。
   // 槽位是 CSS 里固定留出来的（.bpmenu.rwctx .mi 的 padding-left），

@@ -946,20 +946,25 @@ function thIconMenuClose(){
 }
 // 行右键菜单（#thRowMenu）与顶栏菜单共用的条目模板：与 .bpmenu .mi 同构（无二级）。
 function thMenuHTML(items){
-  return items.map(it => it.sep ? '<div class="sep"></div>'
-    : '<div class="mi' + (it.dis ? ' dis' : '') + '" data-a="' + it.act + '">'
-      + '<span>' + esc(it.label) + '</span><span class="sc">' + esc(it.sc || '') + '</span>'
-      + '</div>').join('');
+  return items.map(it => {
+    if(it.sep) return '<div class="sep"></div>';
+    const sc = it.sc ? (window.QPLAT ? QPLAT.formatShortcut(it.sc) : it.sc) : '';
+    return '<div class="mi' + (it.dis ? ' dis' : '') + '" data-a="' + it.act + '">'
+      + '<span>' + esc(it.label) + '</span><span class="sc">' + esc(sc) + '</span>'
+      + '</div>';
+  }).join('');
 }
 // 菜单项 / 带勾选槽的规则行：和 rwCtxHTML / bpCtxHTML 一字不差的形状。
 function thIconMenuHTML(){
-  const item = (act, label, sc, dis) =>
-    '<div class="mi' + (dis ? ' dis' : '') + '" data-a="' + act + '"><span>' + esc(label) + '</span><span class="sc">' + esc(sc || '') + '</span></div>';
+  const item = (act, label, sc, dis) => {
+    const scText = sc ? (window.QPLAT ? QPLAT.formatShortcut(sc) : sc) : '';
+    return '<div class="mi' + (dis ? ' dis' : '') + '" data-a="' + act + '"><span>' + esc(label) + '</span><span class="sc">' + esc(scText) + '</span></div>';
+  };
   const chk = (on) => '<span class="ctxchk">' + (on ? '✓' : '') + '</span>';
   const on = thShownEnabled();
   const locked = !on;
   const lockedWhy = locked ? ' data-why="网络限制总开关已禁用，请先启用"' : '';
-  let h = item('toggle', on ? '禁用' : '启用', 'Alt+J');
+  let h = item('toggle', on ? '禁用' : '启用', 'Ctrl+Shift+J');
   h += '<div class="sep"></div>';
   let n = 0;
   (thState.profiles || []).forEach((p, i) => {

@@ -975,7 +975,8 @@ function scHLSave(){
 }
 // scHLText 把「修饰键 + 键」拼成可读文本。
 function scHLText(key){
-  return (scHLMod === 'ctrl' ? 'Ctrl+' : 'Alt+') + key;
+  const raw = (scHLMod === 'ctrl' ? 'Ctrl+' : 'Alt+') + key;
+  return window.QPLAT ? QPLAT.formatShortcut(raw) : raw;
 }
 // hlHotkeyMatches 判断这次按键是不是高亮热键（按当前修饰键设置）。
 function hlHotkeyMatches(e){
@@ -1061,24 +1062,29 @@ function bindScTable(){
       scHLMod = (scHLMod === 'ctrl') ? 'alt' : 'ctrl';
       scHLSave();
       renderScTable();
-      toast('高亮修饰键已切换为 ' + (scHLMod === 'ctrl' ? 'Ctrl' : 'Alt'));
+      const modLabel = (window.QPLAT && QPLAT.isMac)
+        ? (scHLMod === 'ctrl' ? '⌘' : '⌥')
+        : (scHLMod === 'ctrl' ? 'Ctrl' : 'Alt');
+      toast('高亮修饰键已切换为 ' + modLabel);
     }
   });
 }
 
-// 把快捷键对象格式化成可读文本，如 Ctrl+Shift+R（macOS 下为 ⇧⌘R）
+// 把快捷键对象格式化成可读文本，如 Ctrl+Shift+R（macOS 下为 ⇧ ⌘ R；物理 Control 录制为 ⌃）
 function scText(sc){
   if(window.QPLAT && QPLAT.isMac){
-    let p = '';
-    if(sc.ctrl) p += '⌃';
-    if(sc.alt) p += '⌥';
-    if(sc.shift) p += '⇧';
-    if(sc.meta) p += '⌘';
+    const syms = [];
+    if(sc.ctrl && sc.rawCtrl === true) syms.push('⌃');
+    if(sc.alt) syms.push('⌥');
+    if(sc.shift) syms.push('⇧');
+    if(sc.meta || (sc.ctrl && sc.rawCtrl !== true)) syms.push('⌘');
     if(sc.key){
-      const k = sc.key === 'Space' ? 'Space' : sc.key.toUpperCase();
-      p += k;
+      let k = sc.key === 'Space' ? 'Space' : (sc.key.length === 1 ? sc.key.toUpperCase() : sc.key);
+      if(window.QPLAT && QPLAT.formatShortcut) k = QPLAT.formatShortcut(k);
+      syms.push(k);
     }
-    return p || '（未设置）';
+    const sep = (window.QPLAT && QPLAT.macSep) || '\u2009';
+    return syms.join(sep) || '（未设置）';
   }
   const parts = [];
   if(sc.ctrl) parts.push('Ctrl');
@@ -1087,6 +1093,27 @@ function scText(sc){
   if(sc.meta) parts.push('Win');
   if(sc.key) parts.push(sc.key.length===1 ? sc.key.toUpperCase() : sc.key.toUpperCase());
   return parts.join('+') || '（未设置）';
+}
+
+// scRawTipK 生成写入 data-tip-k 的值：默认/跨平台绑定保持原始键名由悬浮时动态格式化，
+// macOS 上用户显式录制的物理 Control 则直接写入已格式化的 ⌃ 组合（formatShortcut 幂等透传）。
+function scRawTipK(sc){
+  if(window.QPLAT && QPLAT.isMac && sc.rawCtrl === true) return scText(sc);
+  const parts = [];
+  if(sc.ctrl) parts.push('Ctrl');
+  if(sc.alt) parts.push('Alt');
+  if(sc.shift) parts.push('Shift');
+  if(sc.meta) parts.push('Win');
+  if(sc.key) parts.push(sc.key === 'Space' ? 'Space' : (sc.key.length === 1 ? sc.key.toUpperCase() : sc.key));
+  return parts.join('+') || '';
+}
+
+function syncBtnClearTip(){
+  const btn = $('#btnClear');
+  if(!btn) return;
+  const k = scRawTipK(scCurrent);
+  if(k) btn.setAttribute('data-tip-k', k);
+  else btn.removeAttribute('data-tip-k');
 }
 
 // 从 keydown 事件解析快捷键对象
@@ -1098,7 +1125,14 @@ function scFromEvent(e){
   if(key === ' ') key = 'Space';
   else if(e.altKey && window.QPLAT) key = QPLAT.eventKey(e);
   else if(key.length === 1) key = key.toLowerCase();
-  return { ctrl:e.ctrlKey, shift:e.shiftKey, alt:e.altKey, meta:e.metaKey, key };
+  return {
+    ctrl: e.ctrlKey,
+    shift: e.shiftKey,
+    alt: e.altKey,
+    meta: e.metaKey,
+    rawCtrl: !!(window.QPLAT && QPLAT.isMac && e.ctrlKey),
+    key
+  };
 }
 
 // 判断事件是否匹配当前快捷键
@@ -1107,7 +1141,7 @@ function scMatch(e){
   const key = (e.altKey && window.QPLAT) ? QPLAT.eventKey(e) : (e.key.length === 1 ? e.key.toLowerCase() : e.key);
   const keyOK = (sc.key === key || (sc.key==='Space' && e.key===' '));
   if(!keyOK) return false;
-  if(window.QPLAT && QPLAT.isMac && sc.ctrl && !sc.meta && e.metaKey && !e.ctrlKey){
+  if(window.QPLAT && QPLAT.isMac && sc.ctrl && !sc.meta && sc.rawCtrl !== true && e.metaKey && !e.ctrlKey){
     return !!sc.shift === e.shiftKey && !!sc.alt === e.altKey;
   }
   return !!sc.ctrl === e.ctrlKey && !!sc.shift === e.shiftKey &&
@@ -1170,7 +1204,9 @@ function initShortcutsWindow(){
     const sc = scFromEvent(e);
     if(!sc) return;
     if(!sc.ctrl && !sc.alt && !sc.shift && !sc.meta){
-      toast('请至少包含 Ctrl / Alt / Shift 中的一个修饰键');
+      toast((window.QPLAT && QPLAT.isMac)
+        ? '请至少包含 ⌘ / ⌥ / ⇧ / ⌃ 中的一个修饰键'
+        : '请至少包含 Ctrl / Alt / Shift 中的一个修饰键');
       return;
     }
     scCurrent = sc;
@@ -1187,10 +1223,11 @@ function initShortcutsWindow(){
 
 function bindShortcutDrawer(){
   window.openShortcutDrawer = openShortcutDrawer;
+  syncBtnClearTip();
 
   // 主窗口监听独立快捷键窗口写入 localStorage 的变更，即时生效
   window.addEventListener('storage', (e) => {
-    if(e.key === SC_KEY) loadShortcut();
+    if(e.key === SC_KEY){ loadShortcut(); syncBtnClearTip(); }
     else if(e.key === SC_HL_KEY) scHLLoad();
   });
 

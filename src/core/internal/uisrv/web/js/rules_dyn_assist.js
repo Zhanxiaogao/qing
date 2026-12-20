@@ -580,7 +580,7 @@
       + '<span class="da-side-tag" id="daSideTag">动态响应</span>'
       + '<span class="da-applied-badge" id="daAppliedBadge" hidden></span>'
       + '<span class="spacer"></span>'
-      + '<button class="redlg-x" id="daCloseX" type="button" title="关闭 (Esc)">✕</button>'
+      + '<button class="redlg-x" id="daCloseX" type="button" title="' + esc(window.QPLAT && QPLAT.formatShortcutText ? QPLAT.formatShortcutText('关闭 (Esc)') : '关闭 (Esc)') + '">✕</button>'
       + '</div>'
       + '<div class="da-topbar">'
       + '<div class="da-flow-pick">'

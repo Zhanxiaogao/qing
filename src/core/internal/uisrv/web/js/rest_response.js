@@ -484,7 +484,7 @@ function renderRespPane(tab){
   }
   const res = tab.lastResult;
   if(!res){
-    pane.innerHTML = `<div class="rest-empty">输入 URL 并点击「发送」或按 Ctrl+Enter 发起请求</div>`;
+    pane.innerHTML = `<div class="rest-empty">${window.QPLAT && QPLAT.formatShortcutText ? QPLAT.formatShortcutText('输入 URL 并点击「发送」或按 Ctrl+Enter 发起请求') : '输入 URL 并点击「发送」或按 Ctrl+Enter 发起请求'}</div>`;
     return;
   }
   if(res.error && !res.statusCode){

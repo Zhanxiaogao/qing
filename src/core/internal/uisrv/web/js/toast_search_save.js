@@ -269,9 +269,10 @@ var QFINDBAR = (function(){
       if(title) b.title = title;
       return b;
     }
-    var bPrev = makeNavBtn(ICONS.prev, '上一个 (Shift+Enter)');
-    var bNext = makeNavBtn(ICONS.next, '下一个 (Enter)');
-    var bClose = makeNavBtn(ICONS.close, '关闭 (Escape)');
+    var _fmtTip = function(s){ return (window.QPLAT && QPLAT.formatShortcutText) ? QPLAT.formatShortcutText(s) : s; };
+    var bPrev = makeNavBtn(ICONS.prev, _fmtTip('上一个 (Shift+Enter)'));
+    var bNext = makeNavBtn(ICONS.next, _fmtTip('下一个 (Enter)'));
+    var bClose = makeNavBtn(ICONS.close, _fmtTip('关闭 (Escape)'));
     nav.appendChild(bPrev);
     nav.appendChild(bNext);
     nav.appendChild(bClose);

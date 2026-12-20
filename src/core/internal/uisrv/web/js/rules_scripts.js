@@ -1254,7 +1254,7 @@
             qSvg('ic_action_download', 'qs-ico') + '</button>' +
           '<button class="qs-tool" id="qsTplBtn" title="模板 - 管理模板">' +
             qSvg('ic_action_template', 'qs-ico') + '</button>' +
-          '<button class="qs-tool" id="qsSaveBtn" title="保存 Ctrl+S">' +
+          '<button class="qs-tool" id="qsSaveBtn" title="' + qesc(window.QPLAT ? QPLAT.formatShortcutText('保存 Ctrl+S') : '保存 Ctrl+S') + '">' +
             qSvg('ic_action_save', 'qs-ico') + '</button>' +
         '</span>' +
       '</div>' +
@@ -1387,7 +1387,7 @@
     if(btn){
       if(typeof setBtnDisabled === 'function') setBtnDisabled(btn, !ok, !ok ? '请先填写匹配 URL 后再保存' : '');
       else btn.disabled = !ok;
-      if(ok) btn.title = '保存 Ctrl+S';
+      if(ok) btn.title = window.QPLAT ? QPLAT.formatShortcutText('保存 Ctrl+S') : '保存 Ctrl+S';
     }
     var hint = document.getElementById('qsUrlHint');
     if(hint){ hint.textContent = ok ? '通配符已启用' : '必填：填写后本条规则才会参与匹配'; hint.style.color = ok ? '' : 'var(--accent)'; }
@@ -1589,8 +1589,8 @@
       getInter().then(function(j){ paint(!!(j.config && j.config.scriptEnabled)); })
                  .catch(function(){ paint(false); });
       function paint(enabled){
-        m.innerHTML = menuHTML([
-          { act:'toggle', label: enabled ? '禁用' : '启用', sc:'Ctrl+Shift+P' },
+        m.innerHTML = thMenuHTML([
+          { act:'toggle', label: enabled ? '禁用' : '启用', sc:'Shift+Ctrl+Alt+P' },
           { sep:1 },
           { act:'env', label:'脚本环境' },
           { sep:1 },

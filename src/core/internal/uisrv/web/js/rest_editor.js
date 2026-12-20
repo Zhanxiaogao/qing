@@ -361,7 +361,7 @@ function renderKVEditor(host, list, opts){
       <button class="btn sm" id="restKvMode" type="button">${isText ? '表格模式' : '文本模式'}</button>
       <button class="btn sm" id="restKvClear" type="button">清空</button>
       ${opts.extraBtnHtml || ''}
-      <span class="rest-form-hint u-mla">${isText ? '每行 key: value，Ctrl+/ 注释禁用' : '支持 <<变量>> 引用'}</span>
+      <span class="rest-form-hint u-mla">${isText ? (window.QPLAT && QPLAT.formatShortcutText ? QPLAT.formatShortcutText('每行 key: value，Ctrl+/ 注释禁用') : '每行 key: value，Ctrl+/ 注释禁用') : '支持 <<变量>> 引用'}</span>
     </div>
     ${isText
       ? `<textarea class="rest-text-ta" id="restKvTa" spellcheck="false" placeholder="key: value">${esc(kvToText(rows))}</textarea>`
@@ -923,7 +923,7 @@ function renderReqBodyPane(body, tab){
   // text / json / xml / raw
   box.innerHTML = `<div class="rest-cm-wrap">
     <div class="edx-head">
-      <span class="rest-form-hint">支持 Ctrl+F 查找替换${b.mode === 'json' ? ' · 支持 // 与 /* */ 注释（发送时自动剥离）' : ''}</span>
+      <span class="rest-form-hint">${window.QPLAT && QPLAT.formatShortcutText ? QPLAT.formatShortcutText('支持 Ctrl+F 查找替换') : '支持 Ctrl+F 查找替换'}${b.mode === 'json' ? ' · 支持 // 与 /* */ 注释（发送时自动剥离）' : ''}</span>
       ${b.mode === 'json' ? `<button class="btn sm" id="restJsonFmt" type="button">格式化</button><button class="btn sm" id="restJsonMin" type="button">压缩</button>` : ''}
       <span class="edx-acts u-mla" id="restBodyEdxActs"></span>
     </div>

@@ -852,7 +852,7 @@ function renderKindBar(){
     + `<span class="qsel-lbl kind-filter-lbl"><span class="kf-name">已保存条件</span><span class="kf-sep">·</span><span class="kf-val" data-qfsaved-val="1"></span></span>`
     + `<svg class="qsel-car" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><use href="/web/icons/sprite.svg#ui_chevron_down"/></svg>`
     + `</button></span>`;
-  html += '<button type="button" class="btn sm kind-save-btn" data-qfsave="1" title="把搜索行里的条件保存到这一栏（Ctrl+F 配置条件）">保存条件</button>';
+  html += '<button type="button" class="btn sm kind-save-btn" data-qfsave="1" title="' + esc(window.QPLAT && QPLAT.formatShortcutText ? QPLAT.formatShortcutText('把搜索行里的条件保存到这一栏（Ctrl+F 配置条件）') : '把搜索行里的条件保存到这一栏（Ctrl+F 配置条件）') + '">保存条件</button>';
   html += '</div>';
   bar.innerHTML = html;
   const leftBox = bar.querySelector('.kindbar-left');

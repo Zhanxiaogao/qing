@@ -1383,9 +1383,10 @@ async function gwQuickMenu(x, y){
     const on = !!(cur && cur.enabled === true);
     const locked = !on;
     const lockedWhy = locked ? ' data-why="网关总开关已禁用，请先启用"' : '';
+    const fmtSc = (k) => (window.QPLAT ? QPLAT.formatShortcut(k) : k);
     // 总开关纯文字切换（不打勾），与重写/断点/左上角调试菜单保持一致
     let h = '<div class="item" data-c="toggle"><span class="tick"></span><span>'
-          + (on ? '禁用' : '启用') + '</span><span class="arrow">Ctrl+Shift+G</span></div>';
+          + (on ? '禁用' : '启用') + '</span><span class="arrow">' + esc(fmtSc('Ctrl+Shift+G')) + '</span></div>';
     const ents = (cur && cur.gateways) || [];
     h += '<div class="sep"></div>';
     if(ents.length){
@@ -1397,8 +1398,8 @@ async function gwQuickMenu(x, y){
       h += '<div class="item disabled"><span class="tick"></span><span>（暂无规则）</span></div>';
     }
     h += '<div class="sep"></div>'
-      + '<div class="item" data-c="add"><span class="tick"></span><span>添加规则</span><span class="arrow">Shift+Alt+G</span></div>'
-      + '<div class="item" data-c="manage"><span class="tick"></span><span>管理规则</span><span class="arrow">Alt+G</span></div>';
+      + '<div class="item" data-c="add"><span class="tick"></span><span>添加规则</span><span class="arrow">' + esc(fmtSc('Shift+Alt+G')) + '</span></div>'
+      + '<div class="item" data-c="manage"><span class="tick"></span><span>管理规则</span><span class="arrow">' + esc(fmtSc('Alt+G')) + '</span></div>';
     m.innerHTML = h;
   };
   paint();

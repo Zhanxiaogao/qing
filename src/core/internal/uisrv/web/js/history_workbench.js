@@ -1129,7 +1129,7 @@ function renderListTabs(){
       (it.live ? '' : `<span class="lt-x" data-close="1" data-tip="关闭标签">${qSvg('ic_close')}</span>`) +
     `</div>`
   ).join('') +
-  `<button class="rest-tab-add" id="btnNewApiTab" type="button" data-tip="新建 API 请求 (Ctrl+T · 右键从剪贴板导入)">+</button>` +
+  `<button class="rest-tab-add" id="btnNewApiTab" type="button" data-tip="${esc(window.QPLAT && QPLAT.formatShortcutText ? QPLAT.formatShortcutText('新建 API 请求 (Ctrl+T · 右键从剪贴板导入)') : '新建 API 请求 (Ctrl+T · 右键从剪贴板导入)')}">+</button>` +
   (/^(api|coll|env):/.test(String(state.listTab || '')) ? `<div class="rest-env-switch" id="restEnvSwitch"></div>` : ''));
 
   box.querySelectorAll('.ltab').forEach(el => {

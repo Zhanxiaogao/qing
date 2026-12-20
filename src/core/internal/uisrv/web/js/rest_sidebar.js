@@ -1001,13 +1001,14 @@ function openCustomMethodsDialog(){
 }
 
 function openSendComboMenu(anchor, tab){
+  const fmtSc = (k) => (window.QPLAT ? QPLAT.formatShortcut(k) : k);
   let menu = q('restSendComboMenu');
   if(!menu){ menu = document.createElement('div'); menu.id = 'restSendComboMenu'; menu.className = 'colmenu'; document.body.appendChild(menu); }
   menu.innerHTML = `
     <div class="item" data-sa="sendall"><span>发送全部请求</span></div>
     <div class="item" data-sa="cancelall"><span>取消全部请求</span></div>
     <div class="sep"></div>
-    <div class="item" data-sa="savecoll"><span>保存到集合…</span><span class="sc">Ctrl+S</span></div>`;
+    <div class="item" data-sa="savecoll"><span>保存到集合…</span><span class="sc">${esc(fmtSc('Ctrl+S'))}</span></div>`;
   const r = anchor.getBoundingClientRect();
   showRestMenu('restSendComboMenu', menu, r.right - 190, r.bottom + 4, [anchor]);
   menu.onclick = (e) => {
@@ -1022,16 +1023,17 @@ function openSendComboMenu(anchor, tab){
 }
 
 function openApiMoreMenu(anchor, tab){
+  const fmtSc = (k) => (window.QPLAT ? QPLAT.formatShortcut(k) : k);
   let menu = q('restMoreMenu');
   if(!menu){ menu = document.createElement('div'); menu.id = 'restMoreMenu'; menu.className = 'colmenu'; document.body.appendChild(menu); }
   menu.innerHTML = `
-    <div class="item" data-ma="impcurl"><span>导入 cURL…</span><span class="sc">Ctrl+I</span></div>
-    <div class="item" data-ma="expcurl"><span>导出 cURL…</span><span class="sc">Ctrl+E</span></div>
-    <div class="item" data-ma="codegen"><span>生成代码…</span><span class="sc">Alt+S</span></div>
+    <div class="item" data-ma="impcurl"><span>导入 cURL…</span><span class="sc">${esc(fmtSc('Ctrl+I'))}</span></div>
+    <div class="item" data-ma="expcurl"><span>导出 cURL…</span><span class="sc">${esc(fmtSc('Ctrl+E'))}</span></div>
+    <div class="item" data-ma="codegen"><span>生成代码…</span><span class="sc">${esc(fmtSc('Alt+S'))}</span></div>
     <div class="sep"></div>
     <div class="item" data-ma="cookies"><span>管理 Cookie Jar…</span></div>
     <div class="item" data-ma="dup"><span>复制当前标签页</span></div>
-    <div class="item" data-ma="reset"><span>重置当前请求</span><span class="sc">Ctrl+R</span></div>
+    <div class="item" data-ma="reset"><span>重置当前请求</span><span class="sc">${esc(fmtSc('Ctrl+R'))}</span></div>
     <div class="item" data-ma="clear"><span>清空当前请求</span></div>`;
   const r = anchor.getBoundingClientRect();
   showRestMenu('restMoreMenu', menu, r.right - 200, r.bottom + 4, [anchor]);
@@ -1160,11 +1162,12 @@ function openRestTabMenu(key, x, y, anchor){
   if(!tab) return;
   let menu = q('restTabMenu');
   if(!menu){ menu = document.createElement('div'); menu.id = 'restTabMenu'; menu.className = 'colmenu'; document.body.appendChild(menu); }
+  const fmtSc = (k) => (window.QPLAT ? QPLAT.formatShortcut(k) : k);
   const isApi = tab.kind === 'api';
   menu.innerHTML = `
-    ${isApi ? `<div class="item" data-ta="send"><span>发送请求</span><span class="sc">Ctrl+Enter</span></div>
+    ${isApi ? `<div class="item" data-ta="send"><span>发送请求</span><span class="sc">${esc(fmtSc('Ctrl+Enter'))}</span></div>
       <div class="item" data-ta="dup"><span>复制标签</span></div>
-      <div class="item" data-ta="save"><span>保存到集合…</span><span class="sc">Ctrl+S</span></div>
+      <div class="item" data-ta="save"><span>保存到集合…</span><span class="sc">${esc(fmtSc('Ctrl+S'))}</span></div>
       <div class="item" data-ta="expcurl"><span>导出 cURL…</span></div>
       <div class="item" data-ta="reset"><span>重置修改</span></div>
       <div class="sep"></div>` : ''}
