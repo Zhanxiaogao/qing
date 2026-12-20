@@ -27,14 +27,16 @@
 
 > 💡 **温馨提示**：本项目目前仍在持续迭代中，部分功能与细节尚未完全完善。如果你在使用过程中遇到任何 Bug、体验问题或有改进建议，非常欢迎提交 [Issue](https://github.com/qover12/qing/issues) 或 PR 指正！
 
-### 界面预览与视频演示
+### 界面预览
 
 <!-- 在 GitHub 网页编辑本 README 时，直接将 dist/showcase/qing-showcase-1080p.mp4 拖入此处即可替换为 GitHub 原生视频播放器 -->
+<!-- 暂未补充视频链接，先注释隐藏；补齐后取消注释即可恢复
 <p align="center">
   <a href="https://qover12.github.io/qing/#video">
     <img alt="qing 56 秒精华演示视频封面" src="assets/showcase/video-poster.png" width="100%">
   </a>
 </p>
+-->
 
 | 实时 HTTPS 解密与结构化检视 | 多端协同与 Android Flutter 抓包 |
 | :---: | :---: |
@@ -196,14 +198,16 @@ pwsh -File scripts/build-android-apk.ps1 -Release
 
 > 💡 **Note**: This project is still under active development, and some features or details may not be fully polished yet. If you encounter any bugs or have suggestions for improvement, please feel free to open an [Issue](https://github.com/qover12/qing/issues) or submit a PR!
 
-### Visual Showcase & Demo
+### Visual Showcase
 
 <!-- Drag dist/showcase/qing-showcase-1080p.mp4 into GitHub's web README editor to embed the native video player -->
+<!-- Video link not ready yet; uncomment once the demo video is published
 <p align="center">
   <a href="https://qover12.github.io/qing/#video">
     <img alt="qing 56s demo video cover" src="assets/showcase/video-poster.png" width="100%">
   </a>
 </p>
+-->
 
 | Real-Time HTTPS Capture & Inspection | Multi-Device Collab & Android Flutter |
 | :---: | :---: |
