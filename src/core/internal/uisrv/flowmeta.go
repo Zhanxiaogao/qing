@@ -15,11 +15,11 @@ package uisrv
 // 详见 proxy/flowmeta.go 里"为什么不能让不认识的值落库"的说明。
 
 import (
-	"fmt"
 	"net/http"
 	"strings"
 	"unicode/utf8"
 
+	"qing/core/internal/i18n"
 	"qing/core/internal/proxy"
 )
 
@@ -42,7 +42,7 @@ const remarkMaxRunes = 2000
 // 都必须让调用方看见，否则用户会看到"设置成功但列表没颜色"。
 func (a *Server) handleFlowHighlight(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodPost {
-		writeJSON(w, http.StatusMethodNotAllowed, map[string]any{"ok": false, "error": "只支持 POST"})
+		writeJSON(w, http.StatusMethodNotAllowed, map[string]any{"ok": false, "error": a.tReq(r, i18n.KeyCoreErrPostOnly)})
 		return
 	}
 	var in flowMetaReq
@@ -65,7 +65,7 @@ func (a *Server) handleFlowHighlight(w http.ResponseWriter, r *http.Request) {
 // 用空串表达会把「没传」和「设为未读」混在一起。
 func (a *Server) handleFlowRead(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodPost {
-		writeJSON(w, http.StatusMethodNotAllowed, map[string]any{"ok": false, "error": "只支持 POST"})
+		writeJSON(w, http.StatusMethodNotAllowed, map[string]any{"ok": false, "error": a.tReq(r, i18n.KeyCoreErrPostOnly)})
 		return
 	}
 	var in struct {
@@ -76,7 +76,7 @@ func (a *Server) handleFlowRead(w http.ResponseWriter, r *http.Request) {
 		return // decodeJSONBody 内部已经写好响应
 	}
 	if in.Value == nil {
-		writeJSON(w, http.StatusBadRequest, map[string]any{"ok": false, "error": "缺少 value（true=标记已阅，false=取消已阅）"})
+		writeJSON(w, http.StatusBadRequest, map[string]any{"ok": false, "error": a.tReq(r, i18n.KeyCoreMetaMissingValue)})
 		return
 	}
 	v := *in.Value
@@ -108,7 +108,7 @@ func (a *Server) handleAutoHighlight(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		if in.Config == nil {
-			writeJSON(w, 400, map[string]any{"ok": false, "error": "缺少 config"})
+			writeJSON(w, 400, map[string]any{"ok": false, "error": a.tReq(r, i18n.KeyCoreMetaMissingConfig)})
 			return
 		}
 		if err := a.srv.SetAutoHLConfig(in.Config); err != nil {
@@ -117,7 +117,7 @@ func (a *Server) handleAutoHighlight(w http.ResponseWriter, r *http.Request) {
 		}
 		writeJSON(w, 200, map[string]interface{}{"ok": true, "config": a.srv.AutoHLConfig()})
 	default:
-		writeJSON(w, http.StatusMethodNotAllowed, map[string]any{"ok": false, "error": "只支持 GET / PUT"})
+		writeJSON(w, http.StatusMethodNotAllowed, map[string]any{"ok": false, "error": a.tReq(r, i18n.KeyCoreMetaGetPutOnly)})
 	}
 }
 
@@ -126,7 +126,7 @@ func (a *Server) handleAutoHighlight(w http.ResponseWriter, r *http.Request) {
 // 所以这里**不**做"空值拒绝"——那会与"取消备注"的需求直接冲突。
 func (a *Server) handleFlowRemark(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodPost {
-		writeJSON(w, http.StatusMethodNotAllowed, map[string]any{"ok": false, "error": "只支持 POST"})
+		writeJSON(w, http.StatusMethodNotAllowed, map[string]any{"ok": false, "error": a.tReq(r, i18n.KeyCoreErrPostOnly)})
 		return
 	}
 	var in flowMetaReq
@@ -138,7 +138,7 @@ func (a *Server) handleFlowRemark(w http.ResponseWriter, r *http.Request) {
 	if utf8.RuneCountInString(v) > remarkMaxRunes {
 		writeJSON(w, http.StatusBadRequest, map[string]any{
 			"ok":    false,
-			"error": fmt.Sprintf("备注过长：最多 %d 个字", remarkMaxRunes),
+			"error": a.tReq(r, i18n.KeyCoreMetaRemarkTooLong, "max", remarkMaxRunes),
 		})
 		return
 	}

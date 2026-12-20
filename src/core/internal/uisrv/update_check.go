@@ -13,6 +13,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"qing/core/internal/i18n"
 )
 
 const (
@@ -106,7 +108,7 @@ func (a *Server) handleUpdateCheck(w http.ResponseWriter, r *http.Request) {
 
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, updateCheckEndpoint, nil)
 	if err != nil {
-		resp.Error = fmt.Sprintf("构造更新请求失败: %v", err)
+		resp.Error = a.tReq(r, i18n.KeyCoreUpdBuildReqFail, "err", err)
 		writeJSON(w, http.StatusOK, resp)
 		return
 	}
@@ -116,7 +118,7 @@ func (a *Server) handleUpdateCheck(w http.ResponseWriter, r *http.Request) {
 
 	httpResp, err := cli.Do(req)
 	if err != nil {
-		resp.Error = fmt.Sprintf("无法连接 GitHub 更新服务（%v），可点击下方按钮直接前往 Releases 页面查看", err)
+		resp.Error = a.tReq(r, i18n.KeyCoreUpdConnectFail, "err", err)
 		writeJSON(w, http.StatusOK, resp)
 		return
 	}
@@ -124,36 +126,36 @@ func (a *Server) handleUpdateCheck(w http.ResponseWriter, r *http.Request) {
 
 	if httpResp.StatusCode == http.StatusForbidden || httpResp.StatusCode == http.StatusTooManyRequests {
 		resp.RateLimited = true
-		resp.Error = "GitHub API 访问频率受限（未认证每小时限 60 次），请稍后重试或直接前往 Releases 页面查看"
+		resp.Error = a.tReq(r, i18n.KeyCoreUpdRateLimited)
 		writeJSON(w, http.StatusOK, resp)
 		return
 	}
 	if httpResp.StatusCode == http.StatusNotFound {
-		resp.Error = "仓库尚未发布正式 Release，请前往 Releases 页面查看"
+		resp.Error = a.tReq(r, i18n.KeyCoreUpdNoRelease)
 		writeJSON(w, http.StatusOK, resp)
 		return
 	}
 	if httpResp.StatusCode != http.StatusOK {
-		resp.Error = fmt.Sprintf("GitHub 更新服务返回异常状态（HTTP %d），请前往 Releases 页面查看", httpResp.StatusCode)
+		resp.Error = a.tReq(r, i18n.KeyCoreUpdBadStatus, "status", httpResp.StatusCode)
 		writeJSON(w, http.StatusOK, resp)
 		return
 	}
 
 	body, err := io.ReadAll(io.LimitReader(httpResp.Body, updateCheckMaxBytes))
 	if err != nil {
-		resp.Error = fmt.Sprintf("读取更新信息失败: %v", err)
+		resp.Error = a.tReq(r, i18n.KeyCoreUpdReadFail, "err", err)
 		writeJSON(w, http.StatusOK, resp)
 		return
 	}
 
 	var rel githubReleasePayload
 	if err := json.Unmarshal(body, &rel); err != nil {
-		resp.Error = fmt.Sprintf("解析更新信息失败: %v", err)
+		resp.Error = a.tReq(r, i18n.KeyCoreUpdParseFail, "err", err)
 		writeJSON(w, http.StatusOK, resp)
 		return
 	}
 	if rel.Draft || rel.Prerelease || strings.TrimSpace(rel.TagName) == "" {
-		resp.Error = "未找到可用的正式发行版，请前往 Releases 页面查看"
+		resp.Error = a.tReq(r, i18n.KeyCoreUpdNoStable)
 		writeJSON(w, http.StatusOK, resp)
 		return
 	}
@@ -341,7 +343,7 @@ func formatDeviceLabel(goos, binArch, hostArch string, translated bool) string {
 		arch = strings.TrimSpace(binArch)
 	}
 	if translated && binArch != "" && binArch != arch {
-		return fmt.Sprintf("%s · %s（当前运行 %s 转译）", osName, arch, binArch)
+		return i18n.TActive(i18n.KeyCoreUpdRosettaLabel, "os", osName, "arch", arch, "bin", binArch)
 	}
 	if arch == "" {
 		return osName

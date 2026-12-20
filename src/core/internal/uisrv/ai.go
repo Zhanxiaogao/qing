@@ -1,6 +1,7 @@
 package uisrv
 
 import (
+	"qing/core/internal/i18n"
 	"context"
 	"encoding/json"
 	"fmt"
@@ -166,7 +167,7 @@ func (a *Server) handleAIPing(w http.ResponseWriter, r *http.Request) {
 	_ = json.Unmarshal(raw, &in)
 	prof, ok := a.aiStore.GetProfile(in.ProfileID)
 	if !ok {
-		http.Error(w, "profile 不存在", http.StatusBadRequest)
+		http.Error(w, a.tReq(r, i18n.KeyCoreErrAiProfileNotFound), http.StatusBadRequest)
 		return
 	}
 	key, err := a.aiStore.ResolveKey(in.ProfileID)
@@ -202,7 +203,7 @@ func (a *Server) handleAIModels(w http.ResponseWriter, r *http.Request) {
 		}
 		p, ok := a.aiStore.GetProfile(id)
 		if !ok {
-			http.Error(w, "profile 不存在", http.StatusBadRequest)
+			http.Error(w, a.tReq(r, i18n.KeyCoreErrAiProfileNotFound), http.StatusBadRequest)
 			return
 		}
 		prof = p
@@ -245,7 +246,7 @@ func (a *Server) handleAIModels(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if strings.TrimSpace(prof.BaseURL) == "" {
-		http.Error(w, "Base URL 为空", http.StatusBadRequest)
+		http.Error(w, a.tReq(r, i18n.KeyCoreErrAiBaseUrlEmpty), http.StatusBadRequest)
 		return
 	}
 	models, err := a.aiClient.ListModels(r.Context(), prof, key)
@@ -306,7 +307,7 @@ func (a *Server) handleAIChat(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if strings.TrimSpace(in.Message) == "" && len(in.Images) == 0 {
-		http.Error(w, "message 不能为空（或至少附一张图片）", http.StatusBadRequest)
+		http.Error(w, a.tReq(r, i18n.KeyCoreErrAiMsgEmpty), http.StatusBadRequest)
 		return
 	}
 	if err := ai.ValidateImages(in.Images); err != nil {
@@ -324,7 +325,7 @@ func (a *Server) handleAIChat(w http.ResponseWriter, r *http.Request) {
 	}
 	prof, ok := a.aiStore.GetProfile(profID)
 	if !ok || prof.BaseURL == "" {
-		http.Error(w, "尚未配置可用的模型 profile（请在设置 → AI 里填写 Base URL 与模型名）", http.StatusBadRequest)
+		http.Error(w, a.tReq(r, i18n.KeyCoreErrAiNoProfile), http.StatusBadRequest)
 		return
 	}
 	// 本轮模型覆盖：只改这次请求用的副本，不回写 profile。
@@ -332,7 +333,7 @@ func (a *Server) handleAIChat(w http.ResponseWriter, r *http.Request) {
 		prof.Model = m
 	}
 	if prof.Model == "" {
-		http.Error(w, "尚未选择模型（请在模型列表里选一个，或到设置 → AI 里添加）", http.StatusBadRequest)
+		http.Error(w, a.tReq(r, i18n.KeyCoreErrAiNoModel), http.StatusBadRequest)
 		return
 	}
 	// 本轮档位覆盖：只改这一次请求用的副本，**不回写 profile**（profile 的
@@ -537,7 +538,7 @@ func (a *Server) handleAIProfileModels(w http.ResponseWriter, r *http.Request) {
 	}
 	id := strings.TrimSpace(in.ProfileID)
 	if id == "" {
-		http.Error(w, "profileId 不能为空", http.StatusBadRequest)
+		http.Error(w, a.tReq(r, i18n.KeyCoreErrAiProfileIdEmpty), http.StatusBadRequest)
 		return
 	}
 	cfg, err := a.aiStore.UpdateProfileModels(id, in.Add, in.Remove)
@@ -574,11 +575,11 @@ func (a *Server) handleAIApprove(w http.ResponseWriter, r *http.Request) {
 		conv.mu.Unlock()
 	}
 	if rn == nil {
-		http.Error(w, "对话不存在或已结束", http.StatusNotFound)
+		http.Error(w, a.tReq(r, i18n.KeyCoreErrAiChatNotFound), http.StatusNotFound)
 		return
 	}
 	if !rn.ResolveApproval(in.RequestID, in.Approved, in.Always) {
-		http.Error(w, "审批请求不存在（可能已超时）", http.StatusNotFound)
+		http.Error(w, a.tReq(r, i18n.KeyCoreErrAiApprovalNotFound), http.StatusNotFound)
 		return
 	}
 	writeJSON(w, 200, map[string]string{"status": "ok"})

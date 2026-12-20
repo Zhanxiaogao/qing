@@ -7,16 +7,16 @@ function workFolderMenuItems(kind, fo){
   const has = !!(fo && fo.items && fo.items.length);
   const builtin = !!(fo && fo.builtin);
   const items = [];
-  if(kind === 'bm') items.push({ label:'新建书签', act:'addbm' });
-  items.push({ label:'重命名', act:'rename', disabled: builtin, why: builtin ? '内置文件夹不可重命名' : '' });
+  if(kind === 'bm') items.push({ label:QI18N.t('fx.add_bookmark'), act:'addbm' });
+  items.push({ label:QI18N.t('wp.rename'), act:'rename', disabled: builtin, why: builtin ? QI18N.t('wp.builtin_no_rename') : '' });
   if(kind === 'bm'){
     items.push({ sep:true });
-    items.push({ label:'全选',   act:'selall',  disabled: !has, why: !has ? '文件夹里没有内容' : '' });
-    items.push({ label:'全不选', act:'selnone', disabled: !has, why: !has ? '文件夹里没有内容' : '' });
+    items.push({ label:QI18N.t('fx.select_all'), act:'selall', disabled: !has, why: !has ? QI18N.t('wp.folder_empty') : '' });
+    items.push({ label:QI18N.t('wp.select_none'), act:'selnone', disabled: !has, why: !has ? QI18N.t('wp.folder_empty') : '' });
   }
   items.push({ sep:true });
-  items.push({ label:'清空', act:'clear', disabled: !has, why: !has ? '文件夹里没有内容' : '' });
-  items.push({ label:'删除', act:'del',   disabled: builtin, why: builtin ? '内置文件夹不可删除' : '' });
+  items.push({ label:QI18N.t('jank.clear_btn'), act:'clear', disabled: !has, why: !has ? QI18N.t('wp.folder_empty') : '' });
+  items.push({ label:QI18N.t('common.delete'), act:'del', disabled: builtin, why: builtin ? QI18N.t('wp.builtin_no_del') : '' });
   return items;
 }
 // （批二）：设备 / 应用程序 / 域名 条目的右键菜单。
@@ -24,24 +24,33 @@ function workFolderMenuItems(kind, fo){
 // 结构 分组不提供菜单（用户没要求）。
 function workFacetMenuItems(key, value, pkg){
   const g = WORK_GROUP_BY[key];
-  if(!g || g.kind !== 'facet' || key === '结构') return null;
+  if(!g || g.kind !== 'facet' || key === '结构') return null; // i18n-ignore: internal group key
   const items = [];
-  items.push({ label: workIsPinned(key, value) ? '取消固定' : '固定', act:'pin' });
-  if(key === '设备') items.push({ label:'设置别名', act:'alias' });
-  if(key === '应用程序'){
-    const unknown = !value || value === '未知应用';
+  const gwOk = (typeof openGatewayWindow === 'function');
+  items.push({ label: workIsPinned(key, value) ? QI18N.t('wp.unpin') : QI18N.t('wp.pin'), act:'pin' });
+  if(key === '设备') items.push({ label:QI18N.t('wp.set_alias'), act:'alias' }); // i18n-ignore: internal group key
+  if(key === '应用程序'){ // i18n-ignore: internal group key
+    const unknown = !value || value === '未知应用' || value === QI18N.t('fc.unknown_app'); // i18n-ignore: legacy sentinel
     if(!unknown){
-      items.push({ label:'复制名称', act:'copyname' });
-      if(pkg) items.push({ label:'复制包名', act:'copypkg' });
-      else    items.push({ label:'复制目录', act:'copydir' });
+      items.push({ label:QI18N.t('wp.copy_name'), act:'copyname' });
+      if(pkg) items.push({ label:QI18N.t('wp.copy_pkg'), act:'copypkg' });
+      else items.push({ label:QI18N.t('wp.copy_dir'), act:'copydir' });
+      items.push({ sep:true });
+      items.push({ label:QI18N.t('wp.new_gateway'), act:'newgw', disabled: !gwOk, why: !gwOk ? QI18N.t('fx.no_gw_win') : '' });
     }
   }
-  if(key === '域名') items.push({ label:'复制', act:'copy' });
+  if(key === '域名'){ // i18n-ignore: internal group key
+    items.push({ label:QI18N.t('common.copy'), act:'copy' });
+    if(String(value || '').trim()){
+      items.push({ sep:true });
+      items.push({ label:QI18N.t('wp.new_gateway'), act:'newgw', disabled: !gwOk, why: !gwOk ? QI18N.t('fx.no_gw_win') : '' });
+    }
+  }
   // 「我的收藏」是虚拟批次：删除语义不同（只从收藏移除），这里不出删除项。
   if(!(isBatchTab() && isFavTabId(String(state.listTab).slice(6)))){
     items.push({ sep:true });
-    items.push({ label:'删除', act:'fdel' });
-    items.push({ label:'删除其他', act:'fdelother' });
+    items.push({ label:QI18N.t('common.delete'), act:'fdel' });
+    items.push({ label:QI18N.t('wp.delete_others'), act:'fdelother' });
   }
   return items;
 }
@@ -49,20 +58,22 @@ function workGroupMenuItems(key){
   const g = WORK_GROUP_BY[key];
   if(!g || g.kind === 'facet') return null;   // 设备/应用程序/域名/结构 不出右键菜单
   return [
-    { label:'新建文件夹', act:'newfolder' },
+    { label:QI18N.t('wp.new_folder'), act:'newfolder' },
     { sep:true },
-    { label: workTree.open[key] ? '折叠' : '展开', act:'toggle' },
+    { label: workTree.open[key] ? QI18N.t('wp.fold') : QI18N.t('fa.expand'), act:'toggle' },
   ];
 }
 function workBmLeafMenuItems(folderId, idx){
   const fo = findWorkFolder('bm', folderId);
   const it = (fo && fo.items) ? fo.items[idx] : null;
   if(!it) return null;
+  const gwOk = (typeof openGatewayWindow === 'function');
   return [
-    { label:'修改', act:'editbm' },
-    { label:'复制域名', act:'copybm' },
+    { label:QI18N.t('wp.modify'), act:'editbm' },
+    { label:QI18N.t('wp.copy_domain'), act:'copybm' },
+    { label:QI18N.t('wp.new_gateway'), act:'newgwbm', disabled: !gwOk, why: !gwOk ? QI18N.t('fx.no_gw_win') : '' },
     { sep:true },
-    { label:'删除', act:'delbm' },
+    { label:QI18N.t('common.delete'), act:'delbm' },
   ];
 }
 function hideWorkMenu(){ const m=$('#workMenu'); if(m) m.classList.remove('show'); }
@@ -103,7 +114,7 @@ async function handleWorkMenuAct(act, type, key, kind, id, value, pkg, idx){
   if(type === 'facet'){
     if(act === 'pin'){ workTogglePin(key, value); renderWorkbench(); return; }
     if(act === 'alias'){
-      const name = await openNameDialog({ title:'设置别名', label:'设备别名', placeholder: value,
+      const name = await openNameDialog({ title:QI18N.t('wp.set_alias'), label:QI18N.t('wp.device_alias'), placeholder: value,
                                           value: workAliasOf(value), optional: true });
       if(name === null) return;                    // 取消
       workSetAlias(value, name);                   // 留空 = 恢复默认名称
@@ -112,18 +123,39 @@ async function handleWorkMenuAct(act, type, key, kind, id, value, pkg, idx){
     }
     if(act === 'copyname'){
       const label = pkg ? (APP_META[value] || value) : value.replace(/\.exe$/i, '');
-      copyText(label, '已复制名称'); return;
+      copyText(label, QI18N.t('wp.copied_name')); return;
     }
-    if(act === 'copypkg'){ copyText(value, '已复制包名'); return; }
-    if(act === 'copy'){ copyText(value, '已复制域名'); return; }
+    if(act === 'copypkg'){ copyText(value, QI18N.t('wp.copied_pkg')); return; }
+    if(act === 'copy'){ copyText(value, QI18N.t('fg.copied_label', { label: QI18N.t('fx.domain') })); return; }
     if(act === 'copydir'){
       try{
         const r = await fetch(CORE + '/api/apppath?name=' + encodeURIComponent(value), { cache:'no-store' });
-        if(!r.ok){ toast('取不到该应用的目录'); return; }
+        if(!r.ok){ toast(QI18N.t('wp.app_dir_unavailable')); return; }
         const j = await r.json();
-        if(!j || !j.path){ toast('取不到该应用的目录'); return; }
-        copyText(j.path, '已复制目录');
-      }catch(e){ toast('复制失败'); }
+        if(!j || !j.path){ toast(QI18N.t('wp.app_dir_unavailable')); return; }
+        copyText(j.path, QI18N.t('wp.copied_dir'));
+      }catch(e){ toast(QI18N.t('common.copy_failed')); }
+      return;
+    }
+    if(act === 'newgw'){
+      const v = String(value || '').trim();
+      if(!v) return;
+      if(key === '应用程序'){ // i18n-ignore: internal group key
+        const disp = pkg ? (APP_META[v] || v) : v.replace(/\.exe$/i, '');
+        openNewGatewayWithPrefill({
+          ruleType: 'app',
+          action: 'bypass',
+          name: QI18N.t('gw.default_name_bypass', { target: disp }),
+          values: [v],
+        });
+      } else if(key === '域名'){ // i18n-ignore: internal group key
+        openNewGatewayWithPrefill({
+          ruleType: 'domain',
+          action: 'bypass',
+          name: QI18N.t('gw.default_name_bypass', { target: v }),
+          values: [v],
+        });
+      }
       return;
     }
     if(act === 'fdel' || act === 'fdelother'){ await workFacetDelete(key, value, act === 'fdelother'); return; }
@@ -140,7 +172,7 @@ async function handleWorkMenuAct(act, type, key, kind, id, value, pkg, idx){
         const live = rows.find(f => fl
           ? (fl._urlOnly ? flowURL(f) === it.url : f.id === fl.id)
           : (it.url && flowURL(f) === it.url));
-        if(live && live.remark === '收藏' && !isCollected(live)) live.remark = '';
+        if(live && live.remark === '收藏' && !isCollected(live)) live.remark = ''; // i18n-ignore: legacy sentinel
       });
       return;
     }
@@ -154,14 +186,25 @@ async function handleWorkMenuAct(act, type, key, kind, id, value, pkg, idx){
     const it = (fo && Array.isArray(fo.items) && Number.isInteger(idx) && idx >= 0) ? fo.items[idx] : null;
     if(!it) return;
     if(act === 'copybm'){
-      copyText(it.domain || '', '已复制域名');
+      copyText(it.domain || '', QI18N.t('fg.copied_label', { label: QI18N.t('fx.domain') }));
+      return;
+    }
+    if(act === 'newgwbm'){
+      const dom = normDomain(it.domain || '');
+      if(!dom) return;
+      openNewGatewayWithPrefill({
+        ruleType: 'domain',
+        action: 'bypass',
+        name: QI18N.t('gw.default_name_bypass', { target: dom }),
+        values: [dom],
+      });
       return;
     }
     if(act === 'editbm'){
-      const d = await openNameDialog({ title:'修改书签', label:'书签', placeholder:'qing.com', value: it.domain || '' });
+      const d = await openNameDialog({ title:QI18N.t('wp.edit_bookmark'), label:QI18N.t('fx.bookmark_label'), placeholder:'qing.com', value: it.domain || '' });
       if(!d) return;
       const nd = normDomain(d);
-      if(!nd){ toast('请输入有效域名'); return; }
+      if(!nd){ toast(QI18N.t('wp.enter_valid_domain')); return; }
       const oldDomain = it.domain || '';
       if(nd === oldDomain) return;
       const dupIdx = fo.items.findIndex((x, k) => k !== idx && x && x.domain === nd);
@@ -172,10 +215,10 @@ async function handleWorkMenuAct(act, type, key, kind, id, value, pkg, idx){
           if(workLeaf.idx === idx) workLeaf = { kind:'bm', folderId: fo.id, idx: nextIdx };
           else if(workLeaf.idx > idx) workLeaf.idx -= 1;
         }
-        toast('该域名已存在，已自动合并');
+        toast(QI18N.t('wp.domain_merged'));
       } else {
         it.domain = nd;
-        toast('书签已修改');
+        toast(QI18N.t('wp.bookmark_updated'));
       }
       if(oldDomain) dropLostMarks('bm', [{ domain: oldDomain }]);
       (Array.isArray(state.flows) ? state.flows : []).forEach(f => {
@@ -192,13 +235,13 @@ async function handleWorkMenuAct(act, type, key, kind, id, value, pkg, idx){
       }
       dropLostMarks('bm', removed);
       saveWorkTree(); applyWorkbenchFilter(); renderWorkbench(); renderList();
-      toast('已删除书签');
+      toast(QI18N.t('wp.bookmark_deleted'));
       return;
     }
     return;
   }
   if(act === 'newfolder'){
-    const name = await openNameDialog({ title:'新建文件夹', label:'名称', placeholder:'新建文件夹' });
+    const name = await openNameDialog({ title:QI18N.t('wp.new_folder'), label:QI18N.t('wp.name_label'), placeholder:QI18N.t('wp.new_folder') });
     if(!name) return;
     const k = WORK_GROUP_BY[key].kind;
     // Date.now 只有毫秒精度：连建两个会撞 id，撞了就换后缀，否则两个夹会共用一个 key。
@@ -214,7 +257,7 @@ async function handleWorkMenuAct(act, type, key, kind, id, value, pkg, idx){
   if(act === 'toggle'){ toggleWorkGroup(key); return; }
   const fo = findWorkFolder(kind, id); if(!fo) return;
   if(act === 'rename'){
-    const name = await openNameDialog({ title:'重命名', label:'名称', value: fo.name });
+    const name = await openNameDialog({ title:QI18N.t('wp.rename'), label:QI18N.t('wp.name_label'), value: fo.name });
     if(!name) return;
     fo.name = name; saveWorkTree();
     // 收藏夹名同时是页签标题，不重画页签会一直停在旧名字
@@ -223,7 +266,7 @@ async function handleWorkMenuAct(act, type, key, kind, id, value, pkg, idx){
   }
   if(act === 'addbm'){
     const sel = (state.flows || []).find(f => f.id === state.selectedId);
-    const d = await openNameDialog({ title:'新建书签', label:'书签', placeholder:'qing.com', value: sel ? flowHost(sel) : '' });
+    const d = await openNameDialog({ title:QI18N.t('fx.add_bookmark'), label:QI18N.t('fx.bookmark_label'), placeholder:'qing.com', value: sel ? flowHost(sel) : '' });
     if(!d) return;
     if(addBookmark(d, fo.id)){ renderWorkbench(); renderList(); }
     return;
@@ -245,7 +288,7 @@ async function handleWorkMenuAct(act, type, key, kind, id, value, pkg, idx){
     return;
   }
   if(act === 'del'){
-    const _okF = await openConfirm({ text: '确定永久删除文件夹 ' + (fo.name || '') + ' ？', okText: '删除' });
+    const _okF = await openConfirm({ text: QI18N.t('wp.del_folder_confirm', { name: fo.name || '' }), okText: QI18N.t('common.delete') });
     if(!_okF) return;
     const arr = workFolders(kind);
     const i = arr.findIndex(x => x.id === fo.id);
@@ -270,13 +313,13 @@ async function handleWorkMenuAct(act, type, key, kind, id, value, pkg, idx){
 async function workFacetDelete(key, value, others){
   const g = WORK_GROUP_BY[key];
   if(!g || g.kind !== 'facet') return;
-  const isApp = (key === '应用程序');
+  const isApp = (key === '应用程序'); // i18n-ignore: internal group key
   const valOf = (f) => String((isApp ? flowApp(f).value : (g.get ? g.get(f) : '')) || '').trim();
   const flows = (typeof activeFlows === 'function' ? activeFlows() : (state.flows || [])) || [];
   const ids = flows.filter(f => { const v = valOf(f); return others ? (v !== value) : (v === value); }).map(f => f.id);
-  if(!ids.length){ toast('没有匹配的会话'); return; }
+  if(!ids.length){ toast(QI18N.t('wp.no_matching_flows')); return; }
   if(isBatchTab()){
-    const ok = await openConfirm({ text: '确定删除选中的历史记录？删除后将无法恢复！', okText: '删除' });
+    const ok = await openConfirm({ text: QI18N.t('wp.del_history_confirm'), okText: QI18N.t('common.delete') });
     if(!ok) return;
   }
   await deleteFlowIds(ids);
@@ -723,7 +766,7 @@ function toggleWorkbench(want){
 let statsState = { open:false, timer:null, inFlight:false, by:'host', sort:'size', kw:'', last:null, kwT:null };
 
 function statsByLabel(by){
-  return ({ host:'域名', app:'应用', device:'设备', method:'方法', status:'状态码', proto:'协议', mime:'响应类型' })[by] || '域名';
+  return ({ host:QI18N.t('fx.domain'), app:QI18N.t('fc.app'), device:QI18N.t('col.device'), method:QI18N.t('fl.find_method'), status:QI18N.t('fl.find_status'), proto:QI18N.t('col.proto'), mime:QI18N.t('fl.find_resp_type') })[by] || QI18N.t('fx.domain');
 }
 function statsFmtSize(n){
   const v = Number(n) || 0;
@@ -740,8 +783,8 @@ function statsFmtDur(ms){
   const v = Number(ms) || 0;
   if(v < 1000) return v + ' ms';
   const s = Math.round(v / 1000);
-  if(s < 60) return s + ' 秒';
-  return Math.floor(s / 60) + ' 分 ' + (s % 60) + ' 秒';
+  if(s < 60) return QI18N.t('wp.sec_n', { s: s });
+  return QI18N.t('wp.min_sec', { m: Math.floor(s / 60), s: s % 60 });
 }
 async function loadStats(){
   if(!statsState.open || statsState.inFlight || document.hidden || window.__qingWinHidden) return;
@@ -759,19 +802,15 @@ function renderStats(){
   const box = $('#statsList'), sumEl = $('#statsSum'), cnt = $('#statsCount');
   if(!box) return;
   const d = statsState.last;
-  if(!d){ if(sumEl) sumEl.innerHTML = '<div class="ss-main">统计中…</div>'; box.innerHTML = ''; return; }
-  if(cnt) cnt.textContent = d.totalFlows + ' 条 / ' + d.groupTotal + ' 组';
+  if(!d){ if(sumEl) sumEl.innerHTML = '<div class="ss-main">' + esc(QI18N.t('wp.stats_loading')) + '</div>'; box.innerHTML = ''; return; }
+  if(cnt) cnt.textContent = QI18N.t('wp.stats_cnt', { flows: d.totalFlows, groups: d.groupTotal });
   if(sumEl){
     // 维度写在最前面：切完下拉第一眼要能看到「这张表现在按什么聚合」
-    sumEl.innerHTML = '<div class="ss-main">按「' + statsByLabel(d.by) + '」聚合 · 共 <b>' + d.totalFlows
-      + '</b> 条 · 合计 <b>' + statsFmtSize(d.totalBytes) + '</b></div>'
-      + '<div class="ss-sub">域名 ' + d.hostCount + ' 个 · ↑' + statsFmtSize(d.reqBytes) + ' / ↓'
-      + statsFmtSize(d.respBytes) + ' · 4xx/5xx ' + d.bad + ' · 失败 ' + d.errors
-      + ' · 窗口 ' + (d.startedMs ? statsFmtDur(d.durationMs) : '-') + '</div>';
+    sumEl.innerHTML = '<div class="ss-main">' + QI18N.t('wp.stats_sum_main', { by: esc(statsByLabel(d.by)), total: d.totalFlows, bytes: esc(statsFmtSize(d.totalBytes)) }) + '</div>'
+      + '<div class="ss-sub">' + esc(QI18N.t('wp.stats_sum_sub', { hosts: d.hostCount, up: statsFmtSize(d.reqBytes), down: statsFmtSize(d.respBytes), bad: d.bad, err: d.errors, win: d.startedMs ? statsFmtDur(d.durationMs) : '-' })) + '</div>';
   }
   if(!d.rows || !d.rows.length){
-    box.innerHTML = '<div class="stats-empty">暂无流量。<br>抓包后这里会按「' + statsByLabel(d.by)
-      + '」聚合出一张报表（可切换维度与排序、可导出 CSV）。</div>';
+    box.innerHTML = '<div class="stats-empty">' + QI18N.t('wp.stats_empty_html', { by: esc(statsByLabel(d.by)) }) + '</div>';
     return;
   }
   const maxBytes = Math.max(1, d.rows[0].totalBytes || 0);
@@ -784,13 +823,12 @@ function renderStats(){
       + '<span class="si-key">' + esc(g.key) + '</span>'
       + '<span class="si-size">' + statsFmtSize(g.totalBytes) + '</span>'
       + '</div>'
-      + '<div class="si-meta">' + g.count + ' 条 · ↑' + statsFmtSize(g.reqBytes) + ' · ↓'
-      + statsFmtSize(g.respBytes) + ' · 均 ' + statsFmtMs(g.avgMs) + ' · 峰值 ' + statsFmtMs(g.maxMs)
-      + (bad ? ' · <span class="err">异常 ' + bad + '</span>' : '') + '</div>'
+      + '<div class="si-meta">' + esc(QI18N.t('wp.stats_row_meta', { count: g.count, up: statsFmtSize(g.reqBytes), down: statsFmtSize(g.respBytes), avg: statsFmtMs(g.avgMs), max: statsFmtMs(g.maxMs) }))
+      + (bad ? ' · <span class="err">' + esc(QI18N.t('wp.stats_row_bad', { n: bad })) + '</span>' : '') + '</div>'
       + '</div>';
   }).join('');
   const more = d.truncated
-    ? '<div class="stats-empty">已按前 ' + d.rows.length + ' 组截断（共 ' + d.groupTotal + ' 组）</div>' : '';
+    ? '<div class="stats-empty">' + esc(QI18N.t('wp.stats_trunc', { shown: d.rows.length, total: d.groupTotal })) + '</div>' : '';
   box.innerHTML = body + more;
 }
 // statsCsv 生成 CSV 文本（不去下载，便于测试直接取字符串核对）。
@@ -799,21 +837,21 @@ function statsCsv(){
   if(!d || !d.rows || !d.rows.length) return null;
   const q = v => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
   const lines = [];
-  lines.push(['分组维度', statsByLabel(d.by), '生成时间', new Date().toLocaleString()].map(q).join(','));
-  lines.push(['总条数', d.totalFlows, '域名数', d.hostCount, '总字节', d.totalBytes, '上行字节', d.reqBytes,
-    '下行字节', d.respBytes, '4xx5xx', d.bad, '失败', d.errors, '窗口ms', d.durationMs].map(q).join(','));
+  lines.push([QI18N.t('wp.csv_dim'), statsByLabel(d.by), QI18N.t('wp.csv_gen_time'), new Date().toLocaleString()].map(q).join(','));
+  lines.push([QI18N.t('wp.csv_total'), d.totalFlows, QI18N.t('wp.csv_hosts'), d.hostCount, QI18N.t('wp.csv_bytes'), d.totalBytes, QI18N.t('wp.csv_up'), d.reqBytes,
+    QI18N.t('wp.csv_down'), d.respBytes, '4xx5xx', d.bad, QI18N.t('wp.csv_failed'), d.errors, QI18N.t('wp.csv_window'), d.durationMs].map(q).join(','));
   lines.push('');
-  lines.push(['分组', '条数', '上行字节', '下行字节', '合计字节', '平均耗时ms', '最大耗时ms', '4xx5xx', '失败'].map(q).join(','));
+  lines.push([QI18N.t('wp.csv_group'), QI18N.t('wp.csv_count'), QI18N.t('wp.csv_up'), QI18N.t('wp.csv_down'), QI18N.t('wp.csv_total_bytes'), QI18N.t('wp.csv_avg_ms'), QI18N.t('wp.csv_max_ms'), '4xx5xx', QI18N.t('wp.csv_failed')].map(q).join(','));
   d.rows.forEach(g => lines.push([g.key, g.count, g.reqBytes, g.respBytes, g.totalBytes, g.avgMs, g.maxMs, g.bad, g.errors].map(q).join(',')));
   return lines.join('\r\n');
 }
 function downloadStatsCsv(){
   const csv = statsCsv();
-  if(csv == null){ toast('暂无可导出的统计'); return; }
+  if(csv == null){ toast(QI18N.t('wp.stats_no_export')); return; }
   // 前置 BOM：否则 Excel 会按 GBK 解 UTF-8，中文表头变乱码（本工具用户基本都在 Windows 上）
   const blob = new Blob(['\ufeff' + csv], { type:'text/csv;charset=utf-8' });
   qingDownload('qing-traffic-' + statsState.by + '-' + Date.now() + '.csv', blob);
-  toast('已导出 ' + statsState.last.rows.length + ' 行 CSV');
+  toast(QI18N.t('wp.csv_exported', { n: statsState.last.rows.length }));
 }
 function collapseStatsPane(){
   const p = $('#statsPane'); if(p) p.hidden = true;
@@ -929,10 +967,10 @@ function bindExitSave(){
   const flushRest = ()=>{
     try{ if(window.QRest && typeof window.QRest.flushWorkspace === 'function') window.QRest.flushWorkspace(); }catch(e){}
   };
-  window.addEventListener('beforeunload', ()=>{ flushRest(); doSave('退出应用时自动保存'); });
-  window.addEventListener('pagehide', ()=>{ flushRest(); doSave('退出应用时自动保存'); });
+  window.addEventListener('beforeunload', ()=>{ flushRest(); doSave(QI18N.t('wp.autosave_exit')); });
+  window.addEventListener('pagehide', ()=>{ flushRest(); doSave(QI18N.t('wp.autosave_exit')); });
   document.addEventListener('visibilitychange', ()=>{
-    if(document.visibilityState === 'hidden'){ flushRest(); doSave('退出应用时自动保存'); }
+    if(document.visibilityState === 'hidden'){ flushRest(); doSave(QI18N.t('wp.autosave_exit')); }
   });
   // Go 侧 WM_CLOSE 握手：等这里保存完成再真正关窗（WebView2 关窗不跑 beforeunload）
   window.__qingFlushHistory = async ()=>{
@@ -949,7 +987,7 @@ function bindExitSave(){
     };
     _clog('js-start', { hasFinish: typeof window.winFinishClose === 'function' });
     let _cerr = '';
-    try{ await doSave('退出应用时自动保存'); }catch(e){ _cerr = String((e && e.message) || e); }
+    try{ await doSave(QI18N.t('wp.autosave_exit')); }catch(e){ _cerr = String((e && e.message) || e); }
     _clog('js-saved', { err:_cerr, saved: _exitSaved });
     try{ if(window.winFinishClose) window.winFinishClose(); else _clog('js-no-finish'); }catch(e){ _clog('js-finish-throw'); }
   };

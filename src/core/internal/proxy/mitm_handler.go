@@ -75,7 +75,7 @@ func (s *Server) handleConnect(w http.ResponseWriter, r *http.Request) {
 			port = v
 		}
 	}
-	s.ServeTunnel(tunnelConn, host, port, pkg, "http", dec.Bypass)
+	s.serveTunnelWithLocalApp(tunnelConn, host, port, pkg, "http", dec.Bypass, dec.LocalApp)
 }
 
 // handleMITMRequest 处理一条解密后的 HTTPS 请求。
@@ -228,7 +228,7 @@ func (s *Server) handleMITMRequest(conn net.Conn, req *http.Request, host string
 
 	// A13：按解密后看到的 Host 再判一次拦截（理由同 handlePlainTunnelRequest：
 	// CONNECT 目标常常是 IP，真正的域名只有到这里才知道）。
-	if blocked, why := s.ShouldBlockHost(hostHeader); blocked {
+	if blocked, why := s.ShouldBlockHostForClient(hostHeader, f.AppName, f.AppPackage); blocked {
 		diagLog("GATE-BLOCK", "mitm host=%s reason=%s", hostHeader, why)
 		f.StatusCode = http.StatusForbidden
 		f.Error = "被拦截：" + why

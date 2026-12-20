@@ -13,6 +13,7 @@ import (
 	"qing/core/internal/appver"
 	"qing/core/internal/certmgr"
 	"qing/core/internal/history"
+	"qing/core/internal/i18n"
 	"qing/core/internal/proxy"
 	"qing/core/internal/rest"
 	"qing/core/internal/shellapi"
@@ -64,9 +65,10 @@ type Server struct {
 	// embed 兜底；接缝 B 测试直接整体替换注入内存产物。磁盘热重载归工单 #22。
 	dist fs.FS
 
-	cfgMu      sync.Mutex
-	cfg        Config
-	configPath string // 配置文件路径；非空时设置会自动持久化
+	cfgMu          sync.Mutex
+	cfg            Config
+	configPath     string // 配置文件路径；非空时设置会自动持久化
+	onLocaleChange func(effective string)
 	// capturingExplicit 记录配置文件里是否显式保存过 capturing 字段。
 	// 老版本 config.json 没有该字段，此时应默认视为"抓包中"而不是被 JSON 零值冲掉。
 	capturingExplicit bool
@@ -313,6 +315,7 @@ func New(httpSrv *proxy.Server, cm *certmgr.Manager, initial Config) *Server {
 	a.cfg.HistoryRetentionDays = 3                 // 历史默认保留 3 天（显式写过 0 时=永远）
 	a.cfg.FlowBytesBudget = defaultFlowBytesBudget // 正文常驻字节预算默认 512MB（显式写 0 = 关闭）
 	a.loadConfig()
+	i18n.SetActiveLocale(a.EffectiveLocale())
 	// 把内存护栏与无痕开关推给抓包内核：loadConfig 之后内核还不知道这些值，
 	// 不能等前端 POST 一次配置才生效。
 	a.srv.SetFlowBytesBudget(a.cfg.FlowBytesBudget)
@@ -642,6 +645,7 @@ func (a *Server) routes() {
 	a.mux.HandleFunc("/api/autodecrypt", a.handleAutoDecrypt)        // 自动解密开关
 	a.mux.HandleFunc("/api/capturing", a.handleCapturing)            // 抓包总开关
 	a.mux.HandleFunc("/api/theme", a.handleTheme)                    // 主题（深色/浅色）
+	a.mux.HandleFunc("/api/locale", a.handleLocale)                  // 界面语言（system / 5 语种）
 	a.mux.HandleFunc("/api/clipboard/image", a.handleClipboardImage) // 图片写系统剪贴板（CF_DIB + CF_HDROP）
 	a.mux.HandleFunc("/api/health", func(w http.ResponseWriter, _ *http.Request) {
 		// uncaptured：「qing 看到了但没进抓包列表」的连接条数（顶栏徽标用）。
@@ -715,6 +719,7 @@ func (a *Server) routes() {
 	a.registerToolRoutes()
 	a.registerRESTRoutes()
 	a.mux.HandleFunc("/api/appmeta", a.handleAppMeta) // 手机应用的「包名 → 应用名」表（CMFA 推送后缓存在内存）
+	a.mux.HandleFunc("/api/apps", a.handleApps)       // 已知应用聚合列表（本机进程 + 手机包名，供网关应用规则速选）
 	// ---- MCP server（供外部 AI 调用）----
 	// 端点默认关闭；开启与 token 管理走 /api/mcp（见 mcp_bridge.go）。
 	a.mux.HandleFunc("/mcp", a.handleMCP)

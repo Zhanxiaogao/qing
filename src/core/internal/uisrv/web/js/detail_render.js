@@ -132,7 +132,7 @@
     const rx = buildSearchRx(q, fs.cs, fs.re);
     if(!rx){
       clearMarksIn(root);
-      setFindBarStatus(fs, '正则无效', true, false, true);
+      setFindBarStatus(fs, QI18N.t('ex.regex_invalid'), true, false, true);
       return;
     }
 
@@ -156,7 +156,7 @@
     const hits = markTextMatches(root, rx);
     if(!hits.length){
       fs.cur = 0;
-      setFindBarStatus(fs, '无结果', true, false, false);
+      setFindBarStatus(fs, QI18N.t('common.no_results'), true, false, false);
       return;
     }
     if(fs.cur >= hits.length) fs.cur = 0;
@@ -274,15 +274,15 @@
       if(/multipart\/form-data/i.test(ct)){
         if(reqLite) return saveReq({ views: ['multiparts', 'text', 'hex'], spec: null });
         const parts = typeof multipartParts === 'function' ? multipartParts(f) : [];
-        if(parts.length) return saveReq({ views: ['multiparts', 'text', 'hex'], spec: { kind: 'multipart', title: '表单字段', rows: multipartRowsFrom(parts) } });
+        if(parts.length) return saveReq({ views: ['multiparts', 'text', 'hex'], spec: { kind: 'multipart', title: QI18N.t('df.form_fields'), rows: multipartRowsFrom(parts) } });
       }
       if(reqLite && /x-www-form-urlencoded/i.test(ct)){
         return saveReq({ views: ['urlencode', 'text', 'hex'], spec: null });
       }
       const pairs = (/x-www-form-urlencoded/i.test(ct) && typeof parseFormCharset === 'function') ? parseFormCharset(body, cs) : [];
-      if(pairs.length) return saveReq({ views: ['urlencode', 'text', 'hex'], spec: { kind: 'form', title: '表单参数', rows: kvPairsRows(pairs) } });
+      if(pairs.length) return saveReq({ views: ['urlencode', 'text', 'hex'], spec: { kind: 'form', title: QI18N.t('df.form_params'), rows: kvPairsRows(pairs) } });
       if((!ct || /^text\/plain/i.test(ct)) && typeof looksLikeForm === 'function' && looksLikeForm(body)){
-        return saveReq({ views: ['urlencode', 'text', 'hex'], spec: { kind: 'form', title: '疑似表单', guessed: true, rows: kvPairsRows(parseFormCharset(body, cs)) } });
+        return saveReq({ views: ['urlencode', 'text', 'hex'], spec: { kind: 'form', title: QI18N.t('df.form_guessed'), guessed: true, rows: kvPairsRows(parseFormCharset(body, cs)) } });
       }
       const needReqBytes = typeof bodyCodecNeedsBytes === 'function' ? bodyCodecNeedsBytes(ct) : true;
       if(typeof bodyCodecOf === 'function' && bodyCodecOf(ct, body, (needReqBytes && typeof decBodyBytes === 'function') ? decBodyBytes(f._reqBytes || f.reqBodyRaw || f.reqBodyBase64, body) : null, f, 'req')){
@@ -323,15 +323,15 @@
     if(/multipart\/form-data/i.test(ct)){
       if(respLite) return saveResp({ views: ['multiparts', 'raw', 'hex'], spec: null });
       const parts = typeof multipartPartsOf === 'function' ? multipartPartsOf(f.respHeaders, body, f._respBytes || f.respBodyBase64) : [];
-      if(parts.length) return saveResp({ views: ['multiparts', 'raw', 'hex'], spec: { kind: 'multipart', title: '表单字段', rows: multipartRowsFrom(parts) } });
+      if(parts.length) return saveResp({ views: ['multiparts', 'raw', 'hex'], spec: { kind: 'multipart', title: QI18N.t('df.form_fields'), rows: multipartRowsFrom(parts) } });
     }
     if(respLite && /x-www-form-urlencoded/i.test(ct)){
       return saveResp({ views: ['urlencode', 'raw', 'hex'], spec: null });
     }
     const pairs = (/x-www-form-urlencoded/i.test(ct) && typeof parseFormCharset === 'function') ? parseFormCharset(body, cs) : [];
-    if(pairs.length) return saveResp({ views: ['urlencode', 'raw', 'hex'], spec: { kind: 'form', title: '表单参数', rows: kvPairsRows(pairs) } });
+    if(pairs.length) return saveResp({ views: ['urlencode', 'raw', 'hex'], spec: { kind: 'form', title: QI18N.t('df.form_params'), rows: kvPairsRows(pairs) } });
     if((!ct || /^text\/plain/i.test(ct)) && typeof looksLikeForm === 'function' && looksLikeForm(body)){
-      return saveResp({ views: ['urlencode', 'raw', 'hex'], spec: { kind: 'form', title: '疑似表单', guessed: true, rows: kvPairsRows(parseFormCharset(body, cs)) } });
+      return saveResp({ views: ['urlencode', 'raw', 'hex'], spec: { kind: 'form', title: QI18N.t('df.form_guessed'), guessed: true, rows: kvPairsRows(parseFormCharset(body, cs)) } });
     }
     const isJsonBody = /json/i.test(ct) || (typeof bodySniffHead === 'function' && /^[[{]/.test(bodySniffHead(body)));
     let views;
@@ -529,7 +529,7 @@
           if(side === 'resp' && typeof copyRespImage === 'function'){ copyRespImage(f); copyBtn.blur(); return; }
         }
         if(typeof copyCurrentWithFullBody === 'function'){
-          copyCurrentWithFullBody(f, side).then(t => clickCopy(copyBtn, t, '已复制'));
+          copyCurrentWithFullBody(f, side).then(t => clickCopy(copyBtn, t, QI18N.t('common.copied')));
         }
       };
     }
@@ -624,7 +624,7 @@
       }
       if(tab === 'headers'){
         const hs = (f.reqHeaders || []).map(h => [h[0], h[1]]);
-        const cfg = { key: 'reqHeaders', title: '请求头列表', emptyText: '无请求头', pairs: hs, allowTextMode: true, side: 'req' };
+        const cfg = { key: 'reqHeaders', title: QI18N.t('dr.req_hdr_list'), emptyText: QI18N.t('dr.no_req_hdr'), pairs: hs, allowTextMode: true, side: 'req' };
         const res = renderStructuredTable(cfg);
         bodyEl.innerHTML = res.html;
         bindStructuredTable(bodyEl, cfg, res.filtered, () => renderSide('req', f));
@@ -635,7 +635,7 @@
         const qi = url.indexOf('?');
         const qs = qi >= 0 ? url.slice(qi + 1).split('#')[0] : '';
         const pairs = (qs && typeof parseForm === 'function') ? parseForm(qs) : [];
-        const cfg = { key: 'reqQuery', title: '查询参数', emptyText: '无查询参数', pairs, allowTextMode: false, side: 'req' };
+        const cfg = { key: 'reqQuery', title: QI18N.t('dbt.query_params'), emptyText: QI18N.t('dbt.no_query_params'), pairs, allowTextMode: false, side: 'req' };
         const res = renderStructuredTable(cfg);
         bodyEl.innerHTML = res.html;
         bindStructuredTable(bodyEl, cfg, res.filtered, () => renderSide('req', f));
@@ -643,7 +643,7 @@
       }
       if(tab === 'cookies'){
         const pairs = typeof parseCookies === 'function' ? parseCookies(f) : [];
-        const cfg = { key: 'reqCookies', title: '请求 Cookie', emptyText: '无 Cookie', pairs, allowTextMode: false, side: 'req' };
+        const cfg = { key: 'reqCookies', title: QI18N.t('dr.req_cookies'), emptyText: QI18N.t('dr.no_cookie'), pairs, allowTextMode: false, side: 'req' };
         const res = renderStructuredTable(cfg);
         bodyEl.innerHTML = res.html;
         bindStructuredTable(bodyEl, cfg, res.filtered, () => renderSide('req', f));
@@ -651,18 +651,18 @@
       }
       if(tab === 'trailers'){
         const ts = (f.reqTrailers || []).map(h => [h[0], h[1]]);
-        const cfg = { key: 'reqTrailers', title: '请求尾部字段', emptyText: '无请求尾部字段', pairs: ts, allowTextMode: false, side: 'req' };
+        const cfg = { key: 'reqTrailers', title: QI18N.t('dr.req_trailers'), emptyText: QI18N.t('dr.no_req_trailers'), pairs: ts, allowTextMode: false, side: 'req' };
         const res = renderStructuredTable(cfg);
         bodyEl.innerHTML = res.html;
         bindStructuredTable(bodyEl, cfg, res.filtered, () => renderSide('req', f));
         return;
       }
       if(tab === 'console'){
-        bodyEl.innerHTML = typeof renderConsoleTab === 'function' ? renderConsoleTab(f) : '<div class="qd-empty">暂无控制台输出</div>';
+        bodyEl.innerHTML = typeof renderConsoleTab === 'function' ? renderConsoleTab(f) : '<div class="qd-empty">' + esc(QI18N.t('dr.no_console_yet')) + '</div>';
         return;
       }
       if(tab === 'intercept'){
-        bodyEl.innerHTML = typeof renderInterceptorPanel === 'function' ? renderInterceptorPanel(f, 'req') : '<div class="qd-empty">无拦截器命中</div>';
+        bodyEl.innerHTML = typeof renderInterceptorPanel === 'function' ? renderInterceptorPanel(f, 'req') : '<div class="qd-empty">' + esc(QI18N.t('dr.no_itc_hit')) + '</div>';
         return;
       }
       if(tab === 'raw'){
@@ -670,10 +670,10 @@
         if(curView === 'hex'){
           if(reqLite && typeof ensureReqBodyRaw === 'function'){
             if(f._reqBodyLoadErr){
-              bodyEl.innerHTML = `<div class="det-scroll"><div class="empty-hdr">加载请求体失败：${esc(f._reqBodyLoadErr)}</div></div>`;
+              bodyEl.innerHTML = `<div class="det-scroll"><div class="empty-hdr">${esc(QI18N.t('df.load_req_body_fail', { msg: f._reqBodyLoadErr }))}</div></div>`;
               return;
             }
-            bodyEl.innerHTML = `<div class="det-scroll"><div class="img-loading" aria-busy="true">正在加载请求体…</div></div>`;
+            bodyEl.innerHTML = `<div class="det-scroll"><div class="img-loading" aria-busy="true">${esc(QI18N.t('df.loading_req_body'))}</div></div>`;
             ensureReqBodyRaw(f).then(() => { const cur = typeof resolveCurrentDetailFlow === 'function' ? resolveCurrentDetailFlow(f, 'req') : (state._detailCache === f ? f : null); if(cur) renderSide('req', cur); })
               .catch(() => { const cur = typeof resolveCurrentDetailFlow === 'function' ? resolveCurrentDetailFlow(f, 'req') : (state._detailCache === f ? f : null); if(cur) renderSide('req', cur); });
             return;
@@ -682,7 +682,7 @@
         } else {
           if(reqLite && typeof ensureReqBodyRaw === 'function' && !(typeof isBinaryReqBody === 'function' && isBinaryReqBody(f)) && !(typeof reqBodyOver === 'function' && reqBodyOver(f, LARGE_RAW_MAX))){
             if(!f._reqBodyLoadErr){
-              bodyEl.innerHTML = `<div class="det-scroll"><div class="img-loading" aria-busy="true">正在加载请求体…</div></div>`;
+              bodyEl.innerHTML = `<div class="det-scroll"><div class="img-loading" aria-busy="true">${esc(QI18N.t('df.loading_req_body'))}</div></div>`;
               ensureReqBodyRaw(f).then(() => { const cur = typeof resolveCurrentDetailFlow === 'function' ? resolveCurrentDetailFlow(f, 'req') : (state._detailCache === f ? f : null); if(cur) renderSide('req', cur); })
                 .catch(() => { const cur = typeof resolveCurrentDetailFlow === 'function' ? resolveCurrentDetailFlow(f, 'req') : (state._detailCache === f ? f : null); if(cur) renderSide('req', cur); });
               return;
@@ -690,7 +690,7 @@
           }
           bodyEl.innerHTML = typeof renderReqRawText === 'function'
             ? renderReqRawText(f)
-            : `<div class="qd-empty">无原始报文</div>`;
+            : `<div class="qd-empty">${esc(QI18N.t('dr.no_raw_req'))}</div>`;
           postBindTextViews(bodyEl, 'req', f);
         }
         return;
@@ -703,16 +703,16 @@
         return;
       }
       if(curView === 'image'){
-        bodyEl.innerHTML = typeof renderReqImageView === 'function' ? renderReqImageView(f) : '<div class="qd-empty">无图片</div>';
+        bodyEl.innerHTML = typeof renderReqImageView === 'function' ? renderReqImageView(f) : '<div class="qd-empty">' + esc(QI18N.t('dr.no_image')) + '</div>';
         if(typeof bindReqImageView === 'function') bindReqImageView();
         return;
       }
       if(typeof isReqBodyLite === 'function' && isReqBodyLite(f) && typeof ensureReqBodyRaw === 'function'){
         if(f._reqBodyLoadErr){
-          bodyEl.innerHTML = `<div class="det-scroll"><div class="empty-hdr">加载请求体失败：${esc(f._reqBodyLoadErr)}</div></div>`;
+          bodyEl.innerHTML = `<div class="det-scroll"><div class="empty-hdr">${esc(QI18N.t('df.load_req_body_fail', { msg: f._reqBodyLoadErr }))}</div></div>`;
           return;
         }
-        bodyEl.innerHTML = `<div class="det-scroll"><div class="img-loading" aria-busy="true">正在加载请求体…</div></div>`;
+        bodyEl.innerHTML = `<div class="det-scroll"><div class="img-loading" aria-busy="true">${esc(QI18N.t('df.loading_req_body'))}</div></div>`;
         ensureReqBodyRaw(f).then(() => { const cur = typeof resolveCurrentDetailFlow === 'function' ? resolveCurrentDetailFlow(f, 'req') : (state._detailCache === f ? f : null); if(cur) renderSide('req', cur); })
           .catch(() => { const cur = typeof resolveCurrentDetailFlow === 'function' ? resolveCurrentDetailFlow(f, 'req') : (state._detailCache === f ? f : null); if(cur) renderSide('req', cur); });
         return;
@@ -734,7 +734,7 @@
     // ---------- 11.2 响应侧 ----------
     if(tab === 'headers'){
       const hs = (f.respHeaders || []).map(h => [h[0], h[1]]);
-      const cfg = { key: 'respHeaders', title: '响应头列表', emptyText: '无响应头', pairs: hs, allowTextMode: true, side: 'resp' };
+      const cfg = { key: 'respHeaders', title: QI18N.t('dr.resp_hdr_list'), emptyText: QI18N.t('dbt.no_resp_headers'), pairs: hs, allowTextMode: true, side: 'resp' };
       const res = renderStructuredTable(cfg);
       bodyEl.innerHTML = res.html;
       bindStructuredTable(bodyEl, cfg, res.filtered, () => renderSide('resp', f));
@@ -746,7 +746,7 @@
         const m = parseSetCookieMeta(h[1]);
         return [m.name || 'Set-Cookie', m.value, m.attrs];
       });
-      const cfg = { key: 'respSetCookie', title: 'Set-Cookie 列表', emptyText: '无 Set-Cookie', pairs, allowTextMode: false, side: 'resp' };
+      const cfg = { key: 'respSetCookie', title: QI18N.t('dr.set_cookie_list'), emptyText: QI18N.t('dbt.no_set_cookie'), pairs, allowTextMode: false, side: 'resp' };
       const res = renderStructuredTable(cfg);
       bodyEl.innerHTML = res.html;
       bindStructuredTable(bodyEl, cfg, res.filtered, () => renderSide('resp', f));
@@ -755,14 +755,14 @@
     if(tab === 'earlyHint'){
       const hs = (f && Array.isArray(f.earlyHints)) ? f.earlyHints : [];
       if(!hs.length){
-        bodyEl.innerHTML = '<div class="qd-empty">本次请求没有早期提示（1xx 中间响应）</div>';
+        bodyEl.innerHTML = '<div class="qd-empty">' + esc(QI18N.t('dbt.no_early_hints')) + '</div>';
         return;
       }
       const cfgs = hs.map((h, i) => {
-        const status = String((h && h.status) || ('状态码 ' + ((h && h.code) || '?')));
-        const title = (hs.length > 1 ? ('第 ' + (i + 1) + ' 条 · ') : '') + status;
+        const status = String((h && h.status) || QI18N.t('dbt.status_code_n', { code: (h && h.code) || '?' }));
+        const title = (hs.length > 1 ? QI18N.t('dbt.item_seq_prefix', { i: i + 1 }) : '') + status;
         const pairs = ((h && h.headers) || []).map(p => [p[0], p[1]]);
-        return { key: 'respEarlyHint_' + i, title, emptyText: '这条 1xx 没有带任何头', pairs, allowTextMode: false, side: 'resp' };
+        return { key: 'respEarlyHint_' + i, title, emptyText: QI18N.t('dbt.early_hint_empty'), pairs, allowTextMode: false, side: 'resp' };
       });
       const rendered = cfgs.map(cfg => ({ cfg, res: renderStructuredTable(cfg) }));
       bodyEl.innerHTML = `<div class="det-scroll">${rendered.map(item => item.res.html).join('')}</div>`;
@@ -771,33 +771,33 @@
     }
     if(tab === 'trailers'){
       const ts = (f.respTrailers || []).map(h => [h[0], h[1]]);
-      const cfg = { key: 'respTrailers', title: '响应尾部字段', emptyText: '无响应尾部字段', pairs: ts, allowTextMode: false, side: 'resp' };
+      const cfg = { key: 'respTrailers', title: QI18N.t('dr.resp_trailers'), emptyText: QI18N.t('dr.no_resp_trailers'), pairs: ts, allowTextMode: false, side: 'resp' };
       const res = renderStructuredTable(cfg);
       bodyEl.innerHTML = res.html;
       bindStructuredTable(bodyEl, cfg, res.filtered, () => renderSide('resp', f));
       return;
     }
     if(tab === 'ws'){
-      bodyEl.innerHTML = typeof renderWSPanel === 'function' ? renderWSPanel(f) : '<div class="qd-empty">非 WebSocket 会话</div>';
+      bodyEl.innerHTML = typeof renderWSPanel === 'function' ? renderWSPanel(f) : '<div class="qd-empty">' + esc(QI18N.t('dr.not_ws')) + '</div>';
       if(typeof bindWSPanelEvents === 'function') bindWSPanelEvents();
       return;
     }
     if(tab === 'sse'){
-      bodyEl.innerHTML = typeof renderSseTab === 'function' ? renderSseTab(f) : '<div class="qd-empty">非 SSE 会话</div>';
+      bodyEl.innerHTML = typeof renderSseTab === 'function' ? renderSseTab(f) : '<div class="qd-empty">' + esc(QI18N.t('dr.not_sse')) + '</div>';
       postBindTextViews(bodyEl, 'resp', f);
       return;
     }
     if(tab === 'tcp'){
-      bodyEl.innerHTML = typeof renderTcpTab === 'function' ? renderTcpTab(f) : '<div class="qd-empty">非 TCP 会话</div>';
+      bodyEl.innerHTML = typeof renderTcpTab === 'function' ? renderTcpTab(f) : '<div class="qd-empty">' + esc(QI18N.t('dr.not_tcp')) + '</div>';
       postBindTextViews(bodyEl, 'resp', f);
       return;
     }
     if(tab === 'intercept'){
-      bodyEl.innerHTML = typeof renderInterceptorPanel === 'function' ? renderInterceptorPanel(f, 'resp') : '<div class="qd-empty">无拦截器命中</div>';
+      bodyEl.innerHTML = typeof renderInterceptorPanel === 'function' ? renderInterceptorPanel(f, 'resp') : '<div class="qd-empty">' + esc(QI18N.t('dr.no_itc_hit')) + '</div>';
       return;
     }
     if(tab === 'console'){
-      bodyEl.innerHTML = typeof renderConsoleTab === 'function' ? renderConsoleTab(f) : '<div class="qd-empty">暂无控制台输出</div>';
+      bodyEl.innerHTML = typeof renderConsoleTab === 'function' ? renderConsoleTab(f) : '<div class="qd-empty">' + esc(QI18N.t('dr.no_console_yet')) + '</div>';
       return;
     }
     if(tab === 'raw'){
@@ -806,10 +806,10 @@
       if(curView === 'hex'){
         if(respLite && typeof ensureRespBodyLoaded === 'function'){
           if(f._respBodyLoadErr){
-            bodyEl.innerHTML = `<div class="det-scroll"><div class="empty-hdr">加载响应体失败：${esc(f._respBodyLoadErr)}</div></div>`;
+            bodyEl.innerHTML = `<div class="det-scroll"><div class="empty-hdr">${esc(QI18N.t('dr.load_resp_body_fail', { msg: f._respBodyLoadErr }))}</div></div>`;
             return;
           }
-          bodyEl.innerHTML = `<div class="det-scroll"><div class="img-loading" aria-busy="true">正在加载响应体…</div></div>`;
+          bodyEl.innerHTML = `<div class="det-scroll"><div class="img-loading" aria-busy="true">${esc(QI18N.t('dr.loading_resp_body'))}</div></div>`;
           ensureRespBodyLoaded(f, { needBytes: true }).then(() => { const cur = typeof resolveCurrentDetailFlow === 'function' ? resolveCurrentDetailFlow(f, 'resp') : (state._detailCache === f ? f : null); if(cur) renderSide('resp', cur); })
             .catch(() => { const cur = typeof resolveCurrentDetailFlow === 'function' ? resolveCurrentDetailFlow(f, 'resp') : (state._detailCache === f ? f : null); if(cur) renderSide('resp', cur); });
           return;
@@ -818,7 +818,7 @@
       } else {
         if(respLite && typeof ensureRespBodyLoaded === 'function' && !(typeof BINARY_CT_RE !== 'undefined' && BINARY_CT_RE.test(respCtRaw)) && !(typeof respBodyOver === 'function' && respBodyOver(f, LARGE_RAW_MAX))){
           if(!f._respBodyLoadErr){
-            bodyEl.innerHTML = `<div class="det-scroll"><div class="img-loading" aria-busy="true">正在加载响应体…</div></div>`;
+            bodyEl.innerHTML = `<div class="det-scroll"><div class="img-loading" aria-busy="true">${esc(QI18N.t('dr.loading_resp_body'))}</div></div>`;
             ensureRespBodyLoaded(f, { needBytes: false }).then(() => { const cur = typeof resolveCurrentDetailFlow === 'function' ? resolveCurrentDetailFlow(f, 'resp') : (state._detailCache === f ? f : null); if(cur) renderSide('resp', cur); })
               .catch(() => { const cur = typeof resolveCurrentDetailFlow === 'function' ? resolveCurrentDetailFlow(f, 'resp') : (state._detailCache === f ? f : null); if(cur) renderSide('resp', cur); });
             return;
@@ -826,7 +826,7 @@
         }
         bodyEl.innerHTML = typeof renderRespRawText === 'function'
           ? renderRespRawText(f)
-          : '<div class="qd-empty">无原始响应</div>';
+          : '<div class="qd-empty">' + esc(QI18N.t('dr.no_raw_resp')) + '</div>';
         postBindTextViews(bodyEl, 'resp', f);
       }
       return;
@@ -840,7 +840,7 @@
       return;
     }
     if(curView === 'image'){
-      bodyEl.innerHTML = typeof renderImageView === 'function' ? renderImageView(f) : '<div class="qd-empty">无图片</div>';
+      bodyEl.innerHTML = typeof renderImageView === 'function' ? renderImageView(f) : '<div class="qd-empty">' + esc(QI18N.t('dr.no_image')) + '</div>';
       if(typeof bindImageView === 'function') bindImageView();
       return;
     }
@@ -848,10 +848,10 @@
       const isTextLike = curView === 'json' || curView === 'tree' || curView === 'raw';
       if(!(isTextLike && !f._largeBodyLoaded && typeof respBodyOver === 'function' && respBodyOver(f, LARGE_BODY_MAX))){
         if(f._respBodyLoadErr){
-          bodyEl.innerHTML = `<div class="det-scroll"><div class="empty-hdr">加载响应体失败：${esc(f._respBodyLoadErr)}</div></div>`;
+          bodyEl.innerHTML = `<div class="det-scroll"><div class="empty-hdr">${esc(QI18N.t('dr.load_resp_body_fail', { msg: f._respBodyLoadErr }))}</div></div>`;
           return;
         }
-        bodyEl.innerHTML = `<div class="det-scroll"><div class="img-loading" aria-busy="true">正在加载响应体…</div></div>`;
+        bodyEl.innerHTML = `<div class="det-scroll"><div class="img-loading" aria-busy="true">${esc(QI18N.t('dr.loading_resp_body'))}</div></div>`;
         ensureRespBodyLoaded(f, { needBytes: curView === 'hex' || curView === 'multiparts' || curView === 'decoded' })
           .then(() => { const cur = typeof resolveCurrentDetailFlow === 'function' ? resolveCurrentDetailFlow(f, 'resp') : (state._detailCache === f ? f : null); if(cur) renderSide('resp', cur); })
           .catch(() => { const cur = typeof resolveCurrentDetailFlow === 'function' ? resolveCurrentDetailFlow(f, 'resp') : (state._detailCache === f ? f : null); if(cur) renderSide('resp', cur); });
@@ -864,7 +864,7 @@
     }
     if(curView === 'hex'){
       if(!respBody && !f._respBytes && !f.respBodyBase64 && f.respBodyFile){
-        bodyEl.innerHTML = `<div class="det-scroll"><div class="hex-view-inner" data-bodyfile-hex="${esc(f.id)}"></div><div class="u-muted-pad6">来自原始文件的前 256KB（完整文件请用「另存为」）</div></div>`;
+        bodyEl.innerHTML = `<div class="det-scroll"><div class="hex-view-inner" data-bodyfile-hex="${esc(f.id)}"></div><div class="u-muted-pad6">${esc(QI18N.t('dr.raw_file_256k'))}</div></div>`;
         return;
       }
       mountHexViewer(bodyEl, getRawBytesForHex('resp', f, false));
@@ -1031,7 +1031,7 @@
     if(rb2) rb2.style.display = 'none';
     const ov = $id('respOverlay');
     if(ov) ov.hidden = true;
-    const html = `<div class="qd-empty empty">${esc(msg || '选择任一会话查看详情')}</div>`;
+    const html = `<div class="qd-empty empty">${esc(msg || QI18N.t('dr.select_flow_hint'))}</div>`;
     const b1 = $id('reqBody'), b2 = $id('respBody');
     if(b1) b1.innerHTML = html;
     if(b2) b2.innerHTML = html;

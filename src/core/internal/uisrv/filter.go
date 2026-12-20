@@ -25,6 +25,7 @@ import (
 	"io"
 	"net/http"
 
+	"qing/core/internal/i18n"
 	"qing/core/internal/proxy"
 )
 
@@ -75,7 +76,7 @@ func validateRuleFilters(rules []*proxy.Rule) error {
 			continue
 		}
 		if err := proxy.ValidateFlowFilter(r.Filter); err != nil {
-			return fmt.Errorf("第 %d 条规则「%s」的条件表达式有误：%v", i+1, ruleDisplayName(r.Name), err)
+			return fmt.Errorf("%s", i18n.TActive(i18n.KeyCoreFltRuleCondErr, "n", i+1, "name", ruleDisplayName(r.Name), "err", err))
 		}
 	}
 	return nil
@@ -88,7 +89,7 @@ func validateBreakpointFilters(items []*proxy.Breakpoint) error {
 			continue
 		}
 		if err := proxy.ValidateFlowFilter(b.Filter); err != nil {
-			return fmt.Errorf("第 %d 条断点「%s」的条件表达式有误：%v", i+1, ruleDisplayName(b.Name), err)
+			return fmt.Errorf("%s", i18n.TActive(i18n.KeyCoreFltBpCondErr, "n", i+1, "name", ruleDisplayName(b.Name), "err", err))
 		}
 	}
 	return nil
@@ -96,7 +97,7 @@ func validateBreakpointFilters(items []*proxy.Breakpoint) error {
 
 func ruleDisplayName(name string) string {
 	if name == "" {
-		return "未命名"
+		return i18n.TActive(i18n.KeyCoreFltUnnamed)
 	}
 	return name
 }

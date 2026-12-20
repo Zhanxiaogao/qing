@@ -37,10 +37,11 @@ import (
 // TunnelDecision 是「隧道建立前」的策略判定结果。
 // Block 时调用方必须回协议自己的拒绝码（HTTP 403 / SOCKS5 0x02 / SOCKS4 0x5B）。
 type TunnelDecision struct {
-	Block   bool
-	Bypass  bool
-	Gateway bool // true = 网关 L4 屏蔽；false = A13 拦截名单
-	Reason  string
+	Block    bool
+	Bypass   bool
+	Gateway  bool // true = 网关 L4 屏蔽；false = A13 拦截名单
+	Reason   string
+	LocalApp string // 预解析的本机发起进程名（复用到 ServeTunnel，避免重复查表）
 }
 
 // tunnelOpt 把「这条隧道来自哪种代理协议」带进后续的 Flow 构造。
@@ -144,6 +145,10 @@ func (s *Server) TunnelPreflight(host, clientAddr, pkg, proxyProto string) Tunne
 	if s.shouldBypassLocal(host, 443) {
 		return TunnelDecision{}
 	}
+	localApp := ""
+	if pkg == "" && clientAddr != "" {
+		localApp = resolveLocalApp(clientAddr)
+	}
 	protocol := "HTTP/1.1"
 	if strings.HasPrefix(proxyProto, "socks") {
 		protocol = "SOCKS5"
@@ -151,7 +156,7 @@ func (s *Server) TunnelPreflight(host, clientAddr, pkg, proxyProto string) Tunne
 			protocol = "SOCKS4"
 		}
 	}
-	if blocked, why, explicit := s.ShouldBlockHostEx(host); blocked {
+	if blocked, why, explicit := s.ShouldBlockHostExForClient(host, localApp, pkg); blocked {
 		diagLog("GATE-BLOCK", "connect host=%s reason=%s proto=%s", host, why, proxyProto)
 		if explicit {
 			s.publishGateBlock(gateBlock{
@@ -160,16 +165,21 @@ func (s *Server) TunnelPreflight(host, clientAddr, pkg, proxyProto string) Tunne
 				URL:        host,
 				ClientAddr: clientAddr,
 				Package:    pkg,
+				LocalApp:   localApp,
 				Protocol:   protocol,
 				ProxyProto: proxyProto,
 				Reason:     why,
 			})
 		}
-		return TunnelDecision{Block: true, Reason: why}
+		return TunnelDecision{Block: true, Reason: why, LocalApp: localApp}
 	}
-	gw := s.GatewayL4Decision(host)
+	gw := s.GatewayL4DecisionForClient(host, localApp, pkg)
 	if gw.Block {
-		diagLog("GATEWAY-L4", "block host=%s entry=%q proto=%s", host, gw.EntryName, proxyProto)
+		diagLog("GATEWAY-L4", "block host=%s app=%q pkg=%q entry=%q proto=%s", host, localApp, pkg, gw.EntryName, proxyProto)
+		reason := "网关屏蔽（L4）" // i18n-ignore: internal gateway block reason
+		if gw.EntryName != "" {
+			reason = "网关屏蔽（L4）：" + gw.EntryName // i18n-ignore: internal gateway block reason
+		}
 		if gw.ShowInList {
 			s.publishGateBlock(gateBlock{
 				Method:     http.MethodConnect,
@@ -177,17 +187,18 @@ func (s *Server) TunnelPreflight(host, clientAddr, pkg, proxyProto string) Tunne
 				URL:        host,
 				ClientAddr: clientAddr,
 				Package:    pkg,
+				LocalApp:   localApp,
 				Protocol:   protocol,
 				ProxyProto: proxyProto,
-				Reason:     "网关屏蔽（L4）",
+				Reason:     reason,
 			})
 		}
-		return TunnelDecision{Block: true, Reason: "网关屏蔽（L4）", Gateway: true}
+		return TunnelDecision{Block: true, Reason: reason, Gateway: true, LocalApp: localApp}
 	}
 	if gw.Bypass {
-		return TunnelDecision{Bypass: true}
+		return TunnelDecision{Bypass: true, LocalApp: localApp}
 	}
-	return TunnelDecision{}
+	return TunnelDecision{LocalApp: localApp}
 }
 
 // SOCKSPreflight 是 socks5.TunnelHandler 的实现：SOCKS 侧在建连前调用。
@@ -216,6 +227,10 @@ func (s *Server) DialSOCKSTarget(host string, port int, clientAddr string) (net.
 // host 可带端口；port 用于 host 不带端口时补默认端口，并写进 Flow.ServerPort。
 // preConn 可选：SOCKS 侧「先拨号」时把已连上的目标连接传进来（HTTP CONNECT 不传）。
 func (s *Server) ServeTunnel(clientConn net.Conn, host string, port int, pkg, proxyProto string, bypass bool, preConn ...net.Conn) {
+	s.serveTunnelWithLocalApp(clientConn, host, port, pkg, proxyProto, bypass, "", preConn...)
+}
+
+func (s *Server) serveTunnelWithLocalApp(clientConn net.Conn, host string, port int, pkg, proxyProto string, bypass bool, localApp string, preConn ...net.Conn) {
 	target := targetHostPort(host, port)
 	var pre net.Conn
 	if len(preConn) > 0 {
@@ -228,8 +243,7 @@ func (s *Server) ServeTunnel(clientConn net.Conn, host string, port int, pkg, pr
 		return
 	}
 	clientAddr := remoteAddrString(clientConn)
-	localApp := ""
-	if pkg == "" {
+	if pkg == "" && localApp == "" {
 		localApp = resolveLocalApp(clientAddr)
 	}
 	opt := tunnelOpt{proxyProto: proxyProto, port: port, pre: pre, pkg: pkg, localApp: localApp, clientAddr: clientAddr}

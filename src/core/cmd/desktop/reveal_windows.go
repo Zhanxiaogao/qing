@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 
+	"qing/core/internal/i18n"
 	"qing/core/internal/uisrv"
 )
 
@@ -21,7 +22,7 @@ import (
 func newRevealHook() uisrv.RevealHook {
 	return func(path string) error {
 		if path == "" {
-			return errors.New("path 为空")
+			return errors.New(shellT(i18n.KeyShellErrPathEmpty))
 		}
 		abs, err := filepath.Abs(path)
 		if err != nil {
@@ -31,7 +32,7 @@ func newRevealHook() uisrv.RevealHook {
 			// 文件已被移动/删除：退回「打开所在目录」，比直接报错有用
 			dir := filepath.Dir(abs)
 			if st2, e2 := os.Stat(dir); e2 != nil || !st2.IsDir() {
-				return errors.New("文件与所在目录都不存在")
+				return errors.New(shellT(i18n.KeyShellErrFileAndDirMissing))
 			}
 			return startDetachedCommand("explorer.exe", dir)
 		}

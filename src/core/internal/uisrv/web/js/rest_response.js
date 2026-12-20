@@ -86,15 +86,15 @@ const RESP_VIEW_ICONS = {
 };
 
 const RESP_TAB_SPECS = [
-  { id: 'headers', label: '响应头', fixed: true },
-  { id: 'body', label: '响应体', fixed: true },
+  { id: 'headers', get label(){ return QI18N.t('rr.tab_headers'); }, fixed: true },
+  { id: 'body', get label(){ return QI18N.t('rr.tab_body'); }, fixed: true },
   { id: 'cookies', label: 'Cookie', content: true },
-  { id: 'trailers', label: '尾部', content: true },
-  { id: 'raw', label: '原始', fixed: false },
-  { id: 'metrics', label: '性能', fixed: false },
-  { id: 'redirects', label: '重定向', content: true },
+  { id: 'trailers', get label(){ return QI18N.t('rr.tab_trailers'); }, content: true },
+  { id: 'raw', get label(){ return QI18N.t('rr.tab_raw'); }, fixed: false },
+  { id: 'metrics', get label(){ return QI18N.t('rr.tab_metrics'); }, fixed: false },
+  { id: 'redirects', get label(){ return QI18N.t('rr.tab_redirects'); }, content: true },
   { id: 'sse', label: 'SSE', content: true },
-  { id: 'console', label: '控制台', content: true },
+  { id: 'console', get label(){ return QI18N.t('rr.tab_console'); }, content: true },
 ];
 
 function saveRespPrefs(){
@@ -197,7 +197,7 @@ function detectRespBodyPlan(tab, res, f){
   if(parts.length){
     return {
       views: ['multiparts', 'raw', 'hex'],
-      spec: { kind: 'multipart', title: '表单字段', rows: typeof multipartRowsFrom === 'function' ? multipartRowsFrom(parts) : [] },
+      spec: { kind: 'multipart', title: QI18N.t('rr.form_fields'), rows: typeof multipartRowsFrom === 'function' ? multipartRowsFrom(parts) : [] },
       pvKind: '', rawBytes,
     };
   }
@@ -206,14 +206,14 @@ function detectRespBodyPlan(tab, res, f){
   if(pairs.length){
     return {
       views: ['urlencode', 'raw', 'hex'],
-      spec: { kind: 'form', title: '表单参数', rows: typeof kvPairsRows === 'function' ? kvPairsRows(pairs) : [] },
+      spec: { kind: 'form', title: QI18N.t('rr.form_params'), rows: typeof kvPairsRows === 'function' ? kvPairsRows(pairs) : [] },
       pvKind: '', rawBytes,
     };
   }
   if((!ct || /^text\/plain/i.test(ct)) && typeof looksLikeForm === 'function' && looksLikeForm(body)){
     return {
       views: ['urlencode', 'raw', 'hex'],
-      spec: { kind: 'form', title: '疑似表单', guessed: true, rows: typeof kvPairsRows === 'function' ? kvPairsRows(parseFormCharset(body, cs)) : [] },
+      spec: { kind: 'form', title: QI18N.t('rr.form_guessed'), guessed: true, rows: typeof kvPairsRows === 'function' ? kvPairsRows(parseFormCharset(body, cs)) : [] },
       pvKind: '', rawBytes,
     };
   }
@@ -334,21 +334,21 @@ function openRespMoreMenu(x, y, anchor, tab){
   const res = tab.lastResult || {};
   const isVert = app().state && app().state.layout === 'vertical';
   const mainItems = [
-    { id: 'togglemax', label: restState.respMax ? '还原响应区' : '最大化响应区' },
-    { id: 'layout', label: isVert ? '切换为上下分栏' : '切换为左右分栏' },
-    { id: 'clear', label: '清空响应结果', disabled: !tab.lastResult, why: '当前没有响应结果' },
+    { id: 'togglemax', label: QI18N.t(restState.respMax ? 'rr.restore_resp' : 'rr.max_resp') },
+    { id: 'layout', label: QI18N.t(isVert ? 'rr.layout_vert' : 'rr.layout_horiz') },
+    { id: 'clear', label: QI18N.t('rr.clear_resp'), disabled: !tab.lastResult, why: QI18N.t('rr.no_resp_yet') },
     { sep: true },
-    { id: 'badges', label: '状态栏信息', sub: true },
-    { id: 'tabs', label: '自定义选项卡', sub: true },
+    { id: 'badges', label: QI18N.t('rr.status_badges'), sub: true },
+    { id: 'tabs', label: QI18N.t('rr.custom_tabs'), sub: true },
   ];
 
   const renderSubItems = (which) => {
     if(which === 'badges'){
       const badges = [
-        ['proto', '协议版本'],
-        ['status', '状态码'],
-        ['time', '请求耗时'],
-        ['size', '响应大小'],
+        ['proto', QI18N.t('rr.badge_proto')],
+        ['status', QI18N.t('rr.badge_status')],
+        ['time', QI18N.t('rr.badge_time')],
+        ['size', QI18N.t('rr.badge_size')],
       ];
       return badges.map(([id, lbl]) => {
         const checked = !restState.respBadgeHidden.has(id);
@@ -357,7 +357,7 @@ function openRespMoreMenu(x, y, anchor, tab){
     }
     return RESP_TAB_SPECS.filter(sp => !sp.content || respTabHasContent(res, sp.id)).map(sp => {
       if(sp.fixed){
-        return `<div class="item disabled" data-rm-tab="${sp.id}" data-why="固定显示，无法取消"><span class="tick">✓</span><span>${sp.label}</span></div>`;
+        return `<div class="item disabled" data-rm-tab="${sp.id}" data-why="${esc(QI18N.t('rr.fixed_tab_why'))}"><span class="tick">✓</span><span>${sp.label}</span></div>`;
       }
       const checked = !restState.respTabHidden.has(sp.id);
       return `<div class="item" data-rm-tab="${sp.id}"><span class="tick">${checked ? '✓' : ''}</span><span>${sp.label}</span></div>`;
@@ -478,22 +478,22 @@ function renderRespPane(tab){
     QD.cleanupPreviewResources('restImg');
   }
   if(restState.busyTabs.has(tab.key)){
-    pane.innerHTML = `<div class="rest-empty"><div class="ro-spin"></div><div>正在发送请求…</div><button class="btn sm" id="restRespCancelBtn" type="button">取消请求</button></div>`;
+    pane.innerHTML = `<div class="rest-empty"><div class="ro-spin"></div><div>${esc(QI18N.t('rr.sending'))}</div><button class="btn sm" id="restRespCancelBtn" type="button">${esc(QI18N.t('rr.cancel_req'))}</button></div>`;
     q('restRespCancelBtn').onclick = () => cancelApiTab(tab);
     return;
   }
   const res = tab.lastResult;
   if(!res){
-    pane.innerHTML = `<div class="rest-empty">输入 URL 并点击「发送」或按 Ctrl+Enter 发起请求</div>`;
+    pane.innerHTML = `<div class="rest-empty">${esc(QI18N.t('rr.empty_hint'))}</div>`;
     return;
   }
   if(res.error && !res.statusCode){
     pane.innerHTML = `<div class="rest-empty">
-      <div class="rest-status-badge s0">${res.cancelled ? '已取消' : '请求失败'}</div>
+      <div class="rest-status-badge s0">${esc(QI18N.t(res.cancelled ? 'rr.cancelled' : 'rr.req_failed'))}</div>
       <div class="rest-err-msg">${esc(res.error)}</div>
-      ${res.metrics && res.metrics.requestId ? `<button class="btn sm" id="restCopyErrId" type="button">复制 Request ID</button>` : ''}
+      ${res.metrics && res.metrics.requestId ? `<button class="btn sm" id="restCopyErrId" type="button">${esc(QI18N.t('rr.copy_req_id'))}</button>` : ''}
     </div>`;
-    if(q('restCopyErrId')) q('restCopyErrId').onclick = () => app().copyText(res.metrics.requestId, '已复制 Request ID');
+    if(q('restCopyErrId')) q('restCopyErrId').onclick = () => app().copyText(res.metrics.requestId, QI18N.t('rr.copied_req_id'));
     return;
   }
 
@@ -506,7 +506,7 @@ function renderRespPane(tab){
   const sCls = 's' + Math.floor(sc / 100);
   const m = res.metrics || {};
   const protoShort = /2/i.test(res.protocol || '') ? 'h2' : (/3/i.test(res.protocol || '') ? 'h3' : 'h1.1');
-  const timingTip = `DNS ${fmtMs(m.dnsMs)} · 连接 ${fmtMs(m.connectMs)} · TLS ${fmtMs(m.tlsMs)} · TTFB ${fmtMs(m.ttfbMs)} · 下载 ${fmtMs(m.downloadMs)}`;
+  const timingTip = QI18N.t('rr.timing_tip', { dns: fmtMs(m.dnsMs), conn: fmtMs(m.connectMs), tls: fmtMs(m.tlsMs), ttfb: fmtMs(m.ttfbMs), dl: fmtMs(m.downloadMs) });
   const bh = restState.respBadgeHidden;
 
   pane.innerHTML = `
@@ -522,11 +522,11 @@ function renderRespPane(tab){
       <div class="rest-resp-badges">
         ${bh.has('proto') ? '' : `<span class="rest-proto-badge" data-tip="${esc(res.protocol || 'HTTP/1.1')}">${esc(protoShort)}</span>`}
         ${bh.has('status') ? '' : `<span class="rest-status-badge ${sCls}">${esc(sc)} ${esc((res.statusText || '').replace(/^\d+\s*/, ''))}</span>`}
-        ${res.cancelled ? `<span class="rest-status-badge s0" data-tip="${esc(res.error || '响应正文传输期间已取消，仅保留已接收部分')}">已取消</span>` : ''}
-        ${res.truncated ? `<span class="rest-status-badge s3" data-tip="${esc(res.truncatedReason || '响应体超过 16 MiB 上限，已截断展示')}">已截断</span>` : ''}
+        ${res.cancelled ? `<span class="rest-status-badge s0" data-tip="${esc(res.error || QI18N.t('rr.cancelled_tip'))}">${esc(QI18N.t('rr.cancelled'))}</span>` : ''}
+        ${res.truncated ? `<span class="rest-status-badge s3" data-tip="${esc(res.truncatedReason || QI18N.t('rr.truncated_tip'))}">${esc(QI18N.t('rr.truncated'))}</span>` : ''}
         ${bh.has('time') ? '' : `<span class="rest-meta-num" data-tip="${esc(timingTip)}">${fmtMs(m.totalMs)}</span>`}
         ${bh.has('size') ? '' : `<span class="rest-meta-num">${fmtBytes(res.size)}${res.truncated ? '+' : ''}</span>`}
-        <span class="det-more" id="restRespMore" tabindex="0" role="button" data-tip="更多设置">${qSvg('ic_action_more')}</span>
+        <span class="det-more" id="restRespMore" tabindex="0" role="button" data-tip="${esc(QI18N.t('rr.more_settings'))}">${qSvg('ic_action_more')}</span>
       </div>
     </div>
     <div class="rest-pane-body" id="restRespBody"></div>`;
@@ -574,15 +574,15 @@ function buildRestFindBarHTML(fs){
     <div class="qd-find qfind qfind-dock codefind${fs.open ? ' show' : ''}" id="restRespFindBar">
       <div class="qfind-row">
         <div class="qfind-box" id="restRespFindBox">
-          <input data-qsearch id="restRespFindIn" value="${esc(fs.q)}" placeholder="查找…" spellcheck="false">
-          <button type="button" class="qfind-opt cf-btn${fs.cs ? ' on' : ''}" id="restRespFindAa" data-tip="区分大小写">Aa</button>
-          <button type="button" class="qfind-opt cf-btn${fs.re ? ' on' : ''}" id="restRespFindRe" data-tip="正则表达式">.*</button>
+          <input data-qsearch id="restRespFindIn" value="${esc(fs.q)}" placeholder="${esc(QI18N.t('rr.find_ph'))}" spellcheck="false">
+          <button type="button" class="qfind-opt cf-btn${fs.cs ? ' on' : ''}" id="restRespFindAa" data-tip="${esc(QI18N.t('rr.find_cs'))}">Aa</button>
+          <button type="button" class="qfind-opt cf-btn${fs.re ? ' on' : ''}" id="restRespFindRe" data-tip="${esc(QI18N.t('rr.find_re'))}">.*</button>
         </div>
         <span class="qfind-count cf-count" id="restRespFindCnt"></span>
         <div class="qfind-nav">
-          <button type="button" class="qfind-btn cf-btn" id="restRespFindPrev" data-tip="上一个" data-tip-k="Shift+Enter">${RESP_VIEW_ICONS.prev}</button>
-          <button type="button" class="qfind-btn cf-btn" id="restRespFindNext" data-tip="下一个" data-tip-k="Enter">${RESP_VIEW_ICONS.next}</button>
-          <button type="button" class="qfind-btn cf-btn" id="restRespFindClose" data-tip="关闭" data-tip-k="Esc">${RESP_VIEW_ICONS.close}</button>
+          <button type="button" class="qfind-btn cf-btn" id="restRespFindPrev" data-tip="${esc(QI18N.t('rr.find_prev'))}" data-tip-k="Shift+Enter">${RESP_VIEW_ICONS.prev}</button>
+          <button type="button" class="qfind-btn cf-btn" id="restRespFindNext" data-tip="${esc(QI18N.t('rr.find_next'))}" data-tip-k="Enter">${RESP_VIEW_ICONS.next}</button>
+          <button type="button" class="qfind-btn cf-btn" id="restRespFindClose" data-tip="${esc(QI18N.t('rr.find_close'))}" data-tip-k="Esc">${RESP_VIEW_ICONS.close}</button>
         </div>
       </div>
     </div>`;
@@ -614,7 +614,7 @@ function bindRestFindController(tab, hostEl, isCodeView){
     }
     const rx = QD.buildSearchRx(fs.q, fs.cs, fs.re);
     if(!rx){
-      if(cntEl){ cntEl.textContent = '正则无效'; cntEl.classList.add('bad'); }
+      if(cntEl){ cntEl.textContent = QI18N.t('rr.bad_regex'); cntEl.classList.add('bad'); }
       if(box) box.classList.add('bad');
       return;
     }
@@ -622,7 +622,7 @@ function bindRestFindController(tab, hostEl, isCodeView){
     fs.hits = QD.markTextMatches(hostEl, rx) || [];
     if(!fs.hits.length){
       fs.idx = 0;
-      if(cntEl){ cntEl.textContent = '无结果'; cntEl.classList.add('bad'); }
+      if(cntEl){ cntEl.textContent = QI18N.t('rr.no_results'); cntEl.classList.add('bad'); }
       return;
     }
     if(fs.idx >= fs.hits.length || fs.idx < 0) fs.idx = 0;
@@ -721,8 +721,8 @@ function renderRespSubPane(tab){
   const QD = window.QDetail;
   const f = buildSyntheticFlow(tab, res);
   const labels = (QD && QD.VIEW_LABEL) ? QD.VIEW_LABEL : {
-    json:'JSON', tree:'树形', text:'文本', raw:'原始', hex:'Hex',
-    image:'图片', preview:'预览', urlencode:'表单', multiparts:'多段表单', decoded:'解码',
+    json:'JSON', tree:QI18N.t('rr.v_tree'), text:QI18N.t('rr.v_text'), raw:QI18N.t('rr.tab_raw'), hex:'Hex',
+    image:QI18N.t('rr.v_image'), preview:QI18N.t('rr.v_preview'), urlencode:QI18N.t('rr.v_form'), multiparts:QI18N.t('rr.v_multipart'), decoded:QI18N.t('rr.v_decoded'),
   };
 
   if(tab.responseTab === 'body'){
@@ -742,10 +742,10 @@ function renderRespSubPane(tab){
         </div>
         <div class="qd-toolbar-right vb-right">
           <div class="qd-actions det-tools">
-            <button type="button" class="tb" id="restRespFindBtn" data-tip="查找" data-tip-k="Ctrl+F"${isCode ? '' : ' hidden'}>${RESP_VIEW_ICONS.find}</button>
-            <button type="button" class="tb${wrap ? ' on' : ''}" id="restRespWrapBtn" data-tip="自动折行" aria-pressed="${wrap ? 'true' : 'false'}"${isCode ? '' : ' hidden'}>${RESP_VIEW_ICONS.wrap}</button>
-            <button type="button" class="tb" id="restRespCopyBtn" data-tip="复制">${RESP_VIEW_ICONS.copy}</button>
-            <button type="button" class="tb" id="restRespDownBtn" data-tip="导出">${RESP_VIEW_ICONS.down}</button>
+            <button type="button" class="tb" id="restRespFindBtn" data-tip="${esc(QI18N.t('rr.find_tip'))}" data-tip-k="Ctrl+F"${isCode ? '' : ' hidden'}>${RESP_VIEW_ICONS.find}</button>
+            <button type="button" class="tb${wrap ? ' on' : ''}" id="restRespWrapBtn" data-tip="${esc(QI18N.t('rr.wrap_tip'))}" aria-pressed="${wrap ? 'true' : 'false'}"${isCode ? '' : ' hidden'}>${RESP_VIEW_ICONS.wrap}</button>
+            <button type="button" class="tb" id="restRespCopyBtn" data-tip="${esc(QI18N.t('rr.copy_tip'))}">${RESP_VIEW_ICONS.copy}</button>
+            <button type="button" class="tb" id="restRespDownBtn" data-tip="${esc(QI18N.t('fx.export'))}">${RESP_VIEW_ICONS.down}</button>
           </div>
         </div>
       </div>
@@ -775,11 +775,11 @@ function renderRespSubPane(tab){
       if(navigator.clipboard && window.ClipboardItem){
         try{
           await navigator.clipboard.write([new ClipboardItem({ [mime || 'image/png']: new Blob([bytes], { type: mime || 'image/png' }) })]);
-          toast('已复制图片到剪贴板');
+          toast(QI18N.t('rr.copied_img'));
           return;
         }catch(_){}
       }
-      if(res.bodyBase64) app().copyText(`data:${mime || 'image/png'};base64,${res.bodyBase64}`, '已复制图片 DataURL');
+      if(res.bodyBase64) app().copyText(`data:${mime || 'image/png'};base64,${res.bodyBase64}`, QI18N.t('rr.copied_dataurl'));
     };
 
     q('restRespCopyBtn').onclick = () => {
@@ -788,12 +788,12 @@ function renderRespSubPane(tab){
       } else if(curMode === 'json'){
         let pretty = res.body || '';
         try{ pretty = JSON.stringify(JSON.parse(pretty), null, 2); }catch(_){}
-        app().copyText(pretty, '已复制 JSON 响应体');
+        app().copyText(pretty, QI18N.t('rr.copied_json'));
       } else if(curMode === 'hex'){
         const hexStr = Array.from(plan.rawBytes.slice(0, 262144)).map(b => b.toString(16).padStart(2, '0')).join(' ');
-        app().copyText(hexStr, '已复制 Hex');
+        app().copyText(hexStr, QI18N.t('rr.copied_hex'));
       } else {
-        app().copyText(res.body || '', '已复制响应体');
+        app().copyText(res.body || '', QI18N.t('rr.copied_body'));
       }
     };
     q('restRespDownBtn').onclick = () => downloadRespData(tab, res);
@@ -849,8 +849,8 @@ function renderRespSubPane(tab){
     if(QD && QD.renderStructuredTable){
       const cfg = {
         key: 'restRespHeaders_' + tab.key,
-        title: '响应头列表',
-        emptyText: '无响应头',
+        title: QI18N.t('rr.hdr_list_title'),
+        emptyText: QI18N.t('rr.hdr_list_empty'),
         pairs: (res.headers || []).map(h => [h[0], h[1]]),
         allowTextMode: true,
         side: 'resp',
@@ -870,7 +870,7 @@ function renderRespSubPane(tab){
       return [m ? m.name : 'Set-Cookie', m ? m.value : h[1], m ? m.attrs : []];
     });
     if(QD && QD.renderStructuredTable){
-      const cfg = { key: 'restRespSetCookie_' + tab.key, title: 'Set-Cookie 列表', emptyText: '无 Set-Cookie', pairs, allowTextMode: false, side: 'resp' };
+      const cfg = { key: 'restRespSetCookie_' + tab.key, title: QI18N.t('rr.sc_list_title'), emptyText: QI18N.t('rr.sc_list_empty'), pairs, allowTextMode: false, side: 'resp' };
       const tbl = QD.renderStructuredTable(cfg);
       body.innerHTML = `<div class="rest-resp-fill">${tbl.html}</div>`;
       if(QD.bindStructuredTable) QD.bindStructuredTable(body, cfg, tbl.filtered, () => renderRespSubPane(tab));
@@ -881,7 +881,7 @@ function renderRespSubPane(tab){
   if(tab.responseTab === 'trailers'){
     const pairs = (res.trailers || []).map(h => [h[0], h[1]]);
     if(QD && QD.renderStructuredTable){
-      const cfg = { key: 'restRespTrailers_' + tab.key, title: '响应尾部字段', emptyText: '无响应尾部字段', pairs, allowTextMode: false, side: 'resp' };
+      const cfg = { key: 'restRespTrailers_' + tab.key, title: QI18N.t('rr.tr_list_title'), emptyText: QI18N.t('rr.tr_list_empty'), pairs, allowTextMode: false, side: 'resp' };
       const tbl = QD.renderStructuredTable(cfg);
       body.innerHTML = `<div class="rest-resp-fill">${tbl.html}</div>`;
       if(QD.bindStructuredTable) QD.bindStructuredTable(body, cfg, tbl.filtered, () => renderRespSubPane(tab));
@@ -892,11 +892,11 @@ function renderRespSubPane(tab){
   if(tab.responseTab === 'sse'){
     const evs = res.sseEvents || [];
     if(!evs.length){
-      body.innerHTML = `<div class="rest-empty">暂无 SSE 事件</div>`;
+      body.innerHTML = `<div class="rest-empty">${esc(QI18N.t('rr.sse_empty'))}</div>`;
       return;
     }
     body.innerHTML = `<div class="rest-resp-view"><table class="rest-kv-table">
-      <thead><tr><th class="rest-col-id">ID</th><th class="rest-col-ev">事件</th><th>数据</th></tr></thead>
+      <thead><tr><th class="rest-col-id">ID</th><th class="rest-col-ev">${esc(QI18N.t('rr.sse_event'))}</th><th>${esc(QI18N.t('rr.sse_data'))}</th></tr></thead>
       <tbody>${evs.map(ev => `<tr><td class="u-mono-sel">${esc(ev.id || '')}</td><td class="u-mono-sel">${esc(ev.event || 'message')}</td><td class="u-mono-sel">${esc(ev.data || '')}</td></tr>`).join('')}</tbody>
     </table></div>`;
     return;
@@ -904,7 +904,7 @@ function renderRespSubPane(tab){
 
   if(tab.responseTab === 'raw'){
     const respHead = `${res.protocol || ''} ${res.statusCode} ${(res.statusText || '').replace(/^\d+\s*/, '')}\r\n` + (res.headers || []).map(h => `${h[0]}: ${h[1]}`).join('\r\n');
-    const respTextBody = res.isBinary ? `<二进制数据 · ${fmtBytes(res.size)}>` : (res.body || '');
+    const respTextBody = res.isBinary ? QI18N.t('rr.bin_data', { size: fmtBytes(res.size) }) : (res.body || '');
     const respFull = respHead + '\r\n\r\n' + respTextBody;
 
     const rawView = restState.respRawView[tab.key] || 'text';
@@ -915,14 +915,14 @@ function renderRespSubPane(tab){
     body.innerHTML = `
       <div class="qd-toolbar viewbar" id="restRawToolbar">
         <div class="qd-subtabs">
-          <span class="qd-subtab viewtab${rawView === 'text' ? ' active' : ''}" data-rawv="text">文本</span>
+          <span class="qd-subtab viewtab${rawView === 'text' ? ' active' : ''}" data-rawv="text">${esc(QI18N.t('rr.v_text'))}</span>
           <span class="qd-subtab viewtab${rawView === 'hex' ? ' active' : ''}" data-rawv="hex">Hex</span>
         </div>
         <div class="qd-toolbar-right vb-right">
           <div class="qd-actions det-tools">
-            <button type="button" class="tb" id="restRespFindBtn" data-tip="查找" data-tip-k="Ctrl+F"${isCode ? '' : ' hidden'}>${RESP_VIEW_ICONS.find}</button>
-            <button type="button" class="tb${wrap ? ' on' : ''}" id="restRespWrapBtn" data-tip="自动折行" aria-pressed="${wrap ? 'true' : 'false'}"${isCode ? '' : ' hidden'}>${RESP_VIEW_ICONS.wrap}</button>
-            <button type="button" class="tb" id="restRawCopyBtn" data-tip="复制当前报文">${RESP_VIEW_ICONS.copy}</button>
+            <button type="button" class="tb" id="restRespFindBtn" data-tip="${esc(QI18N.t('rr.find_tip'))}" data-tip-k="Ctrl+F"${isCode ? '' : ' hidden'}>${RESP_VIEW_ICONS.find}</button>
+            <button type="button" class="tb${wrap ? ' on' : ''}" id="restRespWrapBtn" data-tip="${esc(QI18N.t('rr.wrap_tip'))}" aria-pressed="${wrap ? 'true' : 'false'}"${isCode ? '' : ' hidden'}>${RESP_VIEW_ICONS.wrap}</button>
+            <button type="button" class="tb" id="restRawCopyBtn" data-tip="${esc(QI18N.t('rr.copy_cur_msg'))}">${RESP_VIEW_ICONS.copy}</button>
           </div>
         </div>
       </div>
@@ -941,7 +941,7 @@ function renderRespSubPane(tab){
         renderRespSubPane(tab);
       };
     }
-    q('restRawCopyBtn').onclick = () => app().copyText(respFull, '已复制原始报文');
+    q('restRawCopyBtn').onclick = () => app().copyText(respFull, QI18N.t('rr.copied_raw'));
 
     const host = q('restRawHost');
     if(rawView === 'hex' && QD && QD.mountHexViewer){
@@ -974,14 +974,14 @@ function renderRespSubPane(tab){
     const m = res.metrics || {};
     const total = Math.max(1, m.totalMs || 1);
     const stages = [
-      ['重定向', m.redirectMs, '#8b5cf6'],
-      ['DNS 解析', m.dnsMs, '#3b82f6'],
-      ['Socket 连接', m.connectMs, '#06b6d4'],
-      ['SSL 握手', m.tlsMs, '#10b981'],
-      ['数据上传', m.sendMs, '#f59e0b'],
-      ['TTFB 等待', m.ttfbMs, '#ec4899'],
-      ['数据下载', m.downloadMs, '#22c55e'],
-      ['其它耗时', m.otherMs, '#64748b'],
+      [QI18N.t('rr.wf_redirect'), m.redirectMs, '#8b5cf6'],
+      [QI18N.t('rr.wf_dns'), m.dnsMs, '#3b82f6'],
+      [QI18N.t('rr.wf_connect'), m.connectMs, '#06b6d4'],
+      [QI18N.t('rr.wf_tls'), m.tlsMs, '#10b981'],
+      [QI18N.t('rr.wf_send'), m.sendMs, '#f59e0b'],
+      [QI18N.t('rr.wf_ttfb'), m.ttfbMs, '#ec4899'],
+      [QI18N.t('rr.wf_download'), m.downloadMs, '#22c55e'],
+      [QI18N.t('rr.wf_other'), m.otherMs, '#64748b'],
     ];
     let acc = 0;
     body.innerHTML = `<div class="rest-metrics-grid">
@@ -991,26 +991,26 @@ function renderRespSubPane(tab){
           const leftPct = Math.min(98, (acc / total) * 100);
           const wPct = Math.max(v > 0 ? 1.5 : 0, Math.min(100 - leftPct, (v / total) * 100));
           acc += v;
-          return `<div class="rest-waterfall-row"><span class="rest-wf-name">${lbl}</span><div class="rest-wf-track"><div class="rest-wf-bar" style="margin-left:${leftPct.toFixed(1)}%;width:${wPct.toFixed(1)}%;background:${col}"></div></div><span class="rest-wf-val">${fmtMs(v)}</span></div>`; // ssot-allow: 动态瀑布条几何与阶段色
+          return `<div class="rest-waterfall-row"><span class="rest-wf-name">${lbl}</span><div class="rest-wf-track"><div class="rest-wf-bar" style="margin-left:${leftPct.toFixed(1)}%;width:${wPct.toFixed(1)}%;background:${col}"></div></div><span class="rest-wf-val">${fmtMs(v)}</span></div>`; // ssot-allow: dynamic waterfall bar geometry & phase color
         }).join('')}
       </div>
       <div class="rest-kv-summary">
-        <div><span class="k">总耗时：</span><span class="v">${fmtMs(m.totalMs)}</span></div>
-        <div><span class="k">连接复用：</span><span class="v">${m.socketReused ? '是' : '否'}</span></div>
-        <div><span class="k">远端地址：</span><span class="v">${esc(m.remoteAddr || '-')}</span></div>
+        <div><span class="k">${esc(QI18N.t('rr.m_total'))}</span><span class="v">${fmtMs(m.totalMs)}</span></div>
+        <div><span class="k">${esc(QI18N.t('rr.m_reused'))}</span><span class="v">${esc(QI18N.t(m.socketReused ? 'rr.yes' : 'rr.no'))}</span></div>
+        <div><span class="k">${esc(QI18N.t('rr.m_remote'))}</span><span class="v">${esc(m.remoteAddr || '-')}</span></div>
         <div><span class="k">TLS / ALPN：</span><span class="v">${esc([m.tlsVersion, m.alpn].filter(Boolean).join(' · ') || '-')}</span></div>
-        <div><span class="k">上传字节：</span><span class="v">头 ${fmtBytes(m.reqHeaderBytes)} / 体 ${fmtBytes(m.reqBodyBytes)}</span></div>
-        <div><span class="k">下载字节：</span><span class="v">头 ${fmtBytes(m.respHeaderBytes)} / 体 ${fmtBytes(m.respBodyBytes)} (解压 ${fmtBytes(m.respBodyUnzipBytes)})</span></div>
-        <div class="rest-metrics-id-row"><span class="k">Request ID：</span><span class="v">${esc(m.requestId || '-')}</span>${m.requestId ? `<button class="btn sm" id="restCopyMetricId" type="button">复制</button>` : ''}</div>
+        <div><span class="k">${esc(QI18N.t('rr.m_upload'))}</span><span class="v">${esc(QI18N.t('rr.m_hdr_body', { hdr: fmtBytes(m.reqHeaderBytes), body: fmtBytes(m.reqBodyBytes) }))}</span></div>
+        <div><span class="k">${esc(QI18N.t('rr.m_download'))}</span><span class="v">${esc(QI18N.t('rr.m_hdr_body_uz', { hdr: fmtBytes(m.respHeaderBytes), body: fmtBytes(m.respBodyBytes), uz: fmtBytes(m.respBodyUnzipBytes) }))}</span></div>
+        <div class="rest-metrics-id-row"><span class="k">Request ID：</span><span class="v">${esc(m.requestId || '-')}</span>${m.requestId ? `<button class="btn sm" id="restCopyMetricId" type="button">${esc(QI18N.t('rr.copy_tip'))}</button>` : ''}</div>
       </div>
     </div>`;
-    if(q('restCopyMetricId')) q('restCopyMetricId').onclick = () => app().copyText(m.requestId, '已复制 Request ID');
+    if(q('restCopyMetricId')) q('restCopyMetricId').onclick = () => app().copyText(m.requestId, QI18N.t('rr.copied_req_id'));
     return;
   }
 
   if(tab.responseTab === 'redirects'){
     body.innerHTML = `<div class="rest-resp-view"><table class="rest-kv-table">
-      <thead><tr><th class="rest-col-st">状态</th><th>源 URL</th><th>目标 Location</th><th class="rest-col-dur">耗时</th></tr></thead>
+      <thead><tr><th class="rest-col-st">${esc(QI18N.t('rr.rd_status'))}</th><th>${esc(QI18N.t('rr.rd_src'))}</th><th>${esc(QI18N.t('rr.rd_loc'))}</th><th class="rest-col-dur">${esc(QI18N.t('rr.rd_dur'))}</th></tr></thead>
       <tbody>${(res.redirects || []).map(h => `<tr><td>${h.statusCode}</td><td class="u-sel-text">${esc(h.url)}</td><td class="u-sel-text">${esc(h.location)}</td><td class="rest-meta-num">${fmtMs(h.durationMs)}</td></tr>`).join('')}</tbody>
     </table></div>`;
     return;
@@ -1018,7 +1018,7 @@ function renderRespSubPane(tab){
 
   if(tab.responseTab === 'console'){
     const extList = Object.entries(res.extractedVars || {});
-    body.innerHTML = `<div class="rest-resp-view raw-pre">${extList.length ? '=== 自动提取变量 ===\n' + esc(extList.map(([k,v]) => `${k} = ${v}`).join('\n')) + '\n\n' : ''}${(res.logs || []).length ? '=== 脚本与调试日志 ===\n' + esc((res.logs || []).join('\n')) : ''}</div>`;
+    body.innerHTML = `<div class="rest-resp-view raw-pre">${extList.length ? QI18N.t('rr.con_extracted') + '\n' + esc(extList.map(([k,v]) => `${k} = ${v}`).join('\n')) + '\n\n' : ''}${(res.logs || []).length ? QI18N.t('rr.con_logs') + '\n' + esc((res.logs || []).join('\n')) : ''}</div>`;
   }
 }
 

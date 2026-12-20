@@ -2,6 +2,7 @@ package uisrv
 
 import (
 	"encoding/json"
+	"fmt"
 	"log"
 	"os"
 	"path/filepath"
@@ -10,6 +11,8 @@ import (
 	"qing/core/internal/proxy"
 	"qing/core/internal/socks5"
 	"strings"
+
+	"qing/core/internal/i18n"
 )
 
 // defaultMaxFlows 是「会话保留条数」的出厂默认值。
@@ -39,6 +42,7 @@ type Config struct {
 	AutoDecrypt    bool   `json:"autoDecrypt"`              // 是否自动解密 HTTPS
 	Theme          string `json:"theme"`                    // dark | light | system（用户选择的模式）
 	EffectiveTheme string `json:"effectiveTheme,omitempty"` // 实际生效明暗（system 时由系统决定）
+	Locale         string `json:"locale,omitempty"`         // system | zh-CN | zh-TW | en | ja | ko
 	Capturing      bool   `json:"capturing"`                // 抓包开关：false=停止监听（彻底释放端口）
 
 	// AutoDebug 需求3：程序启动后是否自动进入调试（抓包）状态。
@@ -317,6 +321,122 @@ func (a *Server) storageRoots(in Config) (bodies, history string) {
 	return filepath.Join(root, "bodies"), filepath.Join(root, "history")
 }
 
+func sameCleanPath(a, b string) bool {
+	if a == "" || b == "" {
+		return false
+	}
+	aa, errA := filepath.Abs(a)
+	bb, errB := filepath.Abs(b)
+	if errA != nil || errB != nil {
+		return filepath.Clean(a) == filepath.Clean(b)
+	}
+	return strings.EqualFold(filepath.Clean(aa), filepath.Clean(bb))
+}
+
+func isWithinPath(child, parent string) bool {
+	if child == "" || parent == "" {
+		return false
+	}
+	cAbs, errC := filepath.Abs(child)
+	pAbs, errP := filepath.Abs(parent)
+	if errC != nil || errP != nil {
+		return false
+	}
+	rel, err := filepath.Rel(pAbs, cAbs)
+	if err != nil {
+		return false
+	}
+	return rel != "." && rel != ".." && !strings.HasPrefix(rel, ".."+string(os.PathSeparator))
+}
+
+func probeDirWritable(dir string) error {
+	if st, err := os.Stat(dir); err == nil && !st.IsDir() {
+		return fmt.Errorf("%s", i18n.TActive(i18n.KeyCoreCfgNotDir, "path", dir))
+	}
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		return fmt.Errorf("%s: %w", i18n.TActive(i18n.KeyCoreCfgMkdirPerm, "err", err), err)
+	}
+	f, err := os.CreateTemp(dir, ".qing-probe-*")
+	if err != nil {
+		return fmt.Errorf("%s: %w", i18n.TActive(i18n.KeyCoreCfgNotWritable, "err", err), err)
+	}
+	name := f.Name()
+	_ = f.Close()
+	_ = os.Remove(name)
+	return nil
+}
+
+// validateStorageTarget 在修改配置或搬迁文件前校验目标保存目录合法性与可写性，
+// 防止无效/无权限路径导致 bodies 与 history 半搬迁或静默写失败。
+func (a *Server) validateStorageTarget(prev, next Config) (oldBodies, oldHist, newBodies, newHist string, err error) {
+	oldBodies, oldHist = a.storageRoots(prev)
+	newBodies, newHist = a.storageRoots(next)
+	if newBodies == "" || newHist == "" {
+		return oldBodies, oldHist, newBodies, newHist, fmt.Errorf("%s", i18n.TActive(i18n.KeyCoreCfgStorageUnavail))
+	}
+	if sameCleanPath(oldBodies, newBodies) && sameCleanPath(oldHist, newHist) {
+		return oldBodies, oldHist, newBodies, newHist, nil
+	}
+	newRoot := filepath.Dir(newHist)
+	if st, statErr := os.Stat(newRoot); statErr == nil && !st.IsDir() {
+		return oldBodies, oldHist, newBodies, newHist, fmt.Errorf("%s", i18n.TActive(i18n.KeyCoreCfgNotDir, "path", newRoot))
+	}
+	if isWithinPath(newHist, oldHist) || isWithinPath(newRoot, oldHist) {
+		return oldBodies, oldHist, newBodies, newHist, fmt.Errorf("%s", i18n.TActive(i18n.KeyCoreCfgInsideHistory))
+	}
+	if isWithinPath(newBodies, oldBodies) || isWithinPath(newRoot, oldBodies) {
+		return oldBodies, oldHist, newBodies, newHist, fmt.Errorf("%s", i18n.TActive(i18n.KeyCoreCfgInsideBodies))
+	}
+	if err := probeDirWritable(newRoot); err != nil {
+		return oldBodies, oldHist, newBodies, newHist, err
+	}
+	if err := probeDirWritable(newBodies); err != nil {
+		return oldBodies, oldHist, newBodies, newHist, err
+	}
+	if err := probeDirWritable(newHist); err != nil {
+		return oldBodies, oldHist, newBodies, newHist, err
+	}
+	return oldBodies, oldHist, newBodies, newHist, nil
+}
+
+// removeOldStorageSubdirs 仅在迁移成功后安全删除旧的 bodies 与 history 子目录，
+// 绝不删除旧根目录本身（避免误删同级的 config.json、certs/ 或规则文件）。
+func (a *Server) removeOldStorageSubdirs(oldBodies, oldHist, newBodies, newHist string) (bool, string) {
+	configDir := ""
+	if a.configPath != "" {
+		configDir = filepath.Dir(a.configPath)
+	}
+	canRemove := func(oldDir, newDir string) bool {
+		if oldDir == "" {
+			return false
+		}
+		if sameCleanPath(oldDir, newDir) || isWithinPath(newDir, oldDir) || isWithinPath(oldDir, newDir) {
+			return false
+		}
+		if configDir != "" && (sameCleanPath(oldDir, configDir) || isWithinPath(configDir, oldDir)) {
+			return false
+		}
+		return true
+	}
+	removedAny := false
+	var errs []string
+	for _, pair := range [][2]string{{oldBodies, newBodies}, {oldHist, newHist}} {
+		oldDir, newDir := pair[0], pair[1]
+		if !canRemove(oldDir, newDir) {
+			continue
+		}
+		if _, err := os.Stat(oldDir); err != nil {
+			continue
+		}
+		if err := os.RemoveAll(oldDir); err != nil {
+			errs = append(errs, err.Error())
+		} else {
+			removedAny = true
+		}
+	}
+	return removedAny, strings.Join(errs, "; ")
+}
+
 // applyBodySpool 应用「正文落盘」配置。
 // 目录 = <保存路径>\bodies；失败只影响「能否拿到完整文件」，绝不影响转发的任何字节。
 //
@@ -338,11 +458,73 @@ func (a *Server) applyBodySpool(in Config) {
 	}
 	a.srv.SetBodySpool(dir, dir != "",
 		mb(in.BodySpoolMaxFileMB, 512), mb(in.BodySpoolMaxTotalMB, 4096))
-	if a.hist != nil && histDir != "" && a.hist.Dir() != histDir {
+	if a.hist != nil && histDir != "" && !sameCleanPath(a.hist.Dir(), histDir) {
 		if err := a.hist.MoveTo(histDir); err != nil {
 			log.Printf("历史目录迁移失败（历史暂留原目录）: %v", err)
 		}
 	}
+}
+
+// applyStorageMigration 用于显式修改保存路径时执行可回滚的 bodies + history 迁移。
+func (a *Server) applyStorageMigration(prev, in Config, removeOld bool) (removedOld bool, removeWarn string, err error) {
+	oldBodies, oldHist, newBodies, newHist, verr := a.validateStorageTarget(prev, in)
+	if verr != nil {
+		return false, "", verr
+	}
+	mb := func(v int64, def int64) int64 {
+		if v <= 0 {
+			v = def
+		}
+		return v << 20
+	}
+	changed := !sameCleanPath(oldBodies, newBodies) || !sameCleanPath(oldHist, newHist)
+	if changed {
+		if err := a.srv.MoveBodySpoolTo(newBodies); err != nil {
+			return false, "", fmt.Errorf("%s: %w", i18n.TActive(i18n.KeyCoreCfgMigrateBodiesFail, "err", err), err)
+		}
+	}
+	a.srv.SetBodySpool(newBodies, newBodies != "",
+		mb(in.BodySpoolMaxFileMB, 512), mb(in.BodySpoolMaxTotalMB, 4096))
+	if a.hist != nil && newHist != "" && !sameCleanPath(a.hist.Dir(), newHist) {
+		if err := a.hist.MoveTo(newHist); err != nil {
+			// 历史迁移失败时把正文目录回滚回旧位置，避免两侧分裂。
+			if changed && oldBodies != "" {
+				_ = a.srv.MoveBodySpoolTo(oldBodies)
+				a.srv.SetBodySpool(oldBodies, oldBodies != "",
+					mb(prev.BodySpoolMaxFileMB, 512), mb(prev.BodySpoolMaxTotalMB, 4096))
+			}
+			return false, "", fmt.Errorf("%s: %w", i18n.TActive(i18n.KeyCoreCfgMigrateHistFail, "err", err), err)
+		}
+	}
+	if changed && removeOld {
+		removedOld, removeWarn = a.removeOldStorageSubdirs(oldBodies, oldHist, newBodies, newHist)
+	}
+	return removedOld, removeWarn, nil
+}
+
+// applyStorageSwitchOnly 仅校验并切换到新目录，不读取、不搬迁且不删除旧目录，
+// 用于外部存储权限被撤回时仍能安全切回默认目录而不丢原文件。
+func (a *Server) applyStorageSwitchOnly(prev, in Config) error {
+	oldBodies, _, newBodies, newHist, verr := a.validateStorageTarget(prev, in)
+	if verr != nil {
+		return verr
+	}
+	mb := func(v int64, def int64) int64 {
+		if v <= 0 {
+			v = def
+		}
+		return v << 20
+	}
+	a.srv.SetBodySpool(newBodies, newBodies != "",
+		mb(in.BodySpoolMaxFileMB, 512), mb(in.BodySpoolMaxTotalMB, 4096))
+	if a.hist != nil && newHist != "" && !sameCleanPath(a.hist.Dir(), newHist) {
+		if err := a.hist.SwitchTo(newHist); err != nil {
+			a.srv.SetBodySpool(oldBodies, oldBodies != "",
+				mb(prev.BodySpoolMaxFileMB, 512), mb(prev.BodySpoolMaxTotalMB, 4096))
+			return fmt.Errorf("%s: %w", i18n.TActive(i18n.KeyCoreCfgSwitchHistFail, "err", err), err)
+		}
+	}
+	return nil
 }
 
 // effectiveSystemProxyType 返回真正要写进系统代理的类型。
@@ -495,6 +677,9 @@ func (a *Server) loadConfig() {
 	}
 	if saved.Theme != "" {
 		a.cfg.Theme = saved.Theme
+	}
+	if saved.Locale != "" {
+		a.cfg.Locale = saved.Locale
 	}
 	a.cfg.SystemProxy = saved.SystemProxy
 	a.cfg.AutoDecrypt = saved.AutoDecrypt

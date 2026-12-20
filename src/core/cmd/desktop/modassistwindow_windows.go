@@ -8,6 +8,7 @@ package main
 // 自绘标题栏与随主窗关闭；与重写详情窗通过同源 BroadcastChannel + localStorage 实时双向联动。
 
 import (
+	"qing/core/internal/i18n"
 	"net/url"
 
 	webview "github.com/webview/webview_go"
@@ -26,7 +27,7 @@ func openModifyAssistWindow(mainWin webview.WebView, mainHwnd uintptr, uiURL, si
 		path = "/modassist?sid=" + url.QueryEscape(sid)
 	}
 	if title == "" {
-		title = "修改助手 — qing"
+		title = shellT(i18n.KeyShellTitleModAssist)
 	}
 	return modAssistWin.open(mainWin, mainHwnd, uiURL, path, title, modAssistWinW, modAssistWinH, dark)
 }

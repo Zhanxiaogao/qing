@@ -306,7 +306,7 @@
   flex:1;overflow:auto;padding:12px 16px;font-size:var(--fs-2);line-height:1.65;-webkit-user-select:text;user-select:text;
 }
 .rest-md-preview h1,.rest-md-preview h2,.rest-md-preview h3{margin:10px 0 6px;border-bottom:1px solid var(--line);padding-bottom:3px}
-.rest-md-preview pre{background:var(--bg2);border:1px solid var(--line);border-radius:var(--r-sm);padding:8px 10px;overflow:auto;font-family:var(--font-mono)}
+.rest-md-preview pre{background:var(--bg2);border:1px solid var(--line);border-radius:var(--r-sm);padding:8px 10px;overflow:auto;font-family:var(--font-mono);color:var(--k-codefg, var(--fg))}
 .rest-md-preview code{background:var(--bg2);padding:1px 4px;border-radius:3px;font-family:var(--font-mono);font-size:12px}
 .rest-md-preview pre code{background:transparent;padding:0}
 .rest-md-preview table{border-collapse:collapse;width:100%;margin:8px 0}

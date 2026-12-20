@@ -86,21 +86,25 @@ func (s *Server) handleH2WebSocket(w http.ResponseWriter, r *http.Request, connH
 	}
 
 	// A13 拦截名单 / 网关 L4：必须在拨号之前（否则 WS 成了绕过拦截的后门）。
-	if blocked, why := s.ShouldBlockHost(hostOnly); blocked {
+	if blocked, why := s.ShouldBlockHostForClient(hostOnly, opt.localApp, pkg); blocked {
 		s.publishGateBlock(gateBlock{
 			Method: http.MethodConnect, Scheme: scheme, Host: hostOnly, Path: r.URL.Path,
 			URL: scheme + "://" + host + r.URL.RequestURI(), ClientAddr: clientAddr,
-			Package: pkg, Protocol: "HTTP/2", ProxyProto: opt.proto("https"), Reason: why,
+			Package: pkg, LocalApp: opt.localApp, Protocol: "HTTP/2", ProxyProto: opt.proto("https"), Reason: why,
 		})
 		http.Error(w, "blocked by qing: "+why, http.StatusForbidden)
 		return
 	}
-	if gw := s.GatewayL4Decision(hostOnly); gw.Block {
+	if gw := s.GatewayL4DecisionForClient(hostOnly, opt.localApp, pkg); gw.Block {
+		reason := "网关屏蔽（L4）" // i18n-ignore: internal gateway block reason
+		if gw.EntryName != "" {
+			reason = "网关屏蔽（L4）：" + gw.EntryName // i18n-ignore: internal gateway block reason
+		}
 		if gw.ShowInList {
 			s.publishGateBlock(gateBlock{
 				Method: http.MethodConnect, Scheme: scheme, Host: hostOnly, Path: r.URL.Path,
 				URL: scheme + "://" + host + r.URL.RequestURI(), ClientAddr: clientAddr,
-				Package: pkg, Protocol: "HTTP/2", ProxyProto: opt.proto("https"), Reason: "网关屏蔽（L4）",
+				Package: pkg, LocalApp: opt.localApp, Protocol: "HTTP/2", ProxyProto: opt.proto("https"), Reason: reason,
 			})
 		}
 		http.Error(w, "blocked by qing: gateway", http.StatusForbidden)

@@ -1,13 +1,13 @@
 // ---------- 访问控制 / 设备 ----------
 function accessControlItems(){
   return [
-    { id:'__goto', t:'打开设置（代理认证与来源限制）' },
-    { id:'__enable', t:'启用代理认证与来源限制', dis:true, why:'请打开设置分别配置代理认证和来源限制；此处没有统一开关' },
+    { id:'__goto', t:QI18N.t('up.open_auth_settings') },
+    { id:'__enable', t:QI18N.t('up.enable_auth_access'), dis:true, why:QI18N.t('up.no_unified_toggle') },
   ];
 }
 function accessControlAction(id){
   if(id === '__enable'){
-    toast('请打开设置分别配置代理认证和来源限制；此处没有统一开关');
+    toast(QI18N.t('up.no_unified_toggle'));
     return;
   }
   // 打开设置并滚到该分区
@@ -23,15 +23,15 @@ function accessControlAction(id){
 
 function deviceSubItems(){
   return [
-    { id:'__qr', t:'设备二维码' },
-    { id:'__sync', t:'协同控制', on:true, dis:true, why:'当前版本没有设备协同控制开关' },
-    { id:'__discover', t:'设备发现', on:true, dis:true, why:'当前版本没有设备发现开关' },
+    { id:'__qr', t:QI18N.t('up.device_qr') },
+    { id:'__sync', t:QI18N.t('up.collab_ctrl'), on:true, dis:true, why:QI18N.t('up.no_collab_toggle') },
+    { id:'__discover', t:QI18N.t('up.device_discover'), on:true, dis:true, why:QI18N.t('up.no_discover_toggle') },
   ];
 }
 function deviceSubAction(id){
   if(id === '__qr'){
     if(typeof openCertQR === 'function') openCertQR();
-    else toast('当前环境不支持二维码弹窗');
+    else toast(QI18N.t('up.no_qr_dlg'));
     return;
   }
 }
@@ -42,7 +42,7 @@ function deviceSubAction(id){
 function toggleTurboMode(){
   const on = capturePerf === 'low';
   setCapturePerf(on ? 'high' : 'low');
-  toast(on ? '已退出极速模式（列表实时刷新）' : '已进入极速模式（列表每 500ms 刷新，规则照常）');
+  toast(QI18N.t(on ? 'up.turbo_exit' : 'up.turbo_enter'));
 }
 
 // toggleIncognito 切换无痕模式。
@@ -61,13 +61,13 @@ function toggleIncognito(){
         method:'POST', headers:{'Content-Type':'application/json'},
         body: JSON.stringify({ incognito: next }),
       }).then(r => { if(!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }).then(jj => {
-        if(jj && jj.ok === false){ toast(jj.error || '切换失败'); return; }
+        if(jj && jj.ok === false){ toast(jj.error || QI18N.t('up.toggle_fail')); return; }
         if(_menuCfg) _menuCfg.incognito = next;
         state.incognito = next;
-        toast(next ? '无痕模式已开启：该时段流量不写入历史' : '无痕模式已关闭');
+        toast(QI18N.t(next ? 'up.incognito_on' : 'up.incognito_off'));
       });
     })
-    .catch(e => toast('切换失败：' + coreErrText(e)));
+    .catch(e => toast(QI18N.t('up.toggle_fail_msg', { msg: coreErrText(e) })));
 }
 
 // ---------- 代理菜单 ----------
@@ -81,15 +81,15 @@ function toggleAutoDebug(){
         method:'POST', headers:{'Content-Type':'application/json'},
         body: JSON.stringify({ autoDebug: next }),
       }).then(r => { if(!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }).then(jj => {
-        if(jj && jj.ok === false){ toast(jj.error || '切换失败'); return; }
+        if(jj && jj.ok === false){ toast(jj.error || QI18N.t('up.toggle_fail')); return; }
         if(_menuCfg) _menuCfg.autoDebug = next;
         const box = document.getElementById('setAutoDebug');
         if(box) box.checked = next;
         if(typeof signalCrossWindowSync === 'function') signalCrossWindowSync();
-        toast(next ? '已开启自动调试：下次启动自动开始抓包' : '已关闭自动调试：启动时不自动抓包');
+        toast(QI18N.t(next ? 'up.autodebug_on' : 'up.autodebug_off'));
       });
     })
-    .catch(e => toast('切换失败：' + coreErrText(e)));
+    .catch(e => toast(QI18N.t('up.toggle_fail_msg', { msg: coreErrText(e) })));
 }
 
 // openPortEditor 打开「修改端口号」弹窗。
@@ -105,7 +105,7 @@ function toggleAutoDebug(){
 // 它自带「载入当前端口 / 校验 / 未保存确认」全套，直接调即可。
 function openPortEditor(){
   if(typeof portDlgOpen === 'function'){ portDlgOpen(); return; }
-  toast('当前窗口不支持修改监听端口');
+  toast(QI18N.t('up.no_port_edit'));
 }
 
 function proxyRuleAction(id){
@@ -114,11 +114,11 @@ function proxyRuleAction(id){
     method:'POST', headers:{'Content-Type':'application/json'},
     body: JSON.stringify({ sysProxyRule: n }),
   }).then(r => { if(!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }).then(j => {
-    if(j && j.ok === false) throw new Error(j.error || '切换失败');
+    if(j && j.ok === false) throw new Error(j.error || QI18N.t('up.toggle_fail'));
     if(_menuCfg) _menuCfg.sysProxyRule = n;
-    toast('已切换代理规则 ' + n);
+    toast(QI18N.t('up.rule_switched', { n }));
     if(typeof refreshQuickIcons === 'function') refreshQuickIcons();
-  }).catch(e => toast('切换失败：' + coreErrText(e)));
+  }).catch(e => toast(QI18N.t('up.toggle_fail_msg', { msg: coreErrText(e) })));
 }
 
 // toggleSysProxyLoopback 切换「配置回环」。
@@ -138,13 +138,13 @@ function toggleSysProxyLoopback(){
         method:'POST', headers:{'Content-Type':'application/json'},
         body: JSON.stringify({ sysProxyLoopback: next }),
       }).then(r => { if(!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }).then(j => {
-        if(j && j.ok === false) throw new Error(j.error || '切换失败');
+        if(j && j.ok === false) throw new Error(j.error || QI18N.t('up.toggle_fail'));
         if(_menuCfg) _menuCfg.sysProxyLoopback = next;
         state.sysProxyLoopback = next;
-        toast(next ? '已开启配置回环' : '已关闭配置回环（本机地址绕过代理）');
+        toast(QI18N.t(next ? 'up.loopback_on' : 'up.loopback_off'));
       });
     })
-    .catch(e => toast('切换失败：' + coreErrText(e)));
+    .catch(e => toast(QI18N.t('up.toggle_fail_msg', { msg: coreErrText(e) })));
 }
 
 // ==================== 二级代理（独立窗口 /upstream + 纯文字统一菜单 + 浏览器页内弹窗兜底）====================
@@ -301,7 +301,7 @@ async function refreshUpstreamStatus(quiet){
       return j;
     }
   }catch(e){
-    if(!quiet) toast('获取二级代理状态失败');
+    if(!quiet) toast(QI18N.t('up.status_fetch_fail'));
   }
   return null;
 }
@@ -314,7 +314,7 @@ async function postUpstreamPatch(body, okMsg){
     });
     const j = await r.json().catch(()=>({ ok:false, error:'HTTP ' + r.status }));
     if(!r.ok || j.ok === false){
-      toast('保存失败：' + (j.error || ('HTTP ' + r.status)));
+      toast(QI18N.t('up.save_fail', { msg: j.error || ('HTTP ' + r.status) }));
       return null;
     }
     applyUpstreamFromCfg(j);
@@ -322,7 +322,7 @@ async function postUpstreamPatch(body, okMsg){
     if(okMsg) toast(okMsg);
     return j;
   }catch(e){
-    toast('操作失败：' + coreErrText(e));
+    toast(QI18N.t('up.op_fail', { msg: coreErrText(e) }));
     return null;
   }
 }
@@ -369,7 +369,7 @@ async function toggleUpstreamEnabledQuick(){
     return;
   }
   const next = !_upState.enabled;
-  await postUpstreamPatch({ upstreamProxyEnabled: next }, next ? '二级代理已启用' : '二级代理已禁用');
+  await postUpstreamPatch({ upstreamProxyEnabled: next }, QI18N.t(next ? 'up.enabled' : 'up.disabled'));
 }
 
 async function activateUpstreamPreset(presetId){
@@ -383,7 +383,7 @@ async function activateUpstreamPreset(presetId){
     upstreamProxyEnabled: true,
     upstreamProxyPresets: list,
     upstreamProxyActiveId: p.id,
-  }, '已启用二级代理：' + (p.name || upFormatAddrDisplay(p.url)));
+  }, QI18N.t('up.enabled_named', { name: p.name || upFormatAddrDisplay(p.url) }));
 }
 
 async function retryUpstreamConnection(){
@@ -393,12 +393,12 @@ async function retryUpstreamConnection(){
     const j = await r.json();
     if(j && j.status) applyUpstreamFromCfg(j.status);
     if(j && j.ok){
-      toast(j.message || ('二级代理连接正常（' + (j.latencyMs || 0) + 'ms）'));
+      toast(j.message || QI18N.t('up.conn_ok_ms', { ms: j.latencyMs || 0 }));
     }else{
-      toast('二级代理不可达：' + ((j && j.error) || '连接失败'));
+      toast(QI18N.t('up.unreachable_msg', { msg: (j && j.error) || QI18N.t('up.conn_fail') }));
     }
   }catch(e){
-    toast('检测失败：' + coreErrText(e));
+    toast(QI18N.t('up.check_fail', { msg: coreErrText(e) }));
   }
 }
 
@@ -417,26 +417,26 @@ function upIconMenuHTML(){
   const on = !!_upState.enabled;
   const st = _upState.status || 'disabled';
   const list = _upState.presets || [];
-  let h = item('toggle', on ? '禁用' : '启用');
+  let h = item('toggle', QI18N.t(on ? 'up.disable_btn' : 'up.enable_btn'));
   h += '<div class="sep"></div>';
   if(list.length === 0){
-    h += '<div class="mi dis"><span>（暂无规则）</span><span class="sc"></span></div>';
+    h += '<div class="mi dis"><span>' + upEsc(QI18N.t('up.no_rules_paren')) + '</span><span class="sc"></span></div>';
   }else{
     list.forEach((p, i) => {
       const isAct = on && (_upState.activeId ? _upState.activeId === p.id : p.url === _upState.url);
-      const title = p.name || upFormatAddrDisplay(p.url) || ('规则' + (i + 1));
+      const title = p.name || upFormatAddrDisplay(p.url) || QI18N.t('up.rule_idx', { n: i + 1 });
       h += '<div class="mi" data-upid="' + upEsc(p.id) + '">' + chk(isAct)
         + '<span>' + upEsc(title) + '</span><span class="sc"></span></div>';
     });
   }
   h += '<div class="sep"></div>';
   if(st === 'degraded' || st === 'failed'){
-    h += item('retry', '立即重连检测');
+    h += item('retry', QI18N.t('up.retry_now'));
   }else if(_upState.url){
-    h += item('retry', '测试当前连接');
+    h += item('retry', QI18N.t('up.test_cur'));
   }
-  h += item('add', '添加规则');
-  h += item('manage', '管理规则');
+  h += item('add', QI18N.t('up.add_rule'));
+  h += item('manage', QI18N.t('up.manage_rules'));
   return h;
 }
 
@@ -515,22 +515,22 @@ function upstreamProxyItems(){
     : upEffectivePresets(cfg.upstreamProxyPresets, cfg.upstreamProxy, cfg.upstreamProxyMode, cfg.upstreamProxyRules, cfg.upstreamProxyActiveId);
   const on = !!_upState.enabled;
   const st = _upState.status || 'disabled';
-  const items = [{ id:'__none', t:'不使用', on: !on }];
+  const items = [{ id:'__none', t:QI18N.t('up.none'), on: !on }];
   list.forEach((p, i) => {
     const isAct = on && (_upState.activeId ? _upState.activeId === p.id : p.url === _upState.url);
-    items.push({ id:'__preset:' + p.id, t:(p.name || upFormatAddrDisplay(p.url) || ('规则' + (i + 1))), on: isAct });
+    items.push({ id:'__preset:' + p.id, t:(p.name || upFormatAddrDisplay(p.url) || QI18N.t('up.rule_idx', { n: i + 1 })), on: isAct });
   });
   if(st === 'degraded' || st === 'failed'){
-    items.push({ id:'__retry', t:'立即重连检测' });
+    items.push({ id:'__retry', t:QI18N.t('up.retry_now') });
   }
-  items.push({ id:'__add', t:'添加规则' });
-  items.push({ id:'__manage', t:'管理规则' });
+  items.push({ id:'__add', t:QI18N.t('up.add_rule') });
+  items.push({ id:'__manage', t:QI18N.t('up.manage_rules') });
   return items;
 }
 
 function upstreamProxyAction(id){
   if(id === '__none'){
-    postUpstreamPatch({ upstreamProxyEnabled: false }, '二级代理已禁用');
+    postUpstreamPatch({ upstreamProxyEnabled: false }, QI18N.t('up.disabled'));
     return;
   }
   if(id === '__retry'){
@@ -551,12 +551,12 @@ function upstreamProxyAction(id){
 // ---------- 独立「二级代理」窗口（/upstream）与兜底页内弹窗 ----------
 async function initUpstreamWindow(){
   document.body.classList.add('upstreamwin');
-  document.title = '二级代理 — qing';
+  document.title = QI18N.t('up.win_title');
   applyThemeFromLocalOrSSR();
   try{ await syncThemeFromKernel(); }catch(e){}
   qlistAttach('upRows');
   upBindPage();
-  try{ await refreshUpstreamStatus(true); }catch(e){ toast('二级代理配置载入失败'); }
+  try{ await refreshUpstreamStatus(true); }catch(e){ toast(QI18N.t('up.load_fail')); }
   upRenderPage();
   hideBootMask();
   // 消费「添加规则」意图
@@ -586,15 +586,15 @@ async function initUpstreamWindow(){
 }
 
 function upStatusTextAndClass(isActive){
-  if(!isActive || !_upState.enabled) return { text:'未启用', cls:'up-st-off', tip:'' };
+  if(!isActive || !_upState.enabled) return { text:QI18N.t('up.st_off'), cls:'up-st-off', tip:'' };
   if(_upState.status === 'degraded'){
-    const n = _upState.fallbackCount > 0 ? ('（已回退 ' + _upState.fallbackCount + ' 次）') : '';
-    return { text:'已降级直连' + n, cls:'up-st-warn', tip:_upState.lastError || '二级代理不可达，已自动回退直连' };
+    const n = _upState.fallbackCount > 0 ? QI18N.t('up.st_fallback_n', { n: _upState.fallbackCount }) : '';
+    return { text:QI18N.t('up.st_degraded', { n }), cls:'up-st-warn', tip:_upState.lastError || QI18N.t('up.st_degraded_tip') };
   }
   if(_upState.status === 'failed'){
-    return { text:'不可达', cls:'up-st-err', tip:_upState.lastError || '二级代理不可达（严格模式未降级）' };
+    return { text:QI18N.t('up.st_err'), cls:'up-st-err', tip:_upState.lastError || QI18N.t('up.st_err_tip') };
   }
-  return { text:'正常', cls:'up-st-ok', tip:'二级代理运行正常' };
+  return { text:QI18N.t('up.st_ok'), cls:'up-st-ok', tip:QI18N.t('up.st_ok_tip') };
 }
 
 function upRenderPage(){
@@ -621,7 +621,7 @@ function upRenderPage(){
     tbody.innerHTML = '';
     if(empty){
       empty.style.display = '';
-      empty.textContent = kw ? '未找到匹配的二级代理规则' : '暂无二级代理规则，点击右上角「新建」或「探测本机」添加';
+      empty.textContent = QI18N.t(kw ? 'up.empty_no_match' : 'up.empty_none');
     }
     return;
   }
@@ -630,12 +630,12 @@ function upRenderPage(){
   tbody.innerHTML = list.map(p => {
     const parsed = upParseProxyURL(p.url);
     const isAct = _upState.enabled && (_upState.activeId ? _upState.activeId === p.id : p.url === _upState.url);
-    const modeLabel = (p.mode === 'bypass') ? '绕行模式' : '允许模式';
-    const rulesText = String(p.rules || '').trim() ? String(p.rules).replace(/\s*\n\s*/g, ', ') : '全部流量';
+    const modeLabel = QI18N.t((p.mode === 'bypass') ? 'up.mode_bypass' : 'up.mode_allow');
+    const rulesText = String(p.rules || '').trim() ? String(p.rules).replace(/\s*\n\s*/g, ', ') : QI18N.t('up.all_traffic');
     const st = upStatusTextAndClass(isAct);
     return '<tr data-upid="' + upEsc(p.id) + '" class="' + (!isAct ? 'off' : '') + '">'
       + '<td class="c-chk qlist-chk"><input type="checkbox" class="rwchk up-row-chk" data-upid="' + upEsc(p.id) + '"' + (isAct ? ' checked' : '') + '></td>'
-      + '<td>' + upEsc(p.name || '未命名') + (isAct ? '<span class="qlist-badge">当前</span>' : '') + '</td>'
+      + '<td>' + upEsc(p.name || QI18N.t('ssl.unnamed')) + (isAct ? '<span class="qlist-badge">' + upEsc(QI18N.t('ssl.badge_current')) + '</span>' : '') + '</td>'
       + '<td>' + upEsc(parsed.scheme.toUpperCase()) + '</td>'
       + '<td class="pat">' + upEsc(upFormatAddrDisplay(p.url)) + '</td>'
       + '<td>' + upEsc(modeLabel) + '</td>'
@@ -665,17 +665,17 @@ function upOpenRowMenu(p, x, y){
   const isAct = _upState.enabled && (_upState.activeId ? _upState.activeId === p.id : p.url === _upState.url);
   const I = (act, label, opt) => Object.assign({ label, attr:{ 'data-act': act }, always: true }, opt || {});
   const items = [
-    I('toggle', isAct ? '停用' : '启用', { disabled: multi, why: '二级代理仅支持单条生效' }),
-    I('test', '测试连接', { disabled: multi, why: '多选时不支持测试连接' }),
+    I('toggle', QI18N.t(isAct ? 'rl.disable' : 'rl.enable'), { disabled: multi, why: QI18N.t('up.why_single_only') }),
+    I('test', QI18N.t('up.test_conn'), { disabled: multi, why: QI18N.t('up.why_multi_test') }),
   ];
   if(!multi && isAct && (_upState.status === 'degraded' || _upState.status === 'failed')){
-    items.push(I('retry', '立即重连检测'));
+    items.push(I('retry', QI18N.t('up.retry_now')));
   }
   items.push({ sep: true });
-  items.push(I('edit', '编辑', { disabled: multi, why: '多选时不支持编辑' }));
-  items.push(I('dup', '复制副本', { disabled: multi, why: '多选时不支持复制副本' }));
+  items.push(I('edit', QI18N.t('fx.edit'), { disabled: multi, why: QI18N.t('ssl.why_multi_edit') }));
+  items.push(I('dup', QI18N.t('ssl.menu_dup'), { disabled: multi, why: QI18N.t('ssl.why_multi_dup') }));
   items.push({ sep: true });
-  items.push(I('del', '删除'));
+  items.push(I('del', QI18N.t('common.delete')));
   m.innerHTML = menuRender(items, {}, { cls:'mi', noTick:true, scClass:'sc', disClass:'dis' }).html;
   m.dataset.upid = p.id;
   m.classList.add('show');
@@ -716,9 +716,9 @@ function upDlgOpen(preset){
   if(!mask) return;
   _upState.editingId = preset ? preset.id : null;
   const title = document.getElementById('upDlgTitle');
-  if(title) title.textContent = preset ? '编辑二级代理' : '新建二级代理';
+  if(title) title.textContent = QI18N.t(preset ? 'up.dlg_edit' : 'up.dlg_new');
   const okBtn = document.getElementById('upDlgOk');
-  if(okBtn) okBtn.textContent = preset ? '保存' : '添加';
+  if(okBtn) okBtn.textContent = QI18N.t(preset ? 'common.save' : 'ssl.btn_add');
   const parsed = preset ? upParseProxyURL(preset.url) : { scheme:'http', host:'127.0.0.1', port:'7890', user:'', pass:'' };
   const setV = (id, v) => { const el = document.getElementById(id); if(el) el.value = v == null ? '' : String(v); };
   setV('upDlgName', preset ? (preset.name || '') : '');
@@ -751,7 +751,7 @@ async function requestCloseUpDlg(){
     return;
   }
   const ok = (typeof openConfirm === 'function')
-    ? await openConfirm({ text: '有未保存的修改，确定放弃并关闭吗？', okText: '放弃' })
+    ? await openConfirm({ text: QI18N.t('up.confirm_discard'), okText: QI18N.t('up.discard_btn') })
     : true;
   if(!ok) return;
   upDlgClose();
@@ -774,10 +774,10 @@ function upDlgCollect(){
 
 async function upDlgSave(closeAfter){
   const form = upDlgCollect();
-  if(!form.host){ toast('请输入代理服务器主机地址'); return false; }
+  if(!form.host){ toast(QI18N.t('up.err_host')); return false; }
   const portNum = parseInt(form.port, 10);
   if(!form.port || !isFinite(portNum) || portNum < 1 || portNum > 65535){
-    toast('请输入有效的端口号（1-65535）');
+    toast(QI18N.t('up.err_port'));
     return false;
   }
   const list = (_upState.presets || []).slice();
@@ -803,13 +803,13 @@ async function upDlgSave(closeAfter){
     patch.upstreamProxyActiveId = targetId;
     if(!_upState.editingId && list.length === 1) patch.upstreamProxyEnabled = true;
   }
-  const res = await postUpstreamPatch(patch, _upState.editingId ? '二级代理已更新' : '二级代理已添加');
+  const res = await postUpstreamPatch(patch, QI18N.t(_upState.editingId ? 'up.updated' : 'up.added'));
   if(res){
     _upState.editingId = targetId;
     const title = document.getElementById('upDlgTitle');
-    if(title) title.textContent = '编辑二级代理';
+    if(title) title.textContent = QI18N.t('up.dlg_edit');
     const okBtn = document.getElementById('upDlgOk');
-    if(okBtn) okBtn.textContent = '保存';
+    if(okBtn) okBtn.textContent = QI18N.t('common.save');
     _upState.selId = targetId;
     _upDlgBaseSig = upDlgSnapshot();
     if(closeAfter !== false) upDlgClose();
@@ -830,7 +830,7 @@ async function upDeletePreset(id){
     patch.upstreamProxyMode = 'allow';
     patch.upstreamProxyRules = '';
   }
-  const res = await postUpstreamPatch(patch, '已删除二级代理规则');
+  const res = await postUpstreamPatch(patch, QI18N.t('up.deleted_one'));
   if(res){
     if(_upState.selId === id) _upState.selId = '';
     if(window.QLIST && QLIST.clearSelected) QLIST.clearSelected('upRows');
@@ -842,7 +842,7 @@ async function upDeletePresets(ids){
   const uniq = Array.from(new Set((ids || []).filter(Boolean)));
   if(!uniq.length) return;
   if(uniq.length === 1){ await upDeletePreset(uniq[0]); return; }
-  const ok = await openConfirm({ text:'确定删除选中的 ' + uniq.length + ' 条二级代理规则？', okText:'删除' });
+  const ok = await openConfirm({ text:QI18N.t('up.confirm_del_n', { n: uniq.length }), okText:QI18N.t('common.delete') });
   if(!ok) return;
   const idSet = new Set(uniq);
   const removed = _upState.presets.filter(x => idSet.has(x.id));
@@ -855,7 +855,7 @@ async function upDeletePresets(ids){
     patch.upstreamProxyMode = 'allow';
     patch.upstreamProxyRules = '';
   }
-  const res = await postUpstreamPatch(patch, '已删除 ' + removed.length + ' 条二级代理规则');
+  const res = await postUpstreamPatch(patch, QI18N.t('up.deleted_n', { n: removed.length }));
   if(res){
     _upState.selId = '';
     if(window.QLIST && QLIST.clearSelected) QLIST.clearSelected('upRows');
@@ -877,7 +877,7 @@ async function upDetectOpen(){
     });
   }
   tbody.innerHTML = '';
-  if(empty){ empty.style.display = ''; empty.textContent = '正在扫描本机常见代理端口…'; }
+  if(empty){ empty.style.display = ''; empty.textContent = QI18N.t('up.scanning'); }
   mask.classList.add('show');
   if(window.QLIST && QLIST.autoFit) QLIST.autoFit('upDetectRows');
   try{
@@ -886,23 +886,23 @@ async function upDetectOpen(){
     const j = await r.json();
     const items = (j && Array.isArray(j.items)) ? j.items : [];
     if(items.length === 0){
-      if(empty){ empty.style.display = ''; empty.textContent = '未探测到运行中的本机常见代理端口（如 Clash 7890/7897、v2rayN 10808/10809）'; }
+      if(empty){ empty.style.display = ''; empty.textContent = QI18N.t('up.detect_none'); }
       return;
     }
     if(empty) empty.style.display = 'none';
     tbody.innerHTML = items.map((it, i) =>
       '<tr data-det-row="' + i + '">'
-      + '<td>' + upEsc(it.name || '本机代理') + '</td>'
+      + '<td>' + upEsc(it.name || QI18N.t('up.local_proxy')) + '</td>'
       + '<td>' + upEsc(String(it.scheme || 'http').toUpperCase()) + '</td>'
       + '<td class="pat">' + upEsc(it.url) + '</td>'
       + '<td>' + upEsc(String(it.latencyMs || 0) + ' ms') + '</td>'
-      + '<td class="u-tr"><button class="bpbtn pri" type="button" data-det-idx="' + i + '">添加并启用</button></td>'
+      + '<td class="u-tr"><button class="bpbtn pri" type="button" data-det-idx="' + i + '">' + upEsc(QI18N.t('up.add_and_enable')) + '</button></td>'
       + '</tr>'
     ).join('');
     tbody._items = items;
     if(window.QLIST && QLIST.syncRows) QLIST.syncRows('upDetectRows');
   }catch(e){
-    if(empty){ empty.style.display = ''; empty.textContent = '探测失败：' + coreErrText(e); }
+    if(empty){ empty.style.display = ''; empty.textContent = QI18N.t('up.detect_fail', { msg: coreErrText(e) }); }
   }
 }
 
@@ -922,17 +922,17 @@ function upBindPage(){
         await activateUpstreamPreset(_upState.presets[0].id);
       }else{
         en.checked = false;
-        toast('请先新建或探测一条二级代理规则');
+        toast(QI18N.t('up.need_rule_first'));
         upDlgOpen(null);
       }
       return;
     }
-    await postUpstreamPatch({ upstreamProxyEnabled: want }, want ? '二级代理已启用' : '二级代理已禁用');
+    await postUpstreamPatch({ upstreamProxyEnabled: want }, QI18N.t(want ? 'up.enabled' : 'up.disabled'));
   };
   const fb = q('upFallback');
-  if(fb) fb.onchange = () => postUpstreamPatch({ upstreamFallbackDirect: !!fb.checked }, fb.checked ? '已开启：不可达时自动回退直连' : '已切换为严格模式');
+  if(fb) fb.onchange = () => postUpstreamPatch({ upstreamFallbackDirect: !!fb.checked }, QI18N.t(fb.checked ? 'up.fallback_on' : 'up.strict_on'));
   const bl = q('upBypassLocal');
-  if(bl) bl.onchange = () => postUpstreamPatch({ upstreamBypassLocal: !!bl.checked }, bl.checked ? '已开启：本地回环绕行二级代理' : '已关闭本地回环绕行');
+  if(bl) bl.onchange = () => postUpstreamPatch({ upstreamBypassLocal: !!bl.checked }, QI18N.t(bl.checked ? 'up.bypass_local_on' : 'up.bypass_local_off'));
 
   // 搜索框
   const se = q('upSearch');
@@ -969,7 +969,7 @@ function upBindPage(){
       if(chk.checked){
         await activateUpstreamPreset(id);
       }else{
-        await postUpstreamPatch({ upstreamProxyEnabled: false }, '二级代理已停用');
+        await postUpstreamPatch({ upstreamProxyEnabled: false }, QI18N.t('up.disabled_short'));
       }
     });
     tbody.addEventListener('dblclick', (e) => {
@@ -1009,14 +1009,14 @@ function upBindPage(){
       if(!p) return;
       if(act === 'toggle'){
         const isAct = _upState.enabled && (_upState.activeId ? _upState.activeId === p.id : p.url === _upState.url);
-        if(isAct) await postUpstreamPatch({ upstreamProxyEnabled: false }, '二级代理已停用');
+        if(isAct) await postUpstreamPatch({ upstreamProxyEnabled: false }, QI18N.t('up.disabled_short'));
         else await activateUpstreamPreset(p.id);
       }else if(act === 'test'){
         try{
           const res = await upTestRawURL(p.url);
-          if(res && res.ok) toast(res.message || ('已连接（' + (res.latencyMs || 0) + 'ms）'));
-          else toast('测试失败：' + ((res && res.error) || '不可达'));
-        }catch(err){ toast('测试失败：' + coreErrText(err)); }
+          if(res && res.ok) toast(res.message || QI18N.t('up.conn_ok_short', { ms: res.latencyMs || 0 }));
+          else toast(QI18N.t('up.test_fail_msg', { msg: (res && res.error) || QI18N.t('up.unreachable_short') }));
+        }catch(err){ toast(QI18N.t('up.test_fail_msg', { msg: coreErrText(err) })); }
       }else if(act === 'retry'){
         await retryUpstreamConnection();
       }else if(act === 'edit'){
@@ -1024,10 +1024,10 @@ function upBindPage(){
       }else if(act === 'dup'){
         const copy = Object.assign({}, p, {
           id: 'up_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5),
-          name: (p.name || '未命名') + ' 副本',
+          name: QI18N.t('ssl.copy_suffix', { name: p.name || QI18N.t('ssl.unnamed') }),
         });
         const list = _upState.presets.concat([copy]);
-        await postUpstreamPatch({ upstreamProxyPresets: list }, '已复制副本');
+        await postUpstreamPatch({ upstreamProxyPresets: list }, QI18N.t('up.duplicated'));
       }
     });
   }
@@ -1072,20 +1072,20 @@ function upBindPage(){
       const form = upDlgCollect();
       const msg = q('upDlgTestMsg');
       if(!form.host || !form.port){
-        if(msg){ msg.textContent = '请先填写主机和端口'; msg.className = 'up-dlg-test-msg up-st-err'; }
+        if(msg){ msg.textContent = QI18N.t('up.err_host_port'); msg.className = 'up-dlg-test-msg up-st-err'; }
         return;
       }
       dlgTest.disabled = true;
-      if(msg){ msg.textContent = '正在测试连接…'; msg.className = 'up-dlg-test-msg'; }
+      if(msg){ msg.textContent = QI18N.t('up.testing'); msg.className = 'up-dlg-test-msg'; }
       try{
         const res = await upTestRawURL(form.url);
         if(res && res.ok){
-          if(msg){ msg.textContent = res.message || ('连接成功（' + (res.latencyMs || 0) + 'ms）'); msg.className = 'up-dlg-test-msg up-st-ok'; }
+          if(msg){ msg.textContent = res.message || QI18N.t('up.conn_ok_dlg', { ms: res.latencyMs || 0 }); msg.className = 'up-dlg-test-msg up-st-ok'; }
         }else{
-          if(msg){ msg.textContent = (res && res.error) || '连接失败'; msg.className = 'up-dlg-test-msg up-st-err'; }
+          if(msg){ msg.textContent = (res && res.error) || QI18N.t('up.conn_fail'); msg.className = 'up-dlg-test-msg up-st-err'; }
         }
       }catch(err){
-        if(msg){ msg.textContent = '测试失败：' + coreErrText(err); msg.className = 'up-dlg-test-msg up-st-err'; }
+        if(msg){ msg.textContent = QI18N.t('up.test_fail_msg', { msg: coreErrText(err) }); msg.className = 'up-dlg-test-msg up-st-err'; }
       }finally{
         dlgTest.disabled = false;
       }
@@ -1109,7 +1109,7 @@ function upBindPage(){
       if(!hit){
         hit = {
           id: 'up_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5),
-          name: it.name || ('本机 ' + it.port),
+          name: it.name || QI18N.t('up.local_port_name', { port: it.port }),
           url: it.url,
           mode: 'allow',
           rules: '',
@@ -1123,7 +1123,7 @@ function upBindPage(){
         upstreamProxyEnabled: true,
         upstreamProxyPresets: list,
         upstreamProxyActiveId: hit.id,
-      }, '已添加并启用：' + hit.name);
+      }, QI18N.t('up.added_and_enabled', { name: hit.name }));
       if(res){
         const m = q('upDetectDlg'); if(m) m.classList.remove('show');
         upRenderPage();

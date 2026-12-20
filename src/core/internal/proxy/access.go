@@ -365,6 +365,7 @@ func (s *Server) passthroughHTTP(w http.ResponseWriter, r *http.Request) {
 	// A11：anticache / anticomp（去缓存协商 / 去压缩协商）
 	s.sanitizeAntiHeaders(outReq.Header)
 	outReq.Header.Del("Expect")
+	outReq.Header.Del(appPackageHeader)
 	// T5：必须回填原始请求体长度。http.NewRequest 拿到 io.ReadCloser 型 body 时
 	// 会把 ContentLength 当 0（即「未知」），于是请求变成 chunked 上传 ——
 	// 部分本地服务 / 网关直接拒绝 chunked，表现为「本地接口上传失败」。

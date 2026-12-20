@@ -62,7 +62,7 @@ function mountTitleBar(){
   const icRest = btnMax.querySelector('.ic-restore');
 
   const applyMaxIcon = (z)=>{
-    btnMax.dataset.tip = z ? '还原' : '最大化';
+    btnMax.dataset.tip = t(z ? 'win.restore' : 'win.maximize');
     btnMax.setAttribute('aria-label', btnMax.dataset.tip);
     icMax.toggleAttribute('hidden', !!z);
     icRest.toggleAttribute('hidden', !z);
@@ -183,42 +183,42 @@ function initTitleBar(){
 
 // 各子窗口的标题文案（key = body 上的 class）
 const CHILD_TITLES = {
-  bpwin:        { title: '断点列表' },
-  bpexecwin:    { title: '断点执行器' },
-  gatewaywin:   { title: '网关列表' },
+  bpwin:        { get title(){ return (window.QI18N && window.QI18N.t) ? window.QI18N.t('win.title.bpwin') : 'bpwin'; } },
+  bpexecwin:    { get title(){ return (window.QI18N && window.QI18N.t) ? window.QI18N.t('win.title.bpexecwin') : 'bpexecwin'; } },
+  gatewaywin:   { get title(){ return (window.QI18N && window.QI18N.t) ? window.QI18N.t('win.title.gatewaywin') : 'gatewaywin'; } },
   // ⚠ mirrorwin 必须排在 interceptwin 前面：/mirror 同时加这两个 class，
   // whichChildWin 按对象顺序取第一个，否则标题栏会显示「拦截器」。
-  mirrorwin:    { title: '镜像' },
-  interceptwin: { title: '拦截器' },
-  aiwin:        { title: 'AI 助手' },
-  qrwin:        { title: '二维码' },
-  detailwin:    { title: '会话详情' },
-  setwin:       { title: '设置' },
-  rewritewin:   { title: '重写规则' },
-  mcpwin:        { title: 'MCP 服务器' },
-  throttlewin:   { title: '网络限制列表' },
-  hostswin:      { title: 'Hosts 管理' },
-  sslwin:        { title: 'SSL代理' },
-  rewriteeditwin: { title: '重写详情' },
-  dynassistwin:  { title: '变量助手' },
-  modassistwin:  { title: '修改助手' },
-  bpeditwin:     { title: '断点详情' },
-  scriptwin:     { title: '脚本列表' },
-  scripteditwin: { title: '脚本编辑器' },
-  scripttplwin:  { title: '脚本模板' },
+  mirrorwin:    { get title(){ return (window.QI18N && window.QI18N.t) ? window.QI18N.t('win.title.mirrorwin') : 'mirrorwin'; } },
+  interceptwin: { get title(){ return (window.QI18N && window.QI18N.t) ? window.QI18N.t('win.title.interceptwin') : 'interceptwin'; } },
+  aiwin:        { get title(){ return (window.QI18N && window.QI18N.t) ? window.QI18N.t('win.title.aiwin') : 'aiwin'; } },
+  qrwin:        { get title(){ return (window.QI18N && window.QI18N.t) ? window.QI18N.t('win.title.qrwin') : 'qrwin'; } },
+  detailwin:    { get title(){ return (window.QI18N && window.QI18N.t) ? window.QI18N.t('win.title.detailwin') : 'detailwin'; } },
+  setwin:       { get title(){ return (window.QI18N && window.QI18N.t) ? window.QI18N.t('win.title.setwin') : 'setwin'; } },
+  rewritewin:   { get title(){ return (window.QI18N && window.QI18N.t) ? window.QI18N.t('win.title.rewritewin') : 'rewritewin'; } },
+  mcpwin:        { get title(){ return (window.QI18N && window.QI18N.t) ? window.QI18N.t('win.title.mcpwin') : 'mcpwin'; } },
+  throttlewin:   { get title(){ return (window.QI18N && window.QI18N.t) ? window.QI18N.t('win.title.throttlewin') : 'throttlewin'; } },
+  hostswin:      { get title(){ return (window.QI18N && window.QI18N.t) ? window.QI18N.t('win.title.hostswin') : 'hostswin'; } },
+  sslwin:        { get title(){ return (window.QI18N && window.QI18N.t) ? window.QI18N.t('win.title.sslwin') : 'sslwin'; } },
+  rewriteeditwin: { get title(){ return (window.QI18N && window.QI18N.t) ? window.QI18N.t('win.title.rewriteeditwin') : 'rewriteeditwin'; } },
+  dynassistwin:  { get title(){ return (window.QI18N && window.QI18N.t) ? window.QI18N.t('win.title.dynassistwin') : 'dynassistwin'; } },
+  modassistwin:  { get title(){ return (window.QI18N && window.QI18N.t) ? window.QI18N.t('win.title.modassistwin') : 'modassistwin'; } },
+  bpeditwin:     { get title(){ return (window.QI18N && window.QI18N.t) ? window.QI18N.t('win.title.bpeditwin') : 'bpeditwin'; } },
+  scriptwin:     { get title(){ return (window.QI18N && window.QI18N.t) ? window.QI18N.t('win.title.scriptwin') : 'scriptwin'; } },
+  scripteditwin: { get title(){ return (window.QI18N && window.QI18N.t) ? window.QI18N.t('win.title.scripteditwin') : 'scripteditwin'; } },
+  scripttplwin:  { get title(){ return (window.QI18N && window.QI18N.t) ? window.QI18N.t('win.title.scripttplwin') : 'scripttplwin'; } },
 
   // 2026-11-24（用户验收 #4 定板）：六个工具窗也走同一套自绘标题栏。
   // Go 侧 childWin.create 已经装了 setupChildWindowControls（去系统标题栏 +
   // 注入 winMinimize/winToggleMaximize/winClose/winStartDrag），
   // 这里只补「哪个 body class 对应哪个标题」。
-  terminalwin:    { title: '代理终端' },
-  codecwin:       { title: '工具箱' },
-  devtoolswin:    { title: '开发小工具' },
-  ipquerywin:     { title: 'IP 查询' },
-  curloptwin:     { title: 'cURL 选项' },
-  upstreamwin:    { title: '二级代理' },
-  reverseproxywin:{ title: '反向代理' },
-  shortcutswin:   { title: '快捷键' },
+  terminalwin:    { get title(){ return (window.QI18N && window.QI18N.t) ? window.QI18N.t('win.title.terminalwin') : 'terminalwin'; } },
+  codecwin:       { get title(){ return (window.QI18N && window.QI18N.t) ? window.QI18N.t('win.title.codecwin') : 'codecwin'; } },
+  devtoolswin:    { get title(){ return (window.QI18N && window.QI18N.t) ? window.QI18N.t('win.title.devtoolswin') : 'devtoolswin'; } },
+  ipquerywin:     { get title(){ return (window.QI18N && window.QI18N.t) ? window.QI18N.t('win.title.ipquerywin') : 'ipquerywin'; } },
+  curloptwin:     { get title(){ return (window.QI18N && window.QI18N.t) ? window.QI18N.t('win.title.curloptwin') : 'curloptwin'; } },
+  upstreamwin:    { get title(){ return (window.QI18N && window.QI18N.t) ? window.QI18N.t('win.title.upstreamwin') : 'upstreamwin'; } },
+  reverseproxywin:{ get title(){ return (window.QI18N && window.QI18N.t) ? window.QI18N.t('win.title.reverseproxywin') : 'reverseproxywin'; } },
+  shortcutswin:   { get title(){ return (window.QI18N && window.QI18N.t) ? window.QI18N.t('win.title.shortcutswin') : 'shortcutswin'; } },
 };
 
 // whichChildWin 返回当前 body 上是哪个子窗口 class（没有则返回空串）。
@@ -289,7 +289,7 @@ function childTitleBarInit(){
 
   const applyChildMaxIcon = (z)=>{
     if(btnMax){
-      btnMax.dataset.tip = z ? '还原' : '最大化';
+      btnMax.dataset.tip = t(z ? 'win.restore' : 'win.maximize');
       btnMax.setAttribute('aria-label', btnMax.dataset.tip);
     }
     if(icMax) icMax.toggleAttribute('hidden', !!z);
@@ -379,11 +379,27 @@ function applyCodeTheme(name, persist){
   return nm;
 }
 
-// 构建设置里的下拉选项
+// 构建设置里的下拉选项（原地更新文案，避免切换语言时清空重建引发 QSEL 闪动）
 function buildCodeThemeSelect(){
   const sel = document.getElementById('setCodeTheme');
   if(!sel) return;
-  sel.innerHTML = CODE_THEMES.map(n => `<option value="${n}">${n}${n===CODE_THEME_DEFAULT?'（默认）':''}</option>`).join('');
+  const suffix = t('theme.default_suffix');
+  const same = sel.options.length === CODE_THEMES.length && CODE_THEMES.every((n, i) => sel.options[i].value === n);
+  if(same){
+    let changed = false;
+    for(let i = 0; i < CODE_THEMES.length; i++){
+      const want = CODE_THEMES[i] + (CODE_THEMES[i] === CODE_THEME_DEFAULT ? suffix : '');
+      if(sel.options[i].textContent !== want){
+        sel.options[i].textContent = want;
+        changed = true;
+      }
+    }
+    if(changed && typeof window.qsSyncEl === 'function'){
+      try{ window.qsSyncEl(sel); }catch(e){}
+    }
+  } else {
+    sel.innerHTML = CODE_THEMES.map(n => `<option value="${n}">${n}${n===CODE_THEME_DEFAULT?suffix:''}</option>`).join('');
+  }
   sel.onchange = () => { applyCodeTheme(sel.value, true); };
 }
 
@@ -414,19 +430,24 @@ const UI_FONT_SYSTEM_STACK = 'system-ui,-apple-system,"Segoe UI",Roboto,"PingFan
 // 枚举不可用（web 壳 / 壳枚举失败 / 空表）时的精选回退（2026-11-21 定板清单）。
 // family 是 CSS 值（本平台没有该字体时回退链兜底），name 用于展示。
 const UI_FONT_FALLBACKS = [
-  { family:'PingFang SC', name:'苹方-简' },
-  { family:'Hiragino Sans GB', name:'冬青黑体' },
-  { family:'Microsoft YaHei', name:'微软雅黑' },
-  { family:'Noto Sans CJK SC', name:'思源黑体' },
-  { family:'Source Han Serif SC', name:'思源宋体' },
-  { family:'Songti SC', name:'宋体-简' },
-  { family:'Kaiti SC', name:'楷体-简' },
+  { family:'PingFang SC', name:'苹方-简' }, // i18n-ignore: font family name
+  { family:'Hiragino Sans GB', name:'冬青黑体' }, // i18n-ignore: font family name
+  { family:'Microsoft YaHei', name:'微软雅黑' }, // i18n-ignore: font family name
+  { family:'Noto Sans CJK SC', name:'思源黑体' }, // i18n-ignore: font family name
+  { family:'Source Han Serif SC', name:'思源宋体' }, // i18n-ignore: font family name
+  { family:'Songti SC', name:'宋体-简' }, // i18n-ignore: font family name
+  { family:'Kaiti SC', name:'楷体-简' }, // i18n-ignore: font family name
   { family:'Georgia', name:'Georgia' },
   { family:'Helvetica', name:'Helvetica' },
   { family:'Times New Roman', name:'Times New Roman' },
 ];
 var uiFontCache = null;   // [{family,name}]；null = 尚未拉取（每次设置面板会话首开现拉，不做缓存）
+var uiFontLoadPromise = null; // 并发去重：后台预热与首次点击共享同一次 /api/fonts 请求
 var uiFontBound = false;  // 下拉控件一次性绑定标记（initUiFont 幂等）
+var _uiFontRenderedSig = ''; // 同会话复用 DOM 签名（列表版本 + 搜索词 + 界面语言）
+var _uiFontCacheVer = 0;
+var _uiFontIO = null;
+var _uiFontPendingStacks = new WeakMap();
 
 // 字体名包成 CSS 字符串字面量（族名可能带引号/反斜杠，禁止拼接裸串）。
 function uiFontCssName(f){
@@ -458,14 +479,14 @@ function syncUiFontBtn(v){
   if(!cur) return;
   const fonts = uiFontCache || UI_FONT_FALLBACKS;
   if(v === 'system'){
-    cur.textContent = '跟随系统';
+    cur.textContent = t('font.follow_system');
     cur.style.setProperty('font-family', UI_FONT_SYSTEM_STACK);
   }else if(v){
     const hit = fonts.find(f => f.family === v);
     cur.textContent = (hit && hit.name) ? hit.name : v;
     cur.style.setProperty('font-family', uiFontCssName(v));
   }else{
-    cur.textContent = '当前默认（系统无衬线）';
+    cur.textContent = t('font.default_sans');
     cur.style.setProperty('font-family', UI_FONT_DEFAULT_STACK);
   }
 }
@@ -474,30 +495,75 @@ function syncUiFontBtn(v){
 // 首次打开下拉时现拉（2026-11-21 定板：不做缓存，新装字体重开面板即见）。
 async function uiFontLoadList(){
   if(uiFontCache) return uiFontCache;
-  let list = null;
+  if(uiFontLoadPromise) return uiFontLoadPromise;
+  uiFontLoadPromise = (async () => {
+    let list = null;
+    try{
+      const res = await fetch(CORE + '/api/fonts', { cache:'no-store' });
+      if(res.ok){
+        const d = await res.json();
+        const arr = Array.isArray(d && d.fonts) ? d.fonts.filter(f => f && f.family) : [];
+        if(arr.length) list = arr;
+      }
+    }catch(e){}
+    if(!list) list = UI_FONT_FALLBACKS.map(f => ({ family:f.family, name:f.name }));
+    uiFontCache = list;
+    _uiFontCacheVer++;
+    return list;
+  })();
   try{
-    const res = await fetch(CORE + '/api/fonts', { cache:'no-store' });
-    if(res.ok){
-      const d = await res.json();
-      const arr = Array.isArray(d && d.fonts) ? d.fonts.filter(f => f && f.family) : [];
-      if(arr.length) list = arr;
-    }
-  }catch(e){}
-  if(!list) list = UI_FONT_FALLBACKS.map(f => ({ family:f.family, name:f.name }));
-  uiFontCache = list;
-  return list;
+    return await uiFontLoadPromise;
+  } finally {
+    uiFontLoadPromise = null;
+  }
 }
 
 function uiFontSavedVal(){
   try{ return localStorage.getItem(UI_FONT_KEY) || ''; }catch(e){ return ''; }
 }
 
+function uiFontEnsureObserver(list){
+  if(_uiFontIO){
+    try{ _uiFontIO.disconnect(); }catch(e){}
+    _uiFontIO = null;
+  }
+  if(typeof IntersectionObserver !== 'function') return null;
+  _uiFontIO = new IntersectionObserver((entries) => {
+    for(const ent of entries){
+      if(!ent.isIntersecting) continue;
+      const el = ent.target;
+      const stack = _uiFontPendingStacks.get(el);
+      if(stack){
+        el.style.setProperty('font-family', stack);
+        _uiFontPendingStacks.delete(el);
+      }
+      _uiFontIO.unobserve(el);
+    }
+  }, { root: list, rootMargin: '120px 0px', threshold: 0 });
+  return _uiFontIO;
+}
+
+function uiFontSyncSelected(list, cur){
+  if(!list) return;
+  list.querySelectorAll('.fontpick-opt').forEach((el) => {
+    el.classList.toggle('on', (el.getAttribute('data-val') || '') === cur);
+  });
+}
+
 // 渲染下拉（kw = 搜索词，匹配本地化名与族名、大小写不敏感；置顶两项不参与过滤）。
+// 性能优化：同会话复用未变更列表 DOM；仅首屏可视前 16 条即时挂 font-family，其余条目经
+// IntersectionObserver 进入视口附近时再按需挂载，避免打开下拉瞬间同步光栅化数百款系统字体。
 function renderUiFontList(kw){
   const list = document.getElementById('setFontList');
   if(!list) return;
   const cur = uiFontSavedVal();
   const k = String(kw || '').trim().toLowerCase();
+  const loc = (window.QI18N && typeof QI18N.getLocale === 'function') ? QI18N.getLocale() : '';
+  const sig = _uiFontCacheVer + '|' + loc + '|' + k;
+  if(_uiFontRenderedSig === sig && list.childElementCount > 0){
+    uiFontSyncSelected(list, cur);
+    return;
+  }
   const fonts = uiFontCache || [];
   const rows = [];
   const stacks = [];
@@ -505,8 +571,8 @@ function renderUiFontList(kw){
     stacks.push(stack);
     return `<div class="fontpick-opt${cur === val ? ' on' : ''}" role="option" data-val="${val}">${esc(label)}<span class="fontpick-sub">${esc(sub)}</span></div>`;
   };
-  rows.push(pinned('', '当前默认', '系统无衬线', UI_FONT_DEFAULT_STACK));
-  rows.push(pinned('system', '跟随系统', 'system-ui', UI_FONT_SYSTEM_STACK));
+  rows.push(pinned('', t('font.current_default'), t('font.system_sans'), UI_FONT_DEFAULT_STACK));
+  rows.push(pinned('system', t('font.follow_system'), 'system-ui', UI_FONT_SYSTEM_STACK));
   let shown = 0;
   for(const f of fonts){
     if(k && String(f.name || '').toLowerCase().indexOf(k) < 0 && String(f.family).toLowerCase().indexOf(k) < 0) continue;
@@ -515,10 +581,20 @@ function renderUiFontList(kw){
     stacks.push(uiFontCssName(f.family));
     rows.push(`<div class="fontpick-opt${cur === f.family ? ' on' : ''}" role="option" data-val="${esc(f.family)}">${esc(f.name || f.family)}${sub}</div>`);
   }
-  if(!shown && k) rows.push('<div class="fontpick-empty">没有匹配的字体</div>');
+  if(!shown && k) rows.push('<div class="fontpick-empty">' + esc(t('font.no_match')) + '</div>');
   list.innerHTML = rows.join('');
+  _uiFontRenderedSig = sig;
+  const EAGER_COUNT = 16;
+  const io = uiFontEnsureObserver(list);
   list.querySelectorAll('.fontpick-opt').forEach((el, idx) => {
-    if(stacks[idx]) el.style.setProperty('font-family', stacks[idx]);
+    const st = stacks[idx];
+    if(!st) return;
+    if(idx < EAGER_COUNT || !io){
+      el.style.setProperty('font-family', st);
+    } else {
+      _uiFontPendingStacks.set(el, st);
+      io.observe(el);
+    }
   });
 }
 
@@ -673,7 +749,7 @@ function isTypingEl(el){
 async function deleteSelectedFlows(){
   // 2026-11-23：只删**当前可见**的选中项 —— 用户看不见的会话不该被 Del 带走
   const ids = visibleSelectedIds();
-  if(!ids.length){ toast('未选中任何会话'); return; }
+  if(!ids.length){ toast(t('flow.none_selected')); return; }
   await deleteFlowIds(ids);
 }
 // 2026-11-01（批二）：工作台右键「删除 / 删除其他」复用同一条删除路径。
@@ -706,7 +782,7 @@ async function deleteFlowIds(ids){
       state.selectedId = null;
       state.selAnchor = null;
       renderList(); updateSelCount(); renderDetail(); renderListTabs();
-      toast('已从文件标签删除 ' + ids.length + ' 条（原文件未改动）');
+      toast(t('flow.deleted_from_file', { n: ids.length }));
       return;
     }
     if(b && Array.isArray(b.flows)){
@@ -727,11 +803,11 @@ async function deleteFlowIds(ids){
           state.selAnchor = null;
           if(!still){
             setActiveListTab('live');
-            toast('该历史批次的会话已全部删除，批次已移除');
+            toast(t('history.batch_emptied'));
           } else {
             renderList(); updateSelCount(); renderDetail(); renderListTabs();
             maybeResetFiltersForEmptyList();   // #6（批次未被删空时才会走到这里；空则已切回调试）
-            toast('已从该历史批次删除 ' + ids.length + ' 条');
+            toast(t('history.deleted_from_batch', { n: ids.length }));
           }
           return;
         }catch(e){ /* 内核不可用 → 退回本地删除 */ }
@@ -752,10 +828,10 @@ async function deleteFlowIds(ids){
       state.selAnchor = null;
       if(emptied){
         setActiveListTab('live');
-        toast('该历史批次的会话已全部删除，批次已移除');
+        toast(t('history.batch_emptied'));
       } else {
         renderList(); updateSelCount(); renderDetail(); renderListTabs();
-        toast('已从该历史批次删除 ' + ids.length + ' 条');
+        toast(t('history.deleted_from_batch', { n: ids.length }));
       }
       return;
     }
@@ -775,6 +851,50 @@ async function deleteFlowIds(ids){
       try{ await fetch(CORE + '/api/flow/' + encodeURIComponent(id), { method:'DELETE', headers:{'Content-Type':'application/json'} }); }catch(e){}
     }
   }
-  toast(`已删除 ${ids.length} 条会话`);
+  toast(t('flow.deleted_count', { n: ids.length }));
 }
 
+// 语言切换时原地刷新动态标题栏、最大化/还原提示、抓包状态与界面字体下拉
+if (window.QI18N && typeof window.QI18N.onChange === 'function') {
+  window.QI18N.onChange(function () {
+    try {
+      var which = (typeof whichChildWin === 'function') ? whichChildWin() : '';
+      if (which && typeof CHILD_TITLES === 'object' && CHILD_TITLES[which]) {
+        var tt = CHILD_TITLES[which].title;
+        var el = document.querySelector('#childTitleBar .ctb-title');
+        // 独立编辑窗/助手窗拥有动态标题（规则名/脏标记），由各窗口专属刷新逻辑维护，不以静态名覆盖
+        var dynamicWin = (which === 'rewriteeditwin' || which === 'bpeditwin' || which === 'dynassistwin' || which === 'modassistwin');
+        if (!dynamicWin) {
+          if (el && tt) el.textContent = tt;
+          if (tt) document.title = tt + ' — qing';
+        }
+      }
+      var maxBtn = document.getElementById('winMax');
+      if (maxBtn) {
+        var icMax = maxBtn.querySelector('.ic-max');
+        var isMax = !!(icMax ? icMax.hasAttribute('hidden') : maxBtn.classList.contains('is-max'));
+        var tip = t(isMax ? 'win.restore' : 'win.maximize');
+        maxBtn.dataset.tip = tip;
+        maxBtn.setAttribute('aria-label', tip);
+      }
+      var ctbMax = document.getElementById('ctbMax');
+      if (ctbMax) {
+        var cIcMax = ctbMax.querySelectorAll('svg')[0];
+        var cIsMax = !!(cIcMax && cIcMax.hasAttribute('hidden'));
+        var cTip = t(cIsMax ? 'win.restore' : 'win.maximize');
+        ctbMax.dataset.tip = cTip;
+        ctbMax.setAttribute('aria-label', cTip);
+      }
+      if (typeof updateCaptureUI === 'function' && typeof state !== 'undefined') {
+        updateCaptureUI(!!state.capturing, '');
+      }
+      if (typeof syncUiFontBtn === 'function' && typeof uiFontSavedVal === 'function') {
+        syncUiFontBtn(uiFontSavedVal());
+      }
+      if (typeof uiFontPopOpen === 'function' && uiFontPopOpen() && typeof renderUiFontList === 'function') {
+        var sIn = document.getElementById('setFontSearch');
+        renderUiFontList(sIn ? sIn.value : '');
+      }
+    } catch (_e) {}
+  });
+}

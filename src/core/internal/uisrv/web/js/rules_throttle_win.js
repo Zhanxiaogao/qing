@@ -8,15 +8,15 @@ function thClampSel(){
 // 列表「设备」列：跟随全局 / 全部设备 / 指定 N 台；长名单挂 data-tip 走 #rcTip。
 function thDevCell(p){
   const scope = p && p.deviceScope;
-  if(scope === 'all') return { text:'全部设备', tip:'' };
+  if(scope === 'all') return { text: QI18N.t('tm.th_all_devs'), tip:'' };
   if(scope === 'selected'){
     const ids = (p && p.deviceIds) || [];
-    return { text:'指定 ' + ids.length + ' 台', tip: THDEV.names(ids) };
+    return { text: QI18N.t('tw.picked_n', { n: ids.length }), tip: THDEV.names(ids) };
   }
   const gSel = thState.deviceScope === 'selected';
   const gIds = thState.deviceIds || [];
   return {
-    text: gSel ? ('跟随全局 · 指定 ' + gIds.length + ' 台') : '跟随全局',
+    text: gSel ? QI18N.t('tw.follow_global_n', { n: gIds.length }) : QI18N.t('tw.follow_global'),
     tip: gSel ? THDEV.names(gIds) : '',
   };
 }
@@ -28,7 +28,7 @@ function thSyncDevBtn(){
   if(lbl) lbl.textContent = txt;
   else b.textContent = txt;
   const tip = thState.deviceScope === 'selected' ? THDEV.names(thState.deviceIds) : '';
-  if(tip) b.setAttribute('data-tip', '目标设备：' + tip);
+  if(tip) b.setAttribute('data-tip', QI18N.t('tw.target_dev_tip', { tip: tip }));
   else b.removeAttribute('data-tip');
 }
 let _thDevPollTimer = 0;
@@ -64,7 +64,7 @@ function thOpenDevPop(){
   if(!pop) return;
   THDEV.mount(pop, {
     minOne: true,
-    onInvalid: () => toast('已选「指定设备」，请至少勾选一台设备'),
+    onInvalid: () => toast(QI18N.t('tw.pick_one_dev')),
     onChange: (scope, ids) => {
       thState.deviceScope = scope === 'all' ? 'all' : 'selected';
       thState.deviceIds = scope === 'all' ? [] : ids.slice();
@@ -141,9 +141,9 @@ function thRender(){
     const dev = thDevCell(p);
     return '<tr data-i="' + i + '">'
       + '<td class="qlist-chk"><input type="checkbox" class="thchk" data-thchk="' + i + '"' + (on ? ' checked' : '')
-      + ' title="设为当前规则（同时只有一条生效；停止请关总开关）"></td>'
-      + '<td>' + esc(p.name || '未命名')
-      + (on ? '<span class="qlist-badge">当前</span>' : '') + '</td>'
+      + ' data-tip="' + esc(QI18N.t('tw.set_cur_tip')) + '"></td>'
+      + '<td>' + esc(p.name || QI18N.t('rl.unnamed'))
+      + (on ? '<span class="qlist-badge">' + esc(QI18N.t('tw.cur_badge')) + '</span>' : '') + '</td>'
       + '<td>' + esc(thMatchText(p)) + '</td>'
       + '<td>' + esc(thModeSummary(p)) + '</td>'
       + '<td class="thdev-cell"' + (dev.tip ? ' data-tip="' + esc(dev.tip) + '"' : '') + '>' + esc(dev.text) + '</td>'
@@ -174,16 +174,16 @@ function thRender(){
   const st = document.getElementById('thStat');
   if(st){
     const cur = thState.profiles[thState.index];
-    st.textContent = thState.profiles.length + ' 条规则'
-      + (cur ? ('，当前：' + thModeName(cur)) : '，未选当前')
-      + (thState.enabled && thState.profiles.length ? '' : '，已禁用');
+    st.textContent = QI18N.t('rl.n_rules', { n: thState.profiles.length })
+      + (cur ? QI18N.t('tw.cur_suffix', { mode: thModeName(cur) }) : QI18N.t('tw.no_cur_suffix'))
+      + (thState.enabled && thState.profiles.length ? '' : QI18N.t('tw.dis_suffix'));
   }
 }
 async function thAfterChange(okMsg){
   const res = await thPut();
   if(!res.ok){
     await thFetch();
-    toast('保存失败' + (res.msg ? '：' + res.msg : ''));
+    toast(QI18N.t('tm.save_fail_msg', { msg: res.msg || '' }));
   }else if(okMsg){
     toast(okMsg);
   }
@@ -206,19 +206,19 @@ function thOpenRowMenu(x, y){
   const p = thState.profiles[i];
   const I = (act, label, sc, opt) => Object.assign({ label, sc: sc || '', attr:{ 'data-a': act }, always: true }, opt || {});
   m.innerHTML = menuRender([
-    I('new', '新建', 'Ctrl+N'),
-    I('dup', '复制副本', 'Ctrl+D', { disabled: multi || !p, why: multi ? '多选时不支持复制副本' : '请先选中一条规则' }),
+    I('new', QI18N.t('sc.new_btn'), 'Ctrl+N'),
+    I('dup', QI18N.t('rl.dup_rule'), 'Ctrl+D', { disabled: multi || !p, why: multi ? QI18N.t('rl.no_multi_dup') : QI18N.t('tw.select_one_rule') }),
     { sep: true },
-    I('toggle', '设为当前', 'Space', { disabled: multi || !p || thState.index === i, why: multi ? '网络限制仅支持单条生效' : (thState.index === i ? '已经是当前规则' : '请先选中一条规则') }),
+    I('toggle', QI18N.t('tw.set_active'), 'Space', { disabled: multi || !p || thState.index === i, why: multi ? QI18N.t('tw.single_only_th') : (thState.index === i ? QI18N.t('tw.already_active') : QI18N.t('tw.select_one_rule')) }),
     { sep: true },
-    I('edit', '编辑', 'Ctrl+Enter', { disabled: multi || !p, why: multi ? '多选时不支持编辑' : '请先选中一条规则' }),
-    I('del', '删除', 'Delete', { disabled: !idxs.length, why: '请先选中规则' }),
+    I('edit', QI18N.t('fx.edit'), 'Ctrl+Enter', { disabled: multi || !p, why: multi ? QI18N.t('rl.no_multi_edit') : QI18N.t('tw.select_one_rule') }),
+    I('del', QI18N.t('common.delete'), 'Delete', { disabled: !idxs.length, why: QI18N.t('tw.select_rule_first') }),
     { sep: true },
-    I('up', '上移', 'Ctrl+↑', { disabled: multi || !p || i <= 0, why: multi ? '多选时不支持上移' : '已经是第一条' }),
-    I('down', '下移', 'Ctrl+↓', { disabled: multi || !p || i >= thState.profiles.length - 1, why: multi ? '多选时不支持下移' : '已经是最后一条' }),
+    I('up', QI18N.t('rl.move_up'), 'Ctrl+↑', { disabled: multi || !p || i <= 0, why: multi ? QI18N.t('rl.no_multi_up') : QI18N.t('rl.already_first') }),
+    I('down', QI18N.t('rl.move_down'), 'Ctrl+↓', { disabled: multi || !p || i >= thState.profiles.length - 1, why: multi ? QI18N.t('rl.no_multi_down') : QI18N.t('rl.already_last') }),
     { sep: true },
-    I('import', '导入', 'Ctrl+I'),
-    I('export', '导出', 'Ctrl+E'),
+    I('import', QI18N.t('rl.import'), 'Ctrl+I'),
+    I('export', QI18N.t('fx.export'), 'Ctrl+E'),
   ], {}, { cls:'mi', noTick:true, scClass:'sc', disClass:'dis' }).html;
   m.onclick = (ev) => {
     ev.stopPropagation();
@@ -253,11 +253,11 @@ function thRowAct(a){
     if(thState.index === i){ thState.index = -1; thState.enabled = false; }
     else if(thState.index > i) thState.index--;
     thState.sel = Math.min(i, thState.profiles.length - 1);
-    thAfterChange('已删除规则');
+    thAfterChange(QI18N.t('tw.deleted_rule'));
     return;
   }
   if(multi){
-    const whyMap = { dup:'多选时不支持复制副本', toggle:'网络限制仅支持单条生效', edit:'多选时不支持编辑', up:'多选时不支持上移', down:'多选时不支持下移' };
+    const whyMap = { dup:QI18N.t('rl.no_multi_dup'), toggle:QI18N.t('tw.single_only_th'), edit:QI18N.t('rl.no_multi_edit'), up:QI18N.t('rl.no_multi_up'), down:QI18N.t('rl.no_multi_down') };
     if(whyMap[a]) toast(whyMap[a]);
     return;
   }
@@ -265,14 +265,14 @@ function thRowAct(a){
   if(a === 'dup'){
     const c = JSON.parse(JSON.stringify(p));
     c.id = thNewId();
-    c.name = (p.name || '未命名') + ' 副本';
+    c.name = (p.name || QI18N.t('rl.unnamed')) + QI18N.t('rl.copy_suffix');
     thState.profiles.splice(i + 1, 0, c);
     if(thState.index > i) thState.index++;
     thState.sel = i + 1;
-    thAfterChange('已复制副本'); return;
+    thAfterChange(QI18N.t('rl.duplicated')); return;
   }
   if(a === 'toggle'){
-    if(thState.index === i){ toast('已经是当前规则'); return; }
+    if(thState.index === i){ toast(QI18N.t('tw.already_active')); return; }
     thState.index = i;
     thAfterChange(); return;
   }
@@ -338,8 +338,8 @@ function thOpenDlg(i){
   const p = (i >= 0 && thState.profiles[i]) ? thState.profiles[i] : {
     id:'', name:'', host:'', mode: (thState.presets[1] && thState.presets[1].mode) || 'bad',
   };
-  document.getElementById('thDlgTitle').textContent = i >= 0 ? '编辑网络限制' : '新建网络限制';
-  { const ob = document.getElementById('thDlgOk'); if(ob) ob.textContent = i >= 0 ? '保存' : '添加'; }
+  document.getElementById('thDlgTitle').textContent = i >= 0 ? QI18N.t('tw.edit_th') : QI18N.t('tw.new_th');
+  { const ob = document.getElementById('thDlgOk'); if(ob) ob.textContent = i >= 0 ? QI18N.t('common.save') : QI18N.t('fx.add'); }
   document.getElementById('thName').value = p.name || '';
   // 匹配维度：host / path；旧数据的 url（主机+路径）作为第三项保留，能原样编辑回去。
   const mtSel = document.getElementById('thMatch');
@@ -347,7 +347,7 @@ function thOpenDlg(i){
   let optUrl = document.getElementById('thMatchUrlOpt');
   if(legacyUrl && !optUrl){
     optUrl = document.createElement('option');
-    optUrl.id = 'thMatchUrlOpt'; optUrl.value = 'url'; optUrl.textContent = '域名+路径（旧）';
+    optUrl.id = 'thMatchUrlOpt'; optUrl.value = 'url'; optUrl.textContent = QI18N.t('tw.match_url_legacy');
     mtSel.appendChild(optUrl);
   }
   if(!legacyUrl && optUrl) optUrl.remove();
@@ -359,9 +359,9 @@ function thOpenDlg(i){
   const sel = document.getElementById('thMode');
   sel.innerHTML = (thState.presets || []).map(x =>
     '<option value="' + x.mode + '"' + (x.mode === p.mode ? ' selected' : '') + '>' + esc(x.name) + '</option>')
-    .join('') + '<option value="delay"' + (p.mode === 'delay' ? ' selected' : '') + '>延迟放行</option>'
-    + '<option value="mindur"' + (p.mode === 'mindur' ? ' selected' : '') + '>最小耗时</option>'
-    + '<option value="custom"' + (p.mode === 'custom' ? ' selected' : '') + '>自定义</option>';
+    .join('') + '<option value="delay"' + (p.mode === 'delay' ? ' selected' : '') + '>' + esc(QI18N.t('tm.th_delay')) + '</option>'
+    + '<option value="mindur"' + (p.mode === 'mindur' ? ' selected' : '') + '>' + esc(QI18N.t('tm.th_mindur')) + '</option>'
+    + '<option value="custom"' + (p.mode === 'custom' ? ' selected' : '') + '>' + esc(QI18N.t('common.custom')) + '</option>';
   // 目标设备：老数据没有这个字段 ⇒ 「跟随全局」，语义与改动前一致。
   thDlgDevSet(p.deviceScope, p.deviceIds, false);
   thDlgSync(p);
@@ -374,7 +374,7 @@ function thOpenDlg(i){
 // 通配符开关的文案（与重写规则编辑器 syncWildText 同款）。
 function thSyncWildText(){
   const b = document.getElementById('thWildcard'), t = document.getElementById('thWildText');
-  if(t) t.textContent = (b && !b.checked) ? '通配符已禁用' : '通配符已启用';
+  if(t) t.textContent = (b && !b.checked) ? QI18N.t('fcp.wildcard_off') : QI18N.t('sc.wildcard_on');
 }
 function thDlgSync(p){
   const mode = document.getElementById('thMode').value;
@@ -400,36 +400,36 @@ function thDlgSync(p){
   const wildRow = document.getElementById('thWildRow');
   const showHost = mtVal !== 'path';
   const showPath = mtVal !== 'host';
-  if(hostEl){ hostEl.style.display = showHost ? '' : 'none'; hostEl.placeholder = 'www.example.com（支持 * 与网段）'; }
-  if(pathEl){ pathEl.style.display = showPath ? '' : 'none'; pathEl.placeholder = '/g_inn_core/v2/*（不含查询串）'; }
+  if(hostEl){ hostEl.style.display = showHost ? '' : 'none'; hostEl.placeholder = QI18N.t('tw.host_ph'); }
+  if(pathEl){ pathEl.style.display = showPath ? '' : 'none'; pathEl.placeholder = QI18N.t('tw.path_ph'); }
   if(wildRow) wildRow.style.display = showPath ? 'flex' : 'none';
   thSyncWildText();
   const downCard = document.getElementById('thDownCard'), upCard = document.getElementById('thUpCard');
   // 最小耗时只有一个字段 ⇒ 只渲一张卡（flex:1 自然占满两列），右卡隐藏。
   upCard.style.display = minDurMode ? 'none' : '';
   if(minDurMode){
-    downCard.innerHTML = '<div class="thcard-h">最小耗时</div>' + thDelayInputs('mindur', thMinDurOf(p || {}), '时长');
+    downCard.innerHTML = '<div class="thcard-h">' + esc(QI18N.t('tm.th_mindur')) + '</div>' + thDelayInputs('mindur', thMinDurOf(p || {}), QI18N.t('tw.duration_lbl'));
   } else if(delayMode){
     const d = thDelaysOf(p || {});
-    downCard.innerHTML = '<div class="thcard-h">↓ 响应</div>' + thDelayInputs('resp', d.resp);
-    upCard.innerHTML = '<div class="thcard-h">↑ 请求</div>' + thDelayInputs('req', d.req);
+    downCard.innerHTML = '<div class="thcard-h">' + esc(QI18N.t('tw.dir_resp')) + '</div>' + thDelayInputs('resp', d.resp);
+    upCard.innerHTML = '<div class="thcard-h">' + esc(QI18N.t('tw.dir_req')) + '</div>' + thDelayInputs('req', d.req);
   } else {
-    downCard.innerHTML = '<div class="thcard-h">↓ 下行</div>' + (custom ? thSpecInputs('down', down) : thSpecText(down));
-    upCard.innerHTML = '<div class="thcard-h">↑ 上行</div>' + (custom ? thSpecInputs('up', up) : thSpecText(up));
+    downCard.innerHTML = '<div class="thcard-h">' + esc(QI18N.t('tw.dir_down')) + '</div>' + (custom ? thSpecInputs('down', down) : thSpecText(down));
+    upCard.innerHTML = '<div class="thcard-h">' + esc(QI18N.t('tw.dir_up')) + '</div>' + (custom ? thSpecInputs('up', up) : thSpecText(up));
   }
   const tip = document.getElementById('thTip');
   if(tip) tip.textContent = delayMode
-    ? '响应延迟＝拿到服务端响应后等待多久再返回；请求延迟＝收到请求后等待多久再转发；两格相等即固定值，填 0 表示该阶段不等待。'
-    : (minDurMode ? '从请求到达算起，不足才补齐。' : '带宽填 0 表示不限速；「离线（无响应）」= 挂住等客户端超时；「离线（断开）」与丢包命中 = 直接断开连接。');
+    ? QI18N.t('tw.hint_delay')
+    : (minDurMode ? QI18N.t('tw.hint_mindur') : QI18N.t('tw.hint_bw'));
   thDlgValidate();
 }
 function thSpecInputs(dir, s){
   const mb = k => (Math.round((+k || 0) / 10) / 100);
-  return '<div class="throw"><span>带宽</span>'
+  return '<div class="throw"><span>' + esc(QI18N.t('tm.th_bw')) + '</span>'
     + '<input class="thnum" data-thf="' + dir + '.minKbps" type="number" min="0" step="0.01" value="' + mb(s.minKbps) + '">'
     + '<span>~</span><input class="thnum" data-thf="' + dir + '.maxKbps" type="number" min="0" step="0.01" value="' + mb(s.maxKbps) + '">'
     + '<span>Mbps</span></div>'
-    + '<div class="throw"><span>延迟</span><input class="thnum" data-thf="' + dir + '.latencyMs" type="number" min="0" step="10" value="'
+    + '<div class="throw"><span>' + esc(QI18N.t('tm.th_lat')) + '</span><input class="thnum" data-thf="' + dir + '.latencyMs" type="number" min="0" step="10" value="'
     + (+s.latencyMs || 0) + '"><span>ms</span></div>';
 }
 // 延迟放行：两格相等即固定值；快捷 chips 同时填两格。
@@ -438,7 +438,7 @@ function thDelayInputs(dir, d, label){
   const mx = Math.max(mn, Math.round(+((d && d.maxMs) || 0)));
   const chips = [1000, 3000, 5000, 10000].map(v =>
     '<button class="thchip" data-thq="' + dir + ':' + v + '" type="button">' + (v / 1000) + 's</button>').join('');
-  return '<div class="throw"><span>' + (label || '延迟') + '</span>'
+  return '<div class="throw"><span>' + (label || QI18N.t('tm.th_lat')) + '</span>'
     + '<input class="thnum wsm" data-thd="' + dir + '.minMs" type="number" min="0" max="300000" step="100" value="' + mn + '">'
     + '<span>~</span>'
     + '<input class="thnum wsm" data-thd="' + dir + '.maxMs" type="number" min="0" max="300000" step="100" value="' + mx + '">'
@@ -456,9 +456,9 @@ function thMinDurOf(p){
 // 列表「匹配」列：带维度前缀，一眼分清是域名还是路径。
 function thMatchText(p){
   if(!p) return '';
-  if(p.match === 'path') return '路径: ' + (p.path || '');
-  if(p.match === 'url') return '域名+路径: ' + (p.host || '') + (p.path || '');
-  return '域名: ' + (p.host || '');
+  if(p.match === 'path') return QI18N.t('tw.path_prefix', { v: p.path || '' });
+  if(p.match === 'url') return QI18N.t('tw.url_prefix', { v: (p.host || '') + (p.path || '') });
+  return QI18N.t('tw.host_prefix', { v: p.host || '' });
 }
 function thLossOf(p){
   if(p && +p.loss > 0) return Math.min(1, +p.loss);
@@ -523,9 +523,9 @@ function thDlgValidate(){
   // 指定设备却一台都没勾 ⇒ 保存也不会生效，直接拦住并说明原因。
   if(thDlgDevScope() === 'selected' && !thDlgDevIds().length){
     bad = true;
-    reason = '已选「指定设备」，请至少勾选一台设备';
+    reason = QI18N.t('tw.err_pick_device');
   }
-  if(typeof setBtnDisabled === 'function') setBtnDisabled(okBtn, bad, bad ? (reason || '限速参数无效：数值不能为负，最小延迟不得大于最大延迟，丢包率需在 0–100%') : '');
+  if(typeof setBtnDisabled === 'function') setBtnDisabled(okBtn, bad, bad ? (reason || QI18N.t('tw.invalid_params')) : '');
   else okBtn.disabled = bad;
 }
 function thDlgRead(){
@@ -610,15 +610,15 @@ async function thDlgSave(opts){
   // ：路径维度的 host 就该是空的（主机不参与）⇒ 必填项按维度判，
   // 不能再一律要求域名（否则「路径」规则永远存不进去）。三分支与 thDlgValidate 对齐。
   if(p.match === 'path'){
-    if(!p.path){ toast('路径必填'); return; }
+    if(!p.path){ toast(QI18N.t('tw.path_req')); return; }
   } else if(p.match === 'url'){
-    if(!p.host){ toast('域名必填（支持 * 和 ? 通配符）'); return; }
-    if(!p.path){ toast('路径必填'); return; }
+    if(!p.host){ toast(QI18N.t('tw.host_req')); return; }
+    if(!p.path){ toast(QI18N.t('tw.path_req')); return; }
   } else if(!p.host){
-    toast('域名必填（支持 * 和 ? 通配符）'); return;
+    toast(QI18N.t('tw.host_req')); return;
   }
   if(p.deviceScope === 'selected' && !(p.deviceIds || []).length){
-    toast('已选「指定设备」，请至少勾选一台设备'); return;
+    toast(QI18N.t('tw.pick_one_dev')); return;
   }
   const i = thState.dlgIdx;
   // 失败回滚用：整份 profiles 快照（一条规则里含多组数值，逐字段回滚容易漏）
@@ -635,7 +635,7 @@ async function thDlgSave(opts){
     thState.profiles = backup; thState.sel = backupSel; thState.enabled = backupEnabled;
     thSyncTopIcon();
     if(THROTTLE_WIN_PAGE) thRender();
-    toast('保存失败' + (res.msg ? '：' + res.msg : ''));
+    toast(QI18N.t('tm.save_fail_msg', { msg: res.msg || '' }));
     return;
   }
   thSyncTopIcon();
@@ -644,12 +644,12 @@ async function thDlgSave(opts){
   if(i < 0){
     thState.dlgIdx = thState.profiles.findIndex(x => x && x.id === p.id);
     const tt = document.getElementById('thDlgTitle');
-    if(tt) tt.textContent = '编辑网络限制';
+    if(tt) tt.textContent = QI18N.t('tw.edit_th');
     const ob = document.getElementById('thDlgOk');
-    if(ob) ob.textContent = '保存';
+    if(ob) ob.textContent = QI18N.t('common.save');
   }
   thState.dlgBase = JSON.stringify(thDlgRead());
-  toast('已保存');
+  toast(QI18N.t('fx.saved'));
   if(!keepOpen) thCloseDlgNow();
 }
 // 无询问关闭（保存成功 / 确认放弃之后走这里）
@@ -672,7 +672,7 @@ async function requestCloseThDlg(){
   const mask = document.getElementById('thDlgMask');
   if(!mask || !mask.classList.contains('show')) return;
   if(!thDlgDirty()){ thCloseDlgNow(); return; }
-  const ok = await openConfirm({ text: '有未保存的修改，确定放弃并关闭？', okText: '放弃并关闭' });
+  const ok = await openConfirm({ text: QI18N.t('common.unsaved_confirm'), okText: QI18N.t('common.discard_and_close') });
   if(ok) thCloseDlgNow();
 }
 // ---- 导入 / 导出 ----
@@ -692,14 +692,14 @@ async function thOnFile(ev){
     });
     const j = await r.json().catch(() => null);
     if(!r.ok){
-      toast('导入失败：' + ((j && j.message) || ('HTTP ' + r.status)));
+      toast(QI18N.t('tw.import_fail_msg', { msg: (j && j.message) || ('HTTP ' + r.status) }));
       return;
     }
     await thFetch();
     thClampSel();
     thSyncTopIcon(); thRender();
-    toast('已导入 ' + thState.profiles.length + ' 条规则');
-  }catch(e){ toast('导入失败：文件不是合法 JSON'); }
+    toast(QI18N.t('tw.imported_n_rules', { n: thState.profiles.length }));
+  }catch(e){ toast(QI18N.t('tw.import_fail_msg', { msg: QI18N.t('rl.invalid_json_file') })); }
 }
 function thExport(idxsArg){
   const idxs = Array.isArray(idxsArg)
@@ -718,20 +718,20 @@ function thExport(idxsArg){
     };
     const txt = JSON.stringify(payload, null, 2);
     qingDownload('qing-throttle.json', new Blob([txt], { type:'application/json' }));
-    toast('已导出 ' + picked.length + ' 条规则');
+    toast(QI18N.t('mr.exported_n', { n: picked.length }));
     return;
   }
   fetch(CORE + '/api/throttle/export?native=1', { cache:'no-store' })
     .then(r => r.ok ? r.text() : Promise.reject(new Error('HTTP ' + r.status)))
-    .then(txt => { qingDownload('qing-throttle.json', new Blob([txt], { type:'application/json' })); toast('已导出 ' + thState.profiles.length + ' 条规则'); })
-    .catch(() => toast('导出失败'));
+    .then(txt => { qingDownload('qing-throttle.json', new Blob([txt], { type:'application/json' })); toast(QI18N.t('tw.exported_n_rules', { n: thState.profiles.length })); })
+    .catch(() => toast(QI18N.t('common.export_failed')));
 }
 // ---- 窗口交互绑定 + 快捷键 ----
 async function thDeleteBatch(ids){
   const idxs = Array.from(new Set((ids || []).map(x => parseInt(x, 10)).filter(n => Number.isInteger(n) && n >= 0 && n < thState.profiles.length))).sort((a, b) => b - a);
   if(!idxs.length) return;
   if(idxs.length === 1){ thState.sel = idxs[0]; thRowAct('del'); return; }
-  const ok = await openConfirm({ text: '确定删除选中的 ' + idxs.length + ' 条网络限制规则？', okText: '删除' });
+  const ok = await openConfirm({ text: QI18N.t('tw.del_n_th', { n: idxs.length }), okText: QI18N.t('common.delete') });
   if(!ok) return;
   const activeProfile = (thState.index >= 0 && thState.profiles[thState.index]) ? thState.profiles[thState.index] : null;
   idxs.forEach(i => thState.profiles.splice(i, 1));
@@ -744,7 +744,7 @@ async function thDeleteBatch(ids){
   if(!thState.profiles.length) thState.enabled = false;
   thState.sel = -1;
   if(window.QLIST && QLIST.clearSelected) QLIST.clearSelected('thRows');
-  thAfterChange('已删除 ' + idxs.length + ' 条规则');
+  thAfterChange(QI18N.t('rl.deleted_n_rules', { n: idxs.length }));
 }
 
 function thBindWin(){
@@ -764,12 +764,12 @@ function thBindWin(){
     // 先取服务端最新配置再写回，防止切总开关时拿陈旧快照覆盖目标设备或规则。
     if(!(await thFetch())){
       en.checked = thShownEnabled();
-      toast('读取配置失败，请重试');
+      toast(QI18N.t('tm.read_cfg_retry'));
       return;
     }
     if(next && !thState.profiles.length){
       en.checked = false;
-      toast('暂无规则，请先新建');
+      toast(QI18N.t('tw.no_rules_add'));
       return;
     }
     thState.enabled = next;
@@ -913,21 +913,14 @@ async function thInit(){
     // 另一个窗口可能改过配置 ⇒ 回到主窗口时刷新一次图标状态
     // （只更新图标；真正的写操作前 thToggleEnabled 还会再取一次）。
     window.addEventListener('focus', () => { thFetch().then(() => thSyncTopIcon()); });
-    // Alt+J：快速切换网速限制总开关
-    document.addEventListener('keydown', (e) => {
-      if(!(e.altKey && !e.ctrlKey && !e.metaKey)) return;
-      if(e.key !== 'j' && e.key !== 'J') return;
-      if(e.target && e.target.closest && e.target.closest('input,textarea,select,[contenteditable]')) return;
-      e.preventDefault();
-      thToggleEnabled();
-    });
+    // 网速限制快捷键已统一收编至 QSC（shortcuts_registry.js）
   }
   if(typeof window.subscribeConfigChanges === 'function'){
     window.subscribeConfigChanges(['throttle'], () => {
       if(THROTTLE_WIN_PAGE){
         const mask = document.getElementById('thDlgMask');
         if(mask && mask.classList.contains('show') && thDlgDirty()){
-          toast('限速规则已更新，当前编辑内容未覆盖');
+          toast(QI18N.t('tw.updated_no_override'));
           return;
         }
         thFetch().then(() => { thClampSel(); thRender(); thSyncTopIcon(); });
@@ -949,7 +942,7 @@ const _mcpAiOvl = document.getElementById('mcpAiOverlay'); if(_mcpAiOvl) _mcpAiO
       document.querySelectorAll('[data-mcp-pane]').forEach(p=>p.classList.toggle('on', p.dataset.mcpPane === b.dataset.mcpTab));
     };
   });
-  bindClassTabList(document.getElementById('mcpTabs'),'.mcp-tab','mcpTab','[data-mcp-pane]','MCP 模式');
+  bindClassTabList(document.getElementById('mcpTabs'),'.mcp-tab','mcpTab','[data-mcp-pane]',QI18N.t('tw.mcp_mode_aria'));
   mcpWinRender();
   setInterval(()=>{ if(!document.hidden && !window.__qingWinHidden) mcpWinRender(); }, 5000);
   document.addEventListener('visibilitychange', ()=>{ if(!document.hidden && !window.__qingWinHidden) mcpWinRender(); });
@@ -968,7 +961,7 @@ async function mcpCopyWithFeedback(btn, text){
     clearTimeout(btn._okTimer);
     btn._okTimer = setTimeout(()=>btn.classList.remove('ok'), 1200);
   }else{
-    toast('复制失败：剪贴板不可用');
+    toast(QI18N.t('tw.copy_clip_unavail'));
   }
 }
 
@@ -1007,28 +1000,28 @@ async function tokSetEnabled(on){
     if(!r.ok) throw new Error('HTTP ' + r.status);
     signalTokenSync();
     return true;
-  }catch(e){ toast('保存失败：' + (e.message || e)); return false; }
+  }catch(e){ toast(QI18N.t('common.save_failed', { msg: e.message || e })); return false; }
 }
 
 function tokRenderListInto(list, st){
   if(!list) return;
-  if(!st){ list.innerHTML = '<div class="mcp-empty">读取失败（内核未连接）</div>'; return; }
+  if(!st){ list.innerHTML = '<div class="mcp-empty">' + esc(QI18N.t('tw.read_fail_offline')) + '</div>'; return; }
   const items = st.tokens || [];
   if(!items.length){
-    list.innerHTML = '<div class="mcp-empty ai-tok-empty">暂无访问令牌</div>';
+    list.innerHTML = '<div class="mcp-empty ai-tok-empty">' + esc(QI18N.t('tw.no_tokens')) + '</div>';
     return;
   }
   list.innerHTML = items.map(t=>{
     const used = t.lastUsedAt
-      ? ('最后访问 ' + String(t.lastUsedAt).replace('T', ' ').slice(0, 16) + ' · 共 ' + (t.useCount || 0) + ' 次')
-      : '无访问记录';
+      ? QI18N.t('tw.token_used', { at: String(t.lastUsedAt).replace('T', ' ').slice(0, 16), n: t.useCount || 0 })
+      : QI18N.t('tw.token_never');
     return '<div class="tok-item" data-tok="' + esc(t.id) + '">' +
-      '<div class="t-name">' + esc(t.name || '未命名') + '</div>' +
+      '<div class="t-name">' + esc(t.name || QI18N.t('rl.unnamed')) + '</div>' +
       '<div class="t-mask">' + esc(t.masked || '') + '</div>' +
       '<div class="t-used">' + esc(used) + '</div>' +
       '<div class="tok-acts">' +
-        '<button class="btn sm" type="button" data-tokact="copy">复制</button>' +
-        '<button class="btn sm danger" type="button" data-tokact="del">删除</button>' +
+        '<button class="btn sm" type="button" data-tokact="copy">' + esc(QI18N.t('common.copy')) + '</button>' +
+        '<button class="btn sm danger" type="button" data-tokact="del">' + esc(QI18N.t('common.delete')) + '</button>' +
       '</div></div>';
   }).join('');
   list.querySelectorAll('[data-tokact]').forEach(btn=>{
@@ -1042,38 +1035,73 @@ function tokRenderListInto(list, st){
           const r = await fetch(CORE + '/api/mcp/tokens/reveal?id=' + encodeURIComponent(id), {headers: {Accept: 'application/json'}});
           const j = await r.json();
           if(!r.ok) throw new Error(j.error || ('HTTP ' + r.status));
-          copyText(j.token, '已复制完整令牌');
-        }catch(err){ toast('复制失败：' + (err.message || err)); }
+          copyText(j.token, QI18N.t('tw.copied_token'));
+        }catch(err){ toast(QI18N.t('common.copy_failed') + ': ' + (err.message || err)); }
         return;
       }
-      const yes = await openConfirm({ text: '删除这个访问令牌？使用它的客户端会立刻失效。', okText: '删除' });
+      const yes = await openConfirm({ text: QI18N.t('tw.del_token_confirm'), okText: QI18N.t('common.delete') });
       if(!yes) return;
       try{
         const r = await fetch(CORE + '/api/mcp/tokens?id=' + encodeURIComponent(id), {
           method: 'DELETE', headers: {'Content-Type': 'application/json'}, body: '{}',
         });
         if(!r.ok) throw new Error('HTTP ' + r.status);
-        toast('已删除');
+        toast(QI18N.t('bp.deleted_one'));
         signalTokenSync();
         tokRender();
-      }catch(err){ toast('删除失败：' + (err.message || err)); }
+      }catch(err){ toast(QI18N.t('sc.del_fail', { msg: err.message || err })); }
     };
   });
 }
 
+let _lastTokState = null;
 async function tokRender(){
   const st = await tokFetch();
+  _lastTokState = st;
   const aiList = document.getElementById('aiTokList');
   if(st){
     const sc = document.getElementById('setTokenEnabled'); if(sc) sc.checked = !!st.enabled;
   }
   tokRenderListInto(aiList, st);
 }
+function tokRefreshLocale(){
+  const aiList = document.getElementById('aiTokList');
+  if(!aiList) return;
+  if(_lastTokState !== null) tokRenderListInto(aiList, _lastTokState);
+  else tokRender();
+}
+window.tokRefreshLocale = tokRefreshLocale;
+
+function thRefreshDlgLocale(){
+  const mask = document.getElementById('thDlgMask');
+  if(!mask || !mask.classList.contains('show')) return;
+  const i = thState.dlgIdx;
+  const tt = document.getElementById('thDlgTitle');
+  if(tt) tt.textContent = i >= 0 ? QI18N.t('tw.edit_th') : QI18N.t('tw.new_th');
+  const ob = document.getElementById('thDlgOk');
+  if(ob) ob.textContent = i >= 0 ? QI18N.t('common.save') : QI18N.t('fx.add');
+  const optUrl = document.getElementById('thMatchUrlOpt');
+  if(optUrl) optUrl.textContent = QI18N.t('tw.match_url_legacy');
+  const sel = document.getElementById('thMode');
+  if(sel){
+    const curMode = sel.value || 'custom';
+    sel.innerHTML = (thState.presets || []).map(x =>
+      '<option value="' + x.mode + '"' + (x.mode === curMode ? ' selected' : '') + '>' + esc(x.name) + '</option>')
+      .join('') + '<option value="delay"' + (curMode === 'delay' ? ' selected' : '') + '>' + esc(QI18N.t('tm.th_delay')) + '</option>'
+      + '<option value="mindur"' + (curMode === 'mindur' ? ' selected' : '') + '>' + esc(QI18N.t('tm.th_mindur')) + '</option>'
+      + '<option value="custom"' + (curMode === 'custom' ? ' selected' : '') + '>' + esc(QI18N.t('common.custom')) + '</option>';
+    sel.value = curMode;
+    if(typeof qsSyncEl === 'function') qsSyncEl(sel);
+  }
+  const snap = thDlgRead();
+  thDlgSync(snap);
+}
+window.thRefreshDlgLocale = thRefreshDlgLocale;
 
 async function aiTokCreate(){
   const inp = document.getElementById('aiTokName');
   const name = inp ? inp.value.trim() : '';
-  if(!name){ toast('请填写名称'); if(inp) inp.focus(); return; }
+  if(!name){ toast(QI18N.t('tw.fill_name')); if(inp) inp.focus(); return; }
   try{
     const r = await fetch(CORE + '/api/mcp/tokens', {
       method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({name: name}),
@@ -1081,11 +1109,11 @@ async function aiTokCreate(){
     const j = await r.json();
     if(!r.ok) throw new Error(j.error || ('HTTP ' + r.status));
     if(inp) inp.value = '';
-    toast('已创建访问令牌');
+    toast(QI18N.t('tw.token_created'));
     signalTokenSync();
     tokRender();
-    if(j.token) copyText(j.token, '已复制完整令牌，请妥善保存');
-  }catch(e){ toast('创建失败：' + (e.message || e)); }
+    if(j.token) copyText(j.token, QI18N.t('tw.copied_token_keep'));
+  }catch(e){ toast(QI18N.t('tw.create_fail', { msg: e.message || e })); }
 }
 
 let _tokSettingsBound = false;
@@ -1097,7 +1125,7 @@ function bindTokenSettings(){
     cb.onchange = async ()=>{
       const ok = await tokSetEnabled(cb.checked);
       if(!ok){ cb.checked = !cb.checked; return; }
-      toast(cb.checked ? '已启用访问令牌' : '已关闭访问令牌');
+      toast(cb.checked ? QI18N.t('tw.token_enabled') : QI18N.t('tw.token_disabled'));
     };
   }
   const aiCreateBtn = document.getElementById('aiTokCreateBtn');

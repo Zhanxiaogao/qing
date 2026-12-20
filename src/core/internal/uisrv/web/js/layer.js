@@ -514,6 +514,7 @@ var syncT = 0;
   R({ id:'colMenu',       els:[g('colMenu'), g('colSub')],             close:function(){ closeColMenu(); } });
   R({ id:'detMenu',       els:[g('detMenu'), g('detMenuSub')],         close:function(){ closeDetMenu(); } });
   R({ id:'tabMenu',       els:[g('tabMenu')],                          close:function(){ hideTabMenu(); } });
+  R({ id:'quickBarMenu',  els:[g('quickBarMenu')],                     close:function(){ if(typeof qbCloseMenu === 'function') qbCloseMenu(); } });
   R({ id:'pickMenu',      els:[g('pickMenu')], anchors:[qa('[data-pick]')], close:function(){ pickClosed(); } });
   R({ id:'histMenu',      els:[g('histMenu')],                         close:function(){ hideHistMenu(); } });
   R({ id:'histRetMenu',   els:[g('histRetMenu')], anchors:[g('btnHistRet')], close:function(){ hideHistRetMenu(); } });
@@ -554,7 +555,7 @@ var syncT = 0;
         close:function(){ if(typeof aiCtxToggle === 'function') aiCtxToggle(false); else { var m = document.getElementById('aiCtxList'); if(m) m.hidden = true; } } });
   R({ id:'qselPop',       els:[q1('.qsel-pop')], anchors:[q1('.qsel-btn.on')], close:function(){ qsClosePop(); } });
   R({ id:'qmselPop',      els:[g('qmselPop')], anchors:[qa('.kind-filter-btn')], close:function(){ if(window.QMSEL) QMSEL.close(); } });
-  R({ id:'qcomboPop',     els:[q1('#qcomboPop')], anchors:[q1('.qcombo.on')], close:function(){ if(window.QCOMBO) QCOMBO.close(); } });
+  R({ id:'qcomboPop',     els:[q1('#qcomboPop')], anchors:[q1('.qcombo.on, .qcombo-anchor.on')], close:function(){ if(window.QCOMBO) QCOMBO.close(); } });
   R({ id:'qtimePop',      els:[q1('#qtimePop')], anchors:[q1('.qtime-btn.on')], close:function(){ if(window.QTIME) QTIME.close(); } });
   R({ id:'qcolorPop',     els:[q1('#qcolorPop')], anchors:[q1('.acc-custom.on')], close:function(){ if(window.QCOLOR) QCOLOR.close(); } });
   // 子窗口标题栏的「…」菜单：由 cbarCloseAllMenus 一把关，这里并进同一个层栈

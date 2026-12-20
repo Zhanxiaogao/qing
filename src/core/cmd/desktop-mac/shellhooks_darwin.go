@@ -17,10 +17,20 @@ import (
 
 	"github.com/wailsapp/wails/v3/pkg/application"
 
+	"qing/core/internal/i18n"
 	"qing/core/internal/uisrv"
 )
 
 type activeWinProvider func() *application.WebviewWindow
+
+func resolveHookLocale(localeFn func() string) string {
+	if localeFn != nil {
+		if loc := localeFn(); loc != "" {
+			return loc
+		}
+	}
+	return i18n.EffectiveSystemLocale()
+}
 
 func validExistingDir(dir string) string {
 	d := strings.TrimSpace(dir)
@@ -34,14 +44,15 @@ func validExistingDir(dir string) string {
 }
 
 // newSaveFileHook 返回 macOS 原生保存文件实现（NSSavePanel）。
-func newSaveFileHook(app *application.App, activeWin activeWinProvider) uisrv.SaveFileHook {
+func newSaveFileHook(app *application.App, activeWin activeWinProvider, localeFn func() string) uisrv.SaveFileHook {
 	return func(req uisrv.SaveFileRequest) (savedPath string, dir string, canceled bool, err error) {
+		loc := resolveHookLocale(localeFn)
 		name := strings.TrimSpace(req.Name)
 		if name == "" {
 			name = "qing-export"
 		}
 		dlg := app.Dialog.SaveFile().
-			SetMessage("保存文件").
+			SetMessage(i18n.T(loc, i18n.KeyShellDialogSaveFile)).
 			SetFilename(name).
 			CanCreateDirectories(true)
 		if d := validExistingDir(req.Dir); d != "" {
@@ -54,32 +65,33 @@ func newSaveFileHook(app *application.App, activeWin activeWinProvider) uisrv.Sa
 		}
 		target, runErr := dlg.PromptForSingleSelection()
 		if runErr != nil {
-			return "", "", false, fmt.Errorf("保存对话框失败: %w", runErr)
+			return "", "", false, fmt.Errorf("%s", i18n.T(loc, i18n.KeyShellDialogErrSave, "err", runErr))
 		}
 		target = strings.TrimSpace(target)
 		if target == "" {
 			return "", "", true, nil
 		}
 		if err := os.WriteFile(target, req.Data, 0o644); err != nil {
-			return "", "", false, fmt.Errorf("写入 %s 失败: %w", target, err)
+			return "", "", false, fmt.Errorf("%s", i18n.T(loc, i18n.KeyShellDialogErrWrite, "path", target, "err", err))
 		}
 		return target, filepath.Dir(target), false, nil
 	}
 }
 
 // newOpenFileHook 返回 macOS 原生打开文件实现（NSOpenPanel，支持多选）。
-func newOpenFileHook(app *application.App, activeWin activeWinProvider) uisrv.OpenFileHook {
+func newOpenFileHook(app *application.App, activeWin activeWinProvider, localeFn func() string) uisrv.OpenFileHook {
 	return func(req uisrv.OpenFileRequest) (paths []string, dir string, canceled bool, err error) {
+		loc := resolveHookLocale(localeFn)
 		title := strings.TrimSpace(req.Title)
 		if title == "" {
-			title = "打开会话文件"
+			title = i18n.T(loc, i18n.KeyShellDialogOpenSession)
 		}
 		dlg := app.Dialog.OpenFile().
 			SetTitle(title).
 			SetMessage(title).
 			CanChooseFiles(true).
 			CanChooseDirectories(false).
-			AddFilter("会话文件", "*.har;*.flow;*.json").
+			AddFilter(i18n.T(loc, i18n.KeyShellDialogFilterSessions), "*.har;*.flow;*.json").
 			AllowsOtherFileTypes(true)
 		if d := validExistingDir(req.Dir); d != "" {
 			dlg.SetDirectory(d)
@@ -91,7 +103,7 @@ func newOpenFileHook(app *application.App, activeWin activeWinProvider) uisrv.Op
 		}
 		chosen, runErr := dlg.PromptForMultipleSelection()
 		if runErr != nil {
-			return nil, "", false, fmt.Errorf("打开对话框失败: %w", runErr)
+			return nil, "", false, fmt.Errorf("%s", i18n.T(loc, i18n.KeyShellDialogErrOpen, "err", runErr))
 		}
 		if len(chosen) == 0 {
 			return nil, "", true, nil
@@ -101,14 +113,15 @@ func newOpenFileHook(app *application.App, activeWin activeWinProvider) uisrv.Op
 }
 
 // newPickHook 返回 macOS 原生选择目录或文件实现（NSOpenPanel）。
-func newPickHook(app *application.App, activeWin activeWinProvider) uisrv.PickHook {
+func newPickHook(app *application.App, activeWin activeWinProvider, localeFn func() string) uisrv.PickHook {
 	return func(req uisrv.PickRequest) (path string, canceled bool, err error) {
+		loc := resolveHookLocale(localeFn)
 		title := strings.TrimSpace(req.Title)
 		if title == "" {
 			if req.DirOnly {
-				title = "选择文件夹"
+				title = i18n.T(loc, i18n.KeyShellDialogPickFolder)
 			} else {
-				title = "选择文件"
+				title = i18n.T(loc, i18n.KeyShellDialogPickFile)
 			}
 		}
 		dlg := app.Dialog.OpenFile().
@@ -119,7 +132,7 @@ func newPickHook(app *application.App, activeWin activeWinProvider) uisrv.PickHo
 			CanCreateDirectories(req.DirOnly)
 		if !req.DirOnly {
 			if pattern := buildWailsFilterPattern(req.Exts); pattern != "" {
-				dlg.AddFilter("支持的文件", pattern)
+				dlg.AddFilter(i18n.T(loc, i18n.KeyShellDialogFilterSupported), pattern)
 			}
 		}
 		if d := validExistingDir(req.Initial); d != "" {
@@ -132,7 +145,7 @@ func newPickHook(app *application.App, activeWin activeWinProvider) uisrv.PickHo
 		}
 		chosen, runErr := dlg.PromptForSingleSelection()
 		if runErr != nil {
-			return "", false, fmt.Errorf("选择对话框失败: %w", runErr)
+			return "", false, fmt.Errorf("%s", i18n.T(loc, i18n.KeyShellDialogErrPick, "err", runErr))
 		}
 		chosen = strings.TrimSpace(chosen)
 		if chosen == "" {
@@ -178,13 +191,13 @@ func normalizePickExts(exts []string) []string {
 func newRevealHook() uisrv.RevealHook {
 	return func(path string) error {
 		if strings.TrimSpace(path) == "" {
-			return fmt.Errorf("路径为空")
+			return fmt.Errorf("%s", i18n.TActive(i18n.KeyShellErrPathEmpty))
 		}
 		if _, err := os.Stat(path); err != nil {
-			return fmt.Errorf("文件不存在: %w", err)
+			return fmt.Errorf("%s: %w", i18n.TActive(i18n.KeyShellErrFileNotFound, "err", err), err)
 		}
 		if out, err := exec.Command("open", "-R", path).CombinedOutput(); err != nil {
-			return fmt.Errorf("open -R 失败: %v\n%s", err, strings.TrimSpace(string(out)))
+			return fmt.Errorf("%s", i18n.TActive(i18n.KeyShellErrOpenRFail, "err", err, "out", strings.TrimSpace(string(out))))
 		}
 		return nil
 	}

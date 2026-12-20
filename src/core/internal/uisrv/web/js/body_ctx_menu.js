@@ -101,12 +101,12 @@ var BODYCTX = (function(){
     ctx.selectedId = String(state.selectedId || '');
     ctx.listTab = String(state.listTab || 'live');
     var out = menuRender([
-      { label:'复制选中', attr:{'data-b':'sel'}, when:function(c){ return !!c.selected; } },
-      { label:'复制名称', attr:{'data-b':'name'}, when:function(c){ return !!(c.field && c.field.name); } },
-      { label:'复制值', attr:{'data-b':'value'}, when:function(c){ return !!(c.field && c.field.value); } },
-      { label:'复制此项', attr:{'data-b':'item'}, when:function(c){ return !!c.field; } },
-      { label:'复制全部', attr:{'data-b':'all'}, when:function(c){ return !c.image && !c.field; } },
-      { label:'另存为…', attr:{'data-b':'save'}, when:function(c){ return !c.field; } }
+      { label:QI18N.t('bc.copy_sel'), attr:{'data-b':'sel'}, when:function(c){ return !!c.selected; } },
+      { label:QI18N.t('wp.copy_name'), attr:{'data-b':'name'}, when:function(c){ return !!(c.field && c.field.name); } },
+      { label:QI18N.t('bc.copy_value'), attr:{'data-b':'value'}, when:function(c){ return !!(c.field && c.field.value); } },
+      { label:QI18N.t('bc.copy_item'), attr:{'data-b':'item'}, when:function(c){ return !!c.field; } },
+      { label:QI18N.t('bc.copy_all'), attr:{'data-b':'all'}, when:function(c){ return !c.image && !c.field; } },
+      { label:QI18N.t('bc.save_as'), attr:{'data-b':'save'}, when:function(c){ return !c.field; } }
     ], ctx, { cls:'item' });
     if(!out.any) return;
     m.innerHTML = out.html;
@@ -118,9 +118,9 @@ var BODYCTX = (function(){
         var act = el.dataset.b;
         if(window.LAYER) LAYER.closeById('bodyMenu'); else m.classList.remove('show');
         if(!stillCurrent(ctx)) return;
-        if(act === 'sel'){ copyText(ctx.selected, '已复制选中内容'); return; }
+        if(act === 'sel'){ copyText(ctx.selected, QI18N.t('bc.copied_sel')); return; }
         if(ctx.field){
-          if(act === 'name' || act === 'value' || act === 'item') copyText(ctx.field[act], '已复制');
+          if(act === 'name' || act === 'value' || act === 'item') copyText(ctx.field[act], QI18N.t('common.copied'));
           return;
         }
         if(ctx.image){
@@ -129,7 +129,7 @@ var BODYCTX = (function(){
         }
         copyCurrentWithFullBody(ctx.flow, ctx.side).then(function(text){
           if(!stillCurrent(ctx)) return;
-          if(act === 'all') copyText(text, '已复制');
+          if(act === 'all') copyText(text, QI18N.t('common.copied'));
           else if(act === 'save') downloadText(text, ctx.flow);
         });
       };

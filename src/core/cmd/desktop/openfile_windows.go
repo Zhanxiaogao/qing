@@ -3,6 +3,7 @@
 package main
 
 import (
+	"qing/core/internal/i18n"
 	"path/filepath"
 	"runtime"
 	"syscall"
@@ -37,14 +38,14 @@ func openDialog(initialDir, title string) (paths []string, canceled bool, err er
 		initialDir = downloadsDir()
 	}
 	if title == "" {
-		title = "打开文件"
+		title = shellT(i18n.KeyShellDialogOpenFile)
 	}
 
 	// 过滤器：本工具自己的导出格式 + 所有文件兜底（每段 \0 分隔，最后双 \0）。
 	var filterU []uint16
 	for _, part := range []string{
-		"抓包文件 (*.har;*.flow;*.json)", "*.har;*.flow;*.json",
-		"所有文件 (*.*)", "*.*",
+		shellT(i18n.KeyShellDialogFilterCapture), "*.har;*.flow;*.json",
+		shellT(i18n.KeyShellDialogFilterAll), "*.*",
 	} {
 		filterU = appendUTF16(filterU, part)
 		filterU = append(filterU, 0)

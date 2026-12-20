@@ -18,12 +18,12 @@ function renderCollectionsPane(){
   if(!pane) return;
   const kw = (restState.collFilter || '').toLowerCase();
   pane.innerHTML = `
-    <div class="rest-side-head"><span>API 集合</span><span class="spacer"></span>
-      <button class="btn sm" id="collNewBtn" type="button">+ 新建</button>
-      <button class="btn sm" id="collImpBtn" type="button">导入</button>
+    <div class="rest-side-head"><span>${esc(QI18N.t('rs.api_coll'))}</span><span class="spacer"></span>
+      <button class="btn sm" id="collNewBtn" type="button">${esc(QI18N.t('rs.new_plus'))}</button>
+      <button class="btn sm" id="collImpBtn" type="button">${esc(QI18N.t('rl.import'))}</button>
     </div>
     <div class="rest-side-tools">
-      <input data-qsearch class="finput u-flex1-min0" id="collSearchIn" value="${esc(restState.collFilter)}" placeholder="搜索集合或接口…">
+      <input data-qsearch class="finput u-flex1-min0" id="collSearchIn" value="${esc(restState.collFilter)}" placeholder="${esc(QI18N.t('rs.search_coll_ph'))}">
     </div>
     <div class="rest-side-list" id="collTreeList"></div>`;
 
@@ -51,7 +51,7 @@ function renderCollectionTreeRows(host, nodes, kw, animParentId){
   };
   walk(nodes, 0, '', '');
   if(!rows.length){
-    host.innerHTML = `<div class="rest-empty rest-empty-pad">暂无 API 集合，点右上角「+ 新建」或「导入」</div>`;
+    host.innerHTML = `<div class="rest-empty rest-empty-pad">${esc(QI18N.t('rs.empty_coll'))}</div>`;
     return;
   }
   const animCount = animParentId ? rows.filter(r => r.parentId === animParentId).length : 0;
@@ -122,27 +122,27 @@ function renderCollectionTreeRows(host, nodes, kw, animParentId){
 
 async function createCollectionPrompt(parentNode, type){
   type = type || 'collection';
-  const title = type === 'folder' ? '新建文件夹' : '新建 API 集合';
-  const name = await openInputModal(title, '名称', '');
+  const title = QI18N.t(type === 'folder' ? 'rs.new_folder' : 'rs.new_coll');
+  const name = await openInputModal(title, QI18N.t('rs.name_lbl'), '');
   if(!name) return;
   const node = { id: uid(), name, type, items: [], updatedAt: Date.now() };
   if(!parentNode){
     const res = await apiFetch('/api/rest/collections', { method:'POST', body: JSON.stringify(node) });
     if(res && res.ok){ restState.collections = res.collections || []; renderCollectionsPane(); }
-    else toast((res && res.error) || '创建失败');
+    else toast((res && res.error) || QI18N.t('rs.create_fail'));
   } else {
     parentNode.items = parentNode.items || [];
     parentNode.items.push(node);
     restState.collExpanded.add(parentNode.id);
     const res = await apiFetch('/api/rest/collections', { method:'PUT', body: JSON.stringify({ collections: restState.collections }) });
     if(res && res.ok){ restState.collections = res.collections || []; renderCollectionsPane(); }
-    else { parentNode.items.pop(); toast((res && res.error) || '超过集合最大深度 (4 层)'); }
+    else { parentNode.items.pop(); toast((res && res.error) || QI18N.t('rs.max_depth_err')); }
   }
 }
 
 function renderCollectionTab(stage, tab){
   const node = findCollectionNode(restState.collections, tab.refId);
-  if(!node){ stage.innerHTML = `<div class="rest-empty">未找到该集合</div>`; return; }
+  if(!node){ stage.innerHTML = `<div class="rest-empty">${esc(QI18N.t('rs.coll_not_found'))}</div>`; return; }
   node.query = node.query || [];
   node.headers = node.headers || [];
   node.auth = node.auth || { mode: 'none' };
@@ -152,21 +152,21 @@ function renderCollectionTab(stage, tab){
   stage.innerHTML = `<div class="rest-form rest-form-wide">
     <div class="u-row-8">
       <h3 class="rest-form-title">${esc(node.name)}</h3>
-      <span class="rest-form-hint">公共参数 / 请求头 / 授权 / 脚本可被子接口自动继承</span>
+      <span class="rest-form-hint">${esc(QI18N.t('rs.coll_hint'))}</span>
       <span class="rest-form-acts">
-        <button class="btn sm" id="collExpQing" type="button">导出 qing JSON</button>
-        <button class="btn sm" id="collExpPm" type="button">导出 Postman</button>
-        <button class="btn sm" id="collExpMd" type="button">导出 Markdown 文档</button>
-        <button class="btn sm pri" id="collSaveBtn" type="button">保存集合配置</button>
+        <button class="btn sm" id="collExpQing" type="button">${esc(QI18N.t('rs.exp_qing'))}</button>
+        <button class="btn sm" id="collExpPm" type="button">${esc(QI18N.t('rs.exp_pm'))}</button>
+        <button class="btn sm" id="collExpMd" type="button">${esc(QI18N.t('rs.exp_md'))}</button>
+        <button class="btn sm pri" id="collSaveBtn" type="button">${esc(QI18N.t('rs.save_coll_cfg'))}</button>
       </span>
     </div>
-    <div class="rest-form-row"><span class="rest-form-lbl">集合说明</span><textarea class="finput u-flex1" id="collDocTa" rows="3">${esc(node.documentation.content || '')}</textarea></div>
-    <div><strong>公共 Query 参数</strong><div id="collQHost" class="rest-host-box"></div></div>
-    <div><strong>公共请求头</strong><div id="collHHost" class="rest-host-box"></div></div>
-    <div><strong>公共授权（子接口选「继承集合」时生效）</strong><div id="collAHost" class="rest-host-box"></div></div>
-    <div><strong>公共前置/后置脚本</strong>
+    <div class="rest-form-row"><span class="rest-form-lbl">${esc(QI18N.t('rs.coll_doc'))}</span><textarea class="finput u-flex1" id="collDocTa" rows="3">${esc(node.documentation.content || '')}</textarea></div>
+    <div><strong>${esc(QI18N.t('rs.shared_query'))}</strong><div id="collQHost" class="rest-host-box"></div></div>
+    <div><strong>${esc(QI18N.t('rs.shared_hdr'))}</strong><div id="collHHost" class="rest-host-box"></div></div>
+    <div><strong>${esc(QI18N.t('rs.shared_auth'))}</strong><div id="collAHost" class="rest-host-box"></div></div>
+    <div><strong>${esc(QI18N.t('rs.shared_script'))}</strong>
       <div class="rest-script-box">
-        <label class="u-mb6"><input type="checkbox" id="collScEn"${node.script.isEnabled ? ' checked' : ''}><span>启用公共脚本</span></label>
+        <label class="u-mb6"><input type="checkbox" id="collScEn"${node.script.isEnabled ? ' checked' : ''}><span>${esc(QI18N.t('rs.enable_shared_sc'))}</span></label>
         <textarea class="rest-text-ta" id="collScTa" rows="4" spellcheck="false" placeholder="def onRequest(context, request): ...">${esc(node.script.code || '')}</textarea>
       </div>
     </div>
@@ -184,12 +184,12 @@ function renderCollectionTab(stage, tab){
       if(res && res.ok){
         tab.dirty = false;
         app().renderListTabs();
-        toast('集合配置已保存');
+        toast(QI18N.t('rs.coll_cfg_saved'));
       } else {
-        toast('保存集合配置失败：' + ((res && res.error) || '请稍后重试'));
+        toast(QI18N.t('rs.coll_cfg_fail', { msg: (res && res.error) || QI18N.t('rs.retry_later') }));
       }
     }catch(e){
-      toast('保存集合配置失败：' + (e && e.message ? e.message : e));
+      toast(QI18N.t('rs.coll_cfg_fail', { msg: e && e.message ? e.message : e }));
     }
   };
   q('collExpQing').onclick = () => exportCollection(node.id, 'qing', node.name + '.qing.json');
@@ -212,31 +212,31 @@ function renderEnvsPane(){
   const envs = restState.envData.environments || [];
   const actId = restState.envData.activatedId || '';
   pane.innerHTML = `
-    <div class="rest-side-head"><span>环境变量</span><span class="spacer"></span>
-      <button class="btn sm" id="envImpBtn" type="button">导入</button>
-      <button class="btn sm" id="envNewBtn" type="button">+ 新建</button>
+    <div class="rest-side-head"><span>${esc(QI18N.t('rs.env_vars'))}</span><span class="spacer"></span>
+      <button class="btn sm" id="envImpBtn" type="button">${esc(QI18N.t('rl.import'))}</button>
+      <button class="btn sm" id="envNewBtn" type="button">${esc(QI18N.t('rs.new_plus'))}</button>
     </div>
-    <div class="rest-form-hint rest-env-hint">作用于发送请求与重放，不影响实时抓包转发</div>
+    <div class="rest-form-hint rest-env-hint">${esc(QI18N.t('rs.env_hint'))}</div>
     <div class="rest-side-list">
       <div class="rest-tree-row pl10" data-eid="environment-global">
         <span class="rest-env-dot accent"></span>
-        <span class="rest-tree-name">全局变量与内置动态变量</span>
+        <span class="rest-tree-name">${esc(QI18N.t('rs.global_and_builtin'))}</span>
       </div>
       ${envs.filter(e => e.id !== 'environment-global').map(ev => {
         const tag = ENV_TAGS.find(t => t.id === ev.tag) || ENV_TAGS[0];
         const on = ev.id === actId;
-        const dotHtml = `<span class="rest-env-dot" style="background:${tag.color}"></span>`; // ssot-allow: 动态环境标签色
+        const dotHtml = `<span class="rest-env-dot" style="background:${tag.color}"></span>`; // ssot-allow: dynamic env tag color
         return `<div class="rest-tree-row pl10${on ? ' active' : ''}" data-eid="${esc(ev.id)}">
           ${dotHtml}
           <span class="rest-tree-name">${esc(ev.name)}</span>
-          <button class="btn sm env-act-btn" data-act="${esc(ev.id)}" type="button">${on ? '已激活' : '激活'}</button>
+          <button class="btn sm env-act-btn" data-act="${esc(ev.id)}" type="button">${esc(QI18N.t(on ? 'rs.activated' : 'rs.activate'))}</button>
         </div>`;
       }).join('')}
     </div>`;
 
   q('envImpBtn').onclick = () => openEnvImportDialog();
   q('envNewBtn').onclick = async () => {
-    const name = await openInputModal('新建环境', '环境名称', '');
+    const name = await openInputModal(QI18N.t('rs.new_env'), QI18N.t('rs.env_name'), '');
     if(!name) return;
     const ev = { id: uid(), name, tag: 'blue', variables: [{ name: 'baseUrl', value: 'https://api.example.com', enabled: true }] };
     restState.envData.environments.push(ev);
@@ -261,62 +261,62 @@ function renderEnvsPane(){
 
 function validateEnvVarName(name){
   const n = String(name || '').trim();
-  if(!n) return '变量名不能为空';
-  if(!/^[a-zA-Z_$][a-zA-Z0-9_]*$/.test(n)) return '变量名只能包含字母/数字/下划线，且以字母/下划线/$开头';
+  if(!n) return QI18N.t('rs.var_empty');
+  if(!/^[a-zA-Z_$][a-zA-Z0-9_]*$/.test(n)) return QI18N.t('rs.var_invalid');
   return '';
 }
 
 function renderEnvTab(stage, tab){
   const envs = restState.envData.environments || [];
   const env = envs.find(e => e.id === tab.refId);
-  if(!env){ stage.innerHTML = `<div class="rest-empty">未找到该环境</div>`; return; }
+  if(!env){ stage.innerHTML = `<div class="rest-empty">${esc(QI18N.t('rs.env_not_found'))}</div>`; return; }
   const isGlobal = env.id === 'environment-global';
   const isText = !!restState.envTextMode[tab.key];
 
   stage.innerHTML = `<div class="rest-form rest-form-wide">
     <div class="rest-env-head">
       ${isGlobal
-        ? `<h3 class="rest-form-title">全局变量</h3>`
+        ? `<h3 class="rest-form-title">${esc(QI18N.t('rs.global_vars'))}</h3>`
         : `<input class="finput rest-env-name-in" id="envNameIn" value="${esc(env.name)}">
            <select data-qsel class="finput rest-env-tag-sel" id="envTagSel">
              ${ENV_TAGS.map(t => `<option value="${esc(t.id)}"${(env.tag||'unset')===t.id?' selected':''}>${esc(t.name)}</option>`).join('')}
            </select>`}
-      <span class="rest-form-hint">在请求中使用 &lt;&lt;变量名&gt;&gt; 引用</span>
+      <span class="rest-form-hint">${esc(QI18N.t('rs.env_ref_hint'))}</span>
       <span class="rest-form-acts">
-        <button class="btn sm" id="envExpBtn" type="button">导出</button>
-        ${!isGlobal ? `<button class="btn sm" id="envDelBtn" type="button">删除环境</button>` : ''}
-        <button class="btn sm pri" id="envSaveBtn" type="button">保存环境变量</button>
+        <button class="btn sm" id="envExpBtn" type="button">${esc(QI18N.t('fx.export'))}</button>
+        ${!isGlobal ? `<button class="btn sm" id="envDelBtn" type="button">${esc(QI18N.t('rs.del_env'))}</button>` : ''}
+        <button class="btn sm pri" id="envSaveBtn" type="button">${esc(QI18N.t('rs.save_env'))}</button>
       </span>
     </div>
     <div class="rest-kv-bar">
-      <button class="btn sm" id="envAddVar" type="button">+ 添加变量</button>
-      <button class="btn sm" id="envModeBtn" type="button">${isText ? '表格模式' : '文本模式'}</button>
-      <span class="rest-form-hint u-mla">${isText ? '每行 name: value，// 禁用' : ''}</span>
+      <button class="btn sm" id="envAddVar" type="button">${esc(QI18N.t('rs.add_var'))}</button>
+      <button class="btn sm" id="envModeBtn" type="button">${esc(QI18N.t(isText ? 're2.mode_table' : 're2.mode_text'))}</button>
+      <span class="rest-form-hint u-mla">${esc(isText ? QI18N.t('rs.env_text_hint') : '')}</span>
     </div>
     ${isText
       ? `<textarea class="rest-text-ta rest-env-ta" id="envTextTa" spellcheck="false" placeholder="baseUrl: https://api.example.com">${esc((env.variables||[]).map(v=>(!v.enabled?'// ':'')+(v.name||'')+': '+(v.value||'')).join('\n'))}</textarea>`
       : `<table class="rest-kv-table">
-          <thead><tr><th class="rest-col-chk"></th><th>变量名</th><th>变量值</th><th class="rest-col-st">私密</th><th class="rest-col-del"></th></tr></thead>
+          <thead><tr><th class="rest-col-chk"></th><th>${esc(QI18N.t('rs.col_var_name'))}</th><th>${esc(QI18N.t('rs.col_var_val'))}</th><th class="rest-col-st">${esc(QI18N.t('rs.col_secret'))}</th><th class="rest-col-del"></th></tr></thead>
           <tbody id="envVarBody">
             ${(env.variables || []).map((v, i) => `<tr class="${v.enabled ? '' : 'disabled'}" data-vi="${i}">
               <td><input type="checkbox" class="ev-en"${v.enabled ? ' checked' : ''}></td>
               <td><input class="rest-kv-in ev-k" value="${esc(v.name)}" placeholder="varName"></td>
               <td><input class="rest-kv-in ev-v" type="${v.secret ? 'password' : 'text'}" value="${esc(v.value)}" placeholder="value"></td>
               <td><input type="checkbox" class="ev-sec"${v.secret ? ' checked' : ''}></td>
-              <td><button class="rest-kv-del" data-evdel="${i}" type="button" data-tip="删除此变量">×</button></td>
+              <td><button class="rest-kv-del" data-evdel="${i}" type="button" data-tip="${esc(QI18N.t('rs.del_var'))}">×</button></td>
             </tr>`).join('')}
           </tbody>
         </table>`}
-    ${isGlobal ? `<div><strong>内置动态变量（${(restState.builtins||[]).length} 个，只读）</strong>
+    ${isGlobal ? `<div><strong>${esc(QI18N.t('rs.builtin_vars_title', { n: (restState.builtins||[]).length }))}</strong>
       <table class="rest-kv-table u-mt6">
-        <thead><tr><th>变量名</th><th>说明</th><th>实时示例</th></tr></thead>
+        <thead><tr><th>${esc(QI18N.t('rs.col_var_name'))}</th><th>${esc(QI18N.t('re2.desc_lbl'))}</th><th>${esc(QI18N.t('rs.col_live_sample'))}</th></tr></thead>
         <tbody>${(restState.builtins || []).map(b => `<tr><td class="u-mono-sel">&lt;&lt;${esc(b.name)}&gt;&gt;</td><td>${esc(b.desc)}</td><td class="u-mono-sel">${esc(b.example)}</td></tr>`).join('')}</tbody>
       </table>
     </div>` : ''}
   </div>`;
 
   if(!isGlobal){
-    q('envNameIn').oninput = () => { env.name = q('envNameIn').value; tab.title = env.name || '环境'; markDirty(tab); };
+    q('envNameIn').oninput = () => { env.name = q('envNameIn').value; tab.title = env.name || QI18N.t('rs.env_short'); markDirty(tab); };
     q('envTagSel').onchange = () => { env.tag = q('envTagSel').value; markDirty(tab); };
   }
   q('envModeBtn').onclick = () => { restState.envTextMode[tab.key] = !isText; renderEnvTab(stage, tab); };
@@ -378,10 +378,10 @@ function renderEnvTab(stage, tab){
     }
     env.variables = (env.variables || []).filter(v => (v.name || '').trim() !== '');
     const res = await apiFetch('/api/rest/environments', { method:'PUT', body: JSON.stringify(restState.envData) });
-    if(res && res.ok){ restState.envData = res.data; tab.dirty = false; renderEnvTab(stage, tab); app().renderListTabs(); renderEnvsPane(); renderEnvSwitcher(); toast('环境变量已保存'); }
+    if(res && res.ok){ restState.envData = res.data; tab.dirty = false; renderEnvTab(stage, tab); app().renderListTabs(); renderEnvsPane(); renderEnvSwitcher(); toast(QI18N.t('rs.env_saved')); }
   };
   if(q('envDelBtn')) q('envDelBtn').onclick = async () => {
-    if(!(await confirmAction('删除环境', `确定永久删除环境「${env.name}」？`, true))) return;
+    if(!(await confirmAction(QI18N.t('rs.del_env'), QI18N.t('rs.del_env_cfm', { name: env.name }), true))) return;
     restState.envData.environments = restState.envData.environments.filter(x => x.id !== env.id);
     if(restState.envData.activatedId === env.id) restState.envData.activatedId = '';
     const res = await apiFetch('/api/rest/environments', { method:'PUT', body: JSON.stringify(restState.envData) });
@@ -391,10 +391,10 @@ function renderEnvTab(stage, tab){
 }
 
 function openEnvImportDialog(){
-  const { close } = ensureModalShell('restEnvImpDlg', '导入环境变量',
-    `<div class="rpd-row"><span class="rp-lbl">选择文件</span><div class="qfile"><input type="file" id="envImpFile"><button class="btn sm qfile-btn" id="envImpPick" type="button">选择文件</button><span class="qfile-name" id="envImpName">未选择文件</span></div></div>
-     <textarea class="rpd-ta" id="envImpTa" rows="7" placeholder='粘贴环境 JSON（含 name 与 variables）…'></textarea>`,
-    `<span class="spacer"></span><button class="btn sm" id="envImpCancel" type="button">取消</button><button class="btn sm pri" id="envImpOk" type="button">导入</button>`,
+  const { close } = ensureModalShell('restEnvImpDlg', QI18N.t('rs.imp_env_title'),
+    `<div class="rpd-row"><span class="rp-lbl">${esc(QI18N.t('re2.pick_file'))}</span><div class="qfile"><input type="file" id="envImpFile"><button class="btn sm qfile-btn" id="envImpPick" type="button">${esc(QI18N.t('re2.pick_file'))}</button><span class="qfile-name" id="envImpName">${esc(QI18N.t('re2.no_file'))}</span></div></div>
+     <textarea class="rpd-ta" id="envImpTa" rows="7" placeholder='${esc(QI18N.t('rs.env_imp_ph'))}'></textarea>`,
+    `<span class="spacer"></span><button class="btn sm" id="envImpCancel" type="button">${esc(QI18N.t('common.cancel'))}</button><button class="btn sm pri" id="envImpOk" type="button">${esc(QI18N.t('rl.import'))}</button>`,
     'min(480px, calc(100vw - 40px))');
   if(q('envImpPick') && q('envImpFile')) q('envImpPick').onclick = () => q('envImpFile').click();
   q('envImpFile').onchange = (e) => {
@@ -411,14 +411,14 @@ function openEnvImportDialog(){
       const obj = JSON.parse(q('envImpTa').value || '{}');
       const ev = {
         id: uid(),
-        name: obj.name || '导入环境',
+        name: obj.name || QI18N.t('rs.imported_env_name'),
         tag: obj.tag || 'blue',
         variables: Array.isArray(obj.variables) ? obj.variables : [],
       };
       restState.envData.environments.push(ev);
       const res = await apiFetch('/api/rest/environments', { method:'PUT', body: JSON.stringify(restState.envData) });
-      if(res && res.ok){ restState.envData = res.data; renderEnvsPane(); renderEnvSwitcher(); close(); toast('环境已导入'); }
-    }catch(_){ toast('环境 JSON 格式无效'); }
+      if(res && res.ok){ restState.envData = res.data; renderEnvsPane(); renderEnvSwitcher(); close(); toast(QI18N.t('rs.env_imported')); }
+    }catch(_){ toast(QI18N.t('rs.env_bad_json')); }
   };
 }
 
@@ -429,7 +429,7 @@ function bindHistoryModeSwitch(){
   btn._restBound = true;
   btn.onclick = () => {
     restState.histMode = restState.histMode === 'capture' ? 'api' : 'capture';
-    btn.textContent = restState.histMode === 'api' ? '接口' : '调试';
+    btn.textContent = QI18N.t(restState.histMode === 'api' ? 'rs.mode_api' : 'rs.mode_debug');
     if(restState.histMode === 'api'){
       renderApiHistory();
     } else if(typeof window.renderHistory === 'function'){
@@ -439,12 +439,12 @@ function bindHistoryModeSwitch(){
 }
 
 function dayGroupLabel(ts){
-  if(!ts) return '更早';
+  if(!ts) return QI18N.t('rs.earlier');
   const d = new Date(ts);
   const now = new Date();
   const startToday = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
-  if(d.getTime() >= startToday) return '今天';
-  if(d.getTime() >= startToday - 86400000) return '昨天';
+  if(d.getTime() >= startToday) return QI18N.t('rs.today');
+  if(d.getTime() >= startToday - 86400000) return QI18N.t('rs.yesterday');
   return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
 }
 
@@ -455,11 +455,11 @@ function renderApiHistory(){
   const items = (restState.history || []).filter(h => !kw || (h.url || '').toLowerCase().includes(kw) || (h.method || '').toLowerCase().includes(kw));
   let bodyHtml = '';
   if(!items.length){
-    bodyHtml = `<div class="rest-empty rest-empty-hist">${kw ? '无匹配的历史记录' : '暂无接口发送历史'}</div>`;
+    bodyHtml = `<div class="rest-empty rest-empty-hist">${esc(QI18N.t(kw ? 'rs.hist_no_match' : 'rs.hist_empty'))}</div>`;
   } else if(restState.apiHistGroup === 'url'){
     const groups = new Map();
     items.forEach(h => {
-      const base = String(h.url || '').split('?')[0] || '未知 URL';
+      const base = String(h.url || '').split('?')[0] || QI18N.t('rs.unknown_url');
       if(!groups.has(base)) groups.set(base, []);
       groups.get(base).push(h);
     });
@@ -497,9 +497,9 @@ function renderApiHistory(){
   }
   list.innerHTML = `
     <div class="rest-kv-bar">
-      <input data-qsearch class="finput rest-hist-search" id="apiHistSearch" value="${esc(restState.apiHistFilter)}" placeholder="筛选历史…">
-      <button class="btn sm" id="apiHistGroupBtn" type="button">${restState.apiHistGroup === 'timeline' ? '时间线' : '按 URL'}</button>
-      <button class="btn sm" id="apiHistClearBtn" type="button">清空</button>
+      <input data-qsearch class="finput rest-hist-search" id="apiHistSearch" value="${esc(restState.apiHistFilter)}" placeholder="${esc(QI18N.t('rs.hist_search_ph'))}">
+      <button class="btn sm" id="apiHistGroupBtn" type="button">${esc(QI18N.t(restState.apiHistGroup === 'timeline' ? 'rs.hist_timeline' : 'rs.hist_by_url'))}</button>
+      <button class="btn sm" id="apiHistClearBtn" type="button">${esc(QI18N.t('rs.clear_btn'))}</button>
     </div>
     ${bodyHtml}`;
 
@@ -512,7 +512,7 @@ function renderApiHistory(){
   };
   q('apiHistGroupBtn').onclick = () => { restState.apiHistGroup = restState.apiHistGroup === 'timeline' ? 'url' : 'timeline'; renderApiHistory(); };
   q('apiHistClearBtn').onclick = async () => {
-    if(!(await confirmAction('清空接口历史', '确定永久删除全部接口历史记录？', true))) return;
+    if(!(await confirmAction(QI18N.t('rs.clear_hist_title'), QI18N.t('rs.clear_hist_cfm'), true))) return;
     await apiFetch('/api/rest/history', { method:'DELETE' });
     restState.history = [];
     renderApiHistory();
@@ -569,13 +569,13 @@ function openApiHistoryMenu(h, x, y, anchor){
   const curTab = activeTab();
   const canRestore = !!(curTab && curTab.kind === 'api' && app().state && app().state.listTab === curTab.key);
   menu.innerHTML = `
-    <div class="item" data-ha="open"><span>在新标签页打开</span></div>
-    ${canRestore ? `<div class="item" data-ha="restore"><span>还原到当前标签页</span></div>` : ''}
-    <div class="item" data-ha="copyurl"><span>复制 URL</span></div>
-    <div class="item" data-ha="copycurl"><span>复制 cURL</span></div>
-    <div class="item" data-ha="savecoll"><span>保存到 API 集合…</span></div>
+    <div class="item" data-ha="open"><span>${esc(QI18N.t('rs.open_new_tab'))}</span></div>
+    ${canRestore ? `<div class="item" data-ha="restore"><span>${esc(QI18N.t('rs.restore_cur_tab'))}</span></div>` : ''}
+    <div class="item" data-ha="copyurl"><span>${esc(QI18N.t('rs.copy_url'))}</span></div>
+    <div class="item" data-ha="copycurl"><span>${esc(QI18N.t('rs.copy_curl'))}</span></div>
+    <div class="item" data-ha="savecoll"><span>${esc(QI18N.t('rs.save_to_coll_dots'))}</span></div>
     <div class="sep"></div>
-    <div class="item qm-danger" data-ha="del"><span>删除记录</span></div>`;
+    <div class="item qm-danger" data-ha="del"><span>${esc(QI18N.t('rs.del_record'))}</span></div>`;
   showRestMenu('restHistCtxMenu', menu, x, y, [anchor]);
   menu.onclick = async (e) => {
     const it = e.target.closest('[data-ha]');
@@ -584,7 +584,7 @@ function openApiHistoryMenu(h, x, y, anchor){
     const a = it.dataset.ha;
     if(a === 'open' && h.request) newApiTab('http', h.request);
     else if(a === 'restore' && h.request && canRestore){
-      if(!(await confirmAction('还原历史会话', '确定还原此次会话？此操作将覆盖当前请求数据！'))) return;
+      if(!(await confirmAction(QI18N.t('rs.restore_hist_title'), QI18N.t('rs.restore_hist_cfm')))) return;
       const next = normalizeApiItem(h.request);
       next.id = curTab.api.id;
       next.collectionId = curTab.api.collectionId;
@@ -593,10 +593,10 @@ function openApiHistoryMenu(h, x, y, anchor){
       markDirty(curTab);
       renderApiTab(q('restStage'), curTab);
     }
-    else if(a === 'copyurl') app().copyText(h.url || '', '已复制 URL');
+    else if(a === 'copyurl') app().copyText(h.url || '', QI18N.t('rs.copied_url'));
     else if(a === 'copycurl' && h.request){
       const res = await apiFetch('/api/rest/curl/export', { method:'POST', body: JSON.stringify({ api: h.request, options: { multiline: true, shell: 'bash', resolveEnv: true } }) });
-      if(res && res.ok) app().copyText(res.curl, '已复制 cURL');
+      if(res && res.ok) app().copyText(res.curl, QI18N.t('rs.copied_curl'));
     } else if(a === 'savecoll' && h.request) openSaveToCollDialog(h.request, null);
     else if(a === 'del'){
       await apiFetch('/api/rest/history?id=' + encodeURIComponent(h.id), { method:'DELETE' });
@@ -623,7 +623,7 @@ function ensureModalShell(id, title, bodyHtml, footHtml, width){
     if(width) dlg.style.width = width;
     document.body.appendChild(dlg);
   }
-  dlg.innerHTML = `<div class="rpd-head"><span>${esc(title)}</span><span class="spacer"></span><button class="btn sm" data-close-rpd="${id}" type="button">关闭</button></div>
+  dlg.innerHTML = `<div class="rpd-head"><span>${esc(title)}</span><span class="spacer"></span><button class="btn sm" data-close-rpd="${id}" type="button">${esc(QI18N.t('rr.find_close'))}</button></div>
     <div class="rpd-body">${bodyHtml}</div>
     <div class="rpd-foot">${footHtml}</div>`;
   enhanceSelects(dlg);
@@ -652,7 +652,7 @@ function openInputModal(title, label, initVal){
   return new Promise(resolve => {
     const { close } = ensureModalShell('restInputDlg', title,
       `<div class="rpd-row"><span class="rp-lbl">${esc(label)}</span><input class="rpd-in" id="restInputVal" value="${esc(initVal||'')}"></div>`,
-      `<span class="spacer"></span><button class="btn sm" id="restInCancel" type="button">取消</button><button class="btn sm pri" id="restInOk" type="button">确定</button>`,
+      `<span class="spacer"></span><button class="btn sm" id="restInCancel" type="button">${esc(QI18N.t('common.cancel'))}</button><button class="btn sm pri" id="restInOk" type="button">${esc(QI18N.t('rs.ok_btn'))}</button>`,
       'min(420px, calc(100vw - 40px))');
     const inp = q('restInputVal');
     inp.focus(); inp.select();
@@ -677,7 +677,7 @@ async function saveApiTab(tab){
         tab.originApi = cloneObj(tab.api);
         app().renderListTabs();
         renderCollectionsPane();
-        toast('已保存到集合');
+        toast(QI18N.t('rs.saved_to_coll'));
         return;
       }
     }
@@ -700,18 +700,18 @@ function collectFolderOptions(nodes, depth, rootId){
 
 async function openSaveToCollDialog(api, tab){
   if(!restState.collections.length){
-    const def = { id: uid(), name: '默认集合', type: 'collection', items: [] };
+    const def = { id: uid(), name: QI18N.t('rs.default_coll'), type: 'collection', items: [] };
     await apiFetch('/api/rest/collections', { method:'POST', body: JSON.stringify(def) }).then(r => { if(r && r.collections) restState.collections = r.collections; });
   }
   const opts = collectFolderOptions(restState.collections, 0, '');
-  const { close } = ensureModalShell('restSaveCollDlg', '保存到 API 集合',
-    `<div class="rpd-row"><span class="rp-lbl">接口名称</span><input class="rpd-in" id="restSaveName" value="${esc(api.name || (api.url && api.url.base) || '新接口')}"></div>
-     <div class="rpd-row"><span class="rp-lbl">目标位置</span><select data-qsel class="rpd-in" id="restSaveColSel">${opts.map(o=>`<option value="${esc(o.id)}" data-rid="${esc(o.rootId)}">${esc(o.label)}</option>`).join('')}</select></div>`,
-    `<span class="spacer"></span><button class="btn sm" id="restSaveCancel" type="button">取消</button><button class="btn sm pri" id="restSaveOk" type="button">保存</button>`,
+  const { close } = ensureModalShell('restSaveCollDlg', QI18N.t('rs.save_to_coll'),
+    `<div class="rpd-row"><span class="rp-lbl">${esc(QI18N.t('rs.api_name_lbl'))}</span><input class="rpd-in" id="restSaveName" value="${esc((api.name && !(typeof _QR.isDefaultApiName === 'function' && _QR.isDefaultApiName(api.name))) ? api.name : ((api.url && api.url.base) || QI18N.t('rs.new_api_name')))}"></div>
+     <div class="rpd-row"><span class="rp-lbl">${esc(QI18N.t('rs.target_pos'))}</span><select data-qsel class="rpd-in" id="restSaveColSel">${opts.map(o=>`<option value="${esc(o.id)}" data-rid="${esc(o.rootId)}">${esc(o.label)}</option>`).join('')}</select></div>`,
+    `<span class="spacer"></span><button class="btn sm" id="restSaveCancel" type="button">${esc(QI18N.t('common.cancel'))}</button><button class="btn sm pri" id="restSaveOk" type="button">${esc(QI18N.t('common.save'))}</button>`,
     'min(440px, calc(100vw - 40px))');
   q('restSaveCancel').onclick = close;
   q('restSaveOk').onclick = async () => {
-    const name = q('restSaveName').value.trim() || '未命名接口';
+    const name = q('restSaveName').value.trim() || QI18N.t('rs.unnamed_api');
     const sel = q('restSaveColSel');
     if(!sel) return;
     const targetId = sel.value;
@@ -732,10 +732,10 @@ async function openSaveToCollDialog(api, tab){
       if(tab){ tab.api = cp; tab.refId = cp.id; tab.title = name; tab.dirty = false; tab.originApi = cloneObj(cp); app().renderListTabs(); if(restState.activeKey === tab.key){ const st = q('restStage'); if(st) renderApiTab(st, tab); } }
       renderCollectionsPane();
       close();
-      toast('已保存到「' + targetNode.name + '」');
+      toast(QI18N.t('rs.saved_to_named', { name: targetNode.name }));
     } else {
       targetNode.items.pop();
-      toast((res && res.error) || '保存失败');
+      toast((res && res.error) || QI18N.t('ho.save_fail'));
     }
   };
 }
@@ -744,14 +744,14 @@ async function openBatchSaveToCollDialog(flows, convertFlow){
   const list = (Array.isArray(flows) ? flows : []).filter(Boolean);
   if(!list.length || typeof convertFlow !== 'function') return;
   if(!restState.collections.length){
-    const def = { id: uid(), name: '默认集合', type: 'collection', items: [] };
+    const def = { id: uid(), name: QI18N.t('rs.default_coll'), type: 'collection', items: [] };
     await apiFetch('/api/rest/collections', { method:'POST', body: JSON.stringify(def) }).then(r => { if(r && r.collections) restState.collections = r.collections; });
   }
   const opts = collectFolderOptions(restState.collections, 0, '');
-  const { close } = ensureModalShell('restSaveCollDlg', '批量保存到 API 集合',
-    `<div class="rpd-row"><span class="rp-lbl">待保存条数</span><span class="u-flex1-min0">已选中 ${list.length} 条会话（自动按路径命名）</span></div>
-     <div class="rpd-row"><span class="rp-lbl">目标位置</span><select data-qsel class="rpd-in" id="restSaveColSel">${opts.map(o=>`<option value="${esc(o.id)}" data-rid="${esc(o.rootId)}">${esc(o.label)}</option>`).join('')}</select></div>`,
-    `<span class="spacer"></span><button class="btn sm" id="restSaveCancel" type="button">取消</button><button class="btn sm pri" id="restSaveOk" type="button">保存</button>`,
+  const { close } = ensureModalShell('restSaveCollDlg', QI18N.t('rs.batch_save_title'),
+    `<div class="rpd-row"><span class="rp-lbl">${esc(QI18N.t('rs.batch_save_cnt'))}</span><span class="u-flex1-min0">${esc(QI18N.t('rs.batch_save_desc', { n: list.length }))}</span></div>
+     <div class="rpd-row"><span class="rp-lbl">${esc(QI18N.t('rs.target_pos'))}</span><select data-qsel class="rpd-in" id="restSaveColSel">${opts.map(o=>`<option value="${esc(o.id)}" data-rid="${esc(o.rootId)}">${esc(o.label)}</option>`).join('')}</select></div>`,
+    `<span class="spacer"></span><button class="btn sm" id="restSaveCancel" type="button">${esc(QI18N.t('common.cancel'))}</button><button class="btn sm pri" id="restSaveOk" type="button">${esc(QI18N.t('common.save'))}</button>`,
     'min(440px, calc(100vw - 40px))');
   q('restSaveCancel').onclick = close;
   let busy = false;
@@ -777,14 +777,14 @@ async function openBatchSaveToCollDialog(flows, convertFlow){
         results.forEach(api => { if(api) okApis.push(api); else failed++; });
       }
       if(!okApis.length){
-        toast('选中的会话均无法转换为 API 接口');
+        toast(QI18N.t('rs.batch_no_convert'));
         return;
       }
       targetNode.items = targetNode.items || [];
       const prevLen = targetNode.items.length;
       okApis.forEach(api => {
         const cp = cloneObj(api);
-        const name = (cp.name || (cp.url && cp.url.base) || '未命名接口').trim() || '未命名接口';
+        const name = (cp.name || (cp.url && cp.url.base) || QI18N.t('rs.unnamed_api')).trim() || QI18N.t('rs.unnamed_api');
         cp.name = name;
         cp.collectionId = rootId;
         targetNode.items.push({ id: cp.id, name, type: 'api', api: cp });
@@ -795,10 +795,10 @@ async function openBatchSaveToCollDialog(flows, convertFlow){
         restState.collections = res.collections || [];
         renderCollectionsPane();
         close();
-        toast('已保存 ' + okApis.length + ' 条接口到「' + targetNode.name + '」' + (failed ? ('（' + failed + ' 条转换失败）') : ''));
+        toast(QI18N.t('rs.batch_saved_ok', { n: okApis.length, name: targetNode.name }) + (failed ? QI18N.t('rs.batch_saved_fail_n', { n: failed }) : ''));
       } else {
         targetNode.items.length = prevLen;
-        toast((res && res.error) || '保存失败');
+        toast((res && res.error) || QI18N.t('ho.save_fail'));
       }
     }finally{
       busy = false;
@@ -808,20 +808,20 @@ async function openBatchSaveToCollDialog(flows, convertFlow){
 }
 
 function openCollectionImportDialog(){
-  const { close } = ensureModalShell('restImpColDlg', '导入集合 / 接口',
-    `<div class="rpd-row"><span class="rp-lbl">格式</span>
+  const { close } = ensureModalShell('restImpColDlg', QI18N.t('rs.imp_col_title'),
+    `<div class="rpd-row"><span class="rp-lbl">${esc(QI18N.t('rs.format_lbl'))}</span>
        <select data-qsel class="rpd-in" id="restImpFmt">
-         <option value="auto">自动识别（cURL / Postman / OpenAPI / HAR / qing）</option>
-         <option value="curl">cURL 命令</option>
+         <option value="auto">${esc(QI18N.t('rs.fmt_auto'))}</option>
+         <option value="curl">${esc(QI18N.t('rs.fmt_curl'))}</option>
          <option value="postman">Postman Collection v2.1</option>
          <option value="openapi">OpenAPI / Swagger (JSON/YAML)</option>
          <option value="har">HAR</option>
          <option value="qing">qing JSON</option>
        </select>
      </div>
-     <div class="rpd-row"><span class="rp-lbl">选择文件</span><div class="qfile"><input type="file" id="restImpFile"><button class="btn sm qfile-btn" id="restImpPick" type="button">选择文件</button><span class="qfile-name" id="restImpName">未选择文件</span></div></div>
-     <textarea class="rpd-ta" id="restImpTa" rows="8" placeholder="在此粘贴 cURL 或 JSON / YAML 内容…"></textarea>`,
-    `<span class="spacer"></span><button class="btn sm" id="restImpCancel" type="button">取消</button><button class="btn sm pri" id="restImpOk" type="button">导入</button>`,
+     <div class="rpd-row"><span class="rp-lbl">${esc(QI18N.t('re2.pick_file'))}</span><div class="qfile"><input type="file" id="restImpFile"><button class="btn sm qfile-btn" id="restImpPick" type="button">${esc(QI18N.t('re2.pick_file'))}</button><span class="qfile-name" id="restImpName">${esc(QI18N.t('re2.no_file'))}</span></div></div>
+     <textarea class="rpd-ta" id="restImpTa" rows="8" placeholder="${esc(QI18N.t('rs.imp_col_ph'))}"></textarea>`,
+    `<span class="spacer"></span><button class="btn sm" id="restImpCancel" type="button">${esc(QI18N.t('common.cancel'))}</button><button class="btn sm pri" id="restImpOk" type="button">${esc(QI18N.t('rl.import'))}</button>`,
     'min(560px, calc(100vw - 40px))');
   if(q('restImpPick') && q('restImpFile')) q('restImpPick').onclick = () => q('restImpFile').click();
   q('restImpFile').onchange = (e) => {
@@ -843,9 +843,9 @@ function openCollectionImportDialog(){
       if(res.environments) restState.envData = res.environments;
       renderCollectionsPane(); renderEnvsPane(); renderEnvSwitcher();
       close();
-      toast(`已导入 ${res.importedCols || 0} 个集合`);
+      toast(QI18N.t('rs.imported_cols_n', { n: res.importedCols || 0 }));
     } else {
-      toast((res && res.error) || '导入失败');
+      toast((res && res.error) || QI18N.t('rs.import_fail'));
     }
   };
 }
@@ -865,33 +865,33 @@ function openCookieManager(editIdx){
   const kw = (restState.cookieFilter || '').toLowerCase();
   const list = (restState.cookies || []).map((c, i) => ({ c, i })).filter(({ c }) => !kw || (c.domain || '').toLowerCase().includes(kw) || (c.name || '').toLowerCase().includes(kw));
   const editing = (editIdx != null && restState.cookies[editIdx]) ? restState.cookies[editIdx] : null;
-  const { close } = ensureModalShell('restCkDlg', 'Cookie Jar 管理',
+  const { close } = ensureModalShell('restCkDlg', QI18N.t('rs.ck_title'),
     `<div class="rest-ck-bar">
-       <input data-qsearch class="finput rest-ck-search" id="ckSearchIn" value="${esc(restState.cookieFilter)}" placeholder="按域名或名称筛选…">
-       <button class="btn sm" id="ckNewBtn" type="button">+ 新增</button>
-       <button class="btn sm" id="ckBulkBtn" type="button">批量导入</button>
-       <button class="btn sm" id="ckClearBtn" type="button">清空全部</button>
+       <input data-qsearch class="finput rest-ck-search" id="ckSearchIn" value="${esc(restState.cookieFilter)}" placeholder="${esc(QI18N.t('rs.ck_search_ph'))}">
+       <button class="btn sm" id="ckNewBtn" type="button">${esc(QI18N.t('rs.add_plus'))}</button>
+       <button class="btn sm" id="ckBulkBtn" type="button">${esc(QI18N.t('rs.bulk_imp'))}</button>
+       <button class="btn sm" id="ckClearBtn" type="button">${esc(QI18N.t('ssl.clear_all_btn'))}</button>
      </div>
      ${editing ? `<div class="rest-form rest-ck-edit">
-       <div class="rest-form-row"><span class="rest-form-lbl">域名 / 路径</span>
+       <div class="rest-form-row"><span class="rest-form-lbl">${esc(QI18N.t('rs.ck_dom_path'))}</span>
          <input class="finput u-flex1" id="ckEdDom" value="${esc(editing.domain||'')}" placeholder="example.com">
          <input class="finput rest-ck-path" id="ckEdPath" value="${esc(editing.path||'/')}" placeholder="/">
        </div>
-       <div class="rest-form-row"><span class="rest-form-lbl">名称 / 值</span>
+       <div class="rest-form-row"><span class="rest-form-lbl">${esc(QI18N.t('rs.ck_name_val'))}</span>
          <input class="finput rest-ck-name" id="ckEdName" value="${esc(editing.name||'')}" placeholder="name">
          <input class="finput u-flex1" id="ckEdVal" value="${esc(editing.value||'')}" placeholder="value">
        </div>
-       <div class="rest-form-row"><span class="rest-form-lbl">属性</span>
+       <div class="rest-form-row"><span class="rest-form-lbl">${esc(QI18N.t('rs.ck_attrs'))}</span>
          <label><input type="checkbox" id="ckEdSec"${editing.secure?' checked':''}> Secure</label>
          <label><input type="checkbox" id="ckEdHttp"${editing.httpOnly?' checked':''}> HttpOnly</label>
-         <button class="btn sm pri u-mla" id="ckEdSave" type="button">保存 Cookie</button>
+         <button class="btn sm pri u-mla" id="ckEdSave" type="button">${esc(QI18N.t('rs.ck_save'))}</button>
        </div>
      </div>` : ''}
      <div class="rest-ck-scroll">
-       <table class="rest-kv-table"><thead><tr><th>域名</th><th>路径</th><th>名称</th><th>值</th><th class="rest-col-act">操作</th></tr></thead>
-       <tbody id="ckBody">${list.map(({ c, i })=>`<tr><td>${esc(c.domain)}</td><td>${esc(c.path||'/')}</td><td>${esc(c.name)}</td><td class="rest-ck-val">${esc(c.value)}</td><td><button class="btn sm" data-ckedit="${i}" type="button">改</button> <button class="rest-kv-del" data-ckdel="${i}" type="button" data-tip="删除">×</button></td></tr>`).join('') || '<tr><td colspan="5" class="rest-ck-empty">无任何 Cookie</td></tr>'}</tbody></table>
+       <table class="rest-kv-table"><thead><tr><th>${esc(QI18N.t('rs.col_dom'))}</th><th>${esc(QI18N.t('rs.col_path'))}</th><th>${esc(QI18N.t('rs.name_lbl'))}</th><th>${esc(QI18N.t('re2.col_val'))}</th><th class="rest-col-act">${esc(QI18N.t('ssl.col_act'))}</th></tr></thead>
+       <tbody id="ckBody">${list.map(({ c, i })=>`<tr><td>${esc(c.domain)}</td><td>${esc(c.path||'/')}</td><td>${esc(c.name)}</td><td class="rest-ck-val">${esc(c.value)}</td><td><button class="btn sm" data-ckedit="${i}" type="button">${esc(QI18N.t('rs.ck_edit_short'))}</button> <button class="rest-kv-del" data-ckdel="${i}" type="button" data-tip="${esc(QI18N.t('common.delete'))}">×</button></td></tr>`).join('') || `<tr><td colspan="5" class="rest-ck-empty">${esc(QI18N.t('rs.ck_empty'))}</td></tr>`}</tbody></table>
      </div>`,
-    `<span class="spacer"></span><button class="btn sm pri" id="ckCloseOk" type="button">完成</button>`,
+    `<span class="spacer"></span><button class="btn sm pri" id="ckCloseOk" type="button">${esc(QI18N.t('rs.done_btn'))}</button>`,
     'min(640px, calc(100vw - 40px))');
 
   q('ckCloseOk').onclick = close;
@@ -909,21 +909,21 @@ function openCookieManager(editIdx){
       editing.value = q('ckEdVal').value;
       editing.secure = q('ckEdSec').checked;
       editing.httpOnly = q('ckEdHttp').checked;
-      if(!editing.name){ toast('Cookie 名称不能为空'); return; }
+      if(!editing.name){ toast(QI18N.t('rs.ck_name_empty')); return; }
       await apiFetch('/api/rest/cookies', { method:'PUT', body: JSON.stringify({ cookies: restState.cookies }) });
       openCookieManager();
-      toast('Cookie 已保存');
+      toast(QI18N.t('rs.ck_saved'));
     };
   }
   q('ckClearBtn').onclick = async () => {
-    if(!(await confirmAction('清空 Cookie', '确定永久清空所有保存的 Cookie？', true))) return;
+    if(!(await confirmAction(QI18N.t('rs.ck_clear_title'), QI18N.t('rs.ck_clear_cfm'), true))) return;
     await apiFetch('/api/rest/cookies', { method:'DELETE' });
     restState.cookies = [];
     openCookieManager();
   };
   q('ckBulkBtn').onclick = async () => {
     const dom = defaultCookieDomain();
-    const txt = await openInputModal('批量导入 Cookie', `Cookie 行（将导入到域 ${dom}）`, '');
+    const txt = await openInputModal(QI18N.t('rs.bulk_imp') + ' Cookie', QI18N.t('rs.ck_bulk_prompt', { dom }), '');
     if(!txt) return;
     const res = await apiFetch('/api/rest/cookies/import', { method:'POST', body: JSON.stringify({ text: txt, domain: dom }) });
     if(res && res.ok){ restState.cookies = res.cookies || []; openCookieManager(); }
@@ -941,9 +941,9 @@ function openCookieManager(editIdx){
 }
 
 function openCurlImportDialog(){
-  const { close } = ensureModalShell('restCurlInDlg', '导入 cURL 命令',
+  const { close } = ensureModalShell('restCurlInDlg', QI18N.t('rs.imp_curl_title'),
     `<textarea class="rpd-ta" id="restCurlInTa" rows="7" placeholder="curl -X POST 'https:// api.example.com' -H 'Content-Type: application/json' -d '{}'"></textarea>`,
-    `<span class="spacer"></span><button class="btn sm" id="restCiCancel" type="button">取消</button><button class="btn sm pri" id="restCiOk" type="button">导入并打开</button>`,
+    `<span class="spacer"></span><button class="btn sm" id="restCiCancel" type="button">${esc(QI18N.t('common.cancel'))}</button><button class="btn sm pri" id="restCiOk" type="button">${esc(QI18N.t('rs.imp_and_open'))}</button>`,
     'min(540px, calc(100vw - 40px))');
   q('restCiCancel').onclick = close;
   q('restCiOk').onclick = async () => {
@@ -957,17 +957,17 @@ async function openCurlExportDialog(tab){
     const res = await apiFetch('/api/rest/curl/export', { method:'POST', body: JSON.stringify({ api: tab.api, options: opts }) });
     if(res && res.ok && q('restCurlOutTa')) q('restCurlOutTa').value = res.curl || '';
   };
-  const { close } = ensureModalShell('restCurlOutDlg', '导出 cURL',
+  const { close } = ensureModalShell('restCurlOutDlg', QI18N.t('rs.exp_curl_title'),
     `<div class="rest-ce-opts">
-       <label><input type="checkbox" id="ceMulti" checked> 多行</label>
-       <label><input type="checkbox" id="ceLong"> 长选项(--request)</label>
-       <label><input type="checkbox" id="ceSingle" checked> 单引号</label>
-       <label><input type="checkbox" id="ceProxy"> 代理(-x)</label>
-       <label><input type="checkbox" id="ceEnv" checked> 提取环境变量</label>
+       <label><input type="checkbox" id="ceMulti" checked> ${esc(QI18N.t('rs.ce_multi'))}</label>
+       <label><input type="checkbox" id="ceLong"> ${esc(QI18N.t('rs.ce_long'))}</label>
+       <label><input type="checkbox" id="ceSingle" checked> ${esc(QI18N.t('rs.ce_single'))}</label>
+       <label><input type="checkbox" id="ceProxy"> ${esc(QI18N.t('rs.ce_proxy'))}</label>
+       <label><input type="checkbox" id="ceEnv" checked> ${esc(QI18N.t('rs.ce_env'))}</label>
        <select data-qsel class="finput rest-ce-shell" id="ceShell"><option value="bash">Bash</option><option value="cmd">CMD</option><option value="powershell">PowerShell</option></select>
      </div>
      <textarea class="rpd-ta" id="restCurlOutTa" rows="7" readonly></textarea>`,
-    `<span class="spacer"></span><button class="btn sm" id="ceClose" type="button">关闭</button><button class="btn sm pri" id="ceCopy" type="button">复制</button>`,
+    `<span class="spacer"></span><button class="btn sm" id="ceClose" type="button">${esc(QI18N.t('rr.find_close'))}</button><button class="btn sm pri" id="ceCopy" type="button">${esc(QI18N.t('rr.copy_tip'))}</button>`,
     'min(580px, calc(100vw - 40px))');
   const refresh = () => run({
     multiline: q('ceMulti').checked,
@@ -979,16 +979,16 @@ async function openCurlExportDialog(tab){
   });
   ['ceMulti','ceLong','ceSingle','ceProxy','ceEnv','ceShell'].forEach(id => { q(id).onchange = refresh; });
   q('ceClose').onclick = close;
-  q('ceCopy').onclick = () => { app().copyText(q('restCurlOutTa').value, '已复制 cURL'); close(); };
+  q('ceCopy').onclick = () => { app().copyText(q('restCurlOutTa').value, QI18N.t('rs.copied_curl')); close(); };
   refresh();
 }
 
 function openCustomMethodsDialog(){
   const list = restState.customMethods || [];
-  const { close } = ensureModalShell('restMethodsDlg', '自定义请求方法',
-    `<div class="rpd-row"><input class="rpd-in" id="rmNewIn" placeholder="输入方法名如 PURGE"><button class="btn sm pri" id="rmAddBtn" type="button">添加</button></div>
-     <div class="rest-rm-list">${list.map((m,i)=>`<span class="rest-mode-pill">${esc(m)} <b data-rmdel="${i}" class="u-ptr">×</b></span>`).join('') || '<span class="rest-form-hint">暂无自定义方法</span>'}</div>`,
-    `<span class="spacer"></span><button class="btn sm pri" id="rmDone" type="button">完成</button>`,
+  const { close } = ensureModalShell('restMethodsDlg', QI18N.t('rs.rm_title'),
+    `<div class="rpd-row"><input class="rpd-in" id="rmNewIn" placeholder="${esc(QI18N.t('rs.rm_ph'))}"><button class="btn sm pri" id="rmAddBtn" type="button">${esc(QI18N.t('ho.btn_add'))}</button></div>
+     <div class="rest-rm-list">${list.map((m,i)=>`<span class="rest-mode-pill">${esc(m)} <b data-rmdel="${i}" class="u-ptr">×</b></span>`).join('') || `<span class="rest-form-hint">${esc(QI18N.t('rs.rm_empty'))}</span>`}</div>`,
+    `<span class="spacer"></span><button class="btn sm pri" id="rmDone" type="button">${esc(QI18N.t('rs.done_btn'))}</button>`,
     'min(400px, calc(100vw - 40px))');
   q('rmDone').onclick = close;
   q('rmAddBtn').onclick = () => {
@@ -1004,10 +1004,10 @@ function openSendComboMenu(anchor, tab){
   let menu = q('restSendComboMenu');
   if(!menu){ menu = document.createElement('div'); menu.id = 'restSendComboMenu'; menu.className = 'colmenu'; document.body.appendChild(menu); }
   menu.innerHTML = `
-    <div class="item" data-sa="sendall"><span>发送全部请求</span></div>
-    <div class="item" data-sa="cancelall"><span>取消全部请求</span></div>
+    <div class="item" data-sa="sendall"><span>${esc(QI18N.t('rs.send_all_req'))}</span></div>
+    <div class="item" data-sa="cancelall"><span>${esc(QI18N.t('rs.cancel_all_req'))}</span></div>
     <div class="sep"></div>
-    <div class="item" data-sa="savecoll"><span>保存到集合…</span><span class="sc">Ctrl+S</span></div>`;
+    <div class="item" data-sa="savecoll"><span>${esc(QI18N.t('rs.save_to_coll_short'))}</span><span class="sc">Ctrl+S</span></div>`;
   const r = anchor.getBoundingClientRect();
   showRestMenu('restSendComboMenu', menu, r.right - 190, r.bottom + 4, [anchor]);
   menu.onclick = (e) => {
@@ -1025,14 +1025,14 @@ function openApiMoreMenu(anchor, tab){
   let menu = q('restMoreMenu');
   if(!menu){ menu = document.createElement('div'); menu.id = 'restMoreMenu'; menu.className = 'colmenu'; document.body.appendChild(menu); }
   menu.innerHTML = `
-    <div class="item" data-ma="impcurl"><span>导入 cURL…</span><span class="sc">Ctrl+I</span></div>
-    <div class="item" data-ma="expcurl"><span>导出 cURL…</span><span class="sc">Ctrl+E</span></div>
-    <div class="item" data-ma="codegen"><span>生成代码…</span><span class="sc">Alt+S</span></div>
+    <div class="item" data-ma="impcurl"><span>${esc(QI18N.t('rs.imp_curl_dots'))}</span><span class="sc">Ctrl+I</span></div>
+    <div class="item" data-ma="expcurl"><span>${esc(QI18N.t('rs.exp_curl_dots'))}</span><span class="sc">Ctrl+E</span></div>
+    <div class="item" data-ma="codegen"><span>${esc(QI18N.t('rs.codegen_dots'))}</span><span class="sc">Alt+S</span></div>
     <div class="sep"></div>
-    <div class="item" data-ma="cookies"><span>管理 Cookie Jar…</span></div>
-    <div class="item" data-ma="dup"><span>复制当前标签页</span></div>
-    <div class="item" data-ma="reset"><span>重置当前请求</span><span class="sc">Ctrl+R</span></div>
-    <div class="item" data-ma="clear"><span>清空当前请求</span></div>`;
+    <div class="item" data-ma="cookies"><span>${esc(QI18N.t('rs.manage_ck_dots'))}</span></div>
+    <div class="item" data-ma="dup"><span>${esc(QI18N.t('rs.dup_cur_tab'))}</span></div>
+    <div class="item" data-ma="reset"><span>${esc(QI18N.t('rs.reset_cur_req'))}</span><span class="sc">Ctrl+R</span></div>
+    <div class="item" data-ma="clear"><span>${esc(QI18N.t('rs.clear_cur_req'))}</span></div>`;
   const r = anchor.getBoundingClientRect();
   showRestMenu('restMoreMenu', menu, r.right - 200, r.bottom + 4, [anchor]);
   menu.onclick = (e) => {
@@ -1058,11 +1058,11 @@ function openApiMoreMenu(anchor, tab){
 }
 
 async function importRequestIntoNode(node, rid, mode){
-  const label = mode === 'curl' ? '从 cURL 导入到此集合' : '从原始报文导入到此集合';
+  const label = QI18N.t(mode === 'curl' ? 'rs.imp_from_curl_here' : 'rs.imp_from_raw_here');
   const ph = mode === 'curl' ? "curl -X GET 'https://api.example.com'" : 'GET /api/ping HTTP/1.1\nHost: api.example.com\n\n';
   const { close } = ensureModalShell('restCollImpReqDlg', label,
     `<textarea class="rpd-ta" id="collImpReqTa" rows="7" placeholder="${esc(ph)}"></textarea>`,
-    `<span class="spacer"></span><button class="btn sm" id="collImpReqCancel" type="button">取消</button><button class="btn sm pri" id="collImpReqOk" type="button">导入</button>`,
+    `<span class="spacer"></span><button class="btn sm" id="collImpReqCancel" type="button">${esc(QI18N.t('common.cancel'))}</button><button class="btn sm pri" id="collImpReqOk" type="button">${esc(QI18N.t('rl.import'))}</button>`,
     'min(520px, calc(100vw - 40px))');
   q('collImpReqCancel').onclick = close;
   q('collImpReqOk').onclick = async () => {
@@ -1075,11 +1075,11 @@ async function importRequestIntoNode(node, rid, mode){
     } else {
       api = parseRawHTTPText(txt);
     }
-    if(!api){ toast('解析失败，请检查格式'); return; }
+    if(!api){ toast(QI18N.t('rs.parse_fail')); return; }
     api.id = uid();
     api.collectionId = rid;
     node.items = node.items || [];
-    node.items.push({ id: api.id, name: api.name || '导入接口', type: 'api', api });
+    node.items.push({ id: api.id, name: api.name || QI18N.t('rs.imported_api_name'), type: 'api', api });
     restState.collExpanded.add(node.id);
     const saveRes = await apiFetch('/api/rest/collections', { method:'PUT', body: JSON.stringify({ collections: restState.collections }) });
     if(saveRes && saveRes.ok){
@@ -1087,7 +1087,7 @@ async function importRequestIntoNode(node, rid, mode){
       renderCollectionsPane();
       close();
       openApiFromCollection(node.items[node.items.length - 1], rid);
-      toast('已导入并打开接口');
+      toast(QI18N.t('rs.imported_opened'));
     }
   };
 }
@@ -1098,15 +1098,15 @@ function openCollContextMenu(nid, rid, ntype, x, y, anchor){
   const node = findCollectionNode(restState.collections, nid);
   if(!node) return;
   menu.innerHTML = (ntype !== 'api'
-    ? `<div class="item" data-ca="newapi"><span>新建接口</span></div>
-       <div class="item" data-ca="newdir"><span>新建文件夹</span></div>
-       <div class="item" data-ca="impcurl"><span>从 cURL 导入…</span></div>
-       <div class="item" data-ca="impraw"><span>从原始报文导入…</span></div>
-       <div class="item" data-ca="settings"><span>集合/文件夹设置</span></div>
+    ? `<div class="item" data-ca="newapi"><span>${esc(QI18N.t('rs.menu_new_api'))}</span></div>
+       <div class="item" data-ca="newdir"><span>${esc(QI18N.t('rs.new_folder'))}</span></div>
+       <div class="item" data-ca="impcurl"><span>${esc(QI18N.t('rs.menu_imp_curl'))}</span></div>
+       <div class="item" data-ca="impraw"><span>${esc(QI18N.t('rs.menu_imp_raw'))}</span></div>
+       <div class="item" data-ca="settings"><span>${esc(QI18N.t('rs.menu_col_settings'))}</span></div>
        <div class="sep"></div>`
-    : `<div class="item" data-ca="open"><span>打开接口</span></div>`) +
-    `<div class="item" data-ca="rename"><span>重命名</span></div>
-     <div class="item qm-danger" data-ca="delete"><span>删除</span></div>`;
+    : `<div class="item" data-ca="open"><span>${esc(QI18N.t('rs.menu_open_api'))}</span></div>`) +
+    `<div class="item" data-ca="rename"><span>${esc(QI18N.t('tse.rename'))}</span></div>
+     <div class="item qm-danger" data-ca="delete"><span>${esc(QI18N.t('common.delete'))}</span></div>`;
   showRestMenu('restCollCtxMenu', menu, x, y, [anchor]);
   menu.onclick = async (e) => {
     const it = e.target.closest('[data-ca]');
@@ -1119,22 +1119,22 @@ function openCollContextMenu(nid, rid, ntype, x, y, anchor){
     else if(a === 'impcurl') importRequestIntoNode(node, rid, 'curl');
     else if(a === 'impraw') importRequestIntoNode(node, rid, 'raw');
     else if(a === 'newapi'){
-      const api = blankAPI(); api.name = '新接口'; api.collectionId = rid;
+      const api = blankAPI(); api.name = QI18N.t('rs.new_api_name'); api.collectionId = rid;
       node.items = node.items || [];
       node.items.push({ id: api.id, name: api.name, type: 'api', api });
       restState.collExpanded.add(node.id);
       const res = await apiFetch('/api/rest/collections', { method:'PUT', body: JSON.stringify({ collections: restState.collections }) });
       if(res && res.ok){ restState.collections = res.collections || []; renderCollectionsPane(); openApiFromCollection(node.items[node.items.length - 1], rid); }
-      else { node.items.pop(); toast((res && res.error) || '创建失败'); }
+      else { node.items.pop(); toast((res && res.error) || QI18N.t('rs.create_fail')); }
     } else if(a === 'rename'){
-      const nv = await openInputModal('重命名', '新名称', node.name);
+      const nv = await openInputModal(QI18N.t('tse.rename'), QI18N.t('rs.new_name_lbl'), node.name);
       if(!nv) return;
       node.name = nv;
       if(node.api) node.api.name = nv;
       const res = await apiFetch('/api/rest/collections', { method:'PUT', body: JSON.stringify({ collections: restState.collections }) });
       if(res && res.ok){ restState.collections = res.collections || []; renderCollectionsPane(); }
     } else if(a === 'delete'){
-      if(!(await confirmAction('删除确认', `确定永久删除「${node.name}」吗？`, true))) return;
+      if(!(await confirmAction(QI18N.t('rs.del_confirm_title'), QI18N.t('rs.del_confirm_named', { name: node.name }), true))) return;
       if(ntype === 'collection'){
         await apiFetch('/api/rest/collections?id=' + encodeURIComponent(nid), { method:'DELETE' });
         restState.collections = restState.collections.filter(c => c.id !== nid);
@@ -1162,18 +1162,18 @@ function openRestTabMenu(key, x, y, anchor){
   if(!menu){ menu = document.createElement('div'); menu.id = 'restTabMenu'; menu.className = 'colmenu'; document.body.appendChild(menu); }
   const isApi = tab.kind === 'api';
   menu.innerHTML = `
-    ${isApi ? `<div class="item" data-ta="send"><span>发送请求</span><span class="sc">Ctrl+Enter</span></div>
-      <div class="item" data-ta="dup"><span>复制标签</span></div>
-      <div class="item" data-ta="save"><span>保存到集合…</span><span class="sc">Ctrl+S</span></div>
-      <div class="item" data-ta="expcurl"><span>导出 cURL…</span></div>
-      <div class="item" data-ta="reset"><span>重置修改</span></div>
+    ${isApi ? `<div class="item" data-ta="send"><span>${esc(QI18N.t('rs.send_req'))}</span><span class="sc">Ctrl+Enter</span></div>
+      <div class="item" data-ta="dup"><span>${esc(QI18N.t('rs.dup_tab'))}</span></div>
+      <div class="item" data-ta="save"><span>${esc(QI18N.t('rs.save_to_coll_short'))}</span><span class="sc">Ctrl+S</span></div>
+      <div class="item" data-ta="expcurl"><span>${esc(QI18N.t('rs.exp_curl_dots'))}</span></div>
+      <div class="item" data-ta="reset"><span>${esc(QI18N.t('rs.reset_edits'))}</span></div>
       <div class="sep"></div>` : ''}
-    <div class="item" data-ta="sendall"><span>发送全部</span></div>
-    <div class="item" data-ta="cancelall"><span>取消全部</span></div>
+    <div class="item" data-ta="sendall"><span>${esc(QI18N.t('rs.send_all'))}</span></div>
+    <div class="item" data-ta="cancelall"><span>${esc(QI18N.t('rs.cancel_all'))}</span></div>
     <div class="sep"></div>
-    <div class="item" data-ta="close"><span>关闭标签</span></div>
-    <div class="item" data-ta="closeright"><span>关闭右侧标签</span></div>
-    <div class="item" data-ta="closeother"><span>关闭其它 REST 标签</span></div>`;
+    <div class="item" data-ta="close"><span>${esc(QI18N.t('rs.close_tab'))}</span></div>
+    <div class="item" data-ta="closeright"><span>${esc(QI18N.t('rs.close_right'))}</span></div>
+    <div class="item" data-ta="closeother"><span>${esc(QI18N.t('rs.close_other_rest'))}</span></div>`;
   showRestMenu('restTabMenu', menu, x, y, [anchor]);
   menu.onclick = (e) => {
     const it = e.target.closest('[data-ta]');
@@ -1249,13 +1249,13 @@ function registerModals(){
       return;
     }
     if(!e.ctrlKey && !e.metaKey && e.altKey && ek === 'c'){
-      e.preventDefault(); t.api.settings.autoCookie = !t.api.settings.autoCookie; markDirty(t); toast('自动 Cookie：' + (t.api.settings.autoCookie ? '已开启' : '已关闭')); return;
+      e.preventDefault(); t.api.settings.autoCookie = !t.api.settings.autoCookie; markDirty(t); toast(QI18N.t(t.api.settings.autoCookie ? 'rs.auto_cookie_on' : 'rs.auto_cookie_off')); return;
     }
     if(!e.ctrlKey && !e.metaKey && e.altKey && ek === 'h'){
-      e.preventDefault(); t.api.settings.autoSave = !t.api.settings.autoSave; markDirty(t); toast('自动保存历史：' + (t.api.settings.autoSave ? '已开启' : '已关闭')); return;
+      e.preventDefault(); t.api.settings.autoSave = !t.api.settings.autoSave; markDirty(t); toast(QI18N.t(t.api.settings.autoSave ? 'rs.auto_save_on' : 'rs.auto_save_off')); return;
     }
     if(!e.ctrlKey && !e.metaKey && e.altKey && ek === 'i'){
-      e.preventDefault(); t.api.settings.autoId = !t.api.settings.autoId; markDirty(t); toast('自动 Request ID：' + (t.api.settings.autoId ? '已开启' : '已关闭')); return;
+      e.preventDefault(); t.api.settings.autoId = !t.api.settings.autoId; markDirty(t); toast(QI18N.t(t.api.settings.autoId ? 'rs.auto_id_on' : 'rs.auto_id_off')); return;
     }
     if(!e.ctrlKey && !e.metaKey && e.altKey && /^[1-7]$/.test(ek)){
       const map = ['params','headers','body','auth','script','doc','settings'];

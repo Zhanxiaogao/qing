@@ -18,6 +18,7 @@ package main
 // 不需要额外的层级技巧，也不需要第二个 HWND。
 
 import (
+	"qing/core/internal/i18n"
 	"math"
 	"sync"
 	"syscall"
@@ -292,7 +293,7 @@ func paintBootScreen(hwnd, hdc uintptr) {
 	span := int32(textH)
 	tl := int32(0)
 	tt := int32(top + ringD + bootGapDIP*scale)
-	label, _ := syscall.UTF16PtrFromString("正在启动…")
+	label, _ := syscall.UTF16PtrFromString(shellT(i18n.KeyShellBootStarting))
 	lr := winRect{Left: tl, Top: tt, Right: int32(w), Bottom: tt + span}
 	procDrawTextW.Call(hdc, uintptr(unsafe.Pointer(label)), ^uintptr(0),
 		uintptr(unsafe.Pointer(&lr)), dtCenter|dtVCenter|dtSingleLine)

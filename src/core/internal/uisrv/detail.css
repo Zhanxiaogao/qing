@@ -498,7 +498,7 @@
   -webkit-user-select:text;user-select:text;
   -webkit-user-select: text;
 }
-.qd-jn-colon { color: var(--fg3); margin-right: 3px; }
+.qd-jn-colon { color: var(--hl-punctuation, var(--fg3)); margin-right: 3px; }
 .qd-jn-val {
   word-break: break-all;
   -webkit-user-select:text;user-select:text;
@@ -507,8 +507,8 @@
 .qd-jn-val.t-str { color: var(--hl-string, var(--green)); }
 .qd-jn-val.t-num { color: var(--hl-number, var(--orange)); }
 .qd-jn-val.t-bool { color: var(--hl-literal, var(--purple)); font-weight: 600; }
-.qd-jn-val.t-null { color: var(--fg3); font-style: italic; }
-.qd-jn-brace { color: var(--fg3); }
+.qd-jn-val.t-null { color: var(--hl-literal, var(--fg3)); font-style: italic; }
+.qd-jn-brace { color: var(--hl-punctuation, var(--fg3)); }
 .qd-jn-badge {
   display: inline-flex;
   align-items: center;
@@ -600,6 +600,7 @@
   position: relative;
   font-family: var(--font-mono);
   font-size: 12px;
+  color: var(--k-codefg, var(--fg));
 }
 .qd-hex-spacer { position: relative; width: 100%; min-width: 630px; }
 .qd-hex-window { position: absolute; left: 0; right: 0; top: 0; }
@@ -633,10 +634,10 @@
   text-align: center;
   border-radius: 3px;
   cursor: pointer;
-  color: var(--fg);
+  color: var(--k-codefg, var(--fg));
 }
 .qd-hxb.gap { margin-right: 8px; }
-.qd-hxb.zero { color: var(--fg3); opacity: .7; }
+.qd-hxb.zero { color: var(--k-binary, var(--fg3)); opacity: .75; }
 .qd-hxb.hov,
 .qd-hxa.hov { background: var(--bg3); color: var(--fg); }
 .qd-hxb.sel,
@@ -644,7 +645,7 @@
 .qd-hxascii {
   display: inline-flex;
   align-items: center;
-  color: var(--fg2);
+  color: var(--k-codefg, var(--fg2));
   -webkit-user-select:text;user-select:text;
   -webkit-user-select: text;
 }
@@ -655,7 +656,7 @@
   border-radius: 2px;
   cursor: pointer;
 }
-.qd-hxa.np { color: var(--fg3); opacity: .55; }
+.qd-hxa.np { color: var(--k-binary, var(--fg3)); opacity: .65; }
 .qd-hex-inspector {
   display: flex;
   align-items: center;
@@ -859,6 +860,7 @@
   border-radius: var(--r-md, 6px);
   background: var(--bg2);
   border: 1px solid var(--line);
+  color: var(--k-codefg, var(--fg));
   overflow-x: auto;
   font-family: var(--font-mono);
   font-size: var(--fs-1);
@@ -954,7 +956,9 @@
 
 .qd-xml-attr { color: var(--hl-attr, var(--cyan)); }
 .qd-xml-aval { color: var(--hl-string, var(--green)); }
-.qd-xml-tag { color: var(--hl-tag, var(--accent)); }
+.qd-xml-tag { color: var(--hl-tag, var(--fg3)); }
+.qd-xml-name { color: var(--hl-name, var(--accent)); }
+.qd-xml-punct { color: var(--hl-punctuation, var(--fg3)); }
 .qd-rss-card {
   margin: 6px 8px 10px;
   padding: 10px 12px;

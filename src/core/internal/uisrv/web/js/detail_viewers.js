@@ -20,9 +20,9 @@
   }
 
   function sortTipOf(dir){
-    if(dir === 'asc') return '排序：按名称升序';
-    if(dir === 'desc') return '排序：按名称降序';
-    return '排序：默认顺序';
+    if(dir === 'asc') return QI18N.t('df.sort_asc');
+    if(dir === 'desc') return QI18N.t('df.sort_desc');
+    return QI18N.t('df.sort_default');
   }
 
   function nextSortDir(dir){
@@ -73,30 +73,30 @@
     const isText = !!cfg.allowTextMode && st.mode === 'text';
     const tools = [];
     if(isText){
-      tools.push(`<button type="button" class="tb${st.wrap ? ' on' : ''}" data-qt="wrap" data-tip="自动折行">${ICONS.wrap}</button>`);
-      tools.push(`<button type="button" class="tb" data-qt="copy" data-tip="复制全部">${ICONS.copy}</button>`);
-      tools.push(`<button type="button" class="tb" data-qt="table" data-tip="表格模式">${ICONS.table}</button>`);
+      tools.push(`<button type="button" class="tb${st.wrap ? ' on' : ''}" data-qt="wrap" data-tip="${esc(QI18N.t('dv.wrap'))}">${ICONS.wrap}</button>`);
+      tools.push(`<button type="button" class="tb" data-qt="copy" data-tip="${esc(QI18N.t('bc.copy_all'))}">${ICONS.copy}</button>`);
+      tools.push(`<button type="button" class="tb" data-qt="table" data-tip="${esc(QI18N.t('dv.table_mode'))}">${ICONS.table}</button>`);
     } else {
-      tools.push(`<button type="button" class="tb" data-qt="json" data-tip="复制为 JSON">${ICONS.json}</button>`);
+      tools.push(`<button type="button" class="tb" data-qt="json" data-tip="${esc(QI18N.t('df.copy_as_json'))}">${ICONS.json}</button>`);
       tools.push(`<button type="button" class="tb${st.sortDir !== 'none' ? ' on' : ' is-muted'}" data-qt="sort" data-tip="${sortTipOf(st.sortDir)}">${sortIconOf(st.sortDir)}</button>`);
-      tools.push(`<button type="button" class="tb" data-qt="copy" data-tip="复制全部">${ICONS.copy}</button>`);
+      tools.push(`<button type="button" class="tb" data-qt="copy" data-tip="${esc(QI18N.t('bc.copy_all'))}">${ICONS.copy}</button>`);
       if(cfg.allowTextMode){
-        tools.push(`<button type="button" class="tb" data-qt="text" data-tip="文本模式">${ICONS.text}</button>`);
+        tools.push(`<button type="button" class="tb" data-qt="text" data-tip="${esc(QI18N.t('dv.text_mode'))}">${ICONS.text}</button>`);
       }
     }
 
     const filterHtml = total > 0
       ? `<div class="qd-filter-box">${ICONS.search}` +
-        `<input type="text" data-qt-filter="1" data-qsearch placeholder="筛选名称或值…" spellcheck="false" value="${esc(st.q || '')}">` +
+        `<input type="text" data-qt-filter="1" data-qsearch placeholder="${esc(QI18N.t('df.filter_kv_ph'))}" spellcheck="false" value="${esc(st.q || '')}">` +
         `<span class="qd-filter-count">${qLow ? `${filtered.length}/${total}` : ''}</span>` +
         `</div>`
       : '';
 
     let bodyHtml = '';
     if(!total){
-      bodyHtml = `<div class="qd-empty empty-hdr">${esc(cfg.emptyText || '暂无数据')}</div>`;
+      bodyHtml = `<div class="qd-empty empty-hdr">${esc(cfg.emptyText || QI18N.t('dv.no_data'))}</div>`;
     } else if(!filtered.length){
-      bodyHtml = `<div class="qd-empty">无匹配项（共 ${total} 条）</div>`;
+      bodyHtml = `<div class="qd-empty">${esc(QI18N.t('df.no_match_total', { total: total }))}</div>`;
     } else if(isText){
       bodyHtml = `<div class="reqhdr-text${st.wrap ? ' wrap' : ''}">` +
         filtered.map((r, i) =>
@@ -115,8 +115,8 @@
             `<td class="qd-v rhv hv rh-cell" data-qd-col="v">` +
               `<div class="qd-v-line"><span class="qd-v-txt">${fmtUrlOrEsc(r.v)}</span>${chips}${attrsHtml}</div>` +
               `<span class="qd-row-acts">` +
-                `<button type="button" class="qd-mini-btn" data-qd-cpv="${i}" data-tip="复制值">${ICONS.copy}</button>` +
-                `<button type="button" class="qd-mini-btn" data-qd-cpl="${i}" data-tip="复制整行">${ICONS.text}</button>` +
+                `<button type="button" class="qd-mini-btn" data-qd-cpv="${i}" data-tip="${esc(QI18N.t('bc.copy_value'))}">${ICONS.copy}</button>` +
+                `<button type="button" class="qd-mini-btn" data-qd-cpl="${i}" data-tip="${esc(QI18N.t('df.copy_line'))}">${ICONS.text}</button>` +
               `</span>` +
             `</td></tr>`;
         }).join('') + `</tbody></table>`;
@@ -187,7 +187,7 @@
           rerenderSide();
         } else if(act === 'copy'){
           const text = filtered.map(r => `${r.k}: ${r.v}`).join('\n');
-          clickCopy(btn, text, `已复制 ${filtered.length} 项`);
+          clickCopy(btn, text, QI18N.t('dv.copied_n_items', { n: filtered.length }));
         } else if(act === 'json'){
           const obj = {};
           filtered.forEach(r => {
@@ -197,7 +197,7 @@
               obj[r.k] = r.v;
             }
           });
-          clickCopy(btn, JSON.stringify(obj, null, 2), '已复制为 JSON');
+          clickCopy(btn, JSON.stringify(obj, null, 2), QI18N.t('df.copied_json'));
         }
       };
     });
@@ -206,14 +206,14 @@
       btn.onclick = (e) => {
         e.stopPropagation();
         const r = filtered[Number(btn.getAttribute('data-qd-cpv'))];
-        if(r) clickCopy(btn, r.v, '已复制值');
+        if(r) clickCopy(btn, r.v, QI18N.t('df.copied_value'));
       };
     });
     wrap.querySelectorAll('[data-qd-cpl]').forEach(btn => {
       btn.onclick = (e) => {
         e.stopPropagation();
         const r = filtered[Number(btn.getAttribute('data-qd-cpl'))];
-        if(r) clickCopy(btn, `${r.k}: ${r.v}`, '已复制整行');
+        if(r) clickCopy(btn, `${r.k}: ${r.v}`, QI18N.t('df.copied_line'));
       };
     });
 
@@ -280,15 +280,15 @@
     _jtreeCtxNode = info;
     const decs = typeof info.value === 'string' ? detectSmartDecodes(info.value) : [];
     const items = [
-      { id: 'path', label: '复制 JSONPath' },
-      info.key != null ? { id: 'key', label: '复制键名' } : null,
-      { id: 'val', label: '复制值' },
-      { id: 'json', label: '复制格式化 JSON' },
+      { id: 'path', label: QI18N.t('dv.copy_jsonpath') },
+      info.key != null ? { id: 'key', label: QI18N.t('dv.copy_key') } : null,
+      { id: 'val', label: QI18N.t('bc.copy_value') },
+      { id: 'json', label: QI18N.t('dv.copy_fmt_json') },
       decs.length ? { sep: true } : null,
-      decs.length ? { id: 'decode', label: `复制 ${decs[0].title}结果` } : null,
+      decs.length ? { id: 'decode', label: QI18N.t('dv.copy_decode_res', { title: decs[0].title }) } : null,
       info.isContainer ? { sep: true } : null,
-      info.isContainer ? { id: 'expandSub', label: '展开此子树' } : null,
-      info.isContainer ? { id: 'collapseSub', label: '折叠此子树' } : null,
+      info.isContainer ? { id: 'expandSub', label: QI18N.t('dv.expand_sub') } : null,
+      info.isContainer ? { id: 'collapseSub', label: QI18N.t('dv.collapse_sub') } : null,
     ].filter(Boolean);
 
     m.innerHTML = items.map(it =>
@@ -303,15 +303,15 @@
         m.classList.remove('show');
         if(window.LAYER && typeof LAYER.sync === 'function') LAYER.sync();
         if(!cur) return;
-        if(act === 'path') copyText(cur.path, '已复制 JSONPath');
-        else if(act === 'key') copyText(String(cur.key), '已复制键名');
+        if(act === 'path') copyText(cur.path, QI18N.t('dv.copied_jsonpath'));
+        else if(act === 'key') copyText(String(cur.key), QI18N.t('dv.copied_key'));
         else if(act === 'val'){
           const s = (cur.value !== null && typeof cur.value === 'object') ? JSON.stringify(cur.value) : String(cur.value);
-          copyText(s, '已复制值');
+          copyText(s, QI18N.t('df.copied_value'));
         } else if(act === 'json'){
-          copyText(JSON.stringify(cur.value, null, 2), '已复制格式化 JSON');
+          copyText(JSON.stringify(cur.value, null, 2), QI18N.t('dv.copied_fmt_json'));
         } else if(act === 'decode' && decs.length){
-          copyText(decs[0].text, `已复制 ${decs[0].title}结果`);
+          copyText(decs[0].text, QI18N.t('dv.copied_decode_res', { title: decs[0].title }));
         } else if(act === 'expandSub' && cur.onSub){
           cur.onSub(true);
         } else if(act === 'collapseSub' && cur.onSub){
@@ -381,12 +381,12 @@
       try{
         parsed = JSON.parse(rawStr);
       }catch(e){
-        host.innerHTML = `<div class="qd-empty">当前内容不是有效 JSON，无法构建树形视图</div>`;
+        host.innerHTML = `<div class="qd-empty">${esc(QI18N.t('dv.invalid_json_tree'))}</div>`;
         return;
       }
 
       const totalEst = countJsonNodes(parsed, 10000);
-      const countText = totalEst >= 10000 ? '10000+ 节点' : `${totalEst} 节点`;
+      const countText = totalEst >= 10000 ? QI18N.t('dv.nodes_10k_plus') : QI18N.t('dv.n_nodes', { n: totalEst });
       let filterQ = '';
       let maxAutoDepth = rawStr.length > JTREE_COMPACT_BYTES ? 1 : 2;
       let renderBudget = Infinity;
@@ -396,11 +396,11 @@
         `<div class="qd-jtree-wrap">` +
           `<div class="qd-jtree-bar">` +
             `<div class="qd-filter-box">${ICONS.search}` +
-              `<input type="text" data-jt-filter="1" data-qsearch placeholder="筛选键名或值…" spellcheck="false">` +
+              `<input type="text" data-jt-filter="1" data-qsearch placeholder="${esc(QI18N.t('dv.filter_key_val_ph'))}" spellcheck="false">` +
             `</div>` +
-            `<button type="button" class="btn sm" data-jt-act="expand2">展开 2 层</button>` +
-            `<button type="button" class="btn sm" data-jt-act="expandAll">展开全部</button>` +
-            `<button type="button" class="btn sm" data-jt-act="collapseAll">折叠全部</button>` +
+            `<button type="button" class="btn sm" data-jt-act="expand2">${esc(QI18N.t('dv.expand_2'))}</button>` +
+            `<button type="button" class="btn sm" data-jt-act="expandAll">${esc(QI18N.t('dp.expand_all'))}</button>` +
+            `<button type="button" class="btn sm" data-jt-act="collapseAll">${esc(QI18N.t('dp.collapse_all'))}</button>` +
             `<span class="qd-jtree-meta">${countText}</span>` +
           `</div>` +
           `<div class="qd-jtree-scroll"></div>` +
@@ -457,7 +457,7 @@
           row.appendChild(openB);
           const badge = document.createElement('span');
           badge.className = 'qd-jn-badge';
-          badge.textContent = isArr ? `${entriesLen} 项` : `${entriesLen} 键`;
+          badge.textContent = isArr ? QI18N.t('ms.n_items', { n: entriesLen }) : QI18N.t('dv.n_keys', { n: entriesLen });
           row.appendChild(badge);
           if(!entriesLen){
             const closeB = document.createElement('span');
@@ -491,12 +491,12 @@
         const acts = document.createElement('span');
         acts.className = 'qd-jn-acts';
         acts.innerHTML =
-          `<button type="button" class="qd-mini-btn" data-act="path" data-tip="复制 JSONPath (${esc(path)})">${ICONS.path}</button>` +
-          `<button type="button" class="qd-mini-btn" data-act="val" data-tip="复制值">${ICONS.copy}</button>`;
-        acts.querySelector('[data-act="path"]').onclick = (e) => { e.stopPropagation(); clickCopy(e.currentTarget, path, '已复制 JSONPath'); };
+          `<button type="button" class="qd-mini-btn" data-act="path" data-tip="${esc(QI18N.t('dv.copy_jsonpath'))} (${esc(path)})">${ICONS.path}</button>` +
+          `<button type="button" class="qd-mini-btn" data-act="val" data-tip="${esc(QI18N.t('bc.copy_value'))}">${ICONS.copy}</button>`;
+        acts.querySelector('[data-act="path"]').onclick = (e) => { e.stopPropagation(); clickCopy(e.currentTarget, path, QI18N.t('dv.copied_jsonpath')); };
         acts.querySelector('[data-act="val"]').onclick = (e) => {
           e.stopPropagation();
-          clickCopy(e.currentTarget, isObj ? JSON.stringify(val, null, 2) : String(val), '已复制值');
+          clickCopy(e.currentTarget, isObj ? JSON.stringify(val, null, 2) : String(val), QI18N.t('df.copied_value'));
         };
         row.appendChild(acts);
 
@@ -540,7 +540,7 @@
               const more = document.createElement('button');
               more.type = 'button';
               more.className = 'qd-jn-more';
-              more.textContent = `显示更多（剩余 ${total - cursor} 项）…`;
+              more.textContent = QI18N.t('dv.show_more_left', { n: total - cursor });
               more.onclick = () => appendChunk(JTREE_PAGE_SIZE);
               childrenBox.appendChild(more);
             }
@@ -583,7 +583,7 @@
               setExpanded(exp, exp);
               renderBudget = Infinity;
               if(budgetHit && typeof toast === 'function'){
-                toast('节点较多，已展开前 ' + JTREE_EXPAND_ALL_MAX + ' 个节点，请使用搜索筛选或逐级展开');
+                toast(QI18N.t('dv.expand_capped', { max: JTREE_EXPAND_ALL_MAX }));
               }
             },
           });
@@ -603,11 +603,11 @@
         const rootNode = createNodeEl(null, parsed, '$', 0, false, forceExpand);
         renderBudget = Infinity;
         if(!rootNode){
-          scrollEl.innerHTML = `<div class="qd-empty">无匹配节点</div>`;
+          scrollEl.innerHTML = `<div class="qd-empty">${esc(QI18N.t('dp.no_match_node'))}</div>`;
         } else {
           scrollEl.appendChild(rootNode);
           if(budgetHit && typeof toast === 'function'){
-            toast('节点较多，已展开前 ' + JTREE_EXPAND_ALL_MAX + ' 个节点，请使用搜索筛选或逐级展开');
+            toast(QI18N.t('dv.expand_capped', { max: JTREE_EXPAND_ALL_MAX }));
           }
         }
       }
@@ -637,8 +637,8 @@
       const mb = (rawStr.length / (1024 * 1024)).toFixed(2);
       host.innerHTML =
         `<div class="qd-empty">` +
-          `<div>JSON 正文较大（${mb} MB），为避免切页阻塞已默认折叠树形视图</div>` +
-          `<button type="button" class="btn sm pri" data-jt-build="1">构建 JSON 树</button>` +
+          `<div>${esc(QI18N.t('dv.big_json_tree', { mb: mb }))}</div>` +
+          `<button type="button" class="btn sm pri" data-jt-build="1">${esc(QI18N.t('dv.build_json_tree'))}</button>` +
         `</div>`;
       const btn = host.querySelector('[data-jt-build="1"]');
       if(btn) btn.onclick = () => buildAndRender();
@@ -676,7 +676,7 @@
     const bytes = toByteArray(input);
     const total = bytes.length;
     if(!total){
-      host.innerHTML = `<div class="qd-empty empty-hdr">无字节数据</div>`;
+      host.innerHTML = `<div class="qd-empty empty-hdr">${esc(QI18N.t('dv.no_bytes'))}</div>`;
       return;
     }
 
@@ -688,14 +688,14 @@
     host.innerHTML =
       `<div class="qd-hex-wrap">` +
         `<div class="qd-hex-bar">` +
-          `<span>共 <b>${total.toLocaleString()}</b> 字节（${fmtBytesCompact(total)} · ${totalRows.toLocaleString()} 行）</span>` +
-          `<div class="qd-hex-goto"><span>跳转偏移</span>` +
-            `<input type="text" data-hx-goto="1" placeholder="如 0x100" spellcheck="false">` +
+          `<span>${QI18N.t('dv.hex_summary_html', { bytes: total.toLocaleString(), compact: esc(fmtBytesCompact(total)), rows: totalRows.toLocaleString() })}</span>` +
+          `<div class="qd-hex-goto"><span>${esc(QI18N.t('dv.goto_offset'))}</span>` +
+            `<input type="text" data-hx-goto="1" placeholder="${esc(QI18N.t('dv.offset_ph'))}" spellcheck="false">` +
           `</div>` +
-          `<button type="button" class="btn sm u-mla" data-hx-copy="sel">复制选中 Hex</button>` +
-          `<button type="button" class="btn sm" data-hx-copy="all">复制全部 Hex</button>` +
+          `<button type="button" class="btn sm u-mla" data-hx-copy="sel">${esc(QI18N.t('dv.copy_sel_hex'))}</button>` +
+          `<button type="button" class="btn sm" data-hx-copy="all">${esc(QI18N.t('dv.copy_all_hex'))}</button>` +
         `</div>` +
-        `<div class="qd-hex-colhead"><span>偏移</span><span>00 01 02 03 04 05 06 07  08 09 0A 0B 0C 0D 0E 0F</span><span>ASCII</span></div>` +
+        `<div class="qd-hex-colhead"><span>${esc(QI18N.t('dv.offset'))}</span><span>00 01 02 03 04 05 06 07  08 09 0A 0B 0C 0D 0E 0F</span><span>ASCII</span></div>` +
         `<div class="qd-hex-scroll"><div class="qd-hex-spacer" style="height:${totalRows * HEX_ROW_H}px"><div class="qd-hex-window hex-view-inner"></div></div></div>` + // ssot-allow: 虚拟滚动动态占位高
         `<div class="qd-hex-inspector"></div>` +
       `</div>`;
@@ -720,8 +720,8 @@
       let utf8 = '';
       try{ utf8 = new TextDecoder('utf-8', { fatal: true }).decode(slice).replace(/[\r\n\t\x00-\x1f]/g, ' ').trim(); }catch(_e){}
       insEl.innerHTML =
-        `<span class="qd-hex-ins-item">偏移 <b>0x${a.toString(16).toUpperCase().padStart(8, '0')} (${a})</b></span>` +
-        `<span class="qd-hex-ins-item">选区 <b>${len} B</b></span>` +
+        `<span class="qd-hex-ins-item">${QI18N.t('dv.offset_lbl_html', { hex: '0x' + a.toString(16).toUpperCase().padStart(8, '0'), dec: a })}</span>` +
+        `<span class="qd-hex-ins-item">${QI18N.t('dv.sel_lbl_html', { len: len })}</span>` +
         `<span class="qd-hex-ins-item">Hex <b>0x${b0.toString(16).toUpperCase().padStart(2, '0')}</b></span>` +
         `<span class="qd-hex-ins-item">UInt8 <b>${b0}</b></span>` +
         `<span class="qd-hex-ins-item">Int8 <b>${int8}</b></span>` +
@@ -815,7 +815,7 @@
       const raw = gotoInp.value.trim();
       const target = /^0x/i.test(raw) ? parseInt(raw, 16) : parseInt(raw, 10);
       if(!isFinite(target) || target < 0 || target >= total){
-        if(typeof toast === 'function') toast(`偏移超出范围（0 ~ 0x${(total - 1).toString(16).toUpperCase()}）`);
+        if(typeof toast === 'function') toast(QI18N.t('dv.offset_oor', { max: '0x' + (total - 1).toString(16).toUpperCase() }));
         return;
       }
       selStart = target; selEnd = target;
@@ -829,13 +829,13 @@
       const [a, b] = selRange();
       const out = [];
       for(let i = a; i <= b; i++) out.push(bytes[i].toString(16).toUpperCase().padStart(2, '0'));
-      clickCopy(e.currentTarget, out.join(' '), `已复制 ${out.length} 字节 Hex`);
+      clickCopy(e.currentTarget, out.join(' '), QI18N.t('dv.copied_hex_bytes', { n: out.length }));
     };
     host.querySelector('[data-hx-copy="all"]').onclick = (e) => {
       const cap = Math.min(total, 256 * 1024);
       const out = [];
       for(let i = 0; i < cap; i++) out.push(bytes[i].toString(16).toUpperCase().padStart(2, '0'));
-      clickCopy(e.currentTarget, out.join(' '), cap < total ? `已复制前 ${fmtBytesCompact(cap)} Hex` : `已复制全部 Hex（${total} 字节）`);
+      clickCopy(e.currentTarget, out.join(' '), cap < total ? QI18N.t('dv.copied_hex_first', { size: fmtBytesCompact(cap) }) : QI18N.t('dv.copied_hex_all', { n: total }));
     };
 
     // 首次挂载按默认可视高渲染首屏，避免紧跟 host.innerHTML 后同步读 scrollEl.clientHeight 触发强制布局。

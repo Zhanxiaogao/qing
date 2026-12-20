@@ -13,6 +13,7 @@
 package main
 
 import (
+	"qing/core/internal/i18n"
 	"log"
 	"sync"
 	"sync/atomic"
@@ -97,7 +98,7 @@ func createDetailWindow(mainHwnd uintptr, uiURL string, dark bool) {
 	procMoveWindow.Call(hwnd, uintptr(r.Left), uintptr(r.Top),
 		uintptr(r.Right-r.Left), uintptr(r.Bottom-r.Top), 1)
 
-	dw.SetTitle("会话详情 — qing")
+	dw.SetTitle(shellT(i18n.KeyShellTitleDetail))
 
 	if ex, _, _ := procGetWindowLongPtrW.Call(hwnd, gwlExStyle); ex != 0 {
 		procSetWindowLongPtrW.Call(hwnd, gwlExStyle, ex|wsExAppWindow)

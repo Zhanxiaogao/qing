@@ -3,7 +3,7 @@ function rpDlgOpen(){
   const d = $('#rpDlg'); if(!d) return;
   const flows = (typeof selectedVisibleFlows === 'function') ? selectedVisibleFlows() : (curFlow() ? [curFlow()] : []);
   const titleEl = d.querySelector('.rpd-head > span:not(.spacer)');
-  if(titleEl) titleEl.textContent = flows.length > 1 ? ('批量重发（已选 ' + flows.length + ' 条）') : '重发';
+  if(titleEl) titleEl.textContent = flows.length > 1 ? QI18N.t('fa.batch_resend_title', { n: flows.length }) : QI18N.t('fa.resend');
   $('#rpCount').value = '1';
   $('#rpDelay').value = '0';
   $('#rpInterval').value = '0';
@@ -23,12 +23,12 @@ async function rpDlgSubmit(){
   const w = $('#rpWarn');
   if(!flows.length){ rpDlgClose(); return; }
   const cnt = parseInt($('#rpCount').value, 10);
-  if(!(cnt >= 1)){ if(w) w.innerHTML = qSvg('ic_warning') + ' 次数需为不小于 1 的整数'; return; }
-  if(cnt > 100){ if(w) w.innerHTML = qSvg('ic_warning') + ' 次数最多 100'; return; }
+  if(!(cnt >= 1)){ if(w) w.innerHTML = qSvg('ic_warning') + ' ' + esc(QI18N.t('fa.count_min_1')); return; }
+  if(cnt > 100){ if(w) w.innerHTML = qSvg('ic_warning') + ' ' + esc(QI18N.t('fa.count_max_100')); return; }
   if(flows.length > 1){
     const playableCount = flows.filter(x => replayBlockReason(x) === '').length;
     if(playableCount * cnt > 100){
-      if(w) w.innerHTML = qSvg('ic_warning') + ' 总重发次数不能超过 100（当前 ' + playableCount + ' × ' + cnt + ' = ' + (playableCount * cnt) + '）';
+      if(w) w.innerHTML = qSvg('ic_warning') + ' ' + esc(QI18N.t('fa.total_max_100', { a: playableCount, b: cnt, total: playableCount * cnt }));
       return;
     }
   }
@@ -53,7 +53,7 @@ async function ipMenuOpen(anchorEl){
   const list = all.filter(x => x && x.ip && !x.isLoopback);
   _ipCache = list;
   if(!list.length){
-    menu.innerHTML = '<div class="item disabled"><span class="tick"></span><span>未发现可用网卡 IP</span></div>';
+    menu.innerHTML = '<div class="item disabled"><span class="tick"></span><span>' + esc(QI18N.t('fa.no_nic_ip')) + '</span></div>';
   } else {
     // 「默认选中第一个」：当前监听不在列表里（典型是 127.0.0.1）时，
     // 把第一项标成选中态 —— 提示用户现在其实没在任何一个网卡上监听。
@@ -62,7 +62,7 @@ async function ipMenuOpen(anchorEl){
     menu.innerHTML = list.map((x, i) =>
       `<div class="item" data-ip="${x.ip}"><span class="tick">${i === mark ? '✓' : ''}</span>` +
       `<span>${x.ip}${x.iface ? ('  (' + x.iface + ')') : ''}` +
-      `${x.isPrivate ? ' · 局域网' : ''}${(idx0 < 0 && i === 0) ? ' · 当前未监听网卡' : ''}</span></div>`
+      `${x.isPrivate ? esc(QI18N.t('fa.lan_suffix')) : ''}${(idx0 < 0 && i === 0) ? esc(QI18N.t('fa.not_listening_nic')) : ''}</span></div>`
     ).join('');
   }
   menu.classList.add('show');
@@ -86,11 +86,11 @@ async function ipMenuApply(ip){
     const d = await r.json().catch(()=>({}));
     if(d && d.ok !== false){
       updateCaptureUI(true, ip + ':' + (c.port || 9000));
-      toast('已切换监听 IP：' + ip);
+      toast(QI18N.t('fa.switched_ip', { ip: ip }));
     } else {
-      toast((d && d.error) || '切换失败');
+      toast((d && d.error) || QI18N.t('fa.switch_failed'));
     }
-  }catch(e){ toast('切换失败：' + coreErrText(e)); }
+  }catch(e){ toast(QI18N.t('fa.switch_failed_msg', { msg: coreErrText(e) })); }
 }
 
 // ---------- 修改端口号 ----------
@@ -117,7 +117,7 @@ function portDlgDirty(){
 }
 async function requestClosePortDlg(){
   if(!portDlgDirty()){ portDlgClose(); return; }
-  const ok = await openConfirm({ text: '端口还没保存，确定放弃并关闭？', okText: '放弃并关闭' });
+  const ok = await openConfirm({ text: QI18N.t('fa.port_unsaved_confirm'), okText: QI18N.t('common.discard_and_close') });
   if(ok) portDlgClose();
 }
 function portRandomFill(){
@@ -130,9 +130,9 @@ async function portDlgSubmit(opts){
   const keepOpen = !!(opts && opts.close === false);
   const w = $('#portWarn');
   const v = String($('#portInput').value || '').trim();
-  if(!/^\d+$/.test(v)){ if(w) w.innerHTML = qSvg('ic_warning') + ' 端口需为数字'; return; }
+  if(!/^\d+$/.test(v)){ if(w) w.innerHTML = qSvg('ic_warning') + ' ' + esc(QI18N.t('fa.port_must_number')); return; }
   const p = parseInt(v, 10);
-  if(!(p >= 1 && p <= 65535)){ if(w) w.innerHTML = qSvg('ic_warning') + ' 端口范围 1~65535'; return; }
+  if(!(p >= 1 && p <= 65535)){ if(w) w.innerHTML = qSvg('ic_warning') + ' ' + esc(QI18N.t('fa.port_range')); return; }
   try{
     const cr = await coreFetch(CORE + '/api/proxy/config', {cache:'no-store'});
     const cj = cr.ok ? await cr.json() : null;
@@ -144,10 +144,10 @@ async function portDlgSubmit(opts){
     const d = await r.json().catch(()=>({}));
     if(d && d.ok !== false){
       updateCaptureUI(true, (c.listenIP || '127.0.0.1') + ':' + p);
-      toast('端口已改为 ' + p);
+      toast(QI18N.t('fa.port_changed', { port: p }));
       portDlgBase = String($('#portInput').value || '');
       if(!keepOpen) portDlgClose();
-    } else if(w){ w.innerHTML = qSvg('ic_warning') + ' ' + esc((d && d.error) || '修改失败'); }
+    } else if(w){ w.innerHTML = qSvg('ic_warning') + ' ' + esc((d && d.error) || QI18N.t('fa.modify_failed')); }
   }catch(e){ if(w) w.innerHTML = qSvg('ic_warning') + ' ' + esc(coreErrText(e)); }
 }
 
@@ -208,9 +208,9 @@ async function portDlgSubmit(opts){
 
 // replayBlockReason 返回「这条会话为什么不能重发」，空串表示可以。
 function replayBlockReason(f){
-  if(!f) return '未选中会话';
-  if(f.isWebSocket) return 'WebSocket 会话暂不支持重发';
-  if(f.method === 'CONNECT' || f.tunnel || f.scheme === 'socks5') return '未解密隧道会话没有可重发的请求';
+  if(!f) return QI18N.t('fa.no_flow_selected');
+  if(f.isWebSocket) return QI18N.t('fa.ws_no_resend');
+  if(f.method === 'CONNECT' || f.tunnel || f.scheme === 'socks5') return QI18N.t('fa.tunnel_no_resend');
   const url = (typeof flowURL === 'function' ? flowURL(f) : '') || f.url || '';
   if(!/^https?:\/\//i.test(url)) return '该会话没有可重发的 http(s) URL';
   return '';
@@ -232,10 +232,10 @@ function specFromLocalFlow(f){
 
 async function archiveReplayFlow(f){
   const r = await fetch(flowApiBase(f.id, flowSource(f)), {cache:'no-store'});
-  if(!r.ok) throw new Error('无法读取归档会话（HTTP ' + r.status + '）');
+  if(!r.ok) throw new Error(QI18N.t('fa.archive_read_fail', { status: r.status }));
   const full = await r.json();
-  if(!full || !full.id) throw new Error('归档会话数据不完整');
-  if(full.reqTruncated || (full.reqBodyOmitted && !full.reqBodyRaw && !full.reqBodyBase64)) throw new Error('归档请求体不完整，无法原样重发');
+  if(!full || !full.id) throw new Error(QI18N.t('fa.archive_incomplete'));
+  if(full.reqTruncated || (full.reqBodyOmitted && !full.reqBodyRaw && !full.reqBodyBase64)) throw new Error(QI18N.t('fa.archive_body_incomplete'));
   return rememberFlowSource(full, flowSource(f));
 }
 
@@ -244,7 +244,7 @@ async function replayPost(path, body){
   const res = await coreFetch(CORE + path, {
     method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body),
   });
-  if(!res.ok) throw new Error('内核返回 ' + res.status);
+  if(!res.ok) throw new Error(QI18N.t('fa.core_http_status', { status: res.status }));
   return res.json();
 }
 
@@ -256,42 +256,42 @@ async function replayFlow(f){
     const full = source && !isFavTabId(source) ? await archiveReplayFlow(f) : f;
     const body = source ? { spec: specFromLocalFlow(full) } : { ids:[f.id] };
     const d = await replayPost('/api/replay', body);
-    if(!d || !d.ok){ toast('重发失败：' + ((d && d.error) || '未知错误')); return; }
+    if(!d || !d.ok){ toast(QI18N.t('fa.resend_failed_msg', { msg: (d && d.error) || QI18N.t('fa.unknown_error') })); return; }
     const nid = d.flow && d.flow.id;
     if(nid){ selectOne(nid); openDetail(); }
-    toast('已重发 1 条' + (nid ? '（' + nid + '）' : '') + '，结果见列表');
-  }catch(e){ toast('重发失败：' + coreErrText(e)); }
+    toast(QI18N.t('fa.resent_one_id', { idPart: nid ? ' (' + nid + ')' : '' }));
+  }catch(e){ toast(QI18N.t('fa.resend_failed_msg', { msg: coreErrText(e) })); }
 }
 
 // replaySelectedFlows 多选批量重发。逐条汇报成功/失败 —— 批量里「部分失败」是常态
 // （某条会话已被新流量挤出内核），只说「完成」等于把失败藏起来。
 async function replaySelectedFlows(){
   const ids = (typeof visibleSelectedIds === 'function') ? visibleSelectedIds() : Array.from(state.selectedIds || []);
-  if(!ids.length){ toast('未选中任何会话'); return; }
+  if(!ids.length){ toast(QI18N.t('flow.none_selected')); return; }
   const inBatch = isBatchTab();
   const flows = ids.map(id => (activeFlows() || []).find(x => x.id === id)).filter(Boolean);
-  if(!flows.length){ toast('选中的会话已不在当前列表里'); return; }
+  if(!flows.length){ toast(QI18N.t('fa.selected_gone')); return; }
   const source = currentBatchId();
   let payload;
   try{
     const full = source && !isFavTabId(source) ? await Promise.all(flows.map(f => archiveReplayFlow(rememberFlowSource(f, source)))) : flows;
     payload = inBatch ? { specs: full.map(specFromLocalFlow), concurrency: 4 } : { ids, concurrency: 4 };
-  }catch(e){ toast('批量重发失败：' + e.message); return; }
+  }catch(e){ toast(QI18N.t('fa.batch_resend_failed', { msg: e.message })); return; }
   const btn = $('#btnReplaySel'); const old = btn ? btn.textContent : '';
-  if(btn){ btn.disabled = true; btn.textContent = '重发中…'; }
+  if(btn){ btn.disabled = true; btn.textContent = QI18N.t('fa.resending'); }
   try{
     const d = await replayPost('/api/replay-batch', payload);
     const ok = (d && d.ok) || 0, failed = (d && d.failed) || 0;
-    if(!failed){ toast('批量重发完成：成功 ' + ok + ' 条'); return; }
+    if(!failed){ toast(QI18N.t('fa.batch_resend_ok', { ok: ok })); return; }
     // 失败原因可能各不相同，取前两条拼成一条提示（toast 只有一行）
     const reason = ((d && d.results) || [])
       .filter(r => r.error).slice(0, 2)
       .map(r => r.error).join('；');
-    toast('批量重发：成功 ' + ok + ' 条，失败 ' + failed + ' 条 —— ' + reason);
+    toast(QI18N.t('fa.batch_resend_partial', { ok: ok, failed: failed, reason: reason }));
   }catch(e){
-    toast('批量重发失败：' + coreErrText(e));
+    toast(QI18N.t('fa.batch_resend_failed', { msg: coreErrText(e) }));
   }finally{
-    if(btn){ btn.disabled = false; btn.textContent = old || '重发选中'; }
+    if(btn){ btn.disabled = false; btn.textContent = old || QI18N.t('fa.resend_selected'); }
   }
 }
 
@@ -360,12 +360,12 @@ async function rpdOpen(f){
   const bt = $('#rpdBody');
   bt.value = bodyText;
   bt.disabled = binary;
-  bt.placeholder = binary ? '（二进制正文，本编辑器不支持改写）' : '（无请求体）';
+  bt.placeholder = binary ? QI18N.t('fa.bin_body_ph') : QI18N.t('fa.no_req_body');
   $('#rpdBodyHint').textContent = binary
-    ? '请求体：二进制（' + b64ToBytes(rawB64).length + ' 字节）—— 重发时按原始字节原样发送，不可在此编辑'
-    : '请求体（文本）';
+    ? QI18N.t('fa.req_body_bin_lbl', { n: b64ToBytes(rawB64).length })
+    : QI18N.t('fa.req_body_text_lbl');
   $('#rpdWarn').textContent = full.reqTruncated
-    ? '注意：这条会话的请求体在捕获时被截断过，发送的是残缺的体，请自行补全'
+    ? QI18N.t('fa.req_body_truncated_warn')
     : '';
   if(typeof EDX === 'object') EDX.autoRpd();
   // ：打开即记基线，关闭时按「快照对比」判断有没有未保存改动
@@ -396,7 +396,7 @@ async function requestCloseRpd(){
   const dlg = $('#rpdDlg');
   if(!dlg || !dlg.classList.contains('show')) return;
   if(!rpdDirty()){ rpdClose(); return; }
-  const ok = await openConfirm({ text: '有未保存的修改，确定放弃并关闭？', okText: '放弃并关闭' });
+  const ok = await openConfirm({ text: QI18N.t('common.unsaved_confirm'), okText: QI18N.t('common.discard_and_close') });
   if(ok) rpdClose();
 }
 async function rpdSend(){
@@ -418,22 +418,22 @@ async function rpdSend(){
   }
   rpdState.busy = true;
   const btn = $('#rpdSend'); const old = btn ? btn.textContent : '';
-  if(btn){ btn.disabled = true; btn.textContent = '发送中…'; }
+  if(btn){ btn.disabled = true; btn.textContent = QI18N.t('fa.sending'); }
   try{
     const d = await replayPost('/api/replay', { spec });
     if(d && d.ok){
       rpdClose();
       const nid = d.flow && d.flow.id;
       if(nid){ selectOne(nid); openDetail(); }
-      toast('已重发 1 条，结果见列表');
+      toast(QI18N.t('fa.resent_one_id', { idPart: '' }));
     } else {
-      toast('重发失败：' + ((d && d.error) || '未知错误'));
+      toast(QI18N.t('fa.resend_failed_msg', { msg: (d && d.error) || QI18N.t('fa.unknown_error') }));
     }
   }catch(e){
-    toast('重发失败：' + coreErrText(e));
+    toast(QI18N.t('fa.resend_failed_msg', { msg: coreErrText(e) }));
   }finally{
     rpdState.busy = false;
-    if(btn){ btn.disabled = false; btn.textContent = old || '发送'; }
+    if(btn){ btn.disabled = false; btn.textContent = old || QI18N.t('fa.send'); }
   }
 }
 function bindReplayDialog(){
@@ -655,11 +655,17 @@ function syncDetailGeom(){
   syncFlowFillerWidth();
 }
 
-const REQ_TAB_ITEMS  = [['overview','总览'],['raw','原始'],['query','参数'],['headers','请求头'],['trailers','尾部'],['body','请求体'],['cookies','Cookie'],['console','控制台'],['intercept','拦截器']];
+Object.defineProperty(window, 'REQ_TAB_ITEMS', {
+  get(){ return [['overview',QI18N.t('fa.tab_overview')],['raw',QI18N.t('fa.tab_raw')],['query',QI18N.t('fa.tab_query')],['headers',QI18N.t('fl.find_req_header')],['trailers',QI18N.t('fa.tab_trailers')],['body',QI18N.t('fl.find_req_body')],['cookies','Cookie'],['console',QI18N.t('fl.find_console')],['intercept',QI18N.t('fl.find_interceptor')]]; },
+  configurable: true,
+});
 // 「拦截器」页签登记在这两张表里，
 // 只为让右键「自定义选项卡」菜单能勾选/取消它；它**默认不出现**，按会话内容决定 ——
 // 统一走 tabTierVisible/tabHasContentFor 的 `key === 'intercept'` → hasInterceptorHits(f)。
-const RESP_TAB_ITEMS = [['raw','原始'],['earlyHint','早期提示'],['headers','响应头'],['body','响应体'],['setCookie','Set-Cookie'],['trailers','尾部'],['ws','WebSocket'],['sse','SSE'],['tcp','TCP'],['intercept','拦截器'],['console','控制台']];
+Object.defineProperty(window, 'RESP_TAB_ITEMS', {
+  get(){ return [['raw',QI18N.t('fa.tab_raw')],['earlyHint',QI18N.t('fa.tab_early_hint')],['headers',QI18N.t('fl.find_resp_header')],['body',QI18N.t('fl.find_resp_body')],['setCookie','Set-Cookie'],['trailers',QI18N.t('fa.tab_trailers')],['ws','WebSocket'],['sse','SSE'],['tcp','TCP'],['intercept',QI18N.t('fl.find_interceptor')],['console',QI18N.t('fl.find_console')]]; },
+  configurable: true,
+});
 
 function hasReqTrailers(f){ return !!(f && (f.reqTrailers || []).length); }
 function hasRespTrailers(f){ return !!(f && (f.respTrailers || []).length); }
@@ -743,10 +749,15 @@ function closeDetMenu(){
 // 偏好存 localStorage 全局键，重启保持，默认全开。
 // 请求侧展示「方法 + 请求大小」，响应侧展示「协议 + 状态 + 用时 + 响应大小」。
 const HTTPLABEL_KEY = 'qing.httplabel';
-const HTTPLABEL_OPTS = [
-  ['method', '方法'], ['proto', '协议'], ['status', '状态'],
-  ['time', '用时'], ['reqSize', '请求大小'], ['respSize', '响应大小'],
-];
+Object.defineProperty(window, 'HTTPLABEL_OPTS', {
+  get(){
+    return [
+      ['method', QI18N.t('fl.find_method')], ['proto', QI18N.t('col.proto')], ['status', QI18N.t('col.status')],
+      ['time', QI18N.t('fa.tab_time')], ['reqSize', QI18N.t('fa.tab_req_size')], ['respSize', QI18N.t('fa.tab_resp_size')],
+    ];
+  },
+  configurable: true,
+});
 function httpLabelDefaults(){
   const o = {};
   HTTPLABEL_OPTS.forEach(([k]) => { o[k] = true; });
@@ -834,7 +845,7 @@ function renderHttpLabelDlg(){
     if(cfg.time) s.push('<span class="badge-meta">123 ms</span>');
     if(cfg.reqSize) s.push('<span class="badge-meta">1.2 MB</span>');
     if(cfg.respSize) s.push('<span class="badge-meta">1.2 MB</span>');
-    pv.innerHTML = s.length ? s.join('') : '<span class="hl-none">未选择标签</span>';
+    pv.innerHTML = s.length ? s.join('') : '<span class="hl-none">' + esc(QI18N.t('fa.no_tabs_selected')) + '</span>';
   }
   const list = $('#hlList');
   if(list){
@@ -888,7 +899,7 @@ function detTabItems(side, f){
     const act = side + ':' + k;
     if(tier === 'fixed'){
       out.push({ label: label, tick: '✓', attr: { 'data-det-act': act }, always: true,
-                 disabled: true, why: '固定显示，无法取消' });
+                 disabled: true, why: QI18N.t('fa.pinned_cannot_hide') });
       return;
     }
     if(tier === 'content' && !tabHasContentFor(side, k, f)) return;
@@ -901,22 +912,22 @@ function openDetMenu(x, y){
   if(!m) return;
   const cap = detMenuCap();
   const mainOut = menuRender([
-    { label:'收起', attr:{'data-det-act':'collapse'}, when:function(c){ return !c.standalone && c.open; } },
-    { label:'展开', attr:{'data-det-act':'expand'}, when:function(c){ return !c.standalone && !c.open; } },
-    { label: state.detailMax ? '还原' : '最大化', attr:{'data-det-act':'togglemax'}, when:function(c){ return !c.standalone && c.open; } },
-    { label:'新窗口打开', attr:{'data-det-act':'newwin'}, when:function(c){ return !c.standalone && c.open; },
-      env:function(c){ return c.shell.detail; }, why:'当前环境不支持独立详情窗口' },
-    { label:'HTTP标签配置…', attr:{'data-det-act':'httplabel'}, always:true },
+    { label: QI18N.t('fa.collapse'), attr:{'data-det-act':'collapse'}, when:function(c){ return !c.standalone && c.open; } },
+    { label: QI18N.t('fa.expand'), attr:{'data-det-act':'expand'}, when:function(c){ return !c.standalone && !c.open; } },
+    { label: state.detailMax ? QI18N.t('fa.restore') : QI18N.t('fa.maximize'), attr:{'data-det-act':'togglemax'}, when:function(c){ return !c.standalone && c.open; } },
+    { label: QI18N.t('fa.open_new_win'), attr:{'data-det-act':'newwin'}, when:function(c){ return !c.standalone && c.open; },
+      env:function(c){ return c.shell.detail; }, why: QI18N.t('fa.no_standalone_detail') },
+    { label: QI18N.t('fa.http_label_cfg'), attr:{'data-det-act':'httplabel'}, always:true },
     { sep:true },
-    { label:'自定义选项卡', attr:{'data-det-act':'sub'}, sub:true, always:true },
+    { label: QI18N.t('fa.custom_tabs'), attr:{'data-det-act':'sub'}, sub:true, always:true },
   ], cap, { cls:'item' });
   if(!mainOut.any){ closeDetMenu(); return; }
   m.innerHTML = mainOut.html;
   if(sub){
     const gStyle = 'font-size:var(--fs-1);color:var(--fg3)';
-    const subItems = [{ label:'请求', noTick:true, always:true, disabled:true, style:gStyle }]
+    const subItems = [{ label: QI18N.t('col.req'), noTick:true, always:true, disabled:true, style:gStyle }]
       .concat(detTabItems('req', cap.f))
-      .concat([{ sep:true }, { label:'响应', noTick:true, always:true, disabled:true, style:gStyle }])
+      .concat([{ sep:true }, { label: QI18N.t('col.resp'), noTick:true, always:true, disabled:true, style:gStyle }])
       .concat(detTabItems('resp', cap.f));
     sub.innerHTML = menuRender(subItems, cap, { cls:'item' }).html;
   }
@@ -949,7 +960,7 @@ function closeDetMenuLayer(){
 function detMenuAction(act){
   if(act.indexOf('req:') === 0){
     const k = act.slice(4);
-    if(tabTierOf('req', k) === 'fixed'){ toast('「请求头」「请求体」是固定显示，无法取消'); return; }
+    if(tabTierOf('req', k) === 'fixed'){ toast(QI18N.t('fa.req_tabs_fixed')); return; }
     if(state.reqTabHidden.has(k)) state.reqTabHidden.delete(k); else state.reqTabHidden.add(k);
     if(typeof saveDetailTabHidden === 'function') saveDetailTabHidden();
     applyTabVisibility();
@@ -959,7 +970,7 @@ function detMenuAction(act){
   }
   if(act.indexOf('resp:') === 0){
     const k = act.slice(5);
-    if(tabTierOf('resp', k) === 'fixed'){ toast('「响应头」「响应体」是固定显示，无法取消'); return; }
+    if(tabTierOf('resp', k) === 'fixed'){ toast(QI18N.t('fa.resp_tabs_fixed')); return; }
     if(state.respTabHidden.has(k)) state.respTabHidden.delete(k); else state.respTabHidden.add(k);
     if(typeof saveDetailTabHidden === 'function') saveDetailTabHidden();
     applyTabVisibility();
@@ -1170,7 +1181,7 @@ function selectAllFlows(){
     let shown = 0;
     try{ shown = $('#flowBody').querySelectorAll('tr[data-id]').length; }catch(e){ shown = 0; }
     if(shown && order.length > shown){
-      toast('已全选 ' + order.length + ' 条（当前视图显示 ' + shown + ' 条）');
+      toast(QI18N.t('fa.selected_all_toast', { total: order.length, shown: shown }));
     }
   }
 }
@@ -1190,6 +1201,6 @@ function updateStatusSelCount(){
   // ：选中数只算**当前可见**的（与复制/导出/删除的实际作用范围一致）。
   // 旧写法用 selectedIds.size，过滤后会出现「选择 M 项 > 共 N 项」。
   const sel = visibleSelectedIds().length;
-  el.innerHTML = '共 <b>' + total + '</b> 项（选择 <b>' + sel + '</b> 项）';
+  el.innerHTML = QI18N.t('fa.total_selected_html', { total: total, sel: sel });
 }
 

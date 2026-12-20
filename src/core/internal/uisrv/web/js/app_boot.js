@@ -275,7 +275,7 @@
           if(window.openSettingsWindow() !== false) return true;
         }catch(_e){}
       }
-      if(typeof toast === 'function') toast('当前环境不支持打开设置窗口');
+      if(typeof toast === 'function') toast(t('boot.settings_unsupported'));
       return false;
     };
   })();
@@ -285,7 +285,7 @@
     if(step === 'init' || step === 'bindMcpWin' || step === 'thInit' || step === 'hostsInit'){
       try{ if(typeof hideBootMask === 'function') hideBootMask(); }catch(_e){}
     }
-    try{ if(typeof toast === 'function') toast('页面初始化异常，请查看诊断日志'); }catch(_e){}
+    try{ if(typeof toast === 'function') toast(t('boot.init_error')); }catch(_e){}
     var msg = String((err && (err.stack || err.message)) || err || '').slice(0, 200);
     if(!msg) return;
     try{
@@ -331,6 +331,85 @@
   function afterDomReady(){
     try{ if(typeof qsEnhance === 'function') qsEnhance(document); }catch(e){}
     qlistBootAll();
+    if(window.QI18N && typeof window.QI18N.syncSelectControl === 'function'){
+      try{ window.QI18N.syncSelectControl(); }catch(e){}
+    }
+  }
+  if(typeof window.subscribeConfigChanges === 'function'){
+    window.subscribeConfigChanges('locale', function(){
+      if(window.QI18N && typeof window.QI18N.syncFromServer === 'function'){
+        window.QI18N.syncFromServer();
+      }
+    });
+  }
+  // 语言切换后原地重绘各动态区域（主窗与已开子窗零重载生效）
+  if(window.QI18N && typeof window.QI18N.onChange === 'function'){
+    window.QI18N.onChange(function(){
+      var safe = function(fn){ if(typeof fn === 'function'){ try{ fn(); }catch(_e){} } };
+      safe(typeof renderKindBar === 'function' ? renderKindBar : null);
+      safe(typeof renderWorkbench === 'function' ? renderWorkbench : null);
+      safe(typeof renderListTabs === 'function' ? renderListTabs : null);
+      safe(typeof renderFindRows === 'function' ? renderFindRows : null);
+      safe(typeof renderChips === 'function' ? renderChips : null);
+      safe(typeof refreshQuickIcons === 'function' ? refreshQuickIcons : null);
+      safe(typeof renderHead === 'function' ? renderHead : null);
+      safe(typeof renderList === 'function' ? renderList : null);
+      safe(typeof renderDetail === 'function' ? renderDetail : null);
+      safe(typeof updateListStats === 'function' ? function(){ updateListStats(null); } : null);
+      safe(typeof renderHistory === 'function' ? renderHistory : null);
+      safe(typeof renderStats === 'function' ? renderStats : null);
+      safe(typeof initCodeTheme === 'function' ? initCodeTheme : null);
+      safe(typeof syncUiFontBtn === 'function' && typeof uiFontSavedVal === 'function' ? function(){ syncUiFontBtn(uiFontSavedVal()); } : null);
+      safe(typeof syncThemeButtons === 'function' ? function(){ syncThemeButtons(false); } : null);
+      safe(typeof syncSurfaceRow === 'function' ? function(){ syncSurfaceRow(document.body.getAttribute('data-surface') || 'glass', false); } : null);
+      safe(typeof syncMotionButtons === 'function' ? syncMotionButtons : null);
+      safe(typeof window.syncSettingsDynamicLocale === 'function' ? window.syncSettingsDynamicLocale : null);
+      safe(typeof window.setAiRefreshLocale === 'function' ? window.setAiRefreshLocale : null);
+      safe(typeof window.setAiTaskRefreshLocale === 'function' ? window.setAiTaskRefreshLocale : null);
+      safe(typeof window.tokRefreshLocale === 'function' ? window.tokRefreshLocale : null);
+      safe(typeof window.setSyncNavIndicator === 'function' ? function(){
+        var nav = document.getElementById('setNav');
+        if(nav) window.setSyncNavIndicator(nav, 'data-setnav', false);
+      } : null);
+      safe(typeof window.setSyncNarrowNavTips === 'function' ? function(){
+        var nav = document.getElementById('setNav');
+        if(nav) window.setSyncNarrowNavTips(nav);
+      } : null);
+      safe(typeof renderRules === 'function' ? renderRules : null);
+      safe(typeof window.rewriteEditRefreshLocale === 'function' ? window.rewriteEditRefreshLocale : null);
+      safe(typeof gwRender === 'function' ? gwRender : null);
+      safe(typeof bpRender === 'function' ? bpRender : null);
+      safe(typeof window.bpEditRefreshLocale === 'function' ? window.bpEditRefreshLocale : null);
+      safe(typeof window.bpExecRefreshLocale === 'function' ? window.bpExecRefreshLocale : null);
+      safe(typeof sslRender === 'function' ? sslRender : null);
+      safe(typeof sslAutoBypassRender === 'function' ? sslAutoBypassRender : null);
+      safe(typeof hostsRender === 'function' ? hostsRender : null);
+      safe(typeof thRender === 'function' ? thRender : null);
+      safe(typeof window.thRefreshDlgLocale === 'function' ? window.thRefreshDlgLocale : null);
+      safe(typeof window.mcpRefreshLocale === 'function' ? window.mcpRefreshLocale : null);
+      safe(typeof itcRender === 'function' ? itcRender : null);
+      safe(typeof upRenderPage === 'function' ? upRenderPage : null);
+      safe(typeof window.qingScript === 'object' && window.qingScript && typeof window.qingScript.refreshLocale === 'function' ? window.qingScript.refreshLocale : null);
+      safe(typeof renderCodecSelectors === 'function' ? renderCodecSelectors : null);
+      safe(typeof syncCodecUI === 'function' ? syncCodecUI : null);
+      safe(typeof rpRender === 'function' ? rpRender : null);
+      safe(typeof qrPaint === 'function' ? qrPaint : null);
+      safe(typeof renderScTable === 'function' ? renderScTable : null);
+      safe(typeof menuCfgRefresh === 'function' ? menuCfgRefresh : null);
+      safe(typeof renderCertModalOsDocs === 'function' ? renderCertModalOsDocs : null);
+      safe(typeof syncCertModalUI === 'function' ? syncCertModalUI : null);
+      safe(typeof renderAndroidCertState === 'function' && typeof androidCertCandidate !== 'undefined' ? function(){
+        var dlg = document.getElementById('androidCertDlg');
+        if(dlg && dlg.classList.contains('show')) renderAndroidCertState(androidCertCandidate);
+      } : null);
+      safe(typeof window.aiRefreshLocale === 'function' ? window.aiRefreshLocale : null);
+      if(window.QDetail && typeof window.QDetail.closePopovers === 'function'){
+        try{ window.QDetail.closePopovers(); }catch(_e){}
+      }
+      if(window.QLIST && typeof QLIST.refreshHeaders === 'function'){
+        try{ QLIST.refreshHeaders(); }catch(_e){}
+      }
+    });
   }
   if(document.readyState === 'loading'){
     document.addEventListener('DOMContentLoaded', afterDomReady, { once: true });

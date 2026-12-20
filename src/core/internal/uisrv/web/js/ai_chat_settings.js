@@ -50,7 +50,8 @@ function aiMdRender(text){
       const buf = [];
       i++;
       while(i < lines.length && !/^\s*```+\s*$/.test(lines[i])){ buf.push(lines[i]); i++; }
-      i++;   // 跳过收尾围栏
+      // 跳过收尾围栏
+      i++;
       out.push('<pre class="ai-md-pre"' + (lang ? ' data-lang="' + aiMdEscape(lang) + '"' : '') +
         '><code>' + qhl(buf.join('\n'), lang || 'plain') + '</code></pre>');
       continue;
@@ -188,7 +189,7 @@ function aiSyncSendControls(){
   const hasDraft = aiHasDraftContent();
   const mode = aiEffectiveSendMode();
   if(modeBtn){
-    modeBtn.textContent = (mode === 'interrupt') ? '插队' : '排队';
+    modeBtn.textContent = QI18N.t((mode === 'interrupt') ? 'aih.mode_interrupt' : 'aih.mode_queue');
     modeBtn.classList.toggle('is-interrupt', mode === 'interrupt');
   }
   if(stopBtn) stopBtn.disabled = !busy;
@@ -197,14 +198,14 @@ function aiSyncSendControls(){
     if(sendBtn){
       sendBtn.hidden = !hasDraft;
       sendBtn.disabled = !hasDraft;
-      if(hasDraft) sendBtn.textContent = (mode === 'interrupt') ? '插队发送' : '排队发送';
+      if(hasDraft) sendBtn.textContent = QI18N.t((mode === 'interrupt') ? 'aih.send_interrupt' : 'aih.send_queue');
     }
   }else{
     if(wrap) wrap.hidden = true;
     if(sendBtn){
       sendBtn.hidden = false;
       sendBtn.disabled = !hasDraft;
-      sendBtn.textContent = '发送';
+      sendBtn.textContent = QI18N.t('re2.send_btn');
     }
   }
 }
@@ -220,22 +221,22 @@ function aiRenderQueue(){
   if(!q.length){
     bar.hidden = true;
     list.innerHTML = '';
-    if(title) title.textContent = '待发送队列 (0)';
+    if(title) title.textContent = QI18N.t('aih.queue_title', { n: 0 });
     return;
   }
   bar.hidden = false;
-  if(title) title.textContent = '待发送队列 (' + q.length + ')';
+  if(title) title.textContent = QI18N.t('aih.queue_title', { n: q.length });
   list.innerHTML = '';
   q.forEach(function(it, idx){
     const row = aiEl('div', 'ai-queue-item');
     row.dataset.qid = it.id || '';
     row.appendChild(aiEl('span', 'ai-queue-idx', (idx + 1) + '.'));
-    const brief = String(it.message || '').replace(/\s+/g, ' ').trim() || '(图片消息)';
+    const brief = String(it.message || '').replace(/\s+/g, ' ').trim() || QI18N.t('aih.img_msg_paren');
     row.appendChild(aiEl('span', 'ai-queue-txt', brief));
     if(it.images && it.images.length){
-      row.appendChild(aiEl('span', 'ai-queue-imgbadge', '图×' + it.images.length));
+      row.appendChild(aiEl('span', 'ai-queue-imgbadge', QI18N.t('aih.img_badge_n', { n: it.images.length })));
     }
-    const sendNow = aiEl('button', 'btn sm ai-queue-act', '立即发送');
+    const sendNow = aiEl('button', 'btn sm ai-queue-act', QI18N.t('aih.send_now'));
     sendNow.type = 'button';
     sendNow.onclick = function(){
       const i = (aiS.queue || []).indexOf(it);
@@ -244,13 +245,13 @@ function aiRenderQueue(){
       if(aiS.sending) aiInterruptWith(it);
       else aiDispatchItem(it);
     };
-    const delBtn = aiEl('button', 'btn sm danger ai-queue-act', '删除');
+    const delBtn = aiEl('button', 'btn sm danger ai-queue-act', QI18N.t('common.delete'));
     delBtn.type = 'button';
     delBtn.onclick = function(){
       const i = (aiS.queue || []).indexOf(it);
       if(i >= 0) aiS.queue.splice(i, 1);
       aiRenderQueue();
-      if(!aiS.sending && !aiS.queue.length) aiSetStatus('就绪');
+      if(!aiS.sending && !aiS.queue.length) aiSetStatus(QI18N.t('aic.ready'));
     };
     row.appendChild(sendNow);
     row.appendChild(delBtn);
@@ -261,7 +262,7 @@ function aiInterruptWith(item){
   if(!item) return;
   aiS.stopReason = 'interrupt';
   aiS.pendingInterrupt = item;
-  aiAddMsg('system', '已中断当前生成（插队发送）');
+  aiAddMsg('system', QI18N.t('aih.interrupted_msg'));
   aiStopCurrent('interrupt');
 }
 function aiSetBusy(b){
@@ -320,8 +321,8 @@ async function aiRetryDraft(item){
   if(!inp) return;
   if(aiHasDraftContent()){
     const ok = await openConfirm({
-      text: '输入框中已有未发送的内容，确定用出错的这条消息覆盖当前草稿？',
-      okText: '覆盖'
+      text: QI18N.t('aih.overwrite_draft_cfm'),
+      okText: QI18N.t('aih.overwrite_btn')
     });
     if(!ok) return;
   }
@@ -349,10 +350,10 @@ async function aiRetryDraft(item){
 function aiAddErrorMsg(text, retryItem){
   const chat = document.getElementById('aiChat'); if(!chat) return null;
   const el = aiEl('div', 'ai-msg err');
-  el.appendChild(aiEl('div', 'ai-err-txt', text || '发生错误'));
+  el.appendChild(aiEl('div', 'ai-err-txt', text || QI18N.t('aih.error_generic')));
   if(retryItem){
     const acts = aiEl('div', 'ai-err-acts');
-    const btn = aiEl('button', 'ai-btn ai-err-retry', '编辑重发');
+    const btn = aiEl('button', 'ai-btn ai-err-retry', QI18N.t('aih.edit_retry'));
     btn.type = 'button';
     btn.onclick = function(){ aiRetryDraft(retryItem); };
     acts.appendChild(btn);
@@ -455,7 +456,7 @@ function aiRenderChips(){
   const box = document.getElementById('aiChips');
   const n = aiS.flowIds.length;
   const cnt = document.getElementById('aiCtxCount');
-  if(cnt) cnt.textContent = n ? ('已选 ' + n + ' 条会话') : '未选择会话';
+  if(cnt) cnt.textContent = n ? QI18N.t('aic.selected_n_flows', { n }) : QI18N.t('aih.no_flows_sel');
   const btn = document.getElementById('aiCtxBtn');
   if(btn) btn.classList.toggle('none', !n);
   if(box){
@@ -469,7 +470,7 @@ function aiRenderChips(){
       // P3-a：内容值不许挂 title。.ai-chip .u 自带 ellipsis，
       // 真截断时共享层给全文；挂 title 只会「内容完整可见也弹」。
       chip.appendChild(u);
-      const x = aiEl('button', 'x', '×'); x.type = 'button'; x.title = '移除';
+      const x = aiEl('button', 'x', '×'); x.type = 'button'; x.dataset.tip = QI18N.t('ssl.btn_remove');
       x.onclick = function(){
         const key = aiFlowCacheKey(f);
         const k = aiS.flowIds.findIndex(function(y){ return aiFlowCacheKey(y) === key; });
@@ -549,7 +550,7 @@ async function aiFillEfforts(){
   sel.innerHTML = '';
   const def = (meta && meta.reasoningDefaultEffort) || '';
   const none = document.createElement('option'); none.value = '';
-  none.textContent = def ? ('跟随上游（默认 ' + def + '）') : '跟随上游';
+  none.textContent = def ? QI18N.t('ais.follow_upstream_def', { eff: def }) : QI18N.t('ais.follow_upstream');
   sel.appendChild(none);
   opts.forEach(function(v){ const o = document.createElement('option'); o.value = v; o.textContent = v; sel.appendChild(o); });
   const saved = aiEffortGet(pid, model);
@@ -584,16 +585,36 @@ function aiFillTemplates(tpls){
   aiMaybeEmpty();
 }
 function aiSetUsage(u){
+  aiS.lastUsage = u || null;
   const el = document.getElementById('aiUsage'); if(!el || !u) return;
   const p = u.prompt_tokens || 0, c = u.completion_tokens || 0;
-  const t = u.total_tokens || (p + c);
-  el.textContent = 'Tokens ' + t + ' · 入 ' + p + ' / 出 ' + c;
+  const total = u.total_tokens || (p + c);
+  el.textContent = QI18N.t('aih.tokens_summary', { t: total, p, c });
 }
+function aiRefreshLocale(){
+  if(!document.getElementById('aiChat')) return;
+  if(document.body && document.body.classList.contains('aiwin')){
+    document.title = QI18N.t('aih.win_title');
+  }
+  if(typeof aiSyncModelBtn === 'function') aiSyncModelBtn();
+  if(typeof aiMaybeEmpty === 'function') aiMaybeEmpty();
+  if(typeof aiSyncSendControls === 'function') aiSyncSendControls();
+  if(typeof aiRenderQueue === 'function') aiRenderQueue();
+  if(typeof aiRenderChips === 'function') aiRenderChips();
+  if(aiS.lastUsage) aiSetUsage(aiS.lastUsage);
+  if(typeof aiFillEfforts === 'function') aiFillEfforts();
+  if(typeof aiHistS !== 'undefined' && aiHistS && aiHistS.open && typeof aiHistRender === 'function'){
+    aiHistRender();
+  }
+  const pop = document.getElementById('aiModelPop');
+  if(pop && !pop.hidden && typeof aiModelPopRender === 'function') aiModelPopRender();
+}
+window.aiRefreshLocale = aiRefreshLocale;
 function aiApprovalCard(ev, container){
   const card = aiEl('div', 'ai-appr ai-seg');
   if(ev && ev.requestId) card.dataset.requestId = ev.requestId;
-  const apHd = aiEl('div', 't'); apHd.appendChild(aiIconSpan('ai-appr-ico', aiToolIcon(ev.tool))); apHd.appendChild(aiEl('span', '', '需要授权：' + (ev.tool || ''))); card.appendChild(apHd);
-  if(ev.scope) card.appendChild(aiEl('div', 's', '范围：' + ev.scope));
+  const apHd = aiEl('div', 't'); apHd.appendChild(aiIconSpan('ai-appr-ico', aiToolIcon(ev.tool))); apHd.appendChild(aiEl('span', '', QI18N.t('aih.need_approval', { tool: ev.tool || '' }))); card.appendChild(apHd);
+  if(ev.scope) card.appendChild(aiEl('div', 's', QI18N.t('aih.scope_lbl', { scope: ev.scope })));
   // preview 是给人看的预览：write_file/edit_file 为紧凑 diff，shell 为「$ 命令」
   if(ev.preview){
     const pv = aiEl('pre', 'ai-appr-prev', '');
@@ -607,9 +628,9 @@ function aiApprovalCard(ev, container){
     card.appendChild(pv);
   }
   const btns = aiEl('div', 'btns');
-  const bAllow = aiEl('button', 'ai-btn pri', '允许'); bAllow.type = 'button';
-  const bDeny = aiEl('button', 'ai-btn danger', '拒绝'); bDeny.type = 'button';
-  const bAlways = aiEl('button', 'ai-btn', '始终允许'); bAlways.type = 'button';
+  const bAllow = aiEl('button', 'ai-btn pri', QI18N.t('aih.allow')); bAllow.type = 'button';
+  const bDeny = aiEl('button', 'ai-btn danger', QI18N.t('aih.deny')); bDeny.type = 'button';
+  const bAlways = aiEl('button', 'ai-btn', QI18N.t('aih.always_allow')); bAlways.type = 'button';
   btns.appendChild(bAllow); btns.appendChild(bDeny); btns.appendChild(bAlways);
   card.appendChild(btns);
   const chat = container || document.getElementById('aiChat');
@@ -626,16 +647,16 @@ function aiApprovalCard(ev, container){
     return true;
   };
   card.__expire = function(){
-    markDone('已过期 / 已失效', true);
+    markDone(QI18N.t('aih.expired_invalid'), true);
   };
   const settle = function(approved, always){
-    if(!markDone('已' + (approved ? '允许' : '拒绝') + (always ? '（始终）' : ''), false)) return;
+    if(!markDone(QI18N.t(approved ? 'aih.allowed' : 'aih.denied') + (always ? QI18N.t('aih.always_paren') : ''), false)) return;
     fetch(CORE + '/api/ai/approve', {
       method: 'POST',
       headers: {'Content-Type': 'application/json'},
       body: JSON.stringify({conversationId: aiS.conversationId, requestId: ev.requestId,
                             approved: !!approved, always: !!always})
-    }).catch(function(e){ aiAddMsg('err', '审批答复失败：' + ((e && e.message) || e)); });
+    }).catch(function(e){ aiAddMsg('err', QI18N.t('aih.appr_fail', { msg: (e && e.message) || e })); });
   };
   bAllow.onclick = function(){ settle(true, false); };
   bDeny.onclick = function(){ settle(false, false); };
@@ -722,7 +743,7 @@ function aiApplyEvent(ev, live){
       aiPendingClear(live);
       aiReasoningFinalize(live);
       if(ev.message) aiS.conversationId = ev.message;
-      aiSetStatus('完成');
+      aiSetStatus(QI18N.t('rs.done_btn'));
       break;
     case 'end':
       aiPendingClear(live);
@@ -731,7 +752,7 @@ function aiApplyEvent(ev, live){
     case 'error': {
       aiPendingClear(live);
       aiReasoningFinalize(live);
-      const errMsg = ev.error || '发生错误';
+      const errMsg = ev.error || QI18N.t('aih.error_generic');
       // 后端 Runner 与 handleAIChat 可能先后上报同一条错误，本轮内去重避免出现双错误框。
       if(!live.hadError || live.lastErrText !== errMsg){
         live.hadError = true;
@@ -843,7 +864,7 @@ async function aiDispatchItem(item){
     aiS.ctxDirty = false;
     if(got.missing.length){
       const chat = document.getElementById('aiChat');
-      const warn = aiEl('div', 'ai-msg system', '有 ' + got.missing.length + ' 条会话取不到正文（可能已被清理）：' + got.missing.join('、'));
+      const warn = aiEl('div', 'ai-msg system', QI18N.t('aih.missing_flows_warn', { n: got.missing.length, ids: got.missing.join('、') }));
       if(chat && live.turn && live.turn.parentNode === chat) chat.insertBefore(warn, live.turn);
       else if(chat) chat.appendChild(warn);
     }
@@ -885,9 +906,9 @@ async function aiDispatchItem(item){
   }catch(err){
     aiPendingClear(live);
     if(err && err.name === 'AbortError'){
-      if(aiS.stopReason !== 'interrupt'){ aiAddMsg('system', '已停止'); }
+      if(aiS.stopReason !== 'interrupt'){ aiAddMsg('system', QI18N.t('aih.stopped')); }
     }else{
-      const msg = '请求失败：' + ((err && err.message) || err);
+      const msg = QI18N.t('aih.req_fail_msg', { msg: (err && err.message) || err });
       if(!live.hadError){
         live.hadError = true;
         live.lastErrText = msg;
@@ -915,13 +936,13 @@ async function aiDispatchItem(item){
       aiS.pendingInterrupt = null;
       setTimeout(function(){ aiDispatchItem(next); }, 0);
     }else if(reason === 'user'){
-      aiSetStatus(aiS.queue.length ? ('已停止（队列中仍有 ' + aiS.queue.length + ' 条待发）') : '已停止');
+      aiSetStatus(aiS.queue.length ? QI18N.t('aih.stopped_queue_n', { n: aiS.queue.length }) : QI18N.t('aih.stopped'));
     }else if(aiS.queue.length){
       const next = aiS.queue.shift();
       aiRenderQueue();
       setTimeout(function(){ aiDispatchItem(next); }, 0);
     }else{
-      aiSetStatus('就绪');
+      aiSetStatus(QI18N.t('aic.ready'));
     }
   }
 }
@@ -939,13 +960,13 @@ async function aiStopCurrent(reason){
     });
   }catch(e){}
   if(reason !== 'interrupt'){
-    aiSetStatus(aiS.queue.length ? ('已停止（队列中仍有 ' + aiS.queue.length + ' 条待发）') : '已停止');
+    aiSetStatus(aiS.queue.length ? QI18N.t('aih.stopped_queue_n', { n: aiS.queue.length }) : QI18N.t('aih.stopped'));
   }
 }
 async function initAIWindow(){
   await aiWhenReady();
   document.body.classList.add('aiwin');
-  document.title = 'AI 助手 — qing';
+  document.title = QI18N.t('aih.win_title');
   applyThemeFromLocalOrSSR();
   // 以内核的有效值为准（system 模式下 WebView2 的 prefers-color-scheme 不等于 Windows 应用外观）
   try{ await syncThemeFromKernel(); }catch(e){}
@@ -1009,7 +1030,7 @@ async function initAIWindow(){
     qClr.onclick = function(){
       aiS.queue = [];
       aiRenderQueue();
-      if(!aiS.sending) aiSetStatus('就绪');
+      if(!aiS.sending) aiSetStatus(QI18N.t('aic.ready'));
     };
   }
 
@@ -1152,10 +1173,10 @@ async function initAIWindow(){
       aiFillPerms(cfg);
       aiFillTemplates((j && j.templates) || []);
     }else{
-      aiAddMsg('err', '读取 AI 配置失败：HTTP ' + r.status);
+      aiAddMsg('err', QI18N.t('ais.load_fail', { msg: 'HTTP ' + r.status }));
     }
   }catch(e){
-    aiAddMsg('err', '读取 AI 配置失败：' + ((e && e.message) || e));
+    aiAddMsg('err', QI18N.t('ais.load_fail', { msg: (e && e.message) || e }));
   }
   aiMaybeEmpty();
   aiAutoGrow();

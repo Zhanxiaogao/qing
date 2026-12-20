@@ -11,6 +11,7 @@ package main
 // - 空 bpID = 新建意图（同一时刻只开一个新建窗）。
 
 import (
+	"qing/core/internal/i18n"
 	"net/url"
 	"sync"
 
@@ -31,11 +32,11 @@ var (
 func openBreakpointEditWindow(mainWin webview.WebView, mainHwnd uintptr, uiURL, bpID, bpName string, dark bool) bool {
 	key := bpID
 	path := "/bpedit"
-	title := "断点详情 — qing"
+	title := shellT(i18n.KeyShellTitleBpEdit)
 	if bpID != "" {
 		path = "/bpedit?id=" + url.QueryEscape(bpID)
 		if bpName != "" {
-			title = "编辑：" + bpName
+			title = shellT(i18n.KeyShellTitleEditItem, "name", bpName)
 		}
 	} else {
 		key = "__new__"

@@ -19,6 +19,7 @@ package uisrv
 // 否则一个 name=../../config.json 就能覆盖配置（这是本文件最需要注意的一条）。
 
 import (
+	"qing/core/internal/i18n"
 	"context"
 	"encoding/json"
 	"io"
@@ -76,7 +77,7 @@ func (a *Server) handleScriptFile(w http.ResponseWriter, r *http.Request) {
 	case "GET":
 		name := scriptFileName(r.URL.Query().Get("name"))
 		if name == "" {
-			http.Error(w, "非法文件名", 400)
+			http.Error(w, a.tReq(r, i18n.KeyCoreErrScriptBadName), 400)
 			return
 		}
 		p := filepath.Join(a.scriptDir(), name)
@@ -99,26 +100,26 @@ func (a *Server) handleScriptFile(w http.ResponseWriter, r *http.Request) {
 		}
 		name := scriptFileName(in.Name)
 		if name == "" {
-			http.Error(w, "非法文件名（只允许单层的 .py/.js/.mjs/.cjs/.txt）", 400)
+			http.Error(w, a.tReq(r, i18n.KeyCoreErrScriptBadNameExt), 400)
 			return
 		}
 		if len(in.Content) > scriptFileMaxBytes {
-			http.Error(w, "脚本内容超过 1MB 上限", 400)
+			http.Error(w, a.tReq(r, i18n.KeyCoreErrScriptTooLarge), 400)
 			return
 		}
 		dir := a.scriptDir()
 		if err := os.MkdirAll(dir, 0o755); err != nil {
-			http.Error(w, "创建脚本目录失败："+err.Error(), 500)
+			http.Error(w, a.tReq(r, i18n.KeyCoreErrScriptMkdirFail, "err", err.Error()), 500)
 			return
 		}
 		p := filepath.Join(dir, name)
 		// 双保险：即便名字校验被绕过，也不许写出 scripts/。
 		if rel, err := filepath.Rel(dir, p); err != nil || strings.HasPrefix(rel, "..") {
-			http.Error(w, "非法路径", 400)
+			http.Error(w, a.tReq(r, i18n.KeyCoreErrScriptBadPath), 400)
 			return
 		}
 		if err := os.WriteFile(p, []byte(in.Content), 0o644); err != nil {
-			http.Error(w, "写入失败："+err.Error(), 500)
+			http.Error(w, a.tReq(r, i18n.KeyCoreErrScriptWriteFail, "err", err.Error()), 500)
 			return
 		}
 		writeJSON(w, 200, map[string]any{"ok": true, "name": name, "path": p})
@@ -195,11 +196,11 @@ func (a *Server) handleScriptEnv(w http.ResponseWriter, r *http.Request) {
 		// 只做基本防呆：允许空（走 PATH）或绝对路径。不做「文件必须存在」的强校验 ——
 		// 用户可能先填好、再把解释器拷过来（与脚本文件那条同样的取舍）。
 		if py != "" && strings.ContainsAny(py, "\r\n") {
-			http.Error(w, "Python 路径含非法字符", 400)
+			http.Error(w, a.tReq(r, i18n.KeyCoreErrScriptPythonBad), 400)
 			return
 		}
 		if nd != "" && strings.ContainsAny(nd, "\r\n") {
-			http.Error(w, "Node 路径含非法字符", 400)
+			http.Error(w, a.tReq(r, i18n.KeyCoreErrScriptNodeBad), 400)
 			return
 		}
 		next := proxyExtConfigClone(cfg)
@@ -259,11 +260,11 @@ func (a *Server) handleScriptTpl(w http.ResponseWriter, r *http.Request) {
 		}
 		data, _ := json.MarshalIndent(in.Items, "", "  ")
 		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
-			http.Error(w, "创建目录失败："+err.Error(), 500)
+			http.Error(w, a.tReq(r, i18n.KeyCoreErrMkdirFail, "err", err.Error()), 500)
 			return
 		}
 		if err := os.WriteFile(path, data, 0o644); err != nil {
-			http.Error(w, "写入失败："+err.Error(), 500)
+			http.Error(w, a.tReq(r, i18n.KeyCoreErrScriptWriteFail, "err", err.Error()), 500)
 			return
 		}
 		writeJSON(w, 200, map[string]any{"ok": true, "items": in.Items})

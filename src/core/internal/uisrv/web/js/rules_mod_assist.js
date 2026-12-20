@@ -14,14 +14,14 @@
   const MA_HOST_SID = 'ma-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 7);
 
   const MA_FMT_LABEL = {
-    flow: '抓包样本',
-    http: 'HTTP 报文',
-    json: 'JSON 正文',
-    form: '表单正文',
-    query: 'URL 参数',
-    headers: '头部列表',
-    text: '纯文本',
-    empty: '未载入样本',
+    get flow(){ return QI18N.t('ma.fmt_flow'); },
+    get http(){ return QI18N.t('ma.fmt_http'); },
+    get json(){ return QI18N.t('ma.fmt_json'); },
+    get form(){ return QI18N.t('ma.fmt_form'); },
+    get query(){ return QI18N.t('ma.fmt_query'); },
+    get headers(){ return QI18N.t('ma.fmt_headers'); },
+    get text(){ return QI18N.t('ma.fmt_text'); },
+    get empty(){ return QI18N.t('ma.fmt_empty'); },
   };
 
   function maIco(name, fb){
@@ -40,7 +40,7 @@
     chevronDown: () => maIco('ui_chevron_down', '▾'),
   };
 
-  function maCopyText(text, okMsg){ return qCopyText(text, okMsg || '已复制'); }
+  function maCopyText(text, okMsg){ return qCopyText(text, okMsg || QI18N.t('common.copied')); }
 
   let maChannel = null;
   function getMaChannel(){
@@ -160,8 +160,8 @@
   }
   function allowedTabs(){
     return currentSide() === 'request'
-      ? [['query', '参数'], ['header', '请求头'], ['body', '请求体']]
-      : [['header', '响应头'], ['body', '响应体']];
+      ? [['query', QI18N.t('fa.tab_query')], ['header', QI18N.t('fl.find_req_header')], ['body', QI18N.t('fl.find_req_body')]]
+      : [['header', QI18N.t('fl.find_resp_header')], ['body', QI18N.t('fl.find_resp_body')]];
   }
 
   // ---- 宿主与独立窗桥接 ----
@@ -196,9 +196,9 @@
     }, 100);
   }
   function applyOpToHost(op){
-    if(!op || !op.scope || !op.action) return { ok: false, msg: '无效的修改操作' };
+    if(!op || !op.scope || !op.action) return { ok: false, msg: QI18N.t('ma.invalid_op') };
     if(typeof isModifyType === 'function' && !isModifyType(reType)){
-      return { ok: false, msg: '当前重写详情窗不处于修改请求/修改响应模式' };
+      return { ok: false, msg: QI18N.t('ma.wrong_mode') };
     }
     if(!Array.isArray(reDraft.mods)) reDraft.mods = [];
     let autoEnabled = false;
@@ -214,11 +214,11 @@
     if(typeof notifyModChanged === 'function') notifyModChanged();
     const summary = typeof modOpSummary === 'function' ? modOpSummary(op) : (op.scope + '/' + op.action);
     if(autoEnabled){
-      const sideLabel = reType === 'modifyResponse' ? '响应' : '请求';
-      const scopeName = op.scope === 'query' ? '参数' : op.scope === 'header' ? (sideLabel + '头') : (sideLabel + '体');
-      return { ok: true, msg: '已自动启用「' + scopeName + '」并推送：' + summary };
+      const sideLabel = reType === 'modifyResponse' ? QI18N.t('col.resp') : QI18N.t('col.req');
+      const scopeName = op.scope === 'query' ? QI18N.t('fa.tab_query') : op.scope === 'header' ? QI18N.t('re.part_hdr', { side: sideLabel }) : QI18N.t('re.part_body', { side: sideLabel });
+      return { ok: true, msg: QI18N.t('ma.pushed_enabled', { scope: scopeName, sum: summary }) };
     }
-    return { ok: true, msg: '已推送：' + summary };
+    return { ok: true, msg: QI18N.t('ma.pushed', { sum: summary }) };
   }
   function handleHostIncomingCmd(msg){
     if(!msg || msg.type !== 'cmd' || msg.sid !== MA_HOST_SID || !msg.reqId) return;
@@ -311,13 +311,13 @@
 
   function syncHeaderMeta(){
     const ctx = getRuleCtx();
-    const sideText = ctx.reType === 'modifyResponse' ? '修改响应' : '修改请求';
+    const sideText = ctx.reType === 'modifyResponse' ? QI18N.t('re.type_mod_resp_n') : QI18N.t('re.type_mod_req_n');
     const side = $('#maSideTag');
     if(side) side.textContent = sideText;
     if(isStandaloneWin()){
       const rn = ctx.ruleName ? (' · ' + ctx.ruleName) : '';
       const titleEl = document.querySelector('#childTitleBar .ctb-title');
-      if(titleEl) titleEl.textContent = '修改助手（' + sideText + '）' + rn;
+      if(titleEl) titleEl.textContent = QI18N.t('ma.title_side', { side: sideText }) + rn;
     }
   }
 
@@ -325,7 +325,7 @@
     st.appliedCount = Math.max(0, st.appliedCount + (delta || 0));
     const b = $('#maAppliedBadge');
     if(b){
-      b.textContent = '已推送 ' + st.appliedCount + ' 条';
+      b.textContent = QI18N.t('ma.pushed_n', { n: st.appliedCount });
       b.hidden = st.appliedCount === 0;
     }
   }
@@ -343,39 +343,39 @@
     d.className = 'rpd da-dlg ma-dlg';
     d.innerHTML = ''
       + '<div class="rpd-head da-head">'
-      +   '<span class="da-title">修改助手</span>'
-      +   '<span class="da-side-tag" id="maSideTag">修改请求</span>'
-      +   '<span class="da-applied-badge" id="maAppliedBadge" hidden>已推送 0 条</span>'
+      +   '<span class="da-title">' + esc(QI18N.t('re.mod_assist')) + '</span>'
+      +   '<span class="da-side-tag" id="maSideTag">' + esc(QI18N.t('re.type_mod_req_n')) + '</span>'
+      +   '<span class="da-applied-badge" id="maAppliedBadge" hidden>' + esc(QI18N.t('ma.pushed_n', { n: 0 })) + '</span>'
       +   '<span class="spacer"></span>'
-      +   '<button class="btn sm" id="maCloseX" type="button">关闭</button>'
+      +   '<button class="btn sm" id="maCloseX" type="button">' + esc(QI18N.t('common.close')) + '</button>'
       + '</div>'
       + '<div class="da-topbar ma-topbar">'
       +   '<div class="da-flow-pick">'
-      +     '<label class="da-lbl">抓包样本</label>'
+      +     '<label class="da-lbl">' + esc(QI18N.t('ma.fmt_flow')) + '</label>'
       +     '<select data-qsel class="re-type da-flow-sel" id="maFlowSel"></select>'
       +     '<div class="da-kw-wrap">'
-      +       '<input class="re-input da-flow-kw" id="maFlowKw" data-qsearch placeholder="筛选最近抓包..." spellcheck="false">'
+      +       '<input class="re-input da-flow-kw" id="maFlowKw" data-qsearch placeholder="' + esc(QI18N.t('ma.filter_flow_ph')) + '" spellcheck="false">'
       +     '</div>'
-      +     '<button class="btn sm da-btn-nowrap" id="maRefreshBtn" type="button" title="刷新最近抓包列表">刷新</button>'
-      +     '<button class="btn sm da-btn-nowrap" id="maRawToggle" type="button" title="粘贴原始 HTTP / JSON / Query / Headers 样本">粘贴报文</button>'
+      +     '<button class="btn sm da-btn-nowrap" id="maRefreshBtn" type="button" data-tip="' + esc(QI18N.t('ma.refresh_flow_tip')) + '">' + esc(QI18N.t('dp.refresh')) + '</button>'
+      +     '<button class="btn sm da-btn-nowrap" id="maRawToggle" type="button" data-tip="' + esc(QI18N.t('ma.paste_raw_tip')) + '">' + esc(QI18N.t('ma.paste_raw')) + '</button>'
       +   '</div>'
       +   '<div class="ma-raw-box" id="maRawBox" hidden>'
       +     '<div class="ma-raw-hd">'
-      +       '<span>粘贴原始报文（自动识别 HTTP、JSON、表单正文、Query、Headers）</span>'
+      +       '<span>' + esc(QI18N.t('ma.paste_raw_hint')) + '</span>'
       +       '<div class="ma-raw-hd-acts">'
       +         '<select data-qsel class="re-type ma-raw-type" id="maRawType">'
-      +           '<option value="auto" selected>自动识别</option>'
-      +           '<option value="form">表单正文</option>'
-      +           '<option value="http">HTTP 报文</option>'
-      +           '<option value="json">JSON 正文</option>'
-      +           '<option value="query">URL 参数</option>'
-      +           '<option value="headers">请求/响应头</option>'
-      +           '<option value="text">纯文本</option>'
+      +           '<option value="auto" selected>' + esc(QI18N.t('ma.auto_detect')) + '</option>'
+      +           '<option value="form">' + esc(QI18N.t('ma.fmt_form')) + '</option>'
+      +           '<option value="http">' + esc(QI18N.t('ma.fmt_http')) + '</option>'
+      +           '<option value="json">' + esc(QI18N.t('ma.fmt_json')) + '</option>'
+      +           '<option value="query">' + esc(QI18N.t('ma.fmt_query')) + '</option>'
+      +           '<option value="headers">' + esc(QI18N.t('ma.req_resp_hdr')) + '</option>'
+      +           '<option value="text">' + esc(QI18N.t('ma.fmt_text')) + '</option>'
       +         '</select>'
-      +         '<button class="btn sm" id="maRawClear" type="button">清空</button>'
+      +         '<button class="btn sm" id="maRawClear" type="button">' + esc(QI18N.t('jank.clear_btn')) + '</button>'
       +       '</div>'
       +     '</div>'
-      +     '<textarea class="re-input ma-raw-ta" id="maRawTa" rows="4" placeholder="粘贴 HTTP 报文、JSON 正文、app_id=10002&data=%7B... 或 Header: Value ..." spellcheck="false"></textarea>'
+      +     '<textarea class="re-input ma-raw-ta" id="maRawTa" rows="4" placeholder="' + esc(QI18N.t('ma.raw_ta_ph')) + '" spellcheck="false"></textarea>'
       +   '</div>'
       + '</div>'
       + '<div class="da-main ma-main" id="maMain">'
@@ -383,33 +383,33 @@
       +     '<div class="det-head ma-det-head">'
       +       '<div class="det-tabs" id="maTabSeg"></div>'
       +       '<div class="det-badges ma-head-tools" id="maHeadTools">'
-      +         '<span class="da-fmt-tag" id="maFmtTag">未载入样本</span>'
+      +         '<span class="da-fmt-tag" id="maFmtTag">' + esc(QI18N.t('ma.fmt_empty')) + '</span>'
       +       '</div>'
       +     '</div>'
       +     '<div class="ma-browser" id="maBrowser"></div>'
       +   '</div>'
-      +   '<div class="ma-split-x" id="maSplitX" title="拖拽调整左右分栏宽度，双击恢复默认"></div>'
+      +   '<div class="ma-split-x" id="maSplitX" data-tip="' + esc(QI18N.t('ma.split_x_tip')) + '"></div>'
       +   '<div class="da-right ma-right" id="maRightPane">'
       +     '<div class="da-sec ma-builder-sec" id="maBuilderSec">'
       +       '<div class="da-sec-h">'
-      +         '<span>快捷生成修改规则</span>'
-      +         '<span class="da-type-tag" id="maSelTag">点选左侧字段自动填入</span>'
+      +         '<span>' + esc(QI18N.t('ma.quick_gen')) + '</span>'
+      +         '<span class="da-type-tag" id="maSelTag">' + esc(QI18N.t('ma.pick_field_hint')) + '</span>'
       +       '</div>'
       +       '<div class="ma-builder-body" id="maBuilderBody"></div>'
       +       '<div class="ma-builder-foot">'
-      +         '<div class="ma-builder-foot-left" id="maBuilderFootLeft"><span class="ma-builder-hint">点选左侧字段后推送，自动刷新下方 Diff</span></div>'
+      +         '<div class="ma-builder-foot-left" id="maBuilderFootLeft"><span class="ma-builder-hint">' + esc(QI18N.t('ma.builder_hint')) + '</span></div>'
       +         '<span class="spacer"></span>'
-      +         '<button class="btn sm primary da-btn-nowrap" id="maPushBtn" type="button" title="推送后自动写入重写详情并刷新下方 Diff">推送到重写详情</button>'
+      +         '<button class="btn sm primary da-btn-nowrap" id="maPushBtn" type="button" data-tip="' + esc(QI18N.t('ma.push_tip')) + '">' + esc(QI18N.t('ma.push_btn')) + '</button>'
       +       '</div>'
       +     '</div>'
-      +     '<div class="ma-split-y" id="maSplitY" title="拖拽调整上下区域高度，双击恢复自适应"></div>'
+      +     '<div class="ma-split-y" id="maSplitY" data-tip="' + esc(QI18N.t('ma.split_y_tip')) + '"></div>'
       +     '<div class="da-sec ma-diff-sec" id="maDiffSec">'
       +       '<div class="da-sec-h ma-diff-head">'
-      +         '<span>实时 Diff 试算</span>'
+      +         '<span>' + esc(QI18N.t('ma.live_diff')) + '</span>'
       +         '<div class="ma-diff-tools">'
-      +           '<button type="button" class="ma-diff-tbtn" id="maDiffCtxBtn" title="切换仅看变更 / 带 2 行上下文">带上下文</button>'
-      +           '<button type="button" class="ma-diff-tbtn" id="maDiffCopyBtn" title="复制修改后的报文" hidden>复制修改后</button>'
-      +           '<button type="button" class="ma-hit-pill tabular-nums" id="maHitPill" title="点击展开或收起各条规则命中明细">等待试算</button>'
+      +           '<button type="button" class="ma-diff-tbtn" id="maDiffCtxBtn" data-tip="' + esc(QI18N.t('ma.diff_ctx_tip')) + '">' + esc(QI18N.t('ma.diff_ctx')) + '</button>'
+      +           '<button type="button" class="ma-diff-tbtn" id="maDiffCopyBtn" data-tip="' + esc(QI18N.t('ma.diff_copy_tip')) + '" hidden>' + esc(QI18N.t('ma.diff_copy')) + '</button>'
+      +           '<button type="button" class="ma-hit-pill tabular-nums" id="maHitPill" data-tip="' + esc(QI18N.t('ma.hit_pill_tip')) + '">' + esc(QI18N.t('ma.waiting_eval')) + '</button>'
       +         '</div>'
       +       '</div>'
       +       '<div class="ma-hits-panel" id="maHitsPanel" hidden></div>'
@@ -659,15 +659,15 @@
   function renderFlowSelect(){
     const sel = $('#maFlowSel');
     if(!sel) return;
-    const opts = ['<option value="">选择最近抓包…</option>'];
+    const opts = ['<option value="">' + esc(QI18N.t('ma.select_recent_flow')) + '</option>'];
     const ctx = getRuleCtx();
     const hasCurInList = st.flowId && st.recentFlows.some(it => it.id === st.flowId);
     if(st.flowId && !hasCurInList){
-      const lbl = '[当前会话] ' + (ctx.ruleUrl || st.flowId);
+      const lbl = QI18N.t('ma.cur_session_tag') + (ctx.ruleUrl || st.flowId);
       opts.push(`<option value="${esc(st.flowId)}" selected>${esc(lbl)}</option>`);
     }
     st.recentFlows.forEach(it => {
-      const tag = it.matched ? '[命中] ' : '';
+      const tag = it.matched ? QI18N.t('ma.hit_tag') : '';
       const sc = it.statusCode ? (' ' + it.statusCode) : '';
       const label = `${tag}${it.method || 'GET'}${sc} ${it.url || it.path || it.id}`;
       opts.push(`<option value="${esc(it.id)}"${st.flowId === it.id ? ' selected' : ''}>${esc(label)}</option>`);
@@ -878,20 +878,20 @@
     }));
     const total = rawItems.length;
     const sortDir = st.kvSort[tab] || 'none';
-    const title = tab === 'query' ? 'URL 参数' : (currentSide() === 'response' ? '响应头' : '请求头');
+    const title = tab === 'query' ? QI18N.t('ma.fmt_query') : (currentSide() === 'response' ? QI18N.t('fl.find_resp_header') : QI18N.t('fl.find_req_header'));
     const sortIcon = sortDir === 'asc' ? MA_ICONS.sortAsc() : (sortDir === 'desc' ? MA_ICONS.sortDesc() : MA_ICONS.sortNone());
-    const sortTip = sortDir === 'asc' ? '排序：按名称升序' : (sortDir === 'desc' ? '排序：按名称降序' : '排序：默认顺序');
+    const sortTip = sortDir === 'asc' ? QI18N.t('df.sort_asc') : (sortDir === 'desc' ? QI18N.t('df.sort_desc') : QI18N.t('df.sort_default'));
 
     const filterHtml = total > 0
       ? `<div class="qd-filter-box">${MA_ICONS.search()}`
-        + `<input type="text" data-ma-filter="1" data-qsearch placeholder="筛选名称或值…" spellcheck="false" value="${esc(st.searchByTab[tab] || '')}">`
+        + `<input type="text" data-ma-filter="1" data-qsearch placeholder="${esc(QI18N.t('df.filter_kv_ph'))}" spellcheck="false" value="${esc(st.searchByTab[tab] || '')}">`
         + `<span class="qd-filter-count" id="maKvFilterCnt"></span>`
         + `</div>`
       : '';
     const toolsHtml = ''
-      + `<button type="button" class="tb" data-ma-qt="json" data-tip="复制为 JSON">${MA_ICONS.json()}</button>`
+      + `<button type="button" class="tb" data-ma-qt="json" data-tip="${esc(QI18N.t('df.copy_as_json'))}">${MA_ICONS.json()}</button>`
       + `<button type="button" class="tb${sortDir !== 'none' ? ' on' : ' is-muted'}" data-ma-qt="sort" data-tip="${sortTip}">${sortIcon}</button>`
-      + `<button type="button" class="tb" data-ma-qt="copy" data-tip="复制全部">${MA_ICONS.copy()}</button>`;
+      + `<button type="button" class="tb" data-ma-qt="copy" data-tip="${esc(QI18N.t('bc.copy_all'))}">${MA_ICONS.copy()}</button>`;
 
     box.innerHTML = ''
       + `<div class="reqhdr qd-tbl-wrap ma-kv-wrap">`
@@ -924,11 +924,11 @@
       if(cntEl) cntEl.textContent = qLow ? `${currentFiltered.length}/${total}` : '';
 
       if(!total){
-        scroll.innerHTML = `<div class="qd-empty empty-hdr">当前样本暂无${tab === 'query' ? '查询参数' : '头部'}</div>`;
+        scroll.innerHTML = `<div class="qd-empty empty-hdr">${esc(QI18N.t('ma.sample_no_side', { side: tab === 'query' ? QI18N.t('dbt.query_params') : 'Header' }))}</div>`;
         return;
       }
       if(!currentFiltered.length){
-        scroll.innerHTML = `<div class="qd-empty">无匹配项（共 ${total} 条）</div>`;
+        scroll.innerHTML = `<div class="qd-empty">${esc(QI18N.t('df.no_match_total', { total: total }))}</div>`;
         return;
       }
 
@@ -940,8 +940,8 @@
             + `<td class="qd-v rhv hv rh-cell" data-ma-col="v">`
             +   `<div class="qd-v-line"><span class="qd-v-txt">${esc(it.value)}</span></div>`
             +   `<span class="qd-row-acts">`
-            +     `<button type="button" class="qd-mini-btn" data-ma-cpv="${i}" data-tip="复制值">${MA_ICONS.copy()}</button>`
-            +     `<button type="button" class="qd-mini-btn" data-ma-cpl="${i}" data-tip="复制整行">${MA_ICONS.text()}</button>`
+            +     `<button type="button" class="qd-mini-btn" data-ma-cpv="${i}" data-tip="${esc(QI18N.t('bc.copy_value'))}">${MA_ICONS.copy()}</button>`
+            +     `<button type="button" class="qd-mini-btn" data-ma-cpl="${i}" data-tip="${esc(QI18N.t('df.copy_line'))}">${MA_ICONS.text()}</button>`
             +   `</span>`
             + `</td></tr>`;
         }).join('') + `</tbody></table>`;
@@ -965,14 +965,14 @@
         btn.onclick = (e) => {
           e.stopPropagation();
           const it = currentFiltered[Number(btn.getAttribute('data-ma-cpv'))];
-          if(it) maCopyText(it.value, '已复制值');
+          if(it) maCopyText(it.value, QI18N.t('df.copied_value'));
         };
       });
       scroll.querySelectorAll('[data-ma-cpl]').forEach(btn => {
         btn.onclick = (e) => {
           e.stopPropagation();
           const it = currentFiltered[Number(btn.getAttribute('data-ma-cpl'))];
-          if(it) maCopyText(tab === 'query' ? `${it.key}=${it.value}` : `${it.key}: ${it.value}`, '已复制整行');
+          if(it) maCopyText(tab === 'query' ? `${it.key}=${it.value}` : `${it.key}: ${it.value}`, QI18N.t('df.copied_line'));
         };
       });
       updateBrowserSelectionClass();
@@ -1006,12 +1006,12 @@
           btn.classList.toggle('on', next !== 'none');
           btn.classList.toggle('is-muted', next === 'none');
           btn.innerHTML = next === 'asc' ? MA_ICONS.sortAsc() : (next === 'desc' ? MA_ICONS.sortDesc() : MA_ICONS.sortNone());
-          btn.setAttribute('data-tip', next === 'asc' ? '排序：按名称升序' : (next === 'desc' ? '排序：按名称降序' : '排序：默认顺序'));
+          btn.setAttribute('data-tip', next === 'asc' ? QI18N.t('df.sort_asc') : (next === 'desc' ? QI18N.t('df.sort_desc') : QI18N.t('df.sort_default')));
           renderRows();
         } else if(act === 'copy'){
           const sep = tab === 'query' ? '=' : ': ';
           const joiner = tab === 'query' ? '&' : '\n';
-          maCopyText(currentFiltered.map(r => `${r.key}${sep}${r.value}`).join(joiner), `已复制 ${currentFiltered.length} 项`);
+          maCopyText(currentFiltered.map(r => `${r.key}${sep}${r.value}`).join(joiner), QI18N.t('dv.copied_n_items', { n: currentFiltered.length }));
         } else if(act === 'json'){
           const obj = {};
           currentFiltered.forEach(r => {
@@ -1021,7 +1021,7 @@
               obj[r.key] = r.value;
             }
           });
-          maCopyText(JSON.stringify(obj, null, 2), '已复制为 JSON');
+          maCopyText(JSON.stringify(obj, null, 2), QI18N.t('df.copied_json'));
         }
       };
     });
@@ -1044,11 +1044,11 @@
       const prevRect = prevSeg ? prevSeg._indRect : undefined;
       slot.innerHTML = ''
         + `<div class="qseg ma-hseg" id="maBodyViewSeg">`
-        +   `<button type="button" class="qseg-btn ma-hseg-btn${isTree ? ' on' : ''}" data-bview="tree">树形</button>`
+        +   `<button type="button" class="qseg-btn ma-hseg-btn${isTree ? ' on' : ''}" data-bview="tree">${esc(QI18N.t('ma.view_tree'))}</button>`
         +   `<button type="button" class="qseg-btn ma-hseg-btn${!isTree ? ' on' : ''}" data-bview="json">JSON</button>`
         + `</div>`
-        + (!isTree ? `<button type="button" class="tb${st.bodyWrap ? ' on' : ''}" data-ma-bt="wrap" data-tip="自动折行">${MA_ICONS.wrap()}</button>` : '')
-        + `<button type="button" class="tb" data-ma-bt="copy" data-tip="复制格式化 JSON">${MA_ICONS.copy()}</button>`;
+        + (!isTree ? `<button type="button" class="tb${st.bodyWrap ? ' on' : ''}" data-ma-bt="wrap" data-tip="${esc(QI18N.t('dv.wrap'))}">${MA_ICONS.wrap()}</button>` : '')
+        + `<button type="button" class="tb" data-ma-bt="copy" data-tip="${esc(QI18N.t('dv.copy_fmt_json'))}">${MA_ICONS.copy()}</button>`;
       const seg = slot.querySelector('#maBodyViewSeg');
       if(seg && typeof syncTabIndicator === 'function'){
         const wantAnim = !!st._bodyViewAnim;
@@ -1075,7 +1075,7 @@
         btn.onclick = () => {
           const act = btn.getAttribute('data-ma-bt');
           if(act === 'copy'){
-            maCopyText(pretty, '已复制格式化 JSON');
+            maCopyText(pretty, QI18N.t('dv.copied_fmt_json'));
           } else if(act === 'wrap'){
             st.bodyWrap = !st.bodyWrap;
             btn.classList.toggle('on', st.bodyWrap);
@@ -1094,11 +1094,11 @@
       const prevRect = prevSeg ? prevSeg._indRect : undefined;
       slot.innerHTML = ''
         + `<div class="qseg ma-hseg" id="maFormViewSeg">`
-        +   `<button type="button" class="qseg-btn ma-hseg-btn${isGroup ? ' on' : ''}" data-fview="group">分组</button>`
-        +   `<button type="button" class="qseg-btn ma-hseg-btn${!isGroup ? ' on' : ''}" data-fview="raw">原文</button>`
+        +   `<button type="button" class="qseg-btn ma-hseg-btn${isGroup ? ' on' : ''}" data-fview="group">${esc(QI18N.t('ma.view_group'))}</button>`
+        +   `<button type="button" class="qseg-btn ma-hseg-btn${!isGroup ? ' on' : ''}" data-fview="raw">${esc(QI18N.t('ma.view_raw'))}</button>`
         + `</div>`
-        + (!isGroup ? `<button type="button" class="tb${st.bodyWrap ? ' on' : ''}" data-ma-ft="wrap" data-tip="自动折行">${MA_ICONS.wrap()}</button>` : '')
-        + `<button type="button" class="tb" data-ma-ft="copy" data-tip="复制原始表单">${MA_ICONS.copy()}</button>`;
+        + (!isGroup ? `<button type="button" class="tb${st.bodyWrap ? ' on' : ''}" data-ma-ft="wrap" data-tip="${esc(QI18N.t('dv.wrap'))}">${MA_ICONS.wrap()}</button>` : '')
+        + `<button type="button" class="tb" data-ma-ft="copy" data-tip="${esc(QI18N.t('ma.copy_raw_form'))}">${MA_ICONS.copy()}</button>`;
       const seg = slot.querySelector('#maFormViewSeg');
       if(seg && typeof syncTabIndicator === 'function'){
         const wantAnim = !!st._formViewAnim;
@@ -1125,7 +1125,7 @@
         btn.onclick = () => {
           const act = btn.getAttribute('data-ma-ft');
           if(act === 'copy'){
-            maCopyText(bodyText, '已复制表单正文');
+            maCopyText(bodyText, QI18N.t('ma.copied_form'));
           } else if(act === 'wrap'){
             st.bodyWrap = !st.bodyWrap;
             btn.classList.toggle('on', st.bodyWrap);
@@ -1142,13 +1142,13 @@
       const bodyText = String(d.body || '');
       slot.innerHTML = ''
         + `<span class="ma-lang-pill">${esc(langLabel)}</span>`
-        + `<button type="button" class="tb${st.bodyWrap ? ' on' : ''}" data-ma-rt="wrap" data-tip="自动折行">${MA_ICONS.wrap()}</button>`
-        + `<button type="button" class="tb" data-ma-rt="copy" data-tip="复制正文">${MA_ICONS.copy()}</button>`;
+        + `<button type="button" class="tb${st.bodyWrap ? ' on' : ''}" data-ma-rt="wrap" data-tip="${esc(QI18N.t('dv.wrap'))}">${MA_ICONS.wrap()}</button>`
+        + `<button type="button" class="tb" data-ma-rt="copy" data-tip="${esc(QI18N.t('ma.copy_body'))}">${MA_ICONS.copy()}</button>`;
       slot.querySelectorAll('[data-ma-rt]').forEach(btn => {
         btn.onclick = () => {
           const act = btn.getAttribute('data-ma-rt');
           if(act === 'copy'){
-            maCopyText(bodyText, '已复制正文');
+            maCopyText(bodyText, QI18N.t('ma.copied_body'));
           } else if(act === 'wrap'){
             st.bodyWrap = !st.bodyWrap;
             btn.classList.toggle('on', st.bodyWrap);
@@ -1197,14 +1197,14 @@
         const sk = selPrefix + n.path;
         const isArrItem = /^\[\d+\]$/.test(String(n.key || ''));
         const dispKey = isArrItem ? String(n.key) : `"${n.key}"`;
-        const wildTag = n.wildPath ? '<span class="ma-wild-tag" title="支持数组通配 [*]">[*]</span>' : '';
+        const wildTag = n.wildPath ? '<span class="ma-wild-tag" data-tip="' + esc(QI18N.t('ma.wild_tip')) + '">[*]</span>' : '';
 
         let valHtml = '';
         if(n.valueType === 'object' || n.valueType === 'array'){
           const isArr = n.valueType === 'array';
           const cnt = hasKids ? n.children.length : 0;
           valHtml = `<span class="qd-jn-brace">${isArr ? '[' : '{'}</span>`
-            + `<span class="qd-jn-badge">${cnt}${isArr ? ' 项' : ' 键'}</span>`
+            + `<span class="qd-jn-badge">${esc(isArr ? QI18N.t('ms.n_items', { n: cnt }) : QI18N.t('dv.n_keys', { n: cnt }))}</span>`
             + (!cnt ? `<span class="qd-jn-brace">${isArr ? ']' : '}'}</span>` : '')
             + wildTag;
         } else {
@@ -1221,8 +1221,8 @@
           +   `<span class="qd-jn-colon">:</span>`
           +   valHtml
           +   `<span class="qd-jn-acts">`
-          +     `<button type="button" class="qd-mini-btn" data-ma-jp="${esc(n.path)}" data-tip="复制路径 (${esc(n.path)})">${MA_ICONS.path()}</button>`
-          +     `<button type="button" class="qd-mini-btn" data-ma-jv="${esc(n.path)}" data-tip="复制值">${MA_ICONS.copy()}</button>`
+          +     `<button type="button" class="qd-mini-btn" data-ma-jp="${esc(n.path)}" data-tip="${esc(QI18N.t('ma.copy_path'))} (${esc(n.path)})">${MA_ICONS.path()}</button>`
+          +     `<button type="button" class="qd-mini-btn" data-ma-jv="${esc(n.path)}" data-tip="${esc(QI18N.t('bc.copy_value'))}">${MA_ICONS.copy()}</button>`
           +   `</span>`
           + `</div>`
           + (hasKids ? `<div class="qd-jn-children" data-kids="${esc(n.path)}"${collapsed ? ' hidden' : ''}>${kidsHTML}</div>` : '')
@@ -1232,7 +1232,7 @@
     };
 
     const treeHTML = renderNodes(nodes || [], 0);
-    scroll.innerHTML = treeHTML || '<div class="qd-empty">没有匹配筛选条件的 JSON 字段</div>';
+    scroll.innerHTML = treeHTML || '<div class="qd-empty">' + esc(QI18N.t('ma.no_match_json')) + '</div>';
 
     const toggleNode = (path) => {
       const kids = scroll.querySelector(`.qd-jn-children[data-kids="${CSS.escape(path)}"]`);
@@ -1278,14 +1278,14 @@
     scroll.querySelectorAll('[data-ma-jp]').forEach(btn => {
       btn.onclick = (e) => {
         e.stopPropagation();
-        maCopyText(btn.getAttribute('data-ma-jp') || '', '已复制 JSON 路径');
+        maCopyText(btn.getAttribute('data-ma-jp') || '', QI18N.t('ma.copied_json_path'));
       };
     });
     scroll.querySelectorAll('[data-ma-jv]').forEach(btn => {
       btn.onclick = (e) => {
         e.stopPropagation();
         const n = nodeMap[btn.getAttribute('data-ma-jv')];
-        if(n) maCopyText(n.rawValue != null ? n.rawValue : n.preview, '已复制值');
+        if(n) maCopyText(n.rawValue != null ? n.rawValue : n.preview, QI18N.t('df.copied_value'));
       };
     });
     return renderedCount;
@@ -1301,12 +1301,12 @@
         + `<div class="qd-jtree-wrap ma-jtree-wrap">`
         +   `<div class="qd-jtree-bar">`
         +     `<div class="qd-filter-box">${MA_ICONS.search()}`
-        +       `<input type="text" data-ma-jt-filter="1" data-qsearch placeholder="筛选键名或值…" spellcheck="false" value="${esc(st.searchByTab.body || '')}">`
+        +       `<input type="text" data-ma-jt-filter="1" data-qsearch placeholder="${esc(QI18N.t('dv.filter_key_val_ph'))}" spellcheck="false" value="${esc(st.searchByTab.body || '')}">`
         +     `</div>`
-        +     `<button type="button" class="btn sm" data-ma-jt="expand2">展开 2 层</button>`
-        +     `<button type="button" class="btn sm" data-ma-jt="expandAll">展开全部</button>`
-        +     `<button type="button" class="btn sm" data-ma-jt="collapseAll">折叠全部</button>`
-        +     `<span class="qd-jtree-meta">${totalNodes} 节点</span>`
+        +     `<button type="button" class="btn sm" data-ma-jt="expand2">${esc(QI18N.t('dv.expand_2'))}</button>`
+        +     `<button type="button" class="btn sm" data-ma-jt="expandAll">${esc(QI18N.t('dp.expand_all'))}</button>`
+        +     `<button type="button" class="btn sm" data-ma-jt="collapseAll">${esc(QI18N.t('dp.collapse_all'))}</button>`
+        +     `<span class="qd-jtree-meta">${esc(QI18N.t('dv.n_nodes', { n: totalNodes }))}</span>`
         +   `</div>`
         +   `<div class="qd-jtree-scroll" id="maTreeScroll"></div>`
         + `</div>`;
@@ -1357,10 +1357,10 @@
       const rowsHtml = typeof buildJsonRowsHTML === 'function'
         ? buildJsonRowsHTML(rawLines, hlLines)
         : rawLines.map((ln, idx) => `<div class="jrow"><span class="jln">${idx + 1}</span><span class="jcontent">${hlLines[idx] || esc(ln) || ' '}</span></div>`).join('');
-      const clipNote = clipped ? `<div class="det-note muted">内容过大，仅高亮显示前 64KB（共 ${Math.round(pretty.length / 1024)}KB）</div>` : '';
+      const clipNote = clipped ? `<div class="det-note muted">${esc(QI18N.t('ma.clip_64k', { total: Math.round(pretty.length / 1024) }))}</div>` : '';
 
       box.innerHTML = ''
-        + `<div class="ma-code-tip"><span>划选文本自动填入「文本/正则替换」；按 JSON 路径精准修改请</span><button type="button" class="ma-switch-tree" id="maSwitchTreeBtn">切回树形视图</button></div>`
+        + `<div class="ma-code-tip"><span>${esc(QI18N.t('ma.code_tip_json'))}</span><button type="button" class="ma-switch-tree" id="maSwitchTreeBtn">${esc(QI18N.t('ma.switch_tree'))}</button></div>`
         + `<div class="ma-code-scroll det-scroll${st.bodyWrap ? ' wrap' : ''}" id="maCodeScroll">${clipNote}<div class="json-view" id="maJsonCodeView">${rowsHtml}</div></div>`;
 
       const swBtn = $('#maSwitchTreeBtn');
@@ -1390,10 +1390,10 @@
     const rowsHtml = typeof buildRawRowsHTML === 'function'
       ? buildRawRowsHTML(rawLines, hlLines)
       : rawLines.map((ln, idx) => `<div class="rawrow"><span class="rawln">${idx + 1}</span><span class="rawtext">${hlLines[idx] || esc(ln) || ' '}</span></div>`).join('');
-    const clipNote = clipped ? `<div class="det-note muted">内容过大，仅高亮显示前 64KB（共 ${Math.round(bodyText.length / 1024)}KB）</div>` : '';
+    const clipNote = clipped ? `<div class="det-note muted">${esc(QI18N.t('ma.clip_64k', { total: Math.round(bodyText.length / 1024) }))}</div>` : '';
 
     box.innerHTML = ''
-      + `<div class="ma-code-tip"><span>非 JSON 正文：划选任意文本自动填入右侧「文本/正则替换」</span></div>`
+      + `<div class="ma-code-tip"><span>${esc(QI18N.t('ma.code_tip_nonjson'))}</span></div>`
       + `<div class="ma-code-scroll det-scroll${st.bodyWrap ? ' wrap' : ''}" id="maCodeScroll">${clipNote}<div class="raw-view" id="maRawCodeView">${rowsHtml}</div></div>`;
 
     const rawEl = $('#maRawCodeView');
@@ -1425,16 +1425,16 @@
     const fields = Array.isArray(d.formFields) ? d.formFields : [];
     const plainFields = fields.filter(f => !f.isJSON);
     const jsonFields = fields.filter(f => f.isJSON && Array.isArray(f.jsonTree) && f.jsonTree.length);
-    const metaText = `${fields.length} 字段` + (jsonFields.length ? ` · ${jsonFields.length} JSON 组` : '');
+    const metaText = QI18N.t('ma.meta_fields', { n: fields.length }) + (jsonFields.length ? QI18N.t('ma.meta_json_grps', { n: jsonFields.length }) : '');
 
     box.innerHTML = ''
       + `<div class="qd-jtree-wrap ma-jtree-wrap ma-form-wrap">`
       +   `<div class="qd-jtree-bar">`
       +     `<div class="qd-filter-box">${MA_ICONS.search()}`
-      +       `<input type="text" data-ma-ft-filter="1" data-qsearch placeholder="筛选表单字段或 JSON 键名/值…" spellcheck="false" value="${esc(st.searchByTab.body || '')}">`
+      +       `<input type="text" data-ma-ft-filter="1" data-qsearch placeholder="${esc(QI18N.t('ma.filter_form_ph'))}" spellcheck="false" value="${esc(st.searchByTab.body || '')}">`
       +     `</div>`
-      +     `<button type="button" class="btn sm" data-ma-fg="expandAll">展开全部</button>`
-      +     `<button type="button" class="btn sm" data-ma-fg="collapseAll">折叠全部</button>`
+      +     `<button type="button" class="btn sm" data-ma-fg="expandAll">${esc(QI18N.t('dp.expand_all'))}</button>`
+      +     `<button type="button" class="btn sm" data-ma-fg="collapseAll">${esc(QI18N.t('dp.collapse_all'))}</button>`
       +     `<span class="qd-jtree-meta">${esc(metaText)}</span>`
       +   `</div>`
       +   `<div class="ma-form-scroll" id="maFormScroll"></div>`
@@ -1460,8 +1460,8 @@
         html += `<div class="ma-fgrp${col ? ' collapsed' : ''}" data-fgrp="${grpKey}">`
           + `<div class="ma-fgrp-hd" data-fgrp-tog="${grpKey}">`
           +   `<span class="qd-jn-toggle${col ? ' collapsed' : ''}">${MA_ICONS.chevronDown()}</span>`
-          +   `<span class="ma-fgrp-title">基础表单字段</span>`
-          +   `<span class="qd-jn-badge">${filteredPlain.length} 项</span>`
+          +   `<span class="ma-fgrp-title">${esc(QI18N.t('ma.basic_form_fields'))}</span>`
+          +   `<span class="qd-jn-badge">${esc(QI18N.t('ms.n_items', { n: filteredPlain.length }))}</span>`
           + `</div>`
           + `<div class="ma-fgrp-bd"${col ? ' hidden' : ''}>`
           +   `<table class="qd-table reqhdr-table hdr-table kv-table ma-kv-table"><tbody>`
@@ -1472,8 +1472,8 @@
                   + `<td class="qd-v rhv hv rh-cell" data-ma-col="v">`
                   +   `<div class="qd-v-line"><span class="qd-v-txt">${esc(f.value)}</span></div>`
                   +   `<span class="qd-row-acts">`
-                  +     `<button type="button" class="qd-mini-btn" data-ma-fcpv="${i}" data-tip="复制值">${MA_ICONS.copy()}</button>`
-                  +     `<button type="button" class="qd-mini-btn" data-ma-fcpl="${i}" data-tip="复制整行">${MA_ICONS.text()}</button>`
+                  +     `<button type="button" class="qd-mini-btn" data-ma-fcpv="${i}" data-tip="${esc(QI18N.t('bc.copy_value'))}">${MA_ICONS.copy()}</button>`
+                  +     `<button type="button" class="qd-mini-btn" data-ma-fcpl="${i}" data-tip="${esc(QI18N.t('df.copy_line'))}">${MA_ICONS.text()}</button>`
                   +   `</span>`
                   + `</td></tr>`;
               }).join('')
@@ -1490,17 +1490,17 @@
           +   `<span class="qd-jn-toggle${col ? ' collapsed' : ''}">${MA_ICONS.chevronDown()}</span>`
           +   `<span class="ma-fgrp-title">${esc(f.key)}</span>`
           +   `<span class="ma-fgrp-tag">JSON</span>`
-          +   `<span class="qd-jn-badge">${nodeCnt} 节点</span>`
+          +   `<span class="qd-jn-badge">${esc(QI18N.t('dv.n_nodes', { n: nodeCnt }))}</span>`
           +   `<span class="spacer"></span>`
-          +   `<button type="button" class="btn sm ma-fgrp-act" data-ma-fwhole="${ji}" title="把整个 ${esc(f.key)} 字段作为普通表单项修改">改整个字段</button>`
-          +   `<button type="button" class="qd-mini-btn ma-fgrp-copy" data-ma-fjcp="${ji}" data-tip="复制格式化 JSON">${MA_ICONS.copy()}</button>`
+          +   `<button type="button" class="btn sm ma-fgrp-act" data-ma-fwhole="${ji}" data-tip="${esc(QI18N.t('ma.edit_whole_tip', { k: f.key }))}">${esc(QI18N.t('ma.edit_whole_field'))}</button>`
+          +   `<button type="button" class="qd-mini-btn ma-fgrp-copy" data-ma-fjcp="${ji}" data-tip="${esc(QI18N.t('dv.copy_fmt_json'))}">${MA_ICONS.copy()}</button>`
           + `</div>`
           + `<div class="ma-fgrp-bd ma-fgrp-tree" id="maFormTree_${ji}"${col ? ' hidden' : ''}></div>`
           + `</div>`;
       });
 
       if(!html){
-        scroll.innerHTML = '<div class="qd-empty">没有匹配筛选条件的表单字段或 JSON 节点</div>';
+        scroll.innerHTML = '<div class="qd-empty">' + esc(QI18N.t('ma.no_match_form')) + '</div>';
         return;
       }
       scroll.innerHTML = html;
@@ -1540,14 +1540,14 @@
         btn.onclick = (e) => {
           e.stopPropagation();
           const f = filteredPlain[Number(btn.getAttribute('data-ma-fcpv'))];
-          if(f) maCopyText(f.value, '已复制值');
+          if(f) maCopyText(f.value, QI18N.t('df.copied_value'));
         };
       });
       scroll.querySelectorAll('[data-ma-fcpl]').forEach(btn => {
         btn.onclick = (e) => {
           e.stopPropagation();
           const f = filteredPlain[Number(btn.getAttribute('data-ma-fcpl'))];
-          if(f) maCopyText(`${f.key}=${f.value}`, '已复制整行');
+          if(f) maCopyText(`${f.key}=${f.value}`, QI18N.t('df.copied_line'));
         };
       });
       scroll.querySelectorAll('[data-ma-fwhole]').forEach(btn => {
@@ -1561,7 +1561,7 @@
         btn.onclick = (e) => {
           e.stopPropagation();
           const f = filteredJson[Number(btn.getAttribute('data-ma-fjcp'))];
-          if(f) maCopyText(prettyMaybeJSON(f.value), `已复制 ${f.key} 的格式化 JSON`);
+          if(f) maCopyText(prettyMaybeJSON(f.value), QI18N.t('ma.copied_field_json', { k: f.key }));
         };
       });
 
@@ -1627,7 +1627,7 @@
     const d = st.inspectData;
     renderHeadTools(d);
     if(!d || !d.ok || d.detectedFormat === 'empty'){
-      box.innerHTML = '<div class="da-empty">请先在上方选择一条最近抓包，或点击「粘贴报文」输入样本</div>';
+      box.innerHTML = '<div class="da-empty">' + esc(QI18N.t('ma.empty_pick_sample')) + '</div>';
       return;
     }
     if(st.activeTab === 'query' || st.activeTab === 'header'){
@@ -1641,7 +1641,7 @@
     } else if(d.body){
       maRenderRawBody(box, d);
     } else {
-      box.innerHTML = '<div class="da-empty">当前样本正文为空</div>';
+      box.innerHTML = '<div class="da-empty">' + esc(QI18N.t('ma.sample_body_empty')) + '</div>';
     }
   }
 
@@ -1656,19 +1656,19 @@
     }
     if(b.valueType === 'json'){
       return `<div class="re-mod-valcell"><div class="re-json-valwrap" data-json-wrap="1">`
-        + `<textarea class="re-input ma-json-ta" id="maBVal" rows="2" placeholder='合法 JSON（如 {"a":1} 或 [1,2]）' spellcheck="false">${esc(b.value)}</textarea>`
+        + `<textarea class="re-input ma-json-ta" id="maBVal" rows="2" placeholder="${esc(QI18N.t('re.json_eg_ph'))}" spellcheck="false">${esc(b.value)}</textarea>`
         + `<div class="re-json-acts">`
-        + `<button class="re-json-btn" type="button" data-json-fmt="pretty" title="按 2 空格缩进格式化 JSON">格式化</button>`
-        + `<button class="re-json-btn" type="button" data-json-fmt="min" title="压缩为单行紧凑 JSON">压缩</button>`
+        + `<button class="re-json-btn" type="button" data-json-fmt="pretty" data-tip="${esc(QI18N.t('re.fmt_json_tip'))}">${esc(QI18N.t('re.act_format'))}</button>`
+        + `<button class="re-json-btn" type="button" data-json-fmt="min" data-tip="${esc(QI18N.t('re.min_json_tip'))}">${esc(QI18N.t('re.act_minify'))}</button>`
         + `</div></div><div class="re-json-err-tip" hidden></div></div>`;
     }
-    const ph = b.valueType === 'number' ? '数字（如 100 或 9.9）' : '目标值';
+    const ph = b.valueType === 'number' ? QI18N.t('re.num_ph') : QI18N.t('ma.target_val');
     return `<input class="re-input" id="maBVal" value="${esc(b.value)}" placeholder="${ph}" spellcheck="false">`;
   }
 
   function maPathInputHTML(val, ph){
     if(typeof jsonPathInputHTML === 'function'){
-      return jsonPathInputHTML({ id: 'maBKey', value: val, placeholder: ph || 'JSON 路径' });
+      return jsonPathInputHTML({ id: 'maBKey', value: val, placeholder: ph || 'JSON path' });
     }
     return `<input class="re-input" id="maBKey" value="${esc(val)}" placeholder="${esc(ph || '')}" spellcheck="false">`;
   }
@@ -1684,120 +1684,120 @@
 
     const sel = st.selected;
     if(!sel){
-      if(tag) tag.textContent = '点选左侧字段自动填入';
-      body.innerHTML = '<div class="da-empty">点击左侧任意参数、头部或 JSON 节点，即可在此快捷生成并推送修改规则</div>';
-      if(footLeft) footLeft.innerHTML = '<span class="ma-builder-hint">点选左侧字段后推送，自动刷新下方 Diff</span>';
-      if(typeof setBtnDisabled === 'function') setBtnDisabled(pushBtn, true, '请先在左侧点选字段');
+      if(tag) tag.textContent = QI18N.t('ma.pick_field_hint');
+      body.innerHTML = '<div class="da-empty">' + esc(QI18N.t('ma.empty_builder')) + '</div>';
+      if(footLeft) footLeft.innerHTML = '<span class="ma-builder-hint">' + esc(QI18N.t('ma.builder_hint')) + '</span>';
+      if(typeof setBtnDisabled === 'function') setBtnDisabled(pushBtn, true, QI18N.t('ma.pick_left_first'));
       return;
     }
     if(typeof setBtnDisabled === 'function') setBtnDisabled(pushBtn, false, '');
 
     const b = st.builder;
-    const scopeLabel = sel.scope === 'query' ? '参数' : sel.scope === 'header' ? '头部' : '正文';
+    const scopeLabel = sel.scope === 'query' ? QI18N.t('fa.tab_query') : sel.scope === 'header' ? 'Header' : QI18N.t('ma.scope_body');
     const pathHL = (p) => (typeof renderJsonPathHLHTML === 'function' ? renderJsonPathHLHTML(p) : esc(p));
     if(tag){
       if(sel.scope === 'body' && sel.isForm && sel.isFormJSON){
-        tag.innerHTML = `正文 · 表单[${esc(sel.field || '')}] → <span class="ma-sel-path">${pathHL(sel.path || sel.key || '')}</span>`;
+        tag.innerHTML = `${esc(QI18N.t('ma.scope_body'))} · [${esc(sel.field || '')}] → <span class="ma-sel-path">${pathHL(sel.path || sel.key || '')}</span>`;
       } else if(sel.scope === 'body' && sel.isForm){
-        tag.textContent = `正文 · 表单字段 ${sel.key}`;
+        tag.textContent = `${QI18N.t('ma.scope_body')} · ${QI18N.t('re.form_field')} ${sel.key}`;
       } else if(sel.scope === 'body' && sel.isJSON && (sel.path || sel.key)){
-        tag.innerHTML = `正文 · <span class="ma-sel-path">${pathHL(sel.path || sel.key)}</span>`;
+        tag.innerHTML = `${esc(QI18N.t('ma.scope_body'))} · <span class="ma-sel-path">${pathHL(sel.path || sel.key)}</span>`;
       } else {
-        tag.textContent = `${scopeLabel} · ${sel.path || sel.key || '文本'}`;
+        tag.textContent = `${scopeLabel} · ${sel.path || sel.key || QI18N.t('fl.mime_text')}`;
       }
     }
     let showCreateMissing = false;
 
     if(sel.scope === 'query' || sel.scope === 'header'){
-      const acts = [['set', '设置（覆盖/新增）'], ['replace', '局部替换'], ['remove', '删除']]
+      const acts = [['set', QI18N.t('ma.act_set_desc')], ['replace', QI18N.t('re.act_replace')], ['remove', QI18N.t('common.delete')]]
         .map(([v, l]) => `<option value="${v}"${b.action === v ? ' selected' : ''}>${l}</option>`).join('');
       let extra = '';
       if(b.action === 'set'){
-        extra = `<div class="ma-bf"><label>名称</label><input class="re-input" id="maBKey" value="${esc(b.key)}" spellcheck="false"></div>`
-          + `<div class="ma-bf"><label>目标值</label><input class="re-input" id="maBVal" value="${esc(b.value)}" placeholder="要改成的目标值" spellcheck="false"></div>`;
+        extra = `<div class="ma-bf"><label>${esc(QI18N.t('wp.name_label'))}</label><input class="re-input" id="maBKey" value="${esc(b.key)}" spellcheck="false"></div>`
+          + `<div class="ma-bf"><label>${esc(QI18N.t('ma.target_val'))}</label><input class="re-input" id="maBVal" value="${esc(b.value)}" placeholder="${esc(QI18N.t('ma.target_val_ph'))}" spellcheck="false"></div>`;
       } else if(b.action === 'replace'){
-        extra = `<div class="ma-bf"><label>名称</label><input class="re-input" id="maBKey" value="${esc(b.key)}" spellcheck="false"></div>`
-          + `<div class="ma-bf"><label>匹配</label><div class="re-mod-patwrap"><input class="re-input" id="maBPat" value="${esc(b.pattern)}" spellcheck="false">`
-          + `<button class="re-mod-flag${b.caseSensitive ? ' on' : ''}" id="maBCs" type="button" title="区分大小写">Aa</button>`
-          + `<button class="re-mod-flag${b.regex ? ' on' : ''}" id="maBRx" type="button" title="正则表达式">.*</button></div></div>`
-          + `<div class="ma-bf"><label>替换为</label><input class="re-input" id="maBRep" value="${esc(b.replace)}" placeholder="正则支持 $1" spellcheck="false"></div>`;
+        extra = `<div class="ma-bf"><label>${esc(QI18N.t('wp.name_label'))}</label><input class="re-input" id="maBKey" value="${esc(b.key)}" spellcheck="false"></div>`
+          + `<div class="ma-bf"><label>${esc(QI18N.t('ma.match_lbl'))}</label><div class="re-mod-patwrap"><input class="re-input" id="maBPat" value="${esc(b.pattern)}" spellcheck="false">`
+          + `<button class="re-mod-flag${b.caseSensitive ? ' on' : ''}" id="maBCs" type="button" data-tip="${esc(QI18N.t('common.case_sensitive'))}">Aa</button>`
+          + `<button class="re-mod-flag${b.regex ? ' on' : ''}" id="maBRx" type="button" data-tip="${esc(QI18N.t('common.regex'))}">.*</button></div></div>`
+          + `<div class="ma-bf"><label>${esc(QI18N.t('re.rep_with_lbl'))}</label><input class="re-input" id="maBRep" value="${esc(b.replace)}" placeholder="${esc(QI18N.t('re.group_hint'))}" spellcheck="false"></div>`;
       } else {
-        extra = `<div class="ma-bf"><label>名称</label><input class="re-input" id="maBKey" value="${esc(b.key)}" spellcheck="false"></div>`
-          + `<div class="ma-bf"><label>条件值</label><input class="re-input" id="maBVal" value="" placeholder="留空 = 无条件删除该键" spellcheck="false"></div>`;
+        extra = `<div class="ma-bf"><label>${esc(QI18N.t('wp.name_label'))}</label><input class="re-input" id="maBKey" value="${esc(b.key)}" spellcheck="false"></div>`
+          + `<div class="ma-bf"><label>${esc(QI18N.t('ma.cond_val_lbl'))}</label><input class="re-input" id="maBVal" value="" placeholder="${esc(QI18N.t('ma.cond_del_key_ph'))}" spellcheck="false"></div>`;
       }
-      body.innerHTML = `<div class="ma-bf"><label>动作</label><select data-qsel class="re-type" id="maBAct">${acts}</select></div>` + extra;
+      body.innerHTML = `<div class="ma-bf"><label>${esc(QI18N.t('re.col_action'))}</label><select data-qsel class="re-type" id="maBAct">${acts}</select></div>` + extra;
     } else if(sel.isForm){
       const acts = sel.isFormJSON
-        ? [['formJsonSet', '表单 JSON 设置值'], ['formJsonRemove', '表单 JSON 删除'], ['formSet', '表单设置'], ['textReplace', '文本/正则替换']]
-        : [['formSet', '表单设置'], ['formReplace', '表单局部替换'], ['formRemove', '表单删除'], ['textReplace', '文本/正则替换']];
+        ? [['formJsonSet', QI18N.t('re.act_form_jset')], ['formJsonRemove', QI18N.t('re.act_form_jdel')], ['formSet', QI18N.t('re.act_form_set')], ['textReplace', QI18N.t('re.act_text_rep')]]
+        : [['formSet', QI18N.t('re.act_form_set')], ['formReplace', QI18N.t('re.act_form_rep')], ['formRemove', QI18N.t('re.act_form_del')], ['textReplace', QI18N.t('re.act_text_rep')]];
       const actOpts = acts.map(([v, l]) => `<option value="${v}"${b.action === v ? ' selected' : ''}>${l}</option>`).join('');
       let extra = '';
       if(b.action === 'formJsonSet' || b.action === 'formJsonRemove'){
         const wildBtn = sel.wildPath
-          ? `<button class="btn sm${sel.useWild ? ' primary' : ''}" id="maBWild" type="button" title="批量修改数组所有元素">通配 [*]</button>`
+          ? `<button class="btn sm${sel.useWild ? ' primary' : ''}" id="maBWild" type="button" data-tip="${esc(QI18N.t('ma.wild_btn_tip'))}">${esc(QI18N.t('ma.wild_btn'))}</button>`
           : '';
-        extra += `<div class="ma-bf"><label>表单字段</label><input class="re-input" id="maBField" value="${esc(b.field)}" placeholder="如 data 或 devDetail" spellcheck="false"></div>`;
-        extra += `<div class="ma-bf"><label>JSON 路径</label><div class="ma-bf-row">${maPathInputHTML(b.key, 'JSON 路径（如 wayBillDatas[*].scan_type）')}${wildBtn}</div></div>`;
+        extra += `<div class="ma-bf"><label>${esc(QI18N.t('re.form_field'))}</label><input class="re-input" id="maBField" value="${esc(b.field)}" placeholder="${esc(QI18N.t('ma.eg_data_dev'))}" spellcheck="false"></div>`;
+        extra += `<div class="ma-bf"><label>JSON ${esc(QI18N.t('ma.path_lbl'))}</label><div class="ma-bf-row">${maPathInputHTML(b.key, QI18N.t('re.jpath_form_ph'))}${wildBtn}</div></div>`;
         if(b.action === 'formJsonSet'){
           showCreateMissing = true;
-          const vtOpts = [['string', '字符串'], ['number', '数字'], ['boolean', '布尔'], ['null', 'null'], ['json', 'JSON']]
+          const vtOpts = [['string', QI18N.t('re.vt_string')], ['number', QI18N.t('re.vt_number')], ['boolean', QI18N.t('re.vt_boolean')], ['null', 'null'], ['json', 'JSON']]
             .map(([v, l]) => `<option value="${v}"${b.valueType === v ? ' selected' : ''}>${l}</option>`).join('');
           const isJson = b.valueType === 'json';
-          extra += `<div class="ma-bf${isJson ? ' ma-bf-top' : ''}"><label>类型</label><div class="ma-bf-row${isJson ? ' ma-bf-row-top' : ''}"><select data-qsel class="re-type ma-bvt" id="maBVt">${vtOpts}</select>${maRenderBuilderValCtrl(b)}</div></div>`;
+          extra += `<div class="ma-bf${isJson ? ' ma-bf-top' : ''}"><label>${esc(QI18N.t('fx.ah_type'))}</label><div class="ma-bf-row${isJson ? ' ma-bf-row-top' : ''}"><select data-qsel class="re-type ma-bvt" id="maBVt">${vtOpts}</select>${maRenderBuilderValCtrl(b)}</div></div>`;
         }
       } else if(b.action === 'formSet'){
         const fk = b.key || b.field || '';
         b.key = fk;
-        extra = `<div class="ma-bf"><label>表单字段</label><input class="re-input" id="maBKey" value="${esc(fk)}" spellcheck="false"></div>`
-          + `<div class="ma-bf"><label>目标值</label><input class="re-input" id="maBVal" value="${esc(b.value)}" placeholder="自动 URL 编码回写" spellcheck="false"></div>`;
+        extra = `<div class="ma-bf"><label>${esc(QI18N.t('re.form_field'))}</label><input class="re-input" id="maBKey" value="${esc(fk)}" spellcheck="false"></div>`
+          + `<div class="ma-bf"><label>${esc(QI18N.t('ma.target_val'))}</label><input class="re-input" id="maBVal" value="${esc(b.value)}" placeholder="${esc(QI18N.t('re.form_val_ph'))}" spellcheck="false"></div>`;
       } else if(b.action === 'formReplace'){
-        extra = `<div class="ma-bf"><label>表单字段</label><input class="re-input" id="maBKey" value="${esc(b.key)}" placeholder="留空 = 全部表单字段" spellcheck="false"></div>`
-          + `<div class="ma-bf"><label>匹配</label><div class="re-mod-patwrap"><input class="re-input" id="maBPat" value="${esc(b.pattern)}" spellcheck="false">`
-          + `<button class="re-mod-flag${b.caseSensitive ? ' on' : ''}" id="maBCs" type="button" title="区分大小写">Aa</button>`
-          + `<button class="re-mod-flag${b.regex ? ' on' : ''}" id="maBRx" type="button" title="正则表达式">.*</button></div></div>`
-          + `<div class="ma-bf"><label>替换为</label><input class="re-input" id="maBRep" value="${esc(b.replace)}" placeholder="正则支持 $1" spellcheck="false"></div>`;
+        extra = `<div class="ma-bf"><label>${esc(QI18N.t('re.form_field'))}</label><input class="re-input" id="maBKey" value="${esc(b.key)}" placeholder="${esc(QI18N.t('ma.empty_all_form'))}" spellcheck="false"></div>`
+          + `<div class="ma-bf"><label>${esc(QI18N.t('ma.match_lbl'))}</label><div class="re-mod-patwrap"><input class="re-input" id="maBPat" value="${esc(b.pattern)}" spellcheck="false">`
+          + `<button class="re-mod-flag${b.caseSensitive ? ' on' : ''}" id="maBCs" type="button" data-tip="${esc(QI18N.t('common.case_sensitive'))}">Aa</button>`
+          + `<button class="re-mod-flag${b.regex ? ' on' : ''}" id="maBRx" type="button" data-tip="${esc(QI18N.t('common.regex'))}">.*</button></div></div>`
+          + `<div class="ma-bf"><label>${esc(QI18N.t('re.rep_with_lbl'))}</label><input class="re-input" id="maBRep" value="${esc(b.replace)}" placeholder="${esc(QI18N.t('re.group_hint'))}" spellcheck="false"></div>`;
       } else if(b.action === 'formRemove'){
-        extra = `<div class="ma-bf"><label>表单字段</label><input class="re-input" id="maBKey" value="${esc(b.key)}" spellcheck="false"></div>`
-          + `<div class="ma-bf"><label>条件值</label><input class="re-input" id="maBVal" value="" placeholder="留空 = 无条件删除该字段" spellcheck="false"></div>`;
+        extra = `<div class="ma-bf"><label>${esc(QI18N.t('re.form_field'))}</label><input class="re-input" id="maBKey" value="${esc(b.key)}" spellcheck="false"></div>`
+          + `<div class="ma-bf"><label>${esc(QI18N.t('ma.cond_val_lbl'))}</label><input class="re-input" id="maBVal" value="" placeholder="${esc(QI18N.t('ma.cond_del_field_ph'))}" spellcheck="false"></div>`;
       } else {
-        extra += `<div class="ma-bf"><label>查找</label><div class="re-mod-patwrap"><input class="re-input" id="maBPat" value="${esc(b.pattern)}" spellcheck="false">`
-          + `<button class="re-mod-flag${b.caseSensitive ? ' on' : ''}" id="maBCs" type="button" title="区分大小写">Aa</button>`
-          + `<button class="re-mod-flag${b.regex ? ' on' : ''}" id="maBRx" type="button" title="正则表达式">.*</button></div></div>`
-          + `<div class="ma-bf"><label>替换为</label><input class="re-input" id="maBRep" value="${esc(b.replace)}" placeholder="正则支持 $1" spellcheck="false"></div>`;
+        extra += `<div class="ma-bf"><label>${esc(QI18N.t('re.find_lbl'))}</label><div class="re-mod-patwrap"><input class="re-input" id="maBPat" value="${esc(b.pattern)}" spellcheck="false">`
+          + `<button class="re-mod-flag${b.caseSensitive ? ' on' : ''}" id="maBCs" type="button" data-tip="${esc(QI18N.t('common.case_sensitive'))}">Aa</button>`
+          + `<button class="re-mod-flag${b.regex ? ' on' : ''}" id="maBRx" type="button" data-tip="${esc(QI18N.t('common.regex'))}">.*</button></div></div>`
+          + `<div class="ma-bf"><label>${esc(QI18N.t('re.rep_with_lbl'))}</label><input class="re-input" id="maBRep" value="${esc(b.replace)}" placeholder="${esc(QI18N.t('re.group_hint'))}" spellcheck="false"></div>`;
       }
-      body.innerHTML = `<div class="ma-bf"><label>动作</label><select data-qsel class="re-type" id="maBAct">${actOpts}</select></div>` + extra;
+      body.innerHTML = `<div class="ma-bf"><label>${esc(QI18N.t('re.col_action'))}</label><select data-qsel class="re-type" id="maBAct">${actOpts}</select></div>` + extra;
     } else {
       const acts = sel.isJSON
-        ? [['jsonSet', 'JSON 设置值'], ['jsonRemove', 'JSON 删除字段'], ['textReplace', '文本/正则替换']]
-        : [['textReplace', '文本/正则替换']];
+        ? [['jsonSet', QI18N.t('re.act_json_set')], ['jsonRemove', QI18N.t('ma.act_json_del_field')], ['textReplace', QI18N.t('re.act_text_rep')]]
+        : [['textReplace', QI18N.t('re.act_text_rep')]];
       const actOpts = acts.map(([v, l]) => `<option value="${v}"${b.action === v ? ' selected' : ''}>${l}</option>`).join('');
       let extra = '';
       if(b.action === 'jsonSet' || b.action === 'jsonRemove'){
         const wildBtn = sel.wildPath
-          ? `<button class="btn sm${sel.useWild ? ' primary' : ''}" id="maBWild" type="button" title="批量修改数组所有元素">通配 [*]</button>`
+          ? `<button class="btn sm${sel.useWild ? ' primary' : ''}" id="maBWild" type="button" data-tip="${esc(QI18N.t('ma.wild_btn_tip'))}">${esc(QI18N.t('ma.wild_btn'))}</button>`
           : '';
-        extra += `<div class="ma-bf"><label>路径</label><div class="ma-bf-row">${maPathInputHTML(b.key, 'JSON 路径（如 data.ocr_config.address）')}${wildBtn}</div></div>`;
+        extra += `<div class="ma-bf"><label>${esc(QI18N.t('ma.path_lbl'))}</label><div class="ma-bf-row">${maPathInputHTML(b.key, QI18N.t('re.jpath_ph'))}${wildBtn}</div></div>`;
         if(b.action === 'jsonSet'){
           showCreateMissing = true;
-          const vtOpts = [['string', '字符串'], ['number', '数字'], ['boolean', '布尔'], ['null', 'null'], ['json', 'JSON']]
+          const vtOpts = [['string', QI18N.t('re.vt_string')], ['number', QI18N.t('re.vt_number')], ['boolean', QI18N.t('re.vt_boolean')], ['null', 'null'], ['json', 'JSON']]
             .map(([v, l]) => `<option value="${v}"${b.valueType === v ? ' selected' : ''}>${l}</option>`).join('');
           const isJson = b.valueType === 'json';
-          extra += `<div class="ma-bf${isJson ? ' ma-bf-top' : ''}"><label>类型</label><div class="ma-bf-row${isJson ? ' ma-bf-row-top' : ''}"><select data-qsel class="re-type ma-bvt" id="maBVt">${vtOpts}</select>${maRenderBuilderValCtrl(b)}</div></div>`;
+          extra += `<div class="ma-bf${isJson ? ' ma-bf-top' : ''}"><label>${esc(QI18N.t('fx.ah_type'))}</label><div class="ma-bf-row${isJson ? ' ma-bf-row-top' : ''}"><select data-qsel class="re-type ma-bvt" id="maBVt">${vtOpts}</select>${maRenderBuilderValCtrl(b)}</div></div>`;
         }
       } else {
-        extra += `<div class="ma-bf"><label>查找</label><div class="re-mod-patwrap"><input class="re-input" id="maBPat" value="${esc(b.pattern)}" spellcheck="false">`
-          + `<button class="re-mod-flag${b.caseSensitive ? ' on' : ''}" id="maBCs" type="button" title="区分大小写">Aa</button>`
-          + `<button class="re-mod-flag${b.regex ? ' on' : ''}" id="maBRx" type="button" title="正则表达式">.*</button></div></div>`
-          + `<div class="ma-bf"><label>替换为</label><input class="re-input" id="maBRep" value="${esc(b.replace)}" placeholder="正则支持 $1" spellcheck="false"></div>`;
+        extra += `<div class="ma-bf"><label>${esc(QI18N.t('re.find_lbl'))}</label><div class="re-mod-patwrap"><input class="re-input" id="maBPat" value="${esc(b.pattern)}" spellcheck="false">`
+          + `<button class="re-mod-flag${b.caseSensitive ? ' on' : ''}" id="maBCs" type="button" data-tip="${esc(QI18N.t('common.case_sensitive'))}">Aa</button>`
+          + `<button class="re-mod-flag${b.regex ? ' on' : ''}" id="maBRx" type="button" data-tip="${esc(QI18N.t('common.regex'))}">.*</button></div></div>`
+          + `<div class="ma-bf"><label>${esc(QI18N.t('re.rep_with_lbl'))}</label><input class="re-input" id="maBRep" value="${esc(b.replace)}" placeholder="${esc(QI18N.t('re.group_hint'))}" spellcheck="false"></div>`;
       }
-      body.innerHTML = `<div class="ma-bf"><label>动作</label><select data-qsel class="re-type" id="maBAct">${actOpts}</select></div>` + extra;
+      body.innerHTML = `<div class="ma-bf"><label>${esc(QI18N.t('re.col_action'))}</label><select data-qsel class="re-type" id="maBAct">${actOpts}</select></div>` + extra;
     }
 
     if(footLeft){
       if(showCreateMissing){
-        footLeft.innerHTML = `<label class="ma-foot-chk" title="字段不存在时自动新增；关闭则仅修改已有字段"><input type="checkbox" id="maBCm"${b.createMissing ? ' checked' : ''}>自动新增</label>`;
+        footLeft.innerHTML = `<label class="ma-foot-chk" data-tip="${esc(QI18N.t('re.auto_add_tip'))}"><input type="checkbox" id="maBCm"${b.createMissing ? ' checked' : ''}>${esc(QI18N.t('re.auto_add'))}</label>`;
       } else {
-        footLeft.innerHTML = '<span class="ma-builder-hint">推送后自动写入重写详情并刷新 Diff</span>';
+        footLeft.innerHTML = '<span class="ma-builder-hint">' + esc(QI18N.t('ma.builder_foot_push')) + '</span>';
       }
     }
 
@@ -1859,7 +1859,7 @@
       enabled: true,
     };
     if(b.action === 'replace' || b.action === 'textReplace' || b.action === 'formReplace'){
-      if(!b.pattern){ toast('请填写匹配/查找内容'); return; }
+      if(!b.pattern){ toast(QI18N.t('ma.fill_match')); return; }
       op.pattern = b.pattern;
       op.replace = b.replace;
       op.regex = !!b.regex;
@@ -1867,30 +1867,30 @@
     } else if(b.action === 'jsonSet' || b.action === 'formJsonSet'){
       if(b.action === 'formJsonSet'){
         op.field = String(b.field || '').trim();
-        if(!op.field){ toast('请填写表单字段名'); return; }
+        if(!op.field){ toast(QI18N.t('ma.fill_form_field')); return; }
       }
-      if(!op.key){ toast('请填写 JSON 路径'); return; }
+      if(!op.key){ toast(QI18N.t('ma.fill_jpath')); return; }
       op.valueType = b.valueType || 'string';
       op.createMissing = !!b.createMissing;
       if(op.valueType === 'null') op.value = '';
     } else if(b.action === 'formJsonRemove'){
       op.field = String(b.field || '').trim();
-      if(!op.field){ toast('请填写表单字段名'); return; }
-      if(!op.key){ toast('请填写 JSON 路径'); return; }
+      if(!op.field){ toast(QI18N.t('ma.fill_form_field')); return; }
+      if(!op.key){ toast(QI18N.t('ma.fill_jpath')); return; }
     } else {
-      if(!op.key){ toast('请填写名称/路径'); return; }
+      if(!op.key){ toast(QI18N.t('ma.fill_name_path')); return; }
     }
 
     if(isStandaloneWin()){
       sendRemoteCmd('addOp', { op }, (ack) => {
         if(ack && ack.ok){
           bumpApplied(1);
-          toast(ack.msg || '已推送到重写详情');
+          toast(ack.msg || QI18N.t('ma.pushed_ok'));
         } else {
-          toast((ack && ack.msg) || '推送失败');
+          toast((ack && ack.msg) || QI18N.t('ma.push_fail'));
         }
       }, () => {
-        toast('未检测到已打开的重写详情窗，请确认重写详情窗未关闭');
+        toast(QI18N.t('ma.no_rw_win'));
       });
     } else {
       const res = applyOpToHost(op);
@@ -2228,7 +2228,7 @@
       }
     }
     if(rows.length >= maxRows){
-      rows.push({ kind: 'gap', text: '差异过多，仅展示前 ' + maxRows + ' 行' });
+      rows.push({ kind: 'gap', text: QI18N.t('ma.diff_gap_max', { n: maxRows }) });
     }
     return rows;
   }
@@ -2238,12 +2238,12 @@
     if(!p || !p.ok) return;
     if(p.bodyChanged){
       const pretty = prettyMaybeJSON(p.afterBody);
-      maCopyText(pretty, '已复制修改后的正文');
+      maCopyText(pretty, QI18N.t('ma.copied_mod_body'));
     } else if(p.headerChanged){
       const txt = (p.afterHeaders || []).map(x => `${x.key}: ${x.value}`).join('\n');
-      maCopyText(txt, '已复制修改后的头部');
+      maCopyText(txt, QI18N.t('ma.copied_mod_hdr'));
     } else if(p.queryChanged){
-      maCopyText(p.afterQuery || '', '已复制修改后的参数');
+      maCopyText(p.afterQuery || '', QI18N.t('ma.copied_mod_query'));
     }
   }
 
@@ -2262,10 +2262,10 @@
     panel.hidden = false;
     panel.innerHTML = hits.map((h, i) => {
       let badgeCls = 'miss';
-      let badgeTxt = '未命中';
-      if(h.error){ badgeCls = 'err'; badgeTxt = '报错'; }
-      else if(!h.enabled){ badgeCls = 'off'; badgeTxt = '已禁用'; }
-      else if(h.changed){ badgeCls = 'ok'; badgeTxt = '已命中'; }
+      let badgeTxt = QI18N.t('ma.badge_miss');
+      if(h.error){ badgeCls = 'err'; badgeTxt = QI18N.t('ma.badge_err'); }
+      else if(!h.enabled){ badgeCls = 'off'; badgeTxt = QI18N.t('ma.badge_off'); }
+      else if(h.changed){ badgeCls = 'ok'; badgeTxt = QI18N.t('ma.badge_hit'); }
       const errHtml = h.error ? `<span class="ma-hit-err">${esc(h.error)}</span>` : '';
       const sumHtml = typeof renderModSummaryHLHTML === 'function'
         ? renderModSummaryHLHTML(h.summary || '')
@@ -2291,15 +2291,15 @@
 
     if(ctxBtn){
       ctxBtn.classList.toggle('on', !!st.diffContext);
-      ctxBtn.textContent = st.diffContext ? '带上下文' : '仅看变更';
+      ctxBtn.textContent = st.diffContext ? QI18N.t('ma.diff_ctx') : QI18N.t('ma.diff_changes_only');
     }
 
     if(!p || !p.ok){
-      if(pill){ pill.textContent = '等待样本'; pill.className = 'ma-hit-pill tabular-nums'; }
+      if(pill){ pill.textContent = QI18N.t('ma.waiting_sample'); pill.className = 'ma-hit-pill tabular-nums'; }
       if(copyBtn) copyBtn.hidden = true;
       st.hitsExpanded = false;
       renderHitsPanel();
-      body.innerHTML = '<div class="da-empty">载入抓包或粘贴报文后，此处实时展示所有修改规则的前后 Diff</div>';
+      body.innerHTML = '<div class="da-empty">' + esc(QI18N.t('ma.diff_empty')) + '</div>';
       return;
     }
 
@@ -2307,13 +2307,13 @@
     const hasHits = Array.isArray(p.opHits) && p.opHits.length > 0;
     if(pill){
       if(errs.length){
-        pill.textContent = `语法错误 ${errs.length} 条`;
+        pill.textContent = QI18N.t('ma.syntax_err_n', { n: errs.length });
         pill.className = 'ma-hit-pill err tabular-nums' + (hasHits ? ' clickable' : '');
       } else if(p.changedCount > 0){
-        pill.textContent = `命中 ${p.changedCount} / ${totalMods} 条`;
+        pill.textContent = QI18N.t('ma.hit_ratio', { hit: p.changedCount, total: totalMods });
         pill.className = 'ma-hit-pill ok tabular-nums' + (hasHits ? ' clickable' : '');
       } else {
-        pill.textContent = `命中 0 / ${totalMods} 条`;
+        pill.textContent = QI18N.t('ma.hit_ratio', { hit: 0, total: totalMods });
         pill.className = 'ma-hit-pill tabular-nums' + (hasHits ? ' clickable' : '');
       }
     }
@@ -2325,12 +2325,12 @@
     let html = '';
     if(errs.length){
       html += '<div class="ma-diff-errs">' + errs.map(e =>
-        `<div class="ma-diff-err">规则「${esc(e.summary)}」报错：${esc(e.error)}</div>`
+        `<div class="ma-diff-err">${esc(QI18N.t('ma.rule_err_line', { sum: e.summary, err: e.error }))}</div>`
       ).join('') + '</div>';
     }
 
     if(!p.queryChanged && !p.headerChanged && !p.bodyChanged){
-      html += `<div class="da-empty">${totalMods ? '当前修改规则对本样本未产生任何变更' : '重写详情中暂无修改规则，请在左侧点选字段推送或直接在重写详情中添加'}</div>`;
+      html += `<div class="da-empty">${totalMods ? QI18N.t('ma.no_change_eval') : QI18N.t('ma.no_mod_rules')}</div>`;
       body.innerHTML = html;
       return;
     }
@@ -2353,10 +2353,10 @@
     };
 
     if(p.queryChanged){
-      html += renderKVBlock('URL 参数变更', diffKVLists(p.beforeQItems, p.afterQItems), false);
+      html += renderKVBlock(QI18N.t('ma.diff_query_title'), diffKVLists(p.beforeQItems, p.afterQItems), false);
     }
     if(p.headerChanged){
-      html += renderKVBlock(p.side === 'response' ? '响应头变更' : '请求头变更', diffKVLists(p.beforeHeaders, p.afterHeaders), true);
+      html += renderKVBlock(p.side === 'response' ? QI18N.t('ma.diff_resp_hdr_title') : QI18N.t('ma.diff_req_hdr_title'), diffKVLists(p.beforeHeaders, p.afterHeaders), true);
     }
     const renderFormBodyDiff = (blkTitle) => {
       const bf = Array.isArray(p.beforeFormFields) ? p.beforeFormFields : [];
@@ -2395,7 +2395,7 @@
 
       let out = '';
       if(plainDiffs.length){
-        out += renderKVBlock(blkTitle + ' · 表单字段', plainDiffs, false);
+        out += renderKVBlock(blkTitle + ' · ' + QI18N.t('re.form_field'), plainDiffs, false);
       }
       const hlJsonLine = (text) => {
         if(typeof syntaxLine === 'function') return syntaxLine(text);
@@ -2403,8 +2403,8 @@
         return lines[0] != null ? lines[0] : esc(text);
       };
       jsonDiffs.forEach(jd => {
-        const tag = jd.kind === 'add' ? '（新增）' : (jd.kind === 'del' ? '（删除）' : '');
-        const title = `${blkTitle} · 表单 JSON「${esc(jd.key)}」${tag}`;
+        const tag = jd.kind === 'add' ? QI18N.t('ma.tag_add') : (jd.kind === 'del' ? QI18N.t('ma.tag_del') : '');
+        const title = QI18N.t('ma.form_json_diff_title', { blk: blkTitle, k: esc(jd.key), tag: esc(tag) });
         const bPretty = jd.before ? prettyMaybeJSON(jd.before) : '';
         const aPretty = jd.after ? prettyMaybeJSON(jd.after) : '';
         const bLines = bPretty ? bPretty.split('\n') : [];
@@ -2418,7 +2418,7 @@
         out += `<div class="ma-diff-blk"><div class="ma-diff-title">${title}</div>`
           + (rows.length ? rows.map(r => {
               if(r.kind === 'gap'){
-                const msg = r.text || `··· 省略 ${r.count} 行未变更内容 ···`;
+                const msg = r.text || QI18N.t('ma.diff_omitted', { n: r.count });
                 return `<div class="ma-dl-gap">${esc(msg)}</div>`;
               }
               const sign = r.kind === 'add' ? '+' : (r.kind === 'del' ? '-' : ' ');
@@ -2428,17 +2428,17 @@
                 + `<span class="ma-dl-sign">${sign}</span>`
                 + `<span class="ma-dl-code">${r.html}</span>`
                 + `</div>`;
-            }).join('') : '<div class="da-empty">JSON 内容无实质变更</div>')
+            }).join('') : '<div class="da-empty">' + esc(QI18N.t('ma.diff_json_same')) + '</div>')
           + `</div>`;
       });
       if(unchangedCount > 0){
-        out += `<div class="ma-dl-gap ma-form-diff-unchanged">其余 ${unchangedCount} 个表单字段未变更</div>`;
+        out += `<div class="ma-dl-gap ma-form-diff-unchanged">${esc(QI18N.t('ma.diff_form_same', { n: unchangedCount }))}</div>`;
       }
       return out;
     };
 
     if(p.bodyChanged){
-      const blkTitle = p.side === 'response' ? '响应体变更' : '请求体变更';
+      const blkTitle = p.side === 'response' ? QI18N.t('ma.diff_resp_body_title') : QI18N.t('ma.diff_req_body_title');
       const formDiffHtml = (p.beforeBodyIsForm || p.afterBodyIsForm) ? renderFormBodyDiff(blkTitle) : '';
       if(formDiffHtml){
         html += formDiffHtml;
@@ -2454,12 +2454,12 @@
         };
         const rows = buildDiffRows(ops, st.diffContext, hlDiffLine);
         if(!rows.length){
-          html += `<div class="ma-diff-blk"><div class="ma-diff-title">${blkTitle}</div><div class="da-empty">正文内容无实质变更（仅格式或键序差异）</div></div>`;
+          html += `<div class="ma-diff-blk"><div class="ma-diff-title">${blkTitle}</div><div class="da-empty">${esc(QI18N.t('ma.diff_body_same'))}</div></div>`;
         } else {
           html += `<div class="ma-diff-blk"><div class="ma-diff-title">${blkTitle}</div>`
             + rows.map(r => {
               if(r.kind === 'gap'){
-                const msg = r.text || `··· 省略 ${r.count} 行未变更内容 ···`;
+                const msg = r.text || QI18N.t('ma.diff_omitted', { n: r.count });
                 return `<div class="ma-dl-gap">${esc(msg)}</div>`;
               }
               const sign = r.kind === 'add' ? '+' : (r.kind === 'del' ? '-' : ' ');
@@ -2482,8 +2482,8 @@
     const ctxMsg = buildHostCtxMsg();
     postMaMsg(ctxMsg);
     if(typeof window.openModifyAssistWindow === 'function'){
-      const sideText = ctxMsg.reType === 'modifyResponse' ? '修改响应' : '修改请求';
-      const title = '修改助手（' + sideText + '） — qing';
+      const sideText = ctxMsg.reType === 'modifyResponse' ? QI18N.t('re.type_mod_resp_n') : QI18N.t('re.type_mod_req_n');
+      const title = QI18N.t('ma.title_side', { side: sideText }) + ' — qing';
       let opened = false;
       try{ opened = !!window.openModifyAssistWindow(MA_HOST_SID, title); }catch(e){}
       if(opened) return;
@@ -2565,6 +2565,22 @@
     if(!st.inspectData) renderBrowser();
     if(!st.previewData) renderPreviewDiff();
     if(typeof hideBootMask === 'function') hideBootMask();
+  }
+
+  if(window.QI18N && typeof window.QI18N.onChange === 'function'){
+    window.QI18N.onChange(() => {
+      try{
+        if(!st.open && !isStandaloneWin()) return;
+        syncHeaderMeta();
+        bumpApplied(0);
+        const fIn = $('#maFlowFilter'); if(fIn) fIn.placeholder = QI18N.t('ma.filter_flow_ph');
+        const rIn = $('#maRawTa'); if(rIn) rIn.placeholder = QI18N.t('ma.raw_ta_ph');
+        renderTabsSeg(false);
+        renderBuilder();
+        renderBrowser();
+        renderPreviewDiff();
+      }catch(_e){}
+    });
   }
 
   window.openModifyAssist = openModifyAssist;

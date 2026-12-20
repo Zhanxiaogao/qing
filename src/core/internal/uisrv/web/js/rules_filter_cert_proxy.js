@@ -25,7 +25,7 @@ function resetDraft(){
 function syncWildText(){
   const box = $('#reWildcard'), txt = $('#reWildText');
   if(!txt) return;
-  txt.textContent = (box && !box.checked) ? '通配符已禁用' : '通配符已启用';
+  txt.textContent = QI18N.t((box && !box.checked) ? 'fcp.wildcard_off' : 'fcp.wildcard_on');
 }
 
 // 需求9：编辑既有规则时默认停在**第一个已启用的部分**（有响应体就停在响应体）。
@@ -42,7 +42,7 @@ function currentRuleFilter(){
   const el = $('#reFilter');
   return String((el ? el.value : (reDraft.filter || '')) || '').trim();
 }
-function resetRuleEditor(){ resetDraft(); toast('表单已清空'); }
+function resetRuleEditor(){ resetDraft(); toast(QI18N.t('fcp.form_cleared')); }
 
 // 既有规则的「启用状态」：显式标志优先；旧数据没有标志时按「内容非空即启用」推断
 function rulePartOnFromRule(flag, value){
@@ -56,8 +56,8 @@ function loadRuleToEditor(id){
   editingRuleId = id;
   reType = r.type || 'replaceResponse';
   const T = reTypeOf(reType);
-  $('#reTitle').innerHTML = `<span class="re-type-tag"><span class="rt-ico">${T.ico}</span><span>编辑：${esc(r.name || T.name)}</span></span>`;
-  $('#btnAddRule').textContent = '保存';
+  $('#reTitle').innerHTML = `<span class="re-type-tag"><span class="rt-ico">${T.ico}</span><span>${esc(QI18N.t('fcp.edit_title', { name: r.name || T.name }))}</span></span>`;
+  $('#btnAddRule').textContent = QI18N.t('common.save');
   if(typeof syncReBackTypeBtn === 'function') syncReBackTypeBtn();
   $('#reName').value = r.name || '';
   $('#reUrl').value = r.urlPattern || '';
@@ -108,14 +108,14 @@ function bindAddRule(){
     state.rwEnabled = rwEn.checked;
     await rwSaveConfig();
     renderRules();
-    toast(state.rwEnabled ? '重写已启用' : '重写已禁用');
+    toast(QI18N.t(state.rwEnabled ? 'fcp.rw_on' : 'fcp.rw_off'));
   };
   const rwS = $('#rwSearch');
   if(rwS) rwS.oninput = () => { state.rwSearch = rwS.value; renderRules(); };
   const rwNF = $('#rwNewFolder'); if(rwNF) rwNF.onclick = rwAddFolder;
   const rwI  = $('#rwImport');    if(rwI)  rwI.onclick  = rwImport;
   const rwE  = $('#rwExport');    if(rwE)  rwE.onclick  = rwExport;
-  const rwH  = $('#rwHelp');      if(rwH)  rwH.onclick  = () => toast('右键规则可编辑 / 重命名 / 移动到文件夹；右键文件夹行可新建文件夹');
+  const rwH  = $('#rwHelp');      if(rwH)  rwH.onclick  = () => toast(QI18N.t('fcp.rw_help'));
   rwLoadConfig();   // 异步拉总开关与文件夹，回来后自行 renderRules
   if(typeof bpLoad === 'function') bpLoad();   // 断点总开关也要进首页顶栏图标
   // （批二）：必须包一层箭头函数 —— 直接绑会把事件对象当 keepPreset（真值），取消时清不掉预置夹
@@ -162,25 +162,25 @@ function bindAddRule(){
     // 语法校验交给内核（filterValidate → /api/filter/validate），前端不重复实现一套，
     // 否则迟早出现「界面说合法、内核说不合法」这种最难排查的分歧。
     if(filter && !(await filterValidate(filter, 'reFilterErr'))) return;
-    if(!url && !filter){ toast('请填写 URL 匹配'); return; }
+    if(!url && !filter){ toast(QI18N.t('fcp.err_url_match')); return; }
     // 「三部分至少启用一项」只对替换类成立；重定向没有这三部分。
     if(isReplaceType(reType)){
       if(!reDraft.statusOn && !reDraft.headersOn && !reDraft.bodyOn){
-        toast('请至少启用一项：' + reSideLabel() + '行 / ' + reSideLabel() + '头 / ' + reSideLabel() + '体'); return;
+        toast(QI18N.t('fcp.err_enable_one_side', { side: reSideLabel() })); return;
       }
       // 状态码是响应侧的概念：替换请求的「行」是方法+路径，不能拿状态码去卡它。
       if(reDraft.statusOn && reType !== 'replaceRequest' && String(reDraft.status).trim() === ''){
-        toast('已启用「响应行」，请选择一个状态码'); return;
+        toast(QI18N.t('fcp.err_status_code')); return;
       }
       // ：动态模板只允许 JSON。占位符先替换成 null（引号内/外都合法）再校验语法。
       if(reDraft.bodyOn && reDraft.bodyType === 'dynamic'){
-        const side = reType === 'replaceRequest' ? '动态请求' : '动态响应';
+        const side = QI18N.t(reType === 'replaceRequest' ? 'fcp.dyn_req' : 'fcp.dyn_resp');
         const tpl = String(reDraft.body || '').trim();
-        if(!tpl){ toast(side + '模板不能为空'); return; }
+        if(!tpl){ toast(QI18N.t('fcp.err_tpl_empty', { side })); return; }
         const probe = tpl.replace(/\{\{[^{}]*\}\}/g, 'null');
         let ok = true;
         try{ JSON.parse(probe); }catch(e){ ok = false; }
-        if(!ok){ toast(side + '模板不是合法 JSON（占位符 {{req.xxx}} 除外）'); return; }
+        if(!ok){ toast(QI18N.t('fcp.err_tpl_json', { side, sample: '{{req.xxx}}' })); return; }
       }
     }
     // 修改类：至少启用一个页签；仅对已启用页签的修改项做严格校验，停用页签草稿原样保留但不参与运行
@@ -190,7 +190,7 @@ function bindAddRule(){
         ? (reDraft.queryOn || reDraft.headersOn || reDraft.bodyOn)
         : (reDraft.headersOn || reDraft.bodyOn);
       if(!hasEnabledScope){
-        toast('请至少启用一项：' + (reType === 'modifyRequest' ? '参数 / 请求头 / 请求体' : '响应头 / 响应体'));
+        toast(QI18N.t(reType === 'modifyRequest' ? 'fcp.err_mod_req_one' : 'fcp.err_mod_resp_one'));
         return;
       }
       const allMods = reDraft.mods || [];
@@ -219,13 +219,13 @@ function bindAddRule(){
         return;
       }
       if(!vr.mods.length){
-        toast('请至少在已启用的页签中添加一条有效的修改规则'); return;
+        toast(QI18N.t('fcp.err_mod_rule_one')); return;
       }
       cleanedMods = vr.mods.concat(disabledDrafts);
     }
     // 重定向的「重定向到」是必填（官方界面标了 *）
     if(reType === 'redirect' && String(reDraft.redirectTo || '').trim() === ''){
-      toast('请填写「重定向到」地址'); return;
+      toast(QI18N.t('fcp.err_redirect_url')); return;
     }
     // （多实例）：PUT /api/rules 是全量数组 ⇒ 先取最新全量（别的窗口可能刚存过别的规则）
     try{
@@ -295,21 +295,21 @@ function bindAddRule(){
       // （定板）：保存后**保留 editingRuleId** —— 清空它会让「重开这条规则再保存」
       // 变成新增一条重复规则。保存即更新基线，脏标记归零。
       markRewriteBaseline();
-      toast('规则已保存');
+      toast(QI18N.t('fcp.rule_saved'));
       if(!keepOpen) closeAfterSave();
     } else {
       if(keepOpen){
         // 继续编辑刚添加的规则：转成编辑态，后续保存走更新
         editingRuleId = payload.id;
         const T = reTypeOf(reType);
-        $('#reTitle').innerHTML = `<span class="re-type-tag"><span class="rt-ico">${T.ico}</span><span>编辑：${esc($('#reName').value.trim() || T.name)}</span></span>`;
-        $('#btnAddRule').textContent = '保存';
+        $('#reTitle').innerHTML = `<span class="re-type-tag"><span class="rt-ico">${T.ico}</span><span>${esc(QI18N.t('fcp.edit_title', { name: $('#reName').value.trim() || T.name }))}</span></span>`;
+        $('#btnAddRule').textContent = QI18N.t('common.save');
         if(typeof syncReBackTypeBtn === 'function') syncReBackTypeBtn();
         markRewriteBaseline();
-        toast('规则已添加');
+        toast(QI18N.t('fcp.rule_added'));
       } else {
         markRewriteBaseline();
-        toast('规则已添加');
+        toast(QI18N.t('fcp.rule_added'));
         closeAfterSave();              // 独立窗：加完即关，回到规则列表页
       }
     }
@@ -348,7 +348,7 @@ async function openCertQR(){
   const stage = $('#qrStage'), warn = $('#qrWarn');
   dlg.classList.add('show'); ov.classList.add('show');
   stage.setAttribute('aria-busy','true');
-  stage.innerHTML = '<span class="qr-loading">生成中…</span>';
+  stage.innerHTML = '<span class="qr-loading">' + esc(QI18N.t('fcp.qr_generating')) + '</span>';
   $('#qrUrl').value = '';
   $('#qrIfaceWrap').hidden = true;
   warn.classList.remove('show');
@@ -372,7 +372,7 @@ async function openCertQR(){
     // 一致的项；在下拉中切换网卡会同步修改监听网卡，保证
     // 二维码地址 / 手机页面 / 实际代理监听三者严格一致。
     if(!qrIPs.length){
-      stage.innerHTML = '<span class="qr-err">未检测到局域网 IP<br>请确认电脑已连接 Wi-Fi / 有线网络</span>';
+      stage.innerHTML = '<span class="qr-err">' + esc(QI18N.t('fcp.qr_no_lan')) + '<br>' + esc(QI18N.t('fcp.qr_check_wifi')) + '</span>';
       stage.setAttribute('aria-busy','false');
       return;
     }
@@ -393,13 +393,13 @@ async function openCertQR(){
         });
         const d = await res.json().catch(()=>({}));
         if(res.ok && d.ok !== false){
-          toast('监听网卡已切换为 ' + ip);
+          toast(QI18N.t('fcp.iface_switched', { ip }));
           // 用新配置重建弹窗（警告条/选中态都以最新配置为准）
           await openCertQR();
         }else{
-          toast(d.error || '切换监听网卡失败');
+          toast(d.error || QI18N.t('fcp.iface_switch_fail'));
         }
-      }catch(e){ toast('切换监听网卡失败：' + coreErrText(e)); }
+      }catch(e){ toast(QI18N.t('fcp.iface_switch_fail_msg', { msg: coreErrText(e) })); }
     };
     $('#qrIfaceWrap').hidden = false;
 
@@ -407,13 +407,13 @@ async function openCertQR(){
       // 当前监听为回环：二维码可先生成，但手机访问会被服务端拦截；
       // 在下拉里选一块局域网网卡即会自动切换监听并刷新本弹窗。
       warn.innerHTML =
-        qSvg('ic_warning') + ' 当前抓包监听为 <b>' + esc(lip || '127.0.0.1') + '（仅本机）</b>，' +
-        '手机扫码后将被服务端拦截。<br>请直接在上方网卡下拉中选择电脑的局域网 IP（会自动切换监听）。';
+        qSvg('ic_warning') + ' ' + esc(QI18N.t('fcp.qr_loopback_warn_a')) + '<b>' + esc(QI18N.t('fcp.qr_loopback_only', { ip: lip || '127.0.0.1' })) + '</b>' + esc(QI18N.t('fcp.qr_loopback_warn_b')) +
+        '<br>' + esc(QI18N.t('fcp.qr_loopback_warn_c'));
       warn.classList.add('show');
     }
     renderCertQR(qrIPs[cur].ip, cfg.port, pairToken);
   }catch(e){
-    stage.innerHTML = '<span class="qr-err">' + esc('加载失败：' + coreErrText(e)) + '</span>';
+    stage.innerHTML = '<span class="qr-err">' + esc(QI18N.t('fcp.load_fail', { msg: coreErrText(e) })) + '</span>';
     stage.setAttribute('aria-busy','false');
   }
 }
@@ -445,7 +445,7 @@ function refreshQuickIcons(){
   if(rw){
     const on = state.rwEnabled !== false;
     rw.classList.toggle('on', on);
-    rw.dataset.tip = on ? '重写已启用' : '重写已禁用';
+    rw.dataset.tip = QI18N.t(on ? 'fcp.rw_on' : 'fcp.rw_off');
   }
   // 断点：状态取自内核的「启用断点」总开关。
   // 之前这里没有断点分支 ⇒ 主界面顶栏**永远**显示「断点已禁用」，用户以为总开关没打开。
@@ -455,20 +455,20 @@ function refreshQuickIcons(){
   if(gw){
     const on = !!(state.gwQuickOn === true);
     gw.classList.toggle('on', on);
-    gw.dataset.tip = on ? '网关已启用' : '网关已禁用';
+    gw.dataset.tip = QI18N.t(on ? 'fcp.gw_on' : 'fcp.gw_off');
   }
   // 网速限制：状态取自内核的「启用网络限制」总开关 + 当前生效模式
   const th = $('#tbThrottle');
   if(th){
     const on = !!(state.thEnabled === true);
     th.classList.toggle('on', on);
-    th.dataset.tip = on ? ('网速限制：' + (state.thModeLabel || '已启用')) : '网速限制已禁用';
+    th.dataset.tip = on ? QI18N.t('fcp.th_on_tip', { mode: state.thModeLabel || QI18N.t('mr.enabled') }) : QI18N.t('rule.speed_disabled');
   }
   const bp = $('#tbBreakpoint');
   if(bp){
     const on = !!(state.bp && state.bp.enabled === true);
     bp.classList.toggle('on', on);
-    bp.dataset.tip = on ? '断点已启用' : '断点已禁用';
+    bp.dataset.tip = QI18N.t(on ? 'fcp.bp_on' : 'fcp.bp_off');
   }
   // 二级代理：统一纯飞机字形（无斜杠），仅通过四态配色区分（灰/绿/橙黄/红）
   const upBtn = $('#tbUpstream');
@@ -484,14 +484,14 @@ function refreshQuickIcons(){
     upBtn.classList.toggle('err', mode === 'failed');
     const urlText = st.url ? (' ' + st.url) : '';
     if(mode === 'ok'){
-      upBtn.dataset.tip = '二级代理正常：' + (st.url || '已启用') + '（左键关闭 / 右键菜单）';
+      upBtn.dataset.tip = QI18N.t('fcp.up_ok_tip', { url: st.url || QI18N.t('mr.enabled') });
     }else if(mode === 'degraded'){
-      const n = st.fallbackCount > 0 ? ('，已回退 ' + st.fallbackCount + ' 次') : '';
-      upBtn.dataset.tip = '二级代理不可达·已自动降级直连' + urlText + n + (st.lastError ? ('｜' + st.lastError) : '');
+      const n = st.fallbackCount > 0 ? QI18N.t('fcp.up_fallback_n', { n: st.fallbackCount }) : '';
+      upBtn.dataset.tip = QI18N.t('fcp.up_fallback_tip') + urlText + n + (st.lastError ? ('｜' + st.lastError) : '');
     }else if(mode === 'failed'){
-      upBtn.dataset.tip = '二级代理不可达（严格模式未降级）' + urlText + (st.lastError ? ('｜' + st.lastError) : '');
+      upBtn.dataset.tip = QI18N.t('fcp.up_strict_tip') + urlText + (st.lastError ? ('｜' + st.lastError) : '');
     }else{
-      upBtn.dataset.tip = st.url ? ('二级代理已禁用（保留：' + st.url + '，左键启用 / 右键菜单）') : '二级代理未启用（左键设置 / 右键菜单）';
+      upBtn.dataset.tip = st.url ? QI18N.t('fcp.up_disabled_saved_tip', { url: st.url }) : QI18N.t('fcp.up_unset_tip');
     }
   }
   // 系统代理：未设置时地球带小叉角标；已设置时变绿无角标
@@ -502,7 +502,7 @@ function refreshQuickIcons(){
     sp.classList.toggle('badge-x', !on);
     const spPath = document.getElementById('tbSysproxyPath');
     if(spPath && typeof qSetIcon === 'function') qSetIcon(spPath, on ? 'ic_state_network_on' : 'ic_state_network_off');
-    sp.dataset.tip = on ? '系统代理已设置' : '系统代理未设置';
+    sp.dataset.tip = QI18N.t(on ? 'fcp.sp_on' : 'fcp.sp_off');
   }
   // SSL 自动解密（兼顾未安装根证书警示与当前自动绕行域名数量角标）
   const ss = $('#tbSsl');
@@ -516,58 +516,35 @@ function refreshQuickIcons(){
       badge.hidden = !(abCount > 0);
       if(abCount > 0) badge.textContent = abCount > 99 ? '99+' : String(abCount);
     }
-    const abSuffix = abCount > 0 ? ('｜当前自动绕行 ' + abCount + ' 个域名（右键可查看）') : '';
+    const abSuffix = abCount > 0 ? QI18N.t('fcp.ab_suffix', { n: abCount }) : '';
     if(missingCert){
       ss.dataset.tip = (sslEnabled
-        ? 'SSL 已启用但本机未安装根证书（本机 HTTPS 抓包会报错，点击管理证书）'
-        : '未安装根证书，SSL 解密未启用（点击安装证书）') + abSuffix;
+        ? QI18N.t('fcp.ssl_no_ca_on')
+        : QI18N.t('fcp.ssl_no_ca_off')) + abSuffix;
     }else{
-      ss.dataset.tip = (sslEnabled ? 'SSL已启用（点击关闭自动解密）' : 'SSL已禁用（点击开启自动解密）') + abSuffix;
+      ss.dataset.tip = QI18N.t(sslEnabled ? 'fcp.ssl_on_tip' : 'fcp.ssl_off_tip') + abSuffix;
     }
   }
+  if(window.QSC && typeof QSC.syncHints === 'function') QSC.syncHints();
 }
 
 function bindQuickBar(){
+  if(typeof qbInit === 'function') qbInit();
   bindThrottleIcon();   // 需求5：单击=总开关；右键=启用/添加规则/管理规则/解除固定
   $('#tbQr').onclick = openCertQR;
   $('#btnQrClose').onclick = closeCertQR;
   $('#qrOverlay').onclick = closeCertQR;
   $('#btnQrCopy').onclick = ()=>{
     const v = $('#qrUrl').value;
-    if(!v){ toast('二维码尚未生成'); return; }
-    qCopyText(v, '证书页链接已复制');
+    if(!v){ toast(QI18N.t('fcp.qr_not_ready')); return; }
+    qCopyText(v, QI18N.t('fcp.cert_link_copied'));
   };
   // 见 SPEC/ref §12
   // （启用/禁用 + 按顺序列出的各级规则、勾选态即该条 enabled + 添加规则 / 管理规则）。
   // 上一条实现是 notYet('网关') 占位 —— 用户点了只弹一句"暂不支持"。
   $('#tbGateway').onclick = () => { if(typeof gwQuickToggle === 'function') gwQuickToggle(); };
   $('#tbGateway').oncontextmenu = (ev) => { ev.preventDefault(); gwQuickMenu(ev.clientX, ev.clientY); };
-  document.addEventListener('keydown', (e) => {
-    const k = window.QPLAT ? QPLAT.eventKey(e) : String(e.key).toLowerCase();
-    if(k !== 'g') return;
-    const tag = (document.activeElement && document.activeElement.tagName) || '';
-    if(tag === 'INPUT' || tag === 'TEXTAREA') return;
-    const mod = window.QPLAT ? QPLAT.modKey(e) : e.ctrlKey;
-    if(mod && e.shiftKey && !e.altKey){
-      e.preventDefault();
-      if(typeof gwQuickToggle === 'function') gwQuickToggle();
-      return;
-    }
-    if(e.altKey && e.shiftKey && !mod){
-      e.preventDefault();
-      if(typeof openGatewayWindow === 'function'){ openGatewayWindow(); gwSetPendingNew(); }
-      return;
-    }
-    if(e.altKey && !e.shiftKey && !mod){
-      e.preventDefault();
-      if(typeof openGatewayWindow === 'function') openGatewayWindow();
-      else toast('当前环境不支持独立网关窗口');
-    }
-  });
-  // 见 SPEC/ref §9
-  // 右键 = 快捷菜单，打开列表窗口走右键菜单或 Ctrl+Shift+B。
-  // 原实现是左键直接开窗口 —— 总开关只能进窗口里点，首页图标又永远显示「已禁用」，
-  // 于是"断点功能无法开启"。Ctrl+Shift+B 的提示一直写在按钮上，但从来没绑定过，一并补上。
+  // 网关 / 断点 / 重写 / 系统代理 / 抓包 / 高亮快捷键已统一收编至 QSC（shortcuts_registry.js）。
   $('#tbBreakpoint').onclick = ()=>{ if(typeof bpToggleEnabled === 'function') bpToggleEnabled(); };
   $('#tbBreakpoint').oncontextmenu = (e)=>{ e.preventDefault(); bpCtxOpen(e.clientX, e.clientY); };
   // AI 助手（最左，**纯入口**：无选中也能开；有选中则照旧先写 handoff）
@@ -581,22 +558,8 @@ function bindQuickBar(){
     e.preventDefault();
     rwCtxOpen(e.clientX, e.clientY);
   };
-  // 快捷键与**重写同一套语义**（也与他给的图一致）：
-  // Ctrl+Shift+B = 切「启用断点」总开关 ；Alt+B = 管理（打开列表）；Shift+Alt+B = 添加（开列表 + 新建对话框）
-  // 原先按钮提示里写着 Ctrl+Shift+B，但从未绑定——
-  // 按图对齐后语义改成"切总开关"，打开列表交给 Alt+B。
-  document.addEventListener('keydown', (e)=>{
-    const k = window.QPLAT ? QPLAT.eventKey(e) : String(e.key).toLowerCase();
-    if(k !== 'b') return;
-    if(document.body.classList.contains('bpwin') || document.body.classList.contains('bpexecwin')) return;
-    const mod = window.QPLAT ? QPLAT.modKey(e) : e.ctrlKey;
-    if(mod && e.shiftKey && !e.altKey){ e.preventDefault(); bpToggleEnabled(); return; }
-    if(e.altKey && e.shiftKey && !mod){ e.preventDefault(); bpCtxOpenNew(); return; }
-    if(e.altKey && !e.shiftKey && !mod){ e.preventDefault(); openBreakpointWin(); return; }
-  });
-  // 系统代理（F12）
+  // 系统代理
   $('#tbSysproxy').onclick = async ()=>{
-    // （需求1）：状态读模块变量（设置面板里的那个 checkbox 已移除）
     await setSystemProxy(!sysProxyOn);
   };
   // SSL 自动解密开关
@@ -616,7 +579,7 @@ function bindQuickBar(){
         await sslQuickToggle();
         if(m.classList.contains('show')){
           const lbl = m.querySelector('[data-ssl="toggle"] .lbl');
-          if(lbl) lbl.textContent = sslEnabled ? '禁用 SSL 解密' : '启用 SSL 解密';
+          if(lbl) lbl.textContent = QI18N.t(sslEnabled ? 'fcp.ssl_disable_btn' : 'fcp.ssl_enable_btn');
         }
         return;
       }
@@ -628,45 +591,6 @@ function bindQuickBar(){
       else if(act === 'settings') openSSLWindowIfSupported();
     });
   })();
-  // 快捷键：F12 切换系统代理；Ctrl+Shift+K 打开重写规则
-  document.addEventListener('keydown', (e)=>{
-    if(isTypingEl(document.activeElement)) return;
-    if(e.key === 'F12'){
-      e.preventDefault();
-      const sp = $('#tbSysproxy');
-      if(sp) sp.click();
-    } else if((e.ctrlKey || e.metaKey) && e.shiftKey && (e.key === 'K' || e.key === 'k')){
-      // 见 SPEC/ref §14
-      // （原先绑的是「打开重写列表」，现由 Alt+K 承担，见下两个分支。）
-      e.preventDefault();
-      rwToggleEnabled();
-    } else if(e.altKey && !e.ctrlKey && !e.metaKey && e.shiftKey && (e.key === 'K' || e.key === 'k')){
-      // Shift+Alt+K = 添加规则
-      e.preventDefault();
-      if(!(typeof openRewriteRuleWindow === 'function' && openRewriteRuleWindow('', ''))){
-        if(typeof openTypePicker === 'function') openTypePicker();
-      }
-    } else if(e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey && (e.key === 'K' || e.key === 'k')){
-      // Alt+K = 管理规则（打开重写列表窗口）
-      e.preventDefault();
-      openRulesDrawer();
-    // 见 SPEC/ref §10
-    // 复用既有统一入口 setCapturing（:12608）；判据与顶栏「▶ 调试/⏸ 暂停」按钮一致（:13653-13655）。
-    // 要求 !shiftKey && !altKey ⇒ 与 Ctrl+Shift+G（网关总开关，:13823）互不干扰。
-    } else if((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && (e.key === 'G' || e.key === 'g')){
-      e.preventDefault();
-      const _pill = $('#capturePill');
-      const _isPaused = !_pill || _pill.classList.contains('paused');
-      if(typeof setCapturing === 'function') setCapturing(_isPaused);
-    } else if(hlHotkeyMatches(e)){
-      // 换成 Alt 还有个实际好处：Control+1..5 在浏览器/系统里是抢手货，容易不生效。
-      // 修饰键改为**可配**（Alt / Ctrl），判定收敛到 hlHotkeyMatches。
-      // 见 SPEC/ref §10
-      // Control+1/2/3/4/5 = 五种颜色、Control+- = 划线、Control+0 = 取消高亮。
-      e.preventDefault();
-      applyFlowMeta({ highlight: HL_HOTKEY[e.key] });
-    }
-  });
   refreshQuickIcons();
 }
 
@@ -688,7 +612,7 @@ async function spmPost(body){
     const d = await r.json();
     if(d && d.ok && d.config){ _spmCfg = d.config; spmRepaint(); return d.config; }
     if(d && d.error) toast(d.error);
-  }catch(e){ toast('设置失败：' + coreErrText(e)); }
+  }catch(e){ toast(QI18N.t('fcp.set_fail', { msg: coreErrText(e) })); }
   _spmCfg = await spmFetchCfg(); spmRepaint();
   return null;
 }
@@ -705,7 +629,7 @@ function spmRepaint(){
   if(socksItem){
     const authOn = !!(c.proxyAuthUser && String(c.proxyAuthUser).trim());
     socksItem.classList.toggle('disabled', authOn);
-    socksItem.title = authOn ? '开启代理认证时不可用' : '';
+    socksItem.dataset.tip = authOn ? QI18N.t('fcp.socks_auth_dis') : '';
   }
   setTick('[data-spm="loopback"]', c.sysProxyLoopback !== false);
   const rule = c.sysProxyRule || 1;
@@ -780,7 +704,7 @@ function bindSysProxyMenu(){
     const txt = lbl ? lbl.textContent : String(n);
     if(c.sysProxyRule === n) return;          // 已经是这个写法，不重复下发
     await spmPost({sysProxyRule: n});
-    toast('已切换代理规则：' + txt);
+    toast(QI18N.t('fcp.rule_switched', { name: txt }));
     if(typeof refreshQuickIcons === 'function') refreshQuickIcons();
   });
   // 菜单项动作
@@ -793,20 +717,20 @@ function bindSysProxyMenu(){
       case 'auto': {
         const v = !c.sysProxyAuto;
         await spmPost({sysProxyAuto: v});
-        toast(v ? '已开启自动启用（开始抓包时自动设置系统代理）' : '已关闭自动启用');
+        toast(QI18N.t(v ? 'fcp.auto_en_on' : 'fcp.auto_en_off'));
         break;
       }
       case 'http':
-        if(c.proxyType !== 'http'){ await spmPost({proxyType:'http'}); toast('已切换为 Web 代理'); }
+        if(c.proxyType !== 'http'){ await spmPost({proxyType:'http'}); toast(QI18N.t('fcp.web_proxy_on')); }
         break;
       case 'socks':
-        if(c.proxyType !== 'socks5'){ await spmPost({proxyType:'socks5'}); toast('已切换为 Socks 系统代理'); }
+        if(c.proxyType !== 'socks5'){ await spmPost({proxyType:'socks5'}); toast(QI18N.t('fcp.socks_proxy_on')); }
         break;
       case 'loopback': {
         // 后端始终回传布尔（jfix：去掉 omitempty）；直接取反最稳妥
         const v = !c.sysProxyLoopback;
         await spmPost({sysProxyLoopback: v});
-        toast(v ? '已开启配置回环（回环流量也走代理）' : '已关闭配置回环（本机地址绕过代理）');
+        toast(QI18N.t(v ? 'fcp.loopback_on' : 'fcp.loopback_off'));
         break;
       }
     }

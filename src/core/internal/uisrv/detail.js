@@ -9,15 +9,15 @@
   // ==================== 1. 统一语言词典与 1.7px SVG 图标 ====================
   const VIEW_LABEL = {
     json: 'JSON',
-    tree: '树形',
-    text: '文本',
-    raw: '原始',
+    get tree(){ return QI18N.t('rr.v_tree'); },
+    get text(){ return QI18N.t('rr.v_text'); },
+    get raw(){ return QI18N.t('rr.tab_raw'); },
     hex: 'Hex',
-    image: '图片',
-    preview: '预览',
-    urlencode: '表单',
-    multiparts: '多段表单',
-    decoded: '解码',
+    get image(){ return QI18N.t('rr.v_image'); },
+    get preview(){ return QI18N.t('rr.v_preview'); },
+    get urlencode(){ return QI18N.t('rr.v_form'); },
+    get multiparts(){ return QI18N.t('rr.v_multipart'); },
+    get decoded(){ return QI18N.t('rr.v_decoded'); },
   };
 
   const ICONS = {
@@ -48,7 +48,7 @@
     }
   }
 
-  function copyText(text, okMsg){ return qCopyText(text, okMsg || '已复制'); }
+  function copyText(text, okMsg){ return qCopyText(text, okMsg || QI18N.t('common.copied')); }
 
   function fmtBytesCompact(n){
     const v = Number(n || 0);
@@ -208,13 +208,14 @@
         if(pay && typeof pay.exp === 'number'){
           const expMs = pay.exp * 1000;
           const expired = Date.now() > expMs;
+          const expTime = fmtLocalDate(expMs).slice(0, 19);
           expBadge = {
             expired,
-            text: (expired ? '已过期 · ' : '有效至 · ') + fmtLocalDate(expMs).slice(0, 19),
+            text: expired ? QI18N.t('det.jwt_expired', { time: expTime }) : QI18N.t('det.jwt_valid_until', { time: expTime }),
           };
         }
         const text = '// Header\n' + JSON.stringify(hdr, null, 2) + '\n\n// Payload\n' + JSON.stringify(pay, null, 2);
-        results.push({ kind: 'jwt', label: 'JWT', title: 'JWT 解码', text, badge: expBadge });
+        results.push({ kind: 'jwt', label: 'JWT', title: QI18N.t('det.jwt_decode_title'), text, badge: expBadge });
         return results;
       }catch(_e){}
     }
@@ -226,9 +227,9 @@
         const ms = sec * 1000;
         results.push({
           kind: 'ts',
-          label: '时间',
-          title: 'Unix 时间戳（秒）',
-          text: `本地时间：${fmtLocalDate(ms).slice(0, 19)}\nUTC 时间：${new Date(ms).toISOString()}`,
+          label: QI18N.t('di.col_time'),
+          title: QI18N.t('det.ts_sec_title'),
+          text: QI18N.t('det.ts_detail', { local: fmtLocalDate(ms).slice(0, 19), utc: new Date(ms).toISOString() }),
         });
       }
     } else if(/^\d{13}$/.test(val)){
@@ -236,9 +237,9 @@
       if(ms >= 1000000000000 && ms <= 4102444800000){
         results.push({
           kind: 'ts',
-          label: '时间',
-          title: 'Unix 时间戳（毫秒）',
-          text: `本地时间：${fmtLocalDate(ms)}\nUTC 时间：${new Date(ms).toISOString()}`,
+          label: QI18N.t('di.col_time'),
+          title: QI18N.t('det.ts_ms_title'),
+          text: QI18N.t('det.ts_detail', { local: fmtLocalDate(ms), utc: new Date(ms).toISOString() }),
         });
       }
     }
@@ -253,7 +254,7 @@
             const parsed = JSON.parse(dec);
             if(parsed && typeof parsed === 'object') out = JSON.stringify(parsed, null, 2);
           }catch(_e){}
-          results.push({ kind: 'url', label: 'URL', title: 'URL 解码', text: out });
+          results.push({ kind: 'url', label: 'URL', title: QI18N.t('det.url_decode_title'), text: out });
         }
       }catch(_e){}
     }
@@ -268,7 +269,7 @@
             const parsed = JSON.parse(dec);
             if(parsed && typeof parsed === 'object') out = JSON.stringify(parsed, null, 2);
           }catch(_e){}
-          results.push({ kind: 'b64', label: 'Base64', title: 'Base64 解码', text: out });
+          results.push({ kind: 'b64', label: 'Base64', title: QI18N.t('det.b64_decode_title'), text: out });
         }
       }catch(_e){}
     }
@@ -279,7 +280,7 @@
   function renderSmartChipsHTML(decodes){
     if(!decodes || !decodes.length) return '';
     return decodes.map((d, idx) =>
-      `<button type="button" class="qd-dec-chip" data-qd-dec="${idx}" data-tip="点击展开${esc(d.title)}">${esc(d.label)}</button>`
+      `<button type="button" class="qd-dec-chip" data-qd-dec="${idx}" data-tip="${esc(QI18N.t('det.click_expand_decode', { title: d.title }))}">${esc(d.label)}</button>`
     ).join('');
   }
 
@@ -379,7 +380,7 @@
       el.id = 'qdDecodePopover';
       el.className = 'qd-dec-pop';
       el.setAttribute('role', 'dialog');
-      el.setAttribute('aria-label', '智能解码结果');
+      el.setAttribute('aria-label', QI18N.t('det.smart_decode_aria'));
       document.body.appendChild(el);
     }
     bindDetailPopoverDismiss();
@@ -425,13 +426,13 @@
     el.innerHTML =
       `<div class="qd-dec-head"><span class="qd-dec-title">${esc(item.title)} ${badgeHtml}</span>` +
       `<span class="qd-dec-acts">` +
-        `<button type="button" class="qd-mini-btn" data-dec-copy="1" data-tip="复制解码结果">${ICONS.copy}</button>` +
-        `<button type="button" class="qd-mini-btn" data-dec-close="1" title="关闭">${ICONS.close}</button>` +
+        `<button type="button" class="qd-mini-btn" data-dec-copy="1" data-tip="${esc(QI18N.t('det.copy_decode_tip'))}">${ICONS.copy}</button>` +
+        `<button type="button" class="qd-mini-btn" data-dec-close="1" data-tip="${esc(QI18N.t('common.close'))}" aria-label="${esc(QI18N.t('common.close'))}">${ICONS.close}</button>` +
       `</span></div>` +
       `<div class="qd-dec-body">${esc(item.text)}</div>`;
     el.querySelector('[data-dec-copy]')?.addEventListener('click', (e) => {
       e.stopPropagation();
-      clickCopy(e.currentTarget, item.text, '已复制解码结果');
+      clickCopy(e.currentTarget, item.text, QI18N.t('det.copied_decode'));
     });
     el.querySelector('[data-dec-close]')?.addEventListener('click', (e) => {
       e.stopPropagation();
@@ -474,7 +475,7 @@
         const sendMs = reqEnd - reqStart;
         const sendPct = Math.min(100, (sendMs / denom) * 100);
         rows.push(
-          `<div class="qd-wf-row"><span class="qd-wf-label">请求发送</span>` +
+          `<div class="qd-wf-row"><span class="qd-wf-label">${esc(QI18N.t('det.wf_send'))}</span>` +
           `<div class="qd-wf-track"><div class="qd-wf-bar send" style="left:0%;width:${sendPct.toFixed(2)}%"></div></div>` + // ssot-allow: 动态瀑布条宽度
           `<span class="qd-wf-val">${fmtDuration(sendMs, true)}</span></div>`
         );
@@ -484,7 +485,7 @@
       const ttfb = Math.max(0, respStart - ttfbBase);
       const ttfbPct = Math.min(100 - cursor, (ttfb / denom) * 100);
       rows.push(
-        `<div class="qd-wf-row"><span class="qd-wf-label">等待响应 (TTFB)</span>` +
+        `<div class="qd-wf-row"><span class="qd-wf-label">${esc(QI18N.t('det.wf_ttfb'))}</span>` +
         `<div class="qd-wf-track"><div class="qd-wf-bar ttfb" style="left:${cursor.toFixed(2)}%;width:${ttfbPct.toFixed(2)}%"></div></div>` + // ssot-allow: 动态瀑布条位置与宽度
         `<span class="qd-wf-val">${fmtDuration(ttfb, true)}</span></div>`
       );
@@ -493,18 +494,18 @@
       const dl = Math.max(0, respEnd - respStart);
       const dlPct = Math.min(100 - cursor, (dl / denom) * 100);
       rows.push(
-        `<div class="qd-wf-row"><span class="qd-wf-label">内容下载</span>` +
+        `<div class="qd-wf-row"><span class="qd-wf-label">${esc(QI18N.t('det.wf_download'))}</span>` +
         `<div class="qd-wf-track"><div class="qd-wf-bar dl" style="left:${cursor.toFixed(2)}%;width:${dlPct.toFixed(2)}%"></div></div>` + // ssot-allow: 动态瀑布条位置与宽度
         `<span class="qd-wf-val">${fmtDuration(dl, true)}</span></div>`
       );
     }
     rows.push(
-      `<div class="qd-wf-row"><span class="qd-wf-label">总耗时</span>` +
+      `<div class="qd-wf-row"><span class="qd-wf-label">${esc(QI18N.t('det.wf_total'))}</span>` +
       `<div class="qd-wf-track"><div class="qd-wf-bar total"></div></div>` +
       `<span class="qd-wf-val">${fmtDuration(total, true)}</span></div>`
     );
 
-    return `<div class="conn-head" id="timingHead"><span>耗时分析（${fmtDuration(total, true)}）</span><span class="cv">▾</span></div>` +
+    return `<div class="conn-head" id="timingHead"><span>${esc(QI18N.t('det.wf_head', { dur: fmtDuration(total, true) }))}</span><span class="cv">▾</span></div>` +
       `<div id="timingBody"><div class="qd-timing">${rows.join('')}</div></div>`;
   }
 
@@ -512,7 +513,7 @@
     const h = typeof hdrSize === 'number' && hdrSize >= 0 ? hdrSize : null;
     const b = typeof bodySize === 'number' && bodySize >= 0 ? bodySize : null;
     if(h != null && b != null && (h > 0 || b > 0)){
-      return `${fmtBytesCompact(h + b)}（头 ${fmtBytesCompact(h)} + 体 ${fmtBytesCompact(b)}）`;
+      return QI18N.t('det.size_split', { total: fmtBytesCompact(h + b), hdr: fmtBytesCompact(h), body: fmtBytesCompact(b) });
     }
     if(typeof totalFallback === 'number' && totalFallback >= 0){
       return fmtBytesCompact(totalFallback);
@@ -550,7 +551,7 @@
           `<td class="ovk" data-ov-cell="k" data-ov-raw="${esc(k)}">${esc(k)}</td>` +
           `<td class="ovv${valCls}" data-ov-cell="v" data-ov-raw="${esc(copyVal)}">` +
             `<span class="qd-v-txt">${displayHtml}</span>` +
-            (copyVal && copyVal !== '-' ? `<span class="qd-row-acts"><button type="button" class="qd-mini-btn" data-ov-copy="${esc(copyVal)}" data-tip="复制值">${ICONS.copy}</button><button type="button" class="qd-mini-btn" data-ov-copy-line="${esc(k + ': ' + copyVal)}" data-tip="复制整行">${ICONS.text}</button></span>` : '') +
+            (copyVal && copyVal !== '-' ? `<span class="qd-row-acts"><button type="button" class="qd-mini-btn" data-ov-copy="${esc(copyVal)}" data-tip="${esc(QI18N.t('bc.copy_value'))}">${ICONS.copy}</button><button type="button" class="qd-mini-btn" data-ov-copy-line="${esc(k + ': ' + copyVal)}" data-tip="${esc(QI18N.t('df.copy_line'))}">${ICONS.text}</button></span>` : '') +
           `</td></tr>`;
       }).join('') + `</tbody></table>`;
   }
@@ -573,7 +574,7 @@
       el = document.createElement('div');
       el.id = 'qdIpPopover';
       el.setAttribute('role', 'dialog');
-      el.setAttribute('aria-label', '服务器 IP 信息');
+      el.setAttribute('aria-label', QI18N.t('det.ip_aria'));
       document.body.appendChild(el);
     }
     bindDetailPopoverDismiss();
@@ -604,47 +605,47 @@
 
     let bodyHtml = '';
     if(!data && !errMsg){
-      bodyHtml = `<div class="qd-ip-loading">正在解析 IP 与归属地…</div>`;
+      bodyHtml = `<div class="qd-ip-loading">${esc(QI18N.t('det.ip_loading'))}</div>`;
     } else if(errMsg){
-      bodyHtml = `<div class="qd-ip-note"><span>查询失败：${esc(errMsg)}</span><button type="button" class="btn sm" data-ip-retry="1">重试</button></div>`;
+      bodyHtml = `<div class="qd-ip-note"><span>${esc(QI18N.t('det.ip_fail_msg', { msg: errMsg }))}</span><button type="button" class="btn sm" data-ip-retry="1">${esc(QI18N.t('fv.retry'))}</button></div>`;
     } else {
       const rows = [];
       if(info.version || info.scope){
-        rows.push(['类型', [info.version, info.scope].filter(Boolean).join(' · ')]);
+        rows.push([QI18N.t('re2.col_type'), [info.version, info.scope].filter(Boolean).join(' · ')]);
       }
       if(info.location){
-        rows.push(['归属地', info.location]);
+        rows.push([QI18N.t('det.ip_loc'), info.location]);
       }
       if(info.isp){
-        rows.push(['运营商', info.isp]);
+        rows.push([QI18N.t('det.ip_isp'), info.isp]);
       }
       if(info.org && info.org !== info.isp){
-        rows.push(['组织', info.org]);
+        rows.push([QI18N.t('det.ip_org'), info.org]);
       }
       if(info.asn){
         rows.push(['ASN', info.asn]);
       }
       if(info.ptr && info.ptr.length){
-        rows.push(['反向解析', info.ptr.join(', ')]);
+        rows.push([QI18N.t('det.ip_ptr'), info.ptr.join(', ')]);
       }
       if(port){
-        rows.push(['目标端口', String(port)]);
+        rows.push([QI18N.t('det.ip_port'), String(port)]);
       }
       bodyHtml = rows.map(([k, v]) =>
         `<div class="qd-ip-row"><span class="qd-ip-k">${esc(k)}</span><span class="qd-ip-v">${esc(v)}</span></div>`
       ).join('');
       if(data.note){
         const retryBtn = (info.geoSource === 'local' && !isPriv)
-          ? `<button type="button" class="btn sm" data-ip-retry="1">重试</button>` : '';
+          ? `<button type="button" class="btn sm" data-ip-retry="1">${esc(QI18N.t('fv.retry'))}</button>` : '';
         bodyHtml += `<div class="qd-ip-note"><span>${esc(data.note)}</span>${retryBtn}</div>`;
       }
     }
 
     const summaryLines = [`IP: ${titleText}`];
-    if(info.version || info.scope) summaryLines.push(`类型: ${[info.version, info.scope].filter(Boolean).join(' · ')}`);
-    if(info.location) summaryLines.push(`归属地: ${info.location}`);
-    if(info.isp) summaryLines.push(`运营商: ${info.isp}`);
-    if(info.org && info.org !== info.isp) summaryLines.push(`组织: ${info.org}`);
+    if(info.version || info.scope) summaryLines.push(`${QI18N.t('re2.col_type')}: ${[info.version, info.scope].filter(Boolean).join(' · ')}`);
+    if(info.location) summaryLines.push(`${QI18N.t('det.ip_loc')}: ${info.location}`);
+    if(info.isp) summaryLines.push(`${QI18N.t('det.ip_isp')}: ${info.isp}`);
+    if(info.org && info.org !== info.isp) summaryLines.push(`${QI18N.t('det.ip_org')}: ${info.org}`);
     if(info.asn) summaryLines.push(`ASN: ${info.asn}`);
     if(info.ptr && info.ptr.length) summaryLines.push(`PTR: ${info.ptr.join(', ')}`);
 
@@ -652,23 +653,23 @@
       `<div class="qd-ip-head">` +
         `<span class="qd-ip-title">${esc(titleText)}</span>` +
         (scopeText ? `<span class="qd-ip-scope${isPriv ? ' priv' : ''}">${esc(scopeText)}</span>` : '') +
-        `<button type="button" class="qd-ip-close" data-ip-close="1" title="关闭">${ICONS.close}</button>` +
+        `<button type="button" class="qd-ip-close" data-ip-close="1" data-tip="${esc(QI18N.t('common.close'))}" aria-label="${esc(QI18N.t('common.close'))}">${ICONS.close}</button>` +
       `</div>` +
       `<div class="qd-ip-body">${bodyHtml}</div>` +
       `<div class="qd-ip-foot">` +
-        `<button type="button" class="btn sm" data-ip-cp="ip">复制 IP</button>` +
-        `<button type="button" class="btn sm" data-ip-cp="all">复制信息</button>` +
-        `<button type="button" class="btn sm qd-ip-win" data-ip-win="1">IP 查询窗口</button>` +
+        `<button type="button" class="btn sm" data-ip-cp="ip">${esc(QI18N.t('det.ip_copy'))}</button>` +
+        `<button type="button" class="btn sm" data-ip-cp="all">${esc(QI18N.t('det.ip_copy_all'))}</button>` +
+        `<button type="button" class="btn sm qd-ip-win" data-ip-win="1">${esc(QI18N.t('det.ip_open_win'))}</button>` +
       `</div>`;
 
     el.querySelector('[data-ip-close]')?.addEventListener('click', () => {
       closeIpPopover();
     });
     el.querySelector('[data-ip-cp="ip"]')?.addEventListener('click', (e) => {
-      clickCopy(e.currentTarget, ip, '已复制 IP');
+      clickCopy(e.currentTarget, ip, QI18N.t('det.ip_copied'));
     });
     el.querySelector('[data-ip-cp="all"]')?.addEventListener('click', (e) => {
-      clickCopy(e.currentTarget, summaryLines.join('\n'), '已复制 IP 信息');
+      clickCopy(e.currentTarget, summaryLines.join('\n'), QI18N.t('det.ip_info_copied'));
     });
     el.querySelector('[data-ip-win]')?.addEventListener('click', () => {
       closeIpPopover();
@@ -714,7 +715,7 @@
       const j = await r.json();
       if(seq !== _ipReqSeq || !el.classList.contains('show')) return;
       if(!j || !j.ok){
-        renderIpPopoverBody(el, ip, port, null, (j && j.error) || '查询失败', anchor);
+        renderIpPopoverBody(el, ip, port, null, (j && j.error) || QI18N.t('det.ip_fail'), anchor);
       } else {
         _ipCache.delete(ip);
         _ipCache.set(ip, j);
@@ -747,11 +748,17 @@
     if(!f || f.tunnel !== true) return null;
     const statusText = String(f.statusText || '');
     const errText = String(f.error || '');
-    const isAutoBypass = statusText.indexOf('自动绕行') >= 0;
-    const isCertOrFail = errText.indexOf('临时绕行') >= 0
-      || errText.indexOf('证书被客户端拒认') >= 0
-      || errText.indexOf('TLS 握手') >= 0
-      || statusText.indexOf('临时绕行') >= 0;
+    const lowStatus = statusText.toLowerCase();
+    const lowErr = errText.toLowerCase();
+    const isAutoBypass = statusText.indexOf('自动绕行') >= 0 || lowStatus.indexOf('auto-bypass') >= 0 || lowStatus.indexOf('auto bypass') >= 0; // i18n-ignore: status match
+    const isCertOrFail = errText.indexOf('临时绕行') >= 0 // i18n-ignore: status match
+      || errText.indexOf('证书被客户端拒认') >= 0 // i18n-ignore: status match
+      || errText.indexOf('TLS 握手') >= 0 // i18n-ignore: status match
+      || statusText.indexOf('临时绕行') >= 0 // i18n-ignore: status match
+      || lowErr.indexOf('temporary bypass') >= 0
+      || lowErr.indexOf('certificate rejected') >= 0
+      || lowErr.indexOf('tls handshake') >= 0
+      || lowStatus.indexOf('temporary bypass') >= 0;
     if(!isAutoBypass && !isCertOrFail) return null;
     let rawHost = (f.tls && f.tls.serverName) || f.host || '';
     if(!rawHost){
@@ -766,8 +773,8 @@
       host: host,
       isAutoBypass: isAutoBypass,
       summary: isAutoBypass
-        ? ('已自动绕行直通（' + host + '）')
-        : ('证书拒认/握手失败，已加入临时绕行（' + host + '）')
+        ? QI18N.t('det.ab_summary_bypassed', { host: host })
+        : QI18N.t('det.ab_summary_failed', { host: host })
     };
   }
 
@@ -792,13 +799,13 @@
     if(!info) return '';
     return `<div class="det-ab-bar" data-ab-host="${esc(info.host)}" data-ab-mode="${info.isAutoBypass ? 'bypassed' : 'failed'}" data-ab-cip="${esc(f.clientIP || '')}">` +
       `<div class="det-ab-main">` +
-        `<span class="det-ab-badge">${info.isAutoBypass ? '自动绕行' : '证书拒认'}</span>` +
+        `<span class="det-ab-badge">${esc(QI18N.t(info.isAutoBypass ? 'det.ab_badge_auto' : 'det.ab_badge_cert'))}</span>` +
         `<span class="det-ab-text" data-ab-text data-tip="${esc(info.summary)}">${esc(info.summary)}</span>` +
       `</div>` +
       `<div class="det-ab-acts">` +
-        `<button type="button" class="btn sm" data-det-ab="promote">转永久绕行</button>` +
-        `<button type="button" class="btn sm" data-det-ab="remove">移出临时绕行</button>` +
-        `<button type="button" class="btn sm" data-det-ab="settings">SSL 代理设置</button>` +
+        `<button type="button" class="btn sm" data-det-ab="promote">${esc(QI18N.t('det.ab_btn_promote'))}</button>` +
+        `<button type="button" class="btn sm" data-det-ab="remove">${esc(QI18N.t('det.ab_btn_remove'))}</button>` +
+        `<button type="button" class="btn sm" data-det-ab="settings">${esc(QI18N.t('det.ab_btn_settings'))}</button>` +
       `</div>` +
     `</div>`;
   }
@@ -829,23 +836,24 @@
       let msg = '';
       if(matched){
         if(matchedHost && matchedHost !== host){
-          msg = (mode === 'bypassed'
-            ? '已自动绕行直通（命中临时规则 '
-            : '证书拒认/握手失败，已加入临时绕行（命中规则 ') + matchedHost + '）';
+          msg = mode === 'bypassed'
+            ? QI18N.t('det.ab_summary_bypassed_rule', { rule: matchedHost })
+            : QI18N.t('det.ab_summary_failed_rule', { rule: matchedHost });
         }else{
-          msg = (mode === 'bypassed'
-            ? '已自动绕行直通（'
-            : '证书拒认/握手失败，已加入临时绕行（') + (matchedHost || host) + '）';
+          const hDisp = matchedHost || host;
+          msg = mode === 'bypassed'
+            ? QI18N.t('det.ab_summary_bypassed', { host: hDisp })
+            : QI18N.t('det.ab_summary_failed', { host: hDisp });
         }
       }else{
-        msg = '当前已不在临时绕行表（' + host + '），下次连接将重新尝试解密';
+        msg = QI18N.t('det.ab_not_in_table', { host: host });
       }
       if(textEl){
         textEl.textContent = msg;
         textEl.setAttribute('data-tip', msg);
       }
       if(removeBtn && typeof setBtnDisabled === 'function'){
-        setBtnDisabled(removeBtn, !matched, matched ? '' : '该域名当前已不在临时绕行表中');
+        setBtnDisabled(removeBtn, !matched, matched ? '' : QI18N.t('det.ab_not_in_table_tip'));
       }
     }catch(_e){}
   }
@@ -857,8 +865,8 @@
     let statusHtml = '-';
     let statusCopy = '-';
     if(f.pending){
-      statusHtml = '进行中';
-      statusCopy = '进行中';
+      statusHtml = esc(QI18N.t('flow.status_pending'));
+      statusCopy = QI18N.t('flow.status_pending');
     } else if(code > 0){
       const reason = typeof statusReasonText === 'function' ? statusReasonText(code, f.statusText) : String(f.statusText || '').replace(/^\d+\s+/, '');
       statusCopy = `${code}${reason ? ' ' + reason : ''}`;
@@ -882,7 +890,7 @@
     if(f.serverIP){
       const portStr = f.serverPort ? (':' + f.serverPort) : '';
       serverCopy = f.serverIP + portStr;
-      serverHtml = `<button type="button" class="qd-ip-link" data-ip-query="${esc(f.serverIP)}" data-ip-port="${esc(f.serverPort || '')}" data-tip="点击查询 IP 归属地与解析">${esc(f.serverIP)}</button>` +
+      serverHtml = `<button type="button" class="qd-ip-link" data-ip-query="${esc(f.serverIP)}" data-ip-port="${esc(f.serverPort || '')}" data-tip="${esc(QI18N.t('det.ip_query_tip'))}">${esc(f.serverIP)}</button>` +
         (portStr ? `<span class="qd-ip-port">${esc(portStr)}</span>` : '');
     } else if(f.serverPort){
       serverCopy = '-:' + f.serverPort;
@@ -906,37 +914,40 @@
     }
 
     const durMs = resolveFlowDurationMs(f);
-    const durText = f.pending ? '进行中' : fmtDuration(durMs, f.respEndMs >= f.reqStartMs && f.reqStartMs > 0);
+    const durText = f.pending ? QI18N.t('flow.status_pending') : fmtDuration(durMs, f.respEndMs >= f.reqStartMs && f.reqStartMs > 0);
 
     const respCt = f.respContentType || (typeof headerVal === 'function' ? headerVal(f.respHeaders, 'content-type') : '') || '';
     const reqCt = f.reqContentType || (typeof headerVal === 'function' ? headerVal(f.reqHeaders, 'content-type') : '') || '';
-    const ctText = respCt || (reqCt ? `${reqCt}（请求）` : '-');
+    const ctText = respCt || (reqCt ? QI18N.t('det.ct_req_suffix', { ct: reqCt }) : '-');
 
     const reqSizeText = formatOverviewSize(f.reqHeadersSize, f.reqBodySize, f.reqSize, f.reqBody);
     const respSizeText = f.pending ? '-' : formatOverviewSize(f.respHeadersSize, f.respBodySize, f.respSize, f.respBody);
+    const devDisp = (typeof flowDevice === 'function') ? flowDevice(f) : (f.deviceName || '-');
+    const originDisp = (typeof flowOriginLabel === 'function') ? flowOriginLabel(f) : (f.origin === 'ai-local' ? QI18N.t('fc.origin_ai_local') : (f.origin === 'ai-driven' ? QI18N.t('fc.origin_ai_driven') : QI18N.t('fc.origin_user')));
+    const wsUp = QI18N.t('ds.ws_upgraded');
 
     const basicRows = [
-      ['状态', statusCopy, { html: statusHtml, copyText: statusCopy }],
-      ...(f.error ? [['错误原因', f.error, { cls: 's5' }]] : []),
-      ['方法', method, { html: method !== '-' ? `<span class="method-${esc(method)}">${esc(method)}</span>` : '-', copyText: method }],
-      ['协议', proto],
-      ['域名', host],
-      ['服务器 IP', serverCopy, { html: serverHtml, copyText: serverCopy }],
-      ['来源应用', appCopy, { html: appHtml, copyText: appCopy }],
-      ['来源设备', f.deviceName || '-'],
-      ...(f.clientModel ? [['设备型号', f.clientModel]] : []),
-      ['耗时', durText],
-      ['内容类型', ctText],
-      ['请求大小', reqSizeText],
-      ['响应大小', respSizeText],
+      [QI18N.t('col.status'), statusCopy, { html: statusHtml, copyText: statusCopy }],
+      ...(f.error ? [[QI18N.t('det.ov_err_reason'), f.error, { cls: 's5' }]] : []),
+      [QI18N.t('fl.find_method'), method, { html: method !== '-' ? `<span class="method-${esc(method)}">${esc(method)}</span>` : '-', copyText: method }],
+      [QI18N.t('col.proto'), proto],
+      [QI18N.t('col.host'), host],
+      [QI18N.t('det.ov_server_ip'), serverCopy, { html: serverHtml, copyText: serverCopy }],
+      [QI18N.t('det.ov_src_app'), appCopy, { html: appHtml, copyText: appCopy }],
+      [QI18N.t('det.ov_src_dev'), devDisp || '-'],
+      ...(f.clientModel ? [[QI18N.t('fc.device_model'), f.clientModel]] : []),
+      [QI18N.t('rr.rd_dur'), durText],
+      [QI18N.t('ms.content_type'), ctText],
+      [QI18N.t('fa.tab_req_size'), reqSizeText],
+      [QI18N.t('fa.tab_resp_size'), respSizeText],
       ['Keep-Alive', resolveKeepAliveText(f)],
-      ...(f.isWebSocket ? [['WebSocket', '已升级 (101)', { html: '<span class="ws-ok">已升级 (101)</span>', copyText: '已升级 (101)' }]] : []),
-      ...(f.gatewayAction ? [['网关', typeof gwActionText === 'function' ? gwActionText(f) : f.gatewayAction]] : []),
-      ...(f.tunnel ? [['隧道', '未解密隧道 (CONNECT)']] : []),
-      ...(f.replay ? [['重放', '重放请求']] : []),
-      ...(f.remark ? [['备注', f.remark]] : []),
-      ['发起方', f.origin === 'ai-local' ? 'AI·本机' : (f.origin === 'ai-driven' ? 'AI·操控' : '用户')],
-      ['代理协议', f.proxyProto || f.scheme || '-'],
+      ...(f.isWebSocket ? [['WebSocket', wsUp, { html: `<span class="ws-ok">${esc(wsUp)}</span>`, copyText: wsUp }]] : []),
+      ...(f.gatewayAction ? [[QI18N.t('rule.label.gateway'), typeof gwActionText === 'function' ? gwActionText(f) : f.gatewayAction]] : []),
+      ...(f.tunnel ? [[QI18N.t('det.ov_tunnel'), QI18N.t('det.ov_tunnel_val')]] : []),
+      ...(f.replay ? [[QI18N.t('fc.replay'), QI18N.t('det.ov_replay_val')]] : []),
+      ...(f.remark ? [[QI18N.t('fl.find_note'), f.remark]] : []),
+      [QI18N.t('ds.ov_initiator'), originDisp],
+      [QI18N.t('ds.ov_proxy_proto'), f.proxyProto || f.scheme || '-'],
     ];
 
     const fmtT = (ms) => (ms > 0 && typeof fmtTimeMs === 'function') ? fmtTimeMs(ms) : '-';
@@ -944,14 +955,14 @@
     const clientDisp = f.clientAddr || (f.clientIP ? (f.clientIP + (f.clientPort ? ':' + f.clientPort : '')) : '-');
     const connRows = [
       ['ID', f.id || '-'],
-      ['时间', fmtT(startTs)],
-      ...(f.streamId > 0 ? [['流', String(f.streamId)]] : []),
-      ...(f.connId > 0 ? [['连接 ID', String(f.connId)]] : []),
-      ['客户端', clientDisp],
-      ['请求开始', fmtT(f.reqStartMs)],
-      ...(f.reqEndMs > 0 ? [['请求结束', fmtT(f.reqEndMs)]] : []),
-      ...(!f.pending && f.respStartMs > 0 ? [['响应开始', fmtT(f.respStartMs)]] : []),
-      ...(!f.pending && f.respEndMs > 0 ? [['响应结束', fmtT(f.respEndMs)]] : []),
+      [QI18N.t('di.col_time'), fmtT(startTs)],
+      ...(f.streamId > 0 ? [[QI18N.t('ds.ov_stream'), String(f.streamId)]] : []),
+      ...(f.connId > 0 ? [[QI18N.t('det.ov_conn_id'), String(f.connId)]] : []),
+      [QI18N.t('ds.ov_client'), clientDisp],
+      [QI18N.t('fc.req_start'), fmtT(f.reqStartMs)],
+      ...(f.reqEndMs > 0 ? [[QI18N.t('fc.req_end'), fmtT(f.reqEndMs)]] : []),
+      ...(!f.pending && f.respStartMs > 0 ? [[QI18N.t('fc.resp_start'), fmtT(f.respStartMs)]] : []),
+      ...(!f.pending && f.respEndMs > 0 ? [[QI18N.t('fc.resp_end'), fmtT(f.respEndMs)]] : []),
     ];
 
     let tlsHtml = '';
@@ -959,30 +970,30 @@
       const t = f.tls;
       const tRows = [];
       const add = (k, v) => { if(v !== undefined && v !== null && String(v) !== '') tRows.push([k, String(v)]); };
-      add('版本', t.version);
-      add('加密套件', t.cipherSuite);
+      add(QI18N.t('ds.tls_version'), t.version);
+      add(QI18N.t('ds.tls_cipher'), t.cipherSuite);
       add('ALPN', t.alpn);
       add('SNI', t.serverName);
-      if(t.chainLen) add('证书链', t.chainLen + ' 层');
+      if(t.chainLen) add(QI18N.t('ds.tls_chain'), QI18N.t('ds.tls_chain_len', { n: t.chainLen }));
       if(t.serverCert){
         const sc = t.serverCert;
-        add('证书 CN', sc.commonName);
-        add('签发者', sc.issuerCommonName || sc.issuer);
-        add('主题', sc.subject);
-        add('序列号', sc.serialNumber);
-        add('生效时间', sc.notBefore);
-        add('过期时间', sc.notAfter);
-        add('指纹 SHA-1', sc.fingerprintSha1);
-        add('指纹 SHA-256', sc.fingerprintSha256);
+        add(QI18N.t('ds.tls_cn'), sc.commonName);
+        add(QI18N.t('ds.tls_issuer'), sc.issuerCommonName || sc.issuer);
+        add(QI18N.t('ds.tls_subject'), sc.subject);
+        add(QI18N.t('ds.tls_serial'), sc.serialNumber);
+        add(QI18N.t('ds.tls_not_before'), sc.notBefore);
+        add(QI18N.t('ds.tls_not_after'), sc.notAfter);
+        add(QI18N.t('ds.tls_sha1'), sc.fingerprintSha1);
+        add(QI18N.t('ds.tls_sha256'), sc.fingerprintSha256);
         if(sc.dnsNames && sc.dnsNames.length) add('SAN', sc.dnsNames.join(', '));
       }
       if(t.clientCert){
-        add('客户端证书 CN', t.clientCert.commonName);
-        add('客户端证书签发者', t.clientCert.issuerCommonName || t.clientCert.issuer);
-        add('客户端证书过期', t.clientCert.notAfter);
+        add(QI18N.t('ds.tls_client_cn'), t.clientCert.commonName);
+        add(QI18N.t('ds.tls_client_issuer'), t.clientCert.issuerCommonName || t.clientCert.issuer);
+        add(QI18N.t('ds.tls_client_exp'), t.clientCert.notAfter);
       }
-      if(t.certWarning) add('证书告警', t.certWarning);
-      if(t.handshakeError) add('握手错误', t.handshakeError);
+      if(t.certWarning) add(QI18N.t('det.tls_cert_warn'), t.certWarning);
+      if(t.handshakeError) add(QI18N.t('ds.tls_handshake_err'), t.handshakeError);
       if(tRows.length){
         tlsHtml = `<div class="conn-head" id="tlsHead"><span>TLS</span><span class="cv">▾</span></div>` +
           `<div id="tlsBody">${renderKVRowsForCard(tRows)}</div>`;
@@ -993,13 +1004,13 @@
       `<div class="ov-url">` +
         `<div class="ov-url-box">` +
           `<span class="ov-url-text">${renderHighlightUrlHtml(url)}</span>` +
-          `<button type="button" class="ov-copy" id="ovCopyUrl" data-tip="复制 URL">${ICONS.copy}</button>` +
+          `<button type="button" class="ov-copy" id="ovCopyUrl" data-tip="${esc(QI18N.t('rs.copy_url'))}">${ICONS.copy}</button>` +
         `</div>` +
       `</div>` +
       renderAutoBypassBannerHtml(f) +
       renderKVRowsForCard(basicRows) +
       buildTimingWaterfall(f) +
-      `<div class="conn-head" id="connHead"><span>连接</span><span class="cv">▾</span></div>` +
+      `<div class="conn-head" id="connHead"><span>${esc(QI18N.t('ds.ov_conn'))}</span><span class="cv">▾</span></div>` +
       `<div id="connBody">${renderKVRowsForCard(connRows)}</div>` +
       tlsHtml +
     `</div>`;
@@ -1011,7 +1022,7 @@
       e.stopPropagation();
       const rawUrl = typeof flowURL === 'function' ? flowURL(f) : (f.url || '');
       const url = f.isWebSocket ? String(rawUrl).replace(/^http/i, 'ws') : rawUrl;
-      clickCopy(cu, url, '已复制 URL');
+      clickCopy(cu, url, QI18N.t('rs.copied_url'));
     };
 
     const urlBox = root.querySelector('.ov-url-box');
@@ -1043,14 +1054,14 @@
     root.querySelectorAll('[data-ov-copy]').forEach(btn => {
       btn.onclick = (e) => {
         e.stopPropagation();
-        clickCopy(btn, btn.getAttribute('data-ov-copy') || '', '已复制值');
+        clickCopy(btn, btn.getAttribute('data-ov-copy') || '', QI18N.t('df.copied_value'));
       };
     });
 
     root.querySelectorAll('[data-ov-copy-line]').forEach(btn => {
       btn.onclick = (e) => {
         e.stopPropagation();
-        clickCopy(btn, btn.getAttribute('data-ov-copy-line') || '', '已复制整行');
+        clickCopy(btn, btn.getAttribute('data-ov-copy-line') || '', QI18N.t('df.copied_line'));
       };
     });
 
@@ -1095,7 +1106,7 @@
           }else if(typeof window.openSSLWindow === 'function'){
             try{ window.openSSLWindow(); }catch(_e){}
           }else if(typeof toast === 'function'){
-            toast('当前环境不支持独立 SSL 窗口（请在桌面版使用）');
+            toast(QI18N.t('det.ab_no_ssl_win'));
           }
           return;
         }
@@ -1112,7 +1123,7 @@
               method: 'POST',
               body: JSON.stringify(body)
             });
-            if(typeof toast === 'function') toast('已转为永久绕行：' + targetHost);
+            if(typeof toast === 'function') toast(QI18N.t('det.ab_promoted', { host: targetHost }));
             await refreshDetAutoBypassBar(bar);
           }else if(act === 'remove'){
             // 带 deviceId（或本次会话 clientIp）只移出这台设备的条目；否则按域名移除全部设备。
@@ -1123,11 +1134,11 @@
             await coreRequestJson(CORE + '/api/sslproxying/autobypass?host=' + encodeURIComponent(host) + '&match=1' + devQuery, {
               method: 'DELETE'
             });
-            if(typeof toast === 'function') toast('已移出临时绕行，本次运行不再自动绕行并重新尝试解密');
+            if(typeof toast === 'function') toast(QI18N.t('det.ab_removed'));
             await refreshDetAutoBypassBar(bar);
           }
         }catch(err){
-          if(typeof toast === 'function') toast('操作失败：' + coreErrText(err));
+          if(typeof toast === 'function') toast(QI18N.t('det.op_fail', { msg: coreErrText(err) }));
         }finally{
           delete bar.dataset.busy;
         }

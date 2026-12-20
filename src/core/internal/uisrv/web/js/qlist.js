@@ -668,7 +668,7 @@ var QLIST = (function(){
         if(!h){
           h = document.createElement('span');
           h.className = 'qlist-resizer';
-          h.title = '拖动调整列宽';
+          h.setAttribute('data-tip', t('qlist.drag_resize'));
           th.appendChild(h);
         }
         h.onmousedown = function(e){ startResize(e, entry, c, th); };
@@ -701,6 +701,7 @@ var QLIST = (function(){
       var movable = !isPinned(c);
       if(movable){
         th.setAttribute('draggable', 'true');
+        th.setAttribute('data-qdrag', 'col');
         th.ondragstart = function(e){
           if(e.target && e.target.classList && e.target.classList.contains('qlist-resizer')){ e.preventDefault(); return; }
           entry._dragKey = c.key;
@@ -736,6 +737,7 @@ var QLIST = (function(){
         };
       } else {
         th.removeAttribute('draggable');
+        th.removeAttribute('data-qdrag');
         th.ondragstart = th.ondragend = th.ondragover = th.ondragleave = th.ondrop = null;
       }
     });
@@ -751,7 +753,7 @@ var QLIST = (function(){
     entry.order = mid;
     apply(entry);
     saveState(entry);
-    if(typeof toast === 'function') toast('列顺序已保存');
+    if(typeof toast === 'function') toast(t('qlist.order_saved'));
   }
 
   function toggleSort(entry, col){
@@ -768,8 +770,8 @@ var QLIST = (function(){
     apply(entry);
     saveState(entry);
     if(typeof toast === 'function'){
-      if(!next.key) toast('已恢复默认顺序');
-      else toast('按「' + (col.label || col.key) + '」' + (next.dir === 'asc' ? '升序' : '降序'));
+      if(!next.key) toast(t('qlist.order_reset'));
+      else toast(t(next.dir === 'asc' ? 'qlist.sorted_asc' : 'qlist.sorted_desc', { col: (col.label || col.key) }));
     }
   }
 
@@ -778,7 +780,7 @@ var QLIST = (function(){
     if(entry.visible.has(col.key)){
       var remain = entry.cols.filter(function(c){ return !isPinned(c) && entry.visible.has(c.key); }).length;
       if(remain <= 1){
-        if(typeof toast === 'function') toast('至少保留一列');
+        if(typeof toast === 'function') toast(t('qlist.keep_one_col'));
         return;
       }
       entry.visible.delete(col.key);
@@ -916,7 +918,7 @@ var QLIST = (function(){
     entry._userResized = true;
     apply(entry);
     saveState(entry);
-    if(typeof toast === 'function') toast('已重置本列宽度');
+    if(typeof toast === 'function') toast(t('qlist.col_width_reset'));
   }
   function resetAllCols(entry){
     entry.cols.forEach(function(c){
@@ -930,7 +932,7 @@ var QLIST = (function(){
     apply(entry);
     autoFitInitialWidths(entry, true);
     saveState(entry);
-    if(typeof toast === 'function') toast('列已重置为默认');
+    if(typeof toast === 'function') toast(t('qlist.cols_reset_default'));
   }
   function renderColMenu(m, entry, ctxCol, posX, posY){
     var items = [];
@@ -945,15 +947,15 @@ var QLIST = (function(){
     });
     if(items.length) items.push({ sep:true });
     items.push({
-      label: '重置本列宽度',
+      label: t('qlist.reset_col_width'),
       noTick: true,
       attr: { 'data-q': 'one' },
       always: true,
       disabled: !canResize(ctxCol),
-      why: '固定列宽度不可调'
+      why: t('qlist.fixed_col_no_resize')
     });
     items.push({
-      label: '重置全部',
+      label: t('qlist.reset_all'),
       noTick: true,
       cls: 'reset',
       attr: { 'data-q': 'all' },
@@ -1118,7 +1120,7 @@ var QLIST = (function(){
         var visEnter = ids.filter(function(id){ return ctrl.sel.has(id); });
         if(visEnter.length > 1){
           e.preventDefault();
-          if(typeof toast === 'function') toast('多选时不支持编辑');
+          if(typeof toast === 'function') toast(t('qlist.no_multi_edit'));
           return;
         }
         var targetId = visEnter.length === 1 ? visEnter[0] : (ids.indexOf(ctrl.primary) >= 0 ? ctrl.primary : '');
@@ -1298,14 +1300,21 @@ var QLIST = (function(){
   });
   tipObserver.observe(document, { subtree:true, attributes:true, attributeFilter:['title'] });
   // 全站统一拖拽保护：禁止图片/图标/链接拖动；禁止内部或跨窗数据触发打开/导航/导入提醒；
-  // 仅保留表头调序与选中纯文本拖入可编辑输入框，外部来源文件按各页规则放行且绝不导航。
+  // 结构化拖拽统一通过 QDRAG 令牌协议（data-qdrag + draggable="true"）放行，并保留表头与选中纯文本拖入输入框。
+  const QDRAG = Object.freeze({
+    ATTR: 'data-qdrag',
+    IGNORE: 'data-qdrag-ignore',
+    SELECTOR: '[data-qdrag][draggable="true"]',
+    IGNORE_SELECTOR: '[data-qdrag-ignore], button, input, select, textarea, label.sw'
+  });
+  window.QDRAG = QDRAG;
   const INTERNAL_MIME = 'application/x-qing-internal';
   const INTERNAL_LS_KEY = 'qing.internalDrag';
   let _internalDrag = false;
   let _internalColDrag = false;
   const markInternalDrag = function(kind, dt){
     _internalDrag = true;
-    _internalColDrag = (kind === 'col');
+    _internalColDrag = (kind !== 'text');
     try{ localStorage.setItem(INTERNAL_LS_KEY, JSON.stringify({ k: kind || 'text', ts: Date.now() })); }catch(err){}
     if(dt && dt.setData){ try{ dt.setData(INTERNAL_MIME, kind || 'text'); }catch(err){} }
   };
@@ -1359,8 +1368,16 @@ var QLIST = (function(){
   document.addEventListener('dragstart', function(e){
     const raw = e.target;
     const el = (raw && raw.nodeType === 3) ? raw.parentElement : raw;
-    if(el && el.closest && (el.closest('th[draggable="true"]') || el.closest('.re-mod-row[draggable="true"]'))){
-      markInternalDrag('col', e.dataTransfer);
+    const dragHost = (el && el.closest)
+      ? (el.closest(QDRAG.SELECTOR) || el.closest('th[draggable="true"]') || el.closest('.re-mod-row[draggable="true"]'))
+      : null;
+    if(dragHost){
+      if(el.closest && el.closest(QDRAG.IGNORE_SELECTOR)){
+        e.preventDefault();
+        return;
+      }
+      const kind = dragHost.getAttribute(QDRAG.ATTR) || 'col';
+      markInternalDrag(kind === 'text' ? 'col' : kind, e.dataTransfer);
       return;
     }
     if(!el || (el.closest && el.closest('img, a, svg, button, [draggable="false"]'))){
@@ -1494,6 +1511,41 @@ var QLIST = (function(){
     });
     return out;
   }
+  function refreshHeaders(){
+    _mcache = Object.create(null);
+    var specs = (typeof QLIST_SPECS !== 'undefined') ? QLIST_SPECS : {};
+    _tables.forEach(function(entry){
+      if(!entry || !entry.table || !entry.table.isConnected) return;
+      var spec = specs[entry.id];
+      var tr = entry.table.querySelector('thead tr');
+      if(tr){
+        var ths = Array.prototype.slice.call(tr.children).filter(function(th){ return !th.classList.contains('qlist-filler'); });
+        var thMap = Object.create(null);
+        ths.forEach(function(th){ if(th.dataset && th.dataset.qcol) thMap[th.dataset.qcol] = th; });
+        entry.cols.forEach(function(c, i){
+          var th = thMap[c.key] || ths[i];
+          var sc = spec && spec.find ? spec.find(function(x){ return x.key === c.key; }) : null;
+          var nextLabel = (th && th.hasAttribute && th.hasAttribute('data-i18n'))
+            ? thLabelText(th)
+            : ((sc && sc.label) || (th ? thLabelText(th) : '') || c.label);
+          if(th && nextLabel && !(th.hasAttribute && th.hasAttribute('data-i18n')) && c.role !== 'mark'){
+            // 仅替换纯文本节点，保留排序箭头与拖拽柄
+            var textNode = null;
+            for(var k = 0; k < th.childNodes.length; k++){
+              if(th.childNodes[k].nodeType === 3 && th.childNodes[k].nodeValue.trim()){
+                textNode = th.childNodes[k];
+                break;
+              }
+            }
+            if(textNode) textNode.nodeValue = nextLabel;
+          }
+          if(nextLabel) c.label = nextLabel;
+          c._min = minWidth(c);
+        });
+      }
+      apply(entry);
+    });
+  }
   function hideTip(){ if(window.RCTIP) RCTIP.hide(); }
   return {
     attach: attach,
@@ -1502,6 +1554,7 @@ var QLIST = (function(){
     empty: empty,
     hideTip: hideTip,
     setFont: setFont,
+    refreshHeaders: refreshHeaders,
     boot: boot,
     syncRows: function(tableOrId){ var ent = findEntry(tableOrId); if(ent) syncRows(ent); },
     autoFit: function(tableOrId, force){ var ent = findEntry(tableOrId); if(ent) autoFitInitialWidths(ent, !!force); },

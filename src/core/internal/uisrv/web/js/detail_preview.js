@@ -242,6 +242,7 @@
       const ln = lines[i];
       const fence = ln.match(/^```(\S*)\s*$/);
       if(fence){
+        const lang = (fence[1] || '').trim();
         const codeLines = [];
         i++;
         while(i < lines.length && !/^```\s*$/.test(lines[i])){
@@ -249,7 +250,9 @@
           i++;
         }
         i++;
-        out.push(`<pre><code>${esc(codeLines.join('\n'))}</code></pre>`);
+        const rawCode = codeLines.join('\n');
+        const hlCode = (typeof qhl === 'function') ? qhl(rawCode, lang || 'plain') : esc(rawCode);
+        out.push(`<pre${lang ? ` data-lang="${esc(lang)}"` : ''}><code>${hlCode}</code></pre>`);
         continue;
       }
       if(!ln.trim()){ i++; continue; }
@@ -330,8 +333,8 @@
     }catch(_e){ doc = null; }
     const parseErr = doc ? doc.querySelector('parsererror') : null;
     if(!doc || !doc.documentElement || parseErr){
-      const msg = parseErr ? (parseErr.textContent || 'XML 格式有误').trim().slice(0, 200) : '无法解析 XML 文档';
-      host.innerHTML = `<div class="qd-preview-wrap"><div class="qd-preview-bar"><span class="qd-pv-badge warn">XML 解析失败</span></div><div class="qd-empty">${esc(msg)}</div></div>`;
+      const msg = parseErr ? (parseErr.textContent || QI18N.t('dp.xml_fmt_err')).trim().slice(0, 200) : QI18N.t('dp.xml_parse_unavail');
+      host.innerHTML = `<div class="qd-preview-wrap"><div class="qd-preview-bar"><span class="qd-pv-badge warn">${esc(QI18N.t('dp.xml_parse_fail'))}</span></div><div class="qd-empty">${esc(msg)}</div></div>`;
       return;
     }
 
@@ -344,9 +347,9 @@
       const items = rootEl.querySelectorAll('item, entry');
       if(titleEl || items.length){
         rssHtml = `<div class="qd-rss-card">` +
-          `<div class="qd-rss-title">${esc((titleEl && titleEl.textContent) || 'RSS / Atom 订阅')}</div>` +
+          `<div class="qd-rss-title">${esc((titleEl && titleEl.textContent) || QI18N.t('dp.rss_title'))}</div>` +
           (descEl && descEl.textContent ? `<div>${esc(descEl.textContent.trim().slice(0, 180))}</div>` : '') +
-          `<div>共 ${items.length} 条订阅条目</div></div>`;
+          `<div>${esc(QI18N.t('dp.rss_count', { n: items.length }))}</div></div>`;
       }
     }
 
@@ -355,10 +358,10 @@
     host.innerHTML =
       `<div class="qd-preview-wrap"><div class="qd-jtree-wrap">` +
         `<div class="qd-jtree-bar">` +
-          `<div class="qd-filter-box">${ICONS.search}<input type="text" data-xt-filter="1" data-qsearch placeholder="筛选标签、属性或文本…" spellcheck="false"></div>` +
-          `<button type="button" class="btn sm" data-xt-act="expandAll">展开全部</button>` +
-          `<button type="button" class="btn sm" data-xt-act="collapseAll">折叠全部</button>` +
-          `<span class="qd-jtree-meta">XML 树</span>` +
+          `<div class="qd-filter-box">${ICONS.search}<input type="text" data-xt-filter="1" data-qsearch placeholder="${esc(QI18N.t('dp.xml_filter_ph'))}" spellcheck="false"></div>` +
+          `<button type="button" class="btn sm" data-xt-act="expandAll">${esc(QI18N.t('dp.expand_all'))}</button>` +
+          `<button type="button" class="btn sm" data-xt-act="collapseAll">${esc(QI18N.t('dp.collapse_all'))}</button>` +
+          `<span class="qd-jtree-meta">${esc(QI18N.t('dp.xml_tree'))}</span>` +
         `</div>` +
         `<div class="qd-jtree-scroll"></div>` +
       `</div></div>`;
@@ -403,15 +406,20 @@
       toggle.innerHTML = ICONS.chevronDown;
       row.appendChild(toggle);
 
+      const openLt = document.createElement('span');
+      openLt.className = 'qd-xml-tag';
+      openLt.textContent = '<';
+      row.appendChild(openLt);
+
       const tagSpan = document.createElement('span');
-      tagSpan.className = 'qd-xml-tag';
-      tagSpan.textContent = `<${el.tagName}`;
+      tagSpan.className = 'qd-xml-name';
+      tagSpan.textContent = el.tagName;
       row.appendChild(tagSpan);
 
       for(let i = 0; i < el.attributes.length; i++){
         const a = el.attributes[i];
         const aEl = document.createElement('span');
-        aEl.innerHTML = ` <span class="qd-xml-attr">${esc(a.name)}</span>=<span class="qd-xml-aval">"${esc(a.value)}"</span>`;
+        aEl.innerHTML = ` <span class="qd-xml-attr">${esc(a.name)}</span><span class="qd-xml-punct">=</span><span class="qd-xml-aval">"${esc(a.value)}"</span>`;
         row.appendChild(aEl);
       }
 
@@ -423,7 +431,7 @@
       if(hasChildren){
         const badge = document.createElement('span');
         badge.className = 'qd-jn-badge';
-        badge.textContent = `${childEls.length} 项`;
+        badge.textContent = QI18N.t('ms.n_items', { n: childEls.length });
         row.appendChild(badge);
       } else if(directText){
         const vEl = document.createElement('span');
@@ -434,10 +442,10 @@
 
       const acts = document.createElement('span');
       acts.className = 'qd-jn-acts';
-      acts.innerHTML = `<button type="button" class="qd-mini-btn" data-act="cp" data-tip="复制节点">${ICONS.copy}</button>`;
+      acts.innerHTML = `<button type="button" class="qd-mini-btn" data-act="cp" data-tip="${esc(QI18N.t('dp.copy_node'))}">${ICONS.copy}</button>`;
       acts.querySelector('[data-act="cp"]').onclick = (e) => {
         e.stopPropagation();
-        clickCopy(e.currentTarget, new XMLSerializer().serializeToString(el), '已复制 XML 节点');
+        clickCopy(e.currentTarget, new XMLSerializer().serializeToString(el), QI18N.t('dp.copied_xml_node'));
       };
       row.appendChild(acts);
       wrap.appendChild(row);
@@ -481,7 +489,7 @@
       scrollEl.innerHTML = rssHtml;
       const rootNode = buildXmlNode(rootEl, 0, forceExp);
       if(rootNode) scrollEl.appendChild(rootNode);
-      else scrollEl.insertAdjacentHTML('beforeend', `<div class="qd-empty">无匹配节点</div>`);
+      else scrollEl.insertAdjacentHTML('beforeend', `<div class="qd-empty">${esc(QI18N.t('dp.no_match_node'))}</div>`);
     }
 
     let tm = 0;
@@ -512,7 +520,7 @@
       : () => host.isConnected && state._detailCache && state._detailCache.id === f.id && currentViewKeyOf(side, state._detailCache) === 'preview';
 
     if(!hasPreviewPayload(side, f)){
-      const reason = (!isReq && typeof imgNoBytesReason === 'function') ? imgNoBytesReason(f) : '该会话没有可预览的正文内容。';
+      const reason = (!isReq && typeof imgNoBytesReason === 'function') ? imgNoBytesReason(f) : QI18N.t('dp.no_preview_body');
       host.innerHTML = `<div class="qd-empty">${esc(reason)}</div>`;
       return;
     }
@@ -520,12 +528,12 @@
     // 文本类预览：HTML / SVG / Markdown / XML（支持懒加载完整正文）
     if(kind === 'html' || kind === 'svg' || kind === 'markdown' || kind === 'xml'){
       if(needsTextFetchForPreview(side, f)){
-        host.innerHTML = `<div class="qd-empty">正在加载完整预览内容…</div>`;
+        host.innerHTML = `<div class="qd-empty">${esc(QI18N.t('dp.loading_preview'))}</div>`;
       }
       const bodyText = await ensurePreviewTextBody(side, f, ct);
       if(!stillActive()) return;
       if(!bodyText){
-        const reason = (!isReq && typeof imgNoBytesReason === 'function') ? imgNoBytesReason(f) : '正文为空，无法预览。';
+        const reason = (!isReq && typeof imgNoBytesReason === 'function') ? imgNoBytesReason(f) : QI18N.t('dp.body_empty_no_pv');
         host.innerHTML = `<div class="qd-empty">${esc(reason)}</div>`;
         return;
       }
@@ -541,15 +549,15 @@
         host.innerHTML =
           `<div class="qd-preview-wrap">` +
             `<div class="qd-preview-bar">` +
-              `<span class="qd-pv-badge ${allowScripts ? 'warn' : 'safe'}">${allowScripts ? '脚本已启用' : '安全模式'}</span>` +
+              `<span class="qd-pv-badge ${allowScripts ? 'warn' : 'safe'}">${esc(allowScripts ? QI18N.t('dp.scripts_on') : QI18N.t('dp.safe_mode'))}</span>` +
               `<span class="qd-pv-meta">${esc(fmtBytesCompact(bodyText.length))}</span>` +
               `<div class="qd-pv-acts">` +
-                `<button type="button" class="btn sm${allowScripts ? ' on' : ''}" data-pv-scripts="1">${allowScripts ? '禁用脚本' : '允许脚本'}</button>` +
-                `<button type="button" class="btn sm" data-pv-reload="1">刷新</button>` +
-                (/^https?:\/\//i.test(fullUrl) ? `<button type="button" class="btn sm" data-pv-open="1">在浏览器打开</button>` : '') +
+                `<button type="button" class="btn sm${allowScripts ? ' on' : ''}" data-pv-scripts="1">${esc(allowScripts ? QI18N.t('dp.disable_scripts') : QI18N.t('dp.allow_scripts'))}</button>` +
+                `<button type="button" class="btn sm" data-pv-reload="1">${esc(QI18N.t('dp.refresh'))}</button>` +
+                (/^https?:\/\//i.test(fullUrl) ? `<button type="button" class="btn sm" data-pv-open="1">${esc(QI18N.t('dp.open_browser'))}</button>` : '') +
               `</div>` +
             `</div>` +
-            (spaShell ? `<div class="qd-preview-banner"><span>检测到该页面依赖 JavaScript 动态渲染，当前安全模式已禁用脚本</span><button type="button" class="btn sm" data-pv-scripts="1">开启脚本预览</button></div>` : '') +
+            (spaShell ? `<div class="qd-preview-banner"><span>${esc(QI18N.t('dp.spa_banner'))}</span><button type="button" class="btn sm" data-pv-scripts="1">${esc(QI18N.t('dp.enable_script_pv'))}</button></div>` : '') +
             `<iframe class="qd-preview-frame" referrerpolicy="no-referrer"></iframe>` +
           `</div>`;
         const frame = host.querySelector('iframe.qd-preview-frame');
@@ -581,18 +589,18 @@
         host.innerHTML =
           `<div class="qd-preview-wrap">` +
             `<div class="qd-preview-bar">` +
-              `<span class="qd-pv-badge">SVG 矢量图</span>` +
+              `<span class="qd-pv-badge">${esc(QI18N.t('dp.svg_badge'))}</span>` +
               `<span class="qd-pv-meta" data-svg-dim>${esc(fmtBytesCompact(bodyText.length))}</span>` +
               `<div class="qd-pv-acts">` +
-                `<button type="button" class="btn sm on" data-svg-bg="check">棋盘</button>` +
-                `<button type="button" class="btn sm" data-svg-bg="light">浅底</button>` +
-                `<button type="button" class="btn sm" data-svg-bg="dark">深底</button>` +
+                `<button type="button" class="btn sm on" data-svg-bg="check">${esc(QI18N.t('dp.bg_check'))}</button>` +
+                `<button type="button" class="btn sm" data-svg-bg="light">${esc(QI18N.t('dp.bg_light'))}</button>` +
+                `<button type="button" class="btn sm" data-svg-bg="dark">${esc(QI18N.t('dp.bg_dark'))}</button>` +
                 `<button type="button" class="btn sm" data-svg-zoom="-1">-</button>` +
                 `<button type="button" class="btn sm" data-svg-zoom="0" data-svg-pct>100%</button>` +
                 `<button type="button" class="btn sm" data-svg-zoom="1">+</button>` +
               `</div>` +
             `</div>` +
-            `<div class="qd-preview-stage bg-check"><img class="qd-preview-svg-img" alt="SVG 预览" src="${svgUrl}"></div>` +
+            `<div class="qd-preview-stage bg-check"><img class="qd-preview-svg-img" alt="${esc(QI18N.t('dp.svg_alt'))}" src="${svgUrl}"></div>` +
           `</div>`;
         const stage = host.querySelector('.qd-preview-stage');
         const img = host.querySelector('.qd-preview-svg-img');
@@ -604,7 +612,7 @@
           }
         };
         img.onerror = () => {
-          stage.innerHTML = `<div class="qd-empty">SVG 内容无法作为矢量图渲染，请切到「原始」视图检查源码</div>`;
+          stage.innerHTML = `<div class="qd-empty">${esc(QI18N.t('dp.svg_fail'))}</div>`;
         };
         host.querySelectorAll('[data-svg-bg]').forEach(btn => {
           btn.onclick = () => {
@@ -652,7 +660,7 @@
     };
 
     if(!streamUrl){
-      host.innerHTML = `<div class="qd-empty">未捕获到可用的二进制正文，无法预览</div>`;
+      host.innerHTML = `<div class="qd-empty">${esc(QI18N.t('dp.no_bin_preview'))}</div>`;
       return;
     }
 
@@ -660,11 +668,11 @@
       host.innerHTML =
         `<div class="qd-preview-wrap">` +
           `<div class="qd-preview-bar">` +
-            `<span class="qd-pv-badge">PDF 文档</span>` +
+            `<span class="qd-pv-badge">${esc(QI18N.t('dp.pdf_badge'))}</span>` +
             `<span class="qd-pv-meta">${esc(sizeText)}</span>` +
             `<div class="qd-pv-acts">` +
-              (`<button type="button" class="btn sm" data-pv-save="1">另存为</button>`) +
-              (/^https?:\/\//i.test(fullUrl) ? `<button type="button" class="btn sm" data-pv-open="1">在浏览器打开</button>` : '') +
+              (`<button type="button" class="btn sm" data-pv-save="1">${esc(QI18N.t('dp.save_as_btn'))}</button>`) +
+              (/^https?:\/\//i.test(fullUrl) ? `<button type="button" class="btn sm" data-pv-open="1">${esc(QI18N.t('dp.open_browser'))}</button>` : '') +
             `</div>` +
           `</div>` +
           `<iframe class="qd-preview-frame qd-preview-pdf" src="${esc(streamUrl)}"></iframe>` +
@@ -683,20 +691,20 @@
       const icFs = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V5.5A1.5 1.5 0 0 1 5.5 4H9M15 4h3.5A1.5 1.5 0 0 1 20 5.5V9M20 15v3.5a1.5 1.5 0 0 1-1.5 1.5H15M9 20H5.5A1.5 1.5 0 0 1 4 18.5V15"/></svg>';
       const ctrlHtml =
         `<div class="qmedia-ctrl">` +
-          `<button type="button" class="qmedia-btn" data-qm-play data-tip="播放 / 暂停" aria-label="播放 / 暂停">${icPlay}</button>` +
+          `<button type="button" class="qmedia-btn" data-qm-play data-tip="${esc(QI18N.t('dp.play_pause'))}" aria-label="${esc(QI18N.t('dp.play_pause'))}">${icPlay}</button>` +
           `<span class="qmedia-time" data-qm-time>00:00 / 00:00</span>` +
-          `<input type="range" class="qrange qmedia-seek" data-qm-seek min="0" max="1000" step="1" value="0" aria-label="播放进度">` +
-          `<button type="button" class="qmedia-btn" data-qm-mute data-tip="静音 / 取消静音" aria-label="静音">${icVol}</button>` +
-          `<input type="range" class="qrange qmedia-vol" data-qm-vol min="0" max="1" step="0.05" value="1" aria-label="音量">` +
-          `<button type="button" class="qmedia-rate" data-qm-rate data-tip="切换播放倍速">1x</button>` +
-          (isVideo ? `<button type="button" class="qmedia-btn" data-qm-fs data-tip="全屏播放" aria-label="全屏">${icFs}</button>` : '') +
+          `<input type="range" class="qrange qmedia-seek" data-qm-seek min="0" max="1000" step="1" value="0" aria-label="${esc(QI18N.t('dp.seek_aria'))}">` +
+          `<button type="button" class="qmedia-btn" data-qm-mute data-tip="${esc(QI18N.t('dp.mute_toggle'))}" aria-label="${esc(QI18N.t('dp.mute_aria'))}">${icVol}</button>` +
+          `<input type="range" class="qrange qmedia-vol" data-qm-vol min="0" max="1" step="0.05" value="1" aria-label="${esc(QI18N.t('dp.vol_aria'))}">` +
+          `<button type="button" class="qmedia-rate" data-qm-rate data-tip="${esc(QI18N.t('dp.rate_tip'))}">1x</button>` +
+          (isVideo ? `<button type="button" class="qmedia-btn" data-qm-fs data-tip="${esc(QI18N.t('dp.fs_tip'))}" aria-label="${esc(QI18N.t('dp.fs_aria'))}">${icFs}</button>` : '') +
         `</div>`;
       host.innerHTML =
         `<div class="qd-preview-wrap">` +
           `<div class="qd-preview-bar">` +
-            `<span class="qd-pv-badge">${isVideo ? '视频' : '音频'}</span>` +
+            `<span class="qd-pv-badge">${esc(isVideo ? QI18N.t('dp.video') : QI18N.t('dp.audio'))}</span>` +
             `<span class="qd-pv-meta" data-media-meta>${esc(ct.split(';')[0] || kind)} · ${esc(sizeText)}</span>` +
-            `<div class="qd-pv-acts"><button type="button" class="btn sm" data-pv-save="1">另存为</button></div>` +
+            `<div class="qd-pv-acts"><button type="button" class="btn sm" data-pv-save="1">${esc(QI18N.t('dp.save_as_btn'))}</button></div>` +
           `</div>` +
           `<div class="qd-preview-stage"><div class="qd-preview-media-box">` +
             `<div class="qmedia">` +
@@ -784,7 +792,7 @@
       });
       media.addEventListener('error', () => {
         const box = host.querySelector('.qd-preview-media-box');
-        if(box) box.innerHTML = `<div class="qd-empty">当前浏览器内核不支持播放该媒体编码或数据不完整，可点击右上角「另存为」本地播放</div>`;
+        if(box) box.innerHTML = `<div class="qd-empty">${esc(QI18N.t('dp.media_fail'))}</div>`;
       });
       syncPlay(); syncMute(); syncTime();
       host.querySelector('[data-pv-save]')?.addEventListener('click', triggerSave);
@@ -794,8 +802,8 @@
     if(kind === 'font'){
       host.innerHTML =
         `<div class="qd-preview-wrap">` +
-          `<div class="qd-preview-bar"><span class="qd-pv-badge">字体预览</span><span class="qd-pv-meta">${esc(ct.split(';')[0] || 'font')} · ${esc(sizeText)}</span></div>` +
-          `<div class="qd-empty">正在加载字体样张…</div>` +
+          `<div class="qd-preview-bar"><span class="qd-pv-badge">${esc(QI18N.t('dp.font_badge'))}</span><span class="qd-pv-meta">${esc(ct.split(';')[0] || 'font')} · ${esc(sizeText)}</span></div>` +
+          `<div class="qd-empty">${esc(QI18N.t('dp.font_loading'))}</div>` +
         `</div>`;
       try{
         const r = await fetch(streamUrl, { cache: 'no-store' });
@@ -810,20 +818,20 @@
         if(!_pvFontFaces[scope]) _pvFontFaces[scope] = [];
         _pvFontFaces[scope].push(face);
 
-        const defaultTxt = 'The quick brown fox jumps over the lazy dog. 永和九年，岁在癸丑，0123456789';
+        const defaultTxt = 'The quick brown fox jumps over the lazy dog. 永和九年，岁在癸丑，0123456789'; // i18n-ignore: font specimen
         host.innerHTML =
           `<div class="qd-preview-wrap">` +
-            `<div class="qd-preview-bar"><span class="qd-pv-badge">字体预览</span><span class="qd-pv-meta">${esc(ct.split(';')[0] || 'font')} · ${esc(sizeText)}</span></div>` +
+            `<div class="qd-preview-bar"><span class="qd-pv-badge">${esc(QI18N.t('dp.font_badge'))}</span><span class="qd-pv-meta">${esc(ct.split(';')[0] || 'font')} · ${esc(sizeText)}</span></div>` +
             `<div class="qd-font-view">` +
               `<div class="qd-font-controls">` +
-                `<input type="text" data-font-txt value="${esc(defaultTxt)}" placeholder="输入自定义测试文本…">` +
+                `<input type="text" data-font-txt value="${esc(defaultTxt)}" placeholder="${esc(QI18N.t('dp.font_txt_ph'))}">` +
                 `<input type="range" class="qrange" data-font-sz min="12" max="64" value="28">` +
                 `<span class="qd-pv-meta" data-font-sz-val>28px</span>` +
               `</div>` +
               `<div class="qd-font-sample" style="font-family:'${fam}', sans-serif;font-size:28px">${esc(defaultTxt)}</div>` + // ssot-allow: 动态字体预览
               `<div class="qd-font-grid" style="font-family:'${fam}', sans-serif">` + // ssot-allow: 动态字体预览
                 [14, 18, 24, 36].map(sz =>
-                  `<div class="qd-font-row"><span class="qd-font-sz">${sz}px</span><span class="qd-font-txt" style="font-size:${sz}px">ABCDEFGHIJKLMNOPQRSTUVWXYZ abcdefghijklmnopqrstuvwxyz 0123456789 中文测试</span></div>` // ssot-allow: 动态字号预览
+                  `<div class="qd-font-row"><span class="qd-font-sz">${sz}px</span><span class="qd-font-txt" style="font-size:${sz}px">ABCDEFGHIJKLMNOPQRSTUVWXYZ abcdefghijklmnopqrstuvwxyz 0123456789 中文测试</span></div>` // ssot-allow: font size // i18n-ignore: font specimen
                 ).join('') +
               `</div>` +
             `</div>` +
@@ -841,12 +849,12 @@
         });
       }catch(err){
         if(!stillActive()) return;
-        host.innerHTML = `<div class="qd-preview-wrap"><div class="qd-preview-bar"><span class="qd-pv-badge warn">字体加载失败</span></div><div class="qd-empty">${esc((err && err.message) || '不支持的字体格式或字节已损坏')}</div></div>`;
+        host.innerHTML = `<div class="qd-preview-wrap"><div class="qd-preview-bar"><span class="qd-pv-badge warn">${esc(QI18N.t('dp.font_load_fail'))}</span></div><div class="qd-empty">${esc((err && err.message) || QI18N.t('dp.font_bad_fmt'))}</div></div>`;
       }
       return;
     }
 
-    host.innerHTML = `<div class="qd-empty">当前内容类型暂不支持预览</div>`;
+    host.innerHTML = `<div class="qd-empty">${esc(QI18N.t('dp.preview_unsupported'))}</div>`;
   }
 
   function mountImageViewer(host, opts){
@@ -857,7 +865,7 @@
     const mime = String(o.mime || 'image/png').split(';')[0].trim() || 'image/png';
     let bytes = o.bytes instanceof Uint8Array ? o.bytes : (o.base64 ? base64ToBytes(o.base64) : new Uint8Array(0));
     if(!bytes.length){
-      host.innerHTML = `<div class="qd-empty">无图片字节数据</div>`;
+      host.innerHTML = `<div class="qd-empty">${esc(QI18N.t('dp.no_img_bytes'))}</div>`;
       return;
     }
 
@@ -882,26 +890,26 @@
       `<div class="qd-preview-wrap">` +
         `<div class="qd-preview-bar qd-img-bar">` +
           `<span class="qd-pv-badge">${esc(fmtLabel)}</span>` +
-          `<span class="qd-pv-meta" data-img-dim>加载中… · ${esc(sizeText)}</span>` +
+          `<span class="qd-pv-meta" data-img-dim>${esc(QI18N.t('dp.loading_ell'))} · ${esc(sizeText)}</span>` +
           `<span class="qd-pv-meta qd-img-pct" data-img-pct>100%</span>` +
           `<div class="qd-pv-acts">` +
-            `<button type="button" class="btn sm on" data-img-bg="check" data-tip="棋盘透明底">棋盘</button>` +
-            `<button type="button" class="btn sm" data-img-bg="light" data-tip="浅色背景">浅底</button>` +
-            `<button type="button" class="btn sm" data-img-bg="dark" data-tip="深色背景">深底</button>` +
-            `<button type="button" class="btn sm on" data-img-mode="fit" data-tip="适应窗口">适应</button>` +
-            `<button type="button" class="btn sm" data-img-mode="actual" data-tip="原始尺寸">1:1</button>` +
-            `<button type="button" class="btn sm" data-img-zoom="-1" data-tip="缩小">-</button>` +
-            `<button type="button" class="btn sm" data-img-zoom="1" data-tip="放大">+</button>` +
-            `<button type="button" class="btn sm" data-img-rot="-90" data-tip="向左旋转 90°">${qSvg('ic_action_rotate', 'qi u-flip-x')}</button>` +
-            `<button type="button" class="btn sm" data-img-rot="90" data-tip="向右旋转 90°">${qSvg('ic_action_rotate')}</button>` +
-            `<button type="button" class="btn sm" data-img-bound="1" data-tip="显示图片边界">边界</button>` +
-            `<button type="button" class="btn sm" data-img-reset="1" data-tip="重置视图">重置</button>` +
-            (typeof o.onCopy === 'function' ? `<button type="button" class="btn sm" data-img-copy="1" data-tip="复制图片">复制</button>` : '') +
-            (typeof o.onSave === 'function' ? `<button type="button" class="btn sm" data-img-save="1" data-tip="另存为">保存</button>` : '') +
+            `<button type="button" class="btn sm on" data-img-bg="check" data-tip="${esc(QI18N.t('dp.img_bg_check_tip'))}">${esc(QI18N.t('dp.bg_check'))}</button>` +
+            `<button type="button" class="btn sm" data-img-bg="light" data-tip="${esc(QI18N.t('dp.img_bg_light_tip'))}">${esc(QI18N.t('dp.bg_light'))}</button>` +
+            `<button type="button" class="btn sm" data-img-bg="dark" data-tip="${esc(QI18N.t('dp.img_bg_dark_tip'))}">${esc(QI18N.t('dp.bg_dark'))}</button>` +
+            `<button type="button" class="btn sm on" data-img-mode="fit" data-tip="${esc(QI18N.t('dp.img_fit_tip'))}">${esc(QI18N.t('dp.img_fit'))}</button>` +
+            `<button type="button" class="btn sm" data-img-mode="actual" data-tip="${esc(QI18N.t('dp.img_actual_tip'))}">1:1</button>` +
+            `<button type="button" class="btn sm" data-img-zoom="-1" data-tip="${esc(QI18N.t('dp.img_zoom_out'))}">-</button>` +
+            `<button type="button" class="btn sm" data-img-zoom="1" data-tip="${esc(QI18N.t('dp.img_zoom_in'))}">+</button>` +
+            `<button type="button" class="btn sm" data-img-rot="-90" data-tip="${esc(QI18N.t('dp.img_rot_l'))}">${qSvg('ic_action_rotate', 'qi u-flip-x')}</button>` +
+            `<button type="button" class="btn sm" data-img-rot="90" data-tip="${esc(QI18N.t('dp.img_rot_r'))}">${qSvg('ic_action_rotate')}</button>` +
+            `<button type="button" class="btn sm" data-img-bound="1" data-tip="${esc(QI18N.t('dp.img_bound_tip'))}">${esc(QI18N.t('dp.img_bound'))}</button>` +
+            `<button type="button" class="btn sm" data-img-reset="1" data-tip="${esc(QI18N.t('dp.img_reset_tip'))}">${esc(QI18N.t('fx.reset'))}</button>` +
+            (typeof o.onCopy === 'function' ? `<button type="button" class="btn sm" data-img-copy="1" data-tip="${esc(QI18N.t('df.copy_image'))}">${esc(QI18N.t('common.copy'))}</button>` : '') +
+            (typeof o.onSave === 'function' ? `<button type="button" class="btn sm" data-img-save="1" data-tip="${esc(QI18N.t('dp.save_as_btn'))}">${esc(QI18N.t('common.save'))}</button>` : '') +
           `</div>` +
         `</div>` +
         `<div class="qd-preview-stage qd-img-stage bg-check">` +
-          `<img class="qd-img-el" alt="图片预览" src="${imgUrl}" draggable="false">` +
+          `<img class="qd-img-el" alt="${esc(QI18N.t('dp.img_alt'))}" src="${imgUrl}" draggable="false">` +
         `</div>` +
       `</div>`;
 
@@ -930,7 +938,7 @@
       img.style.transform = `translate(${dx}px, ${dy}px) rotate(${deg}deg) scale(${zoom})`;
       img.classList.toggle('bordered', border);
       const pct = Math.round(zoom * 100);
-      if(pctEl) pctEl.textContent = (mode === 'fit' && zoom < 0.999) ? `适应 · ${pct}%` : `${pct}%`;
+      if(pctEl) pctEl.textContent = (mode === 'fit' && zoom < 0.999) ? `${QI18N.t('dp.img_fit')} · ${pct}%` : `${pct}%`;
       host.querySelectorAll('[data-img-mode]').forEach(b => b.classList.toggle('on', b.getAttribute('data-img-mode') === mode));
       const bb = host.querySelector('[data-img-bound]');
       if(bb) bb.classList.toggle('on', border);
@@ -975,7 +983,7 @@
     };
     img.onerror = () => {
       if(ro){ ro.disconnect(); ro = null; }
-      stage.innerHTML = `<div class="qd-empty">图片解码失败或格式不受支持，可切到 Hex 查看原始字节</div>`;
+      stage.innerHTML = `<div class="qd-empty">${esc(QI18N.t('dp.img_decode_fail'))}</div>`;
     };
 
     if(typeof ResizeObserver === 'function'){

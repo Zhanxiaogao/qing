@@ -4,6 +4,8 @@ import (
 	"encoding/json"
 	"net/http"
 	"sync"
+
+	"qing/core/internal/i18n"
 )
 
 // 「选择文件夹 / 文件」桥。
@@ -83,7 +85,7 @@ func (a *Server) handlePickFile(w http.ResponseWriter, r *http.Request) {
 
 func (a *Server) handlePick(w http.ResponseWriter, r *http.Request, dirOnly bool) {
 	if r.Method != http.MethodPost {
-		writeJSON(w, http.StatusMethodNotAllowed, map[string]any{"ok": false, "error": "只支持 POST"})
+		writeJSON(w, http.StatusMethodNotAllowed, map[string]any{"ok": false, "error": a.tReq(r, i18n.KeyCoreErrPostOnly)})
 		return
 	}
 	hook := currentPickHook()
@@ -95,7 +97,7 @@ func (a *Server) handlePick(w http.ResponseWriter, r *http.Request, dirOnly bool
 	var req PickRequest
 	dec := json.NewDecoder(http.MaxBytesReader(w, r.Body, pickMaxBody))
 	if err := dec.Decode(&req); err != nil {
-		writeJSON(w, http.StatusBadRequest, map[string]any{"ok": false, "error": "请求体不是合法 JSON（或超过上限）：" + err.Error()})
+		writeJSON(w, http.StatusBadRequest, map[string]any{"ok": false, "error": a.tReq(r, i18n.KeyCoreFlowsInvalidJsonLimit, "err", err)})
 		return
 	}
 	req.DirOnly = dirOnly

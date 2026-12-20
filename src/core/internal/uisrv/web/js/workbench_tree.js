@@ -180,15 +180,15 @@ function bindListTabs(){
 // · 设备 / 应用程序 / 域名 / 结构 → 仍是条目列表，点条目筛选（可多选）。
 // · 展开为空的分组**不渲染任何占位**（用户：不要「暂无」），只留箭头变化。
 const WORK_GROUPS = [
-  { key:'收藏',     label:'收藏',     kind:'fav'  },
-  { key:'书签',     label:'书签',     kind:'bm'   },
+  { key:'收藏', get label(){ return QI18N.t('wt.fav_group'); }, kind:'fav' }, // i18n-ignore: internal group key
+  { key:'书签', get label(){ return QI18N.t('fx.bookmark_label'); }, kind:'bm' }, // i18n-ignore: internal group key
   // （批二）：分组值 = 真实设备名（固定/别名/筛选都按它），显示名走别名
-  { key:'设备',     label:'设备',     kind:'facet', field:'device',  get: f => flowDeviceRaw(f), disp: v => (workAliasOf(v) || v) },
-  // ：来源分组（用户 / AI·本机 / AI·操控）
-  { key:'来源',     label:'来源',     kind:'facet', field:'origin',  get: f => flowOriginLabel(f) },
-  { key:'应用程序', label:'应用程序', kind:'facet', field:'appName', get: f => f.appName || '未知应用' },
-  { key:'域名',     label:'域名',     kind:'facet',  field:'domain',  get: f => flowHost(f) },
-  { key:'结构',     label:'结构',     kind:'struct', field:'struct' },
+  { key:'设备', get label(){ return QI18N.t('col.device'); }, kind:'facet', field:'device', get: f => flowDeviceRaw(f), disp: v => (typeof flowDeviceDisplay === 'function' ? flowDeviceDisplay(v) : (workAliasOf(v) || v)) }, // i18n-ignore: internal group key
+  // ：来源分组（使用语言无关稳定键 user / ai-local / ai-driven，展示文案由 disp 动态映射，切换语言不触发离场/入场闪烁）
+  { key:'来源', get label(){ return QI18N.t('fc.origin'); }, kind:'facet', field:'origin', get: f => (typeof flowOriginKey === 'function' ? flowOriginKey(f) : flowOriginLabel(f)), disp: v => (typeof flowOriginLabelByKey === 'function' ? flowOriginLabelByKey(v) : v) }, // i18n-ignore: internal group key
+  { key:'应用程序', get label(){ return QI18N.t('fc.app'); }, kind:'facet', field:'appName', get: f => f.appName || QI18N.t('fc.unknown_app') }, // i18n-ignore: internal group key
+  { key:'域名', get label(){ return QI18N.t('col.host'); }, kind:'facet', field:'domain', get: f => flowHost(f) }, // i18n-ignore: internal group key
+  { key:'结构', get label(){ return QI18N.t('wt.struct_group'); }, kind:'struct', field:'struct' }, // i18n-ignore: internal group key
 ];
 const WORK_GROUP_BY = {}; WORK_GROUPS.forEach(g => { WORK_GROUP_BY[g.key] = g; });
 const WORK_TREE_KEY = 'qing.workbench.tree';
@@ -238,7 +238,7 @@ async function loadDeviceAliases(){
     if(d && d.ip && d.id) ids[d.ip] = d.id;
     if(d && d.ip && d.name) next[d.ip] = d.name;
     if(d && d.ip && !d.name){
-      const key = /^(127\.|::1$)/.test(d.ip) ? ('本机 ' + d.ip) : ('手机 ' + d.ip);
+      const key = /^(127\.|::1$)/.test(d.ip) ? QI18N.t('fc.local_ip', { ip: d.ip }) : QI18N.t('wt.phone_ip', { ip: d.ip });
       const legacy = (workMeta.alias[key] || workMeta.alias[d.ip] || '').trim();
       if(legacy){
         next[d.ip] = legacy;
@@ -277,11 +277,25 @@ const WORK_BM_ICON_CLOSED = qSvg('ic_action_folder_bookmark', '');
 const WORK_BM_ICON_OPEN   = qSvg('ic_action_folder_expand', '');
 const WORK_BM_ICON = WORK_BM_ICON_CLOSED;   // 兼容旧名字（历史引用分支）
 
+function bindBuiltinWorkFolderName(fo, kind){
+  Object.defineProperty(fo, 'name', {
+    get(){
+      if(window.QI18N && window.QI18N.t){
+        return kind === 'fav' ? window.QI18N.t('fx.my_favorites') : window.QI18N.t('wt.my_bookmarks');
+      }
+      return kind === 'fav' ? 'fx.my_favorites' : 'wt.my_bookmarks';
+    },
+    set(){ /* 内置文件夹名称始终随当前界面语言动态解析 */ },
+    enumerable: true,
+    configurable: true,
+  });
+  return fo;
+}
 function defaultWorkTree(){
   return {
-    fav: [ { id:'fav:my', name:'我的收藏', builtin:true, open:true, items:[] } ],
-    bm:  [ { id:'bm:my',  name:'我的书签', builtin:true, open:true, items:[] } ],
-    open: { 收藏:true, 书签:true, 设备:true, 应用程序:true, 域名:true, 结构:false },
+    fav: [ bindBuiltinWorkFolderName({ id:'fav:my', builtin:true, open:true, items:[] }, 'fav') ],
+    bm:  [ bindBuiltinWorkFolderName({ id:'bm:my',  builtin:true, open:true, items:[] }, 'bm') ],
+    open: { 收藏:true, 书签:true, 设备:true, 应用程序:true, 域名:true, 结构:false }, // i18n-ignore: internal group keys
     structOpen: {},
     active: { fav:'fav:my', bm:'bm:my' },
   };
@@ -444,7 +458,7 @@ function collectFlow(f, on, folderId){
       url, host: flowHost(f), method: f.method || '' });
     fo.open = true;                       // 收进来就展开，否则用户看不出「加去哪了」
     workTree.active.fav = fo.id;
-    f.remark = '收藏';                    // 给**会话**写备注，不是给文件夹（fo.remark 会写到夹名上）
+    f.remark = '收藏'; // i18n-ignore: legacy sentinel // i18n-ignore: legacy sentinel
   } else {
     const scope = folderId ? [findWorkFolder('fav', folderId)].filter(Boolean) : workFolders('fav');
     scope.forEach(fo => { fo.items = (fo.items || []).filter(it => !favItemMatchesFlow(it, f, url)); });
@@ -471,7 +485,7 @@ function collectFlows(flows, folderId){
     const url = flowURL(f);
     fo.items = (fo.items || []).filter(it => !favItemMatchesFlow(it, f, url));
     fo.items.unshift({ flow: favSnapshot(f), at: now, url, host: flowHost(f), method: f.method || '' });
-    f.remark = '收藏';
+    f.remark = '收藏'; // i18n-ignore: legacy sentinel
     added++;
   }
   fo.open = true;
@@ -560,10 +574,10 @@ function openFavTab(folderId){
 // 文案逐字对齐需求：「确定删除选中的收藏记录？删除后将无法恢复！」
 function removeFavoritesConfirm(ids, folderId){
   const sel = new Set(ids || []);
-  if(!sel.size){ toast('未选中任何收藏记录'); return; }
+  if(!sel.size){ toast(QI18N.t('wt.no_fav_selected')); return; }
   const dlg = $('#favDelDlg'), ovl = $('#favDelOverlay');
   if(!dlg){ // 兜底：弹窗没渲染出来时不静默失败
-    toast('确认框不可用，已取消删除');
+    toast(QI18N.t('wt.confirm_unavail'));
     return;
   }
   const done = () => {
@@ -586,7 +600,7 @@ function removeFavoritesConfirm(ids, folderId){
     });
     // 同一条会话可能还在别的收藏夹里：只剩这里清掉了的才撤备注，否则会误抹别人的收藏标记。
     (state.flows || []).forEach(live => {
-      if(live && sel.has(String(live.id)) && !isCollected(live) && live.remark === '收藏') live.remark = '';
+      if(live && sel.has(String(live.id)) && !isCollected(live) && live.remark === '收藏') live.remark = ''; // i18n-ignore: legacy sentinel
     });
     saveWorkTree();
     state.selectedIds = new Set();
@@ -596,7 +610,7 @@ function removeFavoritesConfirm(ids, folderId){
     // 必须重画 tab 栏：标签里带收藏条数，不重画会停在删除前的数字。
     renderList(); renderListTabs(); renderWorkbench();
     maybeResetFiltersForEmptyList();   // #6：收藏夹删空同样重置
-    toast('已从「' + (targetFo ? targetFo.name : '我的收藏') + '」移除 ' + n + ' 条');
+    toast(QI18N.t('wt.removed_from_fav', { name: targetFo ? targetFo.name : QI18N.t('fx.my_favorites'), n: n }));
   };
   const onCancel = () => done();
   const okBtn = document.getElementById('favDelOk');
@@ -665,27 +679,30 @@ function loadWorkTree(){
       return it;
     });
   const ra = (raw.active && typeof raw.active === 'object') ? raw.active : {};
-  const normFolders = (kind, arr, builtinId, builtinName) => {
+  let hadDirtyBuiltinName = false;
+  const normFolders = (kind, arr, builtinId) => {
     const activeId = kind === 'fav' ? ra.fav : ra.bm;
     const out = [];
     (Array.isArray(arr) ? arr : []).forEach((fo, i) => {
       if(!fo || typeof fo !== 'object') return;
-      const b = !!fo.builtin;
+      const b = !!fo.builtin || fo.id === builtinId;
       const id = b ? builtinId : String(fo.id || (kind + ':f' + i));
-      const row = { id, name: b ? builtinName : String(fo.name || '新建文件夹'),
+      if(b && (fo.name === 'fx.my_favorites' || fo.name === 'wt.my_bookmarks')) hadDirtyBuiltinName = true;
+      const row = { id, name: b ? '' : String(fo.name || QI18N.t('wp.new_folder')),
                     builtin: b, open:true, items: normItems(kind, fo.items) };
+      if(b) bindBuiltinWorkFolderName(row, kind);
       // 展开态跟着存档走；缺省的旧数据按与 isWorkFolderOpen 相同的口径补齐。
       row.open = (typeof fo.open === 'boolean') ? fo.open : (kind === 'fav' ? true : id === activeId);
       out.push(row);
     });
     if(!out.some(fo => fo.id === builtinId)){
-      out.unshift({ id:builtinId, name:builtinName, builtin:true,
-                    open: kind === 'fav' ? true : (builtinId === activeId), items:[] });
+      out.unshift(bindBuiltinWorkFolderName({ id:builtinId, builtin:true,
+                    open: kind === 'fav' ? true : (builtinId === activeId), items:[] }, kind));
     }
     return out;
   };
-  const fav = normFolders('fav', raw.fav, 'fav:my', '我的收藏');
-  const bm  = normFolders('bm',  raw.bm,  'bm:my',  '我的书签');
+  const fav = normFolders('fav', raw.fav, 'fav:my');
+  const bm  = normFolders('bm',  raw.bm,  'bm:my');
   const open = Object.assign({}, d.open);
   if(raw.open && typeof raw.open === 'object'){
     WORK_GROUPS.forEach(g => { if(typeof raw.open[g.key] === 'boolean') open[g.key] = raw.open[g.key]; });
@@ -698,6 +715,7 @@ function loadWorkTree(){
       bm:  bm.some(fo => fo.id === ra.bm)   ? ra.bm  : 'bm:my',
     },
   };
+  if(hadDirtyBuiltinName) saveWorkTree();
 }
 function saveWorkTree(){ try { localStorage.setItem(WORK_TREE_KEY, JSON.stringify(workTree)); } catch(e){} }
 
@@ -723,18 +741,18 @@ function syncNameOk(){
   const inp = $('#ndInput'), ok = $('#ndOk');
   if(!inp || !ok) return;
   const bad = ndOptional ? false : !String(inp.value || '').trim();
-  if(typeof setBtnDisabled === 'function') setBtnDisabled(ok, bad, bad ? '请先输入名称' : '');
+  if(typeof setBtnDisabled === 'function') setBtnDisabled(ok, bad, bad ? QI18N.t('wt.enter_name_first') : '');
   else ok.disabled = bad;
 }
 function openNameDialog(opt){
   const o = opt || {};
   const dlg = $('#nameDlg'), ov = $('#nameOverlay'), inp = $('#ndInput');
   if(!dlg || !inp) return Promise.resolve(null);
-  $('#ndTitle').textContent = o.title || '新建';
+  $('#ndTitle').textContent = o.title || QI18N.t('wt.new_title');
   ndOptional = !!o.optional;
   ndValidate = (typeof o.validate === 'function') ? o.validate : null;
   // 允许留空的场景（备注）不画必填星号，否则界面自相矛盾
-  $('#ndLabel').innerHTML = esc(o.label || '名称') + (o.optional ? '' : ' <span class="req">*</span>');
+  $('#ndLabel').innerHTML = esc(o.label || QI18N.t('wp.name_label')) + (o.optional ? '' : ' <span class="req">*</span>');
   inp.placeholder = o.placeholder || '';
   inp.value = nameCap(o.value || '');
   dlg.classList.add('show'); if(ov) ov.classList.add('show');
@@ -773,7 +791,7 @@ function bindNameDialog(){
     const now = Date.now();
     if(now - _ndToastAt < 800) return;
     _ndToastAt = now;
-    try{ toast('名称最长 ' + NAME_MAX + ' 个字符'); }catch(e){}
+    try{ toast(QI18N.t('wt.name_too_long', { max: NAME_MAX })); }catch(e){}
   };
   const ndExceeds = (v) => Array.from(String(v == null ? '' : v)).length > NAME_MAX;
   // 超限时要回滚到哪：组字刚结束优先用组字前的快照，否则用本次 beforeinput 的快照（都不合用 → null）
@@ -899,9 +917,13 @@ function renderWorkbench(){
   let flows = [];
   try{ flows = activeFlows() || []; }catch(e){ flows = Array.isArray(state.flows) ? state.flows : []; }
   let html = '';
-  // 工作台就地刷新：采集结构签名与计数表；结构不变时只改 .wi-count。
-  const structSig = [];   // tuple 数组 → JSON.stringify：字段边界由 JSON 保证，不受输入里的控制字符影响
+  // 工作台就地刷新：结构签名仅含结构与稳定键值（不含本地化展示文案），
+  // 切换界面语言时走就地更新分组标题/条目文案/计数，避免 innerHTML 整树销毁与假离场/入场闪烁。
+  const structSig = [];
   const countMap = new Map();
+  const groupLabelMap = new Map();
+  const itemLabelMap = new Map();
+  const folderLabelMap = new Map();
   // 单遍聚合 facet 分组与 URL 结构树，消除对数万条会话重复多遍全表扫描。
   const facetGroups = WORK_GROUPS.filter(g => g.kind === 'facet');
   const facetMaps = new Map();
@@ -934,7 +956,7 @@ function renderWorkbench(){
       const g = facetGroups[gi];
       const trackAll = needAllSeen.has(g.key);
       if(!baseOk && !trackAll) continue;
-      const isApp = (g.key === '应用程序');
+      const isApp = (g.key === '应用程序'); // i18n-ignore: internal group key // i18n-ignore: internal group key
       const app = isApp ? flowApp(f) : null;
       const v = String((app ? app.value : (g.get ? g.get(f) : '')) || '').trim();
       if(!v) continue;
@@ -972,10 +994,11 @@ function renderWorkbench(){
   }
   WORK_GROUPS.forEach(g => {
     const open = !!workTree.open[g.key];
+    groupLabelMap.set(g.key, g.label);
     structSig.push([g.key, open]);   // 组身份含展开态：折叠/展开必须回退全量，否则 caret 与 hidden 不更新
     let body = '';
     if(g.kind === 'facet'){
-      const isApp = (g.key === '应用程序');
+      const isApp = (g.key === '应用程序'); // i18n-ignore: internal group key
       const map = facetMaps.get(g.key) || new Map();
       const chosen = new Set(Array.isArray(workSelection[g.key]) ? workSelection[g.key] : (workSelection[g.key] ? [workSelection[g.key]] : []));
       // 「应用程序」条目左侧显示原始图标：本机进程走 /api/appicon?name=，
@@ -1003,11 +1026,13 @@ function renderWorkbench(){
           // 槽位常驻：无图与「未知应用」统一显示通用占位 SVG 图标，不留白、不引起文字横跳
           const ico = withIcon ? appIconSlotHTML(v, !!info.pkg, 'wi-islot', 'wi-ico') : '';
           const pinned = workIsPinned(g.key, v);
-          // 结构签名只收非计数特征（值/显示名/包名/手机元数据版本/固定/选中）；计数单独入表，供就地刷新比对
-          structSig.push([v, shown, !!info.pkg, info.pkg ? _appMetaVer : 0, pinned, chosen.has(v)]);
-          countMap.set(JSON.stringify([g.key, v]), info.n);
+          // 结构签名只收非计数且与语言无关的稳定特征（值/包名/手机元数据版本/固定/选中）；显示名与计数单独入表，供就地刷新比对
+          structSig.push([v, !!info.pkg, info.pkg ? _appMetaVer : 0, pinned, chosen.has(v)]);
+          const itemKey = JSON.stringify([g.key, v]);
+          countMap.set(itemKey, info.n);
           const hasAliasDiff = !!(shown && v && shown !== v && v.toLowerCase() !== (shown + '.exe').toLowerCase());
           const fullTip = hasAliasDiff ? (shown + ' (' + v + ')') : '';
+          itemLabelMap.set(itemKey, { shown: shown, fullTip: fullTip });
           return `<div class="work-item ${chosen.has(v)?'active':''}" data-wgroup="${esc(g.key)}" data-wvalue="${esc(v)}"${info.pkg?' data-wpkg="1"':''}${pinned?' data-wpin="1"':''}${fullTip?' data-wfull="'+esc(fullTip)+'"':''}>${ico}<span class="wi-name">${esc(shown)}</span><span class="wi-count">${info.n}</span><span class="wi-check" aria-hidden="true">${chosen.has(v)?WORK_CHECK_ICON:''}</span></div>`;
         })
         .join('');
@@ -1027,7 +1052,7 @@ function renderWorkbench(){
           structSig.push([node.key, node.label, nodeOpen, hasChildren, isChosen]);
           countMap.set(JSON.stringify([g.key, node.key]), node.n);
           const caretHtml = hasChildren
-            ? `<span class="ws-caret${nodeOpen ? ' open' : ''}" data-wstoggle="${esc(node.key)}" role="button" tabindex="-1" aria-label="展开或收起">›</span>`
+            ? `<span class="ws-caret${nodeOpen ? ' open' : ''}" data-wstoggle="${esc(node.key)}" role="button" tabindex="-1" aria-label="${esc(QI18N.t('wt.toggle_expand_aria'))}">›</span>`
             : '<span class="ws-caret-ph" aria-hidden="true"></span>';
           out += `<div class="work-item work-struct-node${isChosen ? ' active' : ''}" data-wgroup="${esc(g.key)}" data-wvalue="${esc(node.key)}" data-depth="${depth}">`
             + caretHtml
@@ -1048,7 +1073,8 @@ function renderWorkbench(){
         // 收藏夹点击即跳右侧对应收藏 tab 页，左侧不再展开详细 URL 条目；
         // 书签夹保持展开域名列表，以便点击筛选与右键修改/删除。
         const isOpen = (g.kind === 'fav') ? false : isWorkFolderOpen(g.kind, fo);
-        structSig.push([fo.id, fo.name, on, isOpen]);
+        structSig.push([fo.id, on, isOpen]);
+        folderLabelMap.set(g.kind + '\0' + fo.id, fo.name);
         // 书签图标表示「这个夹自己展开没有」，不再表示「是不是当前夹」：
         // 当前夹只代表筛选归属，与夹里的条目露不露出来是两件事。
         const icon = g.kind === 'fav' ? WORK_FAV_ICON : (isOpen ? WORK_BM_ICON_OPEN : WORK_BM_ICON_CLOSED);
@@ -1073,28 +1099,54 @@ function renderWorkbench(){
       + box
       + `</div>`;
   });
-  // 工作台就地刷新：结构签名一致、节点数吻合且 key 全匹配 ⇒ 仅更新计数，保留节点与事件。
+  // 工作台就地刷新：结构签名一致、节点数吻合且 key 全匹配 ⇒ 仅更新计数与文案，保留节点与事件。
   const sigText = JSON.stringify(structSig);
   const existingItems = root.querySelectorAll('.work-item:not(.wb-ghost)');
   if(root.__wbSig === sigText && existingItems.length === countMap.size){
     const pending = [];
+    const labelPending = [];
     let keysMatch = true;
     for(let i=0;i<existingItems.length;i++){
       const el = existingItems[i], key = JSON.stringify([el.dataset.wgroup, el.dataset.wvalue]);
       if(!countMap.has(key)){ keysMatch = false; break; }
       const c = el.querySelector('.wi-count'), n = String(countMap.get(key));
       if(c && c.textContent !== n) pending.push([c, n]);
+      const lbl = itemLabelMap.get(key);
+      if(lbl){
+        const nm = el.querySelector('.wi-name');
+        if(nm && nm.textContent !== lbl.shown) labelPending.push([nm, lbl.shown]);
+        const curTip = el.getAttribute('data-wfull') || '';
+        if(curTip !== lbl.fullTip){
+          if(lbl.fullTip) el.setAttribute('data-wfull', lbl.fullTip);
+          else el.removeAttribute('data-wfull');
+        }
+      }
     }
     if(keysMatch){
       for(let i=0;i<pending.length;i++) pending[i][0].textContent = pending[i][1];
+      for(let i=0;i<labelPending.length;i++) labelPending[i][0].textContent = labelPending[i][1];
+      root.querySelectorAll('.work-group[data-wg]').forEach(gEl => {
+        const gl = groupLabelMap.get(gEl.dataset.wg);
+        const sp = gEl.querySelector('.work-group-head > span:last-child');
+        if(sp && gl != null && sp.textContent !== gl) sp.textContent = gl;
+      });
+      root.querySelectorAll('.work-folder[data-wfolder]').forEach(fEl => {
+        const fn = folderLabelMap.get(fEl.dataset.wkind + '\0' + fEl.dataset.wfolder);
+        const sp = fEl.querySelector('.wf-name');
+        if(sp && fn != null && sp.textContent !== fn) sp.textContent = fn;
+      });
+      const toggleAria = QI18N.t('wt.toggle_expand_aria');
+      root.querySelectorAll('.ws-caret[data-wstoggle]').forEach(cEl => {
+        if(cEl.getAttribute('aria-label') !== toggleAria) cEl.setAttribute('aria-label', toggleAria);
+      });
       root.scrollTop = keepScroll;     // DOM 未重建，位置本来不变；与原路径保持一致
       return;                          // 结构未变：跳过 innerHTML 重建与事件重绑
     }
     // key 不匹配（DOM 被外部改动 / 签名碰撞）⇒ 不静默跳过，落到下面全量重建
   }
   const _wp = $('#workPane');
-  // 条目超过 40 项时跳过离场幽灵克隆动画，小列表保留微动效且仅按需克隆真实移除项（不再预先克隆整棵树）。
-  const _canWbAnim = _wp && !_wp.hidden && !!root.__wbSig && !isMotionReduced() && existingItems.length <= 40;
+  // 条目超过 40 项或语言切换期间跳过离场幽灵克隆动画，小列表保留微动效且仅按需克隆真实移除项（不再预先克隆整棵树）。
+  const _canWbAnim = _wp && !_wp.hidden && !!root.__wbSig && !window.__qingLangSwitching && !isMotionReduced() && existingItems.length <= 40;
   let _prevOpen = null, _prevByGrp = null;
   if(_canWbAnim){
     _prevOpen = {}; _prevByGrp = new Map();
@@ -1229,7 +1281,7 @@ function renderWorkbench(){
 // 抽出来是为了两处共用：applyWorkbenchFilter（用户点选）与 searchRestore（切 tab 回填）。
 function buildWorkRules(){
   const rules = [];
-  const WORK_FIELD = { '设备':'device', '应用程序':'appName', '域名':'domain', '结构':'struct', '来源':'origin' };
+  const WORK_FIELD = { '设备':'device', '应用程序':'appName', '域名':'domain', '结构':'struct', '来源':'origin' }; // i18n-ignore: internal group keys
   // enabled 必须显式给 true —— passFilter 只看 findRuleActive，而后者要求 r.enabled，
   // 漏掉这一项会让工作台点选完全不起作用。
   // 同组多值 → value 传数组；matchFindRule 对数组按「或」处理（任一值命中即命中）
@@ -1239,7 +1291,7 @@ function buildWorkRules(){
       rules.push({
         enabled: true,
         field: WORK_FIELD[k] || 'keyword',
-        op: k === '结构' ? 'structPrefix' : 'contains',
+        op: k === '结构' ? 'structPrefix' : 'contains', // i18n-ignore: internal group key
         value: arr,
         cs: false,
       });
@@ -1304,6 +1356,6 @@ function maybeResetFiltersForEmptyList(){
   // 有生效的服务端条件 ⇒ 重搜一次（空库→空命中集合；随后新流量由 srvRescanCollect 增量补判上屏）
   if(typeof scheduleSrvFind === 'function') scheduleSrvFind();
   if(typeof renderWorkbench === 'function') renderWorkbench();
-  if(changed) toast('筛选条件已重置（固定项与搜索条件保留）');
+  if(changed) toast(QI18N.t('wt.filter_reset'));
   return true;
 }

@@ -550,7 +550,7 @@ func titlebarWndProc(hwnd uintptr, msg uint32, wParam, lParam uintptr) uintptr {
   var m = document.getElementById('bootMask');
   if (!m) return;
   var t = document.getElementById('bootText');
-  if (t) t.textContent = '正在退出…';
+  if (t) t.textContent = (window.QI18N && window.QI18N.t) ? window.QI18N.t('boot.exiting') : 'Exiting…';
   m.style.display = 'flex';
   m.style.opacity = '1';
   m.classList.remove('hide');

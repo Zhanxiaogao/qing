@@ -5,11 +5,11 @@ let editingRuleId = null;   // null=新增；非空=编辑既有规则
 // 第一排 Replace Request / Replace Response / Redirect URL，第二排 Modify Request / Modify Response。
 // ready=false 的会在选择器里置灰并标「即将支持」（modify* 的编辑器属 R3-b2；引擎已就绪）。
 const RE_TYPES = [
-  { id:'replaceRequest',  ico:qSvg('ic_action_replace_request'), name:'替换请求', desc:'整体替换请求方法 / 路径 / 请求头 / 请求体', ready:true },
-  { id:'replaceResponse', ico:qSvg('ic_action_replace_response'), name:'替换响应', desc:'整体替换响应状态码 / 响应头 / 响应体', ready:true },
-  { id:'redirect',        ico:qSvg('ic_action_redirect'), name:'重定向', desc:'把匹配到的请求转发到另一个地址', ready:true },
-  { id:'modifyRequest', ico:qSvg('ic_action_modify_request'), name:'修改请求', desc:'局部修改请求（增删改、正则替换），保留其余内容', ready:true },
-  { id:'modifyResponse', ico:qSvg('ic_action_modify_response'), name:'修改响应', desc:'局部修改响应（增删改、正则替换），保留其余内容', ready:true },
+  { id:'replaceRequest',  ico:qSvg('ic_action_replace_request'), get name(){ return QI18N.t('re.type_replace_req_n'); }, get desc(){ return QI18N.t('re.type_replace_req_d'); }, ready:true },
+  { id:'replaceResponse', ico:qSvg('ic_action_replace_response'), get name(){ return QI18N.t('re.type_replace_resp_n'); }, get desc(){ return QI18N.t('re.type_replace_resp_d'); }, ready:true },
+  { id:'redirect',        ico:qSvg('ic_action_redirect'), get name(){ return QI18N.t('rw.type_redirect'); }, get desc(){ return QI18N.t('re.type_redirect_d'); }, ready:true },
+  { id:'modifyRequest', ico:qSvg('ic_action_modify_request'), get name(){ return QI18N.t('re.type_mod_req_n'); }, get desc(){ return QI18N.t('re.type_mod_req_d'); }, ready:true },
+  { id:'modifyResponse', ico:qSvg('ic_action_modify_response'), get name(){ return QI18N.t('re.type_mod_resp_n'); }, get desc(){ return QI18N.t('re.type_mod_resp_d'); }, ready:true },
 ];
 function reTypeOf(id){
   // 兜底取「替换响应」（数组第 2 项）—— 类型值异常时至少给一个已实现的编辑器。
@@ -185,12 +185,12 @@ function setEditorTabs(activeTarget){
   let defs;
   if(isModifyType(reType)){
     defs = reType === 'modifyRequest'
-      ? [['query', '参数'], ['header', '请求头'], ['body', '请求体']]
-      : [['header', '响应头'], ['body', '响应体']];
+      ? [['query', QI18N.t('fa.tab_query')], ['header', QI18N.t('fl.find_req_header')], ['body', QI18N.t('fl.find_req_body')]]
+      : [['header', QI18N.t('fl.find_resp_header')], ['body', QI18N.t('fl.find_resp_body')]];
     if(!defs.some(([t]) => t === activeTarget)) activeTarget = defs[0][0];
   } else {
     const side = reSideLabel();
-    defs = [['url', side + '行'], ['header', side + '头'], ['body', side + '体']];
+    defs = [['url', QI18N.t('re.part_line', { side: side })], ['header', QI18N.t('re.part_hdr', { side: side })], ['body', QI18N.t('re.part_body', { side: side })]];
     if(!defs.some(([t]) => t === activeTarget)) activeTarget = defs[0][0];
   }
   tabs.innerHTML = defs.map(([t, label]) => {
@@ -260,8 +260,8 @@ function updateReDots(){
 function reOffHTML(part){
   return `<div class="re-off">
     ${qSvg('ic_page_empty2', 're-off-ico', 'width="54" height="54" aria-hidden="true"')}
-    <div class="re-off-t">此项重写未启用</div>
-    <button class="re-link" data-enable="${part}">启用</button>
+    <div class="re-off-t">${esc(QI18N.t('re.part_off'))}</div>
+    <button class="re-link" data-enable="${part}">${esc(QI18N.t('rl.enable'))}</button>
   </div>`;
 }
 
@@ -276,12 +276,12 @@ function reStatusPaneHTML(){
       `<input type="radio" name="reSt" value="${c}" ${v===cur?'checked':''}>` +
       `<span class="re-status-code">${c}</span><span>${RE_STATUS_TEXT[c]}</span></label>`;
   }).join('');
-  return `<div class="re-pane-title">状态<button class="re-link" data-disable="url" title="停用后本项不参与替换">停用</button></div>
+  return `<div class="re-pane-title">${esc(QI18N.t('col.status'))}<button class="re-link" data-disable="url" data-tip="${esc(QI18N.t('re.disable_part_tip'))}">${esc(QI18N.t('rl.stop'))}</button></div>
     <div class="re-status-list">
       ${rows}
       <div class="re-custom ${isCustom?'on':''}">
         <input type="radio" name="reSt" value="__custom" ${isCustom?'checked':''}>
-        <span>自定义</span>
+        <span>${esc(QI18N.t('common.custom'))}</span>
         <input class="re-custom-in" id="reCustomStatus" placeholder="403" value="${isCustom?esc(cur):''}">
       </div>
     </div>`;
@@ -373,9 +373,9 @@ function syncReHdrDraft(){
 function reHdrRowHTML(row, idx){
   const delSvg = qSvg('ic_close', 'qi', 'aria-hidden="true"');
   return `<div class="re-hdr-row" data-hi="${idx}">`
-    + `<input class="re-input re-mod-in re-hdr-k" data-hf="name" placeholder="Header 名称（如 Content-Type）" value="${esc(row.name || '')}" spellcheck="false">`
-    + `<input class="re-input re-mod-in re-hdr-v" data-hf="value" placeholder="Header 值（如 application/json）" value="${esc(row.value || '')}" spellcheck="false">`
-    + `<button class="re-mod-ibtn del" type="button" data-hact="del" title="删除此行">${delSvg}</button>`
+    + `<input class="re-input re-mod-in re-hdr-k" data-hf="name" placeholder="${esc(QI18N.t('re.hdr_name_ph'))}" value="${esc(row.name || '')}" spellcheck="false">`
+    + `<input class="re-input re-mod-in re-hdr-v" data-hf="value" placeholder="${esc(QI18N.t('re.hdr_val_ph'))}" value="${esc(row.value || '')}" spellcheck="false">`
+    + `<button class="re-mod-ibtn del" type="button" data-hact="del" data-tip="${esc(QI18N.t('re.del_row'))}">${delSvg}</button>`
     + `</div>`;
 }
 
@@ -384,46 +384,46 @@ function reHeadersPaneHTML(){
   const rows = ensureReHdrRows();
   const listHTML = rows.length
     ? rows.map((r, i) => reHdrRowHTML(r, i)).join('')
-    : `<div class="re-hdr-empty">当前列表为空，保存后将清空全部${side}头；可点击右上角「＋ 添加${side}头」或「粘贴」录入</div>`;
-  return `<div class="re-pane-title">${side}头列表<span class="re-pane-note">整体替换：原${side}头全部丢弃，只保留下方这些（Content-Length 自动重算）</span></div>
+    : `<div class="re-hdr-empty">${esc(QI18N.t('re.hdr_empty', { side: side }))}</div>`;
+  return `<div class="re-pane-title">${esc(QI18N.t('re.hdr_list_title', { side: side }))}<span class="re-pane-note">${esc(QI18N.t('re.hdr_replace_note', { side: side }))}</span></div>
     <div class="re-toolbar re-toolbar-mb">
       <div class="spacer"></div>
-      <button class="btn sm" id="reHdrAdd" type="button">＋ 添加${side}头</button>
-      <button class="btn sm" id="reHdrPaste" type="button" title="从剪贴板粘贴（支持 Name: Value 多行文本与 JSON 对象）">粘贴</button>
-      <button class="btn sm" id="reHdrCopy" type="button" title="一键复制全部头部（Name: Value 格式）">复制</button>
-      <button class="re-link" data-disable="header" title="停用后本项不参与替换">停用</button>
+      <button class="btn sm" id="reHdrAdd" type="button">${esc(QI18N.t('re.add_side_hdr', { side: side }))}</button>
+      <button class="btn sm" id="reHdrPaste" type="button" data-tip="${esc(QI18N.t('re.paste_hdr_tip'))}">${esc(QI18N.t('re.paste'))}</button>
+      <button class="btn sm" id="reHdrCopy" type="button" data-tip="${esc(QI18N.t('re.copy_hdr_tip'))}">${esc(QI18N.t('common.copy'))}</button>
+      <button class="re-link" data-disable="header" data-tip="${esc(QI18N.t('re.disable_part_tip'))}">${esc(QI18N.t('rl.stop'))}</button>
     </div>
     <div class="re-hdr-form" id="reHdrForm">${listHTML}</div>`;
 }
 
 async function copyPlainText(text){
   const ok = await qCopyText(text, { silent: true });
-  if(!ok) throw new Error('复制失败');
+  if(!ok) throw new Error(QI18N.t('common.copy_failed'));
 }
 
 function reBodyPaneHTML(){
-  const opts = [['text','文本'],['json','JSON'],['xml','XML'],['html','HTML']];
+  const opts = [['text', QI18N.t('fl.mime_text')],['json','JSON'],['xml','XML'],['html','HTML']];
   // ：动态模板（JSON + 请求变量）。请求侧叫「动态请求」，响应侧叫「动态响应」。
-  opts.push(['dynamic', reType === 'replaceRequest' ? '动态请求' : '动态响应']);
+  opts.push(['dynamic', reType === 'replaceRequest' ? QI18N.t('re.dyn_req') : QI18N.t('re.dyn_resp')]);
   const sel = opts.map(([v,l]) =>
     `<option value="${v}" ${reDraft.bodyType===v?'selected':''}>${l}</option>`).join('');
   const isDyn = reDraft.bodyType === 'dynamic';
   return `<div class="re-toolbar u-mb8">
-      <label class="u-muted-md">类型</label>
+      <label class="u-muted-md">${esc(QI18N.t('fx.ah_type'))}</label>
       <select data-qsel class="re-type" id="reBodyType">${sel}</select>
       <button class="btn sm re-dyn-btn" id="reDynAssistBtn" type="button"
-              title="从原始请求自动生成可直接使用的 {{req.xxx}} 动态参数"${isDyn ? '' : ' hidden'}>变量助手</button>
+              data-tip="${esc(QI18N.t('re.var_assist_tip'))}"${isDyn ? '' : ' hidden'}>${esc(QI18N.t('re.var_assist'))}</button>
       <div class="spacer"></div>
       <span class="edx-acts" id="reBodyActs"></span>
       <button class="re-link${state.reBodyWrap === false ? ' off' : ''}" id="reBodyWrap" type="button"
-              title="自动换行（默认开启）">自动换行</button>
-      <button class="re-link" data-disable="body" title="停用后本项不参与替换">停用</button>
+              data-tip="${esc(QI18N.t('re.wrap_default_tip'))}">${esc(QI18N.t('ds.word_wrap'))}</button>
+      <button class="re-link" data-disable="body" data-tip="${esc(QI18N.t('re.disable_part_tip'))}">${esc(QI18N.t('rl.stop'))}</button>
     </div>
     <div class="code-editor">
       <div class="code-gutter" id="reBodyGutter">1</div>
       <div class="code-hlwrap${state.reBodyWrap === false ? '' : ' wrap'}" id="reBodyHLWrap">
         <pre class="code-hl" id="reBodyHL" aria-hidden="true"></pre>
-        <textarea class="code-area code-area-hl" id="reBodyVal" spellcheck="false" placeholder="要整体替换成的${reSideLabel()}体内容（留空 = 置空${reSideLabel()}体）">${esc(reDraft.body)}</textarea>
+        <textarea class="code-area code-area-hl" id="reBodyVal" spellcheck="false" placeholder="${esc(QI18N.t('re.body_ph', { side: reSideLabel() }))}">${esc(reDraft.body)}</textarea>
       </div>
     </div>`;
 }
@@ -466,7 +466,7 @@ function renderRePane(animateSwitch){
 }
 
 // R3：请求侧（替换请求）用「请求」措辞，响应侧用「响应」—— 同一套面板两种叫法。
-function reSideLabel(){ return reType === 'replaceRequest' ? '请求' : '响应'; }
+function reSideLabel(){ return reType === 'replaceRequest' ? QI18N.t('col.req') : QI18N.t('col.resp'); }
 // 替换类（三部分模型）与其余的判别：重定向/修改类不走「三部分至少启用一项」那套校验。
 function isReplaceType(t){ return t === 'replaceRequest' || t === 'replaceResponse'; }
 function isModifyType(t){ return t === 'modifyRequest' || t === 'modifyResponse'; }
@@ -476,22 +476,22 @@ function modOpSummary(m){
   if(!m) return '';
   const flags = (m.regex ? ' .*' : '') + (m.caseSensitive ? ' Aa' : '');
   if(m.scope === 'query'){
-    if(m.action === 'set') return `设置参数 ${m.key || ''}=${m.value || ''}`;
-    if(m.action === 'replace') return `替换参数 ${m.key ? (m.key + ': ') : ''}${m.pattern || ''} -> ${m.replace || ''}${flags}`;
-    if(m.action === 'remove') return `删除参数 ${m.key || ''}${m.value ? ('=' + m.value) : ''}`;
+    if(m.action === 'set') return QI18N.t('re.sum_set_param', { k: m.key || '', v: m.value || '' });
+    if(m.action === 'replace') return QI18N.t('re.sum_rep_param', { k: m.key ? (m.key + ': ') : '', p: m.pattern || '', r: m.replace || '', f: flags });
+    if(m.action === 'remove') return QI18N.t('re.sum_del_param', { k: m.key || '', v: m.value ? ('=' + m.value) : '' });
   } else if(m.scope === 'header'){
-    if(m.action === 'set') return `设置头部 ${m.key || ''}: ${m.value || ''}`;
-    if(m.action === 'replace') return `替换头部 ${m.key || ''}: ${m.pattern || ''} -> ${m.replace || ''}${flags}`;
-    if(m.action === 'remove') return `删除头部 ${m.key || ''}${m.value ? (': ' + m.value) : ''}`;
+    if(m.action === 'set') return QI18N.t('re.sum_set_hdr', { k: m.key || '', v: m.value || '' });
+    if(m.action === 'replace') return QI18N.t('re.sum_rep_hdr', { k: m.key || '', p: m.pattern || '', r: m.replace || '', f: flags });
+    if(m.action === 'remove') return QI18N.t('re.sum_del_hdr', { k: m.key || '', v: m.value ? (': ' + m.value) : '' });
   } else if(m.scope === 'body'){
     if(m.action === 'jsonSet') return `JSON ${m.key || ''} = ${m.valueType === 'null' ? 'null' : (m.value || '')}`;
-    if(m.action === 'jsonRemove') return `删除 JSON ${m.key || ''}`;
-    if(m.action === 'textReplace') return `替换正文 ${m.pattern || ''} -> ${m.replace || ''}${flags}`;
-    if(m.action === 'formSet') return `表单字段 ${m.key || ''}=${m.value || ''}`;
-    if(m.action === 'formReplace') return `替换表单 ${m.key ? (m.key + ': ') : ''}${m.pattern || ''} -> ${m.replace || ''}${flags}`;
-    if(m.action === 'formRemove') return `删除表单 ${m.key || ''}${m.value ? ('=' + m.value) : ''}`;
-    if(m.action === 'formJsonSet') return `表单[${m.field || ''}] JSON ${m.key || ''} = ${m.valueType === 'null' ? 'null' : (m.value || '')}`;
-    if(m.action === 'formJsonRemove') return `删除表单[${m.field || ''}] JSON ${m.key || ''}`;
+    if(m.action === 'jsonRemove') return QI18N.t('re.sum_del_json', { k: m.key || '' });
+    if(m.action === 'textReplace') return QI18N.t('re.sum_rep_body', { p: m.pattern || '', r: m.replace || '', f: flags });
+    if(m.action === 'formSet') return QI18N.t('re.sum_form_set', { k: m.key || '', v: m.value || '' });
+    if(m.action === 'formReplace') return QI18N.t('re.sum_form_rep', { k: m.key ? (m.key + ': ') : '', p: m.pattern || '', r: m.replace || '', f: flags });
+    if(m.action === 'formRemove') return QI18N.t('re.sum_form_del', { k: m.key || '', v: m.value ? ('=' + m.value) : '' });
+    if(m.action === 'formJsonSet') return QI18N.t('re.sum_form_jset', { fd: m.field || '', k: m.key || '', v: m.valueType === 'null' ? 'null' : (m.value || '') });
+    if(m.action === 'formJsonRemove') return QI18N.t('re.sum_form_jdel', { fd: m.field || '', k: m.key || '' });
   }
   return `${m.scope || ''}/${m.action || ''}`;
 }
@@ -523,12 +523,12 @@ function blankReDraft(){
 function reReqLinePaneHTML(){
   const cur = String(reDraft.reqMethod || '').toUpperCase();
   const opts = ['', 'GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'HEAD', 'OPTIONS']
-    .map(m => `<option value="${m}" ${m === cur ? 'selected' : ''}>${m || '不替换'}</option>`).join('');
+    .map(m => `<option value="${m}" ${m === cur ? 'selected' : ''}>${esc(m || QI18N.t('re.no_replace'))}</option>`).join('');
   // 「请求行」页签布局：「方法」选择行 + 带行号的路径编辑器，
   // 不是两个并排输入框。
-  return `<div class="re-pane-title">请求行<span class="re-pane-note">整体替换请求方法与路径（留空 = 该项不替换）</span><button class="re-link" data-disable="url" title="停用后本项不参与替换">停用</button></div>
+  return `<div class="re-pane-title">${esc(QI18N.t('re.req_line_title'))}<span class="re-pane-note">${esc(QI18N.t('re.req_line_note'))}</span><button class="re-link" data-disable="url" data-tip="${esc(QI18N.t('re.disable_part_tip'))}">${esc(QI18N.t('rl.stop'))}</button></div>
     <div class="re-toolbar u-mb8">
-      <label class="u-muted-md">方法</label>
+      <label class="u-muted-md">${esc(QI18N.t('fl.find_method'))}</label>
       <select data-qsel data-qsel-method class="re-type" id="reReqMethod">${opts}</select>
       <span class="edx-acts" id="reReqActs"></span>
       <div class="spacer"></div>
@@ -555,18 +555,18 @@ function bindReqLinePane(){
 // 注意：界面**没有**「目录匹配」这个控件 —— 它是靠目标以 /* 结尾隐含的，官方只写在文档说明里，
 // 所以这里也只给一句说明提示，不造假控件。
 function reRedirectPaneHTML(){
-  return `<div class="re-pane-title">重定向到<span class="re-pane-note">把匹配到的请求转发到目标地址（属于请求转发 Map Remote，与 HTTP 3xx 重定向不同）</span></div>
+  return `<div class="re-pane-title">${esc(QI18N.t('re.redirect_to'))}<span class="re-pane-note">${esc(QI18N.t('re.redirect_note'))}</span></div>
     <div class="re-redir-form">
-      <div class="re-field"><label>重定向到 <span class="req">*</span></label>
+      <div class="re-field"><label>${esc(QI18N.t('re.redirect_to'))} <span class="req">*</span></label>
         <input class="re-input" id="reRedirectTo" placeholder="https://localhost:3000/*" value="${esc(reDraft.redirectTo || '')}">
-        <div class="re-pane-note">目录匹配：新 URL 地址以 <b>/*</b> 结尾时，表示匹配原地址的子目录（原 <b>/foo/bar</b> → 目标 <b>/new/*</b> ⇒ <b>/new/foo/bar</b>）</div>
+        <div class="re-pane-note">${QI18N.t('re.redirect_dir_html')}</div>
       </div>
-      <div class="re-field"><label>排除URL<span class="re-opt">（可选）</span></label>
+      <div class="re-field"><label>${esc(QI18N.t('re.exclude_url'))}<span class="re-opt">${esc(QI18N.t('re.optional'))}</span></label>
         <input class="re-input" id="reRedirectExclude" placeholder="https://example.com/api/*" value="${esc(reDraft.redirectExclude || '')}">
       </div>
       <div class="re-field">
-        <label class="re-chk"><input type="checkbox" id="rePreserveHost" ${reDraft.preserveHost ? 'checked' : ''}>保留Host头部</label>
-        <div class="re-pane-note">HTTP请求头中的 <b>Host</b> 值将不会变化。（一般不建议开启：不同服务端框架对 Host 的处理逻辑不同，可能导致请求失败）</div>
+        <label class="re-chk"><input type="checkbox" id="rePreserveHost" ${reDraft.preserveHost ? 'checked' : ''}>${esc(QI18N.t('re.preserve_host_lbl'))}</label>
+        <div class="re-pane-note">${QI18N.t('re.preserve_host_note')}</div>
       </div>
     </div>`;
 }
@@ -649,47 +649,47 @@ function validateAndCleanMods(mods, typeId){
     const val = String(m.value || '');
     const rep = String(m.replace || '');
     if(m.scope === 'query' || m.scope === 'header'){
-      const sideName = m.scope === 'query' ? '参数' : '头部';
+      const sideName = m.scope === 'query' ? QI18N.t('fa.tab_query') : 'Header';
       if(m.action === 'set' || m.action === 'remove'){
-        if(!key) return { ok: false, index: i, scope: m.scope, message: `请填写${sideName}名称` };
+        if(!key) return { ok: false, index: i, scope: m.scope, message: QI18N.t('re.val_fill_name', { side: sideName }) };
       } else if(m.action === 'replace'){
-        if(m.scope === 'header' && !key) return { ok: false, index: i, scope: m.scope, message: '请填写要局部替换的头部名称' };
-        if(!pat) return { ok: false, index: i, scope: m.scope, message: `请填写${sideName}「匹配」内容` };
+        if(m.scope === 'header' && !key) return { ok: false, index: i, scope: m.scope, message: QI18N.t('re.val_fill_hdr_rep') };
+        if(!pat) return { ok: false, index: i, scope: m.scope, message: QI18N.t('re.val_fill_pat', { side: sideName }) };
       }
     } else if(m.scope === 'body'){
       if(m.action === 'jsonSet' || m.action === 'jsonRemove'){
-        if(!key) return { ok: false, index: i, scope: 'body', message: '请填写 JSON 字段路径（如 data.user.isVip）' };
+        if(!key) return { ok: false, index: i, scope: 'body', message: QI18N.t('re.val_fill_jpath') };
         if(m.action === 'jsonSet'){
           const vt = m.valueType || 'string';
           if(vt === 'number' && (val.trim() === '' || isNaN(Number(val.trim())))){
-            return { ok: false, index: i, scope: 'body', message: `JSON 路径「${key}」的数字值不合法` };
+            return { ok: false, index: i, scope: 'body', message: QI18N.t('re.val_bad_num', { k: key }) };
           }
           if(vt === 'json'){
             try{ JSON.parse(val); }catch(e){
-              return { ok: false, index: i, scope: 'body', message: `JSON 路径「${key}」的 JSON 值语法有误` };
+              return { ok: false, index: i, scope: 'body', message: QI18N.t('re.val_bad_json', { k: key }) };
             }
           }
         }
       } else if(m.action === 'formSet' || m.action === 'formRemove'){
-        if(!key) return { ok: false, index: i, scope: 'body', message: '请填写表单字段名（如 app_id）' };
+        if(!key) return { ok: false, index: i, scope: 'body', message: QI18N.t('re.val_fill_fkey') };
       } else if(m.action === 'formReplace'){
-        if(!pat) return { ok: false, index: i, scope: 'body', message: '请填写表单局部替换的「匹配」内容' };
+        if(!pat) return { ok: false, index: i, scope: 'body', message: QI18N.t('re.val_fill_fpat') };
       } else if(m.action === 'formJsonSet' || m.action === 'formJsonRemove'){
-        if(!field) return { ok: false, index: i, scope: 'body', message: '请填写表单字段名（如 data 或 devDetail）' };
-        if(!key) return { ok: false, index: i, scope: 'body', message: `请填写表单「${field}」内的 JSON 路径` };
+        if(!field) return { ok: false, index: i, scope: 'body', message: QI18N.t('re.val_fill_field') };
+        if(!key) return { ok: false, index: i, scope: 'body', message: QI18N.t('re.val_fill_fjpath', { fd: field }) };
         if(m.action === 'formJsonSet'){
           const vt = m.valueType || 'string';
           if(vt === 'number' && (val.trim() === '' || isNaN(Number(val.trim())))){
-            return { ok: false, index: i, scope: 'body', message: `表单[${field}] JSON 路径「${key}」的数字值不合法` };
+            return { ok: false, index: i, scope: 'body', message: QI18N.t('re.val_bad_fnum', { fd: field, k: key }) };
           }
           if(vt === 'json'){
             try{ JSON.parse(val); }catch(e){
-              return { ok: false, index: i, scope: 'body', message: `表单[${field}] JSON 路径「${key}」的 JSON 值语法有误` };
+              return { ok: false, index: i, scope: 'body', message: QI18N.t('re.val_bad_fjson', { fd: field, k: key }) };
             }
           }
         }
       } else if(m.action === 'textReplace'){
-        if(!pat) return { ok: false, index: i, scope: 'body', message: '请填写正文替换的「查找」内容' };
+        if(!pat) return { ok: false, index: i, scope: 'body', message: QI18N.t('re.val_fill_bpat') };
       }
     }
     const item = {
@@ -803,10 +803,10 @@ function renderModSummaryHLHTML(summary){
   const s = String(summary || '');
   if(!s) return '';
   const patterns = [
-    /^(表单\[[^\]]*\]\s+JSON\s+)([^\s=]+)(\s*=\s*[\s\S]*)$/,
-    /^(删除表单\[[^\]]*\]\s+JSON\s+)(\S+)([\s\S]*)$/,
+    /^(表单\[[^\]]*\]\s+JSON\s+)([^\s=]+)(\s*=\s*[\s\S]*)$/, // i18n-ignore: legacy summary regex
+    /^(删除表单\[[^\]]*\]\s+JSON\s+)(\S+)([\s\S]*)$/, // i18n-ignore: legacy summary regex
     /^(JSON\s+)([^\s=]+)(\s*=\s*[\s\S]*)$/,
-    /^(删除\s+JSON\s+)(\S+)([\s\S]*)$/,
+    /^(删除\s+JSON\s+)(\S+)([\s\S]*)$/, // i18n-ignore: legacy summary regex
   ];
   for(let i = 0; i < patterns.length; i++){
     const m = s.match(patterns[i]);
@@ -870,18 +870,18 @@ function validateJsonValueText(raw){
     JSON.parse(s);
     return { empty: false, ok: true, error: '' };
   }catch(e){
-    return { empty: false, ok: false, error: (e && e.message) ? String(e.message) : '语法无效' };
+    return { empty: false, ok: false, error: (e && e.message) ? String(e.message) : QI18N.t('re.syntax_invalid') };
   }
 }
 
 function formatJsonValueText(raw, compact){
   const s = String(raw == null ? '' : raw);
-  if(!s.trim()) return { ok: false, empty: true, error: '请先输入 JSON 内容' };
+  if(!s.trim()) return { ok: false, empty: true, error: QI18N.t('re.enter_json_first') };
   try{
     const parsed = JSON.parse(s);
     return { ok: true, text: compact ? JSON.stringify(parsed) : JSON.stringify(parsed, null, 2) };
   }catch(e){
-    return { ok: false, empty: false, error: (e && e.message) ? String(e.message) : '语法无效' };
+    return { ok: false, empty: false, error: (e && e.message) ? String(e.message) : QI18N.t('re.syntax_invalid') };
   }
 }
 
@@ -898,7 +898,7 @@ function bindJsonValWidget(wrapEl, opts){
     const bad = !res.ok;
     wrapEl.classList.toggle('is-json-err', bad);
     if(errEl){
-      errEl.textContent = bad ? ('JSON 语法有误：' + res.error) : '';
+      errEl.textContent = bad ? QI18N.t('re.json_err_prefix', { err: res.error }) : '';
       errEl.hidden = !bad;
     }
     return res;
@@ -922,10 +922,10 @@ function bindJsonValWidget(wrapEl, opts){
         } else {
           wrapEl.classList.add('is-json-err');
           if(errEl){
-            errEl.textContent = 'JSON 语法有误：' + res.error;
+            errEl.textContent = QI18N.t('re.json_err_prefix', { err: res.error });
             errEl.hidden = false;
           }
-          toast('JSON 语法有误，无法' + (compact ? '压缩' : '格式化'));
+          toast(QI18N.t('re.json_err_fmt', { act: compact ? QI18N.t('re.act_minify') : QI18N.t('re.act_format') }));
         }
         return;
       }
@@ -934,7 +934,7 @@ function bindJsonValWidget(wrapEl, opts){
       wrapEl.classList.remove('is-json-err');
       if(errEl){ errEl.textContent = ''; errEl.hidden = true; }
       if(typeof opts.onValue === 'function') opts.onValue(res.text);
-      toast(compact ? '已压缩 JSON' : '已格式化 JSON');
+      toast(compact ? QI18N.t('re.minified_json') : QI18N.t('re.formatted_json'));
     };
   });
   autoResizeModTa(ta);
@@ -942,33 +942,33 @@ function bindJsonValWidget(wrapEl, opts){
 }
 
 function modRowActionsHTML(posInScope, scopeLen, isFiltered){
-  const filtTip = '筛选中暂不支持调序，清空筛选后可调序';
+  const filtTip = QI18N.t('re.filt_no_reorder');
   const upDis = (isFiltered || posInScope === 0) ? ' disabled' : '';
   const dnDis = (isFiltered || posInScope >= scopeLen - 1) ? ' disabled' : '';
-  const upTitle = isFiltered ? filtTip : '上移';
-  const dnTitle = isFiltered ? filtTip : '下移';
+  const upTitle = isFiltered ? filtTip : QI18N.t('rl.move_up');
+  const dnTitle = isFiltered ? filtTip : QI18N.t('rl.move_down');
   const copySvg = qSvg('ic_action_copy', 'qi', 'aria-hidden="true"');
   const delSvg = qSvg('ic_close', 'qi', 'aria-hidden="true"');
   return `<div class="re-mod-ops">`
     + `<button class="re-mod-ibtn" type="button" data-act="up" title="${upTitle}"${upDis}>↑</button>`
     + `<button class="re-mod-ibtn" type="button" data-act="down" title="${dnTitle}"${dnDis}>↓</button>`
-    + `<button class="re-mod-ibtn" type="button" data-act="dup" title="复制一行">${copySvg}</button>`
-    + `<button class="re-mod-ibtn del" type="button" data-act="del" title="删除这一条">${delSvg}</button>`
+    + `<button class="re-mod-ibtn" type="button" data-act="dup" data-tip="${esc(QI18N.t('re.dup_row'))}">${copySvg}</button>`
+    + `<button class="re-mod-ibtn del" type="button" data-act="del" data-tip="${esc(QI18N.t('re.del_item'))}">${delSvg}</button>`
     + `</div>`;
 }
 
 function renderKVModRowHTML(m, gi, posInScope, scopeLen, isFiltered){
   const isQuery = m.scope === 'query';
   const act = m.action || 'set';
-  const acts = [['set', '设置'], ['replace', '局部替换'], ['remove', '删除']]
+  const acts = [['set', QI18N.t('re.act_set')], ['replace', QI18N.t('re.act_replace')], ['remove', QI18N.t('common.delete')]]
     .map(([v, l]) => `<option value="${v}"${act === v ? ' selected' : ''}>${l}</option>`).join('');
-  const gripTip = isFiltered ? '筛选中暂不支持拖拽排序，清空筛选后可调序' : '拖拽调整执行顺序';
+  const gripTip = isFiltered ? QI18N.t('re.filt_no_drag') : QI18N.t('re.drag_reorder');
   if(act === 'replace'){
-    const kPh = isQuery ? '参数名（留空=整串）' : '头部名（必填）';
+    const kPh = isQuery ? QI18N.t('re.param_name_ph') : QI18N.t('re.hdr_name_req_ph');
     return `<div class="re-mod-row is-kv-replace${m.enabled === false ? ' off' : ''}" data-gi="${gi}" data-scope="${m.scope}" draggable="${isFiltered ? 'false' : 'true'}">`
       + `<div class="re-mod-kv-main is-replace">`
       + `<span class="re-mod-grip${isFiltered ? ' disabled' : ''}" title="${gripTip}">⋮⋮</span>`
-      + `<input type="checkbox" class="rwchk" data-act="en"${m.enabled === false ? '' : ' checked'} title="启用/停用">`
+      + `<input type="checkbox" class="rwchk" data-act="en"${m.enabled === false ? '' : ' checked'} data-tip="${esc(QI18N.t('re.enable_toggle'))}">`
       + `<select data-qsel class="re-type re-mod-act" data-f="action">${acts}</select>`
       + `<input class="re-input re-mod-in re-mod-k-sm" data-f="key" placeholder="${kPh}" value="${esc(m.key || '')}" spellcheck="false">`
       + modRowActionsHTML(posInScope, scopeLen, isFiltered)
@@ -976,11 +976,11 @@ function renderKVModRowHTML(m, gi, posInScope, scopeLen, isFiltered){
       + `<div class="re-mod-kv-sub">`
       + `<div class="re-mod-kv-repgrid">`
       + `<div class="re-mod-patwrap">`
-      + `<input class="re-input re-mod-in" data-f="pattern" placeholder="匹配文本 / 正则" value="${esc(m.pattern || '')}" spellcheck="false">`
-      + `<button class="re-mod-flag${m.caseSensitive ? ' on' : ''}" type="button" data-act="cs" title="区分大小写">Aa</button>`
-      + `<button class="re-mod-flag${m.regex ? ' on' : ''}" type="button" data-act="rx" title="正则表达式">.*</button>`
+      + `<input class="re-input re-mod-in" data-f="pattern" placeholder="${esc(QI18N.t('re.match_pat_ph'))}" value="${esc(m.pattern || '')}" spellcheck="false">`
+      + `<button class="re-mod-flag${m.caseSensitive ? ' on' : ''}" type="button" data-act="cs" data-tip="${esc(QI18N.t('common.case_sensitive'))}">Aa</button>`
+      + `<button class="re-mod-flag${m.regex ? ' on' : ''}" type="button" data-act="rx" data-tip="${esc(QI18N.t('common.regex'))}">.*</button>`
       + `</div>`
-      + `<input class="re-input re-mod-in re-mod-rep" data-f="replace" placeholder="替换为（正则支持 $1）" value="${esc(m.replace || '')}" spellcheck="false">`
+      + `<input class="re-input re-mod-in re-mod-rep" data-f="replace" placeholder="${esc(QI18N.t('re.replace_with_ph'))}" value="${esc(m.replace || '')}" spellcheck="false">`
       + `</div>`
       + `</div>`
       + `<div class="re-mod-err" hidden></div>`
@@ -988,19 +988,19 @@ function renderKVModRowHTML(m, gi, posInScope, scopeLen, isFiltered){
   }
   let fieldsHTML = '';
   if(act === 'set'){
-    const kPh = isQuery ? '参数名（如 env）' : '头部名（如 Authorization）';
-    const vPh = '目标值（存在即覆盖，不存在即新增）';
+    const kPh = isQuery ? QI18N.t('re.param_eg_ph') : QI18N.t('re.hdr_eg_ph');
+    const vPh = QI18N.t('re.target_val_ph');
     fieldsHTML = `<input class="re-input re-mod-in re-mod-k" data-f="key" placeholder="${kPh}" value="${esc(m.key || '')}" spellcheck="false">`
       + `<input class="re-input re-mod-in re-mod-v" data-f="value" placeholder="${vPh}" value="${esc(m.value || '')}" spellcheck="false">`;
   } else {
-    const kPh = isQuery ? '要删除的参数名' : '要删除的头部名';
+    const kPh = isQuery ? QI18N.t('re.del_param_ph') : QI18N.t('re.del_hdr_ph');
     fieldsHTML = `<input class="re-input re-mod-in re-mod-k" data-f="key" placeholder="${kPh}" value="${esc(m.key || '')}" spellcheck="false">`
-      + `<input class="re-input re-mod-in re-mod-v" data-f="value" placeholder="条件值（留空 = 无条件删除）" value="${esc(m.value || '')}" spellcheck="false">`;
+      + `<input class="re-input re-mod-in re-mod-v" data-f="value" placeholder="${esc(QI18N.t('re.cond_val_ph'))}" value="${esc(m.value || '')}" spellcheck="false">`;
   }
   return `<div class="re-mod-row${m.enabled === false ? ' off' : ''}" data-gi="${gi}" data-scope="${m.scope}" draggable="${isFiltered ? 'false' : 'true'}">`
     + `<div class="re-mod-kv-main">`
     + `<span class="re-mod-grip${isFiltered ? ' disabled' : ''}" title="${gripTip}">⋮⋮</span>`
-    + `<input type="checkbox" class="rwchk" data-act="en"${m.enabled === false ? '' : ' checked'} title="启用/停用">`
+    + `<input type="checkbox" class="rwchk" data-act="en"${m.enabled === false ? '' : ' checked'} data-tip="${esc(QI18N.t('re.enable_toggle'))}">`
     + `<select data-qsel class="re-type re-mod-act" data-f="action">${acts}</select>`
     + fieldsHTML
     + modRowActionsHTML(posInScope, scopeLen, isFiltered)
@@ -1021,31 +1021,31 @@ function renderJsonValCellInnerHTML(m){
     return `<input class="re-input re-mod-in re-mod-vnull" value="null" disabled>`;
   }
   if(vt === 'number'){
-    return `<input class="re-input re-mod-in re-mod-v" data-f="value" placeholder="数字（如 100 或 9.9）" value="${esc(m.value || '')}" spellcheck="false">`;
+    return `<input class="re-input re-mod-in re-mod-v" data-f="value" placeholder="${esc(QI18N.t('re.num_ph'))}" value="${esc(m.value || '')}" spellcheck="false">`;
   }
   if(vt === 'json'){
     return `<div class="re-json-valwrap" data-json-wrap="1">`
-      + `<textarea class="re-input re-mod-ta re-mod-v" rows="1" data-f="value" placeholder='合法 JSON（如 {"a":1} 或 [1,2]）' spellcheck="false">${esc(m.value || '')}</textarea>`
+      + `<textarea class="re-input re-mod-ta re-mod-v" rows="1" data-f="value" placeholder="${esc(QI18N.t('re.json_eg_ph'))}" spellcheck="false">${esc(m.value || '')}</textarea>`
       + `<div class="re-json-acts">`
-      + `<button class="re-json-btn" type="button" data-json-fmt="pretty" title="按 2 空格缩进格式化 JSON">格式化</button>`
-      + `<button class="re-json-btn" type="button" data-json-fmt="min" title="压缩为单行紧凑 JSON">压缩</button>`
+      + `<button class="re-json-btn" type="button" data-json-fmt="pretty" data-tip="${esc(QI18N.t('re.fmt_json_tip'))}">${esc(QI18N.t('re.act_format'))}</button>`
+      + `<button class="re-json-btn" type="button" data-json-fmt="min" data-tip="${esc(QI18N.t('re.min_json_tip'))}">${esc(QI18N.t('re.act_minify'))}</button>`
       + `</div></div>`
       + `<div class="re-json-err-tip" hidden></div>`;
   }
-  return `<textarea class="re-input re-mod-ta re-mod-v" rows="1" data-f="value" placeholder="目标字符串值" spellcheck="false">${esc(m.value || '')}</textarea>`;
+  return `<textarea class="re-input re-mod-ta re-mod-v" rows="1" data-f="value" placeholder="${esc(QI18N.t('re.target_str_ph'))}" spellcheck="false">${esc(m.value || '')}</textarea>`;
 }
 
 function renderBodyModRowHTML(m, gi, posInScope, scopeLen, isFiltered){
   const act = m.action || 'jsonSet';
   const acts = [
-    ['jsonSet', 'JSON 设置值'],
-    ['jsonRemove', 'JSON 删除'],
-    ['formSet', '表单设置'],
-    ['formReplace', '表单局部替换'],
-    ['formRemove', '表单删除'],
-    ['formJsonSet', '表单 JSON 设置值'],
-    ['formJsonRemove', '表单 JSON 删除'],
-    ['textReplace', '文本/正则替换'],
+    ['jsonSet', QI18N.t('re.act_json_set')],
+    ['jsonRemove', QI18N.t('re.act_json_del')],
+    ['formSet', QI18N.t('re.act_form_set')],
+    ['formReplace', QI18N.t('re.act_form_rep')],
+    ['formRemove', QI18N.t('re.act_form_del')],
+    ['formJsonSet', QI18N.t('re.act_form_jset')],
+    ['formJsonRemove', QI18N.t('re.act_form_jdel')],
+    ['textReplace', QI18N.t('re.act_text_rep')],
   ].map(([v, l]) => `<option value="${v}"${act === v ? ' selected' : ''}>${l}</option>`).join('');
   let bodyFields = '';
   let hdField = '';
@@ -1053,15 +1053,15 @@ function renderBodyModRowHTML(m, gi, posInScope, scopeLen, isFiltered){
   if(act === 'jsonSet' || act === 'formJsonSet'){
     const isFormJson = act === 'formJsonSet';
     const vt = m.valueType || 'string';
-    const vtOpts = [['string', '字符串'], ['number', '数字'], ['boolean', '布尔'], ['null', 'null'], ['json', 'JSON']]
+    const vtOpts = [['string', QI18N.t('re.vt_string')], ['number', QI18N.t('re.vt_number')], ['boolean', QI18N.t('re.vt_boolean')], ['null', 'null'], ['json', 'JSON']]
       .map(([v, l]) => `<option value="${v}"${vt === v ? ' selected' : ''}>${l}</option>`).join('');
     const cmOn = m.createMissing !== false;
-    hdExtra = `<label class="re-mod-cm-inline" title="字段不存在时自动新增；关闭则仅修改已有字段"><input type="checkbox" data-act="cm"${cmOn ? ' checked' : ''}>自动新增</label>`;
+    hdExtra = `<label class="re-mod-cm-inline" data-tip="${esc(QI18N.t('re.auto_add_tip'))}"><input type="checkbox" data-act="cm"${cmOn ? ' checked' : ''}>${esc(QI18N.t('re.auto_add'))}</label>`;
     if(isFormJson){
-      hdField = `<div class="re-mod-hd-field"><span class="re-mod-hd-flbl">表单字段</span>`
-        + `<input class="re-input re-mod-in re-mod-field" data-f="field" placeholder="如 data" value="${esc(m.field || '')}" spellcheck="false"></div>`;
+      hdField = `<div class="re-mod-hd-field"><span class="re-mod-hd-flbl">${esc(QI18N.t('re.form_field'))}</span>`
+        + `<input class="re-input re-mod-in re-mod-field" data-f="field" placeholder="${esc(QI18N.t('re.eg_data'))}" value="${esc(m.field || '')}" spellcheck="false"></div>`;
     }
-    const pathPh = isFormJson ? 'JSON 路径（如 wayBillDatas[*].scan_type）' : 'JSON 路径（如 data.ocr_config.address）';
+    const pathPh = isFormJson ? QI18N.t('re.jpath_form_ph') : QI18N.t('re.jpath_ph');
     bodyFields = `<div class="re-mod-bgrid">`
       + jsonPathInputHTML({ dataF: 'key', value: m.key || '', placeholder: pathPh, wrapClass: 're-mod-path' })
       + `<select data-qsel class="re-type re-mod-vt" data-f="valueType">${vtOpts}</select>`
@@ -1072,63 +1072,63 @@ function renderBodyModRowHTML(m, gi, posInScope, scopeLen, isFiltered){
       + jsonPathInputHTML({
           dataF: 'key',
           value: m.key || '',
-          placeholder: '要删除的 JSON 路径（如 data.debug 或 data.list[*].secret）',
+          placeholder: QI18N.t('re.del_jpath_ph'),
           wrapClass: 're-mod-path-full re-mod-span-all',
         })
       + `</div>`;
   } else if(act === 'formJsonRemove'){
-    hdField = `<div class="re-mod-hd-field"><span class="re-mod-hd-flbl">表单字段</span>`
-      + `<input class="re-input re-mod-in re-mod-field" data-f="field" placeholder="如 data" value="${esc(m.field || '')}" spellcheck="false"></div>`;
+    hdField = `<div class="re-mod-hd-field"><span class="re-mod-hd-flbl">${esc(QI18N.t('re.form_field'))}</span>`
+      + `<input class="re-input re-mod-in re-mod-field" data-f="field" placeholder="${esc(QI18N.t('re.eg_data'))}" value="${esc(m.field || '')}" spellcheck="false"></div>`;
     bodyFields = `<div class="re-mod-bgrid">`
       + jsonPathInputHTML({
           dataF: 'key',
           value: m.key || '',
-          placeholder: '要删除的 JSON 路径（如 devDetail.dfp1_token）',
+          placeholder: QI18N.t('re.del_fjpath_ph'),
           wrapClass: 're-mod-path-full re-mod-span-all',
         })
       + `</div>`;
   } else if(act === 'formSet'){
     bodyFields = `<div class="re-mod-bgrid-2">`
-      + `<input class="re-input re-mod-in re-mod-k" data-f="key" placeholder="表单字段名（如 app_id）" value="${esc(m.key || '')}" spellcheck="false">`
-      + `<textarea class="re-input re-mod-ta re-mod-v" rows="1" data-f="value" placeholder="目标值（自动 URL 编码回写）" spellcheck="false">${esc(m.value || '')}</textarea>`
+      + `<input class="re-input re-mod-in re-mod-k" data-f="key" placeholder="${esc(QI18N.t('re.val_fill_fkey'))}" value="${esc(m.key || '')}" spellcheck="false">`
+      + `<textarea class="re-input re-mod-ta re-mod-v" rows="1" data-f="value" placeholder="${esc(QI18N.t('re.form_val_ph'))}" spellcheck="false">${esc(m.value || '')}</textarea>`
       + `</div>`;
   } else if(act === 'formReplace'){
-    hdField = `<div class="re-mod-hd-field"><span class="re-mod-hd-flbl">表单字段</span>`
-      + `<input class="re-input re-mod-in re-mod-field" data-f="key" placeholder="留空=全部字段" value="${esc(m.key || '')}" spellcheck="false"></div>`;
+    hdField = `<div class="re-mod-hd-field"><span class="re-mod-hd-flbl">${esc(QI18N.t('re.form_field'))}</span>`
+      + `<input class="re-input re-mod-in re-mod-field" data-f="key" placeholder="${esc(QI18N.t('re.empty_all_fields'))}" value="${esc(m.key || '')}" spellcheck="false"></div>`;
     bodyFields = `<div class="re-mod-kv-repgrid">`
       + `<div class="re-mod-patwrap">`
-      + `<input class="re-input re-mod-in" data-f="pattern" placeholder="匹配文本 / 正则" value="${esc(m.pattern || '')}" spellcheck="false">`
-      + `<button class="re-mod-flag${m.caseSensitive ? ' on' : ''}" type="button" data-act="cs" title="区分大小写">Aa</button>`
-      + `<button class="re-mod-flag${m.regex ? ' on' : ''}" type="button" data-act="rx" title="正则表达式">.*</button>`
+      + `<input class="re-input re-mod-in" data-f="pattern" placeholder="${esc(QI18N.t('re.match_pat_ph'))}" value="${esc(m.pattern || '')}" spellcheck="false">`
+      + `<button class="re-mod-flag${m.caseSensitive ? ' on' : ''}" type="button" data-act="cs" data-tip="${esc(QI18N.t('common.case_sensitive'))}">Aa</button>`
+      + `<button class="re-mod-flag${m.regex ? ' on' : ''}" type="button" data-act="rx" data-tip="${esc(QI18N.t('common.regex'))}">.*</button>`
       + `</div>`
-      + `<input class="re-input re-mod-in re-mod-rep" data-f="replace" placeholder="替换为（正则支持 $1）" value="${esc(m.replace || '')}" spellcheck="false">`
+      + `<input class="re-input re-mod-in re-mod-rep" data-f="replace" placeholder="${esc(QI18N.t('re.replace_with_ph'))}" value="${esc(m.replace || '')}" spellcheck="false">`
       + `</div>`;
   } else if(act === 'formRemove'){
     bodyFields = `<div class="re-mod-bgrid-2">`
-      + `<input class="re-input re-mod-in re-mod-k" data-f="key" placeholder="要删除的表单字段名" value="${esc(m.key || '')}" spellcheck="false">`
-      + `<input class="re-input re-mod-in re-mod-v" data-f="value" placeholder="条件值（留空 = 无条件删除）" value="${esc(m.value || '')}" spellcheck="false">`
+      + `<input class="re-input re-mod-in re-mod-k" data-f="key" placeholder="${esc(QI18N.t('re.del_form_key_ph'))}" value="${esc(m.key || '')}" spellcheck="false">`
+      + `<input class="re-input re-mod-in re-mod-v" data-f="value" placeholder="${esc(QI18N.t('re.cond_val_ph'))}" value="${esc(m.value || '')}" spellcheck="false">`
       + `</div>`;
   } else {
     bodyFields = `<div class="re-mod-tgrid">`
       + `<div class="re-mod-tcol">`
-      + `<div class="re-mod-tlbl"><span>查找</span>`
+      + `<div class="re-mod-tlbl"><span>${esc(QI18N.t('re.find_lbl'))}</span>`
       + `<div class="re-mod-tflags">`
-      + `<button class="re-mod-flag sm${m.caseSensitive ? ' on' : ''}" type="button" data-act="cs" title="区分大小写">Aa</button>`
-      + `<button class="re-mod-flag sm${m.regex ? ' on' : ''}" type="button" data-act="rx" title="正则表达式">.*</button>`
+      + `<button class="re-mod-flag sm${m.caseSensitive ? ' on' : ''}" type="button" data-act="cs" data-tip="${esc(QI18N.t('common.case_sensitive'))}">Aa</button>`
+      + `<button class="re-mod-flag sm${m.regex ? ' on' : ''}" type="button" data-act="rx" data-tip="${esc(QI18N.t('common.regex'))}">.*</button>`
       + `</div></div>`
-      + `<textarea class="re-input re-mod-ta" rows="2" data-f="pattern" placeholder="要查找的文本或正则表达式（支持多行）" spellcheck="false">${esc(m.pattern || '')}</textarea>`
+      + `<textarea class="re-input re-mod-ta" rows="2" data-f="pattern" placeholder="${esc(QI18N.t('re.find_ta_ph'))}" spellcheck="false">${esc(m.pattern || '')}</textarea>`
       + `</div>`
       + `<div class="re-mod-tcol">`
-      + `<div class="re-mod-tlbl"><span>替换为</span><span class="re-mod-thint">正则模式支持 $1 分组</span></div>`
-      + `<textarea class="re-input re-mod-ta" rows="2" data-f="replace" placeholder="替换后的内容（留空 = 删除匹配文本）" spellcheck="false">${esc(m.replace || '')}</textarea>`
+      + `<div class="re-mod-tlbl"><span>${esc(QI18N.t('re.rep_with_lbl'))}</span><span class="re-mod-thint">${esc(QI18N.t('re.group_hint'))}</span></div>`
+      + `<textarea class="re-input re-mod-ta" rows="2" data-f="replace" placeholder="${esc(QI18N.t('re.rep_ta_ph'))}" spellcheck="false">${esc(m.replace || '')}</textarea>`
       + `</div>`
       + `</div>`;
   }
-  const gripTip = isFiltered ? '筛选中暂不支持拖拽排序，清空筛选后可调序' : '按住拖拽调整执行顺序';
+  const gripTip = isFiltered ? QI18N.t('re.filt_no_drag') : QI18N.t('re.drag_reorder');
   return `<div class="re-mod-row re-mod-body-card${m.enabled === false ? ' off' : ''}" data-gi="${gi}" data-scope="body" draggable="${isFiltered ? 'false' : 'true'}">`
     + `<div class="re-mod-main re-mod-card-hd">`
     + `<span class="re-mod-grip${isFiltered ? ' disabled' : ''}" title="${gripTip}">⋮⋮</span>`
-    + `<input type="checkbox" class="rwchk" data-act="en"${m.enabled === false ? '' : ' checked'} title="启用/停用">`
+    + `<input type="checkbox" class="rwchk" data-act="en"${m.enabled === false ? '' : ' checked'} data-tip="${esc(QI18N.t('re.enable_toggle'))}">`
     + `<select data-qsel class="re-type re-mod-act-body" data-f="action">${acts}</select>`
     + hdField
     + `<span class="spacer"></span>`
@@ -1162,8 +1162,8 @@ function collectScopedMods(scope){
 
 function renderModListInnerHTML(scope, state){
   const { all, visible, kw, isFiltered } = state || collectScopedMods(scope);
-  const sideLabel = reType === 'modifyRequest' ? '请求' : '响应';
-  const title = scope === 'query' ? 'URL 查询参数' : (scope === 'header' ? (sideLabel + '头') : (sideLabel + '体'));
+  const sideLabel = reType === 'modifyRequest' ? QI18N.t('col.req') : QI18N.t('col.resp');
+  const title = scope === 'query' ? QI18N.t('re.url_query') : (scope === 'header' ? QI18N.t('re.part_hdr', { side: sideLabel }) : QI18N.t('re.part_body', { side: sideLabel }));
   if(visible.length){
     return visible.map((item, idx) =>
       scope === 'body'
@@ -1173,13 +1173,13 @@ function renderModListInnerHTML(scope, state){
   }
   if(isFiltered && all.length){
     return `<div class="re-off re-mod-empty">`
-      + `<div class="re-off-t">未找到匹配「${esc(kw)}」的修改项</div>`
-      + `<div class="re-mod-empty-acts"><button class="btn sm" type="button" id="reModClearFilter">清空筛选</button></div>`
+      + `<div class="re-off-t">${esc(QI18N.t('re.no_match_mod', { kw: kw }))}</div>`
+      + `<div class="re-mod-empty-acts"><button class="btn sm" type="button" id="reModClearFilter">${esc(QI18N.t('ms.clear_filter'))}</button></div>`
       + `</div>`;
   }
   const emptyHint = scope === 'body'
-    ? '暂无正文修改项，可点击右上角添加或左侧「修改助手」从抓包 JSON 树一键点选'
-    : `暂无${title}修改项，可点击右上角添加或左侧「修改助手」从抓包一键点选`;
+    ? QI18N.t('re.empty_body_mod')
+    : QI18N.t('re.empty_side_mod', { title: title });
   return `<div class="re-off re-mod-empty">`
     + `${qSvg('ic_page_empty2', 're-off-ico', 'width="46" height="46" aria-hidden="true"')}`
     + `<div class="re-off-t">${emptyHint}</div>`
@@ -1188,9 +1188,9 @@ function renderModListInnerHTML(scope, state){
 
 function modColHeadHTML(scope, hasVisible){
   if(scope === 'body') return '';
-  const nameLbl = scope === 'query' ? '参数名' : '头部名';
+  const nameLbl = scope === 'query' ? QI18N.t('fa.tab_query') : 'Header';
   return `<div class="re-mod-colhead is-kv" id="reModColHead"${hasVisible ? '' : ' hidden'}>`
-    + `<span></span><span></span><span>动作</span><span>${nameLbl}</span><span>值 / 替换内容</span><span class="re-mod-colhead-op">操作</span>`
+    + `<span></span><span></span><span>${esc(QI18N.t('re.col_action'))}</span><span>${esc(nameLbl)}</span><span>${esc(QI18N.t('re.col_val_rep'))}</span><span class="re-mod-colhead-op">${esc(QI18N.t('col.ops'))}</span>`
     + `</div>`;
 }
 
@@ -1206,26 +1206,26 @@ function syncModFilterControls(scope, state){
   const disVis = vis - enVis;
   if(stat){
     if(st.isFiltered){
-      stat.textContent = `命中 ${vis} / ${total} 条`;
+      stat.textContent = QI18N.t('re.stat_matched', { vis: vis, total: total });
     } else if(total > 0){
-      stat.textContent = `共 ${total} 条（启用 ${enVis}）`;
+      stat.textContent = QI18N.t('re.stat_total', { total: total, en: enVis });
     } else {
-      stat.textContent = '共 0 条';
+      stat.textContent = QI18N.t('re.stat_zero');
     }
   }
   if(head) head.hidden = vis === 0;
   if(enBtn){
-    enBtn.textContent = st.isFiltered ? `启用命中 (${vis})` : '全启';
+    enBtn.textContent = st.isFiltered ? QI18N.t('re.en_matched', { n: vis }) : QI18N.t('re.en_all');
     if(typeof setBtnDisabled === 'function'){
-      setBtnDisabled(enBtn, vis === 0 || disVis === 0, vis === 0 ? '当前没有可启用的修改项' : '当前可见修改项已全部启用');
+      setBtnDisabled(enBtn, vis === 0 || disVis === 0, vis === 0 ? QI18N.t('re.no_en_items') : QI18N.t('re.all_already_en'));
     } else {
       enBtn.disabled = vis === 0 || disVis === 0;
     }
   }
   if(disBtn){
-    disBtn.textContent = st.isFiltered ? `停用命中 (${vis})` : '全停';
+    disBtn.textContent = st.isFiltered ? QI18N.t('re.dis_matched', { n: vis }) : QI18N.t('re.dis_all');
     if(typeof setBtnDisabled === 'function'){
-      setBtnDisabled(disBtn, vis === 0 || enVis === 0, vis === 0 ? '当前没有可停用的修改项' : '当前可见修改项已全部停用');
+      setBtnDisabled(disBtn, vis === 0 || enVis === 0, vis === 0 ? QI18N.t('re.no_dis_items') : QI18N.t('re.all_already_dis'));
     } else {
       disBtn.disabled = vis === 0 || enVis === 0;
     }
@@ -1234,36 +1234,36 @@ function syncModFilterControls(scope, state){
 
 function reModifyPaneHTML(scope){
   const st = collectScopedMods(scope);
-  const sideLabel = reType === 'modifyRequest' ? '请求' : '响应';
+  const sideLabel = reType === 'modifyRequest' ? QI18N.t('col.req') : QI18N.t('col.resp');
   let helpEl = '', addBtns = '';
   if(scope === 'query'){
-    helpEl = `<span class="re-mod-help" title="按行序依次执行；「设置」自动覆盖已有参数或新增缺失参数" tabindex="0">?</span>`;
-    addBtns = `<button class="btn sm" type="button" id="reModAddRow">＋ 添加参数</button>`;
+    helpEl = `<span class="re-mod-help" data-tip="${esc(QI18N.t('re.help_query'))}" tabindex="0">?</span>`;
+    addBtns = `<button class="btn sm" type="button" id="reModAddRow">${esc(QI18N.t('re.add_param'))}</button>`;
   } else if(scope === 'header'){
-    helpEl = `<span class="re-mod-help" title="按行序依次执行；头部名不区分大小写，Content-Length 自动重算" tabindex="0">?</span>`;
-    addBtns = `<button class="btn sm" type="button" id="reModAddRow">＋ 添加${sideLabel}头</button>`;
+    helpEl = `<span class="re-mod-help" data-tip="${esc(QI18N.t('re.help_hdr'))}" tabindex="0">?</span>`;
+    addBtns = `<button class="btn sm" type="button" id="reModAddRow">${esc(QI18N.t('re.add_side_hdr', { side: sideLabel }))}</button>`;
   } else {
-    helpEl = `<span class="re-mod-help" title="JSON 字段修改与文本/正则替换按列表顺序混排执行；非 JSON 正文自动跳过 JSON 项" tabindex="0">?</span>`;
-    addBtns = `<button class="btn sm" type="button" id="reModAddJson">＋ 添加 JSON 字段</button>`
-      + `<button class="btn sm" type="button" id="reModAddForm">＋ 添加表单字段</button>`
-      + `<button class="btn sm" type="button" id="reModAddText">＋ 添加文本/正则替换</button>`;
+    helpEl = `<span class="re-mod-help" data-tip="${esc(QI18N.t('re.help_body'))}" tabindex="0">?</span>`;
+    addBtns = `<button class="btn sm" type="button" id="reModAddJson">${esc(QI18N.t('re.add_json_field'))}</button>`
+      + `<button class="btn sm" type="button" id="reModAddForm">${esc(QI18N.t('re.add_form_field'))}</button>`
+      + `<button class="btn sm" type="button" id="reModAddText">${esc(QI18N.t('re.add_text_rep'))}</button>`;
   }
   const kwVal = String(_reModFilter[scope] || '');
   const listHTML = renderModListInnerHTML(scope, st);
   return `<div class="re-toolbar re-toolbar-mb re-mod-toolbar">`
-    + `<button class="btn sm re-dyn-btn" id="reModAssistBtn" type="button" title="打开修改助手：载入抓包点选字段生成规则并实时 Diff 试算">修改助手</button>`
+    + `<button class="btn sm re-dyn-btn" id="reModAssistBtn" type="button" data-tip="${esc(QI18N.t('re.mod_assist_tip'))}">${esc(QI18N.t('re.mod_assist'))}</button>`
     + helpEl
     + `<div class="spacer"></div>`
     + `<div class="re-mod-hd-acts">${addBtns}</div>`
-    + `<button class="re-link" data-disable="${scope}" title="停用后本项不参与修改">停用</button>`
+    + `<button class="re-link" data-disable="${scope}" data-tip="${esc(QI18N.t('re.disable_mod_tip'))}">${esc(QI18N.t('rl.stop'))}</button>`
     + `</div>`
     + `<div class="re-mod-filterbar">`
-    + `<div class="re-mod-search-wrap"><input data-qsearch class="re-input re-mod-search" id="reModSearch" placeholder="筛选路径 / 字段名 / 值…" value="${esc(kwVal)}" spellcheck="false"></div>`
+    + `<div class="re-mod-search-wrap"><input data-qsearch class="re-input re-mod-search" id="reModSearch" placeholder="${esc(QI18N.t('re.search_mod_ph'))}" value="${esc(kwVal)}" spellcheck="false"></div>`
     + `<span class="re-mod-fstat" id="reModFilterStat"></span>`
     + `<div class="spacer"></div>`
     + `<div class="re-mod-batch-acts">`
-    + `<button class="btn sm" type="button" id="reModEnableAll" title="批量启用当前可见修改项">全启</button>`
-    + `<button class="btn sm" type="button" id="reModDisableAll" title="批量停用当前可见修改项">全停</button>`
+    + `<button class="btn sm" type="button" id="reModEnableAll" data-tip="${esc(QI18N.t('re.en_all_tip'))}">${esc(QI18N.t('re.en_all'))}</button>`
+    + `<button class="btn sm" type="button" id="reModDisableAll" data-tip="${esc(QI18N.t('re.dis_all_tip'))}">${esc(QI18N.t('re.dis_all'))}</button>`
     + `</div>`
     + `</div>`
     + modColHeadHTML(scope, st.visible.length > 0)
@@ -1555,7 +1555,7 @@ function bindModifyPane(scope){
         sin.value = '';
         if(typeof QSEARCH !== 'undefined' && QSEARCH.refresh) QSEARCH.refresh(sin);
       }
-      toast('已清空筛选并添加新修改项');
+      toast(QI18N.t('re.cleared_added'));
     }
     refreshModListOnly({ skipScrollRestore: true });
     notifyModChanged();
@@ -1603,7 +1603,7 @@ function bindModifyPane(scope){
     if(!changed) return;
     refreshModListOnly();
     notifyModChanged();
-    toast((enable ? '已启用 ' : '已停用 ') + changed + ' 条' + (st.isFiltered ? '命中修改项' : '修改项'));
+    toast(QI18N.t('re.toggled_n', { act: enable ? QI18N.t('rl.enable') : QI18N.t('rl.stop'), n: changed, kind: st.isFiltered ? QI18N.t('re.matched_mods') : QI18N.t('re.mods_word') }));
   };
   const enAllBtn = $('#reModEnableAll');
   if(enAllBtn) enAllBtn.onclick = () => batchToggle(true);
@@ -1686,7 +1686,7 @@ function bindRePane(){
           rows.splice(idx, 1);
           syncReHdrDraft();
           if(rows.length === 0){
-            form.innerHTML = `<div class="re-hdr-empty">当前列表为空，保存后将清空全部${side}头；可点击右上角「＋ 添加${side}头」或「粘贴」录入</div>`;
+            form.innerHTML = `<div class="re-hdr-empty">${esc(QI18N.t('re.hdr_empty', { side: side }))}</div>`;
           } else {
             form.innerHTML = rows.map((r, i) => reHdrRowHTML(r, i)).join('');
             bindHdrRows();
@@ -1718,17 +1718,17 @@ function bindRePane(){
       let clip = '';
       try{
         if(!navigator.clipboard || typeof navigator.clipboard.readText !== 'function'){
-          toast('当前环境不支持读取剪贴板');
+          toast(QI18N.t('re.clip_unavail'));
           return;
         }
         clip = await navigator.clipboard.readText();
       }catch(e){
-        toast('无法读取剪贴板，请检查权限');
+        toast(QI18N.t('re.clip_perm_err'));
         return;
       }
       const parsed = parseClipboardHeaders(clip);
       if(!parsed.length){
-        toast('剪贴板中未识别到有效的 Header（支持 Name: Value 或 JSON）');
+        toast(QI18N.t('re.no_valid_hdr_clip'));
         return;
       }
       const rows = ensureReHdrRows();
@@ -1744,7 +1744,7 @@ function bindRePane(){
         const last = all[all.length - 1];
         if(last) last.scrollIntoView({ block: 'nearest' });
       }
-      toast(`已粘贴 ${parsed.length} 条${side}头`);
+      toast(QI18N.t('re.pasted_n_hdr', { n: parsed.length, side: side }));
     };
 
     const btnCopy = $('#reHdrCopy');
@@ -1752,15 +1752,15 @@ function bindRePane(){
       const rows = ensureReHdrRows();
       const nonEmpty = rows.filter(r => r && String(r.name || '').trim() !== '');
       if(!nonEmpty.length){
-        toast(`当前没有可复制的${side}头`);
+        toast(QI18N.t('re.no_hdr_copy', { side: side }));
         return;
       }
       const text = serializeHeaderRows(nonEmpty);
       try{
         await copyPlainText(text);
-        toast(`已复制 ${nonEmpty.length} 条${side}头`);
+        toast(QI18N.t('re.copied_n_hdr', { n: nonEmpty.length, side: side }));
       }catch(e){
-        toast('复制失败');
+        toast(QI18N.t('common.copy_failed'));
       }
     };
     return;
@@ -1855,11 +1855,11 @@ function openTypePicker(){
     const replaceCards = replaceIds.map(id => RE_TYPES.find(t => t.id === id)).filter(Boolean).map(renderTypeCardHTML).join('');
     const modifyCards = modifyIds.map(id => RE_TYPES.find(t => t.id === id)).filter(Boolean).map(renderTypeCardHTML).join('');
     list.innerHTML = `<div class="rt-win-intro">`
-      + `<div class="rt-win-title">选择重写规则类型</div>`
-      + `<div class="rt-win-sub">选择一种规则模式开始配置，点击卡片即可进入编辑</div>`
+      + `<div class="rt-win-title">${esc(QI18N.t('re.pick_type_title'))}</div>`
+      + `<div class="rt-win-sub">${esc(QI18N.t('re.pick_type_sub'))}</div>`
       + `</div>`
-      + `<div class="rt-win-group"><div class="rt-win-grp-hd">整体替换与转发</div><div class="rt-win-grid cols-3">${replaceCards}</div></div>`
-      + `<div class="rt-win-group"><div class="rt-win-grp-hd">局部精细修改</div><div class="rt-win-grid cols-2">${modifyCards}</div></div>`;
+      + `<div class="rt-win-group"><div class="rt-win-grp-hd">${esc(QI18N.t('re.grp_replace'))}</div><div class="rt-win-grid cols-3">${replaceCards}</div></div>`
+      + `<div class="rt-win-group"><div class="rt-win-grp-hd">${esc(QI18N.t('re.grp_modify'))}</div><div class="rt-win-grid cols-2">${modifyCards}</div></div>`;
   } else {
     list.innerHTML = RE_TYPES.map(renderTypeCardHTML).join('');
   }
@@ -1933,7 +1933,7 @@ function syncReBackTypeBtn(){
     btn.type = 'button';
     btn.id = 'btnReBackType';
     btn.className = 'btn re-back-type';
-    btn.textContent = '← 重选类型';
+    btn.textContent = QI18N.t('re.back_pick_type');
     btn.onclick = () => { reBackToTypePicker(); };
     foot.insertBefore(btn, foot.firstChild);
   }
@@ -1943,8 +1943,8 @@ async function reBackToTypePicker(){
   if(editingRuleId) return;
   if(typeof rewriteEditDirty === 'function' && rewriteEditDirty()){
     const ok = await openConfirm({
-      text: '当前新建规则有未保存的修改，确定放弃并返回重选类型？',
-      okText: '放弃并重选',
+      text: QI18N.t('re.discard_repick_confirm'),
+      okText: QI18N.t('re.discard_repick_ok'),
     });
     if(!ok) return;
   }
@@ -1953,7 +1953,7 @@ async function reBackToTypePicker(){
   state.rwNewFolder = keepFolder;
   openTypePicker();
   if(REWRITE_EDIT_WIN && typeof setRewriteEditTitle === 'function'){
-    setRewriteEditTitle('新建规则', false);
+    setRewriteEditTitle(QI18N.t('rl.new_rule'), false);
   }
 }
 
@@ -1965,9 +1965,9 @@ function startNewRule(typeId){
   const T = reTypeOf(reType);
   $('#reTitle').innerHTML = `<span class="re-type-tag"><span class="rt-ico">${T.ico}</span><span>${T.name}</span></span>`;
   if(REWRITE_EDIT_WIN && typeof setRewriteEditTitle === 'function'){
-    setRewriteEditTitle('新建：' + T.name, false);
+    setRewriteEditTitle(QI18N.t('re.new_typed_title', { name: T.name }), false);
   }
-  $('#btnAddRule').textContent = '添加';
+  $('#btnAddRule').textContent = QI18N.t('fx.add');
   $('#reHint').textContent = '';
   syncReBackTypeBtn();
   resetDraft();          // 每个字段都回到默认值

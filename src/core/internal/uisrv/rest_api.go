@@ -9,6 +9,7 @@ import (
 	"path/filepath"
 	"strings"
 
+	"qing/core/internal/i18n"
 	"qing/core/internal/proxy"
 	"qing/core/internal/rest"
 )
@@ -328,10 +329,10 @@ func (a *Server) handleRestCollectionsDoc(w http.ResponseWriter, r *http.Request
 		}
 	}
 	if target == nil {
-		writeJSON(w, 404, map[string]interface{}{"ok": false, "error": "未找到集合"})
+		writeJSON(w, 404, map[string]interface{}{"ok": false, "error": a.tReq(r, i18n.KeyCoreRestCollNotFound)})
 		return
 	}
-	writeJSON(w, 200, map[string]interface{}{"ok": true, "markdown": rest.ExportCollectionMarkdown(target)})
+	writeJSON(w, 200, map[string]interface{}{"ok": true, "markdown": rest.ExportCollectionMarkdownLocale(target, a.RequestLocale(r))})
 }
 
 func (a *Server) handleRestEnvironments(w http.ResponseWriter, r *http.Request) {
@@ -378,7 +379,7 @@ func (a *Server) handleRestEnvBuiltins(w http.ResponseWriter, r *http.Request) {
 	}
 	port := (&uisrvRestBridge{a: a}).ProxyPort()
 	writeJSON(w, 200, map[string]interface{}{
-		"builtins": rest.BuiltinVarInfos(port),
+		"builtins": rest.BuiltinVarInfosLocale(port, a.RequestLocale(r)),
 	})
 }
 
@@ -558,7 +559,7 @@ func (a *Server) handleRestFromFlow(w http.ResponseWriter, r *http.Request) {
 		f = in.Flow
 	}
 	if f == nil {
-		writeJSON(w, 404, map[string]interface{}{"ok": false, "error": "未找到对应会话"})
+		writeJSON(w, 404, map[string]interface{}{"ok": false, "error": a.tReq(r, i18n.KeyCoreRestFlowNotFound)})
 		return
 	}
 

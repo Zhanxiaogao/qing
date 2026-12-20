@@ -306,6 +306,9 @@ func TestSaveReadWindow(t *testing.T) {
 	if err != nil || ba.Name != "renamed" {
 		t.Fatalf("Rename 未生效: %+v err=%v", ba, err)
 	}
+
+	// 收口 StatsWarm 启动的后台刷新协程，避免测试返回后继续向临时目录写 meta.json 导致 TempDir 清理报 directory not empty。
+	_ = s.Stats()
 }
 
 // 真实并发（无 hook）：多个读者读已提交批次 a，同时另一个 goroutine 反复保存

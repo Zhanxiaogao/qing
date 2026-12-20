@@ -4,7 +4,6 @@ import (
 	"bytes"
 	"encoding/base64"
 	"errors"
-	"fmt"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -12,6 +11,7 @@ import (
 	"strings"
 	"time"
 
+	"qing/core/internal/i18n"
 	"qing/core/internal/proxy"
 )
 
@@ -56,7 +56,7 @@ func (a *Server) handleFlowBodyDecoded(w http.ResponseWriter, r *http.Request, i
 		b, status, msg, ok := responseMemoryDecodedBytes(f)
 		if !ok {
 			writeJSON(w, http.StatusNotFound, map[string]string{
-				"error":  "该会话没有可用的响应正文（未落盘或文件已被清理）",
+				"error":  a.tReq(r, i18n.KeyCoreBodyNoResp),
 				"reason": "no_body_file",
 			})
 			return
@@ -82,7 +82,7 @@ func responseMemoryDecodedBytes(f *proxy.Flow) ([]byte, int, string, bool) {
 	if f.RespBodyBase64 != "" {
 		raw, err := base64.StdEncoding.DecodeString(f.RespBodyBase64)
 		if err != nil {
-			return nil, http.StatusUnprocessableEntity, "响应正文 Base64 解码失败", true
+			return nil, http.StatusUnprocessableEntity, i18n.TActive(i18n.KeyCoreErrRespBase64Fail), true
 		}
 		ct := strings.ToLower(strings.TrimSpace(f.RespContentType))
 		if ct == "" {
@@ -116,7 +116,7 @@ func serveRespBodyFromMemory(w http.ResponseWriter, f *proxy.Flow) {
 	if f.RespBodyBase64 != "" {
 		b, err := base64.StdEncoding.DecodeString(f.RespBodyBase64)
 		if err != nil {
-			writeJSON(w, http.StatusUnprocessableEntity, map[string]string{"error": "响应正文 Base64 解码失败"})
+			writeJSON(w, http.StatusUnprocessableEntity, map[string]string{"error": i18n.TActive(i18n.KeyCoreErrRespBase64Fail)})
 			return
 		}
 		raw = b
@@ -233,7 +233,7 @@ func serveReqBodyFromMemoryReq(w http.ResponseWriter, r *http.Request, f *proxy.
 	raw, fromBase64, ok := requestRawBytes(f)
 	if !ok {
 		writeJSON(w, http.StatusNotFound, map[string]string{
-			"error":  "该会话没有可用的请求体字节（可能已被记录上限裁剪）",
+			"error":  i18n.TActive(i18n.KeyCoreBodyNoReq),
 			"reason": "no_request_bytes",
 		})
 		return
@@ -314,7 +314,7 @@ func contentLengthHeader(headers [][2]string) int64 {
 func decodeSpooledBody(path, contentEncoding string) ([]byte, int, string) {
 	raw, err := os.ReadFile(path)
 	if err != nil {
-		return nil, http.StatusNotFound, "读取落盘正文失败（文件可能已被清理）"
+		return nil, http.StatusNotFound, i18n.TActive(i18n.KeyCoreBodyReadSpoolFail)
 	}
 	return decodeRawBody(raw, contentEncoding)
 }
@@ -325,7 +325,7 @@ func decodeRawBody(raw []byte, contentEncoding string) ([]byte, int, string) {
 	if enc == "" {
 		if len(raw) > maxDecodedBodyBytes {
 			return nil, http.StatusRequestEntityTooLarge,
-				fmt.Sprintf("正文 %s 超过解码上限 %s", humanBytes(int64(len(raw))), humanBytes(maxDecodedBodyBytes))
+				i18n.TActive(i18n.KeyCoreBodyTooLarge, "size", humanBytes(int64(len(raw))), "limit", humanBytes(maxDecodedBodyBytes))
 		}
 		return raw, http.StatusOK, ""
 	}
@@ -335,10 +335,10 @@ func decodeRawBody(raw []byte, contentEncoding string) ([]byte, int, string) {
 	}
 	if errors.Is(err, proxy.ErrBodyTooLarge) {
 		return nil, http.StatusRequestEntityTooLarge,
-			fmt.Sprintf("按 %s 解码后超过上限 %s", enc, humanBytes(maxDecodedBodyBytes))
+			i18n.TActive(i18n.KeyCoreBodyDecodedTooLarge, "enc", enc, "limit", humanBytes(maxDecodedBodyBytes))
 	}
 	if errors.Is(err, proxy.ErrNoContentEncoding) {
 		return raw, http.StatusOK, ""
 	}
-	return nil, http.StatusUnprocessableEntity, "按 " + enc + " 解码正文失败"
+	return nil, http.StatusUnprocessableEntity, i18n.TActive(i18n.KeyCoreBodyDecodeFail, "enc", enc)
 }

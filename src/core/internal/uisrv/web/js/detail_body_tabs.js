@@ -24,8 +24,8 @@ function selectVirtualBodyAll(view){
   // 极端超大正文（> 2 MB）避免整段塞进单个 <pre> 引发同步布局卡死，直接写入剪贴板。
   if(rec.text.length > VBODY_ALLSEL_DOM_MAX){
     qCopyText(rec.text, {
-      okMsg: '正文较大（' + (rec.text.length / (1024 * 1024)).toFixed(2) + ' MB），已直接复制全文到剪贴板',
-      errMsg: '正文较大，复制失败请使用另存为'
+      okMsg: QI18N.t('dbt.copied_big_mb', { mb: (rec.text.length / (1024 * 1024)).toFixed(2) }),
+      errMsg: QI18N.t('dbt.copy_big_fail')
     });
     return true;
   }
@@ -100,7 +100,8 @@ function pickLang(ct, body, url){
   if(/css/.test(t)) return 'css';
   if(/typescript/.test(t)) return 'ts';
   if(/javascript|ecmascript/.test(t)) return 'js';
-  if(/x-www-form-urlencoded/.test(t)) return 'plain';   // 表单走键值表，不逐行上色
+  // 表单走键值表，不逐行上色
+  if(/x-www-form-urlencoded/.test(t)) return 'plain';
 
   // 4) 其余内容嗅探
   if(!head) return 'plain';
@@ -185,7 +186,7 @@ function renderJSONView(text, opts){
     const bigKey = o.id ? codeCacheKey(o.id, (o.part || 'json') + ':big', rawStr) : '';
     const bigHit = bigKey ? codeCacheGet(bigKey) : null;
     if(bigHit && Array.isArray(bigHit.rawLines)){
-      const notJsonBig = bigHit.isJson ? '' : `<div class="det-note muted">非 JSON 内容，已按原文展示</div>`;
+      const notJsonBig = bigHit.isJson ? '' : `<div class="det-note muted">${esc(QI18N.t('db.not_json_raw'))}</div>`;
       return notJsonBig + `<div class="json-view">${buildJsonRowsHTML(bigHit.rawLines, bigHit.lines)}</div>`;
     }
     if(qhlCanUseWorker()){
@@ -195,7 +196,7 @@ function renderJSONView(text, opts){
     }
     const prettyBig = tryPrettyJSON(rawStr);
     const srcBig = prettyBig ? prettyBig.pretty : rawStr;
-    const notJsonBig = prettyBig ? '' : `<div class="det-note muted">非 JSON 内容，已按原文展示</div>`;
+    const notJsonBig = prettyBig ? '' : `<div class="det-note muted">${esc(QI18N.t('db.not_json_raw'))}</div>`;
     if(srcBig.length > QHL_RAW_COLOR_MAX || qhlRawLineCount(srcBig) > QHL_RAW_MAX_LINES){
       return notJsonBig + renderPlainTextHTML(srcBig, 'json');
     }
@@ -209,9 +210,9 @@ function renderJSONView(text, opts){
     const cHit = cKey ? codeCacheGet(cKey) : null;
     if(cHit && Array.isArray(cHit.rawLines)){
       const tip = cHit.clipped
-        ? `<div class="det-note muted">内容过大，仅显示前 ${(VIEW_MAX/1024)|0}KB（共 ${((cHit.prettyLen || rawStr.length)/1024)|0}KB）</div>`
+        ? `<div class="det-note muted">${esc(QI18N.t('db.oversize_kb', { shown: (VIEW_MAX/1024)|0, total: ((cHit.prettyLen || rawStr.length)/1024)|0 }))}</div>`
         : '';
-      const notJson = cHit.isJson ? '' : `<div class="det-note muted">非 JSON 内容，已按原文展示</div>`;
+      const notJson = cHit.isJson ? '' : `<div class="det-note muted">${esc(QI18N.t('db.not_json_raw'))}</div>`;
       return tip + notJson + `<div class="json-view">${buildJsonRowsHTML(cHit.rawLines, cHit.lines)}</div>`;
     }
     const jid = qhlRegisterAsyncJob({ kind: 'json', text: rawStr, maxLen: VIEW_MAX, doHl: true, cacheKey: cKey });
@@ -227,9 +228,9 @@ function renderJSONView(text, opts){
   const lines = _rz.lines;
   const rows = buildJsonRowsHTML(rawLines, lines);
   const tip = clipped
-    ? `<div class="det-note muted">内容过大，仅显示前 ${(VIEW_MAX/1024)|0}KB（共 ${(src.length/1024)|0}KB）</div>`
+    ? `<div class="det-note muted">${esc(QI18N.t('db.oversize_kb', { shown: (VIEW_MAX/1024)|0, total: (src.length/1024)|0 }))}</div>`
     : '';
-  const notJson = pretty ? '' : `<div class="det-note muted">非 JSON 内容，已按原文展示</div>`;
+  const notJson = pretty ? '' : `<div class="det-note muted">${esc(QI18N.t('db.not_json_raw'))}</div>`;
   return tip + notJson + `<div class="json-view">${rows}</div>`;
 }
 
@@ -266,7 +267,7 @@ function renderRawView(text, lang, opts){
     const rawLines = body.split('\n');
     const jid = qhlRegisterAsyncJob({ kind: 'raw', text: body, rawLines: rawLines, lang: lang || 'plain', capped: capped, cacheKey: cKey });
     const tip = capped
-      ? `<div class="det-note muted">内容过大，仅显示前 ${(VIEW_MAX/1024)|0}KB（共 ${(rawStr.length/1024)|0}KB）</div>`
+      ? `<div class="det-note muted">${esc(QI18N.t('db.oversize_kb', { shown: (VIEW_MAX/1024)|0, total: (rawStr.length/1024)|0 }))}</div>`
       : '';
     return tip + `<div class="raw-view" data-qhl-job="${jid}">${buildRawRowsHTML(rawLines, null)}</div>`;
   }
@@ -275,7 +276,7 @@ function renderRawView(text, lang, opts){
   const body = clipped ? rawStr.slice(0, VIEW_MAX) : rawStr;
   const rawLines = body.split('\n');
   const tip = clipped
-    ? `<div class="det-note muted">内容过大，仅显示前 ${(VIEW_MAX/1024)|0}KB（共 ${(rawStr.length/1024)|0}KB）</div>`
+    ? `<div class="det-note muted">${esc(QI18N.t('db.oversize_kb', { shown: (VIEW_MAX/1024)|0, total: (rawStr.length/1024)|0 }))}</div>`
     : '';
   return tip + `<div class="raw-view">${buildRawRowsHTML(rawLines, _rz.lines)}</div>`;
 }
@@ -311,15 +312,15 @@ function renderHexView(input){
     rows += `<div class="hxrow"><span class="hxoff">${off.toString(16).padStart(8, '0')}</span><span class="hxbytes">${hex.trimEnd()}</span><span class="hxascii">|${ascii}|</span></div>`;
   }
   const tip = clipped
-    ? `<div class="u-warn-tip-pad">内容过大，仅展示前 ${(HEX_MAX/1024)|0}KB（共 ${(total/1024)|0}KB）</div>`
+    ? `<div class="u-warn-tip-pad">${esc(QI18N.t('db.oversize_kb', { shown: (HEX_MAX/1024)|0, total: (total/1024)|0 }))}</div>`
     : '';
-  const empty = view.length ? '' : `<div class="empty-hdr">（空）</div>`;
+  const empty = view.length ? '' : `<div class="empty-hdr">${esc(QI18N.t('db.empty_paren'))}</div>`;
   return tip + empty + `<div class="hex-view">${rows}</div>`;
 }
 
 // 响应头：表格视图（左列名 34% 粗体，右值等宽，行分隔）
 function renderHeaderTable(headers){
-  if(!headers || !headers.length) return `<div class="empty-hdr">无响应头</div>`;
+  if(!headers || !headers.length) return `<div class="empty-hdr">${esc(QI18N.t('dbt.no_resp_headers'))}</div>`;
   const rows = headers.map(h => `<tr><td class="hk" tabindex="0">${esc(h[0])}</td><td class="hv" tabindex="0">${kvCell(esc(h[1]))}</td></tr>`).join('');
   return `<table class="hdr-table"><tbody>${rows}</tbody></table>`;
 }
@@ -329,10 +330,12 @@ function renderHeaderTable(headers){
 // 常显档 checked：`备注` —— 勾选即始终显示，没内容也显示
 // 内容档 content：其余 —— 本会话有这份数据才显示
 const TAB_TIER = {
-  req:  { headers:'fixed', body:'fixed',   /* ：备注页签移除，改走列表右键 + 备注列 */
+  // 备注页签移除，改走列表右键 + 备注列
+  req:  { headers:'fixed', body:'fixed',
           overview:'content', raw:'content', query:'content', trailers:'content',
           cookies:'content', console:'content', intercept:'content' },
-  resp: { headers:'fixed', body:'fixed',   /* ：同上 */
+  // 同上
+  resp: { headers:'fixed', body:'fixed',
           raw:'content', trailers:'content', ws:'content', sse:'content', tcp:'content',
           earlyHint:'content', setCookie:'content', console:'content', intercept:'content' }
 };
@@ -352,7 +355,8 @@ function tabHasContentFor(side, key, f){
   if(key === 'sse'){ return !!(f && f.isSSE); }
   if(key === 'tcp'){ return !!(f && (Number(f.tcpChunkCount || 0) > 0 || String(f.protocol || '').toUpperCase() === 'TCP')); }
   if(key === 'intercept'){
-    if(interceptorSideHits(f, side).length) return true;   // ：按方向分侧
+    // 按方向分侧
+    if(interceptorSideHits(f, side).length) return true;
     // ：脚本失败等 notes 已改到「控制台」页签，不再让拦截器页签因它现身。
     return false;
   }
@@ -375,8 +379,8 @@ function renderReqQuery(f){
   const u = String(flowURL(f) || '');
   const i = u.indexOf('?');
   const pairs = i < 0 ? [] : parseForm(u.slice(i + 1));
-  if(!pairs.length) return `<div class="det-scroll"><div class="empty-hdr">无查询参数</div></div>`;
-  return kvRenderTable({ kind:'query', title:'查询参数', rows: kvPairsRows(pairs) }, f, 'req');
+  if(!pairs.length) return `<div class="det-scroll"><div class="empty-hdr">${esc(QI18N.t('dbt.no_query_params'))}</div></div>`;
+  return kvRenderTable({ kind:'query', title:QI18N.t('dbt.query_params'), rows: kvPairsRows(pairs) }, f, 'req');
 }
 
 // Set-Cookie：一条响应头一行，值保留原文（含 Path/HttpOnly 等属性），不做二次解析
@@ -385,19 +389,19 @@ function renderReqQuery(f){
 // 这里按「全部列出」做【推断】；数据侧本来就一条不丢，改展示形态不用重抓）。
 function renderEarlyHintTab(f){
   const hs = (f && Array.isArray(f.earlyHints)) ? f.earlyHints : [];
-  if(!hs.length) return renderTrailerTab([], '本次请求没有早期提示（1xx 中间响应）');
+  if(!hs.length) return renderTrailerTab([], QI18N.t('dbt.no_early_hints'));
   return `<div class="det-scroll">` + hs.map(function(h, i){
-    const status = String((h && h.status) || ('状态码 ' + ((h && h.code) || '?')));
-    const title = (hs.length > 1 ? ('第 ' + (i + 1) + ' 条 · ') : '') + status;
+    const status = String((h && h.status) || QI18N.t('dbt.status_code_n', { code: (h && h.code) || '?' }));
+    const title = (hs.length > 1 ? QI18N.t('dbt.item_seq_prefix', { i: i + 1 }) : '') + status;
     const rows = (h && h.headers) || [];
     return `<div class="empty-hdr empty-hdr-1xx">${esc(title)}</div>`
          + (rows.length ? renderHeaderTable(rows)
-                         : '<div class="mut small mut-1xx-empty">这条 1xx 没有带任何头</div>');
+                         : '<div class="mut small mut-1xx-empty">' + esc(QI18N.t('dbt.early_hint_empty')) + '</div>');
   }).join('') + '</div>';
 }
 function renderRespSetCookie(f){
   const hs = (f && f.respHeaders ? f.respHeaders : []).filter(h => String(h[0] || '').toLowerCase() === 'set-cookie');
-  if(!hs.length) return renderTrailerTab([], '无 Set-Cookie');
+  if(!hs.length) return renderTrailerTab([], QI18N.t('dbt.no_set_cookie'));
   const rows = hs.map(function(h){
     const raw = String(h[1] || '');
     const j = raw.indexOf(';');
@@ -410,7 +414,7 @@ function renderRespSetCookie(f){
 // 控制台：本会话的 notes（脚本失败也在这里 —— ext.go 走的是 AddNote 通道）
 function renderConsoleTab(f){
   const ns = (f && Array.isArray(f.notes)) ? f.notes : [];
-  if(!ns.length) return renderTrailerTab([], '本会话没有控制台输出');
+  if(!ns.length) return renderTrailerTab([], QI18N.t('dbt.no_console'));
   const rows = ns.map(function(n){
     return `<div class="dn-r"><span class="dn-i">!</span><span>${esc(n)}</span></div>`;
   }).join('');
@@ -467,7 +471,7 @@ function qhlRawLineCount(body){
 // 无效 UTF-8 会被替换成 U+FFFD，直接用会把像素改坏。
 // 见 SPEC/ref §10
 // `JSON | Tree | Raw | Hex`（**有 `Raw`** ✓），图片响应为 `Image | Hex` ✓；只**请求体**才是 `Text | Hex` —— **两侧本就不同**，不该统一 ✗。
-const RESP_VIEW_LABEL = { image:'Image', text:'Text', json:'JSON', tree:'Tree', raw:'Raw', hex:'Hex', decoded:'解码', urlencode:'Urlencode', multiparts:'Multiparts' };
+const RESP_VIEW_LABEL = { image:'Image', text:'Text', json:'JSON', tree:'Tree', raw:'Raw', hex:'Hex', get decoded(){ return QI18N.t('dbt.view_decoded'); }, urlencode:'Urlencode', multiparts:'Multiparts' };
 
 // 是否是可预览的图片响应：**按 Content-Type 判定**。
 // 为什么不要求 respBodyBase64：304 / 正文被裁 / 未落盘时也要保留 Image 页签，
@@ -651,7 +655,7 @@ function renderRespViewTabs(f){
   const cur = currentRespViewKey(f);
   bar.insertAdjacentHTML('afterbegin', views.map(v =>
     `<span class="viewtab ${cur===v?'active':''}" data-view="${v}">${RESP_VIEW_LABEL[v] || v}</span>`).join(''));
-  syncViewTabList(bar, '.viewtab', '响应内容视图', 'respBody');
+  syncViewTabList(bar, '.viewtab', QI18N.t('dbt.resp_content_view'), 'respBody');
   // 注意：这里**不能**沿用旧代码里的 rerender —— 它是 bindDetailViewEvents 的局部函数，
   // 而本函数是全局的（由 syncRespChrome 调用），取不到它（自验实测 ReferenceError）。
   // 用 state._detailCache + renderDetailBody 达到同样效果（后者会重绑所有详情事件）。

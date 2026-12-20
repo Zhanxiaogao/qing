@@ -3,6 +3,7 @@
 package main
 
 import (
+	"qing/core/internal/i18n"
 	"runtime"
 	"syscall"
 	"unsafe"
@@ -153,10 +154,7 @@ func focusRunningMainWindow() bool {
 
 // messageBoxAlreadyRunning 在找不到既有窗口时弹出说明框。
 func messageBoxAlreadyRunning() {
-	const text = "qing 已经在运行，请切换到已经打开的窗口。\r\n" +
-		"\r\n" +
-		"本程序的抓包端口与管理端口都是固定的，同时只允许一个实例：\r\n" +
-		"第二个实例退出时会清理系统代理，会把你正在用的那个实例的抓包一起弄断。"
+	text := shellT(i18n.KeyShellSingleInstanceAlreadyRunning)
 	const caption = "qing"
 
 	t, err := syscall.UTF16PtrFromString(text)

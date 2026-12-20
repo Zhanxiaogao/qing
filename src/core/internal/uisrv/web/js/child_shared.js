@@ -111,7 +111,7 @@ async function filterValidate(expr, errElId){
     if(!r.ok){ filterShowErr(errElId, ''); return true; }
     const j = await r.json();
     if(j && j.ok){ filterShowErr(errElId, ''); return true; }
-    filterShowErr(errElId, (j && j.error) || '表达式有误');
+    filterShowErr(errElId, (j && j.error) || t('filter.expr_invalid'));
     return false;
   }catch(e){ filterShowErr(errElId, ''); return true; }
 }
@@ -606,7 +606,7 @@ function applyThemeEffective(effective, mode, persist, opts){
         else localStorage.setItem(THEME_KEY, prevStoredMode);
       }catch(e){}
       applyThemeEffective(prevEff, prevMode, false, { syncEff: prevMode !== 'system' });
-      if(typeof toast === 'function') toast('主题保存失败，已恢复原主题');
+      if(typeof toast === 'function') toast(t('theme.save_failed_revert'));
     };
     try{ localStorage.setItem(THEME_KEY, mode); }catch(e){}
     try{
@@ -668,7 +668,7 @@ function applyThemeInteractive(mode, evt, anchor){
         else localStorage.setItem(THEME_KEY, prevStoredMode);
       }catch(e){}
       applyThemeEffective(prevEff, prevMode, false, { syncEff: true });
-      if(typeof toast === 'function') toast('主题保存失败，已恢复原主题');
+      if(typeof toast === 'function') toast(t('theme.save_failed_revert'));
     };
     try{
       fetch(CORE + '/api/theme', {
@@ -907,7 +907,7 @@ function syncAccentRow(){
   if(now){
     let nm = '';
     row.querySelectorAll('.acc-sw.on').forEach(b => { nm = b.getAttribute('data-tip') || b.getAttribute('title') || ''; });
-    now.textContent = (nm ? nm + '  ' : '自定义  ') + String(accentNow).toUpperCase();
+    now.textContent = (nm ? nm + '  ' : t('common.custom') + '  ') + String(accentNow).toUpperCase();
   }
   const cu = document.getElementById('accCustom');
   if(cu){
@@ -987,8 +987,8 @@ function syncSurfaceRow(mode, animate){
   const preview = document.getElementById('surfacePreviewCard');
   if(preview){
     preview.textContent = (m === 'solid')
-      ? '简约实体预览 · 弹窗 / 菜单 / 下拉浮层'
-      : '液态玻璃预览 · 弹窗 / 菜单 / 下拉浮层';
+      ? t('theme.preview_solid')
+      : t('theme.preview_glass');
   }
   const alphaRow = document.getElementById('surfaceAlphaRow');
   if(alphaRow){
@@ -1095,7 +1095,8 @@ function bindPendingNewIntents(){
     try{
       if(isGw && e.key === 'qing.gw.new'){
         if(typeof gwTakePendingNew === 'function' && gwTakePendingNew()){
-          if(typeof gwDlgOpen === 'function') gwDlgOpen('');
+          if(typeof gwHandlePendingNew === 'function') gwHandlePendingNew();
+          else if(typeof gwDlgOpen === 'function') gwDlgOpen('');
         } else {
           try{ localStorage.removeItem('qing.gw.new'); }catch(err){}
         }

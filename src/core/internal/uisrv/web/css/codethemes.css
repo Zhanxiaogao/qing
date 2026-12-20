@@ -36,53 +36,53 @@ body[data-codetheme="unikitty"]{--hl-comment:#838085;--hl-tag:#9f9da2;--hl-subst
 body.light[data-codetheme="vs-code"]{--hl-comment:#008000;--hl-quote:#008000;--hl-variable:#008000;--hl-keyword:#0000ff;--hl-selector-tag:#0000ff;--hl-built-in:#0000ff;--hl-name:#0000ff;--hl-tag:#0000ff;--hl-punctuation:#24292f;--hl-operator:#24292f;--hl-string:#a31515;--hl-title:#a31515;--hl-section:#a31515;--hl-attribute:#a31515;--hl-literal:#a31515;--hl-number:#098658;--hl-template-tag:#a31515;--hl-template-variable:#a31515;--hl-type:#a31515;--hl-addition:#a31515;--hl-deletion:#2b91af;--hl-selector-attr:#2b91af;--hl-selector-pseudo:#2b91af;--hl-meta:#2b91af;--hl-doctag:#808080;--hl-attr:#ff0000;--hl-symbol:#00b0e8;--hl-bullet:#00b0e8;--hl-link:#00b0e8;--hl-emphasis-fs:italic;--hl-strong-fw:bold;--k-ln:#008000;--k-binary:#008000}
 body[data-codetheme="vs-code"]{--hl-keyword:#569cd6;--hl-literal:#569cd6;--hl-symbol:#569cd6;--hl-name:#569cd6;--hl-link:#569cd6;--hl-built-in:#4ec9b0;--hl-type:#4ec9b0;--hl-number:#b8d7a3;--hl-class:#b8d7a3;--hl-string:#d69d85;--hl-meta-string:#d69d85;--hl-regexp:#9a5334;--hl-template-tag:#9a5334;--hl-subst:#dcdcdc;--hl-punctuation:#d4d4d4;--hl-operator:#d4d4d4;--hl-function:#dcdcdc;--hl-title:#dcdcdc;--hl-params:#dcdcdc;--hl-formula:#dcdcdc;--hl-comment:#57a64a;--hl-comment-fs:italic;--hl-quote:#57a64a;--hl-quote-fs:italic;--hl-doctag:#608b4e;--hl-meta:#9b9b9b;--hl-meta-keyword:#9b9b9b;--hl-tag:#9b9b9b;--hl-variable:#bd63c5;--hl-template-variable:#bd63c5;--hl-attr:#9cdcfe;--hl-attribute:#9cdcfe;--hl-section:#ffd700;--hl-emphasis-fs:italic;--hl-strong-fw:bold;--hl-bullet:#d7ba7d;--hl-selector-tag:#d7ba7d;--hl-selector-id:#d7ba7d;--hl-selector-class:#d7ba7d;--hl-selector-attr:#d7ba7d;--hl-selector-pseudo:#d7ba7d;--hl-addition-bg:#144212;--hl-deletion-bg:#660000;--k-ln:#57a64a;--k-binary:#57a64a}
 
-  /* --- scope → 变量（全主题共用一套选择器） --- */
-.diff .hljs-meta{color:var(--hl-diff-meta, inherit)}
-.ruby .hljs-property{color:var(--hl-ruby-property, inherit)}
-.hljs-addition{color:var(--hl-addition, inherit);background-color:var(--hl-addition-bg, transparent)}
+  /* --- scope → 变量（全主题共用一套选择器；保留 30 组 hljs 原色值，为细分 scope 补齐二级回退避免丢色） --- */
+.diff .hljs-meta{color:var(--hl-diff-meta, var(--hl-meta, inherit))}
+.ruby .hljs-property{color:var(--hl-ruby-property, var(--hl-property, var(--hl-attr, inherit)))}
+.hljs-addition{color:var(--hl-addition, var(--hl-string, inherit));background-color:var(--hl-addition-bg, transparent)}
 .hljs-attr{color:var(--hl-attr, inherit)}
 .hljs-attribute{color:var(--hl-attribute, inherit)}
 .hljs-built_in{color:var(--hl-built-in, inherit)}
 .hljs-bullet{color:var(--hl-bullet, inherit)}
-.hljs-char.escape_{color:var(--hl-char-escape, inherit)}
-.hljs-class{color:var(--hl-class, inherit)}
-.hljs-class .hljs-title{color:var(--hl-class-title, inherit)}
-.hljs-code{color:var(--hl-code, inherit)}
+.hljs-char.escape_{color:var(--hl-char-escape, var(--hl-regexp, var(--hl-literal, inherit)))}
+.hljs-class{color:var(--hl-class, var(--hl-type, inherit))}
+.hljs-class .hljs-title{color:var(--hl-class-title, var(--hl-title-class, var(--hl-title, inherit)))}
+.hljs-code{color:var(--hl-code, var(--hl-string, inherit))}
 .hljs-comment{color:var(--hl-comment, inherit)}
 .hljs-comment{font-style:var(--hl-comment-fs, normal)}
-.hljs-deletion{color:var(--hl-deletion, inherit);background-color:var(--hl-deletion-bg, transparent)}
+.hljs-deletion{color:var(--hl-deletion, var(--hl-name, inherit));background-color:var(--hl-deletion-bg, transparent)}
 .hljs-doctag{color:var(--hl-doctag, inherit)}
 .hljs-emphasis{color:var(--hl-emphasis, inherit)}
 .hljs-emphasis{font-style:var(--hl-emphasis-fs, normal)}
-.hljs-formula{color:var(--hl-formula, inherit)}
+.hljs-formula{color:var(--hl-formula, var(--hl-keyword, inherit))}
 .hljs-function{color:var(--hl-function, inherit)}
-.hljs-function .hljs-title{color:var(--hl-function-title, inherit)}
+.hljs-function .hljs-title{color:var(--hl-function-title, var(--hl-title-function, var(--hl-title, inherit)))}
 .hljs-keyword{color:var(--hl-keyword, inherit)}
-.hljs-keyword.hljs-atrule{color:var(--hl-keyword-hljs-atrule, inherit)}
-.hljs-link{color:var(--hl-link, inherit)}
+.hljs-keyword.hljs-atrule{color:var(--hl-keyword-hljs-atrule, var(--hl-keyword, inherit))}
+.hljs-link{color:var(--hl-link, var(--hl-string, inherit))}
 .hljs-literal{color:var(--hl-literal, inherit)}
 /* ：hljs 把 true/false/null 渲染成 literal 里再套 keyword（子级 keyword 色会压过父级）
    ⇒ 大正文详情显示紫、编辑器/小详情显示 literal 青，同一份 JSON 两种颜色。子级让位给 literal。 */
 .hljs-literal .hljs-keyword{color:inherit}
 .hljs-meta{color:var(--hl-meta, inherit)}
-.hljs-meta .hljs-keyword, .hljs-meta-keyword{color:var(--hl-meta-keyword, inherit)}
+.hljs-meta .hljs-keyword, .hljs-meta-keyword{color:var(--hl-meta-keyword, var(--hl-keyword, var(--hl-meta, inherit)))}
 .hljs-meta .hljs-keyword, .hljs-meta-keyword{font-weight:var(--hl-meta-keyword-fw, normal)}
-.hljs-meta .hljs-string, .hljs-meta-string{color:var(--hl-meta-string, inherit)}
+.hljs-meta .hljs-string, .hljs-meta-string{color:var(--hl-meta-string, var(--hl-string, inherit))}
 .hljs-name{color:var(--hl-name, inherit)}
 .hljs-number{color:var(--hl-number, inherit)}
 .hljs-operator{color:var(--hl-operator, inherit)}
 .hljs-params{color:var(--hl-params, inherit)}
-.hljs-property{color:var(--hl-property, inherit)}
+.hljs-property{color:var(--hl-property, var(--hl-attr, inherit))}
 .hljs-punctuation{color:var(--hl-punctuation, inherit)}
 .hljs-quote{color:var(--hl-quote, inherit)}
 .hljs-quote{font-style:var(--hl-quote-fs, normal)}
-.hljs-regexp{color:var(--hl-regexp, inherit)}
+.hljs-regexp{color:var(--hl-regexp, var(--hl-string, inherit))}
 .hljs-section{color:var(--hl-section, inherit)}
 .hljs-section{font-weight:var(--hl-section-fw, normal)}
-.hljs-selector-attr{color:var(--hl-selector-attr, inherit)}
-.hljs-selector-class{color:var(--hl-selector-class, inherit)}
-.hljs-selector-id{color:var(--hl-selector-id, inherit)}
-.hljs-selector-pseudo{color:var(--hl-selector-pseudo, inherit)}
+.hljs-selector-attr{color:var(--hl-selector-attr, var(--hl-attr, inherit))}
+.hljs-selector-class{color:var(--hl-selector-class, var(--hl-attr, inherit))}
+.hljs-selector-id{color:var(--hl-selector-id, var(--hl-title, var(--hl-name, inherit)))}
+.hljs-selector-pseudo{color:var(--hl-selector-pseudo, var(--hl-keyword, inherit))}
 .hljs-selector-tag{color:var(--hl-selector-tag, inherit)}
 .hljs-string{color:var(--hl-string, inherit)}
 .hljs-strong{color:var(--hl-strong, inherit)}
@@ -90,13 +90,13 @@ body[data-codetheme="vs-code"]{--hl-keyword:#569cd6;--hl-literal:#569cd6;--hl-sy
 .hljs-subst{color:var(--hl-subst, inherit)}
 .hljs-symbol{color:var(--hl-symbol, inherit)}
 .hljs-tag{color:var(--hl-tag, inherit)}
-.hljs-template-tag{color:var(--hl-template-tag, inherit)}
+.hljs-template-tag{color:var(--hl-template-tag, var(--hl-keyword, inherit))}
 .hljs-template-variable{color:var(--hl-template-variable, inherit)}
 .hljs-title{color:var(--hl-title, inherit)}
-.hljs-title.class_{color:var(--hl-title-class, inherit)}
-.hljs-title.class_.inherited__{color:var(--hl-title-class-inherited, inherit)}
-.hljs-title.function_{color:var(--hl-title-function, inherit)}
+.hljs-title.class_{color:var(--hl-title-class, var(--hl-class, var(--hl-title, inherit)))}
+.hljs-title.class_.inherited__{color:var(--hl-title-class-inherited, var(--hl-title-class, var(--hl-title, inherit)))}
+.hljs-title.function_{color:var(--hl-title-function, var(--hl-title, inherit))}
 .hljs-type{color:var(--hl-type, inherit)}
 .hljs-variable{color:var(--hl-variable, inherit)}
-.hljs-variable.constant_{color:var(--hl-variable-constant, inherit)}
-.hljs-variable.language_{color:var(--hl-variable-language, inherit)}
+.hljs-variable.constant_{color:var(--hl-variable-constant, var(--hl-literal, var(--hl-variable, inherit)))}
+.hljs-variable.language_{color:var(--hl-variable-language, var(--hl-keyword, var(--hl-variable, inherit)))}

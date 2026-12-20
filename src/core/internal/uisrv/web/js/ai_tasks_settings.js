@@ -22,12 +22,12 @@ function setAiTaskHint(text, isErr){
   e.style.color = isErr ? 'var(--red)' : 'var(--fg3)';
 }
 function setAiTaskSched(t){
-  if(t.dailyAt) return '每日 ' + t.dailyAt;
-  if(t.everyMinutes > 0) return '每 ' + t.everyMinutes + ' 分钟';
-  return '（未设排期）';
+  if(t.dailyAt) return QI18N.t('ait.daily_at', { time: t.dailyAt });
+  if(t.everyMinutes > 0) return QI18N.t('ait.every_min', { n: t.everyMinutes });
+  return QI18N.t('ait.no_schedule');
 }
 function setAiTaskLastText(t){
-  if(!t.lastRun) return '上次：未运行';
+  if(!t.lastRun) return QI18N.t('ait.last_never');
   const s = String(t.lastRun).replace('T', ' ').slice(0, 16);
   const mark = (t.lastStatus === 'ok') ? ' ✓' : (t.lastStatus === 'error' ? ' ✗' : '');
   // ：失败原因必须**可见**。
@@ -39,14 +39,14 @@ function setAiTaskLastText(t){
   // 若在此 slice，悬停只能拿到摘要，信息仍会丢。
   if(t.lastStatus === 'error' && t.lastError){
     const err = String(t.lastError).replace(/\s+/g, ' ').trim();
-    if(err) return '上次 ' + s + mark + ' ' + err;
+    if(err) return QI18N.t('ait.last_run', { t: s, mark }) + ' ' + err;
   }
-  return '上次 ' + s + mark;
+  return QI18N.t('ait.last_run', { t: s, mark });
 }
 function setAiTaskFillProfile(cur){
   const sel = setAiById('setAiTaskProfile'); if(!sel) return;
   sel.innerHTML = '';
-  const o0 = setAiEl('option', '', '（当前激活）'); o0.value = '';
+  const o0 = setAiEl('option', '', QI18N.t('ait.cur_active_opt')); o0.value = '';
   sel.appendChild(o0);
   (setAiS.profiles || []).forEach(function(p){
     const o = setAiEl('option', '', p.name || p.id); o.value = p.id;
@@ -58,7 +58,7 @@ function setAiTaskFillProfile(cur){
 function setAiTaskFillModel(cur){
   const sel = setAiById('setAiTaskModel'); if(!sel) return;
   sel.innerHTML = '';
-  const o0 = setAiEl('option', '', '（接入点默认）'); o0.value = '';
+  const o0 = setAiEl('option', '', QI18N.t('ait.ep_default_opt')); o0.value = '';
   sel.appendChild(o0);
   const pid = ((setAiById('setAiTaskProfile') || {}).value) || '';
   const p = (setAiS.profiles || []).filter(function(x){ return x.id === pid; })[0];
@@ -77,9 +77,9 @@ function setAiTaskRender(){
   box.innerHTML = '';
   const list = setAiS.tasks || [];
   const hint = setAiById('setAiTasksHint');
-  if(hint) hint.textContent = list.length ? (' · 共 ' + list.length + ' 个任务') : '';
+  if(hint) hint.textContent = list.length ? QI18N.t('ait.n_tasks', { n: list.length }) : '';
   if(!list.length){
-    const em = setAiEl('div', 'ai-set-hint', '暂无定时任务，点下方「新增任务」添加。');
+    const em = setAiEl('div', 'ai-set-hint', QI18N.t('ait.empty_tasks'));
     box.appendChild(em);
     return;
   }
@@ -87,8 +87,8 @@ function setAiTaskRender(){
     const wrap = setAiEl('div', 'ai-task');
     const row = setAiEl('div', 'ai-set-row');
     const main = setAiEl('div', 'ai-set-main');
-    const nm = setAiEl('div', 'ai-set-name', t.name || '(未命名任务)');
-    nm.appendChild(setAiEl('span', 'ai-set-badge ' + (t.enabled ? 'ok' : 'no'), t.enabled ? '已启用' : '已停用'));
+    const nm = setAiEl('div', 'ai-set-name', t.name || QI18N.t('ait.unnamed_task'));
+    nm.appendChild(setAiEl('span', 'ai-set-badge ' + (t.enabled ? 'ok' : 'no'), QI18N.t(t.enabled ? 'mr.enabled' : 'ait.disabled_badge')));
     nm.appendChild(setAiEl('span', 'ai-set-badge', setAiTaskSched(t)));
     // ：prompt 单独成 span，让它先被 ellipsis 裁掉，
   // 「上次运行 + 失败原因」才不会被挤出可视区。
@@ -104,11 +104,11 @@ function setAiTaskRender(){
     const acts = setAiEl('div', 'ai-set-acts');
     const ans = setAiEl('pre', 'ai-task-ans', ''); ans.hidden = true;
     if(t.id && setAiTaskAns[t.id]){ ans.hidden = false; ans.textContent = setAiTaskAns[t.id]; }
-    const bRun = setAiEl('button', 'btn sm', '立即运行'); bRun.type = 'button';
+    const bRun = setAiEl('button', 'btn sm', QI18N.t('ait.run_now')); bRun.type = 'button';
     bRun.onclick = function(){ setAiTaskRun(t.id, ans, bRun); };
-    const bEdit = setAiEl('button', 'btn sm', '编辑'); bEdit.type = 'button';
+    const bEdit = setAiEl('button', 'btn sm', QI18N.t('fx.edit')); bEdit.type = 'button';
     bEdit.onclick = function(){ setAiTaskOpenEditor(t.id); };
-    const bDel = setAiEl('button', 'btn sm danger', '删除'); bDel.type = 'button';
+    const bDel = setAiEl('button', 'btn sm danger', QI18N.t('common.delete')); bDel.type = 'button';
     bDel.onclick = function(){ setAiTaskDelete(t.id); };
     acts.appendChild(bRun); acts.appendChild(bEdit); acts.appendChild(bDel);
     row.appendChild(main); row.appendChild(acts);
@@ -137,7 +137,7 @@ function setAiTaskEditorDirty(){
 }
 async function setAiTaskRequestCloseEditor(){
   if(setAiTaskEditorDirty()){
-    const ok = await openConfirm({ text: '定时任务有未保存的改动，确定放弃？', okText: '放弃修改' });
+    const ok = await openConfirm({ text: QI18N.t('ait.discard_cfm'), okText: QI18N.t('ais.discard_edits') });
     if(!ok) return false;
   }
   setAiTaskCloseEditor();
@@ -148,7 +148,7 @@ function setAiTaskOpenEditor(id){
   const ed = setAiById('setAiTaskEditor'); if(!ed) return;
   const t = id ? (setAiS.tasks || []).filter(function(x){ return x.id === id; })[0] : null;
   const title = setAiById('setAiTaskEditorTitle');
-  if(title) title.textContent = id ? '编辑任务' : '新增任务';
+  if(title) title.textContent = QI18N.t(id ? 'ait.edit_task' : 'ait.new_task');
   const set = function(x, v){ const e = setAiById(x); if(e) e.value = v; };
   set('setAiTaskName', t ? (t.name || '') : '');
   set('setAiTaskPrompt', t ? (t.prompt || '') : '');
@@ -182,9 +182,9 @@ async function setAiTaskSubmitEditor(opts){
   const model = String(val('setAiTaskModel')).trim();
   const permission = String(val('setAiTaskPerm')).trim();
   const enabled = !!(setAiById('setAiTaskEnabled') || {}).checked;
-  if(!prompt){ setAiTaskHint('提示词必填', true); return; }
-  if(mode === 'daily' && !/^\d{2}:\d{2}$/.test(dailyAt)){ setAiTaskHint('时间需为 HH:MM', true); return; }
-  if(mode === 'every' && !(every > 0)){ setAiTaskHint('间隔需为正整数分钟', true); return; }
+  if(!prompt){ setAiTaskHint(QI18N.t('ait.err_prompt_req'), true); return; }
+  if(mode === 'daily' && !/^\d{2}:\d{2}$/.test(dailyAt)){ setAiTaskHint(QI18N.t('ait.err_daily_fmt'), true); return; }
+  if(mode === 'every' && !(every > 0)){ setAiTaskHint(QI18N.t('ait.err_every_pos'), true); return; }
   const rec = {id: setAiS.taskEditingId || '', name: name, prompt: prompt, profileId: profileId,
                model: model, permission: permission, dailyAt: dailyAt, everyMinutes: (every > 0 ? every : 0), enabled: enabled};
   const list = (setAiS.tasks || []).slice();
@@ -194,7 +194,7 @@ async function setAiTaskSubmitEditor(opts){
     for(let i = 0; i < list.length; i++){ if(list[i].id === setAiS.taskEditingId){ hit = i; break; } }
   }
   if(hit >= 0) list[hit] = Object.assign({}, list[hit], rec); else list.push(rec);
-  setAiTaskHint('保存中…', false);
+  setAiTaskHint(QI18N.t('ho.saving'), false);
   try{
     const j = await setAiPost({tasks: list.map(setAiTaskPayload)});
     setAiApplyPayload(j);
@@ -203,32 +203,32 @@ async function setAiTaskSubmitEditor(opts){
         const saved = (setAiS.tasks || []).find(function(x){ return x && x.id && !prevIds.has(x.id); });
         if(saved){
           setAiS.taskEditingId = saved.id;
-          const title = setAiById('setAiTaskEditorTitle'); if(title) title.textContent = '编辑任务';
+          const title = setAiById('setAiTaskEditorTitle'); if(title) title.textContent = QI18N.t('ait.edit_task');
         }
       }
       setAiS.taskBaseline = setAiTaskEditorSnapshot();
-      setAiTaskHint('已保存', false);
+      setAiTaskHint(QI18N.t('fx.saved'), false);
     }else{
       setAiTaskCloseEditor();
     }
-    setAiStatus('已保存任务', false);
-    if(typeof toast === 'function') toast('已保存定时任务');
+    setAiStatus(QI18N.t('ait.task_saved'), false);
+    if(typeof toast === 'function') toast(QI18N.t('ait.task_saved_toast'));
   }catch(e){
-    setAiTaskHint('保存失败：' + ((e && e.message) || e), true);
+    setAiTaskHint(QI18N.t('ais.save_fail', { msg: (e && e.message) || e }), true);
   }
 }
 async function setAiTaskDelete(id){
   if(!id) return;
-  const _okDel = await openConfirm({ text: '确定删除这个定时任务？', okText: '删除' });
+  const _okDel = await openConfirm({ text: QI18N.t('ait.del_task_cfm'), okText: QI18N.t('common.delete') });
   if(!_okDel) return;
   const list = (setAiS.tasks || []).filter(function(t){ return t.id !== id; });
-  setAiStatus('删除中…', false);
+  setAiStatus(QI18N.t('ais.deleting'), false);
   try{
     const j = await setAiPost({tasks: list.map(setAiTaskPayload)});
     setAiApplyPayload(j);
-    setAiStatus('已删除任务', false);
+    setAiStatus(QI18N.t('ait.task_deleted'), false);
   }catch(e){
-    setAiStatus('删除任务失败：' + ((e && e.message) || e), true);
+    setAiStatus(QI18N.t('ait.task_del_fail', { msg: (e && e.message) || e }), true);
   }
 }
 // 只刷新任务表（不动其它表单字段 —— 运行完只想更新「上次运行」）。
@@ -242,10 +242,10 @@ async function setAiTaskRefresh(){
   }catch(e){}
 }
 async function setAiTaskRun(id, ansEl, btn){
-  if(!id){ try{ toast('请先保存任务再运行'); }catch(e){} return; }
+  if(!id){ try{ toast(QI18N.t('ait.save_before_run')); }catch(e){} return; }
   if(btn) btn.disabled = true;
-  if(ansEl){ ansEl.hidden = false; ansEl.textContent = '运行中…'; }
-  setAiStatus('任务运行中…', false);
+  if(ansEl){ ansEl.hidden = false; ansEl.textContent = QI18N.t('ait.running'); }
+  setAiStatus(QI18N.t('ait.task_running'), false);
   try{
     const res = await fetch(CORE + '/api/ai/tasks/run', {
       method: 'POST',
@@ -255,19 +255,19 @@ async function setAiTaskRun(id, ansEl, btn){
     let j = null; try{ j = await res.json(); }catch(e){}
     if(!res.ok) throw new Error((j && (j.message || j.error)) || ('HTTP ' + res.status));
     if(j && j.status === 'ok'){
-      if(ansEl) ansEl.textContent = '✓ ' + (j.answer || '（空回答）') + (j.tools ? ('\n[工具调用 ' + j.tools + ' 次]') : '');
+      if(ansEl) ansEl.textContent = '✓ ' + (j.answer || QI18N.t('ait.empty_answer')) + (j.tools ? ('\n' + QI18N.t('ait.tool_calls_n', { n: j.tools })) : '');
       setAiTaskAns[id] = ansEl ? ansEl.textContent : '';
-      setAiStatus('任务已运行', false);
+      setAiStatus(QI18N.t('ait.task_done'), false);
     }else{
-      const msg = (j && j.message) || '运行失败';
+      const msg = (j && j.message) || QI18N.t('ait.run_fail');
       if(ansEl) ansEl.textContent = '✗ ' + msg;
       setAiTaskAns[id] = '✗ ' + msg;
-      setAiStatus('任务运行失败：' + msg, true);
+      setAiStatus(QI18N.t('ait.task_run_fail', { msg }), true);
     }
   }catch(e){
     if(ansEl) ansEl.textContent = '✗ ' + ((e && e.message) || e);
     setAiTaskAns[id] = '✗ ' + ((e && e.message) || e);
-    setAiStatus('任务运行失败：' + ((e && e.message) || e), true);
+    setAiStatus(QI18N.t('ait.task_run_fail', { msg: (e && e.message) || e }), true);
   }finally{
     if(btn) btn.disabled = false;
     setAiTaskRefresh();
@@ -278,14 +278,35 @@ const setAiTaskAns = {};
 // 官方搜索源下拉：首项空 = 不用官方 API（走网页抓取）；其余来自顶层 searchProviders。
 function setAiRenderSearchProviders(list){
   const sel = setAiById('setAiSearchProvider'); if(!sel) return;
+  const prev = sel.value || '';
   sel.innerHTML = '';
-  const o0 = setAiEl('option', '', '（不用官方 API，走网页抓取）'); o0.value = '';
+  const o0 = setAiEl('option', '', QI18N.t('ait.web_scrape_opt')); o0.value = '';
   sel.appendChild(o0);
   (list || []).forEach(function(p){
     const o = setAiEl('option', '', p.name || p.id); o.value = p.id;
     sel.appendChild(o);
   });
+  sel.value = prev;
+  if(typeof qsSyncEl === 'function') qsSyncEl(sel);
 }
+function setAiTaskRefreshLocale(){
+  setAiTaskRender();
+  const ed = setAiById('setAiTaskEditor');
+  if(ed && !ed.hidden){
+    const title = setAiById('setAiTaskEditorTitle');
+    if(title) title.textContent = QI18N.t(setAiS.taskEditingId ? 'ait.edit_task' : 'ait.new_task');
+    const curPf = ((setAiById('setAiTaskProfile') || {}).value) || '';
+    const curMd = ((setAiById('setAiTaskModel') || {}).value) || '';
+    setAiTaskFillProfile(curPf);
+    setAiTaskFillModel(curMd);
+    if(typeof aiSettingsSyncQselIn === 'function') aiSettingsSyncQselIn(ed);
+  }
+  if(setNavS.searching){
+    const inp = document.getElementById('setSearchInput');
+    if(inp && inp.value) setRunSearch(inp.value);
+  }
+}
+window.setAiTaskRefreshLocale = setAiTaskRefreshLocale;
 /* ==================== 设置页：左右分栏导航 + 跨分类搜索 ====================
    与 AI 设置弹窗共享同一套左侧分类导航 + 右侧分组行卡片交互模型：
    - localStorage['qing.settings.nav'] 记住上次浏览的分类 ID（默认 appearance）。
@@ -321,7 +342,7 @@ function setSyncNavIndicator(navEl, keyAttr, animate){
     syncTabIndicator(navEl, {
       variant: 'setnav',
       activeSel: '.active',
-      keyAttr: keyAttr || 'aria-label',
+      keyAttr: keyAttr || 'data-setnav',
       animate: allowAnim
     });
   }catch(e){}
@@ -336,7 +357,7 @@ function setFinishSubAnim(){
   const ind = nav.querySelector(':scope > .qtab-ind');
   // 强制先锁 .still 并提交最终几何，避免 syncTabIndicator 命中 sameRect 早退时漏加 .still 导致透明度过渡闪烁。
   if(ind) ind.classList.add('still');
-  setSyncNavIndicator(nav, 'aria-label', false);
+  setSyncNavIndicator(nav, 'data-setnav', false);
   if(ind){
     ind.classList.add('still');
     void ind.offsetWidth;
@@ -400,7 +421,7 @@ function setSyncNavActiveUI(opts){
       btn.setAttribute('aria-selected', id === target ? 'true' : 'false');
     });
     if(!nav.classList.contains('is-sub-anim')){
-      setSyncNavIndicator(nav, 'aria-label', !!cfg.slide && (!subChanged || anchorParent));
+      setSyncNavIndicator(nav, 'data-setnav', !!cfg.slide && (!subChanged || anchorParent));
     }
   }
   if(subbar){
@@ -576,7 +597,7 @@ async function setNavSwitch(id, opts){
   const dir = (prevIdx >= 0 && nextIdx >= 0 && prevIdx !== nextIdx) ? (nextIdx - prevIdx) : 0;
   if(!opts.skipDirty && target !== setNavS.active && setIsAiNav(setNavS.active)){
     if(typeof aiSettingsGuardDirty === 'function'){
-      const can = await aiSettingsGuardDirty('当前表单有未保存的改动，切换分组将放弃修改，确定继续？', '放弃修改');
+      const can = await aiSettingsGuardDirty(QI18N.t('ait.form_dirty_cfm'), QI18N.t('ais.discard_edits'));
       if(!can) return;
     }
   }
@@ -728,7 +749,7 @@ function setNavBind(){
     sub.addEventListener('transitionend', function(e){
       if(e.target === sub && e.propertyName === 'grid-template-rows'){
         if(nav.classList.contains('is-sub-anim')) setFinishSubAnim();
-        else setSyncNavIndicator(nav, 'aria-label', false);
+        else setSyncNavIndicator(nav, 'data-setnav', false);
       }
     });
   }

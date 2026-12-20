@@ -412,6 +412,7 @@ func (a *Server) handleHistoryConfig(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		a.cfgMu.Lock()
+		removed := 0
 		if in.RetentionDays != nil {
 			d := *in.RetentionDays
 			if d < 0 {
@@ -420,13 +421,14 @@ func (a *Server) handleHistoryConfig(w http.ResponseWriter, r *http.Request) {
 			a.cfg.HistoryRetentionDays = d
 			a.historyRetentionExplicit = true
 			a.hist.SetRetention(d)
-			_, _ = a.hist.PurgeExpired(d)
+			removed, _ = a.hist.PurgeExpired(d)
 		}
 		a.cfgMu.Unlock()
 		a.saveConfig()
 		writeJSON(w, http.StatusOK, map[string]any{
 			"dir":           a.hist.Dir(),
 			"retentionDays": a.hist.Retention(),
+			"removed":       removed,
 		})
 	default:
 		writeJSON(w, http.StatusMethodNotAllowed, map[string]string{"error": "method not allowed"})

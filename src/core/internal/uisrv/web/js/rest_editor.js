@@ -31,32 +31,32 @@ function renderApiTab(stage, tab){
     <div class="rest-addrbar">
       <select data-qsel data-qsel-method class="rest-method-sel ${esc(mCls)}" id="restMethodSel">
         ${allMethods.map(m => `<option value="${esc(m)}"${api.method === m ? ' selected' : ''}>${esc(m)}</option>`).join('')}
-        <option value="__manage__">管理自定义方法…</option>
+        <option value="__manage__">${esc(QI18N.t('re2.manage_methods'))}</option>
       </select>
       <div class="rest-url-wrap">
-        <input class="rest-url-in" id="restUrlIn" type="text" value="${esc(fullUrl)}" placeholder="输入请求 URL（支持 <<变量>>，或直接粘贴 cURL 命令）" spellcheck="false" autocomplete="off">
-        <button class="rest-proto-btn" id="restProtoBtn" type="button" data-tip="切换 HTTP 协议版本">${esc(protoLabel)}</button>
-        <button class="rest-dbg-btn${isDebug ? ' on' : ''}" id="restDbgBtn" type="button" data-tip="${isDebug ? '跟随调试已开启：API 流量将走本地调试代理进入抓包列表' : '开启跟随调试（流量进入抓包列表并命中拦截器）'}">${qSvg('ic_tab_capture', 'qi', 'width="15" height="15"')}
+        <input class="rest-url-in" id="restUrlIn" type="text" value="${esc(fullUrl)}" placeholder="${esc(QI18N.t('re2.url_ph'))}" spellcheck="false" autocomplete="off">
+        <button class="rest-proto-btn" id="restProtoBtn" type="button" data-tip="${esc(QI18N.t('re2.proto_tip'))}">${esc(protoLabel)}</button>
+        <button class="rest-dbg-btn${isDebug ? ' on' : ''}" id="restDbgBtn" type="button" data-tip="${esc(QI18N.t(isDebug ? 're2.dbg_on_tip' : 're2.dbg_off_tip'))}">${qSvg('ic_tab_capture', 'qi', 'width="15" height="15"')}
         </button>
       </div>
       <div class="rest-send-grp">
-        <button class="rest-send-btn${busy ? ' busy' : ''}" id="restSendBtn" type="button" data-tip="发送当前请求" data-tip-k="Ctrl+Enter">${busy ? '取消' : '发送'}</button>
-        <button class="rest-send-arr${busy ? ' busy' : ''}" id="restSendArr" type="button" data-tip="批量发送 / 导入导出">▾</button>
+        <button class="rest-send-btn${busy ? ' busy' : ''}" id="restSendBtn" type="button" data-tip="${esc(QI18N.t('re2.send_tip'))}" data-tip-k="Ctrl+Enter">${esc(QI18N.t(busy ? 'common.cancel' : 're2.send_btn'))}</button>
+        <button class="rest-send-arr${busy ? ' busy' : ''}" id="restSendArr" type="button" data-tip="${esc(QI18N.t('re2.batch_tip'))}">▾</button>
       </div>
-      <button class="btn sm" id="restSaveBtn" type="button" data-tip="保存到 API 集合" data-tip-k="Ctrl+S">保存</button>
-      <button class="qicon" id="restMoreBtn" type="button" data-tip="更多操作">${qSvg('ic_action_more')}</button>
+      <button class="btn sm" id="restSaveBtn" type="button" data-tip="${esc(QI18N.t('re2.save_tip'))}" data-tip-k="Ctrl+S">${esc(QI18N.t('common.save'))}</button>
+      <button class="qicon" id="restMoreBtn" type="button" data-tip="${esc(QI18N.t('re2.more_ops'))}">${qSvg('ic_action_more')}</button>
     </div>
     <div class="rest-split${restState.respMax ? ' resp-max' : ''}" data-layout="${layout}">
       <div class="rest-req-pane" id="restReqPane" ${reqPaneFlex}>
         <div class="rest-tabs" id="restReqTabs">
           ${[
-            ['params', '参数'],
-            ['headers', '请求头'],
-            ['body', '请求体'],
-            ['auth', '授权'],
-            ['script', '脚本与提取'],
-            ['doc', '文档'],
-            ['settings', '设置'],
+            ['params', QI18N.t('re2.tab_params')],
+            ['headers', QI18N.t('re2.tab_headers')],
+            ['body', QI18N.t('re2.tab_body')],
+            ['auth', QI18N.t('re2.tab_auth')],
+            ['script', QI18N.t('re2.tab_script')],
+            ['doc', QI18N.t('re2.tab_doc')],
+            ['settings', QI18N.t('re2.tab_settings')],
           ].map(([id, lbl]) =>
             `<div class="rest-tab${tab.requestTab === id ? ' active' : ''}" data-rtab="${id}">${lbl}<span class="rest-tab-badge"></span></div>`
           ).join('')}
@@ -67,8 +67,8 @@ function renderApiTab(stage, tab){
       <div class="rest-resp-pane qd-root" id="restRespPane"></div>
     </div>
     <div class="rest-debug-bar" id="restDebugBar"${isDebug ? '' : ' hidden'}>
-      <span>跟随调试模式：API 流量将被拦截</span>
-      <button class="rest-dbg-off" id="restDbgOffBtn" type="button">关闭</button>
+      <span>${esc(QI18N.t('re2.dbg_banner'))}</span>
+      <button class="rest-dbg-off" id="restDbgOffBtn" type="button">${esc(QI18N.t('rr.find_close'))}</button>
     </div>`;
 
   syncReqTabBadges(tab);
@@ -106,7 +106,7 @@ function renderApiTab(stage, tab){
           tab.api = next;
           markDirty(tab);
           renderApiTab(stage, tab);
-          toast('已自动解析粘贴的 cURL');
+          toast(QI18N.t('re2.curl_parsed'));
         }
       }).catch(()=>{});
     }
@@ -139,7 +139,7 @@ function renderApiTab(stage, tab){
     api.settings.proxy.type = (api.settings.proxy.type === 'debug') ? 'system' : 'debug';
     markDirty(tab);
     renderApiTab(stage, tab);
-    toast(api.settings.proxy.type === 'debug' ? '已开启跟随调试（流量将进入抓包列表）' : '已关闭跟随调试');
+    toast(QI18N.t(api.settings.proxy.type === 'debug' ? 're2.dbg_turned_on' : 're2.dbg_turned_off'));
   };
   q('restDbgBtn').onclick = toggleDebug;
   q('restDbgOffBtn').onclick = toggleDebug;
@@ -208,7 +208,7 @@ async function sendApiTab(tab){
   if(activeTab() === tab){
     const btn = q('restSendBtn');
     const arr = q('restSendArr');
-    if(btn){ btn.textContent = '取消'; btn.classList.add('busy'); }
+    if(btn){ btn.textContent = QI18N.t('common.cancel'); btn.classList.add('busy'); }
     if(arr) arr.classList.add('busy');
     renderRespPane(tab);
   }
@@ -235,7 +235,7 @@ async function sendApiTab(tab){
         }
       }
     } else {
-      tab.lastResult = { error: (res && res.error) || '发送失败', metrics: {} };
+      tab.lastResult = { error: (res && res.error) || QI18N.t('re2.send_fail'), metrics: {} };
     }
   }catch(e){
     tab.lastResult = { error: String(e && e.message || e), metrics: {} };
@@ -246,7 +246,7 @@ async function sendApiTab(tab){
     if(activeTab() === tab){
       const btn = q('restSendBtn');
       const arr = q('restSendArr');
-      if(btn){ btn.textContent = '发送'; btn.classList.remove('busy'); }
+      if(btn){ btn.textContent = QI18N.t('re2.send_btn'); btn.classList.remove('busy'); }
       if(arr) arr.classList.remove('busy');
       renderRespPane(tab);
     }
@@ -267,13 +267,13 @@ function sendAllTabs(){
   apiTabs.forEach(t => {
     if(!restState.busyTabs.has(t.key)) sendApiTab(t);
   });
-  toast(`已并发发送 ${apiTabs.length} 个请求`);
+  toast(QI18N.t('re2.sent_n', { n: apiTabs.length }));
 }
 
 function cancelAllTabs(){
   const busy = restState.tabs.filter(t => t.kind === 'api' && restState.busyTabs.has(t.key));
   busy.forEach(t => cancelApiTab(t));
-  if(busy.length) toast(`已取消 ${busy.length} 个在途请求`);
+  if(busy.length) toast(QI18N.t('re2.cancelled_n', { n: busy.length }));
 }
 
 // ---------- KV 通用工具与末行幽灵行 ----------
@@ -348,34 +348,34 @@ function renderKVEditor(host, list, opts){
     const isGhost = idx == null;
     return `<tr class="${isGhost ? 'ghost' : (r.disabled ? 'disabled' : '')}" ${isGhost ? 'data-ghost="1"' : `data-idx="${idx}"`}>
       <td><input type="checkbox" class="kv-en"${isGhost ? ' disabled' : (r.disabled ? '' : ' checked')}></td>
-      <td><input class="rest-kv-in kv-k" value="${esc(r.key || '')}" placeholder="${isGhost ? `键 ${ghostNum}` : 'Key'}"${opts.keyDatalist ? ` data-qhdr-suggest="1"` : ''}></td>
-      <td><input class="rest-kv-in kv-v" value="${esc(r.value || '')}" placeholder="${isGhost ? `值 ${ghostNum}` : 'Value'}"></td>
-      <td><input class="rest-kv-in kv-d" value="${esc(r.desc || '')}" placeholder="${isGhost ? '说明' : '说明'}"></td>
-      <td>${isGhost ? '' : `<button class="rest-kv-del" type="button" data-del="${idx}" data-tip="删除此行">×</button>`}</td>
+      <td><input class="rest-kv-in kv-k" value="${esc(r.key || '')}" placeholder="${isGhost ? QI18N.t('re2.ghost_key', { n: ghostNum }) : 'Key'}"${opts.keyDatalist ? ` data-qhdr-suggest="1"` : ''}></td>
+      <td><input class="rest-kv-in kv-v" value="${esc(r.value || '')}" placeholder="${isGhost ? QI18N.t('re2.ghost_val', { n: ghostNum }) : 'Value'}"></td>
+      <td><input class="rest-kv-in kv-d" value="${esc(r.desc || '')}" placeholder="${QI18N.t('re2.desc_lbl')}"></td>
+      <td>${isGhost ? '' : `<button class="rest-kv-del" type="button" data-del="${idx}" data-tip="${esc(QI18N.t('re2.del_row'))}">×</button>`}</td>
     </tr>`;
   };
 
   host.innerHTML = `
     <div class="rest-kv-bar">
-      <button class="btn sm" id="restKvAdd" type="button">+ 添加</button>
-      <button class="btn sm" id="restKvMode" type="button">${isText ? '表格模式' : '文本模式'}</button>
-      <button class="btn sm" id="restKvClear" type="button">清空</button>
+      <button class="btn sm" id="restKvAdd" type="button">${esc(QI18N.t('re2.add_row'))}</button>
+      <button class="btn sm" id="restKvMode" type="button">${esc(QI18N.t(isText ? 're2.mode_table' : 're2.mode_text'))}</button>
+      <button class="btn sm" id="restKvClear" type="button">${esc(QI18N.t('rs.clear_btn'))}</button>
       ${opts.extraBtnHtml || ''}
-      <span class="rest-form-hint u-mla">${isText ? '每行 key: value，Ctrl+/ 注释禁用' : '支持 <<变量>> 引用'}</span>
+      <span class="rest-form-hint u-mla">${esc(QI18N.t(isText ? 're2.kv_hint_text' : 're2.kv_hint_table'))}</span>
     </div>
     ${isText
       ? `<textarea class="rest-text-ta" id="restKvTa" spellcheck="false" placeholder="key: value">${esc(kvToText(rows))}</textarea>`
       : `<table class="rest-kv-table">
           <thead><tr>
-            <th class="rest-col-chk"><input type="checkbox" id="restKvAll"${allChecked ? ' checked' : ''}${visibleRows.length ? '' : ' disabled'} data-tip="全选 / 取消全选"></th>
-            <th>键</th><th>值</th><th class="rest-col-desc">说明</th><th class="rest-col-del"></th>
+            <th class="rest-col-chk"><input type="checkbox" id="restKvAll"${allChecked ? ' checked' : ''}${visibleRows.length ? '' : ' disabled'} data-tip="${esc(QI18N.t('re2.select_all_tip'))}"></th>
+            <th>${esc(QI18N.t('re2.col_key'))}</th><th>${esc(QI18N.t('re2.col_val'))}</th><th class="rest-col-desc">${esc(QI18N.t('re2.desc_lbl'))}</th><th class="rest-col-del"></th>
           </tr></thead>
           <tbody id="restKvTbody">
             ${inherited.map(ih => `<tr class="inherited${ih.disabled ? ' disabled' : ''}" data-ih-key="${esc(ih.key)}">
               <td><input type="checkbox" class="ih-en"${ih.toggleable ? '' : ' disabled'}${ih.disabled ? '' : ' checked'}></td>
               <td><input class="rest-kv-in" value="${esc(ih.key)}" readonly></td>
               <td><input class="rest-kv-in" value="${esc(ih.value)}" readonly></td>
-              <td><span class="rest-kv-tag${ih.overridden ? ' ovr' : ''}">${esc(ih.tag || '继承')}</span></td>
+              <td><span class="rest-kv-tag${ih.overridden ? ' ovr' : ''}">${esc(ih.tag || QI18N.t('re2.tag_inherited'))}</span></td>
               <td></td>
             </tr>`).join('')}
             ${visibleRows.map(({ r, i }) => renderRowHtml(r, i, 0)).join('')}
@@ -484,7 +484,7 @@ function renderKVEditor(host, list, opts){
       if(en){ en.disabled = false; en.checked = true; }
       kEl.placeholder = 'Key';
       vEl.placeholder = 'Value';
-      gtr.lastElementChild.innerHTML = `<button class="rest-kv-del" type="button" data-del="${idx}" data-tip="删除此行">×</button>`;
+      gtr.lastElementChild.innerHTML = `<button class="rest-kv-del" type="button" data-del="${idx}" data-tip="${esc(QI18N.t('re2.del_row'))}">×</button>`;
       kEl.oninput = null; vEl.oninput = null; dEl.oninput = null;
       bindDataRow(gtr);
       opts.onChange();
@@ -517,7 +517,7 @@ function buildInternalHeaderRows(api, inhHeaders){
 
   const list = [];
   if(api.settings && api.settings.autoId){
-    list.push({ key: 'Qing-Id', value: '自动生成 qing-id-{UUID}', toggleable: true });
+    list.push({ key: 'Qing-Id', value: QI18N.t('re2.auto_uuid', { sample: '{UUID}' }), toggleable: true });
   }
   if(hostVal){
     list.push({ key: 'Host', value: hostVal, toggleable: false });
@@ -526,14 +526,14 @@ function buildInternalHeaderRows(api, inhHeaders){
     { key: 'User-Agent', value: 'qing/1.2', toggleable: true },
     { key: 'Accept', value: '*/*', toggleable: true },
     { key: 'Accept-Encoding', value: 'gzip, deflate, br', toggleable: true },
-    { key: 'Connection', value: (api.settings && api.settings.protocol === 'http2') ? 'HTTP/2 多路复用' : 'keep-alive', toggleable: false }
+    { key: 'Connection', value: (api.settings && api.settings.protocol === 'http2') ? QI18N.t('re2.h2_mux') : 'keep-alive', toggleable: false }
   );
   if(api.body && api.body.mode && api.body.mode !== 'none'){
     const ct = autoContentTypeHint(api.body);
     if(ct && api.body.mode !== 'raw'){
       list.push({ key: 'Content-Type', value: ct, toggleable: true });
     }
-    list.push({ key: 'Content-Length', value: '默认自动计算', toggleable: false });
+    list.push({ key: 'Content-Length', value: QI18N.t('re2.auto_cl'), toggleable: false });
   }
   if(api.settings && api.settings.autoCookie && urlSpec.base){
     const matched = (restState.cookies || []).filter(c => hostVal && hostVal.toLowerCase().endsWith((c.domain || '').replace(/^\./, '').toLowerCase()));
@@ -542,7 +542,7 @@ function buildInternalHeaderRows(api, inhHeaders){
     }
   }
   if(api.auth && api.auth.mode && api.auth.mode !== 'none'){
-    list.push({ key: 'Authorization', value: `来自授权 (${api.auth.mode})`, toggleable: false });
+    list.push({ key: 'Authorization', value: QI18N.t('re2.from_auth', { mode: api.auth.mode }), toggleable: false });
   }
 
   return list.map(ih => {
@@ -555,7 +555,7 @@ function buildInternalHeaderRows(api, inhHeaders){
       toggleable: ih.toggleable,
       disabled: dis,
       overridden: ovr,
-      tag: ovr ? '已被覆盖' : '内置',
+      tag: QI18N.t(ovr ? 're2.tag_overridden' : 're2.tag_builtin'),
     };
   });
 }
@@ -574,7 +574,7 @@ function renderReqSubPane(tab){
     };
     renderKVEditor(body, api.url.query, {
       modeKey: tab.key + ':params',
-      inherited: inh.query.map(x => Object.assign({}, x, { tag: '继承' })),
+      inherited: inh.query.map(x => Object.assign({}, x, { tag: QI18N.t('re2.tag_inherited') })),
       onChange: () => { syncUrl(); markDirty(tab); },
       onReplace: (arr) => { api.url.query = arr; syncUrl(); markDirty(tab); },
     });
@@ -586,7 +586,7 @@ function renderReqSubPane(tab){
     api.headers = api.headers || [];
     const internalRows = buildInternalHeaderRows(api, inh.headers);
     const showInt = !!api.showInternalHeaders;
-    const inhRows = inh.headers.map(x => Object.assign({}, x, { tag: '继承' }));
+    const inhRows = inh.headers.map(x => Object.assign({}, x, { tag: QI18N.t('re2.tag_inherited') }));
     const cookieRows = api.headers.filter(h => !h.internal && !h.disabled && /^cookie$/i.test(h.key || ''));
     const canMerge = cookieRows.length > 1;
     const canSplit = cookieRows.some(c => (c.value || '').includes(';'));
@@ -596,15 +596,15 @@ function renderReqSubPane(tab){
       keyDatalist: 'restCommonHeadersList',
       inherited: showInt ? [...internalRows, ...inhRows] : inhRows,
       extraBtnHtml: `
-        <button class="btn sm" id="restToggleInternalHdr" type="button" data-tip="切换显示/隐藏内置自动请求头">${showInt ? '隐藏内置头' : `显示内置头 (已隐藏${internalRows.length}项)`}</button>
-        ${canSplit ? `<button class="btn sm" id="restSplitCookieBtn" type="button" data-tip="将多段 Cookie 拆分为独立行以便逐项禁用">拆分 Cookie</button>` : ''}
-        ${canMerge ? `<button class="btn sm" id="restMergeCookieBtn" type="button" data-tip="将多条 Cookie 请求头合并为一条">合并 Cookies</button>` : ''}`,
+        <button class="btn sm" id="restToggleInternalHdr" type="button" data-tip="${esc(QI18N.t('re2.toggle_int_tip'))}">${esc(showInt ? QI18N.t('re2.hide_int') : QI18N.t('re2.show_int_n', { n: internalRows.length }))}</button>
+        ${canSplit ? `<button class="btn sm" id="restSplitCookieBtn" type="button" data-tip="${esc(QI18N.t('re2.split_cookie_tip'))}">${esc(QI18N.t('re2.split_cookie'))}</button>` : ''}
+        ${canMerge ? `<button class="btn sm" id="restMergeCookieBtn" type="button" data-tip="${esc(QI18N.t('re2.merge_cookie_tip'))}">${esc(QI18N.t('re2.merge_cookies'))}</button>` : ''}`,
       bindExtra: () => {
         const b = q('restToggleInternalHdr');
         if(b) b.onclick = () => { api.showInternalHeaders = !api.showInternalHeaders; renderReqSubPane(tab); };
         const sp = q('restSplitCookieBtn');
         if(sp) sp.onclick = async () => {
-          if(!(await confirmAction('拆分 Cookie', '确定将 Cookie 请求头拆分成多行以便单独勾选控制吗？'))) return;
+          if(!(await confirmAction(QI18N.t('re2.split_cookie'), QI18N.t('re2.split_cookie_cfm')))) return;
           const next = [];
           api.headers.forEach(h => {
             if(!h.internal && !h.disabled && /^cookie$/i.test(h.key || '') && (h.value || '').includes(';')){
@@ -621,7 +621,7 @@ function renderReqSubPane(tab){
         };
         const mg = q('restMergeCookieBtn');
         if(mg) mg.onclick = async () => {
-          if(!(await confirmAction('合并 Cookies', '是否合并全部启用的自定义 Cookie 请求头为单行？'))) return;
+          if(!(await confirmAction(QI18N.t('re2.merge_cookies'), QI18N.t('re2.merge_cookie_cfm')))) return;
           const vals = [];
           let insertIdx = -1;
           const next = [];
@@ -672,12 +672,12 @@ function renderReqSubPane(tab){
     api.documentation = api.documentation || { content: '' };
     const isPrev = !!restState.docPreview[tab.key];
     body.innerHTML = `<div class="rest-kv-bar">
-        <span>接口文档 (Markdown)</span>
-        <button class="btn sm u-mla" id="restDocModeBtn" type="button">${isPrev ? '编辑模式' : '预览 Markdown'}</button>
+        <span>${esc(QI18N.t('re2.doc_title'))}</span>
+        <button class="btn sm u-mla" id="restDocModeBtn" type="button">${esc(QI18N.t(isPrev ? 're2.doc_edit' : 're2.doc_preview'))}</button>
       </div>
       ${isPrev
         ? `<div class="rest-md-preview">${renderMarkdownSafe(api.documentation.content || '')}</div>`
-        : `<textarea class="rest-text-ta" id="restDocTa" placeholder="在此编写接口说明、示例或注意事项…">${esc(api.documentation.content || '')}</textarea>`}`;
+        : `<textarea class="rest-text-ta" id="restDocTa" placeholder="${esc(QI18N.t('re2.doc_ph'))}">${esc(api.documentation.content || '')}</textarea>`}`;
     q('restDocModeBtn').onclick = () => { restState.docPreview[tab.key] = !isPrev; renderReqSubPane(tab); };
     if(!isPrev){
       q('restDocTa').oninput = () => { api.documentation.content = q('restDocTa').value; api.documentation.updatedAt = Date.now(); markDirty(tab); };
@@ -693,7 +693,12 @@ function renderMarkdownSafe(md){
   const lines = String(md || '').replace(/\r\n/g, '\n').split('\n');
   let html = '';
   let inCode = false;
+  let codeLang = '';
   let codeBuf = [];
+  const renderCodeBlock = (raw, lang) => {
+    const hl = (typeof window.qhl === 'function') ? window.qhl(raw, lang || 'plain') : esc(raw);
+    return `<pre${lang ? ` data-lang="${esc(lang)}"` : ''}><code>${hl}</code></pre>`;
+  };
   const inline = (s) => esc(s)
     .replace(/`([^`]+)`/g, '<code>$1</code>')
     .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
@@ -702,10 +707,12 @@ function renderMarkdownSafe(md){
   for(const ln of lines){
     if(ln.startsWith('```')){
       if(inCode){
-        html += `<pre><code>${esc(codeBuf.join('\n'))}</code></pre>`;
+        html += renderCodeBlock(codeBuf.join('\n'), codeLang);
         codeBuf = [];
+        codeLang = '';
         inCode = false;
       } else {
+        codeLang = ln.slice(3).trim().split(/\s+/)[0] || '';
         inCode = true;
       }
       continue;
@@ -718,8 +725,8 @@ function renderMarkdownSafe(md){
     else if(ln.trim() === '') html += '<div class="rest-md-gap"></div>';
     else html += `<div>${inline(ln)}</div>`;
   }
-  if(inCode && codeBuf.length) html += `<pre><code>${esc(codeBuf.join('\n'))}</code></pre>`;
-  return html || '<span class="rest-form-hint">暂无文档内容</span>';
+  if(inCode && codeBuf.length) html += renderCodeBlock(codeBuf.join('\n'), codeLang);
+  return html || `<span class="rest-form-hint">${esc(QI18N.t('re2.doc_empty'))}</span>`;
 }
 
 function ensureHeaderDatalist(){
@@ -734,7 +741,7 @@ function autoContentTypeHint(b){
     case 'xml': return 'application/xml; charset=utf-8';
     case 'urlencode': return 'application/x-www-form-urlencoded';
     case 'multipart': return 'multipart/form-data; boundary=…';
-    case 'binary': return '自动按文件扩展名推导';
+    case 'binary': return QI18N.t('re2.bin_auto_ct');
     default: return '';
   }
 }
@@ -744,7 +751,7 @@ function renderReqBodyPane(body, tab){
   const b = api.body = api.body || { mode: 'none' };
   const modes = [
     ['none','none'], ['json','JSON'], ['text','Text'], ['xml','XML'],
-    ['raw','Raw'], ['urlencode','Urlencode'], ['multipart','Form-data'], ['binary','文件']
+    ['raw','Raw'], ['urlencode','Urlencode'], ['multipart','Form-data'], ['binary',QI18N.t('re2.body_file')]
   ];
   body.innerHTML = `
     <div class="rest-body-modes">
@@ -758,7 +765,7 @@ function renderReqBodyPane(body, tab){
 
   const box = q('restBodyContent');
   if(b.mode === 'none'){
-    box.innerHTML = `<div class="rest-empty">当前请求无请求体（支持 GET 切换为其它模式携带 Body）</div>`;
+    box.innerHTML = `<div class="rest-empty">${esc(QI18N.t('re2.body_none_hint'))}</div>`;
     return;
   }
   if(b.mode === 'urlencode'){
@@ -778,8 +785,8 @@ function renderReqBodyPane(body, tab){
       const mpAsText = b.multiparts.filter(p => p.type !== 2).map(p => (p.disabled ? '// ' : '') + (p.name || '') + ': ' + (p.payload || '')).join('\n');
       box.innerHTML = `
         <div class="rest-kv-bar">
-          <button class="btn sm" id="restMpMode" type="button">表格模式</button>
-          <span class="rest-form-hint u-mla">每行 name: value（文件分片仅在表格模式编辑）</span>
+          <button class="btn sm" id="restMpMode" type="button">${esc(QI18N.t('re2.mode_table'))}</button>
+          <span class="rest-form-hint u-mla">${esc(QI18N.t('re2.mp_hint'))}</span>
         </div>
         <textarea class="rest-text-ta" id="restMpTa" spellcheck="false" placeholder="field: value">${esc(mpAsText)}</textarea>`;
       q('restMpMode').onclick = () => { restState.kvTextMode[mpKey] = false; renderReqBodyPane(body, tab); };
@@ -802,12 +809,12 @@ function renderReqBodyPane(body, tab){
 
     box.innerHTML = `
       <div class="rest-kv-bar">
-        <button class="btn sm" id="restMpAddText" type="button">+ 文本字段</button>
-        <button class="btn sm" id="restMpAddFile" type="button">+ 文件字段</button>
-        <button class="btn sm" id="restMpMode" type="button">文本模式</button>
+        <button class="btn sm" id="restMpAddText" type="button">${esc(QI18N.t('re2.mp_add_text'))}</button>
+        <button class="btn sm" id="restMpAddFile" type="button">${esc(QI18N.t('re2.mp_add_file'))}</button>
+        <button class="btn sm" id="restMpMode" type="button">${esc(QI18N.t('re2.mode_text'))}</button>
       </div>
       <table class="rest-kv-table">
-        <thead><tr><th class="rest-col-chk"></th><th class="rest-col-type">类型</th><th class="rest-col-desc">字段名</th><th>值 / 文件</th><th class="rest-col-hdr">头部</th><th class="rest-col-del"></th></tr></thead>
+        <thead><tr><th class="rest-col-chk"></th><th class="rest-col-type">${esc(QI18N.t('re2.col_type'))}</th><th class="rest-col-desc">${esc(QI18N.t('re2.col_field'))}</th><th>${esc(QI18N.t('re2.col_val_file'))}</th><th class="rest-col-hdr">${esc(QI18N.t('re2.col_hdr'))}</th><th class="rest-col-del"></th></tr></thead>
         <tbody id="restMpBody">
           ${b.multiparts.map((p, i) => {
             const hCnt = (p.headers || []).filter(h => !h.disabled && h.key).length;
@@ -815,15 +822,15 @@ function renderReqBodyPane(body, tab){
             const expanded = !!restState.mpExpanded[expKey];
             return `<tr class="${p.disabled ? 'disabled' : ''}" data-mp="${i}">
               <td><input type="checkbox" class="mp-en"${p.disabled ? '' : ' checked'}></td>
-              <td><select data-qsel class="finput mp-type rest-kv-sel"><option value="0"${p.type===0?' selected':''}>单行文本</option><option value="1"${p.type===1?' selected':''}>多行文本</option><option value="2"${p.type===2?' selected':''}>文件</option></select></td>
+              <td><select data-qsel class="finput mp-type rest-kv-sel"><option value="0"${p.type===0?' selected':''}>${esc(QI18N.t('re2.mp_single'))}</option><option value="1"${p.type===1?' selected':''}>${esc(QI18N.t('re2.mp_multi'))}</option><option value="2"${p.type===2?' selected':''}>${esc(QI18N.t('re2.body_file'))}</option></select></td>
               <td><input class="rest-kv-in mp-name" value="${esc(p.name || '')}" placeholder="name"></td>
               <td>${p.type === 2
-                ? `<div class="qfile"><input type="file" class="mp-file"><button class="btn sm qfile-btn mp-fpick" type="button">选择文件</button><span class="qfile-name${(p.fileName || p.payload) ? ' has-file' : ''}">${esc(p.fileName || p.payload || '未选文件')}</span>${p.contentBase64 ? `<button class="btn sm mp-fclr" type="button">清除</button>` : ''}</div>`
+                ? `<div class="qfile"><input type="file" class="mp-file"><button class="btn sm qfile-btn mp-fpick" type="button">${esc(QI18N.t('re2.pick_file'))}</button><span class="qfile-name${(p.fileName || p.payload) ? ' has-file' : ''}">${esc(p.fileName || p.payload || QI18N.t('re2.no_file_short'))}</span>${p.contentBase64 ? `<button class="btn sm mp-fclr" type="button">${esc(QI18N.t('re2.clear_btn'))}</button>` : ''}</div>`
                 : (p.type === 1
-                  ? `<textarea class="rest-kv-ta mp-val" placeholder="多行文本值">${esc(p.payload || '')}</textarea>`
+                  ? `<textarea class="rest-kv-ta mp-val" placeholder="${esc(QI18N.t('re2.mp_multi_ph'))}">${esc(p.payload || '')}</textarea>`
                   : `<input class="rest-kv-in mp-val" value="${esc(p.payload || '')}" placeholder="value">`)}</td>
-              <td><button class="btn sm mp-hdr-btn" type="button" data-mphdr="${i}">头部${hCnt ? `(${hCnt})` : ''}</button></td>
-              <td><button class="rest-kv-del" data-mpdel="${i}" type="button" data-tip="删除此分片">×</button></td>
+              <td><button class="btn sm mp-hdr-btn" type="button" data-mphdr="${i}">${esc(QI18N.t('re2.col_hdr'))}${hCnt ? `(${hCnt})` : ''}</button></td>
+              <td><button class="rest-kv-del" data-mpdel="${i}" type="button" data-tip="${esc(QI18N.t('re2.del_part'))}">×</button></td>
             </tr>${expanded ? `<tr class="rest-mp-hdr-row"><td colspan="6"><div id="mpHdrHost_${i}"></div></td></tr>` : ''}`;
           }).join('')}
         </tbody>
@@ -888,17 +895,17 @@ function renderReqBodyPane(body, tab){
   if(b.mode === 'binary'){
     const approxBytes = b.contentBase64 ? Math.floor(b.contentBase64.length * 0.75) : 0;
     box.innerHTML = `<div class="rest-form">
-      <div class="rest-form-row"><span class="rest-form-lbl">选择上传文件</span>
+      <div class="rest-form-row"><span class="rest-form-lbl">${esc(QI18N.t('re2.upload_file'))}</span>
         <div class="rest-form-ctrl">
           <div class="qfile">
             <input type="file" id="restBinFile">
-            <button class="btn sm qfile-btn" id="restBinPick" type="button">选择文件</button>
-            <span class="qfile-name${(b.fileName || b.path) ? ' has-file' : ''}">${esc(b.fileName || b.path || '未选择文件')}${approxBytes ? ` (${fmtBytes(approxBytes)})` : ''}</span>
-            ${(b.contentBase64 || b.fileName) ? `<button class="btn sm" id="restBinClr" type="button">清除</button>` : ''}
+            <button class="btn sm qfile-btn" id="restBinPick" type="button">${esc(QI18N.t('re2.pick_file'))}</button>
+            <span class="qfile-name${(b.fileName || b.path) ? ' has-file' : ''}">${esc(b.fileName || b.path || QI18N.t('re2.no_file'))}${approxBytes ? ` (${fmtBytes(approxBytes)})` : ''}</span>
+            ${(b.contentBase64 || b.fileName) ? `<button class="btn sm" id="restBinClr" type="button">${esc(QI18N.t('re2.clear_btn'))}</button>` : ''}
           </div>
         </div>
       </div>
-      <div class="rest-form-row"><span class="rest-form-lbl">或本地路径</span>
+      <div class="rest-form-row"><span class="rest-form-lbl">${esc(QI18N.t('re2.or_local_path'))}</span>
         <div class="rest-form-ctrl"><input class="finput u-flex1" id="restBinPath" value="${esc(b.path || '')}" placeholder="C:\\path\\to\\file.bin"></div>
       </div>
     </div>`;
@@ -923,8 +930,8 @@ function renderReqBodyPane(body, tab){
   // text / json / xml / raw
   box.innerHTML = `<div class="rest-cm-wrap">
     <div class="edx-head">
-      <span class="rest-form-hint">支持 Ctrl+F 查找替换${b.mode === 'json' ? ' · 支持 // 与 /* */ 注释（发送时自动剥离）' : ''}</span>
-      ${b.mode === 'json' ? `<button class="btn sm" id="restJsonFmt" type="button">格式化</button><button class="btn sm" id="restJsonMin" type="button">压缩</button>` : ''}
+      <span class="rest-form-hint">${esc(QI18N.t('re2.raw_hint_find'))}${b.mode === 'json' ? esc(QI18N.t('re2.raw_hint_json_c')) : ''}</span>
+      ${b.mode === 'json' ? `<button class="btn sm" id="restJsonFmt" type="button">${esc(QI18N.t('re2.fmt_btn'))}</button><button class="btn sm" id="restJsonMin" type="button">${esc(QI18N.t('re2.min_btn'))}</button>` : ''}
       <span class="edx-acts u-mla" id="restBodyEdxActs"></span>
     </div>
     <textarea class="rest-text-ta" id="restBodyTa" spellcheck="false">${esc(b.text || '')}</textarea>
@@ -935,13 +942,13 @@ function renderReqBodyPane(body, tab){
     const hasComments = (s) => /(^|\s)\/\/|\/\*/.test(s);
     const applyJson = (pretty) => {
       const raw = ta.value || '';
-      if(hasComments(raw)){ toast('包含注释的 JSON 暂不支持格式化或压缩'); return; }
+      if(hasComments(raw)){ toast(QI18N.t('re2.json_comment_err')); return; }
       try{
         const obj = JSON.parse(raw);
         b.text = pretty ? JSON.stringify(obj, null, 2) : JSON.stringify(obj);
         markDirty(tab);
         renderReqBodyPane(body, tab);
-      }catch(_){ toast('JSON 语法无效，无法格式化'); }
+      }catch(_){ toast(QI18N.t('re2.json_bad_err')); }
     };
     q('restJsonFmt').onclick = () => applyJson(true);
     q('restJsonMin').onclick = () => applyJson(false);
@@ -960,11 +967,11 @@ function renderReqAuthPane(body, tab, targetApi){
   const api = targetApi || tab.api;
   const auth = api.auth = api.auth || { mode: 'none' };
   const modes = [
-    ['inherit','继承集合'], ['none','无授权'], ['basic','Basic Auth'],
+    ['inherit',QI18N.t('re2.auth_inherit')], ['none',QI18N.t('re2.auth_none')], ['basic','Basic Auth'],
     ['bearer','Bearer Token'], ['apikey','API Key'], ['digest','Digest Auth']
   ];
   body.innerHTML = `<div class="rest-form">
-    <div class="rest-form-row"><span class="rest-form-lbl">授权方式</span>
+    <div class="rest-form-row"><span class="rest-form-lbl">${esc(QI18N.t('re2.auth_type'))}</span>
       <div class="rest-form-ctrl">
         <select data-qsel class="finput" id="restAuthMode">${modes.map(([v,l]) => `<option value="${v}"${auth.mode===v?' selected':''}>${l}</option>`).join('')}</select>
       </div>
@@ -974,7 +981,7 @@ function renderReqAuthPane(body, tab, targetApi){
   q('restAuthMode').onchange = () => { auth.mode = q('restAuthMode').value; markDirty(tab); renderReqAuthPane(body, tab, targetApi); };
   const fbox = q('restAuthFields');
   if(auth.mode === 'inherit'){
-    fbox.innerHTML = `<div class="rest-form-hint">将从所属集合或父文件夹继承授权配置（未入集合时等效无授权）。</div>`;
+    fbox.innerHTML = `<div class="rest-form-hint">${esc(QI18N.t('re2.auth_inherit_hint'))}</div>`;
   } else if(auth.mode === 'basic'){
     auth.basic = auth.basic || { key: '', value: '' };
     fbox.innerHTML = `
@@ -986,7 +993,7 @@ function renderReqAuthPane(body, tab, targetApi){
     attachVarAutocomplete(q('authBv'), ()=>{ auth.basic.value = q('authBv').value; markDirty(tab); });
   } else if(auth.mode === 'bearer'){
     auth.bearer = auth.bearer || { token: '' };
-    fbox.innerHTML = `<div class="rest-form-row"><span class="rest-form-lbl">Token</span><input class="finput rest-form-ctrl" id="authTok" value="${esc(auth.bearer.token || '')}" placeholder="支持 <<token>> 变量"></div>`;
+    fbox.innerHTML = `<div class="rest-form-row"><span class="rest-form-lbl">Token</span><input class="finput rest-form-ctrl" id="authTok" value="${esc(auth.bearer.token || '')}" placeholder="${esc(QI18N.t('re2.auth_tok_ph'))}"></div>`;
     q('authTok').oninput = () => { auth.bearer.token = q('authTok').value; markDirty(tab); };
     attachVarAutocomplete(q('authTok'), ()=>{ auth.bearer.token = q('authTok').value; markDirty(tab); });
   } else if(auth.mode === 'apikey'){
@@ -994,8 +1001,8 @@ function renderReqAuthPane(body, tab, targetApi){
     fbox.innerHTML = `
       <div class="rest-form-row"><span class="rest-form-lbl">Key</span><input class="finput rest-form-ctrl" id="authAk" value="${esc(auth.apikey.key || '')}"></div>
       <div class="rest-form-row"><span class="rest-form-lbl">Value</span><input class="finput rest-form-ctrl" id="authAv" value="${esc(auth.apikey.value || '')}"></div>
-      <div class="rest-form-row"><span class="rest-form-lbl">添加到</span>
-        <select data-qsel class="finput rest-form-ctrl" id="authAt"><option value="0"${auth.apikey.type===0?' selected':''}>Header</option><option value="1"${auth.apikey.type===1?' selected':''}>Query 参数</option></select>
+      <div class="rest-form-row"><span class="rest-form-lbl">${esc(QI18N.t('re2.auth_add_to'))}</span>
+        <select data-qsel class="finput rest-form-ctrl" id="authAt"><option value="0"${auth.apikey.type===0?' selected':''}>Header</option><option value="1"${auth.apikey.type===1?' selected':''}>${esc(QI18N.t('re2.auth_query'))}</option></select>
       </div>`;
     q('authAk').oninput = () => { auth.apikey.key = q('authAk').value; markDirty(tab); };
     q('authAv').oninput = () => { auth.apikey.value = q('authAv').value; markDirty(tab); };
@@ -1009,10 +1016,10 @@ function renderReqAuthPane(body, tab, targetApi){
       <div class="rest-form-row"><span class="rest-form-lbl">Password</span><input class="finput rest-form-ctrl" id="authDp" value="${esc(d.password || '')}"></div>
       <div class="rest-form-row"><span class="rest-form-lbl">Algorithm</span>
         <select data-qsel class="finput rest-form-ctrl" id="authDa">
-          ${['','md5','md5-sess','sha256','sha256-sess','sha512','sha512-sess','sha512-256','sha512-256-sess'].map(a => `<option value="${a}"${(d.algorithm||'')===a?' selected':''}>${a || '自动（按服务端质询）'}</option>`).join('')}
+          ${['','md5','md5-sess','sha256','sha256-sess','sha512','sha512-sess','sha512-256','sha512-256-sess'].map(a => `<option value="${a}"${(d.algorithm||'')===a?' selected':''}>${a || QI18N.t('re2.auth_auto_alg')}</option>`).join('')}
         </select>
       </div>
-      <div class="rest-form-row"><span class="rest-form-lbl">自动质询重发</span><label class="rest-form-ctrl"><input type="checkbox" id="authDr"${d.resend !== false ? ' checked' : ''}><span>收到 401 Digest 质询后自动计算并重发</span></label></div>`;
+      <div class="rest-form-row"><span class="rest-form-lbl">${esc(QI18N.t('re2.auth_resend'))}</span><label class="rest-form-ctrl"><input type="checkbox" id="authDr"${d.resend !== false ? ' checked' : ''}><span>${esc(QI18N.t('re2.auth_resend_lbl'))}</span></label></div>`;
     q('authDu').oninput = () => { d.username = q('authDu').value; markDirty(tab); };
     q('authDp').oninput = () => { d.password = q('authDp').value; markDirty(tab); };
     q('authDa').onchange = () => { d.algorithm = q('authDa').value; markDirty(tab); };
@@ -1028,30 +1035,30 @@ function renderReqScriptPane(body, tab){
 
   body.innerHTML = `
     <div class="rest-kv-bar">
-      <strong>后置变量提取</strong>
-      <button class="btn sm" id="restExtAdd" type="button">+ 添加提取规则</button>
-      <span class="rest-form-hint u-mla">自动从响应提取值写入当前激活环境变量</span>
+      <strong>${esc(QI18N.t('re2.ext_title'))}</strong>
+      <button class="btn sm" id="restExtAdd" type="button">${esc(QI18N.t('re2.ext_add'))}</button>
+      <span class="rest-form-hint u-mla">${esc(QI18N.t('re2.ext_hint'))}</span>
     </div>
     <table class="rest-kv-table">
-      <thead><tr><th class="rest-col-chk"></th><th class="rest-col-src">来源</th><th>表达式 / 字段名</th><th class="rest-col-var">写入变量名</th><th class="rest-col-del"></th></tr></thead>
+      <thead><tr><th class="rest-col-chk"></th><th class="rest-col-src">${esc(QI18N.t('re2.ext_src'))}</th><th>${esc(QI18N.t('re2.ext_expr'))}</th><th class="rest-col-var">${esc(QI18N.t('re2.ext_var'))}</th><th class="rest-col-del"></th></tr></thead>
       <tbody id="restExtBody">
         ${sc.extracts.map((ex, i) => `<tr class="${ex.enabled ? '' : 'disabled'}" data-ex="${i}">
           <td><input type="checkbox" class="ex-en"${ex.enabled ? ' checked' : ''}></td>
           <td><select data-qsel class="finput ex-src rest-kv-sel">
             <option value="jsonpath"${ex.source==='jsonpath'?' selected':''}>JSONPath</option>
-            <option value="header"${ex.source==='header'?' selected':''}>响应头</option>
+            <option value="header"${ex.source==='header'?' selected':''}>${esc(QI18N.t('rr.tab_headers'))}</option>
             <option value="cookie"${ex.source==='cookie'?' selected':''}>Set-Cookie</option>
-            <option value="regex"${ex.source==='regex'?' selected':''}>正则</option>
+            <option value="regex"${ex.source==='regex'?' selected':''}>${esc(QI18N.t('re2.ext_regex'))}</option>
           </select></td>
-          <td><input class="rest-kv-in ex-expr" value="${esc(ex.expr || '')}" placeholder="如 $.data.token"></td>
-          <td><input class="rest-kv-in ex-var" value="${esc(ex.varName || '')}" placeholder="如 token"></td>
-          <td><button class="rest-kv-del" data-exdel="${i}" type="button" data-tip="删除此规则">×</button></td>
+          <td><input class="rest-kv-in ex-expr" value="${esc(ex.expr || '')}" placeholder="${esc(QI18N.t('re2.ext_expr_ph'))}"></td>
+          <td><input class="rest-kv-in ex-var" value="${esc(ex.varName || '')}" placeholder="${esc(QI18N.t('re2.ext_var_ph'))}"></td>
+          <td><button class="rest-kv-del" data-exdel="${i}" type="button" data-tip="${esc(QI18N.t('re2.del_rule'))}">×</button></td>
         </tr>`).join('')}
       </tbody>
     </table>
     <div class="rest-kv-bar u-mt4">
-      <label><input type="checkbox" id="restScEn"${sc.isEnabled ? ' checked' : ''}><strong>启用 Python 前置/后置脚本</strong></label>
-      <button class="btn sm" id="restScTpl" type="button">插入模板</button>
+      <label><input type="checkbox" id="restScEn"${sc.isEnabled ? ' checked' : ''}><strong>${esc(QI18N.t('re2.sc_enable'))}</strong></label>
+      <button class="btn sm" id="restScTpl" type="button">${esc(QI18N.t('re2.sc_insert_tpl'))}</button>
       <span class="edx-acts u-mla" id="restScEdxActs"></span>
     </div>
     <textarea class="rest-text-ta" id="restScTa" spellcheck="false" placeholder="def onRequest(context, request):&#10;  return request&#10;&#10;def onResponse(context, response):&#10;  return response">${esc(sc.code || '')}</textarea>`;
@@ -1091,33 +1098,33 @@ function renderReqSettingsPane(body, tab){
   const s = api.settings = Object.assign(defaultSettings(), api.settings || {});
   if(s.urlAutocomplete == null) s.urlAutocomplete = true;
   body.innerHTML = `<div class="rest-form">
-    <div class="rest-form-row"><span class="rest-form-lbl">HTTP 协议</span>
+    <div class="rest-form-row"><span class="rest-form-lbl">${esc(QI18N.t('re2.set_proto'))}</span>
       <select data-qsel class="finput rest-form-ctrl" id="rsProto">
-        <option value="auto"${s.protocol==='auto'?' selected':''}>Auto（自动协商 H2 / H1.1）</option>
+        <option value="auto"${s.protocol==='auto'?' selected':''}>${esc(QI18N.t('re2.set_proto_auto'))}</option>
         <option value="http1"${s.protocol==='http1'?' selected':''}>HTTP/1.1</option>
         <option value="http2"${s.protocol==='http2'?' selected':''}>HTTP/2</option>
       </select>
     </div>
-    <div class="rest-form-row"><span class="rest-form-lbl">代理模式</span>
+    <div class="rest-form-row"><span class="rest-form-lbl">${esc(QI18N.t('re2.set_proxy'))}</span>
       <select data-qsel class="finput rest-form-ctrl" id="rsProxyType">
-        <option value="system"${s.proxy.type==='system'?' selected':''}>跟随系统 / 二级代理</option>
-        <option value="debug"${s.proxy.type==='debug'?' selected':''}>跟随调试（联动抓包与拦截器）</option>
-        <option value="none"${s.proxy.type==='none'?' selected':''}>不使用代理（直连）</option>
-        <option value="custom"${s.proxy.type==='custom'?' selected':''}>自定义代理</option>
+        <option value="system"${s.proxy.type==='system'?' selected':''}>${esc(QI18N.t('re2.set_proxy_sys'))}</option>
+        <option value="debug"${s.proxy.type==='debug'?' selected':''}>${esc(QI18N.t('re2.set_proxy_dbg'))}</option>
+        <option value="none"${s.proxy.type==='none'?' selected':''}>${esc(QI18N.t('re2.set_proxy_none'))}</option>
+        <option value="custom"${s.proxy.type==='custom'?' selected':''}>${esc(QI18N.t('re2.set_proxy_custom'))}</option>
       </select>
     </div>
-    ${s.proxy.type === 'custom' ? `<div class="rest-form-row"><span class="rest-form-lbl">代理地址</span><input class="finput rest-form-ctrl" id="rsProxyVal" value="${esc(s.proxy.value || '')}" placeholder="http://127.0.0.1:8888"></div>` : ''}
-    <div class="rest-form-row"><span class="rest-form-lbl">最大重定向次数</span><input class="finput rest-form-ctrl" id="rsMaxRedir" type="number" min="0" max="50" value="${s.maxRedirect}"></div>
-    <div class="rest-form-row"><span class="rest-form-lbl">超时时间 (ms)</span><input class="finput rest-form-ctrl" id="rsTimeout" type="number" min="1000" value="${s.timeoutMs}"></div>
-    <div class="rest-form-row"><span class="rest-form-lbl">SSL 证书校验</span><label class="rest-form-ctrl"><input type="checkbox" id="rsSsl"${s.sslVerify ? ' checked' : ''}><span>严格校验证书（默认关闭以兼容自签名）</span></label></div>
-    <div class="rest-form-row"><span class="rest-form-lbl">自动 Cookie</span><label class="rest-form-ctrl"><input type="checkbox" id="rsCookie"${s.autoCookie ? ' checked' : ''}><span>自动保存 Set-Cookie 并携带 Cookie Jar</span></label></div>
-    <div class="rest-form-row"><span class="rest-form-lbl">自动保存历史</span><label class="rest-form-ctrl"><input type="checkbox" id="rsAutoSave"${s.autoSave ? ' checked' : ''}><span>发包结果写入接口历史</span></label></div>
-    <div class="rest-form-row"><span class="rest-form-lbl">Request ID</span><label class="rest-form-ctrl"><input type="checkbox" id="rsAutoId"${s.autoId ? ' checked' : ''}><span>自动注入 Qing-Id 追踪头</span></label></div>
-    <div class="rest-form-row"><span class="rest-form-lbl">空值参数省等号</span><label class="rest-form-ctrl"><input type="checkbox" id="rsOmitEq"${s.omitEqualSign ? ' checked' : ''}><span>空值 Query 参数省略 =</span></label></div>
-    <div class="rest-form-row"><span class="rest-form-lbl">URL 输入提示</span><label class="rest-form-ctrl"><input type="checkbox" id="rsUrlAc"${s.urlAutocomplete !== false ? ' checked' : ''}><span>URL 输入框下拉显示剪贴板、历史与集合 URL</span></label></div>
+    ${s.proxy.type === 'custom' ? `<div class="rest-form-row"><span class="rest-form-lbl">${esc(QI18N.t('re2.set_proxy_addr'))}</span><input class="finput rest-form-ctrl" id="rsProxyVal" value="${esc(s.proxy.value || '')}" placeholder="http://127.0.0.1:8888"></div>` : ''}
+    <div class="rest-form-row"><span class="rest-form-lbl">${esc(QI18N.t('re2.set_max_redir'))}</span><input class="finput rest-form-ctrl" id="rsMaxRedir" type="number" min="0" max="50" value="${s.maxRedirect}"></div>
+    <div class="rest-form-row"><span class="rest-form-lbl">${esc(QI18N.t('re2.set_timeout'))}</span><input class="finput rest-form-ctrl" id="rsTimeout" type="number" min="1000" value="${s.timeoutMs}"></div>
+    <div class="rest-form-row"><span class="rest-form-lbl">${esc(QI18N.t('re2.set_ssl'))}</span><label class="rest-form-ctrl"><input type="checkbox" id="rsSsl"${s.sslVerify ? ' checked' : ''}><span>${esc(QI18N.t('re2.set_ssl_lbl'))}</span></label></div>
+    <div class="rest-form-row"><span class="rest-form-lbl">${esc(QI18N.t('re2.set_cookie'))}</span><label class="rest-form-ctrl"><input type="checkbox" id="rsCookie"${s.autoCookie ? ' checked' : ''}><span>${esc(QI18N.t('re2.set_cookie_lbl'))}</span></label></div>
+    <div class="rest-form-row"><span class="rest-form-lbl">${esc(QI18N.t('re2.set_autosave'))}</span><label class="rest-form-ctrl"><input type="checkbox" id="rsAutoSave"${s.autoSave ? ' checked' : ''}><span>${esc(QI18N.t('re2.set_autosave_lbl'))}</span></label></div>
+    <div class="rest-form-row"><span class="rest-form-lbl">Request ID</span><label class="rest-form-ctrl"><input type="checkbox" id="rsAutoId"${s.autoId ? ' checked' : ''}><span>${esc(QI18N.t('re2.set_autoid_lbl'))}</span></label></div>
+    <div class="rest-form-row"><span class="rest-form-lbl">${esc(QI18N.t('re2.set_omiteq'))}</span><label class="rest-form-ctrl"><input type="checkbox" id="rsOmitEq"${s.omitEqualSign ? ' checked' : ''}><span>${esc(QI18N.t('re2.set_omiteq_lbl'))}</span></label></div>
+    <div class="rest-form-row"><span class="rest-form-lbl">${esc(QI18N.t('re2.set_urlac'))}</span><label class="rest-form-ctrl"><input type="checkbox" id="rsUrlAc"${s.urlAutocomplete !== false ? ' checked' : ''}><span>${esc(QI18N.t('re2.set_urlac_lbl'))}</span></label></div>
     <div class="rest-form-row u-mt6">
-      <button class="btn sm" id="rsReset" type="button">恢复默认</button>
-      <button class="btn sm pri" id="rsAsGlobal" type="button">设为全局</button>
+      <button class="btn sm" id="rsReset" type="button">${esc(QI18N.t('re2.set_reset'))}</button>
+      <button class="btn sm pri" id="rsAsGlobal" type="button">${esc(QI18N.t('re2.set_as_global'))}</button>
     </div>
   </div>`;
 
@@ -1136,7 +1143,7 @@ function renderReqSettingsPane(body, tab){
   q('rsAsGlobal').onclick = async () => {
     restState.defaults = cloneObj(s);
     scheduleSaveWorkspace();
-    const applyAll = await confirmAction('应用到全部会话', '是否将此全局设置同步应用到已打开的全部 API 标签页？');
+    const applyAll = await confirmAction(QI18N.t('re2.apply_all_title'), QI18N.t('re2.apply_all_msg'));
     if(applyAll){
       restState.tabs.forEach(t => {
         if(t.kind === 'api' && t.api){
@@ -1144,10 +1151,10 @@ function renderReqSettingsPane(body, tab){
         }
       });
       renderApiTab(q('restStage'), tab);
-      toast('已设为全局默认并应用到所有已打开会话');
+      toast(QI18N.t('re2.applied_global_all'));
     } else {
       syncReqTabBadges(tab);
-      toast('已设为新请求的默认设置');
+      toast(QI18N.t('re2.applied_global_new'));
     }
   };
   enhanceSelects(body);

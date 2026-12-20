@@ -270,7 +270,7 @@ body.mcpwin #setOverlay,body.mcpwin .bodyrow{display:none !important}
 .mcp-pane.on{display:flex}
 .mcp-tip{font-size:12.5px;color:var(--fg2);line-height:1.8;margin:0}
 .mcp-code{margin:0;padding:12px 14px;background:var(--bg2);border:1px solid var(--line);border-radius:var(--r-lg);
-  font-family:var(--font-mono);font-size:12.5px;line-height:1.65;color:var(--codefg);
+  font-family:var(--font-mono);font-size:12.5px;line-height:1.65;color:var(--k-codefg, var(--codefg));
   white-space:pre-wrap;word-break:break-all;max-height:240px;overflow:auto}
 .mcp-tools{display:flex;flex-wrap:wrap;gap:6px}
 .mcp-tool{font-size:11.5px;color:var(--fg2);background:var(--bg3);border-radius:var(--r-sm);padding:2px 7px;font-family:var(--font-mono)}

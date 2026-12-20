@@ -284,7 +284,7 @@ function coreFetch(path, opts){
   // fetch 只在网络层失败（连接拒绝 / DNS / 断网）时抛 TypeError。
   // 归一化成带 isNetworkError 的 Error，上层才能把「内核未连接」与业务错误分开提示。
   return fetch(url, o).catch(err => {
-    const e = new Error('内核未连接');
+    const e = new Error(t('common.core_offline'));
     e.isNetworkError = true;
     e.cause = err;
     throw e;
@@ -317,7 +317,7 @@ async function coreRequestJson(path, opts){
 
 // coreErrText 把 catch 到的异常转成一句用户可读文案。
 function coreErrText(e){
-  if(e && e.isNetworkError) return '内核未连接';
+  if(e && e.isNetworkError) return t('common.core_offline');
   if(e && e.message) return e.message;
   return String(e);
 }
@@ -419,17 +419,17 @@ const statusClassFor = f => {
 
 // CONNECT/隧道为空心灰环；2xx 绿；3xx 蓝；4xx/5xx/失败 红；进行中 灰；带提示 琥珀橙。
 function resultDot(f){
-  let cls = 'rdot-wait', tip = '进行中';
+  let cls = 'rdot-wait', tip = t('flow.status_pending');
   if(f.method === 'CONNECT' || f.tunnel || f.scheme === 'socks5'){
-    cls = 'rdot-tunnel'; tip = 'CONNECT 隧道（未解密或直连通道）';
+    cls = 'rdot-tunnel'; tip = t('flow.status_tunnel');
   } else if(f.error){
-    cls = 'rdot-err'; tip = f.error || '请求失败';
+    cls = 'rdot-err'; tip = f.error || t('flow.status_failed');
   } else {
     const c = f.statusCode || 0;
-    if(c >= 200 && c < 300){ cls = 'rdot-ok'; tip = '成功 ' + c; }
-    else if(c >= 300 && c < 400){ cls = 'rdot-redir'; tip = '重定向 ' + c; }
-    else if(c >= 400){ cls = 'rdot-err'; tip = '错误 ' + c; }
-    else { tip = c ? ('状态 ' + c) : '进行中'; }
+    if(c >= 200 && c < 300){ cls = 'rdot-ok'; tip = t('flow.status_ok', { code: c }); }
+    else if(c >= 300 && c < 400){ cls = 'rdot-redir'; tip = t('flow.status_redir', { code: c }); }
+    else if(c >= 400){ cls = 'rdot-err'; tip = t('flow.status_err', { code: c }); }
+    else { tip = c ? t('flow.status_code', { code: c }) : t('flow.status_pending'); }
   }
   if(cls !== 'rdot-err' && f.notes && f.notes.length){ cls = 'rdot-warn'; tip = f.notes[0]; }
   return `<span class="rdot ${cls}" data-tip="${esc(tip)}" data-tip-always="1" aria-label="${esc(tip)}"></span>`;
@@ -469,8 +469,8 @@ function qCopyText(text, opts){
   const s = String(text == null ? '' : text);
   const o = typeof opts === 'string' ? { okMsg: opts } : (opts && typeof opts === 'object' ? opts : {});
   const silent = !!o.silent;
-  const okMsg = o.okMsg !== undefined ? o.okMsg : '已复制';
-  const errMsg = o.errMsg !== undefined ? o.errMsg : '复制失败';
+  const okMsg = o.okMsg !== undefined ? o.okMsg : t('common.copied');
+  const errMsg = o.errMsg !== undefined ? o.errMsg : t('common.copy_failed');
   const notify = function(msg){
     if(silent || !msg) return;
     if(typeof o.toastFn === 'function'){ o.toastFn(msg); return; }

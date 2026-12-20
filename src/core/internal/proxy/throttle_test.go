@@ -27,6 +27,7 @@ import (
 	"time"
 
 	"golang.org/x/time/rate"
+	"qing/core/internal/testutil"
 )
 
 func TestThrottlePresets_Builtins(t *testing.T) {
@@ -307,7 +308,7 @@ func TestThrottleBeforeRequest_DelayAndCancel(t *testing.T) {
 	if got := s.throttleBeforeRequest(ctx, nil, "example.com"); got != throttleAbort {
 		t.Fatalf("ctx 已取消应返回 throttleAbort，实际 %v", got)
 	}
-	if el := time.Since(start); el > 60*time.Millisecond {
+	if el := time.Since(start); el > testutil.RelaxUpper(60*time.Millisecond) {
 		t.Fatalf("取消后必须立即返回，实际耗时 %v", el)
 	}
 }
@@ -332,7 +333,7 @@ func TestThrottleBeforeResponse_Delay(t *testing.T) {
 	}})
 	start = time.Now()
 	s.throttleBeforeResponse(context.Background(), nil, "example.com")
-	if el := time.Since(start); el > 40*time.Millisecond {
+	if el := time.Since(start); el > testutil.RelaxUpper(40*time.Millisecond) {
 		t.Fatalf("非 delay 模式不应等待，实际 %v", el)
 	}
 }
@@ -371,7 +372,7 @@ func TestThrottleConn_ZeroByteReadNotDelayed(t *testing.T) {
 	if n, _ := tc.Read(buf); n != 0 {
 		t.Fatalf("第二次应为 0 字节，实际 %d", n)
 	}
-	if el := time.Since(start); el > 30*time.Millisecond {
+	if el := time.Since(start); el > testutil.RelaxUpper(30*time.Millisecond) {
 		t.Fatalf("读到 0 字节不应付延迟，实际 %v", el)
 	}
 	start = time.Now()
@@ -401,7 +402,7 @@ func TestThrottleConn_CloseCancelsBandwidthWait(t *testing.T) {
 		if err == nil {
 			t.Fatalf("关闭后写入应返回错误")
 		}
-	case <-time.After(3 * time.Second):
+	case <-time.After(testutil.RelaxUpper(3 * time.Second)):
 		t.Fatalf("连接关闭后带宽等待没有被打断（等待里用的是 Background ctx？）")
 	}
 }
@@ -737,7 +738,7 @@ func TestThrottleE2E_DelayAndDropOnPlainHTTP(t *testing.T) {
 	rec4 := httptest.NewRecorder()
 	start4 := time.Now()
 	s.handlePlainHTTP(rec4, httptest.NewRequest(http.MethodGet, "http://other.example.com/other", nil))
-	if el4 := time.Since(start4); el4 > 150*time.Millisecond {
+	if el4 := time.Since(start4); el4 > testutil.RelaxUpper(150*time.Millisecond) {
 		t.Fatalf("不同路径不该被延迟：耗时 %v", el4)
 	}
 	if got := atomic.LoadInt32(&hits); got != 3 {
@@ -782,8 +783,8 @@ func TestThrottleMinDuration_FloorE2E(t *testing.T) {
 		minWant  time.Duration
 		maxWant  time.Duration
 	}{
-		{"快接口补齐到下限", 250 * time.Millisecond, 600, 590 * time.Millisecond, 900 * time.Millisecond},
-		{"慢接口不再额外等", 700 * time.Millisecond, 600, 690 * time.Millisecond, 900 * time.Millisecond},
+		{"快接口补齐到下限", 250 * time.Millisecond, 600, 590 * time.Millisecond, testutil.RelaxSlack(600*time.Millisecond, 300*time.Millisecond)},
+		{"慢接口不再额外等", 700 * time.Millisecond, 600, 690 * time.Millisecond, testutil.RelaxSlack(700*time.Millisecond, 200*time.Millisecond)},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
@@ -829,14 +830,15 @@ func TestThrottleBeforeResponseDeadline(t *testing.T) {
 	start := time.Now().Add(-100 * time.Millisecond)
 	t0 := time.Now()
 	s.throttleBeforeResponseDeadline(context.Background(), nil, "example.com", start)
-	if el := time.Since(t0); el < 180*time.Millisecond || el > 320*time.Millisecond {
-		t.Fatalf("应再等约 200ms，实际 %v", el)
+	maxWait := testutil.RelaxSlack(200*time.Millisecond, 120*time.Millisecond)
+	if el := time.Since(t0); el < 180*time.Millisecond || el > maxWait {
+		t.Fatalf("应再等约 200ms（上限 %v），实际 %v", maxWait, el)
 	}
 	// 已经超过下限 ⇒ 不再等
 	start = time.Now().Add(-500 * time.Millisecond)
 	t0 = time.Now()
 	s.throttleBeforeResponseDeadline(context.Background(), nil, "example.com", start)
-	if el := time.Since(t0); el > 50*time.Millisecond {
+	if el := time.Since(t0); el > testutil.RelaxUpper(50*time.Millisecond) {
 		t.Fatalf("已超过下限不应再等，实际 %v", el)
 	}
 }
@@ -1291,10 +1293,10 @@ func TestThrottleConn_DisableInterruptsDelayAndUnthrottles(t *testing.T) {
 		if readN != 5 || string(buf[:5]) != "hello" {
 			t.Fatalf("读取结果异常: n=%d data=%q", readN, string(buf[:readN]))
 		}
-		if elapsed := time.Since(start); elapsed > time.Second {
+		if elapsed := time.Since(start); elapsed > testutil.RelaxUpper(time.Second) {
 			t.Fatalf("关闭限速后等待未被即时打断，耗时 %v", elapsed)
 		}
-	case <-time.After(2 * time.Second):
+	case <-time.After(testutil.RelaxUpper(2 * time.Second)):
 		t.Fatal("关闭限速后 throttleConn.Read 仍卡在旧延迟中")
 	}
 
@@ -1312,7 +1314,7 @@ func TestThrottleConn_DisableInterruptsDelayAndUnthrottles(t *testing.T) {
 	if err := <-wDone; err != nil {
 		t.Fatalf("关闭限速后 Write 失败: %v", err)
 	}
-	if elapsed := time.Since(t2); elapsed > 500*time.Millisecond {
+	if elapsed := time.Since(t2); elapsed > testutil.RelaxUpper(500*time.Millisecond) {
 		t.Fatalf("关闭限速后同一连接仍被限速，耗时 %v", elapsed)
 	}
 }

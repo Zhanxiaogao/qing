@@ -24,6 +24,7 @@ import (
 	"net/url"
 	"strings"
 
+	"qing/core/internal/i18n"
 	"qing/core/internal/proxy"
 )
 
@@ -154,70 +155,70 @@ func (a *Server) handleInterceptors(w http.ResponseWriter, r *http.Request) {
 func validateExtRules(rules []*proxy.ExtRule) error {
 	for i, r := range rules {
 		if r == nil {
-			return errf("第 %d 条规则为空", i+1)
+			return errf("%s", i18n.TActive(i18n.KeyCoreExtRuleEmpty, "n", i+1))
 		}
 		switch r.Kind {
 		case proxy.ExtKindMirror, proxy.ExtKindScript:
 		default:
-			return errf("第 %d 条规则的类型非法：%q（可用：mirror / script）", i+1, r.Kind)
+			return errf("%s", i18n.TActive(i18n.KeyCoreExtBadKind, "n", i+1, "kind", r.Kind))
 		}
 		if strings.TrimSpace(r.Filter) == "" && strings.TrimSpace(r.URL) == "" {
 			// （脚本新建）：脚本编辑器允许「先建草稿、再填 URL」——
 			// 空匹配的脚本规则只在**停用**时放行（extRuleMatches 对空匹配恒返回 false，
 			// 永不参与匹配），启用时必须给条件。镜像仍然强制要求匹配条件。
 			if !(r.Kind == proxy.ExtKindScript && !r.Enabled) {
-				return errf("第 %d 条规则缺「匹配条件」：填 URL（支持 * 通配）或条件表达式，否则不知道要处理哪些流量", i+1)
+				return errf("%s", i18n.TActive(i18n.KeyCoreExtNoMatch, "n", i+1))
 			}
 		}
 		if strings.TrimSpace(r.Filter) != "" {
 			if err := proxy.ValidateFlowFilter(r.Filter); err != nil {
-				return errf("第 %d 条规则的匹配条件非法：%v", i+1, err)
+				return errf("%s", i18n.TActive(i18n.KeyCoreExtBadCond, "n", i+1, "err", err))
 			}
 		}
 		// ：新增的「方法 + URL 通配」匹配。URL 为空时上面已保证表达式存在，
 		// 这里只做长度/方法枚举的防呆，通配本身在匹配阶段按字面处理，不会解析失败。
 		if u := strings.TrimSpace(r.URL); u != "" {
 			if len(u) > 2048 {
-				return errf("第 %d 条规则的 URL 太长（上限 2048 字节）", i+1)
+				return errf("%s", i18n.TActive(i18n.KeyCoreExtUrlTooLong, "n", i+1))
 			}
 			if strings.ContainsAny(u, "\r\n\t") {
-				return errf("第 %d 条规则的 URL 含非法控制字符", i+1)
+				return errf("%s", i18n.TActive(i18n.KeyCoreExtUrlBadCtrl, "n", i+1))
 			}
 			switch strings.ToUpper(strings.TrimSpace(r.Method)) {
 			case "", "ANY", "*", "GET", "POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS", "CONNECT", "TRACE":
 			default:
-				return errf("第 %d 条规则的方法非法：%q", i+1, r.Method)
+				return errf("%s", i18n.TActive(i18n.KeyCoreExtBadMethod, "n", i+1, "method", r.Method))
 			}
 		}
 		if r.Kind == proxy.ExtKindMirror {
 			t := strings.TrimSpace(r.Target)
 			if t == "" {
-				return errf("第 %d 条镜像规则缺「目标地址」", i+1)
+				return errf("%s", i18n.TActive(i18n.KeyCoreExtMirrorNoTarget, "n", i+1))
 			}
 			u, err := url.Parse(t)
 			if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" {
-				return errf("第 %d 条镜像规则的目标地址非法：%q（需形如 http://host:port）", i+1, t)
+				return errf("%s", i18n.TActive(i18n.KeyCoreExtMirrorBadTarget, "n", i+1, "target", t))
 			}
 			// ：镜像的三组改写策略（Host头 / SNI / 证书CN）。
 			// 校验放在保存前，理由与上面的「空表达式一律拒绝」一致：
 			// 证书CN 目前只有 preserve 能实现（见 proxy/mirror.go 文件头），
 			// 若允许 cn=mirror 落盘，用户会得到一个「配了却不生效」的开关。
 			if err := proxy.ValidateMirrorStrategy(r.HeaderHost, r.SNI, r.CertCN); err != nil {
-				return errf("第 %d 条镜像规则：%v", i+1, err)
+				return errf("%s", i18n.TActive(i18n.KeyCoreExtMirrorErr, "n", i+1, "err", err))
 			}
 		} else {
 			if strings.TrimSpace(r.Script) == "" {
-				return errf("第 %d 条脚本规则缺「脚本文件」", i+1)
+				return errf("%s", i18n.TActive(i18n.KeyCoreExtScriptNoFile, "n", i+1))
 			}
 			switch r.Runtime {
 			case "", "auto", "python", "python3", "py", "node", "nodejs":
 			default:
-				return errf("第 %d 条脚本规则的运行方式非法：%q（可用：auto / python / node）", i+1, r.Runtime)
+				return errf("%s", i18n.TActive(i18n.KeyCoreExtScriptBadRt, "n", i+1, "rt", r.Runtime))
 			}
 			switch r.Phase {
 			case "", "both", "request", "response":
 			default:
-				return errf("第 %d 条脚本规则的生效阶段非法：%q（可用：both / request / response）", i+1, r.Phase)
+				return errf("%s", i18n.TActive(i18n.KeyCoreExtScriptBadPhase, "n", i+1, "phase", r.Phase))
 			}
 		}
 	}

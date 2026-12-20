@@ -13,6 +13,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"qing/core/internal/i18n"
 )
 
 // handleFlowDetail 按 id 返回单条会话的完整内容（含 Body），供详情面板按需加载。
@@ -129,7 +131,7 @@ func (a *Server) handleFlowBody(w http.ResponseWriter, r *http.Request, id strin
 	if side == "req" {
 		path, ok := a.srv.ReqBodyFilePath(id)
 		if !ok {
-			writeJSON(w, 404, map[string]string{"error": "该会话没有落盘的请求体（可能小于内存副本上限无需落盘，或文件已被清理）"})
+			writeJSON(w, 404, map[string]string{"error": a.tReq(r, i18n.KeyCoreFlowsNoReqSpool)})
 			return
 		}
 		if ct := headerValue(f.ReqHeaders, "Content-Type"); ct != "" {
@@ -142,7 +144,7 @@ func (a *Server) handleFlowBody(w http.ResponseWriter, r *http.Request, id strin
 	}
 	path, ok := a.srv.BodyFilePath(id)
 	if !ok {
-		writeJSON(w, 404, map[string]string{"error": "该会话没有落盘的正文文件（未落盘或文件已被清理）"})
+		writeJSON(w, 404, map[string]string{"error": a.tReq(r, i18n.KeyCoreFlowsNoBodySpool)})
 		return
 	}
 	if ct := strings.TrimSpace(f.RespContentType); ct != "" {
@@ -305,12 +307,12 @@ func (a *Server) handleFlowWSMsg(w http.ResponseWriter, r *http.Request, id stri
 	}
 	seq, err := strconv.Atoi(strings.TrimSpace(r.URL.Query().Get("seq")))
 	if err != nil {
-		writeJSON(w, 400, map[string]string{"error": "缺少或非法的 seq 参数"})
+		writeJSON(w, 400, map[string]string{"error": a.tReq(r, i18n.KeyCoreErrInvalidSeq)})
 		return
 	}
 	m, ok := f.WSMessageBySeq(seq)
 	if !ok {
-		writeJSON(w, 404, map[string]string{"error": "该消息不存在（可能已按条数上限淘汰）"})
+		writeJSON(w, 404, map[string]string{"error": a.tReq(r, i18n.KeyCoreErrWsMsgNotFound)})
 		return
 	}
 	if m.FileLen <= 0 {
@@ -332,12 +334,12 @@ func (a *Server) handleFlowWSMsg(w http.ResponseWriter, r *http.Request, id stri
 	}
 	path, ok := a.srv.WSLogFilePath(id)
 	if !ok {
-		writeJSON(w, 404, map[string]string{"error": "ws 消息日志已被清理（目录超预算淘汰或会话已删除）"})
+		writeJSON(w, 404, map[string]string{"error": a.tReq(r, i18n.KeyCoreFlowsWsLogCleaned)})
 		return
 	}
 	fh, err := os.Open(path)
 	if err != nil {
-		writeJSON(w, 404, map[string]string{"error": "读取 ws 消息日志失败（文件可能已被清理）"})
+		writeJSON(w, 404, map[string]string{"error": a.tReq(r, i18n.KeyCoreFlowsWsLogReadCleaned)})
 		return
 	}
 	defer fh.Close()
@@ -365,7 +367,7 @@ func (a *Server) handleFlowWSSend(w http.ResponseWriter, r *http.Request, id str
 	}
 	var in proxy.WSSendCmd
 	if err := json.NewDecoder(r.Body).Decode(&in); err != nil {
-		writeJSON(w, 400, map[string]string{"error": "请求体不是合法 JSON：" + err.Error()})
+		writeJSON(w, 400, map[string]string{"error": a.tReq(r, i18n.KeyCoreFlowsInvalidJsonErr, "err", err)})
 		return
 	}
 	seq, err := f.SendWS(in)
@@ -389,7 +391,7 @@ func (a *Server) handleFlowWSHold(w http.ResponseWriter, r *http.Request, id str
 	case http.MethodPost:
 		var in proxy.WSHoldConfig
 		if err := json.NewDecoder(r.Body).Decode(&in); err != nil {
-			writeJSON(w, 400, map[string]string{"error": "请求体不是合法 JSON：" + err.Error()})
+			writeJSON(w, 400, map[string]string{"error": a.tReq(r, i18n.KeyCoreFlowsInvalidJsonErr, "err", err)})
 			return
 		}
 		// fail closed：正则非法时**拒绝并且不改动任何状态**，
@@ -417,7 +419,7 @@ func (a *Server) handleFlowWSAct(w http.ResponseWriter, r *http.Request, id stri
 	}
 	var in proxy.WSHoldCmd
 	if err := json.NewDecoder(r.Body).Decode(&in); err != nil {
-		writeJSON(w, 400, map[string]string{"error": "请求体不是合法 JSON：" + err.Error()})
+		writeJSON(w, 400, map[string]string{"error": a.tReq(r, i18n.KeyCoreFlowsInvalidJsonErr, "err", err)})
 		return
 	}
 	ok, err := f.ResolveWSHold(in)

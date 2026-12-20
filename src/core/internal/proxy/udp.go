@@ -262,9 +262,10 @@ func (r *udpRelay) readLoop() {
 			continue
 		}
 		target := net.JoinHostPort(host, strconv.Itoa(port))
-		if r.s.blockHostForUDP(host) {
+		if r.s.blockHostForUDP(host, r.localApp) {
 			continue
 		}
+		gwBypass := r.s.bypassForUDP(host, r.localApp)
 		// QUIC/HTTP3 三档模式（Phase 5 D1/D2）：
 		// - mitm：真实 HTTP/3 MITM 解密（若该域名近期触发证书固定则自动降级为 block 回落 TCP）
 		// - block：阻断并促使客户端回落 TCP
@@ -276,7 +277,7 @@ func (r *udpRelay) readLoop() {
 			existingH3.Feed(payload)
 			continue
 		}
-		if isQUICPacket(payload) {
+		if !gwBypass && isQUICPacket(payload) {
 			mode := r.s.QUICMode()
 			// 自动绕行按「设备 + 域名」查询：仅在开启自动绕行时解析设备，避免关闭后仍触发设备登记。
 			autoBypassed := false
@@ -296,7 +297,7 @@ func (r *udpRelay) readLoop() {
 				continue
 			}
 		}
-		sess := r.session(host, port, target)
+		sess := r.session(host, port, target, gwBypass)
 		if sess == nil {
 			continue
 		}
@@ -336,7 +337,7 @@ const (
 	udpPendingBytes   = 256 << 10
 )
 
-func (r *udpRelay) session(host string, port int, target string) *udpSession {
+func (r *udpRelay) session(host string, port int, target string, hidden bool) *udpSession {
 	key := target
 	r.mu.Lock()
 	if sess := r.sessions[key]; sess != nil {
@@ -368,6 +369,7 @@ func (r *udpRelay) session(host string, port int, target string) *udpSession {
 		Source:     "qing",
 		ServerPort: port,
 		ReqStartMs: time.Now().UnixMilli(),
+		Hidden:     hidden,
 	}
 	if port == 53 {
 		f.Scheme = "dns"
@@ -766,16 +768,24 @@ func (r *udpRelay) recordQUIC(host string, port int, payload []byte) {
 	}
 }
 
-// blockHostForUDP 复用 A13 拦截名单（网关 L4 在此不做逐包判定，避免刷屏）。
-func (s *Server) blockHostForUDP(host string) bool {
+// blockHostForUDP 复用 A13 拦截名单与网关 L4（含按应用屏蔽）。
+func (s *Server) blockHostForUDP(host, appName string) bool {
 	if isLocalHost(host) {
 		return false
 	}
-	blocked, _, _ := s.ShouldBlockHostEx(host)
+	blocked, _, _ := s.ShouldBlockHostExForClient(host, appName, "")
 	if blocked {
 		return true
 	}
-	return s.GatewayL4Decision(host).Block
+	return s.GatewayL4DecisionForClient(host, appName, "").Block
+}
+
+// bypassForUDP 判断该 UDP 目标/发起应用是否命中网关绕行（直通转发、不解密、不上屏）。
+func (s *Server) bypassForUDP(host, appName string) bool {
+	if isLocalHost(host) {
+		return false
+	}
+	return s.GatewayL4DecisionForClient(host, appName, "").Bypass
 }
 
 func parseSOCKS5UDPDatagram(b []byte) (host string, port int, payload []byte, ok bool) {

@@ -37,6 +37,7 @@ package main
 import (
 	"crypto/rand"
 	"encoding/hex"
+	"strings"
 	"sync"
 	"time"
 	"unsafe"
@@ -44,6 +45,7 @@ import (
 	"github.com/wailsapp/wails/v3/pkg/application"
 	"github.com/wailsapp/wails/v3/pkg/events"
 
+	"qing/core/internal/i18n"
 	"qing/core/internal/shellapi"
 	"qing/core/internal/shellgeom"
 	"qing/core/internal/winmgr"
@@ -152,11 +154,12 @@ func macShellBridgeScript(token, selfName, selfID string) string {
 // childWindowOptions 把 winmgr 的开窗决策产物映射为 Wails 子窗选项（纯函数）。
 // 采用 MacTitleBarHidden（透明一体标题栏 + 原生红绿灯，InvisibleTitleBarHeight 必须为 0
 // 以免 Wails 原生拖拽监视器吞掉菜单按钮点击）。
-func childWindowOptions(req winmgr.ShowRequest, spec shellapi.Spec, apiAddr, bridgeJS, effectiveTheme string) application.WebviewWindowOptions {
-	title := "qing"
-	if spec.Title != "" {
-		title = spec.Title
+func childWindowOptions(req winmgr.ShowRequest, spec shellapi.Spec, apiAddr, bridgeJS, effectiveTheme string, locale ...string) application.WebviewWindowOptions {
+	loc := ""
+	if len(locale) > 0 {
+		loc = locale[0]
 	}
+	title := spec.LocalizedTitle(loc)
 	return application.WebviewWindowOptions{
 		Name:                       windowName(req.Name, req.ID),
 		Title:                      title,
@@ -248,6 +251,9 @@ type winPlatform struct {
 	// 直读配置天然拿到最新值，不存在「通知未处理完就开新窗」的错色竞态。
 	themeFn func() string
 
+	// localeFn 返回当前生效语言，用于动态本地化子窗标题；nil 时回退系统语言。
+	localeFn func() string
+
 	// closeSink 是 mgr.Close（关闭策略决策落点）：WindowClosing 钩子里异步
 	// 派发。rememberSink 是 mgr.Remember（子窗几何上报落点）。两者在 main
 	// 构造 Manager 后经 setSinks 回填；窗口事件最早发生在 app.Run 之后，
@@ -307,6 +313,47 @@ func (p *winPlatform) currentTheme() string {
 		return "dark"
 	}
 	return p.themeFn()
+}
+
+// currentLocale 返回当前生效语言；未注入时回退系统语言。
+func (p *winPlatform) currentLocale() string {
+	if p.localeFn != nil {
+		if loc := p.localeFn(); loc != "" {
+			return loc
+		}
+	}
+	return i18n.EffectiveSystemLocale()
+}
+
+// setLocaleProvider 注册语言提供者（main 在 uisrv 就绪后调用）。
+func (p *winPlatform) setLocaleProvider(fn func() string) {
+	p.localeFn = fn
+}
+
+// applyLocale 动态更新全部已打开子窗的原生标题。主窗标题恒为 "qing"，绝不修改。
+func (p *winPlatform) applyLocale(effective string) {
+	p.mu.Lock()
+	type target struct {
+		w    *application.WebviewWindow
+		name string
+	}
+	targets := make([]target, 0, len(p.registry))
+	for k, entry := range p.registry {
+		name := k
+		if idx := strings.IndexByte(k, '#'); idx >= 0 {
+			name = k[:idx]
+		}
+		targets = append(targets, target{w: entry.w, name: name})
+	}
+	p.mu.Unlock()
+	for _, t := range targets {
+		if _, alive := p.app.Window.GetByID(t.w.ID()); !alive {
+			continue
+		}
+		if spec, ok := shellapi.ByName(t.name); ok {
+			t.w.SetTitle(spec.LocalizedTitle(effective))
+		}
+	}
 }
 
 // setSinks 回填 Manager 的 Close / Remember 落点（main 在 winmgr.New 之后、
@@ -402,7 +449,7 @@ func (p *winPlatform) Show(req winmgr.ShowRequest) bool {
 		return false
 	}
 	js := macShellBridgeScript(p.token, req.Name, req.ID)
-	w := p.app.Window.NewWithOptions(childWindowOptions(req, spec, p.apiAddr, js, p.currentTheme()))
+	w := p.app.Window.NewWithOptions(childWindowOptions(req, spec, p.apiAddr, js, p.currentTheme(), p.currentLocale()))
 	if w == nil {
 		return false
 	}

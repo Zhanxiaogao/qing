@@ -12,6 +12,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"qing/core/internal/i18n"
 )
 
 // ---------------- 代理终端（curl 子集） ----------------
@@ -78,20 +80,20 @@ func runCurlSubset(raw string) (*curlResult, error) {
 		return nil, err
 	}
 	if len(args) == 0 {
-		return nil, fmt.Errorf("命令为空")
+		return nil, fmt.Errorf("%s", i18n.TActive(i18n.KeyCoreTermEmpty))
 	}
 	if args[0] != "curl" {
-		return nil, fmt.Errorf("只支持 curl 命令，当前是 %q", args[0])
+		return nil, fmt.Errorf("%s", i18n.TActive(i18n.KeyCoreTermCurlOnly, "cmd", args[0]))
 	}
 	for _, a := range args {
 		switch a {
 		// （复核 P2#1）：splitCurlArgs 会把 `&&` 拆成两个 `&`、`>>` 拆成两个 `>`，
 		// 所以这里必须**逐个单字符**列全，否则错误文案会误导（说「只支持一个 URL」而不是「不支持串接」）。
 		case "|", ">", ">>", "<", "<<", "&", "&&", "||", ";":
-			return nil, fmt.Errorf("不支持 shell 管道/重定向/串接（发现 %q）；请只发单条 curl", a)
+			return nil, fmt.Errorf("%s", i18n.TActive(i18n.KeyCoreTermNoPipe, "tok", a))
 		}
 		if strings.Contains(a, "$(") || strings.Contains(a, "`") {
-			return nil, fmt.Errorf("不支持命令替换 $(...) 或反引号")
+			return nil, fmt.Errorf("%s", i18n.TActive(i18n.KeyCoreTermNoSubst))
 		}
 	}
 
@@ -104,7 +106,7 @@ func runCurlSubset(raw string) (*curlResult, error) {
 		a := args[i]
 		next := func() (string, error) {
 			if i+1 >= len(args) {
-				return "", fmt.Errorf("参数 %q 缺少值", a)
+				return "", fmt.Errorf("%s", i18n.TActive(i18n.KeyCoreTermMissingArgVal, "arg", a))
 			}
 			i++
 			return args[i], nil
@@ -123,7 +125,7 @@ func runCurlSubset(raw string) (*curlResult, error) {
 			}
 			k, val, ok := strings.Cut(v, ":")
 			if !ok {
-				return nil, fmt.Errorf("请求头格式应为 \"Name: value\"，实际 %q", v)
+				return nil, fmt.Errorf("%s", i18n.TActive(i18n.KeyCoreTermBadHeader, "val", v))
 			}
 			headers = append(headers, [2]string{strings.TrimSpace(k), strings.TrimSpace(val)})
 		case "-d", "--data", "--data-raw", "--data-binary", "--data-ascii":
@@ -132,7 +134,7 @@ func runCurlSubset(raw string) (*curlResult, error) {
 				return nil, e
 			}
 			if strings.HasPrefix(v, "@") {
-				return nil, fmt.Errorf("不支持 @文件 上传（会把本机任意文件发出去）")
+				return nil, fmt.Errorf("%s", i18n.TActive(i18n.KeyCoreTermNoAtFile))
 			}
 			bodyParts = append(bodyParts, v)
 		case "-F", "--form":
@@ -141,7 +143,7 @@ func runCurlSubset(raw string) (*curlResult, error) {
 				return nil, e
 			}
 			if strings.Contains(v, "=@") || strings.Contains(v, "=<") {
-				return nil, fmt.Errorf("不支持 -F 的文件上传（@file / <file）")
+				return nil, fmt.Errorf("%s", i18n.TActive(i18n.KeyCoreTermNoFormFile))
 			}
 			formParts = append(formParts, v)
 		case "-u", "--user":
@@ -159,26 +161,26 @@ func runCurlSubset(raw string) (*curlResult, error) {
 		case "-s", "--silent", "-S", "--show-error", "-v", "--verbose", "-L", "--location":
 			// 无害开关，忽略
 		case "-o", "--output", "-O", "--remote-name":
-			return nil, fmt.Errorf("不支持输出到文件（-o / -O）")
+			return nil, fmt.Errorf("%s", i18n.TActive(i18n.KeyCoreTermNoOutputFile))
 		default:
 			if strings.HasPrefix(a, "-") {
-				return nil, fmt.Errorf("不支持的 curl 参数：%q", a)
+				return nil, fmt.Errorf("%s", i18n.TActive(i18n.KeyCoreTermBadFlag, "arg", a))
 			}
 			if targetURL != "" {
-				return nil, fmt.Errorf("只支持一个 URL，发现多个：%q 与 %q", targetURL, a)
+				return nil, fmt.Errorf("%s", i18n.TActive(i18n.KeyCoreTermMultiUrl, "u1", targetURL, "u2", a))
 			}
 			targetURL = a
 		}
 	}
 	if targetURL == "" {
-		return nil, fmt.Errorf("缺少 URL")
+		return nil, fmt.Errorf("%s", i18n.TActive(i18n.KeyCoreTermMissingUrl))
 	}
 	if !strings.HasPrefix(targetURL, "http://") && !strings.HasPrefix(targetURL, "https://") {
 		targetURL = "http://" + targetURL
 	}
 	u, perr := url.Parse(targetURL)
 	if perr != nil || u.Host == "" {
-		return nil, fmt.Errorf("URL 无法解析：%q", targetURL)
+		return nil, fmt.Errorf("%s", i18n.TActive(i18n.KeyCoreTermBadUrl, "url", targetURL))
 	}
 
 	body := strings.Join(bodyParts, "&")
@@ -188,7 +190,7 @@ func runCurlSubset(raw string) (*curlResult, error) {
 		for _, f := range formParts {
 			k, v, ok := strings.Cut(f, "=")
 			if !ok {
-				return nil, fmt.Errorf("-F 格式应为 name=value，实际 %q", f)
+				return nil, fmt.Errorf("%s", i18n.TActive(i18n.KeyCoreTermBadForm, "val", f))
 			}
 			fmt.Fprintf(&buf, "--%s\r\nContent-Disposition: form-data; name=%q\r\n\r\n%s\r\n", boundary, k, v)
 		}
@@ -213,7 +215,7 @@ func runCurlSubset(raw string) (*curlResult, error) {
 	}
 	req, rerr := http.NewRequestWithContext(ctx, method, u.String(), reqBody)
 	if rerr != nil {
-		return nil, fmt.Errorf("构造请求失败：%w", rerr)
+		return nil, fmt.Errorf("%s: %w", i18n.TActive(i18n.KeyCoreTermBuildReqFail, "err", rerr), rerr)
 	}
 	for _, h := range headers {
 		req.Header.Add(h[0], h[1])
@@ -241,7 +243,7 @@ func runCurlSubset(raw string) (*curlResult, error) {
 	t0 := time.Now()
 	resp, derr := client.Do(req)
 	if derr != nil {
-		return nil, fmt.Errorf("请求失败：%w", derr)
+		return nil, fmt.Errorf("%s: %w", i18n.TActive(i18n.KeyCoreTermReqFail, "err", derr), derr)
 	}
 	defer resp.Body.Close()
 
@@ -343,7 +345,7 @@ func splitCurlArgs(s string) ([]string, error) {
 		}
 	}
 	if quote != 0 {
-		return nil, fmt.Errorf("引号未闭合")
+		return nil, fmt.Errorf("%s", i18n.TActive(i18n.KeyCoreTermUnclosedQuote))
 	}
 	if hasToken {
 		out = append(out, cur.String())

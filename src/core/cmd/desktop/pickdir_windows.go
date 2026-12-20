@@ -3,6 +3,7 @@
 package main
 
 import (
+	"qing/core/internal/i18n"
 	"errors"
 	"fmt"
 	"runtime"
@@ -132,10 +133,10 @@ func pickDialog(req uisrv.PickRequest) (path string, canceled bool, err error) {
 	if hr == rpcChangedMode {
 		// 线程已是 MTA：文件对话框要求 STA，换了也没法在同一线程重建。
 		// 这不是用户能处理的错误，直接报清楚（真机上几乎不会发生：Go 线程默认未初始化 COM）。
-		return "", false, errors.New("当前线程已用多线程单元初始化 COM，无法弹出系统对话框")
+		return "", false, errors.New(shellT(i18n.KeyShellErrComMta))
 	}
 	if hresultFailed(hr) {
-		return "", false, fmt.Errorf("CoInitializeEx 失败：0x%X", hr)
+		return "", false, fmt.Errorf("%s", shellT(i18n.KeyShellErrComInitFail, "hr", fmt.Sprintf("0x%X", hr)))
 	}
 	defer procCoUninitialize.Call()
 
@@ -169,9 +170,9 @@ func pickDialog(req uisrv.PickRequest) (path string, canceled bool, err error) {
 	// 标题
 	title := strings.TrimSpace(req.Title)
 	if title == "" {
-		title = "选择文件夹"
+		title = shellT(i18n.KeyShellDialogPickFolder)
 		if !req.DirOnly {
-			title = "选择文件"
+			title = shellT(i18n.KeyShellDialogPickFile)
 		}
 	}
 	if tp, e := syscall.UTF16PtrFromString(title); e == nil {
@@ -210,20 +211,20 @@ func pickDialog(req uisrv.PickRequest) (path string, canceled bool, err error) {
 		return "", true, nil
 	}
 	if hresultFailed(hr) {
-		return "", false, fmt.Errorf("对话框返回错误：0x%X", hr)
+		return "", false, fmt.Errorf("%s", shellT(i18n.KeyShellErrDlgHrFail, "hr", fmt.Sprintf("0x%X", hr)))
 	}
 
 	var item unsafe.Pointer
 	hr = comCall(dlg, vtGetResult, uintptr(unsafe.Pointer(&item)))
 	if hresultFailed(hr) || item == nil {
-		return "", false, fmt.Errorf("取不到选择结果：0x%X", hr)
+		return "", false, fmt.Errorf("%s", shellT(i18n.KeyShellErrDlgNoResult, "hr", fmt.Sprintf("0x%X", hr)))
 	}
 	defer comCall(item, vtItemRelease)
 
 	var raw unsafe.Pointer
 	hr = comCall(item, vtItemDisplayName, sigdnFileSystemPath, uintptr(unsafe.Pointer(&raw)))
 	if hresultFailed(hr) || raw == nil {
-		return "", false, fmt.Errorf("取不到文件系统路径：0x%X", hr)
+		return "", false, fmt.Errorf("%s", shellT(i18n.KeyShellErrDlgNoPath, "hr", fmt.Sprintf("0x%X", hr)))
 	}
 	defer procCoTaskMemFree.Call(uintptr(raw))
 	return syscall.UTF16ToString(unsafe.Slice((*uint16)(raw), 32768)), false, nil
@@ -246,10 +247,10 @@ func buildFilterSpecs(exts []string) ([]comdlgFilterSpec, []*uint16) {
 	if len(globs) == 0 {
 		return nil, nil
 	}
-	label := strings.ToUpper(strings.Join(seen2slice(seen), " / ")) + " 文件 (" + strings.Join(globs, ";") + ")"
+	label := shellT(i18n.KeyShellDialogFilterExt, "exts", strings.ToUpper(strings.Join(seen2slice(seen), " / ")), "globs", strings.Join(globs, ";"))
 	np, e1 := syscall.UTF16PtrFromString(label)
 	sp, e2 := syscall.UTF16PtrFromString(strings.Join(globs, ";"))
-	ap, e3 := syscall.UTF16PtrFromString("所有文件 (*.*)")
+	ap, e3 := syscall.UTF16PtrFromString(shellT(i18n.KeyShellDialogFilterAll))
 	bp, e4 := syscall.UTF16PtrFromString("*.*")
 	if e1 != nil || e2 != nil || e3 != nil || e4 != nil {
 		return nil, nil
@@ -298,11 +299,11 @@ const (
 // （老式对话框没有文件模式），直接报错让用户手输。
 func browseForFolder(req uisrv.PickRequest) (string, bool, error) {
 	if !req.DirOnly {
-		return "", false, errors.New("系统文件对话框不可用，请手动输入文件路径")
+		return "", false, errors.New(shellT(i18n.KeyShellDialogErrUnavailable))
 	}
 	title := strings.TrimSpace(req.Title)
 	if title == "" {
-		title = "选择文件夹"
+		title = shellT(i18n.KeyShellDialogPickFolder)
 	}
 	titlePtr, _ := syscall.UTF16PtrFromString(title)
 	display := make([]uint16, syscall.MAX_PATH)
@@ -325,7 +326,7 @@ func browseForFolder(req uisrv.PickRequest) (string, bool, error) {
 	buf := make([]uint16, syscall.MAX_PATH*8)
 	ok, _, _ := procSHGetPathFromIDListW.Call(pidl, uintptr(unsafe.Pointer(&buf[0])))
 	if ok == 0 {
-		return "", false, errors.New("取不到所选文件夹路径")
+		return "", false, errors.New(shellT(i18n.KeyShellDialogErrNoFolderPath))
 	}
 	return syscall.UTF16ToString(buf), false, nil
 }

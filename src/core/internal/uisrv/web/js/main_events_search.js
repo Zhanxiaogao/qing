@@ -26,7 +26,7 @@ function renderChips(){
   if(typeof syncKindBar === 'function') syncKindBar(false);
   const box = $('#activeFilters');
   if(!box) return;
-  const labels={host:'域名',method:'方法',status:'状态',keyword:'关键字'};
+  const labels={host:QI18N.t('fx.domain'),method:QI18N.t('fl.find_method'),status:QI18N.t('col.status'),keyword:QI18N.t('ms.keyword')};
   const chips=Object.entries(state.filter).filter(([,v])=>v)
     .map(([k,v])=>`<span class="chip">${labels[k]}: ${esc(v)} <span class="x" data-k="${k}">×</span></span>`).join('');
   box.innerHTML = chips;
@@ -106,7 +106,7 @@ function bindDetailTabList(id, key, panelId){
   const root = document.getElementById(id), panel = document.getElementById(panelId);
   if(!root || root._qtabBound) return;
   root._qtabBound = true; root.setAttribute('role','tablist');
-  root.setAttribute('aria-label', key === 'rtab' ? '请求详情' : '响应详情');
+  root.setAttribute('aria-label', key === 'rtab' ? QI18N.t('ms.req_detail_aria') : QI18N.t('ms.resp_detail_aria'));
   root.querySelectorAll('.subtab').forEach(t => {
     t.id = id + '-' + t.dataset[key]; t.setAttribute('role','tab');
     t.setAttribute('aria-controls',panelId); t.tabIndex = -1;
@@ -227,7 +227,7 @@ function bindDetailViewEvents(){
   // URL 复制
   const cu = $('#ovCopyUrl');
   if(cu) cu.onclick = () => {
-    qCopyText(f ? f.url : '', '已复制 URL');
+    qCopyText(f ? f.url : '', QI18N.t('fg.copied_label', { label: 'URL' }));
   };
   // 只读字段（Cookies / Urlencode 的键与值）：
   // 点击 → 聚焦并「全选」内容，方便查看/复制；但不可修改或输入字符。
@@ -246,7 +246,7 @@ function bindDetailViewEvents(){
   if(reqWrap) reqWrap.onclick = () => { const next = !isSideWrapped('req'); state.reqWrapDet = next; state.wrapDet = next; if(typeof saveDetailWrap === 'function') saveDetailWrap(); rerender(); };
   if(reqCopy) reqCopy.onclick = () => {
     if(state.reqTab === 'body' && currentReqViewKey(f) === 'image'){ copyReqImage(f); return; }
-    copyCurrentWithFullBody(f, 'req').then(t => qCopyText(t, '已复制'));
+    copyCurrentWithFullBody(f, 'req').then(t => qCopyText(t, QI18N.t('common.copied')));
   };
   if(reqDown) reqDown.onclick = () => { copyCurrentWithFullBody(f, 'req').then(t => downloadText(t, f)); };
 
@@ -257,7 +257,7 @@ function bindDetailViewEvents(){
   if(respCopy) respCopy.onclick = () => {
     // 图片视图：走「复制图片」通路（写 image/png 到剪贴板），而不是复制 base64 文本
     if(state.respTab === 'body' && currentRespViewKey(f) === 'image'){ copyRespImage(f); return; }
-    copyCurrentWithFullBody(f, 'resp').then(t => qCopyText(t, '已复制'));
+    copyCurrentWithFullBody(f, 'resp').then(t => qCopyText(t, QI18N.t('common.copied')));
   };
   if(respDown) respDown.onclick = () => { copyCurrentWithFullBody(f, 'resp').then(t => downloadText(t, f)); };
 
@@ -342,7 +342,7 @@ function applyReqFind(){
     const st = findVirtualMatches(root, q, state.reqFindCs, state.reqFindRe);
     if(st && st.idxs.length){
       st.q = q; state._vfindReq = st;
-      if(cntEl) cntEl.textContent = '1/' + st.idxs.length + '（全文）';
+      if(cntEl) cntEl.textContent = '1/' + st.idxs.length + QI18N.t('common.fulltext_suffix');
       jumpVirtualMatch(st, root);
       setTimeout(() => markReqWindowHits(root, q, state.reqFindCs, 0, state.reqFindRe), 60);
       return;
@@ -350,13 +350,13 @@ function applyReqFind(){
   }
   if(q && !findRx(q, state.reqFindCs, state.reqFindRe)){
     markReqWindowHits(root, '', state.reqFindCs, 0, state.reqFindRe);   // 复原上一次的高亮
-    if(cntEl) cntEl.textContent = '正则错误';
+    if(cntEl) cntEl.textContent = QI18N.t('common.regex_error');
     return;
   }
   const hits = markReqWindowHits(root, q, state.reqFindCs, state.reqFindCur, state.reqFindRe);
   if(state.reqFindCur >= hits.length) state.reqFindCur = 0;
   hits.forEach((h, i) => h.classList.toggle('cur', i === state.reqFindCur));
-  if(cntEl) cntEl.textContent = hits.length ? `${state.reqFindCur + 1}/${hits.length}` : (q ? '无结果' : '');
+  if(cntEl) cntEl.textContent = hits.length ? `${state.reqFindCur + 1}/${hits.length}` : (q ? QI18N.t('common.no_results') : '');
   if(hits[state.reqFindCur]) hits[state.reqFindCur].scrollIntoView({ block:'center' });
 }
 
@@ -368,7 +368,7 @@ function reqFindStep(delta){
   if(st && st.idxs.length){
     st.cur = (st.cur + delta + st.idxs.length) % st.idxs.length;
     const cntEl = $('#reqFindCount');
-    if(cntEl) cntEl.textContent = (st.cur + 1) + '/' + st.idxs.length + '（全文）';
+    if(cntEl) cntEl.textContent = (st.cur + 1) + '/' + st.idxs.length + QI18N.t('common.fulltext_suffix');
     jumpVirtualMatch(st, root);
     setTimeout(() => markReqWindowHits(root, state.reqFindQ, state.reqFindCs, 0, state.reqFindRe), 60);
     return;
@@ -535,7 +535,7 @@ function syncTabIndicator(box, opts){
   } else {
     target = { x: active.offsetLeft, y: active.offsetTop, w: active.offsetWidth, h: active.offsetHeight };
   }
-  const curKey = opts.keyAttr ? active.getAttribute(opts.keyAttr) : (active.id || active.textContent);
+  const curKey = (opts.keyAttr && active.getAttribute(opts.keyAttr)) || active.id || active.textContent;
   const oldKey = opts.prevKey !== undefined ? opts.prevKey : box._indKey;
   const oldRect = opts.prevRect !== undefined ? opts.prevRect : box._indRect;
   const shouldSlide = !!opts.animate && !!oldKey && oldKey !== curKey && !!oldRect &&
@@ -605,7 +605,10 @@ window.syncTabIndicator = syncTabIndicator;
 window.scheduleTabIndicator = scheduleTabIndicator;
 
 // ---------- 资源类型筛选行（协议 / 内容类型 / 状态码 三个多选下拉） ----------
-const KIND_QF_GROUPS = [['proto', '协议'], ['mime', '内容类型'], ['status', '状态码']];
+function getKindQfGroups(){
+  return [['proto', QI18N.t('col.proto')], ['mime', QI18N.t('ms.content_type')], ['status', QI18N.t('fl.find_status')]];
+}
+Object.defineProperty(window, 'KIND_QF_GROUPS', { get: getKindQfGroups, configurable: true });
 
 function kindFilterConfig(g){
   const items = KIND_LIST.filter(([k]) => qfGroupOf(k) === g).map(([k, label]) => ({ key: k, label }));
@@ -615,7 +618,7 @@ function kindFilterConfig(g){
     return state.qf[g];
   };
   return {
-    allLabel: '全部',
+    allLabel: QI18N.t('common.all'),
     items,
     selected: () => (state.qf && state.qf[g]) || new Set(),
     onClearAll: () => { ensure().clear(); onKindFilterChange(); },
@@ -723,8 +726,8 @@ function savedFilterConfig(){
   const list = state.savedFilters || [];
   return {
     singleSelect: true,
-    emptyText: '暂无已保存条件',
-    allLabel: list.length ? '不限' : '',
+    emptyText: QI18N.t('ms.no_saved_cond'),
+    allLabel: list.length ? QI18N.t('ms.any') : '',
     items: list.map((f, i) => ({ key: String(i), label: f.name || '' })),
     selected: () => {
       const idx = list.findIndex(f => isSavedFilterActive(f));
@@ -739,7 +742,7 @@ function savedFilterConfig(){
         renderList();
         updateListStats(null);
         scheduleSrvFind();
-        toast('已取消条件「' + (hit.name || '') + '」');
+        toast(QI18N.t('ms.cond_cleared', { name: hit.name || '' }));
       }
     },
     onToggle: (key) => {
@@ -794,7 +797,7 @@ function syncKindBar(animate){
         const val = btn.querySelector('[data-qfsaved-val]');
         btn.classList.toggle('has-val', has);
         if(val) val.textContent = has ? (hit.name || '') : '';
-        btn.setAttribute('aria-label', '已保存条件：' + (has ? (hit.name || '') : '未选择'));
+        btn.setAttribute('aria-label', QI18N.t('ms.saved_cond_aria', { name: has ? (hit.name || '') : QI18N.t('ms.not_selected') }));
         return;
       }
       const g = btn.dataset.qfgroup;
@@ -808,8 +811,8 @@ function syncKindBar(animate){
       const has = labels.length > 0;
       const val = btn.querySelector('[data-qfval]');
       btn.classList.toggle('has-val', has);
-      if(val) val.textContent = has ? (labels.length === 1 ? labels[0] : labels.length + ' 项') : '';
-      btn.setAttribute('aria-label', title + '筛选：' + (has ? labels.join('、') : '全部'));
+      if(val) val.textContent = has ? (labels.length === 1 ? labels[0] : QI18N.t('ms.n_items', { n: labels.length })) : '';
+      btn.setAttribute('aria-label', QI18N.t('ms.filter_aria_val', { title: title, val: has ? labels.join(', ') : QI18N.t('common.all') }));
     });
     const clearBtn = bar.querySelector('[data-qfclear]');
     if(clearBtn) clearBtn.disabled = qfIsEmpty();
@@ -821,6 +824,34 @@ function renderKindBar(){
   if(!bar) return;
   if(window.LAYER) LAYER.closeById('qmselPop');
   if(window.QMSEL) QMSEL.close();
+  // 原地更新分支：结构已存在时直接更新标签文案与提示，避免切语言/切 Tab 时整栏销毁重建闪烁，
+  // 且字数变化时复用 animateKindWidths 平滑伸缩宽度（对齐全局 --m-base / --ease-move 动效）。
+  const existingGroupBtns = Array.from(bar.querySelectorAll('.kind-filter-btn[data-qfgroup]'));
+  const existingClearBtn = bar.querySelector('[data-qfclear]');
+  const existingSavedBtn = bar.querySelector('[data-qfsaved-btn]');
+  const existingSaveBtn = bar.querySelector('[data-qfsave]');
+  if(existingGroupBtns.length === KIND_QF_GROUPS.length && existingClearBtn && existingSavedBtn && existingSaveBtn){
+    const allBtns = Array.from(bar.querySelectorAll('.kind-filter-btn'));
+    const animateResize = !!window.__qingLangSwitching && !kindMotionReduced();
+    const beforeW = animateResize ? allBtns.map(b => b.getBoundingClientRect().width) : null;
+    animateKindWidths(allBtns, beforeW, () => {
+      KIND_QF_GROUPS.forEach(([g, title], idx) => {
+        const btn = existingGroupBtns[idx];
+        if(!btn || btn.dataset.qfgroup !== g) return;
+        const nm = btn.querySelector('.kf-name');
+        if(nm && nm.textContent !== title) nm.textContent = title;
+      });
+      existingClearBtn.textContent = QI18N.t('ms.clear_filter');
+      existingClearBtn.setAttribute('data-tip', QI18N.t('ms.clear_all_filters_tip'));
+      const savedNm = existingSavedBtn.querySelector('.kf-name');
+      const savedTitle = QI18N.t('ms.saved_cond');
+      if(savedNm && savedNm.textContent !== savedTitle) savedNm.textContent = savedTitle;
+      existingSaveBtn.textContent = QI18N.t('ms.save_cond');
+      existingSaveBtn.setAttribute('data-tip', QI18N.t('ms.save_cond_tip'));
+      syncKindBar(false);
+    });
+    return;
+  }
   if(!bar._qFilterKeys){
     bar._qFilterKeys = true;
     bar.addEventListener('focusin', function(e){
@@ -838,21 +869,21 @@ function renderKindBar(){
   let html = '<div class="kindbar-left">';
   KIND_QF_GROUPS.forEach(([g, title]) => {
     html += `<span class="kind-dd-anchor">`
-      + `<button type="button" class="qsel-btn kind-filter-btn" data-qfgroup="${g}" aria-haspopup="listbox" aria-expanded="false" aria-controls="qmselPop" aria-label="${title}筛选">`
+      + `<button type="button" class="qsel-btn kind-filter-btn" data-qfgroup="${g}" aria-haspopup="listbox" aria-expanded="false" aria-controls="qmselPop" aria-label="${esc(QI18N.t('ms.filter_aria', { title: title }))}">`
       + `<span class="qsel-lbl kind-filter-lbl"><span class="kf-name">${title}</span><span class="kf-sep">·</span><span class="kf-val" data-qfval="${g}"></span></span>`
       + `<svg class="qsel-car" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><use href="/web/icons/sprite.svg#ui_chevron_down"/></svg>`
       + `</button></span>`;
   });
-  html += '<button type="button" class="btn sm kind-clear-btn" data-qfclear="1" title="清除全部资源筛选">清除筛选</button>';
+  html += '<button type="button" class="btn sm kind-clear-btn" data-qfclear="1" data-tip="' + esc(QI18N.t('ms.clear_all_filters_tip')) + '">' + esc(QI18N.t('ms.clear_filter')) + '</button>';
   html += '</div>';
   html += '<div class="kindbar-right">';
   html += '<span class="ksep"></span>';
   html += `<span class="kind-dd-anchor">`
-    + `<button type="button" class="qsel-btn kind-filter-btn kind-saved-btn" data-qfsaved-btn="1" aria-haspopup="listbox" aria-expanded="false" aria-controls="qmselPop" aria-label="已保存条件">`
-    + `<span class="qsel-lbl kind-filter-lbl"><span class="kf-name">已保存条件</span><span class="kf-sep">·</span><span class="kf-val" data-qfsaved-val="1"></span></span>`
+    + `<button type="button" class="qsel-btn kind-filter-btn kind-saved-btn" data-qfsaved-btn="1" aria-haspopup="listbox" aria-expanded="false" aria-controls="qmselPop" aria-label="${esc(QI18N.t('ms.saved_cond'))}">`
+    + `<span class="qsel-lbl kind-filter-lbl"><span class="kf-name">${esc(QI18N.t('ms.saved_cond'))}</span><span class="kf-sep">·</span><span class="kf-val" data-qfsaved-val="1"></span></span>`
     + `<svg class="qsel-car" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><use href="/web/icons/sprite.svg#ui_chevron_down"/></svg>`
     + `</button></span>`;
-  html += '<button type="button" class="btn sm kind-save-btn" data-qfsave="1" title="把搜索行里的条件保存到这一栏（Ctrl+F 配置条件）">保存条件</button>';
+  html += '<button type="button" class="btn sm kind-save-btn" data-qfsave="1" data-tip="' + esc(QI18N.t('ms.save_cond_tip')) + '">' + esc(QI18N.t('ms.save_cond')) + '</button>';
   html += '</div>';
   bar.innerHTML = html;
   const leftBox = bar.querySelector('.kindbar-left');
@@ -1020,8 +1051,8 @@ function savedFilterIsCurrent(f){
 }
 async function saveSearchFilter(){
   const now = findOptionsNow();
-  if(!now.options.length){ toast('先在搜索行里配好条件，再点保存'); return; }
-  const name = await openNameDialog({ title:'保存条件', label:'条件名称', placeholder:'例如：只含 /api 的请求' });
+  if(!now.options.length){ toast(QI18N.t('ms.config_cond_first')); return; }
+  const name = await openNameDialog({ title:QI18N.t('ms.save_cond'), label:QI18N.t('ms.cond_name'), placeholder:QI18N.t('ms.cond_name_ph') });
   if(!name) return;
   state.savedFilters = (state.savedFilters || []).filter(f => f.name !== name);
   const id = savedFilterNewId();
@@ -1029,7 +1060,7 @@ async function saveSearchFilter(){
   // ：刚保存 = 内容与当前条件一致 ⇒ chip 会由 isSavedFilterActive 自动点亮。
   renderKindBar();
   listuiPush({ filters: savedFiltersWire() });
-  toast('条件已保存到快捷筛选栏');
+  toast(QI18N.t('ms.cond_saved_bar'));
 }
 // 应用一条已存条件：**替换**当前搜索条件，并把搜索行展开 ——
 // 展开是为了让用户看得见到底应用了什么（条件永远可见可改，不做黑盒筛选）。
@@ -1047,7 +1078,7 @@ function applySavedFilter(i){
     syncKindBar(true);
     renderList(); updateListStats(null);
     scheduleSrvFind();   // 无 active 服务端规则 ⇒ runSrvFind 内部走 clearSrvFind，恢复纯本地
-    toast('已取消条件「' + (f.name || '') + '」');
+    toast(QI18N.t('ms.cond_cleared', { name: f.name || '' }));
     return;
   }
   const items = ((f.options || {}).options) || [];
@@ -1065,18 +1096,18 @@ function applySavedFilter(i){
   syncKindBar(true);
   renderList(); updateListStats(null);
   scheduleSrvFind();   // 已存条件里可能有头/体类服务端字段
-  if(allRules.length > FIND_MAX_RULES) toast('该条件含 ' + allRules.length + ' 条，已截断为最多 ' + FIND_MAX_RULES + ' 条');
-  else toast('已应用条件「' + (f.name || '') + '」');
+  if(allRules.length > FIND_MAX_RULES) toast(QI18N.t('ms.cond_truncated', { n: allRules.length, max: FIND_MAX_RULES }));
+  else toast(QI18N.t('ms.cond_applied', { name: f.name || '' }));
 }
 async function deleteSavedFilter(i){
   const f = (state.savedFilters || [])[i];
   if(!f) return;
-  const _okDel = await openConfirm({ text: '删除已保存的条件「' + (f.name || '') + '」？', okText: '删除' });
+  const _okDel = await openConfirm({ text: QI18N.t('ms.cond_del_confirm', { name: f.name || '' }), okText: QI18N.t('common.delete') });
   if(!_okDel) return;
   state.savedFilters.splice(i, 1);
   renderKindBar();
   listuiPush({ filters: savedFiltersWire() });
-  toast('条件已删除');
+  toast(QI18N.t('ms.cond_deleted'));
 }
 // ---------- 结构化搜索行（Ctrl+F 唤出） ----------
 let listFindQuery = '';   // 兼容旧引用（新版不再使用高亮跳转）
@@ -1176,24 +1207,24 @@ function renderFindRow(r, i){
   if(pick){
     const tags = (Array.isArray(r.value) ? r.value : []).map(v =>
       `<span class="fr-tag">${esc(v)}<span class="x" data-rmv="${esc(v)}">×</span></span>`).join('');
-    const trigger = '<span class="fr-pick" data-pick="1" tabindex="0" role="button" aria-label="添加筛选值">' + (tags ? '+' : '点击添加值') + '</span>';
+    const trigger = '<span class="fr-pick" data-pick="1" tabindex="0" role="button" aria-label="' + esc(QI18N.t('ms.add_filter_val_aria')) + '">' + (tags ? '+' : esc(QI18N.t('fx.click_add_val'))) + '</span>';
     valHtml = tags + trigger;
   } else {
-    valHtml = `<input data-qsearch class="fr-input" placeholder="搜索内容" spellcheck="false" autocomplete="off" value="${esc(r.value || '')}">`;
+    valHtml = `<input data-qsearch class="fr-input" placeholder="${esc(QI18N.t('ms.search_content_ph'))}" spellcheck="false" autocomplete="off" value="${esc(r.value || '')}">`;
   }
   return `<div class="findrow" data-i="${i}">
-    <input type="checkbox" class="fr-enable"${r.enabled ? ' checked' : ''} title="勾选后该条件才生效">
-    <select data-qsel class="fr-field" title="筛选内容">${fieldHtml}</select>
-    <select data-qsel class="fr-op" title="条件">${opHtml}</select>
+    <input type="checkbox" class="fr-enable"${r.enabled ? ' checked' : ''} data-tip="${esc(QI18N.t('ms.enable_cond_tip'))}">
+    <select data-qsel class="fr-field" data-tip="${esc(QI18N.t('ms.filter_field_tip'))}">${fieldHtml}</select>
+    <select data-qsel class="fr-op" data-tip="${esc(QI18N.t('ms.cond_op_tip'))}">${opHtml}</select>
     <div class="fr-val">${valHtml}</div>
-    <button class="fr-btn${r.deep ? ' on' : ''}" type="button" data-deep="1" title="深度搜索：检索完整正文（含 Unicode 转义解码），大正文会慢一些">${qSvg('ic_action_dig')}</button>
-    <button class="fr-btn${r.cs ? ' on' : ''}" type="button" data-case="1" title="匹配大小写">Aa</button>
-    <button class="fr-btn" type="button" data-del="1" title="删除此项">${qSvg('ic_action_remove')}</button>
+    <button class="fr-btn${r.deep ? ' on' : ''}" type="button" data-deep="1" data-tip="${esc(QI18N.t('ms.deep_search_tip'))}">${qSvg('ic_action_dig')}</button>
+    <button class="fr-btn${r.cs ? ' on' : ''}" type="button" data-case="1" data-tip="${esc(QI18N.t('ms.match_case_tip'))}">Aa</button>
+    <button class="fr-btn" type="button" data-del="1" data-tip="${esc(QI18N.t('ms.del_item_tip'))}">${qSvg('ic_action_remove')}</button>
     ${(i === 0 && (state.findRules || []).length > 1)
       // 2026-10-30（需求4）：有 2 条以上条件时，**第一行**的「＋」换成「或」开关；
       // 打开后条件之间改成「任一命中」（见 passFindRulesAny），其余行仍保留「＋」继续加条件。
-      ? `<button class="fr-btn${state.findOrMode ? ' on' : ''}" type="button" data-or="1" title="或：任一条件命中即显示（关闭时是「且」）">${qSvg('ic_editor_or')}</button>`
-      : `<button class="fr-btn" type="button" data-add="1"${atMax ? ' disabled' : ''} title="${atMax ? '最多 ' + FIND_MAX_RULES + ' 条搜索条件' : '新增搜索项'}">＋</button>`}
+      ? `<button class="fr-btn${state.findOrMode ? ' on' : ''}" type="button" data-or="1" data-tip="${esc(QI18N.t('ms.or_mode_tip'))}">${qSvg('ic_editor_or')}</button>`
+      : `<button class="fr-btn" type="button" data-add="1"${atMax ? ' disabled' : ''} data-tip="${esc(atMax ? QI18N.t('ms.max_rules_tip', { max: FIND_MAX_RULES }) : QI18N.t('ms.add_cond_tip'))}">＋</button>`}
   </div>`;
 }
 // 条件变化 → 延时重筛（不重绘搜索行，避免输入框失焦）
@@ -1653,21 +1684,21 @@ function updateFindStats(){
   const show = hasSrv && (sf.pending || sf.ids !== null || !!sf.err);
   if(!show){ el.style.display = 'none'; return; }
   let txt;
-  if(sf.err) txt = '搜索失败：' + sf.err + '（未按该条件过滤）';
-  else if(sf.ids === null) txt = '搜索中…';
+  if(sf.err) txt = QI18N.t('ms.server_search_err', { err: sf.err });
+  else if(sf.ids === null) txt = QI18N.t('fl.searching');
   else {
     // ：批次深搜分块续拉 —— 显示「已扫描 X / 共 N」进度；删「已达上限」（无上限了）。
     if(sf.totalFlows > 0){
-      txt = '命中 ' + sf.ids.size + ' 条 · 已扫描 ' + (sf.scanned || 0) + ' / ' + sf.totalFlows + ' 条';
-      if(sf.fileScanned) txt += '（含落盘全文 ' + sf.fileScanned + ' 条）';
-      if(sf.pending) txt += ' · 搜索中…';
+      txt = QI18N.t('ms.scan_progress_total', { hits: sf.ids.size, scanned: sf.scanned || 0, total: sf.totalFlows });
+      if(sf.fileScanned) txt += QI18N.t('ms.scan_file_part', { n: sf.fileScanned });
+      if(sf.pending) txt += ' · ' + QI18N.t('fl.searching');
     } else {
-      txt = '命中 ' + sf.ids.size + ' 条 · 已扫描 ' + (sf.scanned || 0) + ' 条';
-      if(sf.fileScanned) txt += '（含落盘全文 ' + sf.fileScanned + ' 条）';
+      txt = QI18N.t('ms.scan_progress', { hits: sf.ids.size, scanned: sf.scanned || 0 });
+      if(sf.fileScanned) txt += QI18N.t('ms.scan_file_part', { n: sf.fileScanned });
       // 实时路径仍有预算/命中上限（1500ms / 5000，本轮未动）⇒ 截断提示保留；
       // 存档路径（上方 totalFlows>0 分支）已去上限，不再提示。
-      if(sf.truncated) txt += '（已达上限，结果可能不全）';
-      if(sf.pending) txt += ' 搜索中…';
+      if(sf.truncated) txt += QI18N.t('ms.scan_truncated');
+      if(sf.pending) txt += ' ' + QI18N.t('fl.searching');
     }
   }
   el.textContent = txt; el.style.display = '';

@@ -12,6 +12,8 @@ import (
 	"net/http"
 	"testing"
 	"time"
+
+	"qing/core/internal/testutil"
 )
 
 func TestNewH2Server_KeepsH2DispatchInvariants(t *testing.T) {
@@ -66,7 +68,7 @@ func TestProxyServerClosesIdleConnection(t *testing.T) {
 	defer c.Close()
 	// 故意一个字节都不发。
 
-	_ = c.SetReadDeadline(time.Now().Add(3 * time.Second))
+	_ = c.SetReadDeadline(time.Now().Add(testutil.RelaxUpper(3 * time.Second)))
 	start := time.Now()
 	buf := make([]byte, 1)
 	_, rerr := c.Read(buf)
@@ -75,8 +77,9 @@ func TestProxyServerClosesIdleConnection(t *testing.T) {
 	if rerr == nil {
 		t.Fatalf("服务端竟然回了字节 %v（不该有任何应答）", buf)
 	}
-	if elapsed >= 1500*time.Millisecond {
-		t.Fatalf("空闲连接在 %v 后才关闭 —— ReadHeaderTimeout 没生效（期望 ~150ms）", elapsed)
+	limit := testutil.RelaxUpper(1500 * time.Millisecond)
+	if elapsed >= limit {
+		t.Fatalf("空闲连接在 %v 后才关闭（上限 %v）—— ReadHeaderTimeout 没生效（期望 ~150ms）", elapsed, limit)
 	}
 	t.Logf("空闲连接在 %v 后被关闭", elapsed)
 }

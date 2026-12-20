@@ -20,7 +20,7 @@ async function mcpFetchStatus(){
     return await r.json();
   }catch(e){ return null; }
 }
-function mcpTipText(n){ return n > 0 ? (n + '个MCP实例正在运行中') : '没有运行中的MCP服务器'; }
+function mcpTipText(n){ return n > 0 ? QI18N.t('tm.mcp_running_n', { n: n }) : QI18N.t('tm.mcp_none'); }
 
 async function refreshMcpTip(){
   const tb = document.getElementById('tbMcp');
@@ -38,7 +38,7 @@ function openMcpWin(){
   if(typeof window.openMcpWindow === 'function'){
     try{ if(window.openMcpWindow()) return; }catch(e){}
   }
-  toast('仅桌面版支持打开 MCP 窗口');   // ：删除浏览器窗口兜底
+  toast(QI18N.t('tm.mcp_desktop_only'));   // ：删除浏览器窗口兜底
 }
 
 let _mcpMenuEl = null;
@@ -55,7 +55,7 @@ function mcpIconMenu(x, y){
   m.className = 'colmenu show';
   m.style.position = 'fixed';
   m.style.zIndex = 'calc(var(--z-dialog2) + 10)';
-  m.innerHTML = '<div class="item" data-mcpm="cfg"><span class="tick"></span><span>配置MCP服务器</span></div>';
+  m.innerHTML = '<div class="item" data-mcpm="cfg"><span class="tick"></span><span>' + esc(QI18N.t('tm.mcp_cfg_menu')) + '</span></div>';
   document.body.appendChild(m);
   ctxPlace(m, x, y, 6);
   _mcpMenuEl = m;
@@ -81,24 +81,22 @@ function bindMcpIcon(){
 }
 
 // ---- MCP 配置窗口（/mcpwin）----
-async function mcpWinRender(){
-  const st = await mcpFetchStatus();
+function mcpPaintStatus(st){
   const setText = (id, v)=>{ const el = document.getElementById(id); if(el) el.textContent = v; };
-  if(!st){ setText('mcpClients', 'MCP 不可用'); return; }
-  _mcpStatus = st;
+  if(!st){ setText('mcpClients', QI18N.t('tm.mcp_unavail')); return; }
   setText('mcpClients', mcpTipText(Number(st.clients) || 0));
   // ：AI 独立功能区（总开关 / 勾选 / 绑定设备 / 调试会话）
   mcpAiRender(st);
   const ep = st.endpoint || '';
   setText('mcpEndpointTxt', ep);
   const cfg = { mcpServers: { qing: { url: ep, type: 'http' } } };
-  if(st.tokenEnabled) cfg.mcpServers.qing.headers = { Authorization: 'Bearer 您的令牌' };
+  if(st.tokenEnabled) cfg.mcpServers.qing.headers = { Authorization: QI18N.t('tm.token_placeholder') };
   const code = document.getElementById('mcpHttpCode');
   if(code) code.textContent = JSON.stringify(cfg, null, 2);
   const th = document.getElementById('mcpTokenHint');
   if(th) th.textContent = st.tokenEnabled
-    ? '已启用访问令牌：请求必须带 Authorization: Bearer <令牌>（设置 → 特性 → 访问令牌）。'
-    : '未启用访问令牌：任何能访问该端点的本机程序都可调用（设置 → 特性 → 访问令牌 可开启）。';
+    ? QI18N.t('tm.token_on_tip')
+    : QI18N.t('tm.token_off_tip');
   const tools = document.getElementById('mcpTools');
   if(tools){
     const list = st.tools || [];
@@ -111,7 +109,7 @@ async function mcpWinRender(){
           // 截掉前缀会让用户照着界面填不上。中文名放前面，英文名放后面。
           return '<span class="mcp-tool">' + (cn ? (esc(cn) + ' ') : '') + esc(t) + '</span>';
         }).join('')
-      : '<span class="mcp-empty">（没有可用工具）</span>';
+      : '<span class="mcp-empty">' + esc(QI18N.t('tm.no_tools')) + '</span>';
     setText('mcpToolCount', String(list.length));
   }
   const au = document.getElementById('mcpAudit');
@@ -122,9 +120,31 @@ async function mcpWinRender(){
       return '<div class="mcp-audit-row"><span>' + esc(a.at || '') + '</span><span>' + esc(a.tool || '') + '</span>' +
              '<span class="' + cls + '">' + esc(a.result || '') + '</span><span>' + (a.durationMs || 0) + 'ms</span>' +
              '<span>' + esc((a.args || []).join(',')) + '</span></div>';
-    }).join('') : '<span class="mcp-empty">暂无调用记录</span>';
+    }).join('') : '<span class="mcp-empty">' + esc(QI18N.t('tm.no_calls')) + '</span>';
   }
 }
+async function mcpWinRender(){
+  const st = await mcpFetchStatus();
+  if(st) _mcpStatus = st;
+  mcpPaintStatus(st);
+}
+function mcpRefreshLocale(){
+  const tb = document.getElementById('tbMcp');
+  if(tb && _mcpStatus){
+    tb.setAttribute('data-tip', mcpTipText(Number(_mcpStatus.clients) || 0));
+  }
+  if(typeof MCP_WIN_PAGE !== 'undefined' && MCP_WIN_PAGE){
+    if(_mcpStatus) mcpPaintStatus(_mcpStatus);
+    else mcpWinRender();
+  }
+  if(document.getElementById('aiIndepStrip')){
+    aiIndepPaintStrip();
+  }
+  if(window.THDEV && typeof THDEV.refreshLocale === 'function'){
+    THDEV.refreshLocale();
+  }
+}
+window.mcpRefreshLocale = mcpRefreshLocale;
 
 // ==================== 网速限制（网络环境模拟） 需求5 ====================
 // 语义见 internal/proxy/throttle.go 文件头：预设数值由后端 /api/throttle/presets 下发（单一真源），
@@ -148,9 +168,9 @@ function mcpAiRender(st){
   if(bind){
     const devs = (ai.devices || []).filter(d => d.rules > 0);
     const rows = devs.length
-      ? devs.map(d => '<div class="row"><span class="n">已绑定设备</span><span>' + esc(mcpAiDevName(d)) + '</span><span class="n">' + d.rules + ' 条</span></div>').join('')
-      : '<div class="row"><span class="n">已绑定设备</span><span>暂无（AI 指定设备后出现在这里）</span></div>';
-    bind.innerHTML = rows + '<div class="row"><button class="mcp-ai-btn" id="mcpAiDevBtn" type="button">管理设备</button></div>';
+      ? devs.map(d => '<div class="row"><span class="n">' + esc(QI18N.t('tm.bound_dev')) + '</span><span>' + esc(mcpAiDevName(d)) + '</span><span class="n">' + esc(QI18N.t('tm.n_items', { n: d.rules })) + '</span></div>').join('')
+      : '<div class="row"><span class="n">' + esc(QI18N.t('tm.bound_dev')) + '</span><span>' + esc(QI18N.t('tm.no_bound_dev')) + '</span></div>';
+    bind.innerHTML = rows + '<div class="row"><button class="mcp-ai-btn" id="mcpAiDevBtn" type="button">' + esc(QI18N.t('tm.manage_dev')) + '</button></div>';
     const db = document.getElementById('mcpAiDevBtn');
     if(db) db.onclick = mcpAiOpenDevices;
   }
@@ -161,18 +181,18 @@ function mcpAiRender(st){
       + '<input type="checkbox" data-aifeat="' + esc(f.key) + '"' + (f.checked ? ' checked' : '') + '>'
       + '<span class="cn">' + esc(f.nameCn) + '</span>'
       + '<span class="en">' + esc(f.tool) + '</span>'
-      + '<span class="ct">' + (f.count ? (f.count + ' 条') : '—') + '</span></label>').join('');
+      + '<span class="ct">' + (f.count ? (QI18N.t('tm.n_items_short', { n: f.count })) : '—') + '</span></label>').join('');
     list.querySelectorAll('input[data-aifeat]').forEach(el => {
       el.onchange = () => mcpAiSetFeature(el.getAttribute('data-aifeat'), el.checked);
     });
   }
   const sess = document.getElementById('mcpAiSess');
   if(sess){
-    const port = ai.aiProxy ? ('AI 调试端口 ' + esc(ai.aiProxy)) : 'AI 调试端口未开启';
+    const port = ai.aiProxy ? QI18N.t('tm.ai_port_on', { addr: esc(ai.aiProxy) }) : QI18N.t('tm.ai_port_off');
     const rows = (ai.sessions || []).map(s => {
       const dv = (ai.devices || []).find(d => d.id === s.deviceId) || { id: s.deviceId };
-      return '<span>调试会话 ' + esc(s.id) + ' · ' + esc(mcpAiDevName(dv))
-        + ' <span class="x" data-aisess="' + esc(s.id) + '">结束</span></span>';
+      return '<span>' + esc(QI18N.t('tm.debug_session', { id: s.id })) + ' · ' + esc(mcpAiDevName(dv))
+        + ' <span class="x" data-aisess="' + esc(s.id) + '">' + esc(QI18N.t('tm.end_btn')) + '</span></span>';
     });
     sess.innerHTML = '<span>' + port + '</span>' + rows.join('');
     sess.querySelectorAll('[data-aisess]').forEach(el => el.onclick = () => mcpAiEndSession(el.getAttribute('data-aisess')));
@@ -187,7 +207,7 @@ async function mcpAiPost(body){
   const r = await fetch(CORE + '/api/mcp/ai-independent', {
     method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body || {}),
   });
-  if(!r.ok){ const j = await r.json().catch(()=>({})); toast(j.error || '保存失败'); return null; }
+  if(!r.ok){ const j = await r.json().catch(()=>({})); toast(j.error || QI18N.t('common.save_failed', { msg: '' })); return null; }
   return r.json();
 }
 async function mcpAiSetEnabled(on){
@@ -201,27 +221,27 @@ async function mcpAiSetFeature(key, on){
 async function mcpAiEndSession(id){
   try{
     const r = await fetch(CORE + '/api/mcp/ai-sessions?id=' + encodeURIComponent(id), {method:'DELETE', headers:{'Content-Type':'application/json'}});
-    if(!r.ok){ toast('结束失败'); return; }
+    if(!r.ok){ toast(QI18N.t('tm.end_fail')); return; }
     mcpWinRender();
-  }catch(e){ toast('结束失败'); }
+  }catch(e){ toast(QI18N.t('tm.end_fail')); }
 }
 let _mcpAiClearBusy = false;
 async function mcpAiClear(){
   if(_mcpAiClearBusy) return;
   _mcpAiClearBusy = true;
   try{
-    if(!await openConfirm({ text:'清空 AI 独立配置（含改过你规则的还原记录）？此操作不可撤销。', okText:'清空' })) return;
+    if(!await openConfirm({ text: QI18N.t('tm.clear_ai_confirm'), okText: QI18N.t('jank.clear_btn') })) return;
     const r = await fetch(CORE + '/api/mcp/ai-independent/rules', {method:'DELETE', headers:{'Content-Type':'application/json'}});
     const j = await r.json().catch(()=>({}));
-    toast(r.ok ? ('已清空 ' + (j.cleared || 0) + ' 条 AI 配置') : '清空失败');
+    toast(r.ok ? QI18N.t('tm.cleared_ai_n', { n: j.cleared || 0 }) : QI18N.t('tm.clear_fail'));
     mcpWinRender();
-  }catch(e){ toast('清空失败'); }finally{ _mcpAiClearBusy = false; }
+  }catch(e){ toast(QI18N.t('tm.clear_fail')); }finally{ _mcpAiClearBusy = false; }
 }
 
 function mcpAiDlgOpen(title, html){
   const d = document.getElementById('mcpAiDlg'), o = document.getElementById('mcpAiOverlay');
   const t = document.getElementById('mcpAiDlgTitle'), b = document.getElementById('mcpAiDlgBody');
-  if(t) t.textContent = title || 'AI 独立功能';
+  if(t) t.textContent = title || QI18N.t('tm.ai_ind_title');
   if(b) b.innerHTML = html || '';
   if(d) d.classList.add('show');
   if(o) o.classList.add('show');
@@ -240,26 +260,26 @@ let _mcpDevFiltered = false;   // 是否已经点过刷新（决定头部文案�
 function mcpDevRow(d, i){
   const pin = d.pinned ? '★' : '☆';
   return '<div class="mcp-ai-devrow">'
-    + '<button class="mcp-dev-pin' + (d.pinned ? ' on' : '') + '" data-devpin="' + i + '" title="' + (d.pinned ? '取消固定' : '固定（始终显示）') + '">' + pin + '</button>'
+    + '<button class="mcp-dev-pin' + (d.pinned ? ' on' : '') + '" data-devpin="' + i + '" title="' + (d.pinned ? QI18N.t('wp.unpin') : QI18N.t('tm.pin_always')) + '">' + pin + '</button>'
     + '<span class="nm">' + esc(mcpAiDevName(d)) + '</span>'
     + '<span>' + esc(d.ip || '') + '</span>'
     + '<span class="mac">' + esc(d.mac || '—') + '</span>'
     + '<span>' + esc(d.vendor || '') + '</span>'
-    + '<span>' + (d.rules || 0) + ' 条</span>'
-    + '<input data-devname="' + i + '" value="' + esc(d.name || '') + '" placeholder="别名">'
+    + '<span>' + esc(QI18N.t('tm.n_items', { n: d.rules || 0 })) + '</span>'
+    + '<input data-devname="' + i + '" value="' + esc(d.name || '') + '" placeholder="' + esc(QI18N.t('tm.alias_ph')) + '">'
     + '</div>';
 }
 
 function mcpDevRender(list){
   _mcpDevs = Array.isArray(list) ? list : [];
   const rows = _mcpDevs.length ? _mcpDevs.map((d, i) => mcpDevRow(d, i)).join('')
-    : '<div class="mcp-empty">暂未识别到设备（有流量经过 qing 后出现在这里）</div>';
+    : '<div class="mcp-empty">' + esc(QI18N.t('tm.no_dev_yet')) + '</div>';
   const tip = _mcpDevFiltered
-    ? '当前抓包列表 + 固定 + 有 AI 规则的设备'
-    : '已识别到的全部设备（点「刷新」按当前抓包列表过滤）';
-  mcpAiDlgOpen('设备管理',
-    '<div class="mcp-ai-devbar"><span>' + esc(tip) + ' · 共 ' + _mcpDevs.length + ' 台</span>'
-    + '<span class="sp"></span><button class="mcp-ai-btn" id="mcpDevRefresh" type="button">刷新</button></div>'
+    ? QI18N.t('tm.dev_tip_filtered')
+    : QI18N.t('tm.dev_tip_all');
+  mcpAiDlgOpen(QI18N.t('tm.dev_mgr_title'),
+    '<div class="mcp-ai-devbar"><span>' + esc(tip) + ' · ' + esc(QI18N.t('tm.total_n_devs', { n: _mcpDevs.length })) + '</span>'
+    + '<span class="sp"></span><button class="mcp-ai-btn" id="mcpDevRefresh" type="button">' + esc(QI18N.t('dp.refresh')) + '</button></div>'
     + '<div class="mcp-ai-dev">' + rows + '</div>');
 
   const rf = document.getElementById('mcpDevRefresh');
@@ -274,10 +294,10 @@ function mcpDevRender(list){
           method:'PUT', headers:{'Content-Type':'application/json'},
           body: JSON.stringify({ id: d.id, pinned: !d.pinned }),
         });
-        if(!r.ok){ toast('固定失败'); return; }
+        if(!r.ok){ toast(QI18N.t('tm.pin_fail')); return; }
         d.pinned = !d.pinned;
         mcpDevRender(_mcpDevs);
-      }catch(e){ toast('固定失败'); }
+      }catch(e){ toast(QI18N.t('tm.pin_fail')); }
     };
   });
 
@@ -290,13 +310,13 @@ function mcpDevRender(list){
           method:'PUT', headers:{'Content-Type':'application/json'},
           body: JSON.stringify({ id: d.id, name: el.value.trim() }),
         });
-        if(!r.ok){ toast('保存别名失败'); return; }
+        if(!r.ok){ toast(QI18N.t('tm.save_alias_fail')); return; }
         d.name = el.value.trim();
-        toast('已保存别名');
+        toast(QI18N.t('tm.saved_alias'));
         // 同步前端别名缓存，否则工作台/列表要等刷新才变
         try{ await loadDeviceAliases(); }catch(e){}
         mcpWinRender();
-      }catch(e){ toast('保存别名失败'); }
+      }catch(e){ toast(QI18N.t('tm.save_alias_fail')); }
     };
   });
 }
@@ -310,21 +330,21 @@ async function mcpAiOpenDevices(){
 
 async function mcpDevRefresh(){
   const btn = document.getElementById('mcpDevRefresh');
-  if(btn){ btn.disabled = true; btn.textContent = '刷新中…'; }
+  if(btn){ btn.disabled = true; btn.textContent = QI18N.t('tm.refreshing'); }
   try{
     // 写接口必须带 application/json（后端 csrfGuard 要求，否则 415）
     const r = await fetch(CORE + '/api/devices/sync', { method:'POST', headers:{'Content-Type':'application/json'}, body:'{}' });
     const j = await r.json().catch(()=>({}));
-    if(!r.ok){ toast(j.error || '刷新失败'); return; }
+    if(!r.ok){ toast(j.error || QI18N.t('tm.refresh_fail')); return; }
     _mcpDevFiltered = true;
     mcpDevRender(j.devices || []);
-    if(j.added > 0) toast('已从当前列表登记 ' + j.added + ' 台新设备');
-    else toast('已按当前抓包列表刷新');
-  }catch(e){ toast('刷新失败'); }
+    if(j.added > 0) toast(QI18N.t('tm.added_n_devs', { n: j.added }));
+    else toast(QI18N.t('tm.refreshed_devs'));
+  }catch(e){ toast(QI18N.t('tm.refresh_fail')); }
   finally{
     // 失败/异常时按钮也要恢复（成功路径已被 mcpDevRender 重建）
     const cur = document.getElementById('mcpDevRefresh');
-    if(cur){ cur.disabled = false; cur.textContent = '刷新'; }
+    if(cur){ cur.disabled = false; cur.textContent = QI18N.t('dp.refresh'); }
   }
 }
 
@@ -341,21 +361,21 @@ async function mcpAiOpenRules(){
     html += '<div class="mcp-ai-grp-hd">' + esc(featNames[k] || k) + '（' + groups[k].length + '）</div>';
     groups[k].forEach(r => {
       html += '<div class="mcp-ai-rule"><span class="nm">' + esc(r.name || r.id) + '</span>'
-            + '<span>' + esc(r.ip || r.deviceId || '全设备') + '</span>'
-            + '<span class="del" data-delrule="' + esc(k + '|' + r.id) + '">删除</span></div>';
+            + '<span>' + esc(r.ip || r.deviceId || QI18N.t('tm.all_devs_short')) + '</span>'
+            + '<span class="del" data-delrule="' + esc(k + '|' + r.id) + '">' + esc(QI18N.t('common.delete')) + '</span></div>';
     });
   });
   const changes = (touched && touched.changes) || [];
   if(changes.length){
-    html += '<div class="mcp-ai-chg-hd">AI 改过你的规则（' + changes.length + '）</div>';
+    html += '<div class="mcp-ai-chg-hd">' + esc(QI18N.t('tm.ai_changed_rules_n', { n: changes.length })) + '</div>';
     changes.forEach(c => {
       html += '<div class="mcp-ai-rule"><span class="nm">' + esc(featNames[c.feature] || c.feature) + ' · ' + esc(c.ruleId) + '</span>'
             + '<span>' + esc(c.kind) + '</span>'
-            + '<span class="del" data-revert="' + esc(c.feature + '|' + c.ruleId) + '">还原</span></div>';
+            + '<span class="del" data-revert="' + esc(c.feature + '|' + c.ruleId) + '">' + esc(QI18N.t('fa.restore')) + '</span></div>';
     });
   }
-  if(!html) html = '<div class="mcp-empty">暂无 AI 规则</div>';
-  mcpAiDlgOpen('AI 规则', html);
+  if(!html) html = '<div class="mcp-empty">' + esc(QI18N.t('tm.no_ai_rules')) + '</div>';
+  mcpAiDlgOpen(QI18N.t('tm.ai_rules_title'), html);
   document.querySelectorAll('#mcpAiDlgBody [data-delrule]').forEach(el => {
     el.onclick = async () => {
       const pair = el.getAttribute('data-delrule').split('|');
@@ -363,13 +383,13 @@ async function mcpAiOpenRules(){
       if(el._mcpBusy) return;
       el._mcpBusy = true;
       try{
-        if(!await openConfirm({ text:'删除这条 AI 独立规则？', okText:'删除' })) return;
+        if(!await openConfirm({ text: QI18N.t('tm.del_ai_rule_confirm'), okText: QI18N.t('common.delete') })) return;
         const r = await fetch(CORE + '/api/mcp/ai-independent/rules?feature=' + encodeURIComponent(feat)
           + '&id=' + encodeURIComponent(id), {method:'DELETE', headers:{'Content-Type':'application/json'}});
-        if(!r.ok){ toast('删除失败'); return; }
-        toast('已删除');
+        if(!r.ok){ toast(QI18N.t('tm.del_fail_short')); return; }
+        toast(QI18N.t('bp.deleted_one'));
         mcpAiOpenRules();
-      }catch(e){ toast('删除失败'); }finally{ el._mcpBusy = false; }
+      }catch(e){ toast(QI18N.t('tm.del_fail_short')); }finally{ el._mcpBusy = false; }
     };
   });
   document.querySelectorAll('#mcpAiDlgBody [data-revert]').forEach(el => {
@@ -379,15 +399,15 @@ async function mcpAiOpenRules(){
       if(el._mcpBusy) return;
       el._mcpBusy = true;
       try{
-        if(!await openConfirm({ text:'还原 AI 对这条规则的改动？', okText:'还原' })) return;
+        if(!await openConfirm({ text: QI18N.t('tm.revert_ai_confirm'), okText: QI18N.t('fa.restore') })) return;
         const r = await fetch(CORE + '/api/mcp/ai-independent/revert', {
           method:'POST', headers:{'Content-Type':'application/json'},
           body: JSON.stringify({ feature: feat, ruleId: id }),
         });
-        if(!r.ok){ toast('还原失败'); return; }
-        toast('已还原');
+        if(!r.ok){ toast(QI18N.t('tm.revert_fail_short')); return; }
+        toast(QI18N.t('be.reverted'));
         mcpAiOpenRules();
-      }catch(e){ toast('还原失败'); }finally{ el._mcpBusy = false; }
+      }catch(e){ toast(QI18N.t('tm.revert_fail_short')); }finally{ el._mcpBusy = false; }
     };
   });
 }
@@ -396,18 +416,17 @@ async function mcpAiProxyDialog(){
   let info = {};
   try{ const r = await fetch(CORE + '/api/mcp/ai-proxy', {cache:'no-store'}); if(r.ok) info = await r.json(); }catch(e){}
   const html = '<div class="mcp-ai-proxy-tip">'
-    + '独立监听端口：AI 操控手机时，把手机的 HTTP 代理指到这个端口，进来的流量会被标成「AI·操控」，与你正常使用手机完全区分开。'
-    + '<br>端口要与主代理不同；改完点保存会立即生效（占用失败会提示）。</div>'
+    + QI18N.t('tm.ai_proxy_desc') + '</div>'
     + '<div class="mcp-ai-proxy-row">'
-    + '<label class="sw"><input type="checkbox" id="mcpAiProxyOn" aria-label="启用 AI 代理"' + (info.enabled ? ' checked' : '') + '><i></i></label>'
-    + '<span>启用</span><input id="mcpAiProxyPort" class="mcp-ai-proxy-port" value="' + esc(String(info.port || 9001)) + '">'
-    + '<span class="u-fg3">当前：' + esc(info.addr || '未监听') + '</span></div>';
-  mcpAiDlgOpen('AI 调试端口', html);
+    + '<label class="sw"><input type="checkbox" id="mcpAiProxyOn" aria-label="' + esc(QI18N.t('tm.enable_ai_proxy_aria')) + '"' + (info.enabled ? ' checked' : '') + '><i></i></label>'
+    + '<span>' + esc(QI18N.t('rl.enable')) + '</span><input id="mcpAiProxyPort" class="mcp-ai-proxy-port" value="' + esc(String(info.port || 9001)) + '">'
+    + '<span class="u-fg3">' + esc(QI18N.t('tm.current_addr', { addr: info.addr || QI18N.t('tm.not_listening') })) + '</span></div>';
+  mcpAiDlgOpen(QI18N.t('tm.ai_port_title'), html);
   const oldBtn = document.getElementById('mcpAiProxySave');
   if(oldBtn) oldBtn.remove();
   const btn = document.createElement('button');
   btn.id = 'mcpAiProxySave';
-  btn.className = 'btn sm'; btn.textContent = '保存';
+  btn.className = 'btn sm'; btn.textContent = QI18N.t('common.save');
   btn.style.marginLeft = '8px';
   btn.onclick = async () => {
     const on = document.getElementById('mcpAiProxyOn').checked;
@@ -418,10 +437,10 @@ async function mcpAiProxyDialog(){
         body: JSON.stringify({ enabled: on, port: port }),
       });
       const j = await r.json().catch(()=>({}));
-      if(!r.ok){ toast(j.error || '保存失败'); return; }
-      toast(on ? ('AI 调试端口已开启：' + (j.addr || port)) : 'AI 调试端口已关闭');
+      if(!r.ok){ toast(j.error || QI18N.t('common.save_failed', { msg: '' })); return; }
+      toast(on ? QI18N.t('tm.ai_port_opened', { addr: j.addr || port }) : QI18N.t('tm.ai_port_closed'));
       mcpAiDlgClose(); mcpWinRender();
-    }catch(e){ toast('保存失败'); }
+    }catch(e){ toast(QI18N.t('common.save_failed', { msg: '' })); }
   };
   const foot = document.querySelector('#mcpAiDlg .rpd-foot');
   if(foot) foot.insertBefore(btn, document.getElementById('mcpAiDlgClose'));
@@ -448,18 +467,18 @@ async function aiIndepPaintStrip(){
     const r2 = await fetch(CORE + '/api/mcp/ai-touched', {cache:'no-store'});
     if(r2.ok){ const j = await r2.json(); touched = ((j.touched || {})[feat] || []).length; }
   }catch(e){}
-  el.textContent = 'AI 独立配置已启用 · ' + f.count + ' 条 · 只对 AI 来源生效'
+  el.textContent = QI18N.t('tm.ai_banner_txt', { n: f.count })
     + (devs.length ? ('（' + devs.join('、') + '）') : '')
-    + (touched > 0 ? (' · AI 改过你的规则 ' + touched + ' 处（点此还原）') : '');
-  el.title = '点击打开 MCP 窗口查看/清理';
-  el.onclick = () => { const b = document.getElementById('tbMcp'); if(b) b.click(); else toast('在 MCP 窗口查看'); };
+    + (touched > 0 ? QI18N.t('tm.ai_banner_touched', { n: touched }) : '');
+  QI18N.setTip(el, 'tm.ai_banner_tip');
+  el.onclick = () => { const b = document.getElementById('tbMcp'); if(b) b.click(); else toast(QI18N.t('tm.open_in_mcp')); };
 }
 if(isMainWinPage()) setTimeout(aiIndepPaintStrip, 1200);
 
 // THROTTLE_WIN_PAGE 已上移至常驻脚本 core_icons_state.js。
 if(THROTTLE_WIN_PAGE) document.body.classList.add('throttlewin');
 
-const TH_MODE_NAMES = { offline:'离线（无响应）', 'offline-drop':'离线（断开）', bad:'弱网', slow:'较慢', fast:'较快', '2g':'2G', '3g':'3G', '4g':'4G', '5g':'5G', wifi:'Wi-Fi', delay:'延迟放行', mindur:'最小耗时', custom:'自定义' };
+const TH_MODE_NAMES = { get offline(){ return QI18N.t('tm.th_offline'); }, get 'offline-drop'(){ return QI18N.t('tm.th_offline_drop'); }, get bad(){ return QI18N.t('tm.th_bad'); }, get slow(){ return QI18N.t('tm.th_slow'); }, get fast(){ return QI18N.t('tm.th_fast'); }, '2g':'2G', '3g':'3G', '4g':'4G', '5g':'5G', wifi:'Wi-Fi', get delay(){ return QI18N.t('tm.th_delay'); }, get mindur(){ return QI18N.t('tm.th_mindur'); }, get custom(){ return QI18N.t('common.custom'); } };
 const thState = { enabled:false, profiles:[], index:-1, sel:-1, loaded:false, presets:[], dlgIdx:-1, dlgBase:'', deviceScope:'', deviceIds:[] };
 
 function thPresetOf(mode){ return (thState.presets || []).find(p => p.mode === mode) || null; }
@@ -467,7 +486,7 @@ function thPresetOf(mode){ return (thState.presets || []).find(p => p.mode === m
 // 后端允许「enabled=true + 0 条规则」（AI 独立限速的规则在 AIConfig 里，aiThrottleFor 要求它），
 // 但那种组合对用户没有任何可见效果 —— 界面对它一律显示「已禁用」，避免假启用。
 function thShownEnabled(){ return !!(thState.enabled && (thState.profiles || []).length > 0); }
-function thModeName(p){ return TH_MODE_NAMES[p && p.mode] || (p && p.mode) || '未命名'; }
+function thModeName(p){ return TH_MODE_NAMES[p && p.mode] || (p && p.mode) || QI18N.t('rl.unnamed'); }
 function thSpecsOf(p){
   const pre = thPresetOf(p && p.mode);
   if(pre) return { up: pre.up, down: pre.down };
@@ -482,9 +501,9 @@ function thMbps(kbps){
 }
 function thSpecText(s){
   s = s || {};
-  return '<div class="throw"><span>带宽</span><b>' + thMbps(s.minKbps) + ' ~ ' + thMbps(s.maxKbps) + '</b><span>Mbps</span></div>'
-       + '<div class="throw"><span>延迟</span><b>' + (+s.latencyMs || 0) + '</b><span>ms</span></div>'
-       + '<div class="throw"><span>丢包</span><b>' + (Math.round((+s.loss || 0) * 1000) / 10) + '</b><span>%</span></div>';
+  return '<div class="throw"><span>' + esc(QI18N.t('tm.th_bw')) + '</span><b>' + thMbps(s.minKbps) + ' ~ ' + thMbps(s.maxKbps) + '</b><span>Mbps</span></div>'
+       + '<div class="throw"><span>' + esc(QI18N.t('tm.th_lat')) + '</span><b>' + (+s.latencyMs || 0) + '</b><span>ms</span></div>'
+       + '<div class="throw"><span>' + esc(QI18N.t('tm.th_loss')) + '</span><b>' + (Math.round((+s.loss || 0) * 1000) / 10) + '</b><span>%</span></div>';
 }
 function thDelayText(r){
   const a = Math.round((+((r && r.minMs) || 0)) / 100) / 10;
@@ -495,21 +514,21 @@ function thModeSummary(p){
   if(!p) return '';
   if(p.mode === 'mindur'){
     const m = thMinDurOf(p);
-    if(!(+m.minMs > 0 || +m.maxMs > 0)) return '最小耗时';
-    return '最小耗时 ' + thDelayText(m);
+    if(!(+m.minMs > 0 || +m.maxMs > 0)) return QI18N.t('tm.th_mindur');
+    return QI18N.t('tm.th_mindur') + ' ' + thDelayText(m);
   }
   if(p.mode === 'delay'){
     const d = thDelaysOf(p);
     const hasReq = (+d.req.minMs > 0 || +d.req.maxMs > 0);
     const hasResp = (+d.resp.minMs > 0 || +d.resp.maxMs > 0);
-    if(hasReq && hasResp) return '延迟放行 · 请求 ' + thDelayText(d.req) + ' / 响应 ' + thDelayText(d.resp);
-    if(hasResp) return '延迟放行 · 响应 ' + thDelayText(d.resp);
-    if(hasReq) return '延迟放行 · 请求 ' + thDelayText(d.req);
-    return '延迟放行';
+    if(hasReq && hasResp) return QI18N.t('tm.th_delay_both', { req: thDelayText(d.req), resp: thDelayText(d.resp) });
+    if(hasResp) return QI18N.t('tm.th_delay_resp', { resp: thDelayText(d.resp) });
+    if(hasReq) return QI18N.t('tm.th_delay_req', { req: thDelayText(d.req) });
+    return QI18N.t('tm.th_delay');
   }
   if(p.mode !== 'custom') return thModeName(p);
   const sp = thSpecsOf(p);
-  return '自定义 ' + thMbps(sp.up.minKbps) + '~' + thMbps(sp.up.maxKbps) + '↑/'
+  return QI18N.t('common.custom') + ' ' + thMbps(sp.up.minKbps) + '~' + thMbps(sp.up.maxKbps) + '↑/'
        + thMbps(sp.down.minKbps) + '~' + thMbps(sp.down.maxKbps) + '↓ · '
        + (+sp.up.latencyMs || 0) + 'ms · ' + (Math.round(thLossOf(p) * 1000) / 10) + '%';
 }
@@ -604,14 +623,14 @@ const THDEV = (function(){
     const hideAll = !!(opts && opts.hideAll);
     return '<div class="thdev">'
       + '<div class="thdev-bar">'
-      +   '<label class="thdev-all"' + (hideAll ? ' hidden' : '') + '><input type="checkbox" data-thdev-all><span>全部设备（含后续新接入）</span></label>'
-      +   '<span class="thdev-all-lbl"' + (hideAll ? '' : ' hidden') + '>勾选目标设备</span>'
-      +   '<span class="sp"></span><span class="thdev-count tabular-nums" data-thdev-count>已选 0 台</span>'
+      +   '<label class="thdev-all"' + (hideAll ? ' hidden' : '') + '><input type="checkbox" data-thdev-all><span>' + esc(QI18N.t('tm.th_all_devs_new')) + '</span></label>'
+      +   '<span class="thdev-all-lbl"' + (hideAll ? '' : ' hidden') + '>' + esc(QI18N.t('tm.th_pick_devs')) + '</span>'
+      +   '<span class="sp"></span><span class="thdev-count tabular-nums" data-thdev-count>' + esc(QI18N.t('tm.th_selected_n', { n: 0 })) + '</span>'
       + '</div>'
-      + '<div class="thdev-search"><input data-thdev-q data-qsearch placeholder="搜索设备（别名 / IP / MAC）" autocomplete="off" spellcheck="false"></div>'
+      + '<div class="thdev-search"><input data-thdev-q data-qsearch placeholder="' + esc(QI18N.t('tm.th_search_dev_ph')) + '" autocomplete="off" spellcheck="false"></div>'
       + '<div class="thdev-list" data-thdev-list></div>'
       + '<div class="thdev-foot"><span class="thdev-hint" data-thdev-hint></span><span class="sp"></span>'
-      +   '<button class="btn sm" type="button" data-thdev-refresh>刷新设备</button></div>'
+      +   '<button class="btn sm" type="button" data-thdev-refresh>' + esc(QI18N.t('tm.th_refresh_devs')) + '</button></div>'
       + '</div>';
   }
 
@@ -629,7 +648,7 @@ const THDEV = (function(){
     txt.className = 'thdev-txt';
     const nm = document.createElement('span'); nm.className = 'thdev-nm'; nm.textContent = label(d);
     const sb = document.createElement('span'); sb.className = 'thdev-sub';
-    sb.textContent = d && d._offline ? '未在当前列表（离线 / 历史设备）' : (subText(d) || id);
+    sb.textContent = d && d._offline ? QI18N.t('tm.th_offline_dev') : (subText(d) || id);
     txt.appendChild(nm); txt.appendChild(sb);
     const star = document.createElement('span');
     star.className = 'thdev-star' + (d.pinned ? ' on' : '');
@@ -679,10 +698,10 @@ const THDEV = (function(){
     }
     if(!items.length){
       listEl.appendChild(buildEmptyCard(
-        cache.loaded ? '暂无已识别设备' : '正在读取设备…',
+        cache.loaded ? QI18N.t('tm.th_no_devs') : QI18N.t('tm.th_loading_devs'),
         cache.loaded
-          ? '有流量经过抓包代理后将自动出现，也可点击下方「刷新设备」立即同步'
-          : '正在同步已识别的抓包设备…',
+          ? QI18N.t('tm.th_no_devs_hint')
+          : QI18N.t('tm.th_syncing_devs'),
         ''
       ));
     } else {
@@ -707,7 +726,7 @@ const THDEV = (function(){
       const oldNoMatch = listEl.querySelector('.thdev-nomatch');
       if(rows.length > 0 && visibleCount === 0){
         if(!oldNoMatch){
-          listEl.appendChild(buildEmptyCard('没有匹配的设备', '可清空搜索词或点击下方「刷新设备」', 'thdev-nomatch'));
+          listEl.appendChild(buildEmptyCard(QI18N.t('tm.th_no_match_dev'), QI18N.t('tm.th_no_match_hint'), 'thdev-nomatch'));
         }
       }else if(oldNoMatch){
         oldNoMatch.remove();
@@ -729,11 +748,11 @@ const THDEV = (function(){
       allChk.indeterminate = st.scope !== 'all' && ids.length > 0;
     }
     const cnt = root.querySelector('[data-thdev-count]');
-    if(cnt) cnt.textContent = st.scope === 'all' ? '全部设备' : ('已选 ' + ids.length + ' 台');
+    if(cnt) cnt.textContent = st.scope === 'all' ? QI18N.t('tm.th_all_devs') : QI18N.t('tm.th_selected_n', { n: ids.length });
     const hint = root.querySelector('[data-thdev-hint]');
     if(hint) hint.textContent = st.scope === 'all'
-      ? '当前：全部设备（含后续新接入）'
-      : ('当前：指定 ' + ids.length + ' 台设备');
+      ? QI18N.t('tm.th_cur_all')
+      : QI18N.t('tm.th_cur_n', { n: ids.length });
   }
 
   function changed(root){
@@ -776,23 +795,23 @@ const THDEV = (function(){
   }
 
   async function refreshDevices(root, btn){
-    if(btn){ btn.disabled = true; btn.textContent = '刷新中…'; }
+    if(btn){ btn.disabled = true; btn.textContent = QI18N.t('tm.refreshing'); }
     try{
       const res = await sync({ silent: false });
       if(!res.ok){
-        toast('刷新失败：' + (typeof coreErrText === 'function' ? coreErrText(res.err) : '请求失败'));
+        toast(QI18N.t('tm.th_refresh_err', { msg: typeof coreErrText === 'function' ? coreErrText(res.err) : QI18N.t('tm.refresh_fail') }));
       }else if(res.total === 0){
-        toast('当前暂无已识别设备，请先产生抓包流量');
+        toast(QI18N.t('tm.th_no_dev_traffic'));
       }else if(res.added > 0){
-        toast('新发现 ' + res.added + ' 台设备，共 ' + res.total + ' 台');
+        toast(QI18N.t('tm.th_found_devs', { added: res.added, total: res.total }));
       }else{
-        toast('已同步设备，共 ' + res.total + ' 台');
+        toast(QI18N.t('tm.th_synced_devs', { total: res.total }));
       }
       if(typeof THROTTLE_WIN_PAGE !== 'undefined' && THROTTLE_WIN_PAGE && typeof thRender === 'function'){
         thRender();
       }
     }finally{
-      if(btn){ btn.disabled = false; btn.textContent = '刷新设备'; }
+      if(btn){ btn.disabled = false; btn.textContent = QI18N.t('tm.th_refresh_devs'); }
     }
   }
 
@@ -838,14 +857,24 @@ const THDEV = (function(){
     return { scope: st.scope, ids: st.ids.slice() };
   }
   function summary(scope, ids){
-    return scope === 'selected' ? ('已选 ' + ((ids || []).length) + ' 台') : '全部设备';
+    return scope === 'selected' ? QI18N.t('tm.th_selected_n', { n: (ids || []).length }) : QI18N.t('tm.th_all_devs');
   }
   function names(ids){
     const map = {};
     (cache.list || []).forEach(d => { map[d.id] = label(d); });
     return (ids || []).map(id => map[id] || id).join('、');
   }
-  return { load, sync, mount, setState, getState, summary, names };
+  function refreshLocale(){
+    mounted.forEach(root => {
+      if(!root || !root.isConnected) return;
+      const q = root.querySelector('[data-thdev-q]');
+      if(q) q.placeholder = QI18N.t('tm.th_search_dev_ph');
+      const rf = root.querySelector('[data-thdev-refresh]');
+      if(rf && !rf.disabled) rf.textContent = QI18N.t('tm.th_refresh_devs');
+      renderList(root);
+    });
+  }
+  return { load, sync, mount, setState, getState, summary, names, refreshLocale };
 })();
 window.THDEV = THDEV;
 
@@ -915,9 +944,9 @@ async function thToggleEnabled(force){
     // ⚠ 先取一次最新配置：主窗口与列表窗口各持一份 thState，而 PUT 是**整份覆盖写**。
     // 不先取的话，窗口里刚删掉/改过的规则，会在主窗口按 Alt+J 时被这份陈旧快照复活。
     // 读失败时绝不拿陈旧快照覆盖写回。
-    if(!(await thFetch())){ toast('读取配置失败，请重试'); return; }
+    if(!(await thFetch())){ toast(QI18N.t('tm.read_cfg_retry')); return; }
     const next = (typeof force === 'boolean') ? force : !thShownEnabled();
-    if(next && !thState.profiles.length){ toast('暂无网络限制规则：右键图标 → 添加规则'); return; }
+    if(next && !thState.profiles.length){ toast(QI18N.t('tm.no_th_rules')); return; }
     thState.enabled = next;
     if(next && thState.index < 0 && thState.profiles.length) thState.index = 0;
     const res = await thPut();
@@ -925,13 +954,13 @@ async function thToggleEnabled(force){
       await thFetch();
       thSyncTopIcon();
       if(THROTTLE_WIN_PAGE) thRender();
-      toast('保存失败' + (res.msg ? '：' + res.msg : ''));
+      toast(QI18N.t('tm.save_fail_msg', { msg: res.msg || '' }));
       return;
     }
     thSyncTopIcon();
     if(THROTTLE_WIN_PAGE) thRender();
     const cur = thState.profiles[thState.index];
-    toast(next ? ('网络限制已启用' + (cur ? '：' + thModeName(cur) : '')) : '网络限制已禁用');
+    toast(next ? (QI18N.t('tm.th_on') + (cur ? ': ' + thModeName(cur) : '')) : QI18N.t('tm.th_off'));
   }finally{
     _thToggleBusy = false;
   }
@@ -958,19 +987,20 @@ function thIconMenuHTML(){
   const chk = (on) => '<span class="ctxchk">' + (on ? '✓' : '') + '</span>';
   const on = thShownEnabled();
   const locked = !on;
-  const lockedWhy = locked ? ' data-why="网络限制总开关已禁用，请先启用"' : '';
-  let h = item('toggle', on ? '禁用' : '启用', 'Alt+J');
+  const lockedWhy = locked ? ' data-why="' + esc(QI18N.t('tm.th_master_off')) + '"' : '';
+  const sc = (k, fb) => (window.QSC && typeof QSC.getText === 'function') ? QSC.getText('rule.throttle.' + k) : fb;
+  let h = item('toggle', on ? QI18N.t('rl.disable') : QI18N.t('rl.enable'), sc('toggle', 'Alt+J'));
   h += '<div class="sep"></div>';
   let n = 0;
   (thState.profiles || []).forEach((p, i) => {
     n++;
     h += '<div class="mi' + (locked ? ' dis' : '') + '" data-rid="' + esc(p.id || '') + '" data-tidx="' + i + '"' + lockedWhy + '>' + chk(i === thState.index)
-      + '<span>规则' + n + ': ' + esc(p.name || '未命名') + '</span><span class="sc"></span></div>';
+      + '<span>' + esc(QI18N.t('tm.rule_idx_name', { n, name: p.name || QI18N.t('rl.unnamed') })) + '</span><span class="sc"></span></div>';
   });
-  if(!n) h += '<div class="mi dis"><span>（暂无规则）</span><span class="sc"></span></div>';
+  if(!n) h += '<div class="mi dis"><span>' + esc(QI18N.t('rl.no_rules_paren')) + '</span><span class="sc"></span></div>';
   h += '<div class="sep"></div>';
-  h += item('add', '添加规则');
-  h += item('manage', '管理规则');
+  h += item('add', QI18N.t('rl.add_rule'), sc('add', ''));
+  h += item('manage', QI18N.t('rl.manage_rules'), sc('manage', ''));
   return h;
 }
 function thOpenIconMenu(x, y){
@@ -992,9 +1022,9 @@ function thOpenIconMenu(x, y){
       const rid = el.getAttribute('data-rid') || '';
       const idx = parseInt(el.getAttribute('data-tidx'), 10);
       const prevScroll = m.scrollTop;
-      if(!(await thFetch())){ toast('读取配置失败，请重试'); return; }
+      if(!(await thFetch())){ toast(QI18N.t('tm.read_cfg_retry')); return; }
       const at = rid ? (thState.profiles || []).findIndex(x => x && x.id === rid) : idx;
-      if(at < 0){ toast('这条规则已经不存在了'); return; }
+      if(at < 0){ toast(QI18N.t('tm.rule_missing')); return; }
       if(at !== thState.index){
         thState.index = at;
         await thAfterChange();
@@ -1032,7 +1062,7 @@ function thOpenWindow(){
   if(typeof window.openThrottleWindow === 'function'){
     try{ if(window.openThrottleWindow()) return; }catch(e){}
   }
-  toast('仅桌面版支持打开限速窗口');   // ：删除浏览器窗口兜底
+  toast(QI18N.t('tm.th_desktop_only'));   // ：删除浏览器窗口兜底
 }
 function bindThrottleIcon(){
   const tb = document.getElementById('tbThrottle');

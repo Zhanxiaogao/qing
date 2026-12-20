@@ -391,14 +391,14 @@
   .kc{color:var(--hl-comment,inherit)}       /* 注释 */
   .kk{color:var(--hl-keyword,inherit)}       /* 关键字 */
   .kf{color:var(--hl-title-function,var(--hl-title,inherit))}  /* 函数 */
-  .kt{color:var(--hl-title-class,inherit)}   /* 类 / 类型 */
+  .kt{color:var(--hl-title-class,var(--hl-class,var(--hl-type,inherit)))}   /* 类 / 类型 */
   .kv{color:var(--hl-variable,inherit)}      /* 变量 */
-  .kr{color:var(--hl-regexp,inherit)}        /* 正则 / 转义 */
+  .kr{color:var(--hl-regexp,var(--hl-string,inherit))}        /* 正则 / 转义 */
   .kg{color:var(--hl-name,inherit)}          /* 标签 */
   .ka{color:var(--hl-attr,inherit)}          /* 属性名 */
   .kb{color:var(--hl-built-in,inherit)}      /* 内建 / support */
-  .ki{color:var(--hl-addition,inherit)}      /* diff 新增 */
-  .kd{color:var(--hl-deletion,inherit)}      /* diff 删除 */
+  .ki{color:var(--hl-addition,var(--hl-string,inherit))}      /* diff 新增 */
+  .kd{color:var(--hl-deletion,var(--hl-name,inherit))}      /* diff 删除 */
   /* 这里**曾有一行**把 `.json-view` 的 key 指向 `--k-path` 的覆盖。
      复核证明其依据是**误认的截图** —— 那抹蓝其实是「原始」报文状态行的 `HTTP/1.1`（详见 SPEC 订正）。
      ⇒ 已删除：JSON/Tree/「解码」的 key 与 原始/Raw/请求体 统一走 `.jk = --k-key`（橙），并跟随「代码配色」。 */

@@ -23,92 +23,92 @@ var QLIST_META = {
 };
 var QLIST_SPECS = {
   qsRows: [
-    { key:'name', label:'名称',     role:'key',   width:264 },
-    { key:'cond', label:'匹配条件', role:'text',  width:380 },
+    { key:'name', get label(){ return (window.QI18N && window.QI18N.t) ? window.QI18N.t('col.name') : 'col.name'; },     role:'key',   width:264 },
+    { key:'cond', get label(){ return (window.QI18N && window.QI18N.t) ? window.QI18N.t('col.cond') : 'col.cond'; }, role:'text',  width:380 },
     { key:'act',  label:'',         role:'short', width:150, pinned:'right' }
   ],
   ruleRows: [
     { key:'chk',  label:'',         role:'mark',  width:34,  pinned:'left' },
-    { key:'name', label:'名称',     role:'key',   width:240 },
-    { key:'cond', label:'匹配条件', role:'text',  width:380 },
-    { key:'act',  label:'行为',     role:'short', width:180 }
+    { key:'name', get label(){ return (window.QI18N && window.QI18N.t) ? window.QI18N.t('col.name') : 'col.name'; },     role:'key',   width:240 },
+    { key:'cond', get label(){ return (window.QI18N && window.QI18N.t) ? window.QI18N.t('col.cond') : 'col.cond'; }, role:'text',  width:380 },
+    { key:'act',  get label(){ return (window.QI18N && window.QI18N.t) ? window.QI18N.t('col.act') : 'col.act'; },     role:'short', width:180 }
   ],
   gwRows: [
     { key:'chk',  label:'',         role:'mark',  width:34,  pinned:'left' },
-    { key:'name', label:'名称',     role:'key',   width:220 },
-    { key:'lv',   label:'层级',     role:'short', width:72 },
-    { key:'cond', label:'匹配条件', role:'text',  width:380 },
-    { key:'act',  label:'行为',     role:'short', width:180 }
+    { key:'name', get label(){ return (window.QI18N && window.QI18N.t) ? window.QI18N.t('col.name') : 'col.name'; },     role:'key',   width:220 },
+    { key:'lv',   get label(){ return (window.QI18N && window.QI18N.t) ? window.QI18N.t('col.level') : 'col.level'; },     role:'short', width:72 },
+    { key:'cond', get label(){ return (window.QI18N && window.QI18N.t) ? window.QI18N.t('col.cond') : 'col.cond'; }, role:'text',  width:380 },
+    { key:'act',  get label(){ return (window.QI18N && window.QI18N.t) ? window.QI18N.t('col.act') : 'col.act'; },     role:'short', width:180 }
   ],
   bpRows: [
     { key:'chk',  label:'',         role:'mark',  width:34,  pinned:'left' },
-    { key:'name', label:'名称',     role:'key',   width:240 },
-    { key:'cond', label:'匹配条件', role:'text',  width:380 },
-    { key:'req',  label:'请求',     role:'mark',  width:52 },
-    { key:'resp', label:'响应',     role:'mark',  width:52 }
+    { key:'name', get label(){ return (window.QI18N && window.QI18N.t) ? window.QI18N.t('col.name') : 'col.name'; },     role:'key',   width:240 },
+    { key:'cond', get label(){ return (window.QI18N && window.QI18N.t) ? window.QI18N.t('col.cond') : 'col.cond'; }, role:'text',  width:380 },
+    { key:'req',  get label(){ return (window.QI18N && window.QI18N.t) ? window.QI18N.t('col.req') : 'col.req'; },     role:'mark',  width:52 },
+    { key:'resp', get label(){ return (window.QI18N && window.QI18N.t) ? window.QI18N.t('col.resp') : 'col.resp'; },     role:'mark',  width:52 }
   ],
   sslRows: [
     { key:'chk',  label:'',     role:'mark',  width:34,  pinned:'left' },
-    { key:'name', label:'名称', role:'key',   width:220 },
-    { key:'host', label:'域名', role:'text',  width:320 },
-    { key:'mode', label:'模式', role:'short', width:200 }
+    { key:'name', get label(){ return (window.QI18N && window.QI18N.t) ? window.QI18N.t('col.name') : 'col.name'; }, role:'key',   width:220 },
+    { key:'host', get label(){ return (window.QI18N && window.QI18N.t) ? window.QI18N.t('col.host') : 'col.host'; }, role:'text',  width:320 },
+    { key:'mode', get label(){ return (window.QI18N && window.QI18N.t) ? window.QI18N.t('col.mode') : 'col.mode'; }, role:'short', width:200 }
   ],
   scTable: [
-    { key:'name', label:'功能',   role:'key',   width:240 },
-    { key:'key',  label:'快捷键', role:'short', width:160 },
-    { key:'act',  label:'操作',   role:'short', width:88,  pinned:'right' }
+    { key:'name', get label(){ return (window.QI18N && window.QI18N.t) ? window.QI18N.t('col.feature') : 'col.feature'; },   role:'key',   width:240 },
+    { key:'key',  get label(){ return (window.QI18N && window.QI18N.t) ? window.QI18N.t('col.shortcut') : 'col.shortcut'; }, role:'short', width:160 },
+    { key:'act',  get label(){ return (window.QI18N && window.QI18N.t) ? window.QI18N.t('col.ops') : 'col.ops'; },   role:'short', width:88,  pinned:'right' }
   ],
   thRows: [
     { key:'chk',  label:'',     role:'mark',  width:34,  pinned:'left' },
-    { key:'name', label:'名称', role:'key',   width:180 },
-    { key:'host', label:'匹配', role:'text',  width:300 },
-    { key:'mode', label:'模式', role:'short', width:260 },
-    { key:'dev',  label:'设备', role:'short', width:160 }
+    { key:'name', get label(){ return (window.QI18N && window.QI18N.t) ? window.QI18N.t('col.name') : 'col.name'; }, role:'key',   width:180 },
+    { key:'host', get label(){ return (window.QI18N && window.QI18N.t) ? window.QI18N.t('col.match') : 'col.match'; }, role:'text',  width:300 },
+    { key:'mode', get label(){ return (window.QI18N && window.QI18N.t) ? window.QI18N.t('col.mode') : 'col.mode'; }, role:'short', width:260 },
+    { key:'dev',  get label(){ return (window.QI18N && window.QI18N.t) ? window.QI18N.t('col.device') : 'col.device'; }, role:'short', width:160 }
   ],
   hosts: [
     { key:'chk',   label:'',           role:'mark',  width:34,  pinned:'left' },
-    { key:'name',  label:'方案名称',   role:'key',   width:240 },
-    { key:'dev',   label:'生效设备',   role:'short', width:180 },
-    { key:'count', label:'有效规则数', role:'short', width:110 }
+    { key:'name',  get label(){ return (window.QI18N && window.QI18N.t) ? window.QI18N.t('col.profile_name') : 'col.profile_name'; },   role:'key',   width:240 },
+    { key:'dev',   get label(){ return (window.QI18N && window.QI18N.t) ? window.QI18N.t('col.active_device') : 'col.active_device'; },   role:'short', width:180 },
+    { key:'count', get label(){ return (window.QI18N && window.QI18N.t) ? window.QI18N.t('col.rule_count') : 'col.rule_count'; }, role:'short', width:110 }
   ],
   itcRows: [
     { key:'chk',    label:'',         role:'mark',  width:34,  pinned:'left' },
-    { key:'name',   label:'名称',     role:'key',   width:220 },
-    { key:'cond',   label:'匹配条件', role:'text',  width:320 },
-    { key:'target', label:'目标地址', role:'text',  width:280 },
-    { key:'status', label:'状态',     role:'mark',  width:60 }
+    { key:'name',   get label(){ return (window.QI18N && window.QI18N.t) ? window.QI18N.t('col.name') : 'col.name'; },     role:'key',   width:220 },
+    { key:'cond',   get label(){ return (window.QI18N && window.QI18N.t) ? window.QI18N.t('col.cond') : 'col.cond'; }, role:'text',  width:320 },
+    { key:'target', get label(){ return (window.QI18N && window.QI18N.t) ? window.QI18N.t('col.target') : 'col.target'; }, role:'text',  width:280 },
+    { key:'status', get label(){ return (window.QI18N && window.QI18N.t) ? window.QI18N.t('col.status') : 'col.status'; },     role:'mark',  width:60 }
   ],
   upRows: [
     { key:'chk',    label:'',         role:'mark',  width:34,  pinned:'left' },
-    { key:'name',   label:'名称',     role:'key',   width:180 },
-    { key:'proto',  label:'协议',     role:'short', width:76 },
-    { key:'addr',   label:'地址',     role:'text',  width:220 },
-    { key:'mode',   label:'模式',     role:'short', width:96 },
-    { key:'rules',  label:'域名规则', role:'text',  width:260 },
-    { key:'status', label:'状态',     role:'short', width:120 }
+    { key:'name',   get label(){ return (window.QI18N && window.QI18N.t) ? window.QI18N.t('col.name') : 'col.name'; },     role:'key',   width:180 },
+    { key:'proto',  get label(){ return (window.QI18N && window.QI18N.t) ? window.QI18N.t('col.proto') : 'col.proto'; },     role:'short', width:76 },
+    { key:'addr',   get label(){ return (window.QI18N && window.QI18N.t) ? window.QI18N.t('col.addr') : 'col.addr'; },     role:'text',  width:220 },
+    { key:'mode',   get label(){ return (window.QI18N && window.QI18N.t) ? window.QI18N.t('col.mode') : 'col.mode'; },     role:'short', width:96 },
+    { key:'rules',  get label(){ return (window.QI18N && window.QI18N.t) ? window.QI18N.t('col.domain_rules') : 'col.domain_rules'; }, role:'text',  width:260 },
+    { key:'status', get label(){ return (window.QI18N && window.QI18N.t) ? window.QI18N.t('col.status') : 'col.status'; },     role:'short', width:120 }
   ],
   upDetectRows: [
-    { key:'name',    label:'代理类型', role:'key',   width:140 },
-    { key:'proto',   label:'协议',     role:'short', width:72 },
-    { key:'addr',    label:'地址',     role:'text',  width:210 },
-    { key:'latency', label:'延迟',     role:'short', width:80, sortType:'num' },
-    { key:'act',     label:'操作',     role:'short', width:124, pinned:'right' }
+    { key:'name',    get label(){ return (window.QI18N && window.QI18N.t) ? window.QI18N.t('col.proxy_type') : 'col.proxy_type'; }, role:'key',   width:140 },
+    { key:'proto',   get label(){ return (window.QI18N && window.QI18N.t) ? window.QI18N.t('col.proto') : 'col.proto'; },     role:'short', width:72 },
+    { key:'addr',    get label(){ return (window.QI18N && window.QI18N.t) ? window.QI18N.t('col.addr') : 'col.addr'; },     role:'text',  width:210 },
+    { key:'latency', get label(){ return (window.QI18N && window.QI18N.t) ? window.QI18N.t('col.latency') : 'col.latency'; },     role:'short', width:80, sortType:'num' },
+    { key:'act',     get label(){ return (window.QI18N && window.QI18N.t) ? window.QI18N.t('col.ops') : 'col.ops'; },     role:'short', width:124, pinned:'right' }
   ],
   rpBody: [
     { key:'chk',    label:'',         role:'mark',  width:34,  pinned:'left' },
-    { key:'name',   label:'名称',     role:'key',   width:180 },
-    { key:'proto',  label:'协议',     role:'short', width:80 },
-    { key:'port',   label:'本地端口', role:'short', width:96,  sortType:'num' },
-    { key:'remote', label:'远程地址', role:'text',  width:260 },
-    { key:'act',    label:'操作',     role:'short', width:136, pinned:'right' }
+    { key:'name',   get label(){ return (window.QI18N && window.QI18N.t) ? window.QI18N.t('col.name') : 'col.name'; },     role:'key',   width:180 },
+    { key:'proto',  get label(){ return (window.QI18N && window.QI18N.t) ? window.QI18N.t('col.proto') : 'col.proto'; },     role:'short', width:80 },
+    { key:'port',   get label(){ return (window.QI18N && window.QI18N.t) ? window.QI18N.t('col.local_port') : 'col.local_port'; }, role:'short', width:96,  sortType:'num' },
+    { key:'remote', get label(){ return (window.QI18N && window.QI18N.t) ? window.QI18N.t('col.remote_addr') : 'col.remote_addr'; }, role:'text',  width:260 },
+    { key:'act',    get label(){ return (window.QI18N && window.QI18N.t) ? window.QI18N.t('col.ops') : 'col.ops'; },     role:'short', width:136, pinned:'right' }
   ],
   sslAutoBypassRows: [
-    { key:'host',   label:'域名',        role:'key',   width:220 },
-    { key:'reason', label:'原因',        role:'text',  width:240 },
-    { key:'count',  label:'触发 / 绕行', role:'short', width:112 },
-    { key:'device', label:'设备',        role:'text',  width:150 },
-    { key:'remain', label:'剩余时间',    role:'short', width:96 },
-    { key:'act',    label:'操作',        role:'short', width:172, pinned:'right' }
+    { key:'host',   get label(){ return (window.QI18N && window.QI18N.t) ? window.QI18N.t('col.host') : 'col.host'; },        role:'key',   width:220 },
+    { key:'reason', get label(){ return (window.QI18N && window.QI18N.t) ? window.QI18N.t('col.reason') : 'col.reason'; },        role:'text',  width:240 },
+    { key:'count',  get label(){ return (window.QI18N && window.QI18N.t) ? window.QI18N.t('col.hit_bypass') : 'col.hit_bypass'; }, role:'short', width:112 },
+    { key:'device', get label(){ return (window.QI18N && window.QI18N.t) ? window.QI18N.t('col.device') : 'col.device'; },        role:'text',  width:150 },
+    { key:'remain', get label(){ return (window.QI18N && window.QI18N.t) ? window.QI18N.t('col.remain_time') : 'col.remain_time'; },    role:'short', width:96 },
+    { key:'act',    get label(){ return (window.QI18N && window.QI18N.t) ? window.QI18N.t('col.ops') : 'col.ops'; },        role:'short', width:172, pinned:'right' }
   ]
 };
 function qlistAttach(id){

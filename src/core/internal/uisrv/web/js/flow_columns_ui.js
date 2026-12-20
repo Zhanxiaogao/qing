@@ -420,10 +420,10 @@ function refreshFlowRow(row, f, cols){
 // ---------- 列自定义右键菜单 ----------
 // 菜单结构：顶级可勾选项 + 分组子菜单（地址/时间/大小）+ 置灰项（请求/响应头部）+ 重置全部。
 const COL_GROUPS = {
-  addr:   { label:'地址',   items:['serverIP','serverPort','clientIP','clientPort'] },
-  time:   { label:'时间',   items:['reqStart','reqEnd','respStart','respEnd'] },
-  size:   { label:'大小',   items:['size','reqBodySize','respBodySize'] },
-  header: { label:'头部信息', items:['hdrContentType','hdrHost','hdrCookie','hdrServer'] },
+  addr:   { get label(){ return QI18N.t('fcu.grp_addr'); },   items:['serverIP','serverPort','clientIP','clientPort'] },
+  time:   { get label(){ return QI18N.t('fcu.grp_time'); },   items:['reqStart','reqEnd','respStart','respEnd'] },
+  size:   { get label(){ return QI18N.t('fc.size'); },   items:['size','reqBodySize','respBodySize'] },
+  header: { get label(){ return QI18N.t('fcu.grp_headers'); }, items:['hdrContentType','hdrHost','hdrCookie','hdrServer'] },
 };
 
 let menuOpen = false;
@@ -458,12 +458,12 @@ function buildMenuHTML(ctxKey){
   items.push({sep:true});
   // 平台/产品限制：保留置灰 + title（用户定板：永久不支持保留可发现性）
   COLUMNS.filter(c=>c.disabled).forEach(c => items.push({
-    label:c.label, noTick:true, sub:true, always:true, disabled:true, why:(c.note || '暂不支持') }));
+    label:c.label, noTick:true, sub:true, always:true, disabled:true, why:(c.note || QI18N.t('fcu.unsupported')) }));
   items.push({sep:true});
-  items.push({ label:'重置本列宽度', noTick:true, attr:{'data-reset-one': k || ''}, always:true,
+  items.push({ label: QI18N.t('fcu.reset_one'), noTick:true, attr:{'data-reset-one': k || ''}, always:true,
                disabled: !ctxCol || !!ctxCol.pinned,
-               why: (ctxCol && ctxCol.pinned) ? '固定列宽度不可调' : '请右键点击具体列头' });
-  items.push({ label:'重置全部', noTick:true, cls:'reset', attr:{'data-reset':'1'}, always:true });
+               why: (ctxCol && ctxCol.pinned) ? QI18N.t('fcu.pinned_no_resize') : QI18N.t('fcu.ctx_col_hint') });
+  items.push({ label: QI18N.t('fcu.reset_all'), noTick:true, cls:'reset', attr:{'data-reset':'1'}, always:true });
   return menuRender(items, {}, { cls:'item', rawLabel:true }).html;
 }
 
@@ -491,7 +491,7 @@ function toggleCol(key){
   if(colState.visible.has(key)){
     // 至少保留一列（固定列 result 不计入可关列）
     const movable = COLUMNS.filter(c=>colState.visible.has(c.key) && !c.pinned).length;
-    if(movable <= 1){ toast('至少保留一列'); return; }
+    if(movable <= 1){ toast(QI18N.t('fcu.keep_one')); return; }
     colState.visible.delete(key);
   } else {
     colState.visible.add(key);
@@ -505,7 +505,7 @@ function resetCols(){
   colState.widths = {};                 // 同时恢复默认列宽
   sortState.key = 'id'; sortState.dir = 'desc'; // 恢复默认排序
   refreshColumns();
-  toast('列已重置为默认');
+  toast(QI18N.t('fcu.reset_done'));
 }
 
 // 列变化后：重绘表头 + 全量重绘列表 + 持久化
@@ -537,7 +537,7 @@ function bindMenuEvents(){
       e.stopPropagation();
       if(el.classList.contains('disabled')){ if(el.dataset.why) toast(el.dataset.why); return; }
       const k = el.getAttribute('data-reset-one');
-      if(k){ delete colState.widths[k]; refreshColumns(); toast('已重置本列宽度'); }
+      if(k){ delete colState.widths[k]; refreshColumns(); toast(QI18N.t('fcu.reset_one_done')); }
       closeColMenu();
     };
   });
@@ -614,16 +614,21 @@ function loadColPrefs(){
 // 就会用出厂值把用户存在内核里的配置覆盖掉（与断点列表的 state.gwLoaded 是同一道闸门）。
 const LISTUI_API = '/api/listui';
 let _listuiTimer = 0;
+let _listuiPending = null;
 function listuiPush(patch){
-  if(!state.listuiLoaded) return;
+  if(!state.listuiLoaded || !patch) return;
+  _listuiPending = Object.assign(_listuiPending || {}, patch);
   clearTimeout(_listuiTimer);
   _listuiTimer = setTimeout(async () => {
+    const body = _listuiPending;
+    _listuiPending = null;
+    if(!body) return;
     try{
       const r = await fetch(CORE + LISTUI_API, {
-        method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(patch),
+        method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
       });
-      if(!r.ok) console.warn('[listui] 保存失败', r.status, await r.text());
-    }catch(e){ console.warn('[listui] 保存失败', e); }
+      if(!r.ok) console.warn('[listui] save failed', r.status, await r.text());
+    }catch(e){ console.warn('[listui] save failed', e); }
   }, 400);
 }
 async function listuiLoad(){
@@ -631,8 +636,8 @@ async function listuiLoad(){
   try{
     const r = await fetch(CORE + LISTUI_API);
     if(r.ok) doc = await r.json();
-    else console.warn('[listui] 读取失败', r.status);
-  }catch(e){ console.warn('[listui] 读取失败', e); }
+    else console.warn('[listui] load failed', r.status);
+  }catch(e){ console.warn('[listui] load failed', e); }
   if(!doc) return;                      // 读不到 → 保持「不回写」，缓存与出厂默认继续生效
   state.listuiLoaded = true;
   if(Array.isArray(doc.filters)){
@@ -663,6 +668,12 @@ async function listuiLoad(){
       const raw = localStorage.getItem(COL_STORE_KEY);
       if(raw) listuiPush({ columns: JSON.parse(raw) });
     }catch(e){}
+  }
+  if(typeof qbApplyFromServer === 'function'){
+    try{ qbApplyFromServer(doc.quickbar || null); }catch(e){}
+  }
+  if(window.QSC && typeof QSC.applyFromServer === 'function'){
+    try{ QSC.applyFromServer(doc.shortcuts || null); }catch(e){}
   }
 }
 
@@ -758,7 +769,7 @@ async function flushReadWrites(isRetry){
       }
       return;
     }
-    console.warn('[read] 已阅写库失败（本地已生效）', e);
+    console.warn('[read] persist failed (applied locally)', e);
   }
 }
 
@@ -940,7 +951,7 @@ function initDetSplitter(){
   const sp = $('#detSplitter');
   if(!sp || sp._qsplitBound) return; sp._qsplitBound = true;
   sp.setAttribute('role','separator'); sp.setAttribute('tabindex','0');
-  sp.setAttribute('aria-label','请求面板'); sp.setAttribute('aria-controls','reqPane');
+  sp.setAttribute('aria-label', QI18N.t('fcu.req_panel_aria')); sp.setAttribute('aria-controls','reqPane');
   sp.setAttribute('aria-valuemin','15'); sp.setAttribute('aria-valuemax','85');
   // 先恢复比例再应用
   try{
@@ -1006,7 +1017,7 @@ function saveLayoutToServer(layoutOnly){
       body: JSON.stringify(body)
     }).then(r => {
       if(r && r.ok && typeof signalCrossWindowSync === 'function') signalCrossWindowSync();
-    }).catch((e)=>{ if(typeof console !== 'undefined') console.warn('布局保存失败', e); });
+    }).catch((e)=>{ if(typeof console !== 'undefined') console.warn('layout save failed', e); });
   }catch(e){}
 }
 
@@ -1041,3 +1052,10 @@ function loadLayoutFromServer(cfg){
 }
 
 
+
+if (window.QI18N && window.QI18N.onChange) {
+  window.QI18N.onChange(function () {
+    try { renderHead(); } catch (_) {}
+    try { if (typeof renderStats === 'function') renderStats(); } catch (_) {}
+  });
+}

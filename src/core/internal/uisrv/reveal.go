@@ -4,6 +4,8 @@ import (
 	"encoding/json"
 	"net/http"
 	"sync"
+
+	"qing/core/internal/i18n"
 )
 
 // 「在资源管理器中定位」桥。
@@ -48,7 +50,7 @@ type revealRequest struct {
 // handleReveal 见文件头的接口契约。
 func (a *Server) handleReveal(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodPost {
-		writeJSON(w, http.StatusMethodNotAllowed, map[string]any{"ok": false, "error": "只支持 POST"})
+		writeJSON(w, http.StatusMethodNotAllowed, map[string]any{"ok": false, "error": a.tReq(r, i18n.KeyCoreErrPostOnly)})
 		return
 	}
 	hook := currentRevealHook()
@@ -59,11 +61,11 @@ func (a *Server) handleReveal(w http.ResponseWriter, r *http.Request) {
 	var req revealRequest
 	dec := json.NewDecoder(http.MaxBytesReader(w, r.Body, revealMaxBody))
 	if err := dec.Decode(&req); err != nil {
-		writeJSON(w, http.StatusBadRequest, map[string]any{"ok": false, "error": "请求体不是合法 JSON：" + err.Error()})
+		writeJSON(w, http.StatusBadRequest, map[string]any{"ok": false, "error": a.tReq(r, i18n.KeyCoreFlowsInvalidJsonErr, "err", err)})
 		return
 	}
 	if req.Path == "" {
-		writeJSON(w, http.StatusBadRequest, map[string]any{"ok": false, "error": "缺少 path"})
+		writeJSON(w, http.StatusBadRequest, map[string]any{"ok": false, "error": a.tReq(r, i18n.KeyCoreFileMissingPath)})
 		return
 	}
 	if err := hook(req.Path); err != nil {

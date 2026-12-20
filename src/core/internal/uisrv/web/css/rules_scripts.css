@@ -134,15 +134,15 @@ body.motion-reduced #qsRoot tr.qs-row,body.motion-reduced #qsRoot tr.qs-row td.q
   display:grid;place-items:center}
 #qsRoot .qs-tool:hover{background:var(--bg3);color:var(--fg)}
 #qsRoot .qs-code{flex:1;min-height:0;display:flex;border-top:1px solid var(--line)}
-#qsRoot .qs-gutter{width:48px;flex:0 0 auto;background:var(--bg2);border-right:1px solid var(--line);color:var(--fg3);
+#qsRoot .qs-gutter{width:48px;flex:0 0 auto;background:var(--bg2);border-right:1px solid var(--line);color:var(--k-ln, var(--fg3));
   font:12px/20px var(--font-mono);text-align:right;padding:8px 8px 8px 0;overflow:hidden;
   -webkit-user-select:none;user-select:none;white-space:pre}
 #qsRoot .qs-codewrap{position:relative;flex:1;min-width:0}
 #qsRoot .qs-codewrap pre,#qsRoot .qs-codewrap textarea{margin:0;padding:8px 12px;
   font:12px/20px var(--font-mono);white-space:pre;tab-size:2;border:0;outline:0;scrollbar-gutter:stable}
-#qsRoot .qs-codewrap pre{position:absolute;inset:0;overflow:auto;pointer-events:none;color:var(--fg)}
+#qsRoot .qs-codewrap pre{position:absolute;inset:0;overflow:auto;pointer-events:none;color:var(--k-codefg, var(--fg))}
 #qsRoot .qs-codewrap textarea{position:absolute;inset:0;width:100%;height:100%;resize:none;background:transparent;
-  color:transparent;caret-color:var(--fg);overflow:auto}
+  color:transparent;caret-color:var(--k-codefg, var(--fg));overflow:auto}
 #qsRoot .qs-console{width:270px;flex:0 0 auto;border-left:1px solid var(--line);display:flex;flex-direction:column}
 #qsRoot .qs-console h4{margin:0;padding:9px 12px;font-size:var(--fs-1);font-weight:400;color:var(--fg2);
   border-bottom:1px solid var(--line)}

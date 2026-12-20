@@ -24,10 +24,10 @@ function aiApplyEntry(e, remember){
 }
 function aiSyncModelBtn(){
   const nm = document.getElementById('aiModelName');
-  if(nm) nm.textContent = aiS.model || '未配置模型';
+  if(nm) nm.textContent = aiS.model || QI18N.t('aic.no_model_cfg');
   const cur = aiEntryCurrent();
   const btn = document.getElementById('aiModelBtn');
-  if(btn) btn.title = cur ? (cur.model + ' · ' + cur.profileName) : '选择模型';
+  if(btn) btn.title = cur ? (cur.model + ' · ' + cur.profileName) : QI18N.t('aic.pick_model');
   // 原生标题栏副标题（壳读的是 #aiModel，这里直接同步更即时）
   const sub = document.querySelector('#childTitleBar .ctb-sub');
   if(sub) sub.textContent = aiS.model || '';
@@ -53,7 +53,7 @@ async function aiModelFetchUpstream(pid, force){
     aiS.modelsMeta[pid] = (j && j.models) || [];
   }catch(e){
     aiS.modelsMeta[pid] = aiS.modelsMeta[pid] || [];
-    if(force){ try{ toast('拉取上游模型失败：' + ((e && e.message) || e)); }catch(_){} }
+    if(force){ try{ toast(QI18N.t('aic.pull_upstream_fail', { msg: (e && e.message) || e })); }catch(_){} }
   }
 }
 function aiModelCtxLabel(n){
@@ -127,7 +127,7 @@ function aiModelPopRender(){
   body.innerHTML = '';
   const profs = (aiS.cfgProfiles || []).slice();
   if(!profs.length){
-    body.appendChild(aiEl('div', 'amp-empty', '暂无接入点'));
+    body.appendChild(aiEl('div', 'amp-empty', QI18N.t('ais.ep_empty')));
     return;
   }
   let shown = 0;
@@ -148,7 +148,7 @@ function aiModelPopRender(){
     hd.appendChild(aiEl('span', 'nm', p.name || p.id));
     hd.appendChild(aiEl('span', '', String(p.baseUrl || '').replace(/^https?:\/\//, '')));
     hd.appendChild(aiEl('span', 'sp'));
-    const bUp = aiEl('button', 'amp-gact', Array.isArray(aiS.modelsMeta[p.id]) ? '刷新上游' : '拉取上游');
+    const bUp = aiEl('button', 'amp-gact', QI18N.t(Array.isArray(aiS.modelsMeta[p.id]) ? 'aic.refresh_upstream' : 'aic.pull_upstream'));
     bUp.type = 'button';
     bUp.onclick = function(ev){
       ev.stopPropagation();
@@ -166,8 +166,8 @@ function aiModelPopRender(){
       const info = meta.filter(function(x){ return x && x.id === m; })[0];
       if(info){
         if(info.contextLength) it.appendChild(aiEl('span', 'tag', aiModelCtxLabel(info.contextLength)));
-        if(info.supportsReasoning) it.appendChild(aiEl('span', 'tag', '思考'));
-        if(info.supportsImages) it.appendChild(aiEl('span', 'tag', '图片'));
+        if(info.supportsReasoning) it.appendChild(aiEl('span', 'tag', QI18N.t('aic.tag_reasoning')));
+        if(info.supportsImages) it.appendChild(aiEl('span', 'tag', QI18N.t('aic.tag_image')));
       }
       it.onclick = function(){
         aiApplyEntry({key: aiModelKey(p.id, m), profileId: p.id, profileName: p.name || p.id, baseUrl: p.baseUrl || '', model: m});
@@ -185,7 +185,7 @@ function aiModelPopRender(){
         sub.appendChild(b);
       });
       if(up.length > 1){
-        const all = aiEl('button', 'amp-additem', '全部加入');
+        const all = aiEl('button', 'amp-additem', QI18N.t('aic.add_all'));
         all.type = 'button';
         all.onclick = function(ev){ ev.stopPropagation(); aiModelAddAll(p.id, up.map(function(x){ return x.id; })); };
         sub.appendChild(all);
@@ -194,7 +194,7 @@ function aiModelPopRender(){
     }
     body.appendChild(g);
   });
-  if(!shown) body.appendChild(aiEl('div', 'amp-empty', '没有匹配的模型'));
+  if(!shown) body.appendChild(aiEl('div', 'amp-empty', QI18N.t('aic.no_matching_model')));
 }
 async function aiModelAddToProfile(pid, models){
   const arr = (Array.isArray(models) ? models : [models]).map(function(s){ return String(s || '').trim(); }).filter(Boolean);
@@ -211,13 +211,13 @@ async function aiModelAddToProfile(pid, models){
     aiFillModels(cfg, {keep: true});
     return true;
   }catch(e){
-    try{ toast('添加模型失败：' + ((e && e.message) || e)); }catch(_){}
+    try{ toast(QI18N.t('aic.add_model_fail', { msg: (e && e.message) || e })); }catch(_){}
     return false;
   }
 }
 async function aiModelAddAll(pid, ids){
   const p = (aiS.cfgProfiles || []).filter(function(x){ return x.id === pid; })[0] || {};
-  const ok = await openConfirm({text: '把 ' + ids.length + ' 个模型加入「' + (p.name || pid) + '」？', okText: '加入'});
+  const ok = await openConfirm({text: QI18N.t('aic.add_n_models_cfm', { n: ids.length, name: p.name || pid }), okText: QI18N.t('aic.add_btn')});
   if(!ok) return;
   if(await aiModelAddToProfile(pid, ids)) aiModelPopRender();
 }
@@ -227,7 +227,7 @@ async function aiModelAddManual(){
   const pid = sel ? sel.value : aiS.profileId;
   const m = inp ? String(inp.value || '').trim() : '';
   if(!m) return;
-  if(!pid){ try{ toast('先添加一个接入点'); }catch(e){} return; }
+  if(!pid){ try{ toast(QI18N.t('aic.add_ep_first')); }catch(e){} return; }
   if(await aiModelAddToProfile(pid, [m])){
     if(inp) inp.value = '';
     aiModelPopRender();
@@ -258,18 +258,18 @@ function aiMaybeEmpty(){
   const n = aiS.flowIds.length;
   const noModel = !(aiS.entries || []).length;
   const t = document.getElementById('aiEmptyText');
-  if(t) t.textContent = noModel ? '暂无可用模型' : (n ? ('已选 ' + n + ' 条会话') : '直接提问，或先选几条会话');
+  if(t) t.textContent = noModel ? QI18N.t('aic.no_usable_model') : (n ? QI18N.t('aic.selected_n_flows', { n }) : QI18N.t('aic.ask_hint'));
   const box = document.getElementById('aiEmptyTpls');
   if(!box) return;
   box.innerHTML = '';
   if(noModel){
-    const b = aiEl('button', 'ai-tpl', '去设置'); b.type = 'button';
+    const b = aiEl('button', 'ai-tpl', QI18N.t('aic.go_settings')); b.type = 'button';
     b.onclick = function(){ aiSettingsOpen('models'); };
     box.appendChild(b);
     return;
   }
   (aiS.templates || []).slice(0, 3).forEach(function(tp){
-    const b = aiEl('button', 'ai-tpl', tp.label || tp.id || '模板');
+    const b = aiEl('button', 'ai-tpl', tp.label || tp.id || QI18N.t('aic.tpl_fallback'));
     b.type = 'button'; b.title = tp.prompt || '';
     b.onclick = function(){ aiTemplateApply(tp); };
     box.appendChild(b);
@@ -286,8 +286,8 @@ function aiCtxToggle(force){
 async function aiNewChat(){
   if(aiS.queue && aiS.queue.length){
     const ok = await openConfirm({
-      text: '待发送队列中还有 ' + aiS.queue.length + ' 条消息，新建对话将一并清空，确定继续？',
-      okText: '新建对话'
+      text: QI18N.t('aic.new_chat_queue_cfm', { n: aiS.queue.length }),
+      okText: QI18N.t('aic.new_chat_btn')
     });
     if(!ok) return;
     aiS.queue = [];
@@ -304,7 +304,7 @@ async function aiNewChat(){
   aiS.ctxDirty = true;
   aiS.images = []; aiImageClear();
   const usage = document.getElementById('aiUsage'); if(usage) usage.textContent = '';
-  aiSetStatus('就绪');
+  aiSetStatus(QI18N.t('aic.ready'));
   _aiFollow = true;
   aiMaybeEmpty();
   aiScroll(true);
@@ -354,7 +354,7 @@ async function aiSettingsOpen(section){
   if(typeof openSettingsWindowIfSupported === 'function'){
     return await openSettingsWindowIfSupported();
   }
-  if(typeof toast === 'function') toast('设置窗口需要在桌面端打开');
+  if(typeof toast === 'function') toast(QI18N.t('aic.settings_desktop_only'));
   return false;
 }
 function aiAutoGrow(){
@@ -365,19 +365,19 @@ function aiAutoGrow(){
 async function aiHistDeleteOne(r){
   const id = String((r && (r.id || r.ts)) || '');
   if(!id) return;
-  const ok = await openConfirm({text: '删除这条历史记录？', okText: '删除'});
+  const ok = await openConfirm({text: QI18N.t('aic.del_hist_cfm'), okText: QI18N.t('common.delete')});
   if(!ok) return;
   const day = aiHistS.date || aiHistTodayISO();
-  aiHistNote('删除中…', false);
+  aiHistNote(QI18N.t('ais.deleting'), false);
   try{
     const res = await fetch(CORE + '/api/ai/history?date=' + encodeURIComponent(day) + '&id=' + encodeURIComponent(id), {
       method: 'DELETE', headers: {'Content-Type': 'application/json'}
     });
     if(!res.ok) throw new Error((await res.text()) || ('HTTP ' + res.status));
     await aiHistLoad(day);
-    aiHistNote('已删除', false);
+    aiHistNote(QI18N.t('ais.deleted'), false);
   }catch(e){
-    aiHistNote('删除失败：' + ((e && e.message) || e), true);
+    aiHistNote(QI18N.t('ais.del_fail', { msg: (e && e.message) || e }), true);
   }
 }
 
@@ -400,7 +400,7 @@ function aiHistTime(ts){
 }
 function aiHistBrief(s){
   const t = String(s == null ? '' : s).replace(/\s+/g, ' ').trim();
-  return t.length > 84 ? (t.slice(0, 84) + '…') : (t || '(空)');
+  return t.length > 84 ? (t.slice(0, 84) + '…') : (t || QI18N.t('aic.empty_paren'));
 }
 function aiHistKey(r, i){ return String((r && r.ts) || '') + '#' + i; }
 function aiHistRenderDates(){
@@ -418,16 +418,16 @@ function aiHistRender(){
   box.innerHTML = '';
   const recs = aiHistS.records || [];
   if(!recs.length){
-    box.appendChild(aiEl('div', 'ai-hist-empty', '这一天暂无记录。'));
+    box.appendChild(aiEl('div', 'ai-hist-empty', QI18N.t('aic.hist_day_empty')));
     return;
   }
   recs.forEach(function(r, i){
     const item = aiEl('div', 'ai-hist-item');
     const hd = aiEl('div', 'ai-hist-hd');
     hd.appendChild(aiEl('span', '', aiHistTime(r && r.ts)));
-    hd.appendChild(aiEl('span', '', (r && r.tools) ? ('工具 ' + r.tools) : ''));
-    if(r && r.flowIds && r.flowIds.length) hd.appendChild(aiEl('span', '', '会话 ' + r.flowIds.length));
-    const del = aiEl('button', 'ai-hist-del', '删除'); del.type = 'button'; del.title = '删除这条记录';
+    hd.appendChild(aiEl('span', '', (r && r.tools) ? QI18N.t('aic.tools_n', { n: r.tools }) : ''));
+    if(r && r.flowIds && r.flowIds.length) hd.appendChild(aiEl('span', '', QI18N.t('aic.flows_n', { n: r.flowIds.length })));
+    const del = aiEl('button', 'ai-hist-del', QI18N.t('common.delete')); del.type = 'button'; del.dataset.tip = QI18N.t('aic.del_this_rec');
     del.onclick = function(ev){ if(ev){ ev.stopPropagation(); } aiHistDeleteOne(r); };
     hd.appendChild(del);
     item.appendChild(hd);
@@ -435,8 +435,8 @@ function aiHistRender(){
     const key = aiHistKey(r, i);
     if(aiHistS.expanded === key){
       const body = aiEl('div', 'ai-hist-body');
-      body.appendChild(aiEl('div', '', '问：' + ((r && r.question) || '')));
-      body.appendChild(aiEl('div', '', '答：' + ((r && r.answer) || '')));
+      body.appendChild(aiEl('div', '', QI18N.t('aic.q_prefix', { q: (r && r.question) || '' })));
+      body.appendChild(aiEl('div', '', QI18N.t('aic.a_prefix', { a: (r && r.answer) || '' })));
       const _imgs = (r && r.images) || [];
       if(_imgs.length){
         const iw = aiEl('div', 'ai-hist-imgs');
@@ -444,8 +444,8 @@ function aiHistRender(){
           const url = CORE + '/api/ai/history/image?date=' + encodeURIComponent(aiHistS.date || aiHistTodayISO()) +
                       '&name=' + encodeURIComponent(nm);
           const im = document.createElement('img');
-          im.src = url; im.className = 'ai-hist-thumb'; im.alt = nm; im.title = '点击放大';
-          im.onerror = function(){ im.title = '图片已不存在（可能被清理）'; };
+          im.src = url; im.className = 'ai-hist-thumb'; im.alt = nm; im.dataset.tip = QI18N.t('aic.click_zoom');
+          im.onerror = function(){ im.dataset.tip = QI18N.t('aic.img_missing'); };
           im.onclick = function(e){ e.stopPropagation(); aiImageLightbox(url); };
           iw.appendChild(im);
         });
@@ -464,7 +464,7 @@ function aiHistRender(){
 }
 async function aiHistLoad(date){
   const day = date || aiHistS.date || aiHistTodayISO();
-  aiHistNote('载入中…', false);
+  aiHistNote(QI18N.t('ais.loading'), false);
   try{
     const res = await fetch(CORE + '/api/ai/history?date=' + encodeURIComponent(day), {cache: 'no-store'});
     if(!res.ok) throw new Error('HTTP ' + res.status);
@@ -476,9 +476,9 @@ async function aiHistLoad(date){
     aiHistS.expanded = '';
     aiHistRenderDates();
     aiHistRender();
-    aiHistNote(aiHistS.enabled ? '' : '历史记录未开启：请在 设置 → AI 里打开「对话历史」', false);
+    aiHistNote(aiHistS.enabled ? '' : QI18N.t('aic.hist_disabled_hint'), false);
   }catch(e){
-    aiHistNote('读取历史失败：' + ((e && e.message) || e), true);
+    aiHistNote(QI18N.t('aic.hist_load_fail', { msg: (e && e.message) || e }), true);
   }
 }
 function aiHistToggle(force){
@@ -494,10 +494,10 @@ function aiHistToggle(force){
 }
 async function aiHistClear(all){
   const day = all ? 'all' : (aiHistS.date || aiHistTodayISO());
-  const msg = all ? '确定清空全部历史记录？（不可恢复）' : ('确定清空 ' + day + ' 的历史记录？（不可恢复）');
-  const _okDel = await openConfirm({ text: msg, okText: '删除' });
+  const msg = all ? QI18N.t('aic.clear_all_hist_cfm') : QI18N.t('aic.clear_day_hist_cfm', { day });
+  const _okDel = await openConfirm({ text: msg, okText: QI18N.t('common.delete') });
   if(!_okDel) return;
-  aiHistNote('清空中…', false);
+  aiHistNote(QI18N.t('aic.clearing'), false);
   try{
     const res = await fetch(CORE + '/api/ai/history?date=' + encodeURIComponent(day), {
       method: 'DELETE',
@@ -505,9 +505,9 @@ async function aiHistClear(all){
     });
     if(!res.ok) throw new Error((await res.text()) || ('HTTP ' + res.status));
     await aiHistLoad(all ? (aiHistS.date || aiHistTodayISO()) : day);
-    aiHistNote(all ? '已清空全部历史' : ('已清空 ' + day), false);
+    aiHistNote(all ? QI18N.t('aic.cleared_all_hist') : QI18N.t('aic.cleared_day_hist', { day }), false);
   }catch(e){
-    aiHistNote('清空失败：' + ((e && e.message) || e), true);
+    aiHistNote(QI18N.t('aic.clear_fail', { msg: (e && e.message) || e }), true);
   }
 }
 /* ==================== 执行计划卡====================
@@ -543,13 +543,13 @@ function aiReasoningFormatDuration(ms){
   const clamped = Math.max(0, Number(ms) || 0);
   if(clamped < 950){
     const d = Math.max(0.1, Math.round(clamped / 100) / 10);
-    return d.toFixed(1) + ' 秒';
+    return QI18N.t('aic.dur_s_dec', { n: d.toFixed(1) });
   }
   const totalSec = Math.round(clamped / 1000);
   if(totalSec >= 60){
-    return Math.floor(totalSec / 60) + ' 分 ' + (totalSec % 60) + ' 秒';
+    return QI18N.t('aic.dur_m_s', { m: Math.floor(totalSec / 60), s: totalSec % 60 });
   }
-  return totalSec + ' 秒';
+  return QI18N.t('aic.dur_s_dec', { n: totalSec });
 }
 
 // 「一行内流动」= **整段 reasoning 压成一条不换行的单行**。
@@ -660,13 +660,13 @@ function aiReasoningCancelRaf(st){
 }
 
 const AI_PHASE_LABELS = {
-  reading_flows: '读取上下文',
-  waiting_prev: '等待上一轮收尾',
-  assembling_context: '组装上下文',
-  calling_model: '等待响应',
-  compacting_retry: '压缩重试中',
-  connecting: '等待响应',
-  thinking_hidden: '思考中'
+  get reading_flows(){ return QI18N.t('aic.ph_reading_flows'); },
+  get waiting_prev(){ return QI18N.t('aic.ph_waiting_prev'); },
+  get assembling_context(){ return QI18N.t('aic.ph_assembling'); },
+  get calling_model(){ return QI18N.t('aic.ph_calling'); },
+  get compacting_retry(){ return QI18N.t('aic.ph_compacting'); },
+  get connecting(){ return QI18N.t('aic.ph_calling'); },
+  get thinking_hidden(){ return QI18N.t('aic.ph_thinking'); },
 };
 
 function aiPendingFormatDuration(ms){
@@ -677,7 +677,7 @@ function aiPendingFormatDuration(ms){
   const totalSec = Math.floor(clamped / 1000);
   const m = Math.floor(totalSec / 60);
   const s = String(totalSec % 60).padStart(2, '0');
-  return m + '分' + s + 's';
+  return QI18N.t('aic.dur_ms_short', { m, s });
 }
 
 function aiPendingStopTimer(p){
@@ -780,7 +780,7 @@ function aiReasoningCreateIn(container){
   head.setAttribute('tabindex', '0');
   head.setAttribute('aria-expanded', 'false');
   const ico = aiEl('span', 'ai-rsn-ico'); ico.innerHTML = AI_RSN_BRAIN;
-  const label = aiEl('span', 'ai-rsn-shine', '正在思考');
+  const label = aiEl('span', 'ai-rsn-shine', QI18N.t('aic.thinking_now'));
   const dot = aiEl('span', 'ai-rsn-dot', '·');
   const prev = aiEl('span', 'ai-rsn-prev');
   const prevIn = aiEl('span', 'ai-rsn-prev-in', '');
@@ -789,7 +789,7 @@ function aiReasoningCreateIn(container){
   head.appendChild(ico); head.appendChild(label); head.appendChild(dot); head.appendChild(prev); head.appendChild(caret);
   const body = aiEl('div', 'ai-rsn-body');
   const bodyC = aiEl('div', 'ai-rsn-body-c', '');
-  body.appendChild(aiEl('div', 'ai-rsn-body-t', '思考过程'));
+  body.appendChild(aiEl('div', 'ai-rsn-body-t', QI18N.t('aic.thought_proc')));
   body.appendChild(bodyC);
   body.hidden = true;
   wrap.appendChild(head); wrap.appendChild(body);
@@ -837,7 +837,7 @@ function aiReasoningEvent(ev, live){
     live.rsnAfterText = false;
     // 新思考段 ⇒ 之后的正文要**另起一段**（否则会追加到上一段正文气泡后面）
     live.segText = null;
-    if(typeof aiSetStatus === 'function') aiSetStatus('思考中…');
+    if(typeof aiSetStatus === 'function') aiSetStatus(QI18N.t('aic.thinking_dots'));
   }
   if(!live.rsn) return;
   const st = live.rsn;
@@ -864,7 +864,7 @@ function aiReasoningFinalizeOne(st){
   const dur = aiReasoningFormatDuration(Date.now() - st.t0);
   st.label.classList.remove('ai-rsn-shine');
   st.label.classList.add('ai-rsn-done-lbl');
-  st.label.textContent = '已思考 · 持续 ' + dur;
+  st.label.textContent = QI18N.t('aic.thought_dur', { dur });
   st.wrap.classList.add('ai-rsn-done');
   st.prevFlat = '';
   st.targetFlat = '';
@@ -1007,7 +1007,7 @@ function aiToolArg(name, argsRaw){
     case 'replay': return cut(a.flowId, 40);
     case 'rewrite_rules_crud': case 'breakpoint_rules_crud': case 'gateway_rules_crud': return cut(a.action, 24);
     case 'capture_control': return cut(a.action, 20);
-    case 'update_plan': return (a.steps && a.steps.length) ? (a.steps.length + ' 步') : '';
+    case 'update_plan': return (a.steps && a.steps.length) ? (QI18N.t('aic.n_steps', { n: a.steps.length })) : '';
     case 'spawn_agent': return cut(a.task, 60);
     default:
       for(const k in a){ if(typeof a[k] === 'string' && a[k]) return cut(a[k], 60); }
@@ -1021,8 +1021,8 @@ function aiToolMetaText(ev){
   if(ev && typeof ev.durationMs === 'number' && ev.durationMs >= 0) parts.push(ev.durationMs + 'ms');
   const m = ev && ev.meta;
   if(m){
-    if(m.timedOut) parts.push('超时');
-    else if(m.exitCode !== undefined && m.exitCode !== null) parts.push('退出码 ' + m.exitCode);
+    if(m.timedOut) parts.push(QI18N.t('aic.timed_out'));
+    else if(m.exitCode !== undefined && m.exitCode !== null) parts.push(QI18N.t('aic.exit_code_n', { code: m.exitCode }));
     if(m.added !== undefined || m.removed !== undefined) parts.push('+' + (m.added || 0) + ' -' + (m.removed || 0));
   }
   return parts.join(' · ');
@@ -1060,9 +1060,9 @@ function aiToolCard(ev, container){
       let a = {};
       try{ a = JSON.parse((ev && ev.args) || '{}') || {}; }catch(e){ a = {}; }
       if(a.command) bd.appendChild(aiEl('div', 'ai-sh-cmd', '$ ' + a.command));
-      bd.appendChild(aiEl('div', 'ai-sh-out', (ev2 && ev2.result) || '(空)'));
+      bd.appendChild(aiEl('div', 'ai-sh-out', (ev2 && ev2.result) || QI18N.t('aic.empty_paren')));
     }else{
-      bd.appendChild(aiEl('pre', '', (ev2 && ev2.result) || '(空)'));
+      bd.appendChild(aiEl('pre', '', (ev2 && ev2.result) || QI18N.t('aic.empty_paren')));
     }
     if(ev2 && ev2.failed){
       wrap.classList.add('err');
@@ -1111,7 +1111,7 @@ function aiImageRender(){
   list.forEach(function(x, i){
     const t = aiEl('span', 'ai-img');
     const im = document.createElement('img'); im.src = x.dataUrl; im.alt = x.name || '';
-    const rm = aiEl('button', 'x', '×'); rm.type = 'button'; rm.title = '移除';
+    const rm = aiEl('button', 'x', '×'); rm.type = 'button'; rm.dataset.tip = QI18N.t('ssl.btn_remove');
     rm.onclick = function(){ aiS.images.splice(i, 1); aiImageRender(); };
     t.appendChild(im); t.appendChild(rm);
     box.appendChild(t);
@@ -1150,8 +1150,8 @@ function aiImageCheckModel(cb){
 function aiImageAdd(file){
   if(!file) return;
   if(!/^image\//.test(file.type || '')){ toast('只能添加图片文件'); return; }
-  if(file.size > AI_IMG_MAX){ toast('图片太大（>5MB）：' + (file.name || '')); return; }
-  if((aiS.images || []).length >= AI_IMG_MAX_N){ toast('单轮最多 ' + AI_IMG_MAX_N + ' 张图片'); return; }
+  if(file.size > AI_IMG_MAX){ toast(QI18N.t('aic.img_too_big', { name: file.name || '' })); return; }
+  if((aiS.images || []).length >= AI_IMG_MAX_N){ toast(QI18N.t('aic.img_max_n', { n: AI_IMG_MAX_N })); return; }
   const rd = new FileReader();
   rd.onload = function(){
     const dataUrl = String(rd.result || '');
@@ -1170,8 +1170,8 @@ function aiImageAddFiles(files){
   const arr = Array.prototype.slice.call(files || []).filter(function(f){ return /^image\//.test((f && f.type) || ''); });
   if(!arr.length) return;
   aiImageCheckModel(function(ok){
-    if(!ok){ toast('当前模型不支持图片输入，请在 设置 → AI 换一个支持视觉的模型'); return; }
-    const room = Math.max(0, AI_IMG_MAX_N - (aiS.images || []).length); if(arr.length > room) toast('单轮最多 ' + AI_IMG_MAX_N + ' 张图片'); arr.slice(0, room).forEach(aiImageAdd);
+    if(!ok){ toast(QI18N.t('aic.no_vision')); return; }
+    const room = Math.max(0, AI_IMG_MAX_N - (aiS.images || []).length); if(arr.length > room) toast(QI18N.t('aic.img_max_n', { n: AI_IMG_MAX_N })); arr.slice(0, room).forEach(aiImageAdd);
   });
 }
 
@@ -1190,7 +1190,7 @@ function aiPlanCard(ev, live){
   if(!card || !card.parentNode){
     card = aiEl('div', 'ai-plan');
     const hd = aiEl('div', 'ai-plan-hd');
-    hd.appendChild(aiEl('span', 'ai-plan-ttl', '执行计划'));
+    hd.appendChild(aiEl('span', 'ai-plan-ttl', QI18N.t('aic.exec_plan')));
     hd.insertBefore(aiIconSpan('ai-plan-ico', aiToolIcon('update_plan')), hd.firstChild);
     hd.appendChild(aiEl('span', 'ai-plan-prog', ''));
     card.appendChild(hd);
@@ -1207,7 +1207,7 @@ function aiPlanCard(ev, live){
     return s;
   });
   const prog = card.querySelector('.ai-plan-prog');
-  if(prog) prog.textContent = done + '/' + steps.length + ' 已完成' + (doing ? '（' + doing + ' 进行中）' : '');
+  if(prog) prog.textContent = QI18N.t('aic.plan_prog', { done, total: steps.length }) + (doing ? QI18N.t('aic.plan_doing', { n: doing }) : '');
   const body = card.querySelector('.ai-plan-steps');
   if(body){
     body.innerHTML = '';

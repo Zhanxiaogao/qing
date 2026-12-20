@@ -14,7 +14,7 @@ const sslState = { search:'', menuId:'', dlgId:null, tab:'policies' };
 const sslAutoBypassState = { enabled: false, silentPin: false, promoteParent: false, items: [], busy: false };
 const sslMainAbWatch = { initDone: false, count: 0, enabled: false, keys: new Set(), items: [], lastToastAt: 0 };
 const SSL_OPEN_TAB_KEY = 'qing_open_ssl_tab';
-const SSL_MODE_LABEL = { include:'拦截模式', exclude:'绕行模式' };
+const SSL_MODE_LABEL = { get include(){ return QI18N.t('ssl.mode_include'); }, get exclude(){ return QI18N.t('ssl.mode_exclude'); } };
 
 // sslNormCfg 把后端返回（或导入文件）收敛成前端唯一形状。
 // 后端 Validate 更严，这里只是**展示前**的防御：字段缺失/类型不对时给默认值，
@@ -31,7 +31,7 @@ function sslNormCfg(d){
     seen[id] = 1;
     profiles.push({
       id: id,
-      name: String(p.name == null ? ('配置 ' + (i + 1)) : p.name),
+      name: String(p.name == null ? QI18N.t('ssl.profile_n', { n: i + 1 }) : p.name),
       mode: p.mode === 'include' ? 'include' : 'exclude',
       rules: (Array.isArray(p.rules) ? p.rules : []).map(function(x){ return String(x).trim(); }).filter(Boolean),
       silent: !!p.silent,
@@ -70,7 +70,7 @@ async function sslLoad(){
 // sslSave 整体写回（后端只有「整份替换」，没有增量接口）。
 // 失败时重新拉一次再渲染：写坏的中间态不能留在界面上，否则显示的和磁盘上的不一致。
 async function sslSave(){
-  if(!sslCfg || !sslCfgLoaded) throw new Error('SSL 配置尚未载入');
+  if(!sslCfg || !sslCfgLoaded) throw new Error(QI18N.t('ssl.cfg_not_loaded'));
   const body = JSON.stringify({
     profiles: sslCfg.profiles,
     index: sslCfg.index,
@@ -119,7 +119,7 @@ function sslHostSummary(p){
   const n = (p.rules || []).length;
   if(!n) return '—';
   if(n === 1) return String(p.rules[0]);
-  return n + ' 项';
+  return QI18N.t('ssl.n_items', { n });
 }
 
 // 生效的那一条用 index 记录（后端模型就是「同一时刻只有一条生效」），
@@ -139,7 +139,7 @@ function sslRender(){
     const p = x.p, on = x.i === sslCfg.index;
     return '<tr data-i="' + x.i + '" data-sid="' + esc(p.id || String(x.i)) + '">'
       + '<td class="c-chk qlist-chk"><span class="sslradio' + (on ? ' on' : '') + '" role="radio" aria-checked="' + (on ? 'true' : 'false') + '"></span></td>'
-      + '<td><span class="nm"><span>' + esc(p.name || '未命名') + '</span>' + (p.internal ? sslLockSvg() : '') + (on ? '<span class="qlist-badge">当前</span>' : '') + '</span></td>'
+      + '<td><span class="nm"><span>' + esc(p.name || QI18N.t('ssl.unnamed')) + '</span>' + (p.internal ? sslLockSvg() : '') + (on ? '<span class="qlist-badge">' + esc(QI18N.t('ssl.badge_current')) + '</span>' : '') + '</span></td>'
       + '<td class="sslhosts">' + esc(sslHostSummary(p)) + '</td>'
       + '<td class="sslmode">' + esc(SSL_MODE_LABEL[p.mode] || SSL_MODE_LABEL.exclude) + '</td>'
       + '</tr>';
@@ -147,7 +147,7 @@ function sslRender(){
   if(window.QLIST && QLIST.syncRows) QLIST.syncRows('sslRows');
   const em = document.getElementById('sslEmpty');
   if(em){
-    em.textContent = q ? '未找到匹配的策略' : '暂无 SSL 策略';
+    em.textContent = QI18N.t(q ? 'ssl.empty_no_match' : 'ssl.empty_none');
     em.style.display = list.length ? 'none' : 'block';
   }
 }
@@ -161,7 +161,7 @@ async function sslSetActive(i){
   sslRender();
   try{ await sslSave(); }
   catch(e){
-    toast('保存失败：' + (e.message || e));
+    toast(QI18N.t('ssl.save_fail', { msg: e.message || e }));
     try{ await sslLoad(); }catch(e2){}
   }
 }
@@ -185,7 +185,7 @@ function sslDlgModeSync(){
   const cb = document.getElementById('sslDlgSilent');
   const lab = document.getElementById('sslDlgSilentLab');
   if(cb){ cb.disabled = !ex; if(!ex) cb.checked = false; }
-  if(lab){ lab.classList.toggle('sslsilentoff', !ex); lab.title = ex ? '' : '仅「绕行模式」有效'; }
+  if(lab){ lab.classList.toggle('sslsilentoff', !ex); lab.dataset.tip = ex ? '' : QI18N.t('ssl.silent_only_exclude'); }
 }
 let sslDlgBase = '';   // 2026-11-18：打开/保存时的表单指纹
 function sslDlgSnapshot(){
@@ -207,7 +207,7 @@ function sslDlgDirty(){
 }
 async function requestCloseSslDlg(){
   if(!sslDlgDirty()){ sslDlgClose(); return; }
-  const ok = await openConfirm({ text: '有未保存的修改，确定放弃并关闭？', okText: '放弃并关闭' });
+  const ok = await openConfirm({ text: QI18N.t('common.unsaved_confirm'), okText: QI18N.t('common.discard_and_close') });
   if(ok) sslDlgClose();
 }
 function sslDlgOpen(id){
@@ -215,10 +215,10 @@ function sslDlgOpen(id){
   const p = id ? sslCfg.profiles.find(function(x){ return x.id === id; }) : null;
   sslState.dlgId = p ? p.id : null;
   const t = document.getElementById('sslDlgTitle');
-  if(t) t.textContent = p ? '编辑SSL代理' : '新建SSL代理';
-  { const ob = document.getElementById('sslDlgOk'); if(ob) ob.textContent = p ? '保存' : '添加'; }
+  if(t) t.textContent = QI18N.t(p ? 'ssl.dlg_edit' : 'ssl.dlg_new');
+  { const ob = document.getElementById('sslDlgOk'); if(ob) ob.textContent = QI18N.t(p ? 'common.save' : 'ssl.btn_add'); }
   const nm = document.getElementById('sslDlgName');
-  if(nm) nm.value = p ? (p.name || '') : '未命名';
+  if(nm) nm.value = p ? (p.name || '') : QI18N.t('ssl.unnamed');
   const mode = p ? p.mode : 'include';
   document.querySelectorAll('#sslDlgMode input[name=sslmode]').forEach(function(r){ r.checked = (r.value === mode); });
   const cb = document.getElementById('sslDlgSilent');
@@ -241,9 +241,9 @@ async function sslDlgOk(opts){
   const keepOpen = !!(opts && opts.close === false);
   if(!sslCfg) return;
   // 2026-11-18 复核 N3-5：并发触发（双击「添加」/自动重复）只允许一次在飞
-  if(sslState.saving){ toast('正在保存…'); return; }
+  if(sslState.saving){ toast(QI18N.t('ssl.saving')); return; }
   const nm = document.getElementById('sslDlgName');
-  const name = String((nm && nm.value) || '').trim() || '未命名';
+  const name = String((nm && nm.value) || '').trim() || QI18N.t('ssl.unnamed');
   const el = document.querySelector('#sslDlgMode input[name=sslmode]:checked');
   const mode = (el && el.value === 'exclude') ? 'exclude' : 'include';
   const cb = document.getElementById('sslDlgSilent');
@@ -252,13 +252,13 @@ async function sslDlgOk(opts){
   const rules = String((ta && ta.value) || '').split(/\r?\n/)
     .map(function(x){ return x.trim(); })
     .filter(function(x){ return x && x.charAt(0) !== '#'; });
-  if(!rules.length){ toast('请至少填一条规则（一行一个域名）'); if(ta) ta.focus(); return; }
+  if(!rules.length){ toast(QI18N.t('ssl.err_one_rule')); if(ta) ta.focus(); return; }
   const id = sslState.dlgId;
   let createdId = '';
   if(id){
     const p = sslCfg.profiles.find(function(x){ return x.id === id; });
     if(!p){ sslDlgClose(); return; }
-    if(p.internal){ toast('内置策略不可编辑'); sslDlgClose(); return; }
+    if(p.internal){ toast(QI18N.t('ssl.builtin_no_edit')); sslDlgClose(); return; }
     p.name = name; p.mode = mode; p.rules = rules; p.silent = silent;
   } else {
     // 2026-11-18 复核 N2-1：先定 id 再 push，保存成功后按 id 回找 —— 不依赖
@@ -275,7 +275,7 @@ async function sslDlgOk(opts){
   try{
     sslRender();
     await sslSave();
-    toast(id ? '已保存' : ('已新建「' + name + '」；点行首圆点让它生效'));
+    toast(id ? QI18N.t('fx.saved') : QI18N.t('ssl.added_named', { name }));
     if(!id){
       // 2026-11-18 复核 NEW-1/N2-1：新建保存后转编辑态 —— 连按 Ctrl+S 不再 push 第二条。
       // 按**本次生成的 id** 回找（服务端原样回显，id 不会变）。
@@ -283,9 +283,9 @@ async function sslDlgOk(opts){
       if(created){
         sslState.dlgId = created.id;
         const tt = document.getElementById('sslDlgTitle');
-        if(tt) tt.textContent = '编辑SSL代理';
+        if(tt) tt.textContent = QI18N.t('ssl.dlg_edit');
         const ob = document.getElementById('sslDlgOk');
-        if(ob) ob.textContent = '保存';
+        if(ob) ob.textContent = QI18N.t('common.save');
       }
     }
     sslDlgBase = snapBeforeSave;
@@ -293,7 +293,7 @@ async function sslDlgOk(opts){
   }catch(e){
     // 失败回滚：以内核为准重拉一次，别让列表停在「改好了」的假象（2026-11-18 复核 GAP-6）
     try{ await sslLoad(); }catch(e2){}
-    toast('保存失败：' + (e.message || e));
+    toast(QI18N.t('ssl.save_fail', { msg: e.message || e }));
   }finally{
     sslState.saving = false;
   }
@@ -306,8 +306,8 @@ async function sslDelete(id){
   const i = sslCfg.profiles.findIndex(function(x){ return x.id === id; });
   if(i < 0) return;
   const p = sslCfg.profiles[i];
-  if(p.internal){ toast('内置策略不可删除'); return; }
-  const ok = await openConfirm({ text: '确定删除策略「' + (p.name || '未命名') + '」？', okText: '删除' });
+  if(p.internal){ toast(QI18N.t('ssl.builtin_no_del')); return; }
+  const ok = await openConfirm({ text: QI18N.t('ssl.confirm_del_one', { name: p.name || QI18N.t('ssl.unnamed') }), okText: QI18N.t('common.delete') });
   if(!ok) return;
   sslCfg.profiles.splice(i, 1);
   if(sslCfg.index === i){
@@ -317,8 +317,8 @@ async function sslDelete(id){
   }
   sslRender();
   if(window.QLIST && QLIST.clearSelected) QLIST.clearSelected('sslRows');
-  try{ await sslSave(); toast('已删除'); }
-  catch(e){ toast('保存失败：' + (e.message || e)); }
+  try{ await sslSave(); toast(QI18N.t('ssl.deleted')); }
+  catch(e){ toast(QI18N.t('ssl.save_fail', { msg: e.message || e })); }
 }
 
 async function sslDeleteBatch(ids){
@@ -331,10 +331,10 @@ async function sslDeleteBatch(ids){
     return p && !p.internal;
   });
   const skipped = uniq.length - removable.length;
-  if(!removable.length){ toast('选中的均为内置策略，不可删除'); return; }
-  const tip = '确定删除选中的 ' + removable.length + ' 条自定义 SSL 策略？'
-    + (skipped ? ('（将跳过 ' + skipped + ' 条内置策略）') : '');
-  const ok = await openConfirm({ text: tip, okText: '删除' });
+  if(!removable.length){ toast(QI18N.t('ssl.all_builtin_no_del')); return; }
+  const tip = QI18N.t('ssl.confirm_del_n', { n: removable.length })
+    + (skipped ? QI18N.t('ssl.skip_builtin_n', { n: skipped }) : '');
+  const ok = await openConfirm({ text: tip, okText: QI18N.t('common.delete') });
   if(!ok) return;
   const rmSet = new Set(removable);
   const activeId = (sslCfg.index >= 0 && sslCfg.profiles[sslCfg.index]) ? sslCfg.profiles[sslCfg.index].id : null;
@@ -349,8 +349,8 @@ async function sslDeleteBatch(ids){
   if(window.QLIST && QLIST.clearSelected) QLIST.clearSelected('sslRows');
   try{
     await sslSave();
-    toast('已删除 ' + removable.length + ' 条策略' + (skipped ? ('（跳过 ' + skipped + ' 条内置策略）') : ''));
-  }catch(e){ toast('保存失败：' + (e.message || e)); }
+    toast(QI18N.t('ssl.deleted_n', { n: removable.length }) + (skipped ? QI18N.t('ssl.skipped_builtin_n', { n: skipped }) : ''));
+  }catch(e){ toast(QI18N.t('ssl.save_fail', { msg: e.message || e })); }
 }
 
 async function sslDuplicate(id){
@@ -360,15 +360,15 @@ async function sslDuplicate(id){
   const src = sslCfg.profiles[i];
   const cp = {
     id: 'custom-' + Date.now(),
-    name: (src.name || '未命名') + ' 副本',
+    name: QI18N.t('ssl.copy_suffix', { name: src.name || QI18N.t('ssl.unnamed') }),
     mode: src.mode, rules: (src.rules || []).slice(),
     silent: !!src.silent, internal: false
   };
   sslCfg.profiles.splice(i + 1, 0, cp);
   if(sslCfg.index > i) sslCfg.index += 1;   // 生效项不能因为插入而漂到隔壁
   sslRender();
-  try{ await sslSave(); toast('已复制为「' + cp.name + '」'); }
-  catch(e){ toast('保存失败：' + (e.message || e)); }
+  try{ await sslSave(); toast(QI18N.t('ssl.copied_named', { name: cp.name })); }
+  catch(e){ toast(QI18N.t('ssl.save_fail', { msg: e.message || e })); }
 }
 
 async function sslMove(id, dir){
@@ -382,7 +382,7 @@ async function sslMove(id, dir){
   if(activeId) sslCfg.index = sslCfg.profiles.findIndex(function(x){ return x.id === activeId; });
   sslRender();
   try{ await sslSave(); }
-  catch(e){ toast('保存失败：' + (e.message || e)); }
+  catch(e){ toast(QI18N.t('ssl.save_fail', { msg: e.message || e })); }
 }
 
 // ---- 右键菜单 ----
@@ -413,25 +413,25 @@ function sslRowMenu(x, y, id){
   });
   const on = (i === sslCfg.index);
   m.innerHTML = menuRender([
-    { label:'新建',     sc:'Ctrl+N',     attr:{'data-act':'new'},    always:true },
-    { label:'复制副本', sc:'Ctrl+D',     attr:{'data-act':'copy'},   always:true,
-      disabled: multi, why:'多选时不支持复制副本' },
+    { label:QI18N.t('ssl.menu_new'),     sc:'Ctrl+N',     attr:{'data-act':'new'},    always:true },
+    { label:QI18N.t('ssl.menu_dup'), sc:'Ctrl+D',     attr:{'data-act':'copy'},   always:true,
+      disabled: multi, why:QI18N.t('ssl.why_multi_dup') },
     { sep:true },
-    { label: on ? '停用' : '启用', sc:'Space', attr:{'data-act':'toggle'}, always:true,
-      disabled: multi, why:'SSL 策略仅支持单条生效' },
+    { label: QI18N.t(on ? 'rl.disable' : 'rl.enable'), sc:'Space', attr:{'data-act':'toggle'}, always:true,
+      disabled: multi, why:QI18N.t('ssl.why_single_only') },
     { sep:true },
-    { label:'编辑',     sc:'Ctrl+Enter', attr:{'data-act':'edit'},   always:true,
-      disabled: multi || p.internal, why: multi ? '多选时不支持编辑' : '内置策略不可编辑' },
-    { label:'删除',     sc:'Delete',     attr:{'data-act':'del'},    always:true,
-      disabled: !removable.length, why: multi ? '选中的均为内置策略，不可删除' : '内置策略不可删除' },
+    { label:QI18N.t('fx.edit'),     sc:'Ctrl+Enter', attr:{'data-act':'edit'},   always:true,
+      disabled: multi || p.internal, why: QI18N.t(multi ? 'ssl.why_multi_edit' : 'ssl.builtin_no_edit') },
+    { label:QI18N.t('common.delete'),     sc:'Delete',     attr:{'data-act':'del'},    always:true,
+      disabled: !removable.length, why: QI18N.t(multi ? 'ssl.all_builtin_no_del' : 'ssl.builtin_no_del') },
     { sep:true },
-    { label:'上移',     sc:'Ctrl+\u2191', attr:{'data-act':'up'},     always:true,
-      disabled: multi || i <= 0, why: multi ? '多选时不支持上移' : '已经是第一条' },
-    { label:'下移',     sc:'Ctrl+\u2193', attr:{'data-act':'down'},   always:true,
-      disabled: multi || i >= sslCfg.profiles.length - 1, why: multi ? '多选时不支持下移' : '已经是最后一条' },
+    { label:QI18N.t('rl.move_up'),     sc:'Ctrl+\u2191', attr:{'data-act':'up'},     always:true,
+      disabled: multi || i <= 0, why: QI18N.t(multi ? 'ssl.why_multi_up' : 'ssl.why_first') },
+    { label:QI18N.t('rl.move_down'),     sc:'Ctrl+\u2193', attr:{'data-act':'down'},   always:true,
+      disabled: multi || i >= sslCfg.profiles.length - 1, why: QI18N.t(multi ? 'ssl.why_multi_down' : 'ssl.why_last') },
     { sep:true },
-    { label:'导入',     sc:'Ctrl+I',     attr:{'data-act':'import'}, always:true },
-    { label:'导出',     sc:'Ctrl+E',     attr:{'data-act':'export'}, always:true }
+    { label:QI18N.t('rl.import'),     sc:'Ctrl+I',     attr:{'data-act':'import'}, always:true },
+    { label:QI18N.t('fx.export'),     sc:'Ctrl+E',     attr:{'data-act':'export'}, always:true }
   ], {}, { cls:'mi', noTick:true, scClass:'sc', disClass:'dis' }).html;
   m.classList.add('show');
   ctxPlace(m, x, y, 6);
@@ -452,7 +452,7 @@ async function sslMenuAct(act){
     return;
   }
   if(multi){
-    const whyMap = { copy:'多选时不支持复制副本', toggle:'SSL 策略仅支持单条生效', edit:'多选时不支持编辑', up:'多选时不支持上移', down:'多选时不支持下移' };
+    const whyMap = { copy:QI18N.t('ssl.why_multi_dup'), toggle:QI18N.t('ssl.why_single_only'), edit:QI18N.t('ssl.why_multi_edit'), up:QI18N.t('ssl.why_multi_up'), down:QI18N.t('ssl.why_multi_down') };
     if(whyMap[act]) toast(whyMap[act]);
     return;
   }
@@ -469,7 +469,7 @@ async function sslMenuAct(act){
 // 规则既接受数组也接受「换行/逗号/分号分隔」的字符串，兼容常见 JSON 导入格式。
 function sslImportPick(){
   const f = document.getElementById('sslImportFile');
-  if(!f){ toast('当前环境不支持文件选择'); return; }
+  if(!f){ toast(QI18N.t('ssl.no_file_picker')); return; }
   f.value = '';   // 同一个文件连选两次也要能触发 change
   f.click();
 }
@@ -479,7 +479,7 @@ async function sslImportFile(ev){
   if(!file) return;
   let data = null;
   try{ data = JSON.parse(await file.text()); }
-  catch(e){ toast('导入失败：不是有效的 JSON 文件'); return; }
+  catch(e){ toast(QI18N.t('ssl.import_bad_json')); return; }
   const arr = Array.isArray(data) ? data : (data && Array.isArray(data.profiles) ? data.profiles : [data]);
   const add = [];
   (arr || []).forEach(function(it, n){
@@ -491,16 +491,16 @@ async function sslImportFile(ev){
     if(!rules.length) return;
     add.push({
       id: 'custom-' + Date.now() + '-' + n,
-      name: String(it.name == null ? ('导入的策略 ' + (n + 1)) : it.name),
+      name: String(it.name == null ? QI18N.t('ssl.imported_name_n', { n: n + 1 }) : it.name),
       mode: it.mode === 'include' ? 'include' : 'exclude',
       rules: rules, silent: !!it.silent, internal: false
     });
   });
-  if(!add.length){ toast('文件里没有可导入的策略（需要 profiles[].rules）'); return; }
+  if(!add.length){ toast(QI18N.t('ssl.import_empty')); return; }
   sslCfg.profiles = sslCfg.profiles.concat(add);
   sslRender();
-  try{ await sslSave(); toast('已导入 ' + add.length + ' 条策略'); }
-  catch(e){ toast('保存失败：' + (e.message || e)); }
+  try{ await sslSave(); toast(QI18N.t('ssl.imported_n', { n: add.length })); }
+  catch(e){ toast(QI18N.t('ssl.save_fail', { msg: e.message || e })); }
 }
 function sslB64(str){
   const bytes = new TextEncoder().encode(str);
@@ -520,7 +520,7 @@ async function sslExport(idsOrId){
     if(hit) picked.push(hit);
   });
   if(!picked.length && sslCfg.index >= 0 && sslCfg.profiles[sslCfg.index]) picked.push(sslCfg.profiles[sslCfg.index]);
-  if(!picked.length){ toast('没有可导出的策略'); return; }
+  if(!picked.length){ toast(QI18N.t('ssl.export_empty')); return; }
   const payload = {
     version: 1, tool: 'qing', exportedAt: new Date().toISOString(),
     profiles: picked.map(function(p){ return { name: p.name, mode: p.mode, rules: p.rules, silent: !!p.silent }; })
@@ -534,13 +534,13 @@ async function sslExport(idsOrId){
       body: JSON.stringify({ name: name, dir: '', b64: sslB64(JSON.stringify(payload, null, 2)) })
     });
     let d = null; try{ d = await r.json(); }catch(e){}
-    if(r.status === 501 || (d && d.reason === 'no-native-dialog')){ toast('仅桌面版支持导出文件'); return; }
+    if(r.status === 501 || (d && d.reason === 'no-native-dialog')){ toast(QI18N.t('ssl.export_desktop_only')); return; }
     if(!r.ok || !d || d.ok !== true){
-      toast('导出失败：' + ((d && (d.error || d.reason)) || ('HTTP ' + r.status))); return;
+      toast(QI18N.t('ssl.export_fail', { msg: (d && (d.error || d.reason)) || ('HTTP ' + r.status) })); return;
     }
     if(d.canceled) return;
-    toast('已导出 ' + picked.length + ' 条策略到 ' + d.path);
-  }catch(e){ toast('导出失败：' + (e.message || e)); }
+    toast(QI18N.t('ssl.exported_to', { n: picked.length, path: d.path }));
+  }catch(e){ toast(QI18N.t('ssl.export_fail', { msg: e.message || e })); }
 }
 
 // ---- 顶栏图标：左键=总开关，右键=菜单 ----
@@ -553,11 +553,11 @@ function sslQuickMenu(x, y){
   const m = $('#sslQuickMenu');
   if(!m) return;
   const lbl = m.querySelector('[data-ssl="toggle"] .lbl');
-  if(lbl) lbl.textContent = sslEnabled ? '禁用 SSL 解密' : '启用 SSL 解密';
+  if(lbl) lbl.textContent = QI18N.t(sslEnabled ? 'fcp.ssl_disable_btn' : 'fcp.ssl_enable_btn');
   const abLbl = m.querySelector('[data-ssl="autobypass"] .lbl');
   if(abLbl){
     const n = Number(sslMainAbWatch.count || 0);
-    abLbl.textContent = n > 0 ? ('自动绕行 (' + n + ')…') : '自动绕行…';
+    abLbl.textContent = n > 0 ? QI18N.t('ssl.ab_btn_n', { n }) : QI18N.t('ssl.ab_btn');
   }
   m.classList.add('show');
   ctxPlace(m, x, y, 6);
@@ -581,14 +581,14 @@ async function toggleAutoDecrypt(enable, opts){
       const chk = document.getElementById('sslEnabledChk');
       if(chk) chk.checked = false;
       if(typeof refreshQuickIcons === 'function') refreshQuickIcons();
-      toast('尚未安装本机根 CA 证书，请先完成安装');
+      toast(QI18N.t('ssl.ca_not_installed'));
       if(typeof openCertModal === 'function'){
         openCertModal({ reason: 'enable-ssl', tab: 'local' });
       }
       return false;
     }
     if(!d.ok){
-      toast(d.error || 'SSL 切换失败');
+      toast(d.error || QI18N.t('ssl.toggle_fail'));
       return false;
     }
     const on = !!d.autoDecrypt;
@@ -600,14 +600,14 @@ async function toggleAutoDecrypt(enable, opts){
     if(chk) chk.checked = on;
     if(typeof refreshQuickIcons === 'function') refreshQuickIcons();
     if(on){
-      toast(d.forced ? '已强制开启 SSL 解密（仅已安装证书的设备可正常解密）' : 'SSL 解密已启用');
+      toast(QI18N.t(d.forced ? 'ssl.forced_on' : 'ssl.enabled'));
     }else{
-      toast('SSL 解密已禁用（仅转发）');
+      toast(QI18N.t('ssl.disabled'));
     }
     if(typeof signalCrossWindowSync === 'function') signalCrossWindowSync();
     return true;
   }catch(e){
-    toast('SSL 切换失败：' + coreErrText(e));
+    toast(QI18N.t('ssl.toggle_fail_msg', { msg: coreErrText(e) }));
     return false;
   }
 }
@@ -616,13 +616,13 @@ async function sslQuickToggle(){
 }
 function openSSLWindowIfSupported(){
   if(typeof window.openSSLWindow !== 'function'){
-    toast('当前环境不支持独立 SSL 窗口（请在桌面版使用）');
+    toast(QI18N.t('ssl.win_desktop_only'));
     return;
   }
   try{
     const ok = window.openSSLWindow();
-    if(ok === false) toast('SSL 窗口打开失败');
-  }catch(e){ toast('SSL 窗口打开失败：' + (e.message || e)); }
+    if(ok === false) toast(QI18N.t('ssl.win_open_fail'));
+  }catch(e){ toast(QI18N.t('ssl.win_open_fail_msg', { msg: e.message || e })); }
 }
 
 function openSSLWindowOnTab(tab){
@@ -664,11 +664,11 @@ async function syncMainAutoBypassStatus(opts){
           const it = added[0];
           const host = String((it && it.host) || '');
           const dev = sslAbDeviceText(it);
-          const devPart = (dev && dev !== '不限设备') ? ('（' + dev + '）') : '';
-          toast('已自动绕行 ' + host + devPart + '，可在「SSL 代理 → 自动绕行」管理');
+          const devPart = (dev && dev !== QI18N.t('ssl.any_device')) ? ('（' + dev + '）') : '';
+          toast(QI18N.t('ssl.ab_added_one', { host, dev: devPart }));
         }else{
           const firstHost = String((added[0] && added[0].host) || '');
-          toast('已新增 ' + added.length + ' 个自动绕行域名（' + firstHost + ' 等），可在「SSL 代理 → 自动绕行」管理');
+          toast(QI18N.t('ssl.ab_added_n', { n: added.length, first: firstHost }));
         }
       }
     }
@@ -683,12 +683,12 @@ function sslEnsureAutoBypassListSpec(){
   }
   if(typeof QLIST_SPECS !== 'undefined' && !QLIST_SPECS.sslAutoBypassRows){
     QLIST_SPECS.sslAutoBypassRows = [
-      { key:'host',   label:'域名',        role:'key',   width:220 },
-      { key:'reason', label:'原因',        role:'text',  width:240 },
-      { key:'count',  label:'触发 / 绕行', role:'short', width:112 },
-      { key:'device', label:'设备',        role:'text',  width:150 },
-      { key:'remain', label:'剩余时间',    role:'short', width:96 },
-      { key:'act',    label:'操作',        role:'short', width:172, pinned:'right' }
+      { key:'host',   get label(){ return QI18N.t('ssl.col_host'); },   role:'key',   width:220 },
+      { key:'reason', get label(){ return QI18N.t('ssl.col_reason'); }, role:'text',  width:240 },
+      { key:'count',  get label(){ return QI18N.t('ssl.col_count'); },  role:'short', width:112 },
+      { key:'device', get label(){ return QI18N.t('ssl.col_device'); }, role:'text',  width:150 },
+      { key:'remain', get label(){ return QI18N.t('ssl.col_remain'); }, role:'short', width:96 },
+      { key:'act',    get label(){ return QI18N.t('ssl.col_act'); },    role:'short', width:172, pinned:'right' }
     ];
   }
   sslEnsureAutoBypassHeader();
@@ -705,19 +705,20 @@ function sslEnsureAutoBypassHeader(){
   const tr = table.querySelector('thead tr');
   if(!tr || tr.getAttribute('data-ab-cols') === 'v2') return;
   const ths = Array.prototype.slice.call(tr.children);
-  const actTh = ths.filter(function(th){ return String(th.textContent || '').trim() === '操作'; })[0];
+  const actTh = ths.filter(function(th){ return String(th.textContent || '').trim() === QI18N.t('ssl.col_act'); })[0];
   if(!actTh) return;
-  const mk = function(label){
+  const mk = function(key){
     const th = document.createElement('th');
-    th.textContent = label;
+    th.setAttribute('data-i18n', key);
+    th.textContent = QI18N.t(key);
     return th;
   };
   const has = function(label){
     return ths.some(function(th){ return String(th.textContent || '').trim() === label; });
   };
   // 幂等：若表头已在别处（如 index.html 的补丁）加了同名列，不重复插。
-  if(!has('设备')) tr.insertBefore(mk('设备'), actTh);
-  if(!has('剩余时间')) tr.insertBefore(mk('剩余时间'), actTh);
+  if(!has(QI18N.t('ssl.col_device'))) tr.insertBefore(mk('ssl.col_device'), actTh);
+  if(!has(QI18N.t('ssl.col_remain'))) tr.insertBefore(mk('ssl.col_remain'), actTh);
   tr.setAttribute('data-ab-cols', 'v2');
   sslResetAutoBypassColumnStateOnce();
 }
@@ -833,12 +834,12 @@ function sslAbRemainText(expiresAt){
   const exp = Number(expiresAt || 0);
   if(!exp) return '—';
   const left = exp - Date.now();
-  if(left <= 0) return '已过期';
+  if(left <= 0) return QI18N.t('ssl.expired');
   const sec = Math.ceil(left / 1000);
-  if(sec >= 3600) return Math.floor(sec / 3600) + ' 小时';
+  if(sec >= 3600) return QI18N.t('ssl.n_hours', { n: Math.floor(sec / 3600) });
   const m = Math.floor(sec / 60);
   const s = sec % 60;
-  return m + '分' + (s < 10 ? '0' : '') + s + '秒';
+  return QI18N.t('ssl.m_s', { m, s: (s < 10 ? '0' : '') + s });
 }
 
 // 设备列文案：别名 > 客户端 IP > 设备 id。都没有时说明条目来自不区分设备的旧路径。
@@ -847,13 +848,13 @@ function sslAbDeviceText(it){
   if(name) return name;
   const ip = String((it && it.clientIp) || '').trim();
   if(ip) return ip;
-  return String((it && it.deviceId) || '').trim() || '不限设备';
+  return String((it && it.deviceId) || '').trim() || QI18N.t('ssl.any_device');
 }
 
 const SSL_AB_TRIGGER_LABEL = {
-  cert_alert: '证书告警',
-  silent_pin: '静默断连',
-  parent_wildcard: '父域联动'
+  get cert_alert(){ return QI18N.t('ssl.trig_cert_alert'); },
+  get silent_pin(){ return QI18N.t('ssl.trig_silent_pin'); },
+  get parent_wildcard(){ return QI18N.t('ssl.trig_parent_wc'); },
 };
 
 function sslAutoBypassRender(){
@@ -870,8 +871,8 @@ function sslAutoBypassRender(){
     if(swrap){
       swrap.classList.toggle('disabled', !masterOn);
       swrap.setAttribute('data-tip', masterOn
-        ? '默认关闭：连续 3 波无 TLS 告警的 0 字节握手/首包中断时视为疑似证书固定（已成功解密域名本次运行全程免疫）'
-        : '需先开启「自动绕行握手失败域名」才能启用静默断连检测');
+        ? QI18N.t('ssl.silent_tip_on')
+        : QI18N.t('ssl.silent_tip_need_ab'));
     }
   }
   const pcb = document.getElementById('sslAutoBypassPromoteParent');
@@ -882,8 +883,8 @@ function sslAutoBypassRender(){
     if(pwrap){
       pwrap.classList.toggle('disabled', !masterOn);
       pwrap.setAttribute('data-tip', masterOn
-        ? '默认关闭：同一设备同一父域 60 秒内有 ≥3 个不同子域被明确证书告警拒认时，自动联动绕行 *.父域'
-        : '需先开启「自动绕行握手失败域名」才能启用同父域自动联动');
+        ? QI18N.t('ssl.parent_tip_on')
+        : QI18N.t('ssl.parent_tip_need_ab'));
     }
   }
   const allItems = Array.isArray(sslAutoBypassState.items) ? sslAutoBypassState.items : [];
@@ -892,7 +893,7 @@ function sslAutoBypassRender(){
   const clr = document.getElementById('sslAutoBypassClear');
   if(clr){
     if(typeof setBtnDisabled === 'function'){
-      setBtnDisabled(clr, allItems.length === 0, allItems.length === 0 ? '暂无可清空的临时绕行域名' : '');
+      setBtnDisabled(clr, allItems.length === 0, allItems.length === 0 ? QI18N.t('ssl.ab_empty_clear') : '');
     }else{
       clr.disabled = allItems.length === 0;
     }
@@ -904,7 +905,7 @@ function sslAutoBypassRender(){
   }) : allItems;
   const emp = document.getElementById('sslAutoBypassEmpty');
   if(emp){
-    emp.textContent = q ? '没有匹配的临时绕行域名' : '暂无临时绕行域名';
+    emp.textContent = QI18N.t(q ? 'ssl.ab_empty_no_match' : 'ssl.ab_empty_none');
     emp.classList.toggle('show', !items.length);
   }
   const tb = document.getElementById('sslAutoBypassRows');
@@ -913,17 +914,17 @@ function sslAutoBypassRender(){
   qlistAttach('sslAutoBypassRows');
   tb.innerHTML = items.map(function(it){
     const host = String((it && it.host) || '');
-    const reason = String((it && it.reason) || 'TLS 握手失败');
+    const reason = String((it && it.reason) || QI18N.t('ssl.tls_handshake_fail'));
     const devId = String((it && it.deviceId) || '');
     const devText = sslAbDeviceText(it);
     const remain = sslAbRemainText(it && it.expiresAt);
     const hits = Math.max(1, Number((it && it.hitCount) || 0));
     const bypasses = Number((it && it.bypassCount) || 0);
-    const kind = SSL_AB_TRIGGER_LABEL[String((it && it.triggerKind) || '')] || '未知';
+    const kind = SSL_AB_TRIGGER_LABEL[String((it && it.triggerKind) || '')] || QI18N.t('ssl.unknown');
     const countText = hits + ' / ' + bypasses;
-    const countTip = '触发来源：' + kind + '；触发失败 ' + hits + ' 次，已自动绕行 ' + bypasses + ' 次';
+    const countTip = QI18N.t('ssl.count_tip', { kind, hits, bypasses });
     const devTip = devId ? (devText + '（' + devId + '）') : devText;
-    const remainTip = it && it.expiresAt ? ('到期时间：' + new Date(Number(it.expiresAt)).toLocaleString()) : '无到期时间';
+    const remainTip = it && it.expiresAt ? QI18N.t('ssl.expire_at', { ts: new Date(Number(it.expiresAt)).toLocaleString() }) : QI18N.t('ssl.no_expire');
     return '<tr data-ab-host="' + esc(host) + '" data-ab-dev="' + esc(devId) + '">'
       + '<td class="ssl-ab-host" data-tip="' + esc(host) + '">' + esc(host) + '</td>'
       + '<td class="ssl-ab-reason" data-tip="' + esc(reason) + '">' + esc(reason) + '</td>'
@@ -931,8 +932,8 @@ function sslAutoBypassRender(){
       + '<td class="ssl-ab-dev" data-tip="' + esc(devTip) + '">' + esc(devText) + '</td>'
       + '<td class="ssl-ab-remain" data-tip="' + esc(remainTip) + '">' + esc(remain) + '</td>'
       + '<td><span class="ssl-ab-acts">'
-      +   '<button type="button" class="qlist-act-btn" data-ab-act="promote" data-host="' + esc(host) + '" data-ab-dev="' + esc(devId) + '">转永久绕行</button>'
-      +   '<button type="button" class="qlist-act-btn danger" data-ab-act="remove" data-host="' + esc(host) + '" data-ab-dev="' + esc(devId) + '">移除</button>'
+      +   '<button type="button" class="qlist-act-btn" data-ab-act="promote" data-host="' + esc(host) + '" data-ab-dev="' + esc(devId) + '">' + esc(QI18N.t('ssl.btn_promote')) + '</button>'
+      +   '<button type="button" class="qlist-act-btn danger" data-ab-act="remove" data-host="' + esc(host) + '" data-ab-dev="' + esc(devId) + '">' + esc(QI18N.t('ssl.btn_remove')) + '</button>'
       + '</span></td>'
       + '</tr>';
   }).join('');
@@ -946,7 +947,7 @@ async function sslAutoBypassToggle(next){
   }
   if(!sslCfg || !sslCfgLoaded){
     if(cb) cb.checked = sslAutoBypassState.enabled === true;
-    toast('SSL 配置尚未载入');
+    toast(QI18N.t('ssl.cfg_not_loaded'));
     return;
   }
   const prev = sslCfg.autoBypassOnFail === true;
@@ -956,13 +957,13 @@ async function sslAutoBypassToggle(next){
   try{
     await sslSave();
     await sslAutoBypassLoad();
-    toast(next ? '已开启自动绕行握手失败域名' : '已关闭自动绕行并清空临时绕行列表');
+    toast(QI18N.t(next ? 'ssl.ab_toggled_on' : 'ssl.ab_toggled_off'));
   }catch(e){
     sslCfg.autoBypassOnFail = prev;
     sslAutoBypassState.enabled = prev;
     if(cb) cb.checked = prev;
     sslAutoBypassRender();
-    toast('保存失败：' + (e.message || e));
+    toast(QI18N.t('ssl.save_fail', { msg: e.message || e }));
   }
 }
 
@@ -976,10 +977,10 @@ async function sslAutoBypassRemove(host, devId){
       method: 'DELETE'
     });
     if(!r.ok) throw new Error('HTTP ' + r.status);
-    toast('已移除临时绕行：' + host + '（本次运行不再自动绕行）');
+    toast(QI18N.t('ssl.ab_removed', { host }));
     await sslAutoBypassLoad();
   }catch(e){
-    toast('移除失败：' + coreErrText(e));
+    toast(QI18N.t('ssl.remove_fail', { msg: coreErrText(e) }));
   }finally{
     sslAutoBypassState.busy = false;
   }
@@ -1000,10 +1001,10 @@ async function sslAutoBypassPromote(host, devId){
     if(!r.ok){
       throw new Error((d && (d.error || d.message)) || ('HTTP ' + r.status));
     }
-    toast('已转为永久绕行：' + host);
+    toast(QI18N.t('ssl.promoted', { host }));
     await sslLoad();
   }catch(e){
-    toast('转永久绕行失败：' + coreErrText(e));
+    toast(QI18N.t('ssl.promote_fail', { msg: coreErrText(e) }));
   }finally{
     sslAutoBypassState.busy = false;
   }
@@ -1013,18 +1014,18 @@ async function sslAutoBypassClearAll(){
   const items = Array.isArray(sslAutoBypassState.items) ? sslAutoBypassState.items : [];
   if(!items.length || sslAutoBypassState.busy) return;
   const ok = await openConfirm({
-    text: '确定清空全部 ' + items.length + ' 条临时绕行域名？清空后这些域名将重新尝试 HTTPS 解密。',
-    okText: '清空全部'
+    text: QI18N.t('ssl.confirm_clear_ab', { n: items.length }),
+    okText: QI18N.t('ssl.clear_all_btn')
   });
   if(!ok) return;
   sslAutoBypassState.busy = true;
   try{
     const r = await coreFetch(CORE + '/api/sslproxying/autobypass?all=1', { method: 'DELETE' });
     if(!r.ok) throw new Error('HTTP ' + r.status);
-    toast('已清空全部临时绕行域名');
+    toast(QI18N.t('ssl.ab_cleared'));
     await sslAutoBypassLoad();
   }catch(e){
-    toast('清空失败：' + coreErrText(e));
+    toast(QI18N.t('ssl.clear_fail', { msg: coreErrText(e) }));
   }finally{
     sslAutoBypassState.busy = false;
   }
@@ -1037,7 +1038,8 @@ function sslEnsureAutoBypassSilentPinToggle(){
   const label = document.createElement('label');
   label.className = 'ssl-ab-toggle';
   label.id = 'sslAutoBypassSilentPinWrap';
-  label.setAttribute('data-tip', '默认关闭：仅在开启自动绕行时生效；连续 3 波无 TLS 告警的 0 字节握手/首包中断时视为疑似证书固定');
+  label.setAttribute('data-i18n-tip', 'ssl.silent_tip_on');
+  label.setAttribute('data-tip', QI18N.t('ssl.silent_tip_on'));
   const sw = document.createElement('span');
   sw.className = 'switch';
   const box = document.createElement('input');
@@ -1048,7 +1050,8 @@ function sslEnsureAutoBypassSilentPinToggle(){
   sw.appendChild(box);
   sw.appendChild(sl);
   const txt = document.createElement('span');
-  txt.textContent = '静默断连检测';
+  txt.setAttribute('data-i18n', 'ssl.silent_lbl');
+  txt.textContent = QI18N.t('ssl.silent_lbl');
   label.appendChild(sw);
   label.appendChild(txt);
   const promoteWrap = document.getElementById('sslAutoBypassPromoteParentWrap') || head.querySelector('.ssl-ab-hint');
@@ -1063,7 +1066,7 @@ async function sslAutoBypassToggleSilentPin(next){
   if(!sslCfg || !sslCfgLoaded){
     const box = document.getElementById('sslAutoBypassSilentPin');
     if(box) box.checked = false;
-    toast('SSL 配置尚未载入');
+    toast(QI18N.t('ssl.cfg_not_loaded'));
     return;
   }
   const prev = !!sslCfg.autoBypassSilentPin;
@@ -1071,13 +1074,13 @@ async function sslAutoBypassToggleSilentPin(next){
   sslAutoBypassState.silentPin = !!next;
   try{
     await sslSave();
-    toast(next ? '已开启静默断连检测' : '已关闭静默断连检测');
+    toast(QI18N.t(next ? 'ssl.silent_on' : 'ssl.silent_off'));
   }catch(e){
     sslCfg.autoBypassSilentPin = prev;
     sslAutoBypassState.silentPin = prev;
     const box = document.getElementById('sslAutoBypassSilentPin');
     if(box) box.checked = prev;
-    toast('保存失败：' + (e.message || e));
+    toast(QI18N.t('ssl.save_fail', { msg: e.message || e }));
   }
 }
 
@@ -1087,7 +1090,8 @@ function sslEnsureAutoBypassPromoteToggle(){
   if(!head || document.getElementById('sslAutoBypassPromoteParent')) return;
   const label = document.createElement('label');
   label.className = 'ssl-ab-toggle';
-  label.setAttribute('data-tip', '默认关闭：同一设备同一父域 60 秒内有 ≥3 个不同子域被证书拒认时，自动联动绕行 *.父域');
+  label.setAttribute('data-i18n-tip', 'ssl.parent_tip_on');
+  label.setAttribute('data-tip', QI18N.t('ssl.parent_tip_on'));
   const sw = document.createElement('span');
   sw.className = 'switch';
   const box = document.createElement('input');
@@ -1098,7 +1102,8 @@ function sslEnsureAutoBypassPromoteToggle(){
   sw.appendChild(box);
   sw.appendChild(sl);
   const txt = document.createElement('span');
-  txt.textContent = '同父域自动联动';
+  txt.setAttribute('data-i18n', 'ssl.parent_lbl');
+  txt.textContent = QI18N.t('ssl.parent_lbl');
   label.appendChild(sw);
   label.appendChild(txt);
   const hint = head.querySelector('.ssl-ab-hint');
@@ -1113,31 +1118,31 @@ async function sslAutoBypassTogglePromote(next){
   if(!sslCfg || !sslCfgLoaded){
     const box = document.getElementById('sslAutoBypassPromoteParent');
     if(box) box.checked = false;
-    toast('SSL 配置尚未载入');
+    toast(QI18N.t('ssl.cfg_not_loaded'));
     return;
   }
   const prev = !!sslCfg.autoBypassPromoteParent;
   sslCfg.autoBypassPromoteParent = !!next;
   try{
     await sslSave();
-    toast(next ? '已开启同父域自动联动' : '已关闭同父域自动联动');
+    toast(QI18N.t(next ? 'ssl.parent_on' : 'ssl.parent_off'));
   }catch(e){
     sslCfg.autoBypassPromoteParent = prev;
     const box = document.getElementById('sslAutoBypassPromoteParent');
     if(box) box.checked = prev;
-    toast('保存失败：' + (e.message || e));
+    toast(QI18N.t('ssl.save_fail', { msg: e.message || e }));
   }
 }
 
 // ---- /ssl 独立窗口 ----
 async function initSSLWindow(){
   document.body.classList.add('sslwin');
-  document.title = 'SSL代理 — qing';
+  document.title = QI18N.t('ssl.win_title');
   applyThemeFromLocalOrSSR();
   // 以内核的有效值为准（system 模式下 WebView2 的 prefers-color-scheme 不等于 Windows 应用外观）
   try{ await syncThemeFromKernel(); }catch(e){}
   try{ await sslLoad(); }
-  catch(e){ toast('SSL 配置载入失败：' + (e.message || e)); }
+  catch(e){ toast(QI18N.t('ssl.load_fail', { msg: e.message || e })); }
   sslBind();
   const initTab = sslConsumeOpenTabSignal() || 'policies';
   sslSwitchViewTab(initTab, false);
@@ -1164,7 +1169,7 @@ async function initSSLWindow(){
         const now = Date.now();
         if(now - lastSslTipAt > 3000){
           lastSslTipAt = now;
-          toast('SSL 代理配置已在其他位置更新，当前编辑内容已保留');
+          toast(QI18N.t('ssl.ext_updated'));
         }
       }
     });
@@ -1218,7 +1223,7 @@ function sslBind(){
   if(help && !help._bound){
     help._bound = true;
     help.onclick = function(){
-      toast('左键行首圆点切换生效策略（同一时刻仅一条生效）；一行一条域名规则，支持 * 与 ?；右键可新建 / 复制 / 启用禁用 / 编辑 / 删除 / 排序 / 导入导出。');
+      toast(QI18N.t('ssl.help_text'));
     };
   }
   const nw = q('sslNew');
@@ -1300,7 +1305,7 @@ function sslBind(){
       onEnter: function(id){
         const p = sslCfg && sslCfg.profiles.find(function(x){ return x.id === id; });
         if(!p) return;
-        if(p.internal){ toast('内置策略不可编辑'); return; }
+        if(p.internal){ toast(QI18N.t('ssl.builtin_no_edit')); return; }
         sslDlgOpen(p.id);
       },
       onDelete: function(ids){ sslDeleteBatch(ids); }
@@ -1322,7 +1327,7 @@ function sslBind(){
       const sid = tr.getAttribute('data-sid') || '';
       const p = sslCfg && sslCfg.profiles.find(function(x){ return x.id === sid; });
       if(!p) return;
-      if(p.internal){ toast('内置策略不可编辑'); return; }
+      if(p.internal){ toast(QI18N.t('ssl.builtin_no_edit')); return; }
       sslDlgOpen(p.id);
     });
     tb.addEventListener('contextmenu', function(ev){
@@ -1378,17 +1383,17 @@ function sslBind(){
       const mod = e.ctrlKey || e.metaKey;
       if(mod && !e.shiftKey && !e.altKey){
         if(kl === 'n'){ e.preventDefault(); sslDlgOpen(null); return; }
-        if(kl === 'd'){ e.preventDefault(); if(multi){ toast('多选时不支持复制副本'); return; } if(id) sslDuplicate(id); return; }
+        if(kl === 'd'){ e.preventDefault(); if(multi){ toast(QI18N.t('ssl.why_multi_dup')); return; } if(id) sslDuplicate(id); return; }
         if(kl === 'i'){ e.preventDefault(); sslImportPick(); return; }
         if(kl === 'e'){ e.preventDefault(); sslExport(visSel.length ? visSel : id); return; }
-        if(k === 'ArrowUp'){ e.preventDefault(); if(multi){ toast('多选时不支持上移'); return; } if(id) sslMove(id, -1); return; }
-        if(k === 'ArrowDown'){ e.preventDefault(); if(multi){ toast('多选时不支持下移'); return; } if(id) sslMove(id, 1); return; }
+        if(k === 'ArrowUp'){ e.preventDefault(); if(multi){ toast(QI18N.t('ssl.why_multi_up')); return; } if(id) sslMove(id, -1); return; }
+        if(k === 'ArrowDown'){ e.preventDefault(); if(multi){ toast(QI18N.t('ssl.why_multi_down')); return; } if(id) sslMove(id, 1); return; }
         if(k === 'Enter'){
           e.preventDefault();
-          if(multi){ toast('多选时不支持编辑'); return; }
+          if(multi){ toast(QI18N.t('ssl.why_multi_edit')); return; }
           const p = i >= 0 ? sslCfg.profiles[i] : null;
           if(!p) return;
-          if(p.internal){ toast('内置策略不可编辑'); return; }
+          if(p.internal){ toast(QI18N.t('ssl.builtin_no_edit')); return; }
           sslDlgOpen(p.id);
           return;
         }
@@ -1397,7 +1402,7 @@ function sslBind(){
       if(isTypingEl(document.activeElement)) return;
       if(k === ' ' || k === 'Spacebar'){
         e.preventDefault();
-        if(multi){ toast('SSL 策略仅支持单条生效'); return; }
+        if(multi){ toast(QI18N.t('ssl.why_single_only')); return; }
         if(i < 0) return;
         sslSetActive(i === sslCfg.index ? -1 : i);
         return;
@@ -1415,20 +1420,20 @@ async function sslSkipDomains(hosts){
     const s = String(h || '').trim();
     if(s && !seen.has(s)){ seen.add(s); list.push(s); }
   });
-  if(!list.length){ toast('选中的会话没有域名'); return; }
+  if(!list.length){ toast(QI18N.t('ssl.sel_no_host')); return; }
   if(list.length === 1){ return sslSkipDomain(list[0]); }
   try{
     if(!sslCfg || !sslCfgLoaded) await sslLoad();
-    if(!sslCfg) throw new Error('配置未载入');
+    if(!sslCfg) throw new Error(QI18N.t('ssl.cfg_missing'));
     const cur = sslCfg.index >= 0 ? sslCfg.profiles[sslCfg.index] : null;
     if(cur && cur.mode === 'include' && !cur.internal){
-      toast('当前是拦截模式（只解密列表中的域名），选中域名默认不解密');
+      toast(QI18N.t('ssl.inc_mode_note_batch'));
       return;
     }
     let target = (cur && cur.mode === 'exclude' && !cur.internal) ? cur : null;
     if(!target) target = sslCfg.profiles.find(function(p){ return !p.internal && p.mode === 'exclude'; });
     if(!target){
-      target = { id:'custom-' + Date.now(), name:'跳过解密的域名', mode:'exclude', rules:[], silent:false, internal:false };
+      target = { id:'custom-' + Date.now(), name:QI18N.t('ssl.bypass_list_name'), mode:'exclude', rules:[], silent:false, internal:false };
       sslCfg.profiles.push(target);
     }
     target.rules = Array.isArray(target.rules) ? target.rules : [];
@@ -1439,37 +1444,37 @@ async function sslSkipDomains(hosts){
       target.rules.push(h);
       added.push(h);
     });
-    if(!added.length){ toast('选中的域名均已在跳过解密列表里'); return; }
+    if(!added.length){ toast(QI18N.t('ssl.already_bypassed_all')); return; }
     sslCfg.index = sslCfg.profiles.indexOf(target);
     await sslSave();
-    toast('已将 ' + added.length + ' 个域名加入「' + target.name + '」' + (skipped ? ('（跳过 ' + skipped + ' 个已存在）') : '') + '（不再解密）');
-  }catch(e){ toast('操作失败：' + (e.message || e)); }
+    toast(QI18N.t('ssl.added_bypass_batch', { n: added.length, name: target.name, skip: skipped ? QI18N.t('ssl.skipped_exist_n', { n: skipped }) : '' }));
+  }catch(e){ toast(QI18N.t('ssl.op_fail', { msg: e.message || e })); }
 }
 
 // sslSkipDomain 把域名加进「跳过解密」列表（会话右键「跳过解密的域名」）。
 // 拦截模式下未命中的域名本来就不解密，往列表里加反而会开始解密它，因此只提示不写。
 async function sslSkipDomain(host){
-  if(!host){ toast('这条会话没有域名'); return; }
+  if(!host){ toast(QI18N.t('ssl.flow_no_host')); return; }
   try{
     if(!sslCfg || !sslCfgLoaded) await sslLoad();
-    if(!sslCfg) throw new Error('配置未载入');
+    if(!sslCfg) throw new Error(QI18N.t('ssl.cfg_missing'));
     const cur = sslCfg.index >= 0 ? sslCfg.profiles[sslCfg.index] : null;
     if(cur && cur.mode === 'include' && !cur.internal){
-      if((cur.rules || []).indexOf(host) >= 0){ toast('「' + host + '」已在拦截列表里'); return; }
-      toast('当前是拦截模式（只解密列表中的域名），' + host + ' 本来就不解密');
+      if((cur.rules || []).indexOf(host) >= 0){ toast(QI18N.t('ssl.already_included', { host })); return; }
+      toast(QI18N.t('ssl.inc_mode_note_one', { host }));
       return;
     }
     // 目标列表：优先当前生效的绕行策略；内置「全部绕行」不可改 ⇒ 新建一条自定义绕行策略
     let target = (cur && cur.mode === 'exclude' && !cur.internal) ? cur : null;
     if(!target) target = sslCfg.profiles.find(function(p){ return !p.internal && p.mode === 'exclude'; });
     if(!target){
-      target = { id:'custom-' + Date.now(), name:'跳过解密的域名', mode:'exclude', rules:[], silent:false, internal:false };
+      target = { id:'custom-' + Date.now(), name:QI18N.t('ssl.bypass_list_name'), mode:'exclude', rules:[], silent:false, internal:false };
       sslCfg.profiles.push(target);
     }
-    if((target.rules || []).indexOf(host) >= 0){ toast('「' + host + '」已在跳过解密列表里'); return; }
+    if((target.rules || []).indexOf(host) >= 0){ toast(QI18N.t('ssl.already_bypassed_one', { host })); return; }
     target.rules.push(host);
     sslCfg.index = sslCfg.profiles.indexOf(target);  // 同一时刻只有一条生效 ⇒ 必须切过去
     await sslSave();
-    toast('已加入「' + target.name + '」：' + host + '（不再解密该域名）');
-  }catch(e){ toast('操作失败：' + (e.message || e)); }
+    toast(QI18N.t('ssl.added_bypass_one', { name: target.name, host }));
+  }catch(e){ toast(QI18N.t('ssl.op_fail', { msg: e.message || e })); }
 }

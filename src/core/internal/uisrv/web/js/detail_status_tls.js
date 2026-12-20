@@ -262,7 +262,7 @@ function detPaintDetail(f, opts){
         // 详情面板已打开并在展示该会话 → 触发「查看后自动已阅」
         markViewedReadIfAuto(activeFlow);
       }catch(e){
-        try{ setDetailEmpty('详情渲染失败：' + ((e && e.message) || e)); }catch(_e){}
+        try{ setDetailEmpty(QI18N.t('ds.render_fail', { msg: (e && e.message) || e })); }catch(_e){}
       }
     };
     // 点击缓存命中路径将正文渲染调度到后续帧：面板刚从隐藏展开时跨两帧，确保双击当帧先完成开窗绘制不被强制布局阻塞。
@@ -287,7 +287,7 @@ function detPaintDetail(f, opts){
     finishBody(f);
   }catch(e){
     // 渲染异常同样要看得见（旧实现裸奔 ⇒ 面板停在上一屏且零提示）
-    try{ setDetailEmpty('详情渲染失败：' + ((e && e.message) || e)); }catch(_e){}
+    try{ setDetailEmpty(QI18N.t('ds.render_fail', { msg: (e && e.message) || e })); }catch(_e){}
   }
 }
 
@@ -376,7 +376,7 @@ async function renderDetail(){
     else f = await res.json();
   }catch(e){
     if(e && (e.name === 'AbortError' || e.code === 20)) return;   // 已被新的一次切换取代
-    err = (e && e.message) ? e.message : '网络错误';
+    err = (e && e.message) ? e.message : QI18N.t('ds.net_err');
   }
   if(seq !== _detSeq || reqId !== state.selectedId || refKey !== flowRefKey(state.selectedId)) return;
   if(_detSkTimer){ clearTimeout(_detSkTimer); _detSkTimer = 0; }
@@ -388,9 +388,9 @@ async function renderDetail(){
       const fallback = cached || summary;
       if(fallback){
         // 有摘要就先把摘要留在屏上，并把失败原因写出来
-        detPaintDetail(fallback, { pending: false, warn: '详情加载失败：' + (err || '未知错误') });
+        detPaintDetail(fallback, { pending: false, warn: QI18N.t('ds.load_fail', { msg: err || QI18N.t('fa.unknown_error') }) });
       } else if(state.detailOpen){
-        setDetailEmpty(isBatchTab() ? '该会话不在当前历史批次中' : '会话已过期（可能已被新流量挤出）');
+        setDetailEmpty(isBatchTab() ? QI18N.t('ds.not_in_batch') : QI18N.t('ds.expired'));
       }
     }
     if(!cached && !summary) state._detailCache = null;
@@ -420,9 +420,9 @@ function detSeenClear(){ DET_SEEN.clear(); }
 
 function detNoteRoute(n){
   var s = String(n || '');
-  if(s.indexOf('脚本') === 0) return 'interceptor';
+  if(s.indexOf('脚本') === 0) return 'interceptor'; // i18n-ignore: legacy tab prefix
   if(s.indexOf('WebSocket') === 0) return 'ws';
-  if(s.indexOf('请求体') === 0) return 'reqBody';
+  if(s.indexOf('请求体') === 0) return 'reqBody'; // i18n-ignore: legacy tab prefix
   return 'respBody';
 }
 function detNoteGroups(f){
@@ -493,8 +493,8 @@ function renderDetailStatus(f){
     if(html){
       var acts = (info && info.file)
         ? '<span class="s-acts">' +
-            '<button type="button" class="sbtn primary" data-body-act="save" data-body-id="' + esc(String(id || '')) + '">另存为</button>' +
-            '<button type="button" class="sbtn" data-body-act="hex" data-body-id="' + esc(String(id || '')) + '">十六进制</button>' +
+            '<button type="button" class="sbtn primary" data-body-act="save" data-body-id="' + esc(String(id || '')) + '">' + esc(QI18N.t('dp.save_as_btn')) + '</button>' +
+            '<button type="button" class="sbtn" data-body-act="hex" data-body-id="' + esc(String(id || '')) + '">' + esc(QI18N.t('ds.hex_btn')) + '</button>' +
           '</span>'
         : '';
       respBar.className = 'det-status' + (lvl ? ' ' + lvl : '');
@@ -514,8 +514,8 @@ function renderDetailStatus(f){
     // 去截断：有完整落盘文件且没撞上限 ⇒ 不标截断（全文可按需加载）
     if(f && !f.pending && !f.isWebSocket && f.reqTruncated && !(f.reqBodyFile && !f.reqBodyFileCapped)){
       rlvl = 'warn';
-      rl.push('请求体超过内存副本上限：仅保留前 <b>' + fmtSize(Number(f.reqBodyKept || 0)) + '</b>（完整 ' + fmtSize(Number(f.reqBodySize || 0)) +
-              '）。' + (f.reqBodyFile ? '落盘文件撞上单文件上限，重发只能按已保存部分发送。' : '无可用落盘全文，重发会按这份内容发送，请自行补全。'));
+      rl.push(QI18N.t('ds.req_trunc_head', { kept: esc(fmtSize(Number(f.reqBodyKept || 0))), total: esc(fmtSize(Number(f.reqBodySize || 0))) }) +
+              (f.reqBodyFile ? esc(QI18N.t('ds.req_trunc_file')) : esc(QI18N.t('ds.req_trunc_mem'))));
     }
     if(g.reqBody.length){
       rl.push(g.reqBody.map(function(t){ return esc(t); }).join('<br>'));
@@ -567,27 +567,21 @@ function bodyCompletenessInfo(f){
   // ：撞「单文件上限」时文件只是前一段 —— 请求体与 WS 消息都有标记，响应侧此前漏了，
   // 用户会以为落盘文件就是全部。这里补同口径提示。
   if(file && f.respBodyFileCapped){
-    return { lvl: 'warn', html: '响应正文超过单文件上限：落盘文件仅保留前 <b>' + fmtSize(fileSize) +
-      '</b>（完整 ' + fmtSize(total) + '）。调大「MB 单文件上限」可减少这种情况。' };
+    return { lvl: 'warn', html: QI18N.t('ds.resp_file_limit', { kept: esc(fmtSize(fileSize)), total: esc(fmtSize(total)) }) };
   }
   if(file){
     return null;
   }
   if(omitted === 'spool_evicted'){
-    return { lvl: 'warn', html: '原始正文文件已因目录总量上限被清理（完整 ' + fmtSize(total) +
-      '）。调大「大响应正文落盘 → 目录总量上限」可减少这种情况。' };
+    return { lvl: 'warn', html: QI18N.t('ds.resp_evicted', { total: esc(fmtSize(total)) }) };
   } else if(omitted === 'binary_type'){
-    return { lvl: 'warn', html: '该响应类型（' + esc(String(f.respContentType || '二进制')) + '）不保留内存副本，完整 ' +
-      fmtSize(total) + ' 走落盘文件——若下方无「另存为」入口，说明落盘失败或文件已被清理。' };
+    return { lvl: 'warn', html: QI18N.t('ds.resp_bin_omit', { ct: esc(String(f.respContentType || QI18N.t('fl.mime_binary'))), total: esc(fmtSize(total)) }) };
   } else if(omitted === 'too_large'){
-    return { lvl: 'warn', html: '响应体 ' + fmtSize(total) +
-      ' 未保留内存副本（完整字节走落盘文件；无「另存为」入口 = 落盘失败或文件已被清理）。' };
+    return { lvl: 'warn', html: QI18N.t('ds.resp_large_omit', { total: esc(fmtSize(total)) }) };
   } else if(omitted === 'spool_failed'){
-    return { lvl: 'err', html: '完整正文落盘失败（磁盘满或目录不可写），本条只保留前 ' + fmtSize(kept) +
-      '（完整 ' + fmtSize(total) + '）。' };
+    return { lvl: 'err', html: QI18N.t('ds.resp_spool_fail', { kept: esc(fmtSize(kept)), total: esc(fmtSize(total)) }) };
   } else if(kept > 0 && kept < total){
-    return { lvl: 'warn', html: '响应正文超过内存副本上限：内存仅保留前 <b>' + fmtSize(kept) + '</b>（完整 ' + fmtSize(total) +
-      '）。<b>转发不受影响</b>；落盘文件不可用（未写入或已被清理）时文本视图只能显示副本。' };
+    return { lvl: 'warn', html: QI18N.t('ds.resp_trunc_mem', { kept: esc(fmtSize(kept)), total: esc(fmtSize(total)) }) };
   }
   return null;
 }
@@ -602,15 +596,14 @@ async function showBodyFileHex(id){
   const key = flowRefKey(id);
   try{
     const res = await fetch(flowApiBase(id) + '/body', { headers: { Range: 'bytes=0-262143' } });
-    if(!res.ok){ toast('读取原始正文失败（文件可能已被清理）'); return; }
+    if(!res.ok){ toast(QI18N.t('df.read_raw_fail_cleaned')); return; }
     const buf = new Uint8Array(await res.arrayBuffer());
     if(key !== flowRefKey(state.selectedId)) return;
     const host = document.querySelector('#respBody');
     if(!host) return;
     host.innerHTML = '<div class="det-scroll"><div class="hex-view-inner">' + renderHexView(buf) + '</div>' +
-      '<div class="u-muted-pad6">来自原始文件的前 ' + Math.min(buf.length, 262144) +
-      ' 字节（完整文件请用「另存为」；切页签可回到常规视图）</div></div>';
-  }catch(err){ toast('读取原始正文失败：' + (err && err.message || err)); }
+      '<div class="u-muted-pad6">' + esc(QI18N.t('ds.raw_file_bytes', { n: Math.min(buf.length, 262144) })) + '</div></div>';
+  }catch(err){ toast(QI18N.t('ds.read_raw_fail_msg', { msg: err && err.message || err })); }
 }
 window.bodyCompletenessHTML = bodyCompletenessHTML;   // 供自验断言直接调用
 
@@ -621,9 +614,9 @@ async function saveBodyFile(id){
   if(!id) return;
   try{
     const r = await fetch(flowApiBase(id) + '/body');
-    if(!r.ok){ toast('读取原始正文失败（文件可能已被清理）'); return; }
+    if(!r.ok){ toast(QI18N.t('df.read_raw_fail_cleaned')); return; }
     qingDownload('qing-' + id + '.bin', await r.blob());
-  }catch(err){ toast('读取原始正文失败：' + (err && err.message || err)); }
+  }catch(err){ toast(QI18N.t('ds.read_raw_fail_msg', { msg: err && err.message || err })); }
 }
 document.addEventListener('click', function(e){
   const t = e.target;
@@ -697,11 +690,11 @@ function renderRespOverlay(f){
   if(!kind){ host.hidden = true; if(box) box.innerHTML = ''; return; }
   if(!box) return;
   if(kind === 'wait'){
-    box.innerHTML = '<div class="ro-spin"></div><div class="ro-title">正在等待响应</div>';
+    box.innerHTML = '<div class="ro-spin"></div><div class="ro-title">' + esc(QI18N.t('ds.waiting_resp')) + '</div>';
   }else{
     const err = String((f && f.error) || '').trim();
     box.innerHTML = '<div class="ro-icon">' + RO_MONITOR_X + '</div>'
-      + '<div class="ro-title">连接已断开</div>'
+      + '<div class="ro-title">' + esc(QI18N.t('ds.conn_closed')) + '</div>'
       + (err ? '<div class="ro-sub">' + esc(err) + '</div>' : '');
   }
   host.hidden = false;
@@ -734,20 +727,20 @@ function syncSubTabCounts(f, animSide){
   $('#reqTabs').querySelectorAll('.subtab').forEach(t => {
     const tab = t.dataset.rtab;
     t.classList.toggle('active', tab === state.reqTab);
-    if(tab === 'headers') t.textContent = `请求头(${nH})`;
-    else if(tab === 'query') t.textContent = `参数(${nQ})`;
-    else if(tab === 'trailers') t.textContent = `尾部(${nRT})`;
+    if(tab === 'headers') t.textContent = QI18N.t('ds.tab_cnt_headers', { n: nH });
+    else if(tab === 'query') t.textContent = QI18N.t('ds.tab_cnt_query', { n: nQ });
+    else if(tab === 'trailers') t.textContent = QI18N.t('ds.tab_cnt_trailers', { n: nRT });
     else if(tab === 'cookies') t.textContent = `Cookie(${nC})`;
-    else if(tab === 'intercept') t.textContent = `拦截器(${nIHReq}次)`;
+    else if(tab === 'intercept') t.textContent = QI18N.t('ds.tab_cnt_itc', { n: nIHReq });
   });
   $('#respTabs').querySelectorAll('.subtab').forEach(t => {
     const tab = t.dataset.stab;
     t.classList.toggle('active', tab === state.respTab);
-    if(tab === 'headers') t.textContent = `响应头(${nRH})`;
-    else if(tab === 'trailers') t.textContent = `尾部(${nRRT})`;
+    if(tab === 'headers') t.textContent = QI18N.t('ds.tab_cnt_resp_headers', { n: nRH });
+    else if(tab === 'trailers') t.textContent = QI18N.t('ds.tab_cnt_trailers', { n: nRRT });
     else if(tab === 'setCookie') t.textContent = `Set-Cookie(${nSC})`;
-    else if(tab === 'intercept') t.textContent = `拦截器(${nIHResp}次)`;
-    else if(tab === 'earlyHint') t.textContent = `早期提示(${nEH})`;
+    else if(tab === 'intercept') t.textContent = QI18N.t('ds.tab_cnt_itc', { n: nIHResp });
+    else if(tab === 'earlyHint') t.textContent = QI18N.t('ds.tab_cnt_early_hint', { n: nEH });
   });
   syncDetailTabAria($('#reqTabs'), state.reqTab, 'rtab', 'reqWrap');
   syncDetailTabAria($('#respTabs'), state.respTab, 'stab', 'respWrap');
@@ -781,7 +774,7 @@ function renderDetailBody(f){
     case 'raw':      reqHtml = renderReqRaw(f); break;
     case 'headers':  reqHtml = renderReqHeaders(f); break;
     case 'body':     reqHtml = renderReqBody(f); break;
-    case 'trailers': reqHtml = renderTrailerTab(f.reqTrailers, '无请求尾字段'); break;
+    case 'trailers': reqHtml = renderTrailerTab(f.reqTrailers, QI18N.t('ds.no_req_trailers')); break;
     case 'cookies':  reqHtml = renderReqCookies(f); break;
     case 'query':    reqHtml = renderReqQuery(f); break;
     case 'console':  reqHtml = renderConsoleTab(f); break;
@@ -810,26 +803,26 @@ function renderOverview(f){
   const url = f.isWebSocket ? String(f.url || '').replace(/^http/i, 'ws') : (f.url || '');
   const rows = [
     // ：等待响应时不能写 Completed（响应都还没来）
-    ['状态', f.pending ? '进行中' : (f.error ? `<span class="s5">Failed</span>` : 'Completed')],
-    ['方法', `<span class="method-${esc(f.method)}">${esc(f.method)}</span>`],
-    ['协议', esc(f.protocol || 'HTTP/1.1')],
+    [QI18N.t('col.status'), f.pending ? QI18N.t('flow.status_pending') : (f.error ? `<span class="s5">Failed</span>` : 'Completed')],
+    [QI18N.t('fl.find_method'), `<span class="method-${esc(f.method)}">${esc(f.method)}</span>`],
+    [QI18N.t('col.proto'), esc(f.protocol || 'HTTP/1.1')],
     // ：同上一处 —— 断连无状态码时显示灰色 s0，不落 s2 绿色
     ['Code', `<span class="${statusClassFor(f)}">${f.statusCode ?? '—'}</span>`],
     // WebSocket 会话：升级状态一目了然（URL 同时按 ws/wss 惯例显示）
-    ...(f.isWebSocket ? [['WebSocket', `<span class="ws-ok">已升级 (101)</span>`]] : []),
-    ['服务器地址', esc(f.serverIP ? (f.serverIP + ':' + (f.serverPort||'')) : '—')],
+    ...(f.isWebSocket ? [['WebSocket', `<span class="ws-ok">${esc(QI18N.t('ds.ws_upgraded'))}</span>`]] : []),
+    [QI18N.t('fx.server_addr'), esc(f.serverIP ? (f.serverIP + ':' + (f.serverPort||'')) : '—')],
     // ：网关命中可追溯（空 = 没命中网关规则，不占一行）
-    ...(f.gatewayAction ? [['网关', esc(gwActionText(f))]] : []),
+    ...(f.gatewayAction ? [[QI18N.t('fl.itc_gate'), esc(gwActionText(f))]] : []),
     ['Keep Alive', f.keepAlive ? 'true' : (f.keepAlive === false ? 'false' : '—')],
-    ['耗时', fmtDur(f.durationMs)],
-    ['请求大小', (f.reqSize ?? 0) + ' B'],
-    ['响应大小', (f.respSize ?? 0) + ' B'],
+    [QI18N.t('fa.tab_time'), fmtDur(f.durationMs)],
+    [QI18N.t('fa.tab_req_size'), (f.reqSize ?? 0) + ' B'],
+    [QI18N.t('fa.tab_resp_size'), (f.respSize ?? 0) + ' B'],
     ['Content Type', esc(f.respContentType || headerVal(f.reqHeaders,'content-type') || '—')],
     // 设备型号：后端抓包时从 UA 尽力解析，空值多为 OkHttp / 自研 UA 不带机型
-    ['设备型号', esc(f.clientModel || '—')],
+    [QI18N.t('fc.device_model'), esc(f.clientModel || '—')],
     // ：发起方（用户 / AI 自己发的 / AI 操控设备期间）
-    ['发起方', (f.origin === 'ai-local' ? 'AI·本机' : (f.origin === 'ai-driven' ? 'AI·操控' : '用户'))],
-    ['代理协议', esc(f.scheme === 'https' ? 'https' : 'http')],
+    [QI18N.t('ds.ov_initiator'), (f.origin === 'ai-local' ? QI18N.t('fc.origin_ai_local') : (f.origin === 'ai-driven' ? QI18N.t('fc.origin_ai_driven') : QI18N.t('fc.origin_user')))],
+    [QI18N.t('ds.ov_proxy_proto'), esc(f.scheme === 'https' ? 'https' : 'http')],
   ];
   const body = rows.map(([k,v]) => `<tr><td class="ovk">${k}</td><td class="ovv">${kvCell(v)}</td></tr>`).join('');
   return `
@@ -837,24 +830,24 @@ function renderOverview(f){
       <div class="ov-url">
         <div class="ov-url-box">
           <span class="ov-url-text">${esc(url)}</span>
-          <button class="ov-copy" id="ovCopyUrl" title="复制 URL">${qSvg('ic_action_copy')}</button>
+          <button class="ov-copy" id="ovCopyUrl" data-tip="${esc(QI18N.t('fa.copy_url'))}">${qSvg('ic_action_copy')}</button>
         </div>
       </div>
       <table class="ov-table"><tbody>${body}</tbody></table>
       <div class="conn-head" id="connHead">
-        <span>连接</span>
+        <span>${esc(QI18N.t('ds.ov_conn'))}</span>
         <span class="cv">▾</span>
       </div>
       <div id="connBody">
         <table class="ov-table"><tbody>
           <tr><td class="ovk">ID</td><td class="ovv">${esc(f.id)}</td></tr>
-          <tr><td class="ovk">时间</td><td class="ovv">${fmtTimeMs(f.reqStartMs || (f.time && Date.parse(f.time)) || 0)}</td></tr>
-          <tr><td class="ovk">流</td><td class="ovv">${f.streamId ?? '—'}</td></tr>
-          <tr><td class="ovk">连接ID</td><td class="ovv">${f.connId ?? '—'}</td></tr>
-          <tr><td class="ovk">客户端</td><td class="ovv">${esc(f.clientAddr || 'local')}</td></tr>
-          <tr><td class="ovk">请求开始</td><td class="ovv">${fmtTimeMs(f.reqStartMs)}</td></tr>
-          <tr><td class="ovk">响应开始</td><td class="ovv">${fmtTimeMs(f.respStartMs)}</td></tr>
-          <tr><td class="ovk">响应结束</td><td class="ovv">${fmtTimeMs(f.respEndMs)}</td></tr>
+          <tr><td class="ovk">${esc(QI18N.t('fcu.grp_time'))}</td><td class="ovv">${fmtTimeMs(f.reqStartMs || (f.time && Date.parse(f.time)) || 0)}</td></tr>
+          <tr><td class="ovk">${esc(QI18N.t('ds.ov_stream'))}</td><td class="ovv">${f.streamId ?? '—'}</td></tr>
+          <tr><td class="ovk">${esc(QI18N.t('fc.conn_id'))}</td><td class="ovv">${f.connId ?? '—'}</td></tr>
+          <tr><td class="ovk">${esc(QI18N.t('ds.ov_client'))}</td><td class="ovv">${esc(f.clientAddr || 'local')}</td></tr>
+          <tr><td class="ovk">${esc(QI18N.t('fc.req_start'))}</td><td class="ovv">${fmtTimeMs(f.reqStartMs)}</td></tr>
+          <tr><td class="ovk">${esc(QI18N.t('fc.resp_start'))}</td><td class="ovv">${fmtTimeMs(f.respStartMs)}</td></tr>
+          <tr><td class="ovk">${esc(QI18N.t('fc.resp_end'))}</td><td class="ovv">${fmtTimeMs(f.respEndMs)}</td></tr>
         </tbody></table>
       </div>
       ${renderTLSBlock(f)}
@@ -869,30 +862,30 @@ function renderTLSBlock(f){
   if(!t) return '';
   const rows = [];
   const add = (k, v) => { if(v !== undefined && v !== null && String(v) !== '') rows.push([k, String(v)]); };
-  add('版本', t.version);
-  add('加密套件', t.cipherSuite);
+  add(QI18N.t('ds.tls_version'), t.version);
+  add(QI18N.t('ds.tls_cipher'), t.cipherSuite);
   add('ALPN', t.alpn);
   add('SNI', t.serverName);
-  if(t.chainLen) add('证书链', t.chainLen + ' 层');
+  if(t.chainLen) add(QI18N.t('ds.tls_chain'), QI18N.t('ds.tls_chain_len', { n: t.chainLen }));
   const sc = t.serverCert;
   if(sc){
-    add('证书 CN', sc.commonName);
-    add('签发者', sc.issuerCommonName || sc.issuer);
-    add('主题', sc.subject);
-    add('序列号', sc.serialNumber);
-    add('生效时间', sc.notBefore);
-    add('过期时间', sc.notAfter);
-    add('指纹 SHA-1', sc.fingerprintSha1);
-    add('指纹 SHA-256', sc.fingerprintSha256);
+    add(QI18N.t('ds.tls_cn'), sc.commonName);
+    add(QI18N.t('ds.tls_issuer'), sc.issuerCommonName || sc.issuer);
+    add(QI18N.t('ds.tls_subject'), sc.subject);
+    add(QI18N.t('ds.tls_serial'), sc.serialNumber);
+    add(QI18N.t('ds.tls_not_before'), sc.notBefore);
+    add(QI18N.t('ds.tls_not_after'), sc.notAfter);
+    add(QI18N.t('ds.tls_sha1'), sc.fingerprintSha1);
+    add(QI18N.t('ds.tls_sha256'), sc.fingerprintSha256);
     if(sc.dnsNames && sc.dnsNames.length) add('SAN', sc.dnsNames.join(', '));
   }
   const cc = t.clientCert;
   if(cc){
-    add('客户端证书 CN', cc.commonName);
-    add('客户端证书签发者', cc.issuerCommonName || cc.issuer);
-    add('客户端证书过期', cc.notAfter);
+    add(QI18N.t('ds.tls_client_cn'), cc.commonName);
+    add(QI18N.t('ds.tls_client_issuer'), cc.issuerCommonName || cc.issuer);
+    add(QI18N.t('ds.tls_client_exp'), cc.notAfter);
   }
-  if(t.handshakeError) add('握手错误', t.handshakeError);
+  if(t.handshakeError) add(QI18N.t('ds.tls_handshake_err'), t.handshakeError);
   if(!rows.length) return '';
   const body = rows.map(([k,v]) => `<tr><td class="ovk">${k}</td><td class="ovv">${kvCell(esc(v))}</td></tr>`).join('');
   return `<div class="conn-head" id="tlsHead"><span>TLS</span><span class="cv">▾</span></div>`
@@ -966,11 +959,11 @@ function renderReqRaw(f){
   if(currentReqViewKey(f) === 'hex'){
     if(isReqBodyLite(f)){
       if(f._reqBodyLoadErr){
-        return `<div class="det-scroll"><div class="empty-hdr">加载请求体失败：${esc(f._reqBodyLoadErr)}</div></div>`;
+        return `<div class="det-scroll"><div class="empty-hdr">${esc(QI18N.t('df.load_req_body_fail', { msg: f._reqBodyLoadErr }))}</div></div>`;
       }
       ensureReqBodyRaw(f).then(()=>{ const cur = resolveCurrentDetailFlow(f, 'req'); if(cur) renderDetailBody(cur); })
         .catch(()=>{ const cur = resolveCurrentDetailFlow(f, 'req'); if(cur) renderDetailBody(cur); });
-      return `<div class="det-scroll"><div class="img-loading" aria-busy="true">正在加载请求体…</div></div>`;
+      return `<div class="det-scroll"><div class="img-loading" aria-busy="true">${esc(QI18N.t('df.loading_req_body'))}</div></div>`;
     }
     return `<div class="det-scroll"><div class="hex-view-inner">${renderHexView(reqRawBytes(f))}</div></div>`;
   }
@@ -978,7 +971,7 @@ function renderReqRaw(f){
     if(!f._reqBodyLoadErr){
       ensureReqBodyRaw(f).then(()=>{ const cur = resolveCurrentDetailFlow(f, 'req'); if(cur) renderDetailBody(cur); })
         .catch(()=>{ const cur = resolveCurrentDetailFlow(f, 'req'); if(cur) renderDetailBody(cur); });
-      return `<div class="det-scroll"><div class="img-loading" aria-busy="true">正在加载请求体…</div></div>`;
+      return `<div class="det-scroll"><div class="img-loading" aria-busy="true">${esc(QI18N.t('df.loading_req_body'))}</div></div>`;
     }
   }
   return renderReqRawText(f);
@@ -1012,7 +1005,7 @@ function renderReqRawText(f){
   }
   if(!f._largeReqRawLoaded && reqBodyOver(f, LARGE_RAW_MAX)){
     const rows = headHtml.map((inner, i) => `<div class="rawrow"><span class="rawln">${i + 1}</span><span class="rawtext${i === headHtml.length - 1 ? ' hl-sep' : ''}">${inner}</span></div>`);
-    rows.push(`<div class="rawrow"><span class="rawln"></span><span class="rawtext rh-oversize" id="reqRawLarge" title="双击加载大文本数据">&lt;...&gt;</span></div>`);
+    rows.push(`<div class="rawrow"><span class="rawln"></span><span class="rawtext rh-oversize" id="reqRawLarge" data-tip="${esc(QI18N.t('df.dblclick_big_text'))}">&lt;...&gt;</span></div>`);
     return `<div class="det-scroll${wantWrap ? ' wrap' : ''}"><div class="raw-view">${rows.join('')}</div></div>`;
   }
   const lineCnt = qhlRawLineCount(bodyFull);
@@ -1060,28 +1053,28 @@ function renderReqHeaders(f){
   const pairs = reqHeaderPairs(f);
   const isText = state.reqHdrView === 'text';
   const tools = isText
-    ? `<button class="tb" data-rh="find" title="查找">${qSvg('ui_search')}</button>` +
-      `<button class="tb${state.reqHdrWrap ? ' rh-on' : ''}" data-rh="wrap" title="自动换行">${qSvg('ic_action_word_wrap')}</button>` +
-      `<button class="tb rh-on" data-rh="textmode" title="文本模式">${qSvg('ic_editor_text')}</button>` +
-      `<button class="tb" data-rh="table" title="表格模式">${qSvg('ic_action_table')}</button>`
-    : `<button class="tb" data-rh="json" title="复制为JSON">${qSvg('ic_code_json')}</button>` +
-      `<button class="tb${state.reqHdrSorted ? ' rh-on' : ''}" data-rh="sort" title="排序">${qSvg('ic_action_sort')}</button>` +
-      `<button class="tb" data-rh="copy" title="复制">${qSvg('ic_action_copy')}</button>` +
-      `<button class="tb" data-rh="text" title="文本模式">${qSvg('ic_editor_text')}</button>`;
-  const bar = `<div class="reqhdr-bar"><span class="reqhdr-title">请求头列表</span><div class="reqhdr-tools">${tools}</div></div>`;
+    ? `<button class="tb" data-rh="find" data-tip="${esc(QI18N.t('common.search'))}">${qSvg('ui_search')}</button>` +
+      `<button class="tb${state.reqHdrWrap ? ' rh-on' : ''}" data-rh="wrap" data-tip="${esc(QI18N.t('ds.word_wrap'))}">${qSvg('ic_action_word_wrap')}</button>` +
+      `<button class="tb rh-on" data-rh="textmode" data-tip="${esc(QI18N.t('dv.text_mode'))}">${qSvg('ic_editor_text')}</button>` +
+      `<button class="tb" data-rh="table" data-tip="${esc(QI18N.t('dv.table_mode'))}">${qSvg('ic_action_table')}</button>`
+    : `<button class="tb" data-rh="json" data-tip="${esc(QI18N.t('df.copy_as_json'))}">${qSvg('ic_code_json')}</button>` +
+      `<button class="tb${state.reqHdrSorted ? ' rh-on' : ''}" data-rh="sort" data-tip="${esc(QI18N.t('ds.sort_tip'))}">${qSvg('ic_action_sort')}</button>` +
+      `<button class="tb" data-rh="copy" data-tip="${esc(QI18N.t('common.copy'))}">${qSvg('ic_action_copy')}</button>` +
+      `<button class="tb" data-rh="text" data-tip="${esc(QI18N.t('dv.text_mode'))}">${qSvg('ic_editor_text')}</button>`;
+  const bar = `<div class="reqhdr-bar"><span class="reqhdr-title">${esc(QI18N.t('dr.req_hdr_list'))}</span><div class="reqhdr-tools">${tools}</div></div>`;
   const findBox = (isText && state.reqHdrFind !== null && state.reqHdrFindOpen)
     ? `<div class="codefind show" id="reqHdrFindBar">
-         <input data-qsearch id="reqHdrFindInput" placeholder="查找…" spellcheck="false" value="${esc(state.reqHdrFind || '')}">
-         <span class="cf-btn${state.reqHdrFindCs ? ' on' : ''}" data-hf="cs" title="区分大小写">Aa</span>
-         <span class="cf-btn${state.reqHdrFindRe ? ' on' : ''}" data-hf="re" title="正则表达式（.*）">.*</span>
-         <span class="cf-btn" data-hf="prev" title="上一个（Shift+Enter）">${qSvg('ui_arrow_up')}</span>
-         <span class="cf-btn" data-hf="next" title="下一个（Enter）">${qSvg('ui_arrow_down')}</span>
+         <input data-qsearch id="reqHdrFindInput" placeholder="${esc(QI18N.t('common.find_placeholder'))}" spellcheck="false" value="${esc(state.reqHdrFind || '')}">
+         <span class="cf-btn${state.reqHdrFindCs ? ' on' : ''}" data-hf="cs" data-tip="${esc(QI18N.t('common.case_sensitive'))}">Aa</span>
+         <span class="cf-btn${state.reqHdrFindRe ? ' on' : ''}" data-hf="re" data-tip="${esc(QI18N.t('ds.regex_tip'))}">.*</span>
+         <span class="cf-btn" data-hf="prev" data-tip="${esc(QI18N.t('common.prev_match'))}">${qSvg('ui_arrow_up')}</span>
+         <span class="cf-btn" data-hf="next" data-tip="${esc(QI18N.t('common.next_match'))}">${qSvg('ui_arrow_down')}</span>
          <span class="cf-count" data-hf="count"></span>
-         <span class="cf-btn" data-hf="close" title="关闭（Esc）">${qSvg('ic_close')}</span>
+         <span class="cf-btn" data-hf="close" data-tip="${esc(QI18N.t('common.close_esc'))}">${qSvg('ic_close')}</span>
        </div>` : '';
   let body;
   if(!pairs.length){
-    body = `<div class="empty-hdr">无请求头</div>`;
+    body = `<div class="empty-hdr">${esc(QI18N.t('dr.no_req_hdr'))}</div>`;
   } else if(isText){
     const q = state.reqHdrFind || '';
     const rxH = q ? findRx(q, state.reqHdrFindCs, state.reqHdrFindRe) : null;
@@ -1133,28 +1126,28 @@ function renderRespHdrBlock(f){
   const pairs = respHeaderPairs(f);
   const isText = state.respHdrView === 'text';
   const tools = isText
-    ? `<button class="tb" data-rh2="find" title="查找">${qSvg('ui_search')}</button>` +
-      `<button class="tb${state.respHdrWrap ? ' rh-on' : ''}" data-rh2="wrap" title="自动换行">${qSvg('ic_action_word_wrap')}</button>` +
-      `<button class="tb rh-on" data-rh2="textmode" title="文本模式">${qSvg('ic_editor_text')}</button>` +
-      `<button class="tb" data-rh2="table" title="表格模式">${qSvg('ic_action_table')}</button>`
-    : `<button class="tb" data-rh2="json" title="复制为JSON">${qSvg('ic_code_json')}</button>` +
-      `<button class="tb${state.respHdrSorted ? ' rh-on' : ''}" data-rh2="sort" title="排序">${qSvg('ic_action_sort')}</button>` +
-      `<button class="tb" data-rh2="copy" title="复制">${qSvg('ic_action_copy')}</button>` +
-      `<button class="tb" data-rh2="text" title="文本模式">${qSvg('ic_editor_text')}</button>`;
-  const bar = `<div class="reqhdr-bar"><span class="reqhdr-title">响应头列表</span><div class="reqhdr-tools">${tools}</div></div>`;
+    ? `<button class="tb" data-rh2="find" data-tip="${esc(QI18N.t('common.search'))}">${qSvg('ui_search')}</button>` +
+      `<button class="tb${state.respHdrWrap ? ' rh-on' : ''}" data-rh2="wrap" data-tip="${esc(QI18N.t('ds.word_wrap'))}">${qSvg('ic_action_word_wrap')}</button>` +
+      `<button class="tb rh-on" data-rh2="textmode" data-tip="${esc(QI18N.t('dv.text_mode'))}">${qSvg('ic_editor_text')}</button>` +
+      `<button class="tb" data-rh2="table" data-tip="${esc(QI18N.t('dv.table_mode'))}">${qSvg('ic_action_table')}</button>`
+    : `<button class="tb" data-rh2="json" data-tip="${esc(QI18N.t('df.copy_as_json'))}">${qSvg('ic_code_json')}</button>` +
+      `<button class="tb${state.respHdrSorted ? ' rh-on' : ''}" data-rh2="sort" data-tip="${esc(QI18N.t('ds.sort_tip'))}">${qSvg('ic_action_sort')}</button>` +
+      `<button class="tb" data-rh2="copy" data-tip="${esc(QI18N.t('common.copy'))}">${qSvg('ic_action_copy')}</button>` +
+      `<button class="tb" data-rh2="text" data-tip="${esc(QI18N.t('dv.text_mode'))}">${qSvg('ic_editor_text')}</button>`;
+  const bar = `<div class="reqhdr-bar"><span class="reqhdr-title">${esc(QI18N.t('dr.resp_hdr_list'))}</span><div class="reqhdr-tools">${tools}</div></div>`;
   const findBox = (isText && state.respHdrFind !== null && state.respHdrFindOpen)
     ? `<div class="codefind show" id="respHdrFindBar">
-         <input data-qsearch id="respHdrFindInput" placeholder="查找…" spellcheck="false" value="${esc(state.respHdrFind || '')}">
-         <span class="cf-btn${state.respHdrFindCs ? ' on' : ''}" data-hf="cs" title="区分大小写">Aa</span>
-         <span class="cf-btn${state.respHdrFindRe ? ' on' : ''}" data-hf="re" title="正则表达式（.*）">.*</span>
-         <span class="cf-btn" data-hf="prev" title="上一个（Shift+Enter）">${qSvg('ui_arrow_up')}</span>
-         <span class="cf-btn" data-hf="next" title="下一个（Enter）">${qSvg('ui_arrow_down')}</span>
+         <input data-qsearch id="respHdrFindInput" placeholder="${esc(QI18N.t('common.find_placeholder'))}" spellcheck="false" value="${esc(state.respHdrFind || '')}">
+         <span class="cf-btn${state.respHdrFindCs ? ' on' : ''}" data-hf="cs" data-tip="${esc(QI18N.t('common.case_sensitive'))}">Aa</span>
+         <span class="cf-btn${state.respHdrFindRe ? ' on' : ''}" data-hf="re" data-tip="${esc(QI18N.t('ds.regex_tip'))}">.*</span>
+         <span class="cf-btn" data-hf="prev" data-tip="${esc(QI18N.t('common.prev_match'))}">${qSvg('ui_arrow_up')}</span>
+         <span class="cf-btn" data-hf="next" data-tip="${esc(QI18N.t('common.next_match'))}">${qSvg('ui_arrow_down')}</span>
          <span class="cf-count" data-hf="count"></span>
-         <span class="cf-btn" data-hf="close" title="关闭（Esc）">${qSvg('ic_close')}</span>
+         <span class="cf-btn" data-hf="close" data-tip="${esc(QI18N.t('common.close_esc'))}">${qSvg('ic_close')}</span>
        </div>` : '';
   let body;
   if(!pairs.length){
-    body = `<div class="empty-hdr">无响应头</div>`;
+    body = `<div class="empty-hdr">${esc(QI18N.t('dbt.no_resp_headers'))}</div>`;
   } else if(isText){
     const q = state.respHdrFind || '';
     const rxH = q ? findRx(q, state.respHdrFindCs, state.respHdrFindRe) : null;
@@ -1184,12 +1177,12 @@ function respHdrTool(tool, f, persist){
     case 'wrap': state.respHdrWrap = !state.respHdrWrap; refreshRespHdr(); break;
     case 'find': state.respHdrFindOpen = !state.respHdrFindOpen; refreshRespHdr(); break;
     case 'copy':
-      qCopyText(pairs.map(p => p[0] + ': ' + p[1]).join('\n'), '已复制');
+      qCopyText(pairs.map(p => p[0] + ': ' + p[1]).join('\n'), QI18N.t('common.copied'));
       break;
     case 'json': {
       const o = {};
       pairs.forEach(p => { o[p[0]] = p[1]; });
-      qCopyText(JSON.stringify(o, null, 2), '已复制为 JSON');
+      qCopyText(JSON.stringify(o, null, 2), QI18N.t('df.copied_json'));
       break;
     }
   }

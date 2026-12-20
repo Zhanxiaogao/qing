@@ -15,7 +15,11 @@ package main
 // 差别只有「加载哪个路径 / 标题 / 尺寸」。childWin 是本包内的类型，
 // 直接复用即可 —— 抄第二份只会让日后改一处漏一处（bpwindows 的文件头就写着这条）。
 
-import "github.com/webview/webview_go"
+import (
+	"github.com/webview/webview_go"
+
+	"qing/core/internal/i18n"
+)
 
 const (
 	mirrorWinW     = 1040
@@ -57,44 +61,44 @@ var (
 // openThrottleWindow 打开（或激活已存在的）网络限制列表窗口。
 func openThrottleWindow(mainWin webview.WebView, mainHwnd uintptr, uiURL string, dark bool) bool {
 	return throttleWin.open(mainWin, mainHwnd, uiURL, "/throttlewin",
-		"网络限制列表 — qing", throttleWinW, throttleWinH, dark)
+		shellT(i18n.KeyShellTitleThrottle), throttleWinW, throttleWinH, dark)
 }
 
 // openHostsWindow 打开（或激活已存在的）Hosts 管理窗口。
 func openHostsWindow(mainWin webview.WebView, mainHwnd uintptr, uiURL string, dark bool) bool {
 	return hostsWin.open(mainWin, mainHwnd, uiURL, "/hostswin",
-		"Hosts 管理 — qing", hostsWinW, hostsWinH, dark)
+		shellT(i18n.KeyShellTitleHosts), hostsWinW, hostsWinH, dark)
 }
 
 // openMcpWindow 打开（或激活已存在的）MCP 配置窗口。
 func openMcpWindow(mainWin webview.WebView, mainHwnd uintptr, uiURL string, dark bool) bool {
 	return mcpWin.open(mainWin, mainHwnd, uiURL, "/mcpwin",
-		"MCP 服务器 — qing", mcpWinW, mcpWinH, dark)
+		shellT(i18n.KeyShellTitleMcp), mcpWinW, mcpWinH, dark)
 }
 
 // openMirrorWindow 打开（或激活已存在的）镜像窗口。
 // 返回 false 时表示当前环境不支持独立子窗口，由前端回退。
 func openMirrorWindow(mainWin webview.WebView, mainHwnd uintptr, uiURL string, dark bool) bool {
 	return mirrorWin.open(mainWin, mainHwnd, uiURL, "/mirror",
-		"镜像 — qing", mirrorWinW, mirrorWinH, dark)
+		shellT(i18n.KeyShellTitleMirror), mirrorWinW, mirrorWinH, dark)
 }
 
 // openScriptWindow 打开（或激活已存在的）脚本窗口。
 func openScriptWindow(mainWin webview.WebView, mainHwnd uintptr, uiURL string, dark bool) bool {
 	return scriptWin.open(mainWin, mainHwnd, uiURL, "/script",
-		"脚本列表 — qing", scriptWinW, scriptWinH, dark)
+		shellT(i18n.KeyShellTitleScript), scriptWinW, scriptWinH, dark)
 }
 
 // openScriptEditWindow 打开脚本编辑器窗口。
 func openScriptEditWindow(mainWin webview.WebView, mainHwnd uintptr, uiURL string, dark bool) bool {
 	return scriptEditWin.open(mainWin, mainHwnd, uiURL, "/scriptedit",
-		"脚本编辑器 — qing", scriptEditWinW, scriptEditWinH, dark)
+		shellT(i18n.KeyShellTitleScriptEdit), scriptEditWinW, scriptEditWinH, dark)
 }
 
 // openScriptTplWindow 打开脚本模板窗口。
 func openScriptTplWindow(mainWin webview.WebView, mainHwnd uintptr, uiURL string, dark bool) bool {
 	return scriptTplWin.open(mainWin, mainHwnd, uiURL, "/scripttpl",
-		"脚本模板 — qing", scriptTplWinW, scriptTplWinH, dark)
+		shellT(i18n.KeyShellTitleScriptTpl), scriptTplWinW, scriptTplWinH, dark)
 }
 
 // closeMirrorScriptWindowsNow 在主窗口关闭时带走这四个窗口。

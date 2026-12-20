@@ -15,6 +15,7 @@ package main
 // 默认尺寸 1144×740，确保三列表格与新建对话框完整展示。
 
 import (
+	"qing/core/internal/i18n"
 	webview "github.com/webview/webview_go"
 )
 
@@ -28,7 +29,7 @@ var sslWin = childWin{posName: "ssl-window"}
 // openSSLWindow 打开 SSL 代理窗口；已存在则激活置前。
 func openSSLWindow(mainWin webview.WebView, mainHwnd uintptr, uiURL string, dark bool) bool {
 	return sslWin.open(mainWin, mainHwnd, uiURL, "/ssl",
-		"SSL代理 — qing", sslWinW, sslWinH, dark)
+		shellT(i18n.KeyShellTitleSsl), sslWinW, sslWinH, dark)
 }
 
 // closeSSLWindowNow 在主窗口关闭时带走 SSL 窗口（不设 owner 就没人自动带走，进程会退不掉）。

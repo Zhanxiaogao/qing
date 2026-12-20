@@ -14,14 +14,14 @@
 async function openSettingsWindowIfSupported(){
   if(SETTINGS_WIN) return false;   // 设置窗口自身不再开窗
   if(typeof window.openSettingsWindow !== 'function'){
-    toast('设置窗口需要在桌面端打开');
+    toast(t('settings.desktop_only'));
     return false;
   }
   try{
     const ok = await window.openSettingsWindow();
-    if(!ok) toast('设置窗口打开失败');
+    if(!ok) toast(t('settings.open_failed'));
     return !!ok;
-  }catch(e){ toast('设置窗口打开失败：' + (e.message || e)); return false; }
+  }catch(e){ toast(t('settings.open_failed_msg', { msg: (e.message || e) })); return false; }
 }
 
 // signalCrossWindowSync 写一个同步信号，让同一用户目录下的其它窗口（主窗口）
@@ -396,7 +396,7 @@ function startSettingsLiveSync(opts){
 // 只做设置面板需要的初始化，不跑列表/SSE/快捷键/历史批次等主界面逻辑。
 async function initSettingsWindow(){
   document.body.classList.add('setwin');
-  document.title = '设置 — qing';
+  document.title = t('settings.doc_title');
 
   initCodeTheme();       // 代码配色下拉（设置面板内）
   initUiFont();          // 界面字体下拉
@@ -477,7 +477,7 @@ async function initSettingsWindow(){
     if(typeof syncThemeButtons === 'function') syncThemeButtons(false);
     if(typeof syncSurfaceRow === 'function') syncSurfaceRow(document.body.getAttribute('data-surface') || 'glass', false);
     const setNavEl = document.getElementById('setNav');
-    if(setNavEl && typeof window.setSyncNavIndicator === 'function') window.setSyncNavIndicator(setNavEl, 'aria-label', false);
+    if(setNavEl && typeof window.setSyncNavIndicator === 'function') window.setSyncNavIndicator(setNavEl, 'data-setnav', false);
   }catch(e){}
 
   hideBootMask();
@@ -487,7 +487,7 @@ async function initSettingsWindow(){
 // 只初始化规则列表与编辑器，不跑列表/SSE/快捷键等主界面逻辑。
 async function initRewriteWindow(){
   document.body.classList.add('rewritewin');
-  document.title = '重写规则 — qing';
+  document.title = t('rewrite.doc_title');
 
   bindAddRule(); // 编辑器、添加/保存按钮（内部会 renderRules + syncRules）
 
@@ -519,7 +519,7 @@ async function initRewriteWindow(){
   // （需求2）：从详情「拦截器」页签跳过来 → 展开文件夹 + 选中 + 打开编辑器
   {
     const hit = interceptorOpenTake('rewrite');
-    if(hit && !rwFocusRule(hit.id)) toast('该重写规则已不存在（可能已被删除）');
+    if(hit && !rwFocusRule(hit.id)) toast(t('rewrite.rule_not_found'));
   }
 
   // （需求3）：跨窗口同步 —— 本窗口是独立的 /rewrite
@@ -531,7 +531,7 @@ async function initRewriteWindow(){
       // 需求2：主窗口点「打开」→ 本窗口已经开着时靠这条定位（新开窗走 init 那条）
       if(e.key === ITC_OPEN_KEY){
         const hit = interceptorOpenTake('rewrite');
-        if(hit && !rwFocusRule(hit.id)) toast('该重写规则已不存在（可能已被删除）');
+        if(hit && !rwFocusRule(hit.id)) toast(t('rewrite.rule_not_found'));
         return;
       }
       if(e.key !== SYNC_KEY) return;
@@ -547,7 +547,7 @@ async function initRewriteWindow(){
    X / Esc 有未保存改动先确认；标题脏标记 *；草稿 800ms 防抖落 localStorage 并支持重开恢复。 */
 
 let reEditDirty = false;
-let reEditTitle = '重写详情';
+let reEditTitle = '';
 let reEditBaseline = '';   // 打开/保存那一刻的表单指纹
 
 // 打开重写详情窗（桌面壳可用时）；返回 false 表示当前环境不支持 → 调用方回退页内模态。
@@ -563,21 +563,35 @@ function openRewriteRuleWindow(id, name){
 
 // ---- 窗口标题（自绘标题栏 + 任务栏）----
 function setRewriteEditTitle(txt, dirty){
-  reEditTitle = txt || '重写详情';
+  reEditTitle = txt || t('win.title.rewriteeditwin');
   const bar = document.querySelector('#childTitleBar .ctb-title');
-  const t = (dirty ? reEditTitle + ' *' : reEditTitle);
-  window.__reTitleDynamic = t;
-  if(bar) bar.textContent = t;
+  const titleTxt = (dirty ? reEditTitle + ' *' : reEditTitle);
+  window.__reTitleDynamic = titleTxt;
+  if(bar) bar.textContent = titleTxt;
   // ：只有独立详情窗才动 document.title —— 主窗口的页内模态不能把整窗标题改掉
-  if(REWRITE_EDIT_WIN){ try{ document.title = t + ' — qing'; }catch(e){} }
+  if(REWRITE_EDIT_WIN){ try{ document.title = titleTxt + ' — qing'; }catch(e){} }
 }
 function syncRewriteEditTitle(ruleName){
-  setRewriteEditTitle('编辑：' + (ruleName || '未命名'), reEditDirty);
+  setRewriteEditTitle(t('rewrite.edit_title_prefix', { name: (ruleName || t('rewrite.unnamed')) }), reEditDirty);
 }
 function setRewriteEditDirty(on){
   reEditDirty = !!on;
   setRewriteEditTitle(reEditTitle, reEditDirty);
 }
+function rewriteEditRefreshLocale(){
+  if(typeof REWRITE_EDIT_WIN === 'undefined' || !REWRITE_EDIT_WIN) return;
+  if(typeof editingRuleId !== 'undefined' && editingRuleId){
+    const nm = String((($('#reName') || {}).value) || '').trim();
+    syncRewriteEditTitle(nm);
+  }else if(typeof reType !== 'undefined' && typeof reTypeOf === 'function'){
+    const tp = reTypeOf(reType);
+    setRewriteEditTitle(t('rewrite.new_title_prefix', { name: (tp ? tp.name : t('rewrite.rule_fallback_name')) }), reEditDirty);
+  }else{
+    setRewriteEditTitle(t('win.title.rewriteeditwin'), reEditDirty);
+  }
+  if(typeof syncReBackTypeBtn === 'function') syncReBackTypeBtn();
+}
+window.rewriteEditRefreshLocale = rewriteEditRefreshLocale;
 
 // ---- 脏标记----
 // 背景：原先每 800ms 把整张表单写进 localStorage，键还在定时器回调里**现算**
@@ -636,7 +650,7 @@ function doCloseRewriteEdit(){
 }
 // 兼容入口：断点详情仍在用 reConfirm(msg, onOk, okText)。实现统一到 #cfmDlg 那套。
 function reConfirm(msg, onOk, okText){
-  openConfirm({ text: msg || '有未保存的修改，确定放弃并关闭？', okText: okText || '放弃并关闭' })
+  openConfirm({ text: msg || t('common.unsaved_confirm'), okText: okText || t('common.discard_and_close') })
     .then(ok => { if(ok && onOk) onOk(); });
 }
 async function requestCloseRewriteEdit(){
@@ -648,7 +662,7 @@ async function requestCloseRewriteEdit(){
   if(REWRITE_EDIT_WIN){
     try{ if(typeof window.winClosePromptShown === 'function') window.winClosePromptShown(); }catch(e){}
   }
-  const ok = await openConfirm({ text: '有未保存的修改，确定放弃并关闭？', okText: '放弃并关闭' });
+  const ok = await openConfirm({ text: t('common.unsaved_confirm'), okText: t('common.discard_and_close') });
   if(!ok){
     if(REWRITE_EDIT_WIN){
       try{ if(typeof window.winCancelClose === 'function') window.winCancelClose(); }catch(e){}
@@ -722,14 +736,14 @@ function applyRewritePresetNew(preset){
   const urlEl = $('#reUrl');
   if(urlEl && preset.url) urlEl.value = String(preset.url);
   const T = reTypeOf(preset.type);
-  setRewriteEditTitle('新建：' + (T ? T.name : '规则'), false);
+  setRewriteEditTitle(t('rewrite.new_title_prefix', { name: (T ? T.name : t('rewrite.rule_fallback_name')) }), false);
   markRewriteBaseline();
 }
 
 // initRewriteEditWindow 独立重写详情窗口的启动入口。
 async function initRewriteEditWindow(){
   document.body.classList.add('rewriteeditwin');
-  setRewriteEditTitle('重写详情', false);
+  setRewriteEditTitle(t('win.title.rewriteeditwin'), false);
   bindAddRule();   // 编辑器 + 保存按钮绑定（内部也会 renderRules/syncRules，无害）
   bindRewriteEditDirty();
   bindRewriteEditClose();
@@ -757,8 +771,8 @@ async function initRewriteEditWindow(){
     window.__rePresetFlowId = '';
     const r = state.rules.find(x => x.id === rid);
     if(!r){
-      toast('该规则已不存在（可能已被删除）');
-      setRewriteEditTitle('重写详情', false);
+      toast(t('rewrite.rule_not_found_short'));
+      setRewriteEditTitle(t('win.title.rewriteeditwin'), false);
     } else {
       // （定板）：只按规则本体载入；不消费任何历史草稿。
       loadRuleToEditor(rid);
@@ -774,7 +788,7 @@ async function initRewriteEditWindow(){
     } else {
       window.__rePresetFlowId = '';
       openTypePicker();   // 新建：**永远**先选类型（不恢复上一次的类型 / 表单）
-      setRewriteEditTitle('新建规则', false);
+      setRewriteEditTitle(t('rewrite.new_rule_title'), false);
     }
   }
   hideBootMask();
@@ -784,7 +798,7 @@ async function initRewriteEditWindow(){
 // 注意函数名：Go 侧 Bind 出来的是 window.openDetailWindow（宿主函数），JS 这里不能同名。
 function openDetailInWindow(){
   const id = state.selectedId || ((state._detailCache && state._detailCache.id) || '');
-  if(!id){ toast('请先选择一个会话'); return; }
+  if(!id){ toast(t('detail.select_flow_first')); return; }
   try{
     localStorage.setItem(DETAIL_REF_KEY, JSON.stringify({id:String(id), batch:currentBatchId()}));
     localStorage.setItem(DETAIL_FLOW_KEY, String(id));
@@ -793,6 +807,6 @@ function openDetailInWindow(){
   try{
     if(typeof window.openDetailWindow === 'function') ok = !!window.openDetailWindow();
   }catch(e){}
-  if(!ok) toast('当前环境不支持独立详情窗口');
+  if(!ok) toast(t('detail.window_unsupported'));
 }
 

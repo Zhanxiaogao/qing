@@ -664,8 +664,8 @@ function renderList(opts){
     if(_lb && isFileTabId(_lb.id) && _lb._missing){
       const cols = (typeof visibleColumns === 'function' ? (visibleColumns() || []).length : 0) || 1;
       body.innerHTML = '<tr class="hist-lazy-row"><td colspan="' + cols + '">' +
-        '<div class="hist-empty file-missing">未找到文件：' + esc(_lb._missingPath || _lb.path || '') +
-        ' <button type="button" class="btn sm file-retry">重试</button></div></td></tr>';
+        '<div class="hist-empty file-missing">' + esc(QI18N.t('fv.file_missing', { path: _lb._missingPath || _lb.path || '' })) +
+        ' <button type="button" class="btn sm file-retry">' + esc(QI18N.t('fv.retry')) + '</button></div></td></tr>';
       updateListStats(0);
       updateSelCount();
       return;
@@ -673,8 +673,8 @@ function renderList(opts){
     if(_lb && isFileTabId(_lb.id) && !Array.isArray(_lb.flows)){
       const cols = (typeof visibleColumns === 'function' ? (visibleColumns() || []).length : 0) || 1;
       const msg = _lb._loadErr
-        ? '<div class="hist-empty file-retry" role="button" tabindex="0">加载失败，点击重试</div>'
-        : '<div class="hist-empty">正在加载文件…</div>';
+        ? '<div class="hist-empty file-retry" role="button" tabindex="0">' + esc(QI18N.t('fv.load_fail_retry')) + '</div>'
+        : '<div class="hist-empty">' + esc(QI18N.t('fv.loading_file')) + '</div>';
       body.innerHTML = '<tr class="hist-lazy-row"><td colspan="' + cols + '">' + msg + '</td></tr>';
       updateListStats(0);
       updateSelCount();
@@ -690,8 +690,8 @@ function renderList(opts){
       }
       const cols = (typeof visibleColumns === 'function' ? (visibleColumns() || []).length : 0) || 1;
       const msg = _lb._loadErr
-        ? '<div class="hist-empty hist-retry" role="button" tabindex="0" title="点击重新加载">加载失败，点击重试</div>'
-        : '<div class="hist-empty">正在加载历史详情…</div>';
+        ? '<div class="hist-empty hist-retry" role="button" tabindex="0" data-tip="' + esc(QI18N.t('fv.click_reload')) + '">' + esc(QI18N.t('fv.load_fail_retry')) + '</div>'
+        : '<div class="hist-empty">' + esc(QI18N.t('fv.loading_history')) + '</div>';
       body.innerHTML = '<tr class="hist-lazy-row"><td colspan="' + cols + '">' + msg + '</td></tr>';
       updateListStats(0);
       updateSelCount();
@@ -809,7 +809,7 @@ function updateListStats(shown){
   // 行数口径：虚拟化后 DOM 里只有窗口内的行，不能再用 body.children.length
   // （它还含上下两个占位行）。统一以「应展示列表」长度为准。
   const rows = (typeof shown === 'number') ? shown : _virt.rows.length;
-  $('#stShown').textContent = '显示: ' + rows;
+  $('#stShown').textContent = QI18N.t('fv.shown', { n: rows });
   updateStatusSelCount();
   updateLiveTabLabel(rows);
   scheduleWorkbenchRefresh();   // 工作台面板开着时，条目右侧的计数跟着实时刷新
@@ -825,9 +825,9 @@ function updateListStatsHeavy(){
   _statsHeavyAt = performance.now();
   const total = activeFlows().length;
   const rows = _virt.rows.length;
-  $('#stTotal').textContent = '总流量: ' + total;
+  $('#stTotal').textContent = QI18N.t('fv.total', { n: total });
   const fc = $('#filterCount');
-  if(fc) fc.textContent = (rows !== total) ? `已过滤 ${total-rows} 条` : '';
+  if(fc) fc.textContent = (rows !== total) ? QI18N.t('fv.filtered', { n: total - rows }) : '';
   // 手机流量的应用名来自后端缓存（CMFA 推送），还没拿到时补拉一次（内部有 5s 最短间隔）
   if(hasUnknownAppPackage()) scheduleAppMetaRefresh();
   updateFindStats();   // 命中 N 条（其中 K 条未加载）在重活里算，避免每帧扫命中集合
@@ -859,7 +859,7 @@ let _liveTabIndRaf = 0;
 function updateLiveTabLabel(shown){
   const el = document.querySelector('#listTabs .ltab[data-key="live"] .lt-label');
   if(!el) return;
-  const txt = `调试(${liveTabCount(shown)})`;
+  const txt = QI18N.t('fv.debug_tab', { n: liveTabCount(shown) });
   if(el.textContent === txt) return;   // 文本没变就没有宽度变化，不必再量一次布局
   el.textContent = txt;
   // 将滑块宽度的布局测量延至下一帧 rAF，避免在每次 SSE 刷屏写完表格与标签文本后立即触发强制同步布局。

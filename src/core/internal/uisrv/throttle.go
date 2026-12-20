@@ -15,6 +15,7 @@ package uisrv
 // 前后端各写一份迟早漂移（重写规则的中文对照表就踩过这个坑）。
 
 import (
+	"qing/core/internal/i18n"
 	"encoding/json"
 	"io"
 	"net/http"
@@ -51,7 +52,7 @@ func (a *Server) handleThrottle(w http.ResponseWriter, r *http.Request) {
 		if idx, msg := validateThrottleProfiles(in.Profiles); msg != "" {
 			writeJSON(w, 400, map[string]interface{}{
 				"status":  "error",
-				"message": "第 " + strconv.Itoa(idx+1) + " 条规则：" + msg,
+				"message": a.tReq(r, i18n.KeyCoreErrThrottleRuleInvalid, "n", idx+1, "msg", msg),
 			})
 			return
 		}
@@ -109,7 +110,7 @@ func (a *Server) handleThrottleImport(w http.ResponseWriter, r *http.Request) {
 	if err := json.Unmarshal(raw, &cfg); err != nil {
 		var arr []proxy.ThrottleProfile
 		if err2 := json.Unmarshal(raw, &arr); err2 != nil {
-			writeJSON(w, 400, map[string]interface{}{"status": "error", "message": "JSON 既不是配置对象也不是规则数组"})
+			writeJSON(w, 400, map[string]interface{}{"status": "error", "message": a.tReq(r, i18n.KeyCoreErrThrottleJsonShape)})
 			return
 		}
 		cfg = proxy.ThrottleConfig{Enabled: true, Profiles: arr, Index: len(arr) - 1}
@@ -122,7 +123,7 @@ func (a *Server) handleThrottleImport(w http.ResponseWriter, r *http.Request) {
 	if idx, msg := validateThrottleProfiles(cfg.Profiles); msg != "" {
 		writeJSON(w, 400, map[string]interface{}{
 			"status":  "error",
-			"message": "第 " + strconv.Itoa(idx+1) + " 条规则缺失：" + msg,
+			"message": a.tReq(r, i18n.KeyCoreErrThrottleRuleMissing, "n", idx+1, "msg", msg),
 		})
 		return
 	}
@@ -177,33 +178,33 @@ func validateThrottleProfiles(profiles []proxy.ThrottleProfile) (int, string) {
 		// url → 旧值（主机 AND 路径），只为兼容既有数据。
 		if pr.Match == proxy.ThrottleMatchPath {
 			if strings.TrimSpace(pr.Path) == "" {
-				return i, "选了「路径」就必须填路径"
+				return i, i18n.TActive(i18n.KeyCoreThPathRequired)
 			}
 			if pr.Mode != proxy.ThrottleDelay && pr.Mode != proxy.ThrottleMinDur {
-				return i, "「路径」只支持延迟放行 / 最小耗时（带宽与每块延迟按连接生效，无法按路径）"
+				return i, i18n.TActive(i18n.KeyCoreThPathDelayOnly)
 			}
 		} else {
 			if strings.TrimSpace(pr.Host) == "" {
-				return i, "域名必填（支持 * 和 ? 通配符）"
+				return i, i18n.TActive(i18n.KeyCoreThDomainRequired)
 			}
 			if pr.Match == proxy.ThrottleMatchURL {
 				if strings.TrimSpace(pr.Path) == "" {
-					return i, "选了「域名+路径」就必须填路径"
+					return i, i18n.TActive(i18n.KeyCoreThDompathRequired)
 				}
 				if pr.Mode != proxy.ThrottleDelay && pr.Mode != proxy.ThrottleMinDur {
-					return i, "「域名+路径」只支持延迟放行 / 最小耗时（带宽与每块延迟按连接生效，无法按路径）"
+					return i, i18n.TActive(i18n.KeyCoreThDompathDelayOnly)
 				}
 			}
 		}
 		if pr.Mode == proxy.ThrottleDelay {
 			req, resp := pr.ThrottleDelays()
 			if req.MinMs <= 0 && req.MaxMs <= 0 && resp.MinMs <= 0 && resp.MaxMs <= 0 {
-				return i, "延迟放行至少要填一个阶段的延迟（请求或响应）"
+				return i, i18n.TActive(i18n.KeyCoreThDelayRequired)
 			}
 		}
 		if pr.Mode == proxy.ThrottleMinDur {
 			if pr.MinDuration.MinMs <= 0 && pr.MinDuration.MaxMs <= 0 {
-				return i, "最小耗时至少要填一个时长"
+				return i, i18n.TActive(i18n.KeyCoreThMinDurRequired)
 			}
 		}
 	}
@@ -219,13 +220,13 @@ func normalizeThrottleDeviceScope(cfg *proxy.ThrottleConfig) (int, string) {
 	cfg.DeviceScope = normalizeThrottleDeviceScopeValue(cfg.DeviceScope, false)
 	cfg.DeviceIDs = cleanThrottleDeviceIDs(cfg.DeviceIDs)
 	if cfg.DeviceScope == proxy.ThrottleDeviceSelected && len(cfg.DeviceIDs) == 0 {
-		return -1, "已选「指定设备」，请至少勾选一台设备"
+		return -1, i18n.TActive(i18n.KeyCoreThPickDevice)
 	}
 	for i := range cfg.Profiles {
 		cfg.Profiles[i].DeviceScope = normalizeThrottleDeviceScopeValue(cfg.Profiles[i].DeviceScope, true)
 		cfg.Profiles[i].DeviceIDs = cleanThrottleDeviceIDs(cfg.Profiles[i].DeviceIDs)
 		if cfg.Profiles[i].DeviceScope == proxy.ThrottleDeviceSelected && len(cfg.Profiles[i].DeviceIDs) == 0 {
-			return i, "已选「指定设备」，请至少勾选一台设备"
+			return i, i18n.TActive(i18n.KeyCoreThPickDevice)
 		}
 	}
 	return -1, ""
@@ -274,5 +275,5 @@ func throttleDeviceScopeMsg(idx int, msg string) string {
 	if idx < 0 {
 		return msg
 	}
-	return "第 " + strconv.Itoa(idx+1) + " 条规则：" + msg
+	return i18n.TActive(i18n.KeyCoreErrThrottleRuleInvalid, "n", idx+1, "msg", msg)
 }

@@ -760,7 +760,7 @@ body.zen #histSplitter{display:none}
   .fontpick-search{border:none;border-bottom:1px solid var(--qm-div);border-radius:0;background:transparent}
   .fontpick-search:focus{box-shadow:none;border-bottom-color:var(--accent)}
   .fontpick-list{max-height:240px;overflow:auto;padding:4px}
-  .fontpick-opt{display:flex;align-items:center;justify-content:space-between;gap:10px;
+  .fontpick-opt{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:28px;box-sizing:border-box;
     padding:6px 10px;border-radius:var(--r-sm);cursor:pointer;font-size:var(--fs-2);color:var(--fg2);
     transition:background-color var(--m-micro) var(--ease-enter),color var(--m-micro) var(--ease-enter)}
   .fontpick-opt:hover{background:var(--qm-hover);color:var(--fg)}
@@ -787,7 +787,7 @@ body.zen #histSplitter{display:none}
   pre.code{
     background:var(--bg);border:1px solid var(--line);border-radius:var(--r-md);
     padding:10px 12px;overflow:auto;font-size:var(--fs-2);
-    font-family:var(--font-mono);color:var(--codefg);white-space:pre-wrap;word-break:break-all;
+    font-family:var(--font-mono);color:var(--k-codefg, var(--codefg));white-space:pre-wrap;word-break:break-all;
   }
   .empty{display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;color:var(--fg3);gap:8px}
   .empty svg{opacity:.35}

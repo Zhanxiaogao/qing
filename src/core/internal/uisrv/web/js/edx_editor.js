@@ -102,7 +102,7 @@ var EDX = (function(){
         if(++guard > 20000){ st.capped = true; break; }   // 防病态正则拖死界面
       }
     }catch(e){
-      st.err = '正则无效'; st.hits = []; st.cur = -1; paintHits(st); return;
+      st.err = QI18N.t('ex.regex_invalid'); st.hits = []; st.cur = -1; paintHits(st); return;
     }
     if(!st.hits.length){ st.cur = -1; paintHits(st); return; }
     if(oldHit){
@@ -208,11 +208,11 @@ var EDX = (function(){
       return;
     }
     if(!st.hits.length){
-      QFINDBAR.setStatus(st.w, { text: '无结果', bad: true, hasHits: false, boxBad: false });
+      QFINDBAR.setStatus(st.w, { text: QI18N.t('common.no_results'), bad: true, hasHits: false, boxBad: false });
       return;
     }
     QFINDBAR.setStatus(st.w, {
-      text: '第 ' + (st.cur + 1) + '/' + st.hits.length + (st.capped ? '+' : '') + ' 项',
+      text: QI18N.t('ex.hit_pos', { cur: st.cur + 1, total: st.hits.length, cap: st.capped ? '+' : '' }),
       bad: false,
       hasHits: true,
       boxBad: false
@@ -300,7 +300,7 @@ var EDX = (function(){
     compute(st);
     paintHits(st);
     updCount(st);
-    toast('已替换 ' + n + (st.capped ? '+' : '') + ' 处');
+    toast(QI18N.t('ex.replaced_n', { n: n, cap: st.capped ? '+' : '' }));
   }
 
   // ---------- 压缩 / 美化 ----------
@@ -343,7 +343,7 @@ var EDX = (function(){
   // JSON.parse 报错 ⇒ 行列。不同 WebView2 / V8 给的字段不一样（position 或 line+column），
   // 统一自己数一遍，保证「第 X 行第 Y 列」在任何版本上都指同一个字符。
   function jsonErrPos(text, e){
-    var msg = String((e && e.message) || 'JSON 语法错误');
+    var msg = String((e && e.message) || QI18N.t('ex.json_syntax_err'));
     var pos = -1, m = /position\s+(\d+)/i.exec(msg);
     if(m) pos = Number(m[1]);
     else {
@@ -400,17 +400,17 @@ var EDX = (function(){
     var type = detectType(st);
     var v = st.h.get();
     if(type === 'text'){
-      toast('不是 JSON/XML 文本，未处理');          // 定板：非可处理内容只提示、内容不动
+      toast(QI18N.t('ex.not_json_xml'));          // 定板：非可处理内容只提示、内容不动
       return;
     }
     if(type === 'xml' || type === 'html'){
-      if(kind === 'min'){ toast('XML/HTML 不支持压缩'); return; }
+      if(kind === 'min'){ toast(QI18N.t('ex.xml_no_minify')); return; }
       var px = xmlPretty(v);
-      if(px === v){ toast('已是美化格式'); return; }
+      if(px === v){ toast(QI18N.t('ex.already_pretty')); return; }
       if(!applyText(st, 0, v.length, px)) return;
       if(st.open){ compute(st, true); paintHits(st); syncGeom(st); }
       updCount(st);
-      toast('已美化');
+      toast(QI18N.t('ex.prettified'));
       return;
     }
     // JSON（剥掉 BOM / 反 XSSI 前缀再解析，避免合法内容被挡）
@@ -418,22 +418,22 @@ var EDX = (function(){
     // ：美化/压缩是 parse→stringify（重排 token，不是只重排空白），会**静默改值**：
     // {"id":1234567890123456789} → …800、1e400 → null。这是要重发出去的请求体 ⇒ 先拦。
     var risky = jsonNumberRisk(pre.text);
-    if(risky){ toast('含超长数字/超大指数（' + risky + '），重排会改值，已取消'); return; }
+    if(risky){ toast(QI18N.t('ex.risky_number', { val: risky })); return; }
     try{ obj = JSON.parse(pre.text); }
     catch(e){
       var p = jsonErrPos(pre.text, e);
       var at = Math.min(v.length, p.pos + pre.offset);
       selectRange(st, at, Math.min(v.length, at + 1));
-      toast('JSON 格式错误：第 ' + p.line + ' 行第 ' + p.column + ' 列 · ' + p.msg);
+      toast(QI18N.t('ex.json_fmt_err', { line: p.line, col: p.column, msg: p.msg }));
       return;
     }
     var out = (kind === 'min') ? JSON.stringify(obj) : JSON.stringify(obj, null, 2);
     if(out == null) return;
-    if(out === v){ toast(kind === 'min' ? '已是压缩格式' : '已是美化格式'); return; }
+    if(out === v){ toast(kind === 'min' ? QI18N.t('ex.already_minified') : QI18N.t('ex.already_pretty')); return; }
     if(!applyText(st, 0, v.length, out)) return;
     if(st.open){ compute(st, true); paintHits(st); syncGeom(st); }
     updCount(st);
-    toast(kind === 'min' ? '已压缩' : '已美化');
+    toast(kind === 'min' ? QI18N.t('ex.minified') : QI18N.t('ex.prettified'));
   }
 
   function updActs(st){
@@ -442,8 +442,8 @@ var EDX = (function(){
     var on = (type === 'json' || type === 'xml' || type === 'html');
     st.bMin.disabled = false;                       // 定板：不禁用，点了给 toast 反馈
     st.bMax.disabled = false;
-    st.bMin.title = on ? '压缩成一行（解析后重排）' : '当前正文不是 JSON/XML';
-    st.bMax.title = on ? '美化（2 空格缩进）' : '当前正文不是 JSON/XML';
+    if (on) QI18N.setTip(st.bMin, 'ex.minify_tip'); else QI18N.setTip(st.bMin, 'ex.not_json_xml_tip');
+    if (on) QI18N.setTip(st.bMax, 'ex.pretty_tip'); else QI18N.setTip(st.bMax, 'ex.not_json_xml_tip');
   }
 
   // ---------- 面板 ----------
@@ -452,7 +452,7 @@ var EDX = (function(){
     w.hidden = true;
     w._edxSt = st;
 
-    var chev = el('button', 'qfind-btn edx-ico edx-chev', '\u203a'); chev.type = 'button'; chev.title = '展开/收起替换';
+    var chev = el('button', 'qfind-btn edx-ico edx-chev', '\u203a'); chev.type = 'button'; QI18N.setTip(chev, 'ex.toggle_replace');
     var ui = QFINDBAR.createFindRow({
       leadingEl: chev,
       rowClass: 'edx-frow',
@@ -460,16 +460,16 @@ var EDX = (function(){
       optClass: 'edx-tog',
       countClass: 'edx-cnt',
       btnClass: 'edx-ico',
-      placeholder: '查找…'
+      placeholder: QI18N.t('common.find_placeholder')
     });
     var frow = ui.row, qin = ui.qin, tCs = ui.tCs, tRe = ui.tRe, cnt = ui.cnt,
         bPrev = ui.bPrev, bNext = ui.bNext, bClose = ui.bClose;
 
     var rrow = el('div', 'edx-rrow');
     rrow.hidden = true;
-    var rin = el('input', 'edx-r'); rin.type = 'text'; rin.spellcheck = false; rin.placeholder = '替换';
-    var bOne = el('button', 'edx-rep', '替换'); bOne.type = 'button'; bOne.title = '替换当前命中';
-    var bAll = el('button', 'edx-rep', '全部替换'); bAll.type = 'button'; bAll.title = '替换全部命中（可一次撤销）';
+    var rin = el('input', 'edx-r'); rin.type = 'text'; rin.spellcheck = false; rin.placeholder = QI18N.t('ex.replace');
+    var bOne = el('button', 'edx-rep', QI18N.t('ex.replace')); bOne.type = 'button'; QI18N.setTip(bOne, 'ex.replace_cur');
+    var bAll = el('button', 'edx-rep', QI18N.t('ex.replace_all')); bAll.type = 'button'; QI18N.setTip(bAll, 'ex.replace_all_tip');
     [rin, bOne, bAll].forEach(function(n){ rrow.appendChild(n); });
 
     w.appendChild(frow);
@@ -730,14 +730,14 @@ var EDX = (function(){
             { tag: Qc.tags.operator, color: 'var(--hl-operator, inherit)' },
             { tag: Qc.tags.variableName, color: 'var(--hl-variable, inherit)' },
             { tag: Qc.tags.typeName, color: 'var(--hl-type, inherit)' },
-            { tag: Qc.tags.className, color: 'var(--hl-title-class, var(--hl-type, inherit))' },
-            { tag: Qc.tags.regexp, color: 'var(--hl-regexp, inherit)' },
-            { tag: Qc.tags.escape, color: 'var(--hl-char-escape, inherit)' },
-            { tag: [Qc.tags.link, Qc.tags.url], color: 'var(--hl-link, inherit)' },
+            { tag: Qc.tags.className, color: 'var(--hl-title-class, var(--hl-class, var(--hl-type, inherit)))' },
+            { tag: Qc.tags.regexp, color: 'var(--hl-regexp, var(--hl-string, inherit))' },
+            { tag: Qc.tags.escape, color: 'var(--hl-char-escape, var(--hl-regexp, var(--hl-literal, inherit)))' },
+            { tag: [Qc.tags.link, Qc.tags.url], color: 'var(--hl-link, var(--hl-string, inherit))' },
             { tag: Qc.tags.heading, color: 'var(--hl-section, inherit)' },
             { tag: Qc.tags.strong, color: 'var(--hl-strong, inherit)' },
             { tag: Qc.tags.emphasis, color: 'var(--hl-emphasis, inherit)' },
-            { tag: Qc.tags.invalid, color: 'var(--hl-deletion, inherit)' }
+            { tag: Qc.tags.invalid, color: 'var(--hl-deletion, var(--hl-name, inherit))' }
           ])),
           themeC.of(mkTheme(t, isDarkNow()))
         ]
@@ -834,8 +834,8 @@ var EDX = (function(){
 
     var bar = q1(opts.acts);
     if(bar){
-      var bMin = el('button', 'edx-act re-link', '压缩'); bMin.type = 'button';
-      var bMax = el('button', 'edx-act re-link', '美化'); bMax.type = 'button';
+      var bMin = el('button', 'edx-act re-link', QI18N.t('ex.minify')); bMin.type = 'button';
+      var bMax = el('button', 'edx-act re-link', QI18N.t('ex.pretty')); bMax.type = 'button';
       bMin.addEventListener('click', function(){ transform(st, 'min'); });
       bMax.addEventListener('click', function(){ transform(st, 'max'); });
       bar.appendChild(bMin); bar.appendChild(bMax);
@@ -915,7 +915,7 @@ var EDX = (function(){
           if(p && typeof E === 'object' && E && typeof E.code === 'string'){
             var before = E.code.slice(0, from);
             var lines = before.split('\n');
-            p.textContent = '行 ' + lines.length + ', 列 ' + (lines[lines.length - 1].length + 1);
+            p.textContent = QI18N.t('ex.cursor_pos', { line: lines.length, col: lines[lines.length - 1].length + 1 });
           }
         }catch(e){}
       } });
@@ -958,86 +958,13 @@ function bindListKeyboard(){
     if(isTypingEl(document.activeElement)) return;
     // 只读字段（.ro-field）自行处理 Ctrl+A 全选，不参与列表/详情区全选
     if(document.activeElement && document.activeElement.classList && document.activeElement.classList.contains('ro-field')) return;
-    // 录制快捷键态由其它监听负责，这里跳过
-    if(document.querySelector('#scDisplay.rec')) return;
+    // 录制快捷键态由快捷键窗口负责，这里跳过
+    if(window.QSC && QSC.isRecording && QSC.isRecording()) return;
 
     const key = e.key;
 
-
-
-    // 结构化搜索行打开时，Esc 关闭（由 bindFindRowsOnce 统一处理）
-
-    // Ctrl+Shift+C = 复制 cURL。必须排在 Ctrl+C 之前：按住 Shift 时 key 是 'C'。
-    if((e.ctrlKey || e.metaKey) && e.shiftKey && (key === 'c' || key === 'C')){
-      e.preventDefault();
-      const fs = (typeof selectedVisibleFlows === 'function') ? selectedVisibleFlows() : (curFlow() ? [curFlow()] : []);
-      if(fs.length) copyAsCurl(fs);
-      return;
-    }
-    // **更正**：**不要在这里绑 Ctrl+Shift+R**（清空会话）——
-    // 它由**可配置快捷键系统**负责：`SC_DEFAULT = {ctrl:true,shift:true,alt:false,key:'r'}`（`:12734`）
-    // + 匹配 `scMatch(e)`（`:12837`）+ **文档捕获阶段**的监听（`:12870-12895`，末尾 `, true`）→ `doClearFlows`。
-    // 误判「此前根本没绑」（当时只在同一行 grep `shiftKey`+`'r'`，漏了 `scMatch` 这层间接）
-    // 而在此补了一份 ⇒ **一次按键触发两次清空**（断言实测 `clearCalled=2`）⇒ 撤除。
-    // Ctrl+Shift+I = 对选中会话打开 AI 助手。
-    if((e.ctrlKey || e.metaKey) && e.shiftKey && !e.altKey && (key === 'i' || key === 'I')){
-      e.preventDefault();
-      openAIOperation();
-      return;
-    }
-    if((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && (key === 'l' || key === 'L')){
-      if(state.selectedId){
-        e.preventDefault();
-        if(virtEnsureVisible(state.selectedId)) paintSelection();
-      }
-      return;
-    }
-    // 复用既有 openDetailInWindow（详情区右键「新窗口打开」同款，函数声明 ⇒ 已提升）：
-    // 写 localStorage 的 qing.detail.flowId → 请 Go 侧开独立窗口；宿主函数不存在时只 toast，不抛错。
-    // 见 SPEC/ref §10
-    // 原文：`Control+1/2/…/9` 按索引 / `Control+0` 右侧 / `Control+[` 向左 / `Control+]` 向右 / `Control+-` 上一次的Tab。
-    if((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && (key === '[' || key === ']')){
-      e.preventDefault();
-      listTabStep(key === ']' ? 1 : -1);
-      return;
-    }
-    if((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && (key === '-' || key === '_')){
-      e.preventDefault();
-      listTabBack();
-      return;
-    }
-    if((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && /^[0-9]$/.test(key)
-       && (typeof scHLMod === 'undefined' || scHLMod !== 'ctrl')){
-      // ⚠ 高亮修饰键若被用户改成 Ctrl（scHLMod==='ctrl'），Ctrl+1..5 属于「高亮」，这里让位。
-      e.preventDefault();
-      listTabByIndex(key === '0' ? -1 : Number(key) - 1);
-      return;
-    }
-    // 见 SPEC/ref §10
-    // 复用既有 `replayFlow(f)`（会话右键「重发」同一条链，`:7427`）；`replayBlockReason` 会负责不可重发的提示。
-    // 无选中会话时**放行**（不吞按键）；输入框由本处理器开头的 isTypingEl 守卫保护。
-    if((e.ctrlKey || e.metaKey) && e.shiftKey && !e.altKey && key === 'Enter'){
-      const _fs = (typeof selectedVisibleFlows === 'function') ? selectedVisibleFlows() : [];
-      if(_fs.length > 1){ e.preventDefault(); toast('仅支持单条会话操作'); return; }
-      const _f = _fs[0] || curFlow();
-      if(_f && window.QRest && typeof window.QRest.composeFromFlow === 'function'){ e.preventDefault(); window.QRest.composeFromFlow(_f); return; }
-      if(_f){ e.preventDefault(); rpdOpen(_f); return; }
-    }
-    if((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && key === 'Enter'){
-      const _fs = (typeof selectedVisibleFlows === 'function') ? selectedVisibleFlows() : [];
-      if(_fs.length > 1){ e.preventDefault(); replayFlowsN(_fs, 1, 0, 0, false); return; }
-      const _f = _fs[0] || curFlow();
-      if(_f){ e.preventDefault(); replayFlow(_f); return; }
-    }
-    if((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && (key === 'n' || key === 'N')){
-      e.preventDefault();
-      openDetailInWindow();
-      return;
-    }
-    // Ctrl+C = 复制 URL，**上下文感知**：只在「列表区且没有文本选区」时接手，其余一律放行 ——
-    // · 输入框 / 只读字段：上面的守卫已经 return（保留原生复制）
-    // · 有文本选区：放行（保住详情区与列表里选中文本的复制）
-    // · 焦点/最后交互在详情区：放行
+    // 其余全局命令已统一收编至 QSC（shortcuts_registry.js）；这里仅保留上下文感知的基础操作。
+    // Ctrl+C = 复制 URL，上下文感知：只在「列表区且没有文本选区」时接手，其余一律放行。
     if((e.ctrlKey || e.metaKey) && !e.shiftKey && (key === 'c' || key === 'C')){
       if(hasTextSelection()) return;
       const ae = document.activeElement;
@@ -1047,7 +974,7 @@ function bindListKeyboard(){
       e.preventDefault();
       const _fs2 = (typeof selectedVisibleFlows === 'function') ? selectedVisibleFlows() : [];
       if(_fs2.length > 1 && typeof copyFlowPart === 'function'){ copyFlowPart(_fs2, 'url'); return; }
-      const fc2 = _fs2[0] || curFlow(); if(fc2) copyText(flowURL(fc2), '已复制 URL');
+      const fc2 = _fs2[0] || curFlow(); if(fc2) copyText(flowURL(fc2), QI18N.t('fg.copied_label', { label: 'URL' }));
       return;
     }
     // Enter = 打开详情。只在焦点确实落在列表（或 body）上时触发，避免在弹窗/按钮上误触；
@@ -1060,32 +987,7 @@ function bindListKeyboard(){
       }
       return;
     }
-    // Ctrl+O = 打开 HAR（Chromium 默认是「打开文件」，必须 preventDefault）
-    if((e.ctrlKey || e.metaKey) && !e.shiftKey && (key === 'o' || key === 'O')){
-      e.preventDefault();
-      importFlowsFile('har');
-      return;
-    }
-    if((e.ctrlKey || e.metaKey) && !e.shiftKey && (key === 'u' || key === 'U')){
-      e.preventDefault();
-      toast('查看 URL 弹窗暂未实现，敬请期待');
-      return;
-    }
     const ek = window.QPLAT ? QPLAT.eventKey(e) : String(key || '').toLowerCase();
-    if(e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey && ek === 's'){
-      e.preventDefault();
-      const _fscg = (typeof selectedVisibleFlows === 'function') ? selectedVisibleFlows() : [];
-      if(_fscg.length > 1){ toast('仅支持单条会话操作'); return; }
-      const fcg = _fscg[0] || curFlow(); if(fcg) codegenOpen(fcg);
-      return;
-    }
-    if(e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey && ek === 'u'){
-      e.preventDefault();
-      const _fsqr = (typeof selectedVisibleFlows === 'function') ? selectedVisibleFlows() : [];
-      if(_fsqr.length > 1){ toast('仅支持单条会话操作'); return; }
-      const fc4 = _fsqr[0] || curFlow(); if(fc4) openFlowQR(fc4);
-      return;
-    }
     // 区域感知 Ctrl/Cmd+A
     if((e.ctrlKey || e.metaKey) && (key === 'a' || key === 'A')){
       // 判定当前位于哪个区域：优先看活动元素，其次看选区，最后看最后交互区域

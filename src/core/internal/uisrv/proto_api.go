@@ -17,6 +17,7 @@ import (
 	"strings"
 
 	"qing/core/internal/atomicfile"
+	"qing/core/internal/i18n"
 	"qing/core/internal/proxy"
 )
 
@@ -67,12 +68,12 @@ func (a *Server) handleProtoConfig(w http.ResponseWriter, r *http.Request) {
 	case http.MethodPost:
 		var cfg proxy.ProtoSchemaConfig
 		if err := json.NewDecoder(io.LimitReader(r.Body, 4*1024*1024)).Decode(&cfg); err != nil {
-			writeJSON(w, 400, map[string]string{"error": "JSON 格式错误: " + err.Error()})
+			writeJSON(w, 400, map[string]string{"error": a.tReq(r, i18n.KeyCoreProtoJsonErr, "err", err)})
 			return
 		}
 		st := reg.Load(cfg)
 		if err := a.saveProtoSchemas(reg.Config()); err != nil {
-			writeJSON(w, 500, map[string]string{"error": "保存 proto_schemas.json 失败: " + err.Error()})
+			writeJSON(w, 500, map[string]string{"error": a.tReq(r, i18n.KeyCoreProtoSaveFail, "err", err)})
 			return
 		}
 		writeJSON(w, 200, map[string]any{
@@ -104,7 +105,7 @@ func (a *Server) handleProtoDecode(w http.ResponseWriter, r *http.Request) {
 	}
 	var req protoDecodeReq
 	if err := json.NewDecoder(io.LimitReader(r.Body, 16*1024*1024)).Decode(&req); err != nil {
-		writeJSON(w, 400, map[string]string{"error": "JSON 格式错误: " + err.Error()})
+		writeJSON(w, 400, map[string]string{"error": a.tReq(r, i18n.KeyCoreProtoJsonErr, "err", err)})
 		return
 	}
 	side := strings.ToLower(strings.TrimSpace(req.Side))
@@ -121,7 +122,7 @@ func (a *Server) handleProtoDecode(w http.ResponseWriter, r *http.Request) {
 	if req.RawB64 != "" {
 		b, err := base64.StdEncoding.DecodeString(req.RawB64)
 		if err != nil {
-			writeJSON(w, 400, map[string]string{"error": "rawB64 解码失败: " + err.Error()})
+			writeJSON(w, 400, map[string]string{"error": a.tReq(r, i18n.KeyCoreProtoB64Fail, "err", err)})
 			return
 		}
 		raw = b
@@ -131,7 +132,7 @@ func (a *Server) handleProtoDecode(w http.ResponseWriter, r *http.Request) {
 		if bid != "" && a.hist != nil {
 			hf, err := a.hist.Flow(bid, req.FlowID)
 			if err != nil {
-				writeJSON(w, 404, map[string]string{"error": "历史会话不存在"})
+				writeJSON(w, 404, map[string]string{"error": a.tReq(r, i18n.KeyCoreProtoHistNotFound)})
 				return
 			}
 			f = hf
@@ -139,7 +140,7 @@ func (a *Server) handleProtoDecode(w http.ResponseWriter, r *http.Request) {
 			f = a.srv.FlowByID(req.FlowID)
 		}
 		if f == nil {
-			writeJSON(w, 404, map[string]string{"error": "会话不存在"})
+			writeJSON(w, 404, map[string]string{"error": a.tReq(r, i18n.KeyCoreProtoFlowNotFound)})
 			return
 		}
 		if host == "" {

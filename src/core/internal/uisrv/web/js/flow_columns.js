@@ -32,51 +32,51 @@ const COLUMNS = [
   // 绿=2xx 成功；黄=3xx 重定向 / CONNECT 隧道；红=4xx/5xx/失败；灰=进行中。
   { key:'result',   label:'',          width:28,  def:true,  cls:'cell-result', pinned:true, val:f=>resultDot(f) },
   { key:'id',       label:'ID',        width:81,  def:true,  cls:'cell-id',   sort:f=>numId(f.id), val:f=>String(numId(f.id)) },
-  { key:'icon',     label:'图标',      width:133,  def:true,  cls:'cell-ico',  val:f=>flowIcon(f) },
-  { key:'name',     label:'名称',      width:150, def:false, cls:'path',      sort:f=>flowName(f), val:f=>esc(flowName(f)) },
-  { key:'path',     label:'路径',      width:220, def:false, cls:'path',      sort:f=>flowPath(f), val:f=>esc(flowPath(f)) },
+  { key:'icon',     get label(){ return QI18N.t('fc.icon'); },      width:133,  def:true,  cls:'cell-ico',  val:f=>flowIcon(f) },
+  { key:'name',     get label(){ return QI18N.t('col.name'); },      width:150, def:false, cls:'path',      sort:f=>flowName(f), val:f=>esc(flowName(f)) },
+  { key:'path',     get label(){ return QI18N.t('fc.path'); },      width:220, def:false, cls:'path',      sort:f=>flowPath(f), val:f=>esc(flowPath(f)) },
   { key:'url',      label:'URL',       width:483, def:true,  cls:'path',      sort:f=>flowURL(f), val:f=>replayMark(f)+esc(flowURL(f)) },
-  { key:'method',   label:'方法',      width:79,  def:true,  cls:'',          sort:f=>f.method||'', val:f=>`<span class="m ${methodClass(f.method)}">${esc(f.method)}</span>` },
+  { key:'method',   get label(){ return QI18N.t('fl.find_method'); },      width:79,  def:true,  cls:'',          sort:f=>f.method||'', val:f=>`<span class="m ${methodClass(f.method)}">${esc(f.method)}</span>` },
   // ：断点「中止」改为断连后，服务端**没回任何状态码**（statusCode=0）。
   // 直接走 statusClass(0) 会落进 s2（绿色）—— 看起来像「请求成功」，与事实相反。
   // 所以「有错误且无状态码」时一律用灰色 s0（新增的「无响应」档）。
-  { key:'status',   label:'状态码',    width:67,  def:true,  cls:'',          sort:f=>f.statusCode||0, val:f=>`<span class="${statusClassFor(f)}">${f.statusCode||'—'}</span>` },
-  { key:'protocol', label:'协议',      width:80,  def:false, cls:'',          sort:f=>f.protocol||'', val:f=>esc(f.protocol||'') },
-  { key:'host',     label:'域名',      width:160, def:false, cls:'',          sort:f=>f.host||'', val:f=>esc(f.host||'') },
+  { key:'status',   get label(){ return QI18N.t('fl.find_status'); },    width:67,  def:true,  cls:'',          sort:f=>f.statusCode||0, val:f=>`<span class="${statusClassFor(f)}">${f.statusCode||'—'}</span>` },
+  { key:'protocol', get label(){ return QI18N.t('col.proto'); },      width:80,  def:false, cls:'',          sort:f=>f.protocol||'', val:f=>esc(f.protocol||'') },
+  { key:'host',     get label(){ return QI18N.t('col.host'); },      width:160, def:false, cls:'',          sort:f=>f.host||'', val:f=>esc(f.host||'') },
   // 进行中：还没有时长，用占位符而不是 0ms
-  { key:'duration', label:'时长',      width:67,  def:true,  cls:'dur',       sort:f=>f.durationMs||0, val:f=>f.pending?'—':fmtDur(f.durationMs) },
-  { key:'streamId', label:'流ID',      width:64,  def:false, cls:'cell-id',   sort:f=>f.streamId||0, val:f=>f.streamId||'' },
-  { key:'connId',   label:'连接ID',    width:72,  def:false, cls:'cell-id',   sort:f=>f.connId||0, val:f=>f.connId||'' },
-  { key:'source',   label:'捕获源',    width:100, def:false, cls:'',          sort:f=>f.source||'', val:f=>esc(f.source||'') },
+  { key:'duration', get label(){ return QI18N.t('fc.duration'); },      width:67,  def:true,  cls:'dur',       sort:f=>f.durationMs||0, val:f=>f.pending?'—':fmtDur(f.durationMs) },
+  { key:'streamId', get label(){ return QI18N.t('fc.stream_id'); },      width:64,  def:false, cls:'cell-id',   sort:f=>f.streamId||0, val:f=>f.streamId||'' },
+  { key:'connId',   get label(){ return QI18N.t('fc.conn_id'); },    width:72,  def:false, cls:'cell-id',   sort:f=>f.connId||0, val:f=>f.connId||'' },
+  { key:'source',   get label(){ return QI18N.t('fc.source'); },    width:100, def:false, cls:'',          sort:f=>f.source||'', val:f=>esc(f.source||'') },
   // ：来源 = 这条请求是谁发出的（用户 / AI·本机 / AI·操控）
-  { key:'origin',   label:'来源',      width:104, def:false, cls:'cell-origin', sort:f=>flowOriginLabel(f), val:f=>flowOriginBadge(f) },
-  { key:'proxy',    label:'代理',      width:80,  def:false, cls:'',          sort:f=>f.proxyProto||'', val:f=>esc(f.proxyProto||'') },
-  { key:'interceptor', label:'拦截器',  width:96,  def:false, cls:'cell-interceptor', sort:f=>(f.interceptors||[]).join(','), val:f=>flowInterceptors(f) },
+  { key:'origin',   get label(){ return QI18N.t('fc.origin'); },      width:104, def:false, cls:'cell-origin', sort:f=>flowOriginLabel(f), val:f=>flowOriginBadge(f) },
+  { key:'proxy',    get label(){ return QI18N.t('fc.proxy'); },      width:80,  def:false, cls:'',          sort:f=>f.proxyProto||'', val:f=>esc(f.proxyProto||'') },
+  { key:'interceptor', get label(){ return QI18N.t('fl.find_interceptor'); },  width:96,  def:false, cls:'cell-interceptor', sort:f=>(f.interceptors||[]).join(','), val:f=>flowInterceptors(f) },
   // 见 SPEC/ref §10
   // 本机 → 「本机 <IP>」、局域网设备 → 「手机 <IP>」。⚠ 与下面「设备型号」（UA 解析的机型）**语义不同**，两者并存。
-  { key:'devLabel', label:'设备', width:120, def:false, cls:'', sort:f=>flowDevice(f), val:f=>esc(flowDevice(f)) },
-  { key:'remark',   label:'备注',      width:160, def:false, cls:'',          sort:f=>f.remark||'', val:f=>esc(f.remark||'') },
+  { key:'devLabel', get label(){ return QI18N.t('col.device'); }, width:120, def:false, cls:'', sort:f=>flowDevice(f), val:f=>esc(flowDevice(f)) },
+  { key:'remark',   get label(){ return QI18N.t('fl.find_note'); },      width:160, def:false, cls:'',          sort:f=>f.remark||'', val:f=>esc(f.remark||'') },
   // 设备型号：后端从请求头 User-Agent 里「尽力」解析（协议本身没有该字段，抠不到就为空）
-  { key:'device',   label:'设备型号',  width:110, def:false, cls:'',          sort:f=>f.clientModel||'', val:f=>esc(f.clientModel||'') },
+  { key:'device',   get label(){ return QI18N.t('fc.device_model'); },  width:110, def:false, cls:'',          sort:f=>f.clientModel||'', val:f=>esc(f.clientModel||'') },
 
   // 地址（分组多选）
   // （需求1）：没有真实上游 IP 的会话（进行中 / 未解密的 CONNECT）显示 "-"，
   // 不再把域名当 IP 展示（后端 openTunnelFlow 已不再拿 host 冒充 ServerIP）。
-  { key:'serverIP',   label:'服务器IP',   group:'addr', width:112, def:true,  cls:'cell-ip', sort:f=>f.serverIP||'', val:f=>esc(f.serverIP||'-') },
-  { key:'serverPort', label:'服务器端口', group:'addr', width:90,  def:false, cls:'cell-ip', sort:f=>f.serverPort||0, val:f=>f.serverPort||'' },
-  { key:'clientIP',   label:'本机IP',     group:'addr', width:120, def:false, cls:'cell-ip', sort:f=>f.clientIP||'', val:f=>esc(f.clientIP||'') },
-  { key:'clientPort', label:'本机端口',   group:'addr', width:90,  def:false, cls:'cell-ip', sort:f=>f.clientPort||0, val:f=>f.clientPort||'' },
+  { key:'serverIP',   get label(){ return QI18N.t('fc.server_ip'); },   group:'addr', width:112, def:true,  cls:'cell-ip', sort:f=>f.serverIP||'', val:f=>esc(f.serverIP||'-') },
+  { key:'serverPort', get label(){ return QI18N.t('fc.server_port'); }, group:'addr', width:90,  def:false, cls:'cell-ip', sort:f=>f.serverPort||0, val:f=>f.serverPort||'' },
+  { key:'clientIP',   get label(){ return QI18N.t('fc.client_ip'); },     group:'addr', width:120, def:false, cls:'cell-ip', sort:f=>f.clientIP||'', val:f=>esc(f.clientIP||'') },
+  { key:'clientPort', get label(){ return QI18N.t('fc.client_port'); },   group:'addr', width:90,  def:false, cls:'cell-ip', sort:f=>f.clientPort||0, val:f=>f.clientPort||'' },
 
   // 时间（分组多选）
-  { key:'reqStart',  label:'请求开始', group:'time', width:130, def:true,  cls:'cell-time', sort:f=>f.reqStartMs||0, val:f=>fmtTimeB(f.reqStartMs) },
-  { key:'reqEnd',    label:'请求结束', group:'time', width:96,  def:false, cls:'cell-time', sort:f=>f.reqEndMs||0, val:f=>fmtTimeB(f.reqEndMs) },
-  { key:'respStart', label:'响应开始', group:'time', width:110, def:false, cls:'cell-time', sort:f=>f.respStartMs||0, val:f=>fmtTimeB(f.respStartMs) },
-  { key:'respEnd',   label:'响应结束', group:'time', width:110, def:false, cls:'cell-time', sort:f=>f.respEndMs||0, val:f=>fmtTimeB(f.respEndMs) },
+  { key:'reqStart',  get label(){ return QI18N.t('fc.req_start'); }, group:'time', width:130, def:true,  cls:'cell-time', sort:f=>f.reqStartMs||0, val:f=>fmtTimeB(f.reqStartMs) },
+  { key:'reqEnd',    get label(){ return QI18N.t('fc.req_end'); }, group:'time', width:96,  def:false, cls:'cell-time', sort:f=>f.reqEndMs||0, val:f=>fmtTimeB(f.reqEndMs) },
+  { key:'respStart', get label(){ return QI18N.t('fc.resp_start'); }, group:'time', width:110, def:false, cls:'cell-time', sort:f=>f.respStartMs||0, val:f=>fmtTimeB(f.respStartMs) },
+  { key:'respEnd',   get label(){ return QI18N.t('fc.resp_end'); }, group:'time', width:110, def:false, cls:'cell-time', sort:f=>f.respEndMs||0, val:f=>fmtTimeB(f.respEndMs) },
 
   // 大小（分组多选）
-  { key:'size',         label:'大小',       group:'size', width:140, def:true,  cls:'cell-size', sort:f=>flowTotalSize(f), val:f=>f.pending?'—':fmtSize(flowTotalSize(f)) },
-  { key:'reqBodySize',  label:'请求体大小', group:'size', width:104, def:false, cls:'cell-size', sort:f=>f.reqBodySize||f.reqSize||0, val:f=>fmtSize(f.reqBodySize||f.reqSize||0) },
-  { key:'respBodySize', label:'响应体大小', group:'size', width:104, def:false, cls:'cell-size', sort:f=>f.respBodySize||f.respSize||0, val:f=>fmtSize(f.respBodySize||f.respSize||0) },
+  { key:'size',         get label(){ return QI18N.t('fc.size'); },       group:'size', width:140, def:true,  cls:'cell-size', sort:f=>flowTotalSize(f), val:f=>f.pending?'—':fmtSize(flowTotalSize(f)) },
+  { key:'reqBodySize',  get label(){ return QI18N.t('fc.req_body_size'); }, group:'size', width:104, def:false, cls:'cell-size', sort:f=>f.reqBodySize||f.reqSize||0, val:f=>fmtSize(f.reqBodySize||f.reqSize||0) },
+  { key:'respBodySize', get label(){ return QI18N.t('fc.resp_body_size'); }, group:'size', width:104, def:false, cls:'cell-size', sort:f=>f.respBodySize||f.respSize||0, val:f=>fmtSize(f.respBodySize||f.respSize||0) },
 
   // 头部信息（可展示指定请求头/响应头的值；分组多选）
   { key:'hdrContentType', label:'Content-Type', group:'header', width:160, def:false, cls:'', sort:f=>headerVal(f.respHeaders,'content-type')||headerVal(f.reqHeaders,'content-type')||f.respContentType||f.reqContentType||'', val:f=>esc(headerVal(f.respHeaders,'content-type')||headerVal(f.reqHeaders,'content-type')||f.respContentType||f.reqContentType||'') },
@@ -85,12 +85,12 @@ const COLUMNS = [
   { key:'hdrServer',      label:'Server',       group:'header', width:140, def:false, cls:'', sort:f=>headerVal(f.respHeaders,'server')||f.respServer||'', val:f=>esc(headerVal(f.respHeaders,'server')||f.respServer||'') },
 
   // appPackage（手机经 CMFA 自报）；展示名/图标口径与工作台「应用程序」分组完全同源（flowApp）。
-  { key:'app',   label:'应用程序', width:170, def:false, cls:'cell-app',
+  { key:'app',   get label(){ return QI18N.t('fc.app'); }, width:170, def:false, cls:'cell-app',
     sort:f=>flowApp(f).value||'', val:f=>flowAppCellHTML(f) },
 
   // 暂不支持（置灰显示）
   // ⇒ 本工具是 Windows 应用，**对齐即不提供**（是按要求隐藏，不是没做）。
-  { key:'appId', label:'应用ID', group:'unsupported', disabled:true, note:'应用ID 在 Windows 不显示' },
+  { key:'appId', get label(){ return QI18N.t('fc.app_id'); }, group:'unsupported', disabled:true, get note(){ return QI18N.t('fc.app_id_win_note'); } },
 ];
 
 // 当前展示的列 key 集合（默认取各列 def）
@@ -138,15 +138,15 @@ function flowIcon(f){
   const ct = (f.respContentType||'').toLowerCase();
   // 1) 隧道/未解密：CONNECT 或 SSL 绕行（无解密明文）
   if(f.method === 'CONNECT' || f.tunnel || f.scheme === 'socks5'){
-    return reqIcon('locked', '未解密（SSL 隧道 / 未装证书或绕行）', 'ico-locked');
+    return reqIcon('locked', QI18N.t('fc.ico_locked'), 'ico-locked');
   }
   // 2) 进行中：尚未收到响应
   if(f.pending || (f.statusCode == null && !f.error)){
-    return reqIcon('link', '进行中', 'ico-pending');
+    return reqIcon('link', QI18N.t('flow.status_pending'), 'ico-pending');
   }
   // 3) 证书请求
   if(ct.includes('application/x-x509') || ct.includes('application/pkix') || ct.includes('application/pkcs')){
-    return reqIcon('certificate', '证书请求', 'ico-cert');
+    return reqIcon('certificate', QI18N.t('fc.ico_cert'), 'ico-cert');
   }
   // 4) WebSocket / SSE（ws 优先用后端标记 —— 摘要里没有 upgrade 头可查）
   if(f.isWebSocket) return reqIcon('chat', 'WebSocket', 'ico-ws');
@@ -159,18 +159,18 @@ function flowIcon(f){
   if(ct.includes('html') || ct.includes('xhtml')) return reqIcon('web', 'HTML', 'ico-html');
   if(ct.includes('javascript')||ct.includes('ecmascript')) return reqIcon('js', 'JavaScript', 'ico-js');
   if(ct.includes('css'))   return reqIcon('css', 'CSS', 'ico-css');
-  if(ct.includes('image') || ct.includes('svg')) return reqIcon('image', '图片', 'ico-image');
-  if(ct.includes('audio')) return reqIcon('music', '音频 / 流媒体', 'ico-audio');
-  if(ct.includes('video')) return reqIcon('video', '视频', 'ico-video');
-  if(ct.includes('zip')||ct.includes('gzip')||ct.includes('compressed')||ct.includes('tar')) return reqIcon('zip', '压缩文件', 'ico-zip');
+  if(ct.includes('image') || ct.includes('svg')) return reqIcon('image', QI18N.t('fl.mime_image'), 'ico-image');
+  if(ct.includes('audio')) return reqIcon('music', QI18N.t('fc.ico_audio'), 'ico-audio');
+  if(ct.includes('video')) return reqIcon('video', QI18N.t('fc.ico_video'), 'ico-video');
+  if(ct.includes('zip')||ct.includes('gzip')||ct.includes('compressed')||ct.includes('tar')) return reqIcon('zip', QI18N.t('fc.ico_zip'), 'ico-zip');
   if(ct.includes('protobuf')||ct.includes('x-protobuf')) return reqIcon('protobuf', 'ProtoBuf', 'ico-pb');
-  if(ct.includes('octet-stream')||ct.includes('binary')) return reqIcon('binary', '八位字节流', 'ico-bin');
+  if(ct.includes('octet-stream')||ct.includes('binary')) return reqIcon('binary', QI18N.t('fc.ico_bin'), 'ico-bin');
   // 6) 文本
-  if(ct.startsWith('text/') || ct.includes('plain')) return reqIcon('raw', '文本', 'ico-raw');
+  if(ct.startsWith('text/') || ct.includes('plain')) return reqIcon('raw', QI18N.t('fl.mime_text'), 'ico-raw');
   // 7) 未识别：空响应 / 非空响应
   const hasBody = (f.respSize||f.respBodySize||f.respBody||'').length || f.respSize || f.respBodySize;
-  return hasBody ? reqIcon('unknown', '未识别类型（非空）', 'ico-unknown')
-                 : reqIcon('zero', '未识别类型（空响应）', 'ico-zero');
+  return hasBody ? reqIcon('unknown', QI18N.t('fc.ico_unknown'), 'ico-unknown')
+                 : reqIcon('zero', QI18N.t('fc.ico_zero'), 'ico-zero');
 }
 
 // 时间格式化：HH:MM:SS.mmm
@@ -210,33 +210,50 @@ function flowURL(f){ return f.url || ((f.scheme||'https')+'://'+(f.host||'')+(f.
 // flowDeviceRaw 给「真实设备名」（工作台分组值、筛选口径、别名键都用它），
 // flowDevice 在它之上套一层用户设的别名（空则回落原名），凡是显示设备名的地方都走它。
 function flowDeviceRaw(f){
-  if(!f) return '本机';
+  if(!f) return '本机'; // i18n-ignore: internal device key
   if(f.deviceName) return f.deviceName;
   const ip = f.clientIP || '';
-  if(!ip) return '本机';
-  return /^(127\.|::1$|0\.0\.0\.0$)/.test(ip) ? ('本机 ' + ip) : ip;
+  if(!ip) return '本机'; // i18n-ignore: internal device key
+  return /^(127\.|::1$|0\.0\.0\.0$)/.test(ip) ? ('本机 ' + ip) : ip; // i18n-ignore: internal device key
+}
+function flowDeviceDisplay(raw){
+  const s = String(raw || '').trim();
+  if(!s) return QI18N.t('fc.local');
+  const a = (typeof workAliasOf === 'function') ? workAliasOf(s) : '';
+  if(a) return a;
+  if(s === '本机') return QI18N.t('fc.local'); // i18n-ignore: internal device key
+  if(s.indexOf('本机 ') === 0) return QI18N.t('fc.local_ip', { ip: s.slice(3) }); // i18n-ignore: internal device key
+  if(s === '手机') return QI18N.t('fc.mobile'); // i18n-ignore: internal device key
+  if(s.indexOf('手机 ') === 0) return QI18N.t('fc.mobile_ip', { ip: s.slice(3) }); // i18n-ignore: internal device key
+  return s;
 }
 // ：请求来源（谁发出的）。空串 = 用户自己的流量（历史数据不带该字段）。
 // 取值见后端 internal/proxy/ai_independent.go：ai-local（AI 自己发的）/ ai-driven（AI 操控设备）。
 function flowOrigin(f){ return (f && f.origin) ? String(f.origin) : ''; }
-function flowOriginLabel(f){
+function flowOriginKey(f){
   const o = flowOrigin(f);
-  if(o === 'ai-local') return 'AI·本机';
-  if(o === 'ai-driven') return 'AI·操控';
-  return '用户';
+  if(o === 'ai-local' || o === 'ai-driven') return o;
+  return 'user';
+}
+function flowOriginLabelByKey(k){
+  if(k === 'ai-local') return QI18N.t('fc.origin_ai_local');
+  if(k === 'ai-driven') return QI18N.t('fc.origin_ai_driven');
+  if(k === 'user' || k === '') return QI18N.t('fc.origin_user');
+  return String(k);
+}
+function flowOriginLabel(f){
+  return flowOriginLabelByKey(flowOriginKey(f));
 }
 function flowOriginBadge(f){
   const o = flowOrigin(f);
   const cls = o ? ' ai' : '';
   let out = '<span class="org-badge' + cls + '">' + flowOriginLabel(f) + '</span>';
-  if(f && f.aiRuleHit) out += '<span class="org-badge hit" title="被 AI 独立规则处理过">AI规则</span>';
+  if(f && f.aiRuleHit) out += '<span class="org-badge hit" data-tip="' + esc(QI18N.t('fc.ai_rule_tip')) + '">' + esc(QI18N.t('fc.ai_rule')) + '</span>';
   return out;
 }
 
 function flowDevice(f){
-  const raw = flowDeviceRaw(f);
-  const a = (typeof workAliasOf === 'function') ? workAliasOf(raw) : '';
-  return a || raw;
+  return flowDeviceDisplay(flowDeviceRaw(f));
 }
 
 // ---- 手机应用信息----
@@ -415,7 +432,7 @@ function appIconURL(value, isPkg){
 function appIconSlotHTML(value, isPkg, slotCls, imgCls){
   const v = String(value || '').trim();
   const fb = `<span class="app-ico-fb-wrap" aria-hidden="true">${appFallbackIconHTML()}</span>`;
-  if(!v || v === '未知应用'){
+  if(!v || v === QI18N.t('fc.unknown_app')){
     return `<span class="${slotCls} is-fb">${fb}</span>`;
   }
   const key = appIconKey(v, !!isPkg);
@@ -441,7 +458,7 @@ function syncAppCellInPlace(td, f){
   const slot = td.firstElementChild;
   if(slot && slot.classList && slot.classList.contains('ci-islot')){
     const curKey = slot.dataset ? slot.dataset.icoKey : '';
-    const isUnknown = (!a.value || a.value === '未知应用');
+    const isUnknown = (!a.value || a.value === QI18N.t('fc.unknown_app'));
     if((isUnknown && !curKey) || (!isUnknown && curKey === key)){
       const labelEl = slot.nextElementSibling;
       if(labelEl && labelEl.textContent !== a.label) labelEl.textContent = a.label;
@@ -464,7 +481,7 @@ function syncAppCellInPlace(td, f){
 // 分组值为什么用包名而不是应用名：不同应用可能重名（或都叫「未知应用」），
 // 用包名才能保证不串组；显示名单独查表。
 function flowApp(f){
-  if(!f) return { value:'未知应用', label:'未知应用', pkg:false };
+  if(!f) return { value: QI18N.t('fc.unknown_app'), label: QI18N.t('fc.unknown_app'), pkg:false };
   const pkg = String(f.appPackage || '').trim();
   if(pkg) return { value: pkg, label: APP_META[pkg] || pkg, pkg: true };
   const name = String(f.appName || '').trim();
@@ -475,7 +492,7 @@ function flowApp(f){
     const label = /\.exe$/i.test(name) ? name.slice(0, -4) : name;
     return { value: name, label: label, pkg: false };
   }
-  return { value:'未知应用', label:'未知应用', pkg: false };
+  return { value: QI18N.t('fc.unknown_app'), label: QI18N.t('fc.unknown_app'), pkg: false };
 }
 // 列表「应用程序」列的单元格：图标 + 展示名。口径同 flowApp（工作台分组），
 // 图标走 /api/appicon（本机进程 ?name= / 手机应用 ?pkg=）；无图与未知应用统一显示通用占位图标。
@@ -509,14 +526,14 @@ function flowTotalSize(f){
 // replayMark 列表里的「重放」标记：该会话由重发/重放产生，不是被抓到的流量
 // （内核 Flow.Replay，随摘要下发；与「重写」标记不会同时出现 —— 重放不过规则）。
 function replayMark(f){
-  return (f && f.replay) ? '<span class="rp-mark" title="该会话由「重发 / 重放」产生">重放</span>' : '';
+  return (f && f.replay) ? '<span class="rp-mark" data-tip="' + esc(QI18N.t('fc.replay_tip')) + '">' + esc(QI18N.t('fc.replay')) + '</span>' : '';
 }
 // 拦截器图标（官方：镜像/重写/断点/脚本）
 function flowInterceptors(f){
   const list = f.interceptors || [];
   if(!list.length) return '';
   const map = { mirror:'state_mirror', rewrite:'state_rewrite', breakpoint:'state_breakpoint', script:'state_script' };
-  const title = { mirror:'镜像', rewrite:'重写', breakpoint:'断点', script:'脚本' };
+  const title = { get mirror(){ return QI18N.t('fl.itc_mirror'); }, get rewrite(){ return QI18N.t('fl.itc_rewrite'); }, get breakpoint(){ return QI18N.t('fl.itc_breakpoint'); }, get script(){ return QI18N.t('fl.itc_script'); } };
   return list.map(k => k in map ? `<svg class="fico" viewBox="0 0 24 24" fill="currentColor" width="12" height="12" title="${title[k]}">${REQ_ICONS[map[k]]}</svg>` : '').join('');
 }
 
@@ -561,9 +578,9 @@ function interceptorBadgesHTML(f, side){
     if(!label) return;
     counts[label] = (counts[label] || 0) + interceptorHitSideCount(h, side);
   });
-  const sideName = side === 'resp' ? '响应' : '请求';
+  const sideName = side === 'resp' ? QI18N.t('col.resp') : QI18N.t('col.req');
   return Object.keys(counts).map(label =>
-    `<span class="badge-itc" data-itc-badge="1" title="本${sideName}侧「${esc(label)}」累计命中 ${counts[label]} 次（点击查看明细）">${esc(label)}</span>`
+    `<span class="badge-itc" data-itc-badge="1" data-tip="${esc(QI18N.t('fc.itc_badge_tip', { side: sideName, label: label, count: counts[label] }))}">${esc(label)}</span>`
   ).join('');
 }
 // 类别中文标签：**复用搜索条件那张表**（ITC_LABELS），不另起一份 ——
@@ -580,24 +597,24 @@ const INTERCEPTOR_NO_EDITOR = { gate: 1, mapLocal: 1 };
 function renderInterceptorPanel(f, side){
   // ：按方向分侧 —— 只列本侧命中的规则（老存档无方向时 interceptorHitSideCount 会兜底两侧都算）
   const hits = interceptorSideHits(f, side === 'resp' ? 'resp' : 'req');
-  if(!hits.length) return '<div class="det-scroll"><div class="empty-hdr">（本侧未被拦截器命中）</div></div>';
+  if(!hits.length) return '<div class="det-scroll"><div class="empty-hdr">' + esc(QI18N.t('fc.itc_none_hit')) + '</div></div>';
   const rows = hits.map(h => {
     const label = interceptorKindLabel(h.kind);
-    const name = h.name || label || '(未命名)';
+    const name = h.name || label || QI18N.t('fc.unnamed');
     const kind = String(h.kind || '');
     const id = String(h.id || '');
     let btn;
     if(INTERCEPTOR_NO_EDITOR[kind]){
-      btn = `<button class="itc-open dis" disabled title="${esc(label)} 当前没有独立的编辑界面（只能通过配置 API 修改）">打开</button>`;
+      btn = `<button class="itc-open dis" disabled data-tip="${esc(QI18N.t('fc.itc_no_ui_tip', { label: label }))}">${esc(QI18N.t('fc.open'))}</button>`;
     }else if(!id){
-      btn = '<button class="itc-open dis" disabled title="该规则没有可定位的 id">打开</button>';
+      btn = '<button class="itc-open dis" disabled data-tip="' + esc(QI18N.t('fc.itc_no_id_tip')) + '">' + esc(QI18N.t('fc.open')) + '</button>';
     }else{
-      btn = `<button class="itc-open" data-ih-open="1" data-ih-kind="${esc(kind)}" data-ih-id="${esc(id)}" data-ih-name="${esc(name)}" title="打开该规则（直接打开它的独立详情窗）">打开</button>`;
+      btn = `<button class="itc-open" data-ih-open="1" data-ih-kind="${esc(kind)}" data-ih-id="${esc(id)}" data-ih-name="${esc(name)}" data-tip="${esc(QI18N.t('fc.itc_open_tip'))}">${esc(QI18N.t('fc.open'))}</button>`;
     }
     return `<div class="itc-hit">
-      <span class="itc-hit-kind" title="拦截器类别">${esc(label)}</span>
+      <span class="itc-hit-kind" data-tip="${esc(QI18N.t('fc.itc_kind_tip'))}">${esc(label)}</span>
       <span class="itc-hit-name">${esc(name)}</span>
-      <span class="itc-hit-cnt">(${interceptorHitSideCount(h, side === 'resp' ? 'resp' : 'req')}次)</span>
+      <span class="itc-hit-cnt">${esc(QI18N.t('fc.itc_hits_cnt', { count: interceptorHitSideCount(h, side === 'resp' ? 'resp' : 'req') }))}</span>
       <span class="itc-hit-sp"></span>
       ${btn}
     </div>`;
@@ -616,21 +633,31 @@ const ITC_OPEN_KEY = 'qing.open.interceptor';
 // 为什么不改 BP_NEW_KEY / GW_NEW_KEY / ITC_OPEN_KEY 的格式：那三套正在用、改格式要同步改读取端，风险更大。
 const PRE_KEY = 'qing.prefill';
 function flowPrefillRequest(kind, value){
-  if(!kind || !value) return;
-  try{ localStorage.setItem(PRE_KEY, JSON.stringify({ kind:kind, value:String(value), ts:Date.now() })); }catch(e){}
+  if(!kind || value == null || value === '') return;
+  const payload = (typeof value === 'object')
+    ? Object.assign({ kind: kind, ts: Date.now() }, value)
+    : { kind: kind, value: String(value), ts: Date.now() };
+  try{ localStorage.setItem(PRE_KEY, JSON.stringify(payload)); }catch(e){}
 }
-function flowPrefillApply(kind){
+function flowPrefillApplyObj(kind){
   try{
     const raw = localStorage.getItem(PRE_KEY);
-    if(!raw) return '';
+    if(!raw) return null;
     const o = JSON.parse(raw);
     // 先看清是不是给我的 —— **不是给我的就别动它**：拦截器窗口要连问 mirror / script 两个 kind，
     // 先吃掉一个的话另一个就取不到了。
-    if(!o || o.kind !== kind) return '';
-    if(Date.now() - (o.ts || 0) > 5000) return '';          // 陈旧信号丢弃（TTL 到期自然失效）
+    if(!o || o.kind !== kind) return null;
+    if(Date.now() - (o.ts || 0) > 5000) return null;          // 陈旧信号丢弃（TTL 到期自然失效）
     localStorage.removeItem(PRE_KEY);                       // 确认是给我的才消费 → 只生效一次
-    return String(o.value || '');
-  }catch(e){ return ''; }
+    return o;
+  }catch(e){ return null; }
+}
+function flowPrefillApply(kind){
+  const o = flowPrefillApplyObj(kind);
+  if(!o) return '';
+  if(typeof o.value === 'string') return o.value;
+  if(Array.isArray(o.values) && o.values.length) return String(o.values[0] || '');
+  return '';
 }
 const ITC_OPEN_TTL_MS = 5000;
 
@@ -671,7 +698,7 @@ function openInterceptorTarget(kind, id, name){
   if(kind === 'rewrite'){ openRewriteWindowIfSupported(); return; }
   if(kind === 'breakpoint'){ openBreakpointWin(); return; }
   if(kind === 'mirror' || kind === 'script'){ openInterceptWin(kind); return; }
-  toast('该拦截器没有可打开的管理窗口');
+  toast(QI18N.t('fc.itc_no_win'));
 }
 // 委托绑定一次即可（页签内容每次渲染都是新的 DOM）
 document.addEventListener('click', (e)=>{

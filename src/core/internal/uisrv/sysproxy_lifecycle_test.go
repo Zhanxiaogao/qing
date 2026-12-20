@@ -56,11 +56,24 @@ func TestSystemProxyAddr_NormalizesWildcardListen(t *testing.T) {
 // P1-1 的另一半：归一化必须**贯穿到真正写出去的那一串**。
 // 只改 systemProxyAddr 而 proxyOptions 没用它，等于没改 —— 这条把两者钉在一起。
 func TestProxyOptions_WildcardListenWritesLoopback(t *testing.T) {
-	if runtime.GOOS == "linux" {
-		t.Skip("linux 的 sysops 是桩实现，ProxyServerValue 不展开 Rule/Socks")
-	}
 	cfg := Config{ListenIP: "0.0.0.0", Port: 9000, SysProxyRule: 2}
-	val := proxyOptions(systemProxyAddr("0.0.0.0:9000"), cfg).ProxyServerValue()
+	opts := proxyOptions(systemProxyAddr("0.0.0.0:9000"), cfg)
+	if opts.Server != "127.0.0.1:9000" {
+		t.Fatalf("全网卡监听归一化后 Server 应为 127.0.0.1:9000，实得 %q", opts.Server)
+	}
+	if runtime.GOOS == "linux" {
+		// Linux 的 sysops 是桩实现：ProxyServerValue 原样返回已归一化的 Server，同时 Socks/Rule 字段须准确传递。
+		if val := opts.ProxyServerValue(); val != "127.0.0.1:9000" {
+			t.Fatalf("linux 桩 ProxyServerValue 应为归一化回环地址，实得 %q", val)
+		}
+		cfg.ProxyType = "socks5"
+		optsSocks := proxyOptions(systemProxyAddr(":9000"), cfg)
+		if !optsSocks.Socks || optsSocks.Server != "127.0.0.1:9000" || optsSocks.ProxyServerValue() != "127.0.0.1:9000" {
+			t.Fatalf("linux 桩 socks 选项异常: %+v", optsSocks)
+		}
+		return
+	}
+	val := opts.ProxyServerValue()
 	if val != "http=http://127.0.0.1:9000;https=http://127.0.0.1:9000" {
 		t.Fatalf("全网卡监听写出的系统代理值 = %q，期望回环写法", val)
 	}
@@ -241,11 +254,8 @@ func TestEffectiveSystemProxyType(t *testing.T) {
 	}
 }
 
-// ：Socks 系统代理不仅 UI 可选，真正写出去的值也必须是 socks=...
+// ：Socks 系统代理不仅 UI 可选，真正写出去的值也必须是 socks=...（Linux 桩保留 Socks 标志与归一化地址）。
 func TestSetSysProxyAndRecord_WritesSocks(t *testing.T) {
-	if runtime.GOOS == "linux" {
-		t.Skip("linux 无系统代理实现")
-	}
 	srv := newTestServerWithProxy(t)
 	srv.cfgMu.Lock()
 	srv.cfg.ProxyType = "socks5"
@@ -269,14 +279,18 @@ func TestSetSysProxyAndRecord_WritesSocks(t *testing.T) {
 	if !got.Socks {
 		t.Fatal("写系统代理时没有带 Socks 标志")
 	}
-	if val := got.ProxyServerValue(); val != "socks=127.0.0.1:9000" {
-		t.Fatalf("ProxyServerValue=%q", val)
+	wantVal := "socks=127.0.0.1:9000"
+	if runtime.GOOS == "linux" {
+		wantVal = "127.0.0.1:9000"
+	}
+	if val := got.ProxyServerValue(); val != wantVal {
+		t.Fatalf("ProxyServerValue=%q, want %q", val, wantVal)
 	}
 	srv.cfgMu.Lock()
 	written := srv.cfg.SysProxyWritten
 	srv.cfgMu.Unlock()
-	if written != "socks=127.0.0.1:9000" {
-		t.Fatalf("SysProxyWritten=%q", written)
+	if written != wantVal {
+		t.Fatalf("SysProxyWritten=%q, want %q", written, wantVal)
 	}
 }
 

@@ -444,7 +444,7 @@ func (s *Server) handleH3Request(w http.ResponseWriter, r *http.Request, connHos
 		outReq.ContentLength = int64(len(reqBody))
 	}
 
-	if blocked, why := s.ShouldBlockHost(f.Host); blocked {
+	if blocked, why := s.ShouldBlockHostForClient(f.Host, f.AppName, f.AppPackage); blocked {
 		f.StatusCode = http.StatusForbidden
 		f.Error = "被拦截：" + why
 		f.markInterceptor("gate", "", "", HitDirRequest)

@@ -30,11 +30,14 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"sort"
 	"strings"
 	"sync"
 	"time"
 
+	"qing/core/internal/i18n"
 	"qing/core/internal/sysnet"
+	"qing/core/internal/sysproc"
 )
 
 const (
@@ -378,25 +381,25 @@ func (a *Server) pingAllowed(ip string) bool {
 // - 图标解不开或超限时只丢图标、保留应用名。
 func (a *Server) handleQingAppInfo(w http.ResponseWriter, r *http.Request) {
 	if !isPrivateSource(r.RemoteAddr) {
-		writeJSON(w, http.StatusForbidden, map[string]any{"ok": false, "error": "仅允许私有网段来源"})
+		writeJSON(w, http.StatusForbidden, map[string]any{"ok": false, "error": a.tReq(r, i18n.KeyCoreLanPrivateOnly)})
 		return
 	}
 	body, err := io.ReadAll(http.MaxBytesReader(w, r.Body, maxAppInfoBody))
 	if err != nil {
-		writeJSON(w, http.StatusRequestEntityTooLarge, map[string]any{"ok": false, "error": "请求体过大或读取失败"})
+		writeJSON(w, http.StatusRequestEntityTooLarge, map[string]any{"ok": false, "error": a.tReq(r, i18n.KeyCoreLanBodyTooBig)})
 		return
 	}
 	var push appInfoPush
 	if err := json.Unmarshal(body, &push); err != nil {
-		writeJSON(w, http.StatusBadRequest, map[string]any{"ok": false, "error": "JSON 解析失败"})
+		writeJSON(w, http.StatusBadRequest, map[string]any{"ok": false, "error": a.tReq(r, i18n.KeyCoreLanJsonParseFail)})
 		return
 	}
 	if push.Version != appInfoAPIVersion {
-		writeJSON(w, http.StatusBadRequest, map[string]any{"ok": false, "error": "协议版本不支持"})
+		writeJSON(w, http.StatusBadRequest, map[string]any{"ok": false, "error": a.tReq(r, i18n.KeyCoreLanProtoUnsupported)})
 		return
 	}
 	if len(push.Apps) > maxAppInfoEntries {
-		writeJSON(w, http.StatusRequestEntityTooLarge, map[string]any{"ok": false, "error": "应用条数超限"})
+		writeJSON(w, http.StatusRequestEntityTooLarge, map[string]any{"ok": false, "error": a.tReq(r, i18n.KeyCoreLanAppsLimit)})
 		return
 	}
 
@@ -490,23 +493,23 @@ func (a *Server) handleQingAppInfoMissing(w http.ResponseWriter, r *http.Request
 		return
 	}
 	if !isPrivateSource(r.RemoteAddr) {
-		writeJSON(w, http.StatusForbidden, map[string]any{"ok": false, "error": "仅允许私有网段来源"})
+		writeJSON(w, http.StatusForbidden, map[string]any{"ok": false, "error": a.tReq(r, i18n.KeyCoreLanPrivateOnly)})
 		return
 	}
 	body, err := io.ReadAll(http.MaxBytesReader(w, r.Body, 512<<10))
 	if err != nil {
-		writeJSON(w, http.StatusRequestEntityTooLarge, map[string]any{"ok": false, "error": "请求体过大或读取失败"})
+		writeJSON(w, http.StatusRequestEntityTooLarge, map[string]any{"ok": false, "error": a.tReq(r, i18n.KeyCoreLanBodyTooBig)})
 		return
 	}
 	var req struct {
 		Pkgs []string `json:"pkgs"`
 	}
 	if err := json.Unmarshal(body, &req); err != nil {
-		writeJSON(w, http.StatusBadRequest, map[string]any{"ok": false, "error": "JSON 解析失败"})
+		writeJSON(w, http.StatusBadRequest, map[string]any{"ok": false, "error": a.tReq(r, i18n.KeyCoreLanJsonParseFail)})
 		return
 	}
 	if len(req.Pkgs) > maxAppInfoEntries {
-		writeJSON(w, http.StatusRequestEntityTooLarge, map[string]any{"ok": false, "error": "包名数量超限"})
+		writeJSON(w, http.StatusRequestEntityTooLarge, map[string]any{"ok": false, "error": a.tReq(r, i18n.KeyCoreLanPkgsLimit)})
 		return
 	}
 
@@ -599,6 +602,120 @@ func (a *Server) handleAppMeta(w http.ResponseWriter, r *http.Request) {
 		"apps":  apps,
 		"icons": icons,
 		"rev":   a.appMetaRev.Load(),
+	})
+}
+
+type knownAppItem struct {
+	Value   string `json:"value"`
+	Label   string `json:"label"`
+	Kind    string `json:"kind"` // "local" | "mobile"
+	InFlows bool   `json:"inFlows,omitempty"`
+}
+
+func localAppDisplayLabel(name string) string {
+	n := strings.TrimSpace(name)
+	if len(n) > 4 && strings.EqualFold(n[len(n)-4:], ".exe") {
+		return n[:len(n)-4]
+	}
+	return n
+}
+
+// handleApps 返回聚合后的已知应用列表（本机已登记/活跃进程 + 手机 CMFA 已同步/活跃应用），
+// 供独立网关窗口的「应用程序」匹配项下拉速选使用。
+func (a *Server) handleApps(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodGet {
+		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
+	localMap := map[string]*knownAppItem{}
+	mobileMap := map[string]*knownAppItem{}
+
+	addLocal := func(name string, inFlows bool) {
+		name = strings.TrimSpace(name)
+		if name == "" {
+			return
+		}
+		key := strings.ToLower(name)
+		if it, ok := localMap[key]; ok {
+			if inFlows {
+				it.InFlows = true
+			}
+			return
+		}
+		localMap[key] = &knownAppItem{
+			Value:   name,
+			Label:   localAppDisplayLabel(name),
+			Kind:    "local",
+			InFlows: inFlows,
+		}
+	}
+
+	for _, name := range sysproc.RegisteredAppNames() {
+		addLocal(name, false)
+	}
+
+	a.appMetaMu.RLock()
+	for pkg, m := range a.appMetaCache {
+		pkg = strings.TrimSpace(pkg)
+		if pkg == "" {
+			continue
+		}
+		lbl := strings.TrimSpace(m.label)
+		if lbl == "" {
+			lbl = pkg
+		}
+		mobileMap[pkg] = &knownAppItem{
+			Value: pkg,
+			Label: lbl,
+			Kind:  "mobile",
+		}
+	}
+	a.appMetaMu.RUnlock()
+
+	if a.srv != nil {
+		for _, f := range a.srv.Flows() {
+			if f == nil {
+				continue
+			}
+			if pkg := strings.TrimSpace(f.AppPackage); pkg != "" {
+				if it, ok := mobileMap[pkg]; ok {
+					it.InFlows = true
+				} else {
+					mobileMap[pkg] = &knownAppItem{
+						Value:   pkg,
+						Label:   pkg,
+						Kind:    "mobile",
+						InFlows: true,
+					}
+				}
+			} else if name := strings.TrimSpace(f.AppName); name != "" {
+				addLocal(name, true)
+			}
+		}
+	}
+
+	out := make([]knownAppItem, 0, len(localMap)+len(mobileMap))
+	for _, it := range localMap {
+		out = append(out, *it)
+	}
+	for _, it := range mobileMap {
+		out = append(out, *it)
+	}
+	sort.Slice(out, func(i, j int) bool {
+		if out[i].InFlows != out[j].InFlows {
+			return out[i].InFlows
+		}
+		li, lj := strings.ToLower(out[i].Label), strings.ToLower(out[j].Label)
+		if li != lj {
+			return li < lj
+		}
+		return strings.ToLower(out[i].Value) < strings.ToLower(out[j].Value)
+	})
+
+	w.Header().Set("Cache-Control", "no-store")
+	writeJSON(w, http.StatusOK, map[string]any{
+		"count": len(out),
+		"apps":  out,
 	})
 }
 

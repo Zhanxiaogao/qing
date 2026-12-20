@@ -62,7 +62,7 @@ function bindDetailWindowClose(){
 // 该窗口只显示请求/响应详情：没有列表，选中态由主窗口经 localStorage 传递。
 async function initDetailWindow(){
   document.body.classList.add('detailwin');
-  document.title = '会话详情 — qing';
+  document.title = QI18N.t('gw.win_detail_title');
 
   // 主题：优先尊重 SSR，再由内核配置校正
   applyThemeFromLocalOrSSR();
@@ -92,7 +92,7 @@ async function initDetailWindow(){
   async function load(ref, refresh){
     if(document.hidden) return;
     ref = ref || storedRef();
-    if(!ref.id){ setDetailEmpty('等待主窗口选择会话…'); return; }
+    if(!ref.id){ setDetailEmpty(QI18N.t('gw.wait_main_sel')); return; }
     const key = flowRefKey(ref.id, ref.batch);
     if(key === currentRef && (!refresh || loadingRef === key)) return;
     if(key !== currentRef){
@@ -159,35 +159,35 @@ state.gwMenuId = '';      // 行右键菜单/Delete 指向的那条规则 id（'
 
 const GW_LAYERS = [['l7', 'L7'], ['l4', 'L4']];
 const GW_ACTIONS = {
-  l4: [['allow', '仅允许'], ['bypass', '绕行'], ['block', '屏蔽']],
-  l7: [['allow', '仅允许'], ['bypass', '绕行'], ['block', '屏蔽（出）'], ['blockIn', '屏蔽（入）'],
-       ['suspend', '挂起（出）'], ['suspendIn', '挂起（入）']],
+  get l4(){ return [['allow', QI18N.t('gw.act_allow')], ['bypass', QI18N.t('gw.act_bypass')], ['block', QI18N.t('gw.act_block')]]; },
+  get l7(){ return [['allow', QI18N.t('gw.act_allow')], ['bypass', QI18N.t('gw.act_bypass')], ['block', QI18N.t('gw.act_block_out')], ['blockIn', QI18N.t('gw.act_block_in')],
+       ['suspend', QI18N.t('gw.act_suspend')], ['suspendIn', QI18N.t('gw.act_suspend_in')]]; },
 };
 const GW_RULETYPES = {
-  l4: [['domain', '域名'], ['ip', 'IP/CIDR']],
-  l7: [['domain', '域名'], ['ip', 'IP/CIDR'], ['http', 'HTTP'], ['ws', 'WebSocket']],
+  get l4(){ return [['domain', QI18N.t('fx.domain')], ['ip', 'IP/CIDR'], ['app', QI18N.t('fc.app')]]; },
+  get l7(){ return [['domain', QI18N.t('fx.domain')], ['ip', 'IP/CIDR'], ['app', QI18N.t('fc.app')], ['http', 'HTTP'], ['ws', 'WebSocket']]; },
 };
 // ：每种行为的一句话说明 —— 文案逐条取自参考实现的网关对话框
 // （鼠标悬停时底部那行灰字），L4「屏蔽」参考里没有展示，按同一句式补写。
 const GW_ACTION_DESC = {
   l4: {
-    allow:  '只抓包指定的流量，忽略其它的流量（绕行策略）。',
-    bypass: '忽略指定的流量，不对其进行抓包（绕行策略）。',
-    block:  '屏蔽指定的流量，并立即断开连接。',
+    get allow(){ return QI18N.t('gw.desc_allow'); },
+    get bypass(){ return QI18N.t('gw.desc_bypass'); },
+    get block(){ return QI18N.t('gw.desc_block'); },
   },
   l7: {
-    allow:     '只抓包指定的流量，忽略其它的流量（绕行策略）。',
-    bypass:    '忽略指定的流量，不对其进行抓包（绕行策略）。',
-    block:     '屏蔽客户端发送给服务器的数据，并立即断开连接。',
-    blockIn:   '屏蔽服务器发送给客户端的数据，并立即断开连接。',
-    suspend:   '挂起客户端发送给服务器的数据，但连接仍然会保持。',
-    suspendIn: '挂起服务器发送给客户端的数据，但连接仍然会保持。',
+    get allow(){ return QI18N.t('gw.desc_allow'); },
+    get bypass(){ return QI18N.t('gw.desc_bypass'); },
+    get block(){ return QI18N.t('gw.desc_block_out'); },
+    get blockIn(){ return QI18N.t('gw.desc_block_in'); },
+    get suspend(){ return QI18N.t('gw.desc_suspend'); },
+    get suspendIn(){ return QI18N.t('gw.desc_suspend_in'); },
   },
 };
 // 会话详情「总览」里展示命中行为用（内核下发的是机器值，L4 直接给中文）
 const GW_ACTION_TEXT = {
-  allow: '仅允许', bypass: '绕行', block: '屏蔽（出）', blockIn: '屏蔽（入）',
-  suspend: '挂起（出）', suspendIn: '挂起（入）',
+  get allow(){ return QI18N.t('gw.act_allow'); }, get bypass(){ return QI18N.t('gw.act_bypass'); }, get block(){ return QI18N.t('gw.act_block_out'); }, get blockIn(){ return QI18N.t('gw.act_block_in'); },
+  get suspend(){ return QI18N.t('gw.act_suspend'); }, get suspendIn(){ return QI18N.t('gw.act_suspend_in'); },
 };
 function gwActionText(f){
   const a = (f && f.gatewayAction) || '';
@@ -268,7 +268,7 @@ async function gwLoad(){
     state.gwLoaded = true;
   }catch(e){
     state.gwLoaded = false;
-    if(typeof toast === 'function') toast('网关配置读取失败：' + e.message);
+    if(typeof toast === 'function') toast(QI18N.t('gw.load_fail', { msg: e.message }));
   }
   return state.gwLoaded;
 }
@@ -276,7 +276,7 @@ async function gwSave(silent){
   // 与断点/重写同一道闸门：载入前不许写回
   if(!state.gwLoaded){
     // silent 只影响成功路径；失败一律提示，绝不被 silent 吞掉
-    if(typeof toast === 'function') toast('网关保存失败：网关配置尚未载入');
+    if(typeof toast === 'function') toast(QI18N.t('gw.save_not_loaded'));
     return false;
   }
   // 存盘前把数组重排成界面顺序：网关是**按列表自上而下取第一条命中**，顺序即语义。
@@ -285,23 +285,23 @@ async function gwSave(silent){
     const r = await coreFetch(CORE + '/api/gateway', {
       method:'PUT', headers:{'Content-Type':'application/json'}, body: JSON.stringify(state.gw),
     });
-    if(!r.ok){ toast('网关保存失败：HTTP ' + r.status); return false; }
+    if(!r.ok){ toast(QI18N.t('gw.save_http', { status: r.status })); return false; }
     // 广播给主窗口：顶栏图标与 tooltip 要跟着变（对齐断点/重写的跨窗口同步做法）
     if(typeof signalCrossWindowSync === 'function') signalCrossWindowSync();
     return true;
-  }catch(e){ toast('网关保存失败：' + coreErrText(e)); return false; }
+  }catch(e){ toast(QI18N.t('gw.save_msg', { msg: coreErrText(e) })); return false; }
 }
 
 // 条目行。文件夹内的条目多缩进一级（与断点列表同款）。
 function gwRowHTML(e, inFolder){
   const disabled = !((state.gw && state.gw.enabled) === true);
-  const cond = e.showInList ? '屏蔽' : ((e.rules || []).length + ' 项');
-  const condTxt = ((e.rules || []).map(r => r.url).join('  ') || '（任意）');
+  const cond = e.showInList ? QI18N.t('gw.act_block') : QI18N.t('ms.n_items', { n: (e.rules || []).length });
+  const condTxt = ((e.rules || []).map(r => r.url).join('  ') || QI18N.t('gw.any_paren'));
   return '<tr class="frow' + (!e.enabled ? ' off' : '') + (disabled ? ' gray' : '') + (state.gwSel.has(e.id) ? ' sel' : '') + '" data-id="' + esc(e.id) + '"'
     + (inFolder ? ' data-in-folder="1"' : '') + '>'
     + '<td class="c-chk qlist-chk"><input type="checkbox" class="rwchk" data-act="enable" ' + (e.enabled ? 'checked' : '') + '></td>'
     + '<td><div class="nm">' + (inFolder ? '<span class="rw-ind"></span>' : '<span class="rw-foldind"></span>')
-    + '<span class="u-ellip">' + esc(e.name || '未命名') + '</span></div></td>'
+    + '<span class="u-ellip">' + esc(e.name || QI18N.t('rl.unnamed')) + '</span></div></td>'
     + '<td>' + esc((e.layer || 'l7').toUpperCase()) + '</td>'
     + '<td data-tip="' + esc(condTxt) + '" data-tip-always="1"><span class="gw-tag">' + esc(gwRuleTypeLabel(e)) + '</span> ' + esc(cond) + '</td>'
     + '<td>' + esc(gwActionLabel(e)) + '</td></tr>';
@@ -415,20 +415,20 @@ async function gwMoveToFolder(idsOrId, folder){
   });
   if(!targets.length) return;
   const dest = folder || '';
-  const destName = dest ? ('「' + dest + '」') : '根目录';
+  const destName = dest ? ('「' + dest + '」') : QI18N.t('rl.root_dir');
   const toMove = targets.filter(e => gwFolderOf(e) !== dest);
   const skipped = targets.length - toMove.length;
   if(!toMove.length){
-    toast(targets.length > 1 ? ('选中的规则都已在' + destName + '里了') : ('已经在' + destName + '里了'));
+    toast(targets.length > 1 ? QI18N.t('rl.already_in_dest_multi', { dest: destName }) : QI18N.t('rl.already_in_dest_one', { dest: destName }));
     return;
   }
   toMove.forEach(e => { e.folder = dest; });
   if(dest) gwSetOpen(dest, true);
   gwRender(); await gwSave();
   if(targets.length === 1){
-    toast(dest ? ('已移动到' + destName) : '已移回根目录');
+    toast(dest ? QI18N.t('rl.moved_to', { dest: destName }) : QI18N.t('rl.moved_root'));
   } else {
-    toast('已移动 ' + toMove.length + ' 条到' + destName + (skipped ? ('（跳过 ' + skipped + ' 条已在目标位置）') : ''));
+    toast(QI18N.t('rl.moved_n', { n: toMove.length, dest: destName, skip: skipped ? QI18N.t('rl.moved_skip', { n: skipped }) : '' }));
   }
 }
 async function gwApplyEnabled(ids, on){
@@ -444,8 +444,8 @@ async function gwApplyEnabled(ids, on){
   if(!prev.length) return;
   gwRender();
   const ok = await gwSave(true);
-  if(!ok){ prev.forEach(p => { p[0].enabled = p[1]; }); gwRender(); toast('未保存，已恢复原状态'); return; }
-  toast((on ? '已启用 ' : '已停用 ') + prev.length + ' 条网关规则');
+  if(!ok){ prev.forEach(p => { p[0].enabled = p[1]; }); gwRender(); toast(QI18N.t('bp.unsaved_reverted')); return; }
+  toast(on ? QI18N.t('gw.enabled_n', { n: prev.length }) : QI18N.t('gw.disabled_n', { n: prev.length }));
 }
 function gwBindRows(){
   const tb = document.getElementById('gwRows'); if(!tb || tb.dataset.bound) return;
@@ -496,14 +496,69 @@ function gwBindRows(){
   });
 }
 
+function gwRulePlaceholder(rt){
+  if(rt === 'app') return QI18N.t('gw.ph_app');
+  if(rt === 'ip') return QI18N.t('gw.ph_ip');
+  if(rt === 'domain') return QI18N.t('gw.ph_domain');
+  return '*example.com/*';
+}
+let _gwKnownApps = [];
+let _gwKnownAppsAt = 0;
+let _gwKnownAppsReq = null;
+async function gwLoadKnownApps(force){
+  const now = Date.now();
+  if(!force && _gwKnownApps.length && (now - _gwKnownAppsAt) < 5000) return _gwKnownApps;
+  if(_gwKnownAppsReq) return _gwKnownAppsReq;
+  _gwKnownAppsReq = (async () => {
+    try{
+      const r = await fetch(CORE + '/api/apps', { cache: 'no-store' });
+      if(!r.ok) return _gwKnownApps;
+      const j = await r.json();
+      if(j && Array.isArray(j.apps)){
+        _gwKnownApps = j.apps.filter(it => it && it.value);
+        _gwKnownAppsAt = Date.now();
+        if(window.QCOMBO && typeof QCOMBO.refreshOpen === 'function') QCOMBO.refreshOpen();
+      }
+    }catch(e){}
+    return _gwKnownApps;
+  })();
+  try{ return await _gwKnownAppsReq; } finally { _gwKnownAppsReq = null; }
+}
+function gwAppSuggestOptions(){
+  return (_gwKnownApps || []).map(it => {
+    const isPkg = it.kind === 'mobile';
+    const val = String(it.value || '');
+    const lbl = String(it.label || val);
+    const sub = (lbl && lbl.toLowerCase() !== val.toLowerCase()) ? val : '';
+    const iconHtml = (typeof appIconSlotHTML === 'function')
+      ? appIconSlotHTML(val, isPkg, 'gw-app-islot', 'gw-app-ico')
+      : '';
+    return {
+      value: val,
+      label: lbl,
+      sub: sub,
+      iconHtml: iconHtml,
+      search: lbl + ' ' + val,
+    };
+  });
+}
 function gwDlgRulesRender(){
   const box = document.getElementById('gwDlgRules'); if(!box) return;
   const e = gwDlgCur();
+  const ph = gwRulePlaceholder(e.ruleType);
   box.innerHTML = (e.rules || []).map((r, i) =>
     '<div class="gwd-rule" data-i="' + i + '">'
     + '<input type="checkbox" class="rwchk" data-act="ron" ' + (r.enabled ? 'checked' : '') + '>'
-    + '<input type="text" data-act="rurl" value="' + esc(r.url || '') + '" placeholder="*example.com/*">'
-    + '<button class="x" type="button" data-act="rdel" title="删除这一项">' + qSvg('ic_close') + '</button></div>').join('');
+    + '<input type="text" data-act="rurl" value="' + esc(r.url || '') + '" placeholder="' + esc(ph) + '" autocomplete="off">'
+    + '<button class="x" type="button" data-act="rdel" data-tip="' + esc(QI18N.t('gw.del_item')) + '">' + qSvg('ic_close') + '</button></div>').join('');
+  if(e.ruleType === 'app' && window.QCOMBO && typeof QCOMBO.suggest === 'function'){
+    box.querySelectorAll('input[data-act="rurl"]').forEach(inp => {
+      QCOMBO.suggest(inp, gwAppSuggestOptions, {
+        wide: true,
+        emptyText: () => QI18N.t('gw.app_pick_empty'),
+      });
+    });
+  }
 }
 function gwDlgCur(){
   const list = (state.gw && state.gw.gateways) || [];
@@ -530,6 +585,10 @@ function gwDlgSyncSegs(){
   }
   const row = document.getElementById('gwDlgShowInListRow');
   if(row) row.style.display = (e.action === 'block' || e.action === 'blockIn') ? '' : 'none';
+  const hint = document.getElementById('gwDlgHint');
+  if(hint){
+    hint.innerHTML = (e.ruleType === 'app') ? QI18N.t('gw.hint_app_html') : QI18N.t('htmlui.html_gw_hint');
+  }
 }
 let _gwDlgRollback = '';
 let _gwDlgBaseSig = '';
@@ -566,7 +625,8 @@ function gwDlgOpen(id, folder){   // folder 非空 = 从该文件夹行的「新
   document.getElementById('gwDlgEnabled').checked = e.enabled !== false;
   const sl = document.getElementById('gwDlgShowInList'); if(sl) sl.checked = !!e.showInList;
   const saveBtn = document.getElementById('gwDlgSave');
-  if(saveBtn) saveBtn.textContent = _gwDlgIsNew ? '添加' : '保存';
+  if(saveBtn) saveBtn.textContent = _gwDlgIsNew ? QI18N.t('fx.add') : QI18N.t('common.save');
+  if(e.ruleType === 'app') gwLoadKnownApps(true);
   gwDlgSyncSegs(); gwDlgRulesRender();
   _gwDlgBaseSig = gwDlgSnapshot();
   document.getElementById('gwDlg').classList.add('show');
@@ -575,6 +635,8 @@ function gwDlgOpen(id, folder){   // folder 非空 = 从该文件夹行的「新
 let _gwPendingReload = false;
 
 function gwDlgClose(){
+  if(window.LAYER) LAYER.closeById('qcomboPop');
+  else if(window.QCOMBO) QCOMBO.close();
   document.getElementById('gwDlg').classList.remove('show');
   document.getElementById('gwDlgOv').classList.remove('show');
   // 关掉时若这条是新建的空规则（没名字也没填 URL），就撤掉，别留垃圾
@@ -602,18 +664,31 @@ async function gwDlgSubmit(closeAfter){
   e.enabled = document.getElementById('gwDlgEnabled').checked;
   const sl = document.getElementById('gwDlgShowInList');
   if(sl) e.showInList = sl.checked;
+  if(e.ruleType === 'app'){
+    const cleaned = (e.rules || []).map(r => Object.assign({}, r, { url: String(r.url || '').trim() })).filter(r => r.url);
+    if(!cleaned.length){
+      if(typeof toast === 'function') toast(QI18N.t('gw.app_empty_err'));
+      const firstInp = document.querySelector('#gwDlgRules input[data-act="rurl"]');
+      if(firstInp) firstInp.focus();
+      return false;
+    }
+    e.rules = cleaned;
+    gwDlgRulesRender();
+  }
   const ok = await gwSave();
   if(!ok) return false;
   _gwDlgIsNew = false;
   const saveBtn = document.getElementById('gwDlgSave');
-  if(saveBtn) saveBtn.textContent = '保存';
+  if(saveBtn) saveBtn.textContent = QI18N.t('common.save');
   _gwDlgRollback = JSON.stringify((state.gw && state.gw.gateways) || []);
   _gwDlgBaseSig = gwDlgSnapshot();
   gwRender();
   if(closeAfter !== false){
     gwDlgClose();
   }
-  if(typeof toast === 'function') toast('已保存');
+  if(typeof toast === 'function'){
+    toast((state.gw && state.gw.enabled === true) ? QI18N.t('fx.saved') : QI18N.t('gw.saved_master_off'));
+  }
   return true;
 }
 function gwDlgSaveClick(){
@@ -628,7 +703,7 @@ async function requestCloseGwDlg(){
     return;
   }
   const ok = (typeof openConfirm === 'function')
-    ? await openConfirm({ text: '有未保存的修改，确定放弃并关闭吗？', okText: '放弃' })
+    ? await openConfirm({ text: QI18N.t('gw.discard_confirm'), okText: QI18N.t('gw.discard_btn') })
     : true;
   if(!ok) return;
   gwDlgRestoreRollback();
@@ -644,13 +719,27 @@ function gwDlgBind(){
       const acts = GW_ACTIONS[e.layer].map(x => x[0]);
       if(acts.indexOf(e.action) < 0) e.action = acts[0];
       const rts = GW_RULETYPES[e.layer].map(x => x[0]);
+      const prevRt = e.ruleType;
       if(rts.indexOf(e.ruleType) < 0) e.ruleType = rts[0];
-      gwDlgSyncSegs(); return;
+      if(window.LAYER) LAYER.closeById('qcomboPop');
+      gwDlgSyncSegs();
+      if(e.ruleType !== prevRt) gwDlgRulesRender();
+      return;
     }
     const act = ev.target.closest('[data-action]');
     if(act){ const e = gwDlgCur(); e.action = act.dataset.action; gwDlgSyncSegs(); return; }
     const rt = ev.target.closest('[data-rt]');
-    if(rt){ const e = gwDlgCur(); e.ruleType = rt.dataset.rt; gwDlgSyncSegs(); return; }
+    if(rt){
+      const e = gwDlgCur();
+      const nextRt = rt.dataset.rt;
+      const changed = e.ruleType !== nextRt;
+      e.ruleType = nextRt;
+      if(window.LAYER) LAYER.closeById('qcomboPop');
+      if(nextRt === 'app') gwLoadKnownApps(true);
+      gwDlgSyncSegs();
+      if(changed) gwDlgRulesRender();
+      return;
+    }
     const rdel = ev.target.closest('[data-act="rdel"]');
     if(rdel){
       const e = gwDlgCur(); const i = +rdel.closest('.gwd-rule').dataset.i;
@@ -686,27 +775,27 @@ function gwDlgBind(){
 
 async function gwToggleEnabled(){
   if(!state.gwLoaded) await gwLoad();
-  if(!state.gwLoaded){ toast('网关配置未载入，无法切换网关'); return; }
+  if(!state.gwLoaded){ toast(QI18N.t('gw.not_loaded_toggle')); return; }
   const was = state.gw.enabled === true;
   state.gw.enabled = !was;
   gwRender();
   const ok = await gwSave(true);
-  if(!ok){ state.gw.enabled = was; gwRender(); toast('未保存，已恢复原状态'); return; }
+  if(!ok){ state.gw.enabled = was; gwRender(); toast(QI18N.t('bp.unsaved_reverted')); return; }
   // ：主界面顶栏图标要跟着变 —— 两个窗口各有一份 state，必须发信号。
   try{ localStorage.setItem(SYNC_KEY, String(Date.now())); }catch(e){}
   if(typeof refreshQuickIcons === 'function') refreshQuickIcons();
-  toast(state.gw.enabled ? '网关已启用' : '网关已禁用');
+  toast(state.gw.enabled ? QI18N.t('gw.master_on') : QI18N.t('gw.master_off_toast'));
 }
 // （批二）：网关的导入/导出也改 .config（前端直接读写 state.gw），
 // 与另三张列表同一套：全局导入、重名加全角序号、首次从（1）开始。
 function gwImportFile(){
-  if(!state.gwLoaded){ toast('网关配置尚未载入，无法导入'); return; }
+  if(!state.gwLoaded){ toast(QI18N.t('gw.not_loaded_import')); return; }
   qingPickConfig(async (text) => {
     let d = null;
-    try{ d = JSON.parse(text); }catch(e){ toast('文件不是合法 JSON'); return; }
+    try{ d = JSON.parse(text); }catch(e){ toast(QI18N.t('rl.invalid_json_file')); return; }
     const items = Array.isArray(d) ? d : (d && Array.isArray(d.gateways) ? d.gateways
       : (d && Array.isArray(d.items) ? d.items : null));
-    if(!items){ toast('文件里没有网关规则'); return; }
+    if(!items){ toast(QI18N.t('gw.no_rules_in_file')); return; }
     const srcFolders = (d && Array.isArray(d.folders)) ? d.folders.filter(x => typeof x === 'string') : [];
     const fmap = {};
     srcFolders.forEach(f => {
@@ -723,13 +812,13 @@ function gwImportFile(){
       const fo = String(cp.folder || '');
       cp.folder = fo ? (fmap[fo] !== undefined ? fmap[fo] : fo) : '';
       if(cp.folder && (state.gw.folders || []).indexOf(cp.folder) < 0) state.gw.folders.push(cp.folder);
-      const base = String(cp.name || '未命名').trim();
+      const base = String(cp.name || QI18N.t('rl.unnamed')).trim();
       cp.name = qingUniqName(base, x => (state.gw.gateways || []).some(e => String(e.name || '') === x));
       if(!Array.isArray(cp.rules)) cp.rules = [];
       state.gw.gateways.push(cp); n++;
     });
     gwRender(); await gwSave();
-    toast('已导入 ' + n + ' 条网关规则');
+    toast(QI18N.t('gw.imported_n', { n: n }));
   });
 }
 // scope 为空 = 整表；{folders:[f]} = 只导出该文件夹（含组内规则）
@@ -752,7 +841,7 @@ function gwExportFile(scope){
     ? (String(Array.from(fset)[0]).replace(/[\\/:*?"<>|]/g, '_') + '.config')
     : 'qing-gateway.config';
   qingConfigDownload(nm, data);
-  toast('已导出 ' + items.length + ' 条网关规则');
+  toast(QI18N.t('gw.exported_n', { n: items.length }));
 }
 
 // 独立网关窗口的启动入口
@@ -760,19 +849,108 @@ function gwExportFile(scope){
 // 跨窗口只能靠 localStorage（与断点 ITC_OPEN_KEY 同款做法），并且**只生效一次**：
 // 主窗口写、网关窗口读后立即删，避免下次打开窗口时又冒出一个空对话框。
 const GW_NEW_KEY = 'qing.gw.new';
-// K7：网关窗口消费预填信号（在 gwTakePendingNew 之后调用）。
-// 新建时已经有一行空匹配项 → 优先填它；否则追加一行（与 gwDlgAddRule 同样的形状）。
-function gwPrefillFromSignal(){
-  const v = flowPrefillApply('gateway');
-  if(!v) return;
-  try{
+function openNewGatewayWithPrefill(prefill){
+  if(typeof openGatewayWindow !== 'function'){
+    if(typeof toast === 'function') toast(QI18N.t('fx.no_gw_win'));
+    return false;
+  }
+  if(prefill && typeof flowPrefillRequest === 'function') flowPrefillRequest('gateway', prefill);
+  gwSetPendingNew();
+  openGatewayWindow();
+  return true;
+}
+function gwNormalizePrefillPayload(o){
+  if(!o) return null;
+  const rawList = Array.isArray(o.values) ? o.values : (o.value != null ? [o.value] : []);
+  const seen = new Set();
+  const values = [];
+  rawList.forEach(x => {
+    const v = String(x == null ? '' : x).trim();
+    if(!v) return;
+    const k = v.toLowerCase();
+    if(seen.has(k)) return;
+    seen.add(k);
+    values.push(v);
+  });
+  return {
+    ruleType: String(o.ruleType || '').trim(),
+    action: String(o.action || '').trim(),
+    name: String(o.name || '').trim(),
+    values: values,
+  };
+}
+function gwApplyPrefillToFreshDlg(p){
+  if(!p) return;
+  const cur = gwDlgCur();
+  if(p.ruleType){
+    const validRts = (GW_RULETYPES[cur.layer] || GW_RULETYPES.l7).map(x => x[0]);
+    if(validRts.indexOf(p.ruleType) >= 0) cur.ruleType = p.ruleType;
+  }
+  if(p.action){
+    const validActs = (GW_ACTIONS[cur.layer] || GW_ACTIONS.l7).map(x => x[0]);
+    if(validActs.indexOf(p.action) >= 0) cur.action = p.action;
+  }
+  if(p.name){
+    cur.name = p.name;
+    const nmEl = document.getElementById('gwDlgName');
+    if(nmEl) nmEl.value = p.name;
+  }
+  if(p.values && p.values.length){
+    cur.rules = p.values.map(v => ({ method:'', url:v, wildcard:true, enabled:true }));
+  }
+  if(cur.ruleType === 'app') gwLoadKnownApps(true);
+  gwDlgSyncSegs();
+  gwDlgRulesRender();
+  _gwDlgBaseSig = gwDlgSnapshot();
+  if(typeof toast === 'function') toast(QI18N.t('gw.prefilled'));
+}
+async function gwHandlePendingNew(){
+  const raw = (typeof flowPrefillApplyObj === 'function') ? flowPrefillApplyObj('gateway') : null;
+  const p = gwNormalizePrefillPayload(raw);
+  const dlg = document.getElementById('gwDlg');
+  const isOpen = !!(dlg && dlg.classList.contains('show'));
+  if(isOpen){
     const cur = gwDlgCur();
-    const rows = cur.rules || (cur.rules = []);
-    if(rows.length === 1 && !rows[0].url) rows[0].url = v;
-    else rows.push({ method:'', url:v, wildcard:true, enabled:true });
-    gwDlgRulesRender();
-    toast('已按当前会话预填网关匹配条件');
-  }catch(e){}
+    const targetRt = (p && p.ruleType) ? p.ruleType : 'domain';
+    if(p && p.values.length && _gwDlgIsNew && cur.ruleType === targetRt){
+      const rows = cur.rules || (cur.rules = []);
+      const existing = new Set(rows.map(r => String(r.url || '').trim().toLowerCase()).filter(Boolean));
+      let added = 0;
+      p.values.forEach(v => {
+        const k = v.toLowerCase();
+        if(existing.has(k)) return;
+        existing.add(k);
+        if(rows.length === 1 && !String(rows[0].url || '').trim()){
+          rows[0].url = v;
+        } else {
+          rows.push({ method:'', url:v, wildcard:true, enabled:true });
+        }
+        added++;
+      });
+      gwDlgRulesRender();
+      if(typeof toast === 'function') toast(added > 0 ? QI18N.t('gw.prefilled_appended') : QI18N.t('gw.prefilled_exists'));
+      return;
+    }
+    if(gwDlgIsDirty()){
+      const ok = (typeof openConfirm === 'function')
+        ? await openConfirm({ text: QI18N.t('gw.discard_confirm'), okText: QI18N.t('gw.discard_btn') })
+        : true;
+      if(!ok) return;
+    }
+    gwDlgRestoreRollback();
+    gwDlgClose();
+  }
+  gwDlgOpen('');
+  if(p && (p.values.length || p.ruleType || p.action || p.name)){
+    gwApplyPrefillToFreshDlg(p);
+  }
+}
+// K7：网关窗口消费预填信号（兼容旧调用路径）。
+function gwPrefillFromSignal(){
+  const raw = (typeof flowPrefillApplyObj === 'function') ? flowPrefillApplyObj('gateway') : null;
+  const p = gwNormalizePrefillPayload(raw);
+  if(!p || (!p.values.length && !p.ruleType && !p.action && !p.name)) return;
+  try{ gwApplyPrefillToFreshDlg(p); }catch(e){}
 }
 function gwSetPendingNew(){ try{ localStorage.setItem(GW_NEW_KEY, String(Date.now())); }catch(e){} }
 function gwTakePendingNew(){
@@ -790,23 +968,24 @@ async function initGatewayWindow(){
   // ⚠ 必须放在 add('gatewaywin') **之后** —— bindPendingNewIntents 靠 body class
   // 判断「我是哪个窗口」，放在前面会读到空 class ⇒ 监听不注册（修复形同虚设）。
   try{ bindPendingNewIntents(); }catch(e){}
-  document.title = '网关列表 — qing';
+  document.title = QI18N.t('gw.win_title_list');
   applyThemeFromLocalOrSSR();
   // 以内核的有效值为准（system 模式下 WebView2 的 prefers-color-scheme 不等于 Windows 应用外观）
   try{ await syncThemeFromKernel(); }catch(e){}
   await gwLoad();
+  if(typeof refreshAppMeta === 'function') refreshAppMeta();
+  gwLoadKnownApps(false);
   gwRender(); gwBindRows(); gwDlgBind();
-  // 主窗口点了「添加规则 / Shift+Alt+G」⇒ 本窗口起来后直接把新建对话框弹出来
-  if(gwTakePendingNew()) gwDlgOpen('');
-  gwPrefillFromSignal();
+  // 主窗口点了「添加规则 / Shift+Alt+G」或工作台/会话右键「新建网关」⇒ 本窗口起来后直接弹出并预填
+  if(gwTakePendingNew()) await gwHandlePendingNew();
+  else gwPrefillFromSignal();
   const me = document.getElementById('gwEnabled');
   if(me) me.onchange = gwToggleEnabled;
   const nw = document.getElementById('gwNew');   if(nw) nw.onclick = () => gwDlgOpen('');
   const nwf = document.getElementById('gwNewFolder'); if(nwf) nwf.onclick = gwAddFolder;
   const im = document.getElementById('gwImport'); if(im) im.onclick = gwImportFile;
   const ex = document.getElementById('gwExport'); if(ex) ex.onclick = () => gwExportFile(false);
-  const hp = document.getElementById('gwHelp');   if(hp) hp.onclick = () => toast('同一请求命中多条规则时按「仅允许 > 绕行 > 屏蔽 > 挂起」生效'
-    + '（列表顺序只影响同优先级）；双击文件夹行展开 / 折叠；右键规则可编辑（改名在编辑对话框里）/ 移动到文件夹');
+  const hp = document.getElementById('gwHelp');   if(hp) hp.onclick = () => toast(QI18N.t('gw.help_toast'));
   // 一体式搜索（对齐断点/重写：点图标展开，展开时样式不跳动）
   const ico = document.getElementById('gwSearchIco'), se = document.getElementById('gwSearch');
   if(ico && se){
@@ -877,7 +1056,7 @@ async function initGatewayWindow(){
       if(ctx.kind === 'bg') return;
       e.preventDefault();
       const targets = gwCtxRuleTargets(ctx);
-      if(!targets.length){ toast(ctx.kind === 'folder' ? '选中的文件夹内暂无规则' : '当前选区暂无规则'); return; }
+      if(!targets.length){ toast(ctx.kind === 'folder' ? QI18N.t('rl.sel_folder_no_rules') : QI18N.t('rl.sel_no_rules')); return; }
       const anyOff = targets.some(x => !x.enabled);
       await gwMenuAction(anyOff ? 'enable' : 'disable');
       return;
@@ -901,7 +1080,7 @@ async function initGatewayWindow(){
           const now = Date.now();
           if(now - lastGwTipAt > 3000){
             lastGwTipAt = now;
-            if(typeof toast === 'function') toast('网关规则已在其他位置更新，关闭编辑框后将刷新');
+            if(typeof toast === 'function') toast(QI18N.t('gw.updated_elsewhere'));
           }
         }
         return;
@@ -928,39 +1107,39 @@ function gwMenuSpec(){
   const targets = gwCtxRuleTargets(c);
   const hasTargets = targets.length > 0;
   const allOn = hasTargets && targets.every(e => !!e.enabled);
-  const toggleWhy = isFolder ? '选中的文件夹内暂无规则' : '当前选区暂无规则';
+  const toggleWhy = isFolder ? QI18N.t('rl.sel_folder_no_rules') : QI18N.t('rl.sel_no_rules');
   const I = (act, label, sc, opt) => Object.assign({ label:label, sc:sc || '', attr:{'data-c':act}, always:true }, opt || {});
   const toggle = allOn
-    ? I('disable', '停用', 'Space', { disabled: !hasTargets, why: toggleWhy })
-    : I('enable',  '启用', 'Space', { disabled: !hasTargets, why: toggleWhy });
+    ? I('disable', QI18N.t('rl.stop'), 'Space', { disabled: !hasTargets, why: toggleWhy })
+    : I('enable', QI18N.t('rl.enable'), 'Space', { disabled: !hasTargets, why: toggleWhy });
   if(isBg){
     return [
-      I('new', '新建规则', 'Ctrl+N'),
-      I('newfolder', '新建文件夹', 'Ctrl+Shift+N'),
+      I('new', QI18N.t('rl.new_rule'), 'Ctrl+N'),
+      I('newfolder', QI18N.t('rl.new_folder'), 'Ctrl+Shift+N'),
       { sep:true },
-      I('import', '导入', 'Ctrl+I'),
-      I('export', '导出', 'Ctrl+Shift+E'),
+      I('import', QI18N.t('rl.import'), 'Ctrl+I'),
+      I('export', QI18N.t('fx.export'), 'Ctrl+Shift+E'),
     ];
   }
   if(isRule){
     const bounds = multi ? { canUp: false, canDown: false } : gwRuleMoveBounds(c.ids[0]);
     return [
-      I('edit', '编辑', 'Ctrl+E', { disabled: multi, why: '多选时不支持编辑' }),
-      I('dup', '复制副本', 'Ctrl+D', { disabled: multi, why: '多选时不支持复制副本' }),
+      I('edit', QI18N.t('fx.edit'), 'Ctrl+E', { disabled: multi, why: QI18N.t('rl.no_multi_edit') }),
+      I('dup', QI18N.t('rl.dup_rule'), 'Ctrl+D', { disabled: multi, why: QI18N.t('rl.no_multi_dup') }),
       { sep:true },
       toggle,
       { sep:true },
-      I('move', '移动到', 'Ctrl+M', { sub:true }),
-      I('newfolder', '新建文件夹', 'Ctrl+Shift+N'),
-      I('up', '上移', 'Ctrl+↑', { disabled: multi || !bounds.canUp, why: multi ? '多选时不支持上移' : '已经是第一条' }),
-      I('down', '下移', 'Ctrl+↓', { disabled: multi || !bounds.canDown, why: multi ? '多选时不支持下移' : '已经是最后一条' }),
+      I('move', QI18N.t('rl.move_to'), 'Ctrl+M', { sub:true }),
+      I('newfolder', QI18N.t('rl.new_folder'), 'Ctrl+Shift+N'),
+      I('up', QI18N.t('rl.move_up'), 'Ctrl+↑', { disabled: multi || !bounds.canUp, why: multi ? QI18N.t('rl.no_multi_up') : QI18N.t('rl.already_first') }),
+      I('down', QI18N.t('rl.move_down'), 'Ctrl+↓', { disabled: multi || !bounds.canDown, why: multi ? QI18N.t('rl.no_multi_down') : QI18N.t('rl.already_last') }),
       { sep:true },
-      I('selectall', '选中全部', 'Ctrl+A'),
-      I('clearsel', '取消选中', 'Esc'),
+      I('selectall', QI18N.t('rl.select_all_menu'), 'Ctrl+A'),
+      I('clearsel', QI18N.t('rl.clear_sel'), 'Esc'),
       { sep:true },
-      I('del', '删除', 'Delete'),
-      I('import', '导入', 'Ctrl+I'),
-      I('export', '导出', 'Ctrl+Shift+E'),
+      I('del', QI18N.t('common.delete'), 'Delete'),
+      I('import', QI18N.t('rl.import'), 'Ctrl+I'),
+      I('export', QI18N.t('fx.export'), 'Ctrl+Shift+E'),
     ];
   }
   if(isFolder){
@@ -969,38 +1148,38 @@ function gwMenuSpec(){
     const fs = (state.gw && state.gw.folders) || [];
     const fi = fs.indexOf(f);
     return [
-      I('newrule', '新建规则', 'Ctrl+N', { disabled: multi, why: '多选时不支持新建规则' }),
+      I('newrule', QI18N.t('rl.new_rule'), 'Ctrl+N', { disabled: multi, why: QI18N.t('rl.no_multi_new_rule') }),
       { sep:true },
       toggle,
-      I('renamefolder', '重命名', 'Ctrl+R', { disabled: multi || open, why: multi ? '多选时不支持重命名' : '文件夹展开时不支持重命名' }),
+      I('renamefolder', QI18N.t('wp.rename'), 'Ctrl+R', { disabled: multi || open, why: multi ? QI18N.t('rl.no_multi_rename') : QI18N.t('rl.no_rename_open_folder') }),
       { sep:true },
-      I('fup', '上移', 'Ctrl+↑', { disabled: multi || fi <= 0, why: multi ? '多选时不支持上移' : '已经是第一个文件夹' }),
-      I('fdown', '下移', 'Ctrl+↓', { disabled: multi || fi >= fs.length - 1, why: multi ? '多选时不支持下移' : '已经是最后一个文件夹' }),
+      I('fup', QI18N.t('rl.move_up'), 'Ctrl+↑', { disabled: multi || fi <= 0, why: multi ? QI18N.t('rl.no_multi_up') : QI18N.t('rl.already_first_folder') }),
+      I('fdown', QI18N.t('rl.move_down'), 'Ctrl+↓', { disabled: multi || fi >= fs.length - 1, why: multi ? QI18N.t('rl.no_multi_down') : QI18N.t('rl.already_last_folder') }),
       { sep:true },
-      I('selectall', '选中全部', 'Ctrl+A'),
-      I('clearsel', '取消选中', 'Esc'),
+      I('selectall', QI18N.t('rl.select_all_menu'), 'Ctrl+A'),
+      I('clearsel', QI18N.t('rl.clear_sel'), 'Esc'),
       { sep:true },
-      I('del', '删除', 'Delete'),
-      I('import', '导入', 'Ctrl+I'),
-      I('export', '导出', 'Ctrl+Shift+E'),
+      I('del', QI18N.t('common.delete'), 'Delete'),
+      I('import', QI18N.t('rl.import'), 'Ctrl+I'),
+      I('export', QI18N.t('fx.export'), 'Ctrl+Shift+E'),
     ];
   }
   return [
-    I('newrule', '新建规则', 'Ctrl+N', { disabled: true, why: '混选时不支持新建规则' }),
+    I('newrule', QI18N.t('rl.new_rule'), 'Ctrl+N', { disabled: true, why: QI18N.t('rl.no_mixed_new_rule') }),
     { sep:true },
     toggle,
-    I('renamefolder', '重命名', 'Ctrl+R', { disabled: true, why: '混选时不支持重命名' }),
+    I('renamefolder', QI18N.t('wp.rename'), 'Ctrl+R', { disabled: true, why: QI18N.t('rl.no_mixed_rename') }),
     { sep:true },
-    I('move', '移动到', 'Ctrl+M', { sub:true, disabled: true, why: '不支持同时移动文件夹和规则' }),
-    I('fup', '上移', 'Ctrl+↑', { disabled: true, why: '混选时不支持上移' }),
-    I('fdown', '下移', 'Ctrl+↓', { disabled: true, why: '混选时不支持下移' }),
+    I('move', QI18N.t('rl.move_to'), 'Ctrl+M', { sub:true, disabled: true, why: QI18N.t('rl.no_mixed_move') }),
+    I('fup', QI18N.t('rl.move_up'), 'Ctrl+↑', { disabled: true, why: QI18N.t('rl.no_mixed_up') }),
+    I('fdown', QI18N.t('rl.move_down'), 'Ctrl+↓', { disabled: true, why: QI18N.t('rl.no_mixed_down') }),
     { sep:true },
-    I('selectall', '选中全部', 'Ctrl+A'),
-    I('clearsel', '取消选中', 'Esc'),
+    I('selectall', QI18N.t('rl.select_all_menu'), 'Ctrl+A'),
+    I('clearsel', QI18N.t('rl.clear_sel'), 'Esc'),
     { sep:true },
-    I('del', '删除', 'Delete'),
-    I('import', '导入', 'Ctrl+I'),
-    I('export', '导出', 'Ctrl+Shift+E'),
+    I('del', QI18N.t('common.delete'), 'Delete'),
+    I('import', QI18N.t('rl.import'), 'Ctrl+I'),
+    I('export', QI18N.t('fx.export'), 'Ctrl+Shift+E'),
   ];
 }
 
@@ -1035,41 +1214,41 @@ async function gwMenuAction(act){
     case 'new':       gwDlgOpen(''); break;
     case 'newfolder': await gwAddFolder(); break;
     case 'newrule':
-      if(ctx.kind === 'mixed'){ toast('混选时不支持新建规则'); break; }
-      if(ctx.kind === 'folder' && ctx.folders.length > 1){ toast('多选时不支持新建规则'); break; }
+      if(ctx.kind === 'mixed'){ toast(QI18N.t('rl.no_mixed_new_rule')); break; }
+      if(ctx.kind === 'folder' && ctx.folders.length > 1){ toast(QI18N.t('rl.no_multi_new_rule')); break; }
       gwDlgOpen('', (ctx.folders || [])[0] || '');
       break;
     case 'edit':
-      if(ctx.kind === 'rule' && ids.length > 1){ toast('多选时不支持编辑'); break; }
-      if(ctx.kind === 'folder' || ctx.kind === 'mixed'){ toast('请先选中单条规则'); break; }
+      if(ctx.kind === 'rule' && ids.length > 1){ toast(QI18N.t('rl.no_multi_edit')); break; }
+      if(ctx.kind === 'folder' || ctx.kind === 'mixed'){ toast(QI18N.t('rl.select_single_rule')); break; }
       if(oneId) gwDlgOpen(oneId);
       break;
     case 'dup':
     case 'copy': {
-      if(ctx.kind === 'rule' && ids.length > 1){ toast('多选时不支持复制副本'); break; }
-      if(ctx.kind === 'folder' || ctx.kind === 'mixed'){ toast('请先选中单条规则'); break; }
+      if(ctx.kind === 'rule' && ids.length > 1){ toast(QI18N.t('rl.no_multi_dup')); break; }
+      if(ctx.kind === 'folder' || ctx.kind === 'mixed'){ toast(QI18N.t('rl.select_single_rule')); break; }
       const i = list.findIndex(e => e.id === oneId);
       if(i < 0) break;
       const cp = JSON.parse(JSON.stringify(list[i]));
       cp.id = gwNewId();
-      cp.name = (list[i].name || '未命名') + ' 副本';
+      cp.name = (list[i].name || QI18N.t('rl.unnamed')) + QI18N.t('rl.copy_suffix');
       list.splice(i + 1, 0, cp);
-      gwRender(); await gwSave(); toast('已复制副本');
+      gwRender(); await gwSave(); toast(QI18N.t('rl.duplicated'));
       break;
     }
     case 'enable':
     case 'disable': {
       const targets = gwCtxRuleTargets(ctx).map(e => e.id);
       if(!targets.length){
-        toast(ctx.kind === 'folder' ? '选中的文件夹内暂无规则' : '当前选区暂无规则');
+        toast(ctx.kind === 'folder' ? QI18N.t('rl.sel_folder_no_rules') : QI18N.t('rl.sel_no_rules'));
         break;
       }
       await gwApplyEnabled(targets, act === 'enable');
       break;
     }
     case 'move': {
-      if(ctx.kind === 'mixed'){ toast('不支持同时移动文件夹和规则'); break; }
-      if(ctx.kind === 'folder'){ toast('不支持移动文件夹'); break; }
+      if(ctx.kind === 'mixed'){ toast(QI18N.t('rl.no_mixed_move')); break; }
+      if(ctx.kind === 'folder'){ toast(QI18N.t('rl.no_move_folder')); break; }
       if(ctx.kind !== 'rule' || !ids.length) break;
       let m = document.getElementById('gwMenu');
       if(!m){
@@ -1084,29 +1263,29 @@ async function gwMenuAction(act){
       break;
     }
     case 'renamefolder':
-      if(ctx.kind === 'mixed'){ toast('混选时不支持重命名'); break; }
+      if(ctx.kind === 'mixed'){ toast(QI18N.t('rl.no_mixed_rename')); break; }
       if(ctx.kind !== 'folder') break;
-      if(ctx.folders.length !== 1){ toast('多选时不支持重命名'); break; }
-      if(gwIsOpen(ctx.folders[0])){ toast('文件夹展开时不支持重命名'); break; }
+      if(ctx.folders.length !== 1){ toast(QI18N.t('rl.no_multi_rename')); break; }
+      if(gwIsOpen(ctx.folders[0])){ toast(QI18N.t('rl.no_rename_open_folder')); break; }
       await gwRenameFolder(ctx.folders[0]);
       break;
     case 'fup':
     case 'fdown':
-      if(ctx.kind === 'mixed'){ toast(act === 'fup' ? '混选时不支持上移' : '混选时不支持下移'); break; }
-      if(ctx.folders.length !== 1){ toast(act === 'fup' ? '多选时不支持上移' : '多选时不支持下移'); break; }
+      if(ctx.kind === 'mixed'){ toast(act === 'fup' ? QI18N.t('rl.no_mixed_up') : QI18N.t('rl.no_mixed_down')); break; }
+      if(ctx.folders.length !== 1){ toast(act === 'fup' ? QI18N.t('rl.no_multi_up') : QI18N.t('rl.no_multi_down')); break; }
       await gwMoveFolder(ctx.folders[0], act === 'fup' ? -1 : 1);
       break;
     case 'up':
     case 'down': {
       const dir = act === 'up' ? -1 : 1;
-      if(ctx.kind === 'mixed'){ toast(dir < 0 ? '混选时不支持上移' : '混选时不支持下移'); break; }
+      if(ctx.kind === 'mixed'){ toast(dir < 0 ? QI18N.t('rl.no_mixed_up') : QI18N.t('rl.no_mixed_down')); break; }
       if(ctx.kind === 'folder'){
-        if(ctx.folders.length !== 1){ toast(dir < 0 ? '多选时不支持上移' : '多选时不支持下移'); break; }
+        if(ctx.folders.length !== 1){ toast(dir < 0 ? QI18N.t('rl.no_multi_up') : QI18N.t('rl.no_multi_down')); break; }
         await gwMoveFolder(ctx.folders[0], dir);
         break;
       }
       if(ctx.kind === 'rule'){
-        if(ids.length !== 1){ toast(dir < 0 ? '多选时不支持上移' : '多选时不支持下移'); break; }
+        if(ids.length !== 1){ toast(dir < 0 ? QI18N.t('rl.no_multi_up') : QI18N.t('rl.no_multi_down')); break; }
         await gwMoveOne(ids[0], dir);
       }
       break;
@@ -1142,16 +1321,16 @@ function showGwMoveMenu(){
   const inDest = (dest) => rules.length > 0 && rules.every(e => gwFolderOf(e) === dest);
   const fs = (state.gw && state.gw.folders) || [];
   const items = [
-    { label:'根目录', attr:{'data-mv':''}, always:true, disabled:inDest(''),
-      why: isMulti ? '选中的规则都已在根目录里了' : '已经在根目录里了' }
+    { label:QI18N.t('rl.root_dir'), attr:{'data-mv':''}, always:true, disabled:inDest(''),
+      why: isMulti ? QI18N.t('rl.already_in_dest_multi', { dest: QI18N.t('rl.root_dir') }) : QI18N.t('rl.already_in_dest_one', { dest: QI18N.t('rl.root_dir') }) }
   ];
   if(fs.length){
     fs.forEach(f => {
       items.push({ label:f, attr:{'data-mv':f}, always:true, disabled:inDest(f),
-        why: isMulti ? ('选中的规则都已在「' + f + '」里了') : ('已经在「' + f + '」里了') });
+        why: isMulti ? QI18N.t('rl.already_in_dest_multi', { dest: '「' + f + '」' }) : QI18N.t('rl.already_in_dest_one', { dest: '「' + f + '」' }) });
     });
   } else {
-    items.push({ label:'（暂无文件夹）', always:true, disabled:true, why:'请先新建文件夹' });
+    items.push({ label:QI18N.t('rl.no_folders_yet'), always:true, disabled:true, why:QI18N.t('rl.create_folder_first') });
   }
   const sub = document.createElement('div');
   sub.id = 'gwMenuSub'; sub.className = 'colmenu show';
@@ -1173,19 +1352,19 @@ function showGwMoveMenu(){
 // ---------- 文件夹 ----------
 
 async function gwAddFolder(){
-  if(!state.gwLoaded){ toast('网关配置尚未载入，已跳过'); return; }
-  bpPrompt('新建文件夹', '', async (name) => {
-    if(state.gw.folders.indexOf(name) >= 0){ toast('同名文件夹已存在'); return; }
+  if(!state.gwLoaded){ toast(QI18N.t('gw.not_loaded_skip')); return; }
+  bpPrompt(QI18N.t('rl.new_folder'), '', async (name) => {
+    if(state.gw.folders.indexOf(name) >= 0){ toast(QI18N.t('rl.folder_exists')); return; }
     state.gw.folders.push(name);
     gwSetOpen(name, true);
     gwRender(); await gwSave();
-    toast('已新建文件夹「' + name + '」');
+    toast(QI18N.t('rl.folder_created', { name: name }));
   });
 }
 async function gwRenameFolder(old){
-  bpPrompt('重命名文件夹', old, async (name) => {
+  bpPrompt(QI18N.t('rl.rename_folder'), old, async (name) => {
     if(name === old) return;
-    if(state.gw.folders.indexOf(name) >= 0){ toast('同名文件夹已存在'); return; }
+    if(state.gw.folders.indexOf(name) >= 0){ toast(QI18N.t('rl.folder_exists')); return; }
     state.gw.folders[state.gw.folders.indexOf(old)] = name;
     state.gw.gateways.forEach(e => { if(e.folder === old) e.folder = name; });
     if(state.gw.collapsed && Object.prototype.hasOwnProperty.call(state.gw.collapsed, old)){
@@ -1194,31 +1373,31 @@ async function gwRenameFolder(old){
     }
     if(state.gwSelF && state.gwSelF.has(old)){ state.gwSelF.delete(old); state.gwSelF.add(name); }
     gwRender(); await gwSave();
-    toast('已重命名为「' + name + '」');
+    toast(QI18N.t('rl.renamed_to', { name: name }));
   });
 }
 async function gwDeleteFolder(f){
   const n = state.gw.gateways.filter(e => gwFolderOf(e) === f).length;
   const text = n > 0
-    ? ('确定删除文件夹「' + f + '」及其下的 ' + n + ' 条规则？删除后将无法恢复！')
-    : ('确定删除文件夹「' + f + '」？删除后将无法恢复！');
-  const _okDel = await openConfirm({ text, okText: '删除' });
+    ? (QI18N.t('rl.del_folder_rules', { name: f, n: n }))
+    : (QI18N.t('rl.del_folder', { name: f }));
+  const _okDel = await openConfirm({ text, okText: QI18N.t('common.delete') });
   if(!_okDel) return;
   state.gw.gateways = state.gw.gateways.filter(e => gwFolderOf(e) !== f);
   state.gw.folders = state.gw.folders.filter(x => x !== f);
   if(state.gw.collapsed) delete state.gw.collapsed[f];
   if(state.gwSelF) state.gwSelF.delete(f);
   gwRender(); await gwSave();
-  toast('已删除文件夹「' + f + '」');
+  toast(QI18N.t('rl.folder_deleted', { name: f }));
 }
 async function gwDeleteSel(foldersArg, ids){
   const folders = Array.isArray(foldersArg) ? foldersArg.filter(Boolean) : (foldersArg ? [foldersArg] : []);
   const sel = Array.from(new Set((ids || []).filter(Boolean)));
   if(!folders.length && !sel.length) return;
   const parts = [];
-  if(folders.length) parts.push(folders.length + ' 个文件夹');
-  if(sel.length) parts.push(sel.length + ' 条规则');
-  const ok = await openConfirm({ text: '确定删除选中的 ' + parts.join('和 ') + '？删除后将无法恢复！', okText:'删除' });
+  if(folders.length) parts.push(QI18N.t('rl.n_folders', { n: folders.length }));
+  if(sel.length) parts.push(QI18N.t('rl.n_rules', { n: sel.length }));
+  const ok = await openConfirm({ text: QI18N.t('rl.del_selected_confirm', { items: parts.join(QI18N.t('rl.and_join')) }), okText: QI18N.t('common.delete') });
   if(!ok) return;
   const fset = new Set(folders);
   const idSet = new Set(sel);
@@ -1231,7 +1410,7 @@ async function gwDeleteSel(foldersArg, ids){
   folders.forEach(f => { if(state.gwSelF) state.gwSelF.delete(f); });
   state.gwMenuId = '';
   gwRender(); await gwSave();
-  toast('已删除 ' + parts.join('和'));
+  toast(QI18N.t('rl.deleted_items', { items: parts.join(QI18N.t('rl.and_join')) }));
 }
 async function gwMoveFolder(f, dir){
   const arr = (state.gw && state.gw.folders) || [];
@@ -1244,13 +1423,13 @@ async function gwDeleteRow(id){
   const list = (state.gw && state.gw.gateways) || [];
   const i = list.findIndex(e => e.id === id);
   if(i < 0) return;
-  const _okDel = await openConfirm({ text: '确定删除网关规则「' + (list[i].name || '未命名') + '」？', okText: '删除' });
+  const _okDel = await openConfirm({ text: QI18N.t('gw.del_one_confirm', { name: list[i].name || QI18N.t('rl.unnamed') }), okText: QI18N.t('common.delete') });
   if(!_okDel) return;
   list.splice(i, 1);
   if(state.gwSel instanceof Set) state.gwSel.delete(id);
   state.gwMenuId = '';
   gwRender(); await gwSave();
-  toast('已删除');
+  toast(QI18N.t('bp.deleted_one'));
 }
 
 
@@ -1290,9 +1469,9 @@ function gwQuickMenuSyncDOM(j){
   if(!m || !m.isConnected || !j) return;
   const on = j.enabled === true;
   const locked = !on;
-  const lockedWhy = '网关总开关已禁用，请先启用';
+  const lockedWhy = QI18N.t('gw.master_off');
   const tgl = m.querySelector('.item[data-c="toggle"] > span:nth-child(2)');
-  if(tgl) tgl.textContent = on ? '禁用' : '启用';
+  if(tgl) tgl.textContent = on ? QI18N.t('rl.disable') : QI18N.t('rl.enable');
   const ents = j.gateways || [];
   m.querySelectorAll('.item[data-i]').forEach(el => {
     const e = ents[+el.dataset.i];
@@ -1342,7 +1521,7 @@ async function gwQuickFlush(){
       }else if(!_gwQuickDirty && _gwQuickSeq === sentSeq){
         gwQuickRestoreSnap(j, _gwQuickConfirmed);
         gwQuickSyncUI(j);
-        toast('网关保存失败：' + (errMsg || '已恢复原状态'));
+        toast(QI18N.t('gw.save_msg', { msg: errMsg || QI18N.t('bp.unsaved_reverted') }));
       }
     }
   }finally{
@@ -1355,7 +1534,7 @@ async function gwQuickToggle(){
   let j = _gwQuickData;
   if(!j || (!menuOpen && !_gwQuickSaving)){
     const fresh = await gwQuickLoad();
-    if(!fresh){ toast('网关配置未载入，无法切换网关'); return; }
+    if(!fresh){ toast(QI18N.t('gw.not_loaded_toggle')); return; }
     j = fresh;
     _gwQuickData = j;
   }
@@ -1365,7 +1544,7 @@ async function gwQuickToggle(){
   _gwQuickSeq++;
   _gwQuickDirty = true;
   gwQuickSyncUI(j);
-  toast(want ? '网关已启用' : '网关已禁用');
+  toast(want ? QI18N.t('gw.master_on') : QI18N.t('gw.master_off_toast'));
   return gwQuickFlush();
 }
 async function gwQuickMenu(x, y){
@@ -1382,23 +1561,24 @@ async function gwQuickMenu(x, y){
     const cur = _gwQuickData || j;
     const on = !!(cur && cur.enabled === true);
     const locked = !on;
-    const lockedWhy = locked ? ' data-why="网关总开关已禁用，请先启用"' : '';
+    const lockedWhy = locked ? ' data-why="' + esc(QI18N.t('gw.master_off')) + '"' : '';
     // 总开关纯文字切换（不打勾），与重写/断点/左上角调试菜单保持一致
+    const gwSc = (k, fb) => (window.QSC && typeof QSC.getText === 'function') ? QSC.getText('rule.gateway.' + k) : fb;
     let h = '<div class="item" data-c="toggle"><span class="tick"></span><span>'
-          + (on ? '禁用' : '启用') + '</span><span class="arrow">Ctrl+Shift+G</span></div>';
+          + (on ? QI18N.t('rl.disable') : QI18N.t('rl.enable')) + '</span><span class="arrow">' + esc(gwSc('toggle', 'Ctrl+Shift+G')) + '</span></div>';
     const ents = (cur && cur.gateways) || [];
     h += '<div class="sep"></div>';
     if(ents.length){
       ents.forEach((e, i) => {
-        h += '<div class="item' + (locked ? ' disabled' : '') + '" data-i="' + i + '"' + lockedWhy + '><span class="tick">' + (e.enabled ? '✓' : '') + '</span><span>规则'
-          + (i + 1) + ': ' + esc(e.name || '未命名') + '</span></div>';
+        h += '<div class="item' + (locked ? ' disabled' : '') + '" data-i="' + i + '"' + lockedWhy + '><span class="tick">' + (e.enabled ? '✓' : '') + '</span><span>' + esc(QI18N.t('rl.rule_word'))
+          + (i + 1) + ': ' + esc(e.name || QI18N.t('rl.unnamed')) + '</span></div>';
       });
     } else {
-      h += '<div class="item disabled"><span class="tick"></span><span>（暂无规则）</span></div>';
+      h += '<div class="item disabled"><span class="tick"></span><span>' + esc(QI18N.t('rl.no_rules_paren')) + '</span></div>';
     }
     h += '<div class="sep"></div>'
-      + '<div class="item" data-c="add"><span class="tick"></span><span>添加规则</span><span class="arrow">Shift+Alt+G</span></div>'
-      + '<div class="item" data-c="manage"><span class="tick"></span><span>管理规则</span><span class="arrow">Alt+G</span></div>';
+      + '<div class="item" data-c="add"><span class="tick"></span><span>' + esc(QI18N.t('rl.add_rule')) + '</span><span class="arrow">' + esc(gwSc('add', 'Shift+Alt+G')) + '</span></div>'
+      + '<div class="item" data-c="manage"><span class="tick"></span><span>' + esc(QI18N.t('rl.manage_rules')) + '</span><span class="arrow">' + esc(gwSc('manage', 'Alt+G')) + '</span></div>';
     m.innerHTML = h;
   };
   paint();
@@ -1419,13 +1599,13 @@ async function gwQuickMenu(x, y){
     }
     if(c === 'manage'){
       if(window.QMOTION) QMOTION.leaveAndRemove(m, 'menu'); else m.remove();
-      if(typeof openGatewayWindow === 'function') openGatewayWindow(); else toast('当前环境不支持独立网关窗口');
+      if(typeof openGatewayWindow === 'function') openGatewayWindow(); else toast(QI18N.t('fx.no_gw_win'));
       return;
     }
     if(c === 'add'){
       if(window.QMOTION) QMOTION.leaveAndRemove(m, 'menu'); else m.remove();
       if(typeof openGatewayWindow === 'function'){ openGatewayWindow(); gwSetPendingNew(); }
-      else toast('当前环境不支持独立网关窗口');
+      else toast(QI18N.t('fx.no_gw_win'));
       return;
     }
     if(it.dataset.i !== undefined && _gwQuickData){
@@ -1437,7 +1617,7 @@ async function gwQuickMenu(x, y){
         _gwQuickSeq++;
         _gwQuickDirty = true;
         gwQuickSyncUI(_gwQuickData);
-        toast((e.name || '规则') + (want ? ' 已启用' : ' 已禁用'));
+        toast((e.name || QI18N.t('rl.rule_word')) + (want ? QI18N.t('gw.rule_on_suffix') : QI18N.t('gw.rule_off_suffix')));
         gwQuickFlush();
       }
     }
@@ -1455,7 +1635,7 @@ function qrPaint(){
   if(cnt) cnt.textContent = String((ta && ta.value || '').length) + '/512';
   const st = $('#qwStage'); if(!st) return;
   const url = (ta && ta.value) || '';
-  if(!url){ st.innerHTML = '<span class="qrp-empty">没有可生成的内容</span>'; return; }
+  if(!url){ st.innerHTML = '<span class="qrp-empty">' + esc(QI18N.t('qr.empty_content')) + '</span>'; return; }
   const ecc = ($('#qwEcc') || {}).value || 'M';
   try{
     const qr = qrcode(0, ecc);
@@ -1463,7 +1643,7 @@ function qrPaint(){
     qr.make();
     st.innerHTML = qr.createSvgTag({ cellSize: 6, margin: 2 });
   }catch(e){
-    st.innerHTML = '<span class="qrp-empty">内容过长，无法生成二维码</span>';
+    st.innerHTML = '<span class="qrp-empty">' + esc(QI18N.t('qr.too_long')) + '</span>';
   }
 }
 
@@ -1483,11 +1663,11 @@ function qrLoadFromSignal(){
 // 保存为 PNG：把模块画到 canvas 再导出（SVG 直接下载在部分环境打不开）
 function qrSavePNG(){
   const url = ($('#qwInput') || {}).value || '';
-  if(!url){ toast('没有可生成的内容'); return; }
+  if(!url){ toast(QI18N.t('qr.empty_content')); return; }
   const ecc = ($('#qwEcc') || {}).value || 'M';
   let qr;
   try{ qr = qrcode(0, ecc); qr.addData(url); qr.make(); }
-  catch(e){ toast('内容过长，无法生成二维码'); return; }
+  catch(e){ toast(QI18N.t('qr.too_long')); return; }
   const n = qr.getModuleCount(), cs = 8, m = 4, px = (n + m * 2) * cs;
   const cv = document.createElement('canvas'); cv.width = cv.height = px;
   const g = cv.getContext('2d');
@@ -1497,21 +1677,21 @@ function qrSavePNG(){
     if(qr.isDark(r, c)) g.fillRect((c + m) * cs, (r + m) * cs, cs, cs);
   }
   cv.toBlob(function(b){
-    if(!b){ toast('导出失败'); return; }
+    if(!b){ toast(QI18N.t('common.export_failed')); return; }
     qingDownload('qing-qrcode.png', b);
   }, 'image/png');
 }
 
 async function initQRWindow(){
   document.body.classList.add('qrwin');
-  document.title = '二维码 — qing';
+  document.title = QI18N.t('qr.win_title');
   applyThemeFromLocalOrSSR();
   try{ await syncThemeFromKernel(); }catch(e){}
 
   const ta = $('#qwInput');
   if(ta){
     ta.oninput = qrPaint;
-    const cp = $('#qwCopy'); if(cp) cp.onclick = function(){ copyText(ta.value, '已复制'); };
+    const cp = $('#qwCopy'); if(cp) cp.onclick = function(){ copyText(ta.value, QI18N.t('common.copied')); };
     const ec = $('#qwEcc');  if(ec) ec.onchange = qrPaint;
     const dl = $('#qwDown'); if(dl) dl.onclick = qrSavePNG;
   }
@@ -1730,7 +1910,7 @@ async function init(){
   try{
     const cfgr = await fetch(CORE + '/api/proxy/config', {cache:'no-store'});
     if(cfgr.ok){ cfgPayload = await cfgr.json(); applyConfigLimits(cfgPayload.config || cfgPayload); }
-  }catch(e){ console.warn('启动拉取配置设置 maxFlows 上限失败，保留默认 MAX_STATE:', e); }
+  }catch(e){ console.warn('启动拉取配置设置 maxFlows 上限失败，保留默认 MAX_STATE:', e); } // i18n-ignore: console.warn dev log
 
   const ok = await loadInitialFlows();
   if(ok){
@@ -1750,7 +1930,7 @@ async function init(){
           const rd = await rr.json();
           state.rules = Array.isArray(rd) ? rd : [];
           state.rulesLoaded = true; // 载入成功才允许 syncRules 写回（见 syncRules 注释）
-        }catch(e){ console.warn('规则解析失败（不影响其它初始化）:', e); }
+        }catch(e){ console.warn('规则解析失败（不影响其它初始化）:', e); } // i18n-ignore: console.warn dev log
       }
       // 配置态：复用首次拉取的 cfgPayload（处理顺序仍在 capturing 之前，capturing 以地址栏文案兜底）。
       if(cfgPayload){
@@ -1793,7 +1973,7 @@ async function init(){
       // 其中任意一步抛异常都会落到这里；一旦把 state.rules 置空，下一次编辑
       // 就会把空数组整包 PUT 回内核，磁盘上的规则被永久删除。
       // 规则拉取失败时保持原值（初始就是空数组，且 rulesLoaded 仍为 false，syncRules 会拒绝写回）。
-      console.warn('主界面初始化部分步骤失败（不动规则列表）:', e);
+      console.warn('主界面初始化部分步骤失败（不动规则列表）:', e); // i18n-ignore: console.warn dev log
     }
     connectStream(); // SSE 增量接收，替代轮询
     bootMark('streamConnected');
@@ -1813,7 +1993,7 @@ async function init(){
       appendFlow(f); // 增量追加
       if(state.flows.length>120) state.flows.splice(0, state.flows.length-120);
     }, 2600);
-    toast('内核未连接，已加载模拟数据');
+    toast(QI18N.t('gw.mock_loaded'));
   }
   renderList(); renderDetail(); renderRules();
   bootMark('firstRender');

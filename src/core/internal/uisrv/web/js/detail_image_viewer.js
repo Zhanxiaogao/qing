@@ -55,16 +55,16 @@ function imgBase64Usable(f){
 }
 // 「一个字节都没有」时给可执行的原因（对齐 bodyCompletenessInfo 的分档）
 function imgNoBytesReason(f){
-  if(!f) return '没有捕获到图片字节。';
-  if(f.statusCode === 304) return '304 Not Modified：响应没有正文，图片取自本地缓存。';
+  if(!f) return QI18N.t('di.no_img_bytes');
+  if(f.statusCode === 304) return QI18N.t('di.status_304_cached');
   const omit = String(f.respBodyOmitted || '');
-  if(omit === 'binary_type') return '该响应类型不保留内存副本；完整字节在落盘文件里（无「另存为」入口 = 落盘失败或文件已被清理）。';
-  if(omit === 'too_large')   return '响应体未保留内存副本；完整字节在落盘文件里（无入口 = 落盘失败或文件已被清理）。';
-  if(omit === 'spool_evicted') return '原始正文文件已被目录总量上限清理。';
-  if(omit === 'spool_failed')  return '完整正文落盘失败（磁盘满或目录不可写）。';
-  if(f.respTruncated) return '图片超过内存副本上限且落盘文件不可用（未写入或已被清理），无法完整预览。';
-  if(Number(f.respBodySize || 0) === 0) return '该响应没有正文。';
-  return '没有捕获到图片字节。';
+  if(omit === 'binary_type') return QI18N.t('di.omit_bin_type');
+  if(omit === 'too_large')   return QI18N.t('di.omit_too_large');
+  if(omit === 'spool_evicted') return QI18N.t('di.omit_evicted');
+  if(omit === 'spool_failed')  return QI18N.t('di.omit_spool_fail');
+  if(f.respTruncated) return QI18N.t('di.img_trunc_no_file');
+  if(Number(f.respBodySize || 0) === 0) return QI18N.t('di.no_resp_body');
+  return QI18N.t('di.no_img_bytes');
 }
 
 // ---------- 取字节 ----------
@@ -125,13 +125,13 @@ async function imgToPngBlob(bytes, mime, deg){
   ctx.rotate(d * Math.PI / 180);
   ctx.drawImage(bmp, -bmp.width / 2, -bmp.height / 2);
   if(bmp.close) try{ bmp.close(); }catch(_){}
-  return await new Promise((res, rej) => cv.toBlob(b => b ? res(b) : rej(new Error('转成 PNG 失败')), 'image/png'));
+  return await new Promise((res, rej) => cv.toBlob(b => b ? res(b) : rej(new Error(QI18N.t('di.png_convert_fail'))), 'image/png'));
 }
 async function copyImageBlob(bytes, mime, deg){
-  if(!bytes || !bytes.length) throw new Error('没有图片字节');
+  if(!bytes || !bytes.length) throw new Error(QI18N.t('dp.no_img_bytes'));
   let pngBlob;
   try{ pngBlob = await imgToPngBlob(bytes, mime, deg); }
-  catch(e){ const err = new Error('该图片格式无法解码'); err.kind = 'decode'; throw err; }
+  catch(e){ const err = new Error(QI18N.t('di.decode_fail')); err.kind = 'decode'; throw err; }
   // 首选：交内核用 Win32 写剪贴板（CF_DIB + CF_HDROP）—— 桌面/资源管理器/微信都认。
   try{
     const buf = await pngBlob.arrayBuffer();
@@ -149,30 +149,30 @@ async function copyImageBlob(bytes, mime, deg){
         await navigator.clipboard.write([ new ClipboardItem({ 'image/png': pngBlob }) ]);
         return;
       }catch(e2){
-        const er = new Error('写剪贴板失败'); er.kind = 'clipboard'; throw er;
+        const er = new Error(QI18N.t('di.clip_fail')); er.kind = 'clipboard'; throw er;
       }
     }
-    const er = new Error('写剪贴板失败'); er.kind = 'clipboard'; throw er;
+    const er = new Error(QI18N.t('di.clip_fail')); er.kind = 'clipboard'; throw er;
   }
 }
 function imgErrText(e, f){
-  if(e && e.kind === 'decode')    return '该图片格式无法解码';
-  if(e && e.kind === 'clipboard') return '写剪贴板失败';
-  if(e && e.kind === 'bytes')     return String(e.message || '读取完整图片失败');
+  if(e && e.kind === 'decode')    return QI18N.t('di.decode_fail');
+  if(e && e.kind === 'clipboard') return QI18N.t('di.clip_fail');
+  if(e && e.kind === 'bytes')     return String(e.message || QI18N.t('di.read_img_fail'));
   if(f && !imgBase64Usable(f) && !f.respBodyFile) return imgNoBytesReason(f);
-  return String((e && e.message) || e || '未知错误');
+  return String((e && e.message) || e || QI18N.t('fa.unknown_error'));
 }
 async function copyRespImage(f){
   try{
     const ent = await imgEnsure(f);
     const bytes = new Uint8Array(await ent.blob.arrayBuffer());
     await copyImageBlob(bytes, ent.mime, imgState.deg);
-    toast('已复制图片');
+    toast(QI18N.t('di.copied_img'));
   }catch(e){
     // 只有「字节确实存在」时才给「另存为」出口，避免给一个点了也失败的按钮
     const canSave = !!(f && (imgBase64Usable(f) || f.respBodyFile));
-    const msg = '复制图片失败：' + imgErrText(e, f);
-    if(canSave) toast(msg, { act: { label: '另存为', onClick: function(){ imgSave(f); } } });
+    const msg = QI18N.t('di.copy_img_fail', { msg: imgErrText(e, f) });
+    if(canSave) toast(msg, { act: { label: QI18N.t('dp.save_as_btn'), onClick: function(){ imgSave(f); } } });
     else toast(msg);
   }
 }
@@ -180,9 +180,9 @@ async function copyRespImage(f){
 async function copyMultipartImage(part){
   try{
     await copyImageBlob(part && part.bytes, (part && part.contentType) || 'image/png', 0);
-    toast('已复制图片');
+    toast(QI18N.t('di.copied_img'));
   }catch(e){
-    toast('复制图片失败：' + imgErrText(e, null));
+    toast(QI18N.t('di.copy_img_fail', { msg: imgErrText(e, null) }));
   }
 }
 function imgExtSniff(b){
@@ -202,22 +202,25 @@ async function imgSave(f){
     const ext = imgExtSniff(bytes) || IMG_EXT[respImageSub(f)] || 'png';
     await qingDownload('qing-image.' + ext, new Blob([bytes], { type: ent.mime || 'application/octet-stream' }));
   }catch(e){
-    toast('图片保存失败：' + imgErrText(e, f));
+    toast(QI18N.t('di.save_img_fail', { msg: imgErrText(e, f) }));
   }
 }
 
 // ---------- 查看器：工具条 + 状态机 ----------
 // 9 个按钮（id 与 tooltip 一一对应，断言 assert_respimage 会逐字核对）
-const IMG_ACTS_HTML = `
-          <button class="tb" data-imgact="in"     title="缩小 (Alt+-)">${qSvg('ic_action_zoom_out')}</button>
-          <button class="tb" data-imgact="out"    title="放大 (Alt++)">${qSvg('ic_action_zoom_in')}</button>
-          <button class="tb" data-imgact="actual" title="原始大小 1:1 (Alt+1)"><span class="img-1to1">1:1</span></button>
-          <button class="tb" data-imgact="fit"    title="适应窗口 (Alt+0)">${qSvg('ic_action_expand')}</button>
-          <button class="tb" data-imgact="rotl"   title="向左旋转 90° (Alt+Shift+R)">${qSvg('ic_action_rotate', 'qi u-flip-x')}</button>
-          <button class="tb" data-imgact="rotr"   title="向右旋转 90° (Alt+R)">${qSvg('ic_action_rotate')}</button>
-          <button class="tb" data-imgact="bound"  title="显示边界 (Alt+B)">${qSvg('ui_bound')}</button>
-          <button class="tb" data-imgact="reset"  title="重置视图">${qSvg('ic_action_zoom_reset')}</button>
-          <button class="tb" data-imgact="save"   title="另存为">${qSvg('ic_action_download')}</button>`;
+function getImgActsHtml(){
+  return `
+          <button class="tb" data-imgact="in"     data-tip="${esc(QI18N.t('dp.img_zoom_out'))} (Alt+-)">${qSvg('ic_action_zoom_out')}</button>
+          <button class="tb" data-imgact="out"    data-tip="${esc(QI18N.t('dp.img_zoom_in'))} (Alt++)">${qSvg('ic_action_zoom_in')}</button>
+          <button class="tb" data-imgact="actual" data-tip="${esc(QI18N.t('dp.img_actual_tip'))} 1:1 (Alt+1)"><span class="img-1to1">1:1</span></button>
+          <button class="tb" data-imgact="fit"    data-tip="${esc(QI18N.t('dp.img_fit_tip'))} (Alt+0)">${qSvg('ic_action_expand')}</button>
+          <button class="tb" data-imgact="rotl"   data-tip="${esc(QI18N.t('dp.img_rot_l'))} (Alt+Shift+R)">${qSvg('ic_action_rotate', 'qi u-flip-x')}</button>
+          <button class="tb" data-imgact="rotr"   data-tip="${esc(QI18N.t('dp.img_rot_r'))} (Alt+R)">${qSvg('ic_action_rotate')}</button>
+          <button class="tb" data-imgact="bound"  data-tip="${esc(QI18N.t('dp.img_bound_tip'))} (Alt+B)">${qSvg('ui_bound')}</button>
+          <button class="tb" data-imgact="reset"  data-tip="${esc(QI18N.t('dp.img_reset_tip'))}">${qSvg('ic_action_zoom_reset')}</button>
+          <button class="tb" data-imgact="save"   data-tip="${esc(QI18N.t('dp.save_as_btn'))}">${qSvg('ic_action_download')}</button>`;
+}
+Object.defineProperty(window, 'IMG_ACTS_HTML', { get: getImgActsHtml, configurable: true });
 function renderImageView(f){
   const kind = imageKindLabel(f);
   const size = fmtSize(f.respBodySize || f.respSize || 0);
@@ -227,7 +230,7 @@ function renderImageView(f){
         <span class="img-info"><b class="img-kind">${esc(kind)}</b><span class="img-sep">|</span><span class="img-dim">…</span><span class="img-sep">|</span><span class="img-size">${esc(size)}</span></span>
         <span class="img-mode"></span>
       </div>
-      <div class="img-stage"><div class="img-loading" aria-busy="true">正在加载图片…</div></div>
+      <div class="img-stage"><div class="img-loading" aria-busy="true">${esc(QI18N.t('di.loading_img'))}</div></div>
     </div>`;
 }
 
@@ -266,7 +269,7 @@ function imgClamp(){
 function imgModeText(){
   const z = Math.round(imgState.zoom * 100);
   // 放得下时「适应窗口」就是 100%，直接写 100%；缩过才标「适应」
-  if(imgState.mode === 'fit' && imgState.zoom < 0.999) return '适应 · ' + z + '%';
+  if(imgState.mode === 'fit' && imgState.zoom < 0.999) return QI18N.t('dp.img_fit') + ' · ' + z + '%';
   return z + '%';
 }
 function imgApply(){
@@ -311,17 +314,17 @@ function imgFail(stage, f, err){
   const kind = (err && err.kind) || '';
   const noBytes = kind === 'nobytes';
   const readFail = kind === 'bytes';
-  const title = noBytes ? '没有捕获到图片字节' : (readFail ? '读取完整图片失败' : '解码图片失败');
+  const title = noBytes ? QI18N.t('di.no_img_title') : (readFail ? QI18N.t('di.read_img_fail') : QI18N.t('di.decode_img_title'));
   let detail;
   if(noBytes)       detail = String((err && err.message) || imgNoBytesReason(f));
-  else if(readFail) detail = String((err && err.message) || '读取完整图片失败');
-  else              detail = String((err && err.message) || '图片字节无法解码。');
+  else if(readFail) detail = String((err && err.message) || QI18N.t('di.read_img_fail'));
+  else              detail = String((err && err.message) || QI18N.t('di.bytes_decode_fail'));
   stage.innerHTML = '<div class="img-msg">'
     + '<div class="img-msg-t">' + title + '</div>'
     + '<div class="img-msg-d">' + esc(detail) + '</div>'
     + '<div class="img-msg-acts">'
-    + (f && f.respBodyFile ? '<button class="btn" type="button" data-imgfail="load">重试加载</button>' : '')
-    + '<button class="btn" type="button" data-imgfail="hex">查看 Hex</button>'
+    + (f && f.respBodyFile ? '<button class="btn" type="button" data-imgfail="load">' + esc(QI18N.t('di.retry_load')) + '</button>' : '')
+    + '<button class="btn" type="button" data-imgfail="hex">' + esc(QI18N.t('di.view_hex')) + '</button>'
     + '</div></div>';
 }
 function imgBindFailActions(f, box, seq){
@@ -341,17 +344,17 @@ function imgBindFailActions(f, box, seq){
 async function imgStartLoad(f, box, seq){
   const stage = box.querySelector('.img-stage');
   if(!stage) return;
-  stage.innerHTML = '<div class="img-loading" aria-busy="true">正在加载图片…</div>';
+  stage.innerHTML = '<div class="img-loading" aria-busy="true">' + esc(QI18N.t('di.loading_img')) + '</div>';
   try{
     const ent = await imgEnsure(f);
     if(seq !== _imgSeq) return;
     const img = new Image();
     img.className = 'img-el'; img.tabIndex = 0;
-    img.alt = '响应图片';
+    img.alt = QI18N.t('di.resp_img_alt');
     img.decoding = 'async';
     img.style.visibility = 'hidden';   // 套好 fit 再显示，避免闪一下原尺寸
     img.src = ent.url;
-    try{ await img.decode(); }catch(e){ const er = new Error('图片字节无法解码'); er.kind = 'decode'; throw er; }
+    try{ await img.decode(); }catch(e){ const er = new Error(QI18N.t('di.bytes_decode_fail')); er.kind = 'decode'; throw er; }
     if(seq !== _imgSeq) return;
     stage.innerHTML = '';
     stage.appendChild(img);
@@ -367,7 +370,7 @@ async function imgStartLoad(f, box, seq){
     const sz = box.querySelector('.img-size');
     if(sz){
       const tx = Number(f.respBodySize || f.respSize || 0);
-      sz.textContent = fmtSize(ent.size) + (tx && tx !== ent.size ? ('（传输 ' + fmtSize(tx) + '）') : '');
+      sz.textContent = fmtSize(ent.size) + (tx && tx !== ent.size ? QI18N.t('di.transfer_size', { size: fmtSize(tx) }) : '');
     }
     imgSetMode('fit');
     img.style.visibility = '';
@@ -458,10 +461,10 @@ function bindImageView(){
   const sizeHint = Math.max(Number(f.respBodySize || 0), Number(f.respBodyFileSize || 0));
   if(needFull && f.respBodyFile && sizeHint > IMG_FULL_AUTO_MAX){
     stage.innerHTML = '<div class="img-msg">'
-      + '<div class="img-msg-t">图片较大（' + esc(fmtSize(sizeHint)) + '）</div>'
-      + '<div class="img-msg-d">超过 16MB 不自动加载完整图片；点击下方按钮后再读盘解码。</div>'
-      + '<div class="img-msg-acts"><button class="btn" type="button" data-imgfail="load">加载完整图片</button>'
-      + '<button class="btn" type="button" data-imgfail="hex">查看 Hex</button></div></div>';
+      + '<div class="img-msg-t">' + esc(QI18N.t('di.large_img_title', { size: fmtSize(sizeHint) })) + '</div>'
+      + '<div class="img-msg-d">' + esc(QI18N.t('di.large_img_desc')) + '</div>'
+      + '<div class="img-msg-acts"><button class="btn" type="button" data-imgfail="load">' + esc(QI18N.t('di.load_full_img')) + '</button>'
+      + '<button class="btn" type="button" data-imgfail="hex">' + esc(QI18N.t('di.view_hex')) + '</button></div></div>';
     imgBindFailActions(f, box, seq);
     return;
   }
@@ -544,7 +547,7 @@ function reqImgClamp(){
 function reqImgModeText(){
   const z = Math.round(reqImgState.zoom * 100);
   // 与响应侧同口径：放得下就是 100%，缩过才标「适应」
-  if(reqImgState.mode === 'fit' && reqImgState.zoom < 0.999) return '适应 · ' + z + '%';
+  if(reqImgState.mode === 'fit' && reqImgState.zoom < 0.999) return QI18N.t('dp.img_fit') + ' · ' + z + '%';
   return z + '%';
 }
 function reqImgApply(){
@@ -599,7 +602,7 @@ async function reqImgBytes(f){
   }
   const bytes = reqBodyBytes(f);
   if(!bytes || !bytes.length){
-    const e = new Error('没有捕获到请求体图片字节。');
+    const e = new Error(QI18N.t('di.no_req_img_bytes'));
     e.kind = 'nobytes';
     throw e;
   }
@@ -620,16 +623,16 @@ function reqImgFail(stage, f, err){
   const kind = (err && err.kind) || '';
   const noBytes = kind === 'nobytes';
   const readFail = kind === 'bytes';
-  const title = noBytes ? '没有捕获到请求体图片字节' : (readFail ? '读取请求体失败' : '解码图片失败');
+  const title = noBytes ? QI18N.t('di.no_req_img_bytes') : (readFail ? QI18N.t('df.load_req_body_fail', { msg: '' }) : QI18N.t('di.decode_img_title'));
   const detail = noBytes
-    ? '请求体是图片，但没有保留原始字节（可能超过 512KB 记录上限，或该字段被裁剪）。'
-    : String((err && err.message) || '图片字节无法解码。');
+    ? QI18N.t('di.req_img_missing_desc')
+    : String((err && err.message) || QI18N.t('di.bytes_decode_fail'));
   stage.innerHTML = '<div class="img-msg">'
     + '<div class="img-msg-t">' + title + '</div>'
     + '<div class="img-msg-d">' + esc(detail) + '</div>'
     + '<div class="img-msg-acts">'
-    + '<button class="btn" type="button" data-reqimgfail="load">重试加载</button>'
-    + '<button class="btn" type="button" data-reqimgfail="hex">查看 Hex</button>'
+    + '<button class="btn" type="button" data-reqimgfail="load">' + esc(QI18N.t('di.retry_load')) + '</button>'
+    + '<button class="btn" type="button" data-reqimgfail="hex">' + esc(QI18N.t('di.view_hex')) + '</button>'
     + '</div></div>';
 }
 function reqImgBindFailActions(f, box, seq){
@@ -649,16 +652,16 @@ function reqImgBindFailActions(f, box, seq){
 async function reqImgStartLoad(f, box, seq){
   const stage = box.querySelector('.img-stage');
   if(!stage) return;
-  stage.innerHTML = '<div class="img-loading" aria-busy="true">正在加载图片…</div>';
+  stage.innerHTML = '<div class="img-loading" aria-busy="true">' + esc(QI18N.t('di.loading_img')) + '</div>';
   try{
     const ent = await reqImgEnsure(f);
     if(seq !== _reqImgSeq) return;
     const img = new Image();
     img.className = 'img-el'; img.tabIndex = 0;
-    img.alt = '请求图片';
+    img.alt = QI18N.t('di.req_img_alt');
     img.decoding = 'async';
     img.src = ent.url;
-    try{ await img.decode(); }catch(e){ const er = new Error('图片字节无法解码'); er.kind = 'decode'; throw er; }
+    try{ await img.decode(); }catch(e){ const er = new Error(QI18N.t('di.bytes_decode_fail')); er.kind = 'decode'; throw er; }
     if(seq !== _reqImgSeq) return;
     stage.innerHTML = '';
     stage.appendChild(img);
@@ -674,7 +677,7 @@ async function reqImgStartLoad(f, box, seq){
     const sz = box.querySelector('.img-size');
     if(sz){
       const tx = Number(f.reqBodySize || f.reqSize || 0);
-      sz.textContent = fmtSize(ent.size) + (ent.truncated ? '（已截断）' : '') + (tx && tx !== ent.size ? ('（传输 ' + fmtSize(tx) + '）') : '');
+      sz.textContent = fmtSize(ent.size) + (ent.truncated ? QI18N.t('di.truncated_tag') : '') + (tx && tx !== ent.size ? QI18N.t('di.transfer_size', { size: fmtSize(tx) }) : '');
     }
     reqImgSetMode('fit');
     reqImgBindGestures(stage, img);
@@ -764,9 +767,9 @@ async function copyReqImage(f){
     const ent = await reqImgEnsure(f);
     const bytes = new Uint8Array(await ent.blob.arrayBuffer());
     await copyImageBlob(bytes, ent.mime, reqImgState.deg);
-    toast('已复制图片');
+    toast(QI18N.t('di.copied_img'));
   }catch(e){
-    toast('复制图片失败：' + imgErrText(e, null));
+    toast(QI18N.t('di.copy_img_fail', { msg: imgErrText(e, null) }));
   }
 }
 async function reqImgSave(f){
@@ -776,7 +779,7 @@ async function reqImgSave(f){
     const ext = imgExtSniff(bytes) || reqImageExt(f) || 'png';
     await qingDownload('qing-request-image.' + ext, new Blob([bytes], { type: ent.mime || 'application/octet-stream' }));
   }catch(e){
-    toast('图片保存失败：' + imgErrText(e, null));
+    toast(QI18N.t('di.save_img_fail', { msg: imgErrText(e, null) }));
   }
 }
 function renderReqImageView(f){
@@ -788,7 +791,7 @@ function renderReqImageView(f){
         <span class="img-info"><b class="img-kind">${esc(kind)}</b><span class="img-sep">|</span><span class="img-dim">…</span><span class="img-sep">|</span><span class="img-size">${esc(size)}</span></span>
         <span class="img-mode"></span>
       </div>
-      <div class="img-stage"><div class="img-loading" aria-busy="true">正在加载图片…</div></div>
+      <div class="img-stage"><div class="img-loading" aria-busy="true">${esc(QI18N.t('di.loading_img'))}</div></div>
     </div>`;
 }
 
@@ -799,7 +802,7 @@ function stopSsePoll(){
 }
 function renderSseTab(f){
   stopSsePoll();
-  if(!f) return '<div class="det-scroll"><div class="empty-hdr">（本会话没有 SSE 事件流正文）</div></div>';
+  if(!f) return '<div class="det-scroll"><div class="empty-hdr">' + esc(QI18N.t('di.no_sse_body')) + '</div></div>';
   const fid = f.id;
   const keepMode = (_ssePanel && _ssePanel.flowId === fid) ? _ssePanel.mode : 'events';
   const keepFilter = (_ssePanel && _ssePanel.flowId === fid) ? (_ssePanel.filter || '') : '';
@@ -808,11 +811,11 @@ function renderSseTab(f){
   const html = `
     <div class="sse-wrap" data-sse-flow="${esc(fid)}">
       <div class="sse-bar">
-        <span class="sse-badge" id="sseStatusBadge">正在加载 SSE 事件…</span>
+        <span class="sse-badge" id="sseStatusBadge">${esc(QI18N.t('di.loading_sse'))}</span>
         <span class="u-flex1"></span>
-        <input id="sseFilterInp" class="sse-filter-in" type="text" value="${esc(keepFilter)}" placeholder="过滤 event / data…">
-        <button class="tb ${keepMode==='events'?'on':''}" id="sseModeEvents" type="button">事件流</button>
-        <button class="tb ${keepMode==='raw'?'on':''}" id="sseModeRaw" type="button">原始文本</button>
+        <input id="sseFilterInp" class="sse-filter-in" type="text" value="${esc(keepFilter)}" placeholder="${esc(QI18N.t('di.filter_sse_ph'))}">
+        <button class="tb ${keepMode==='events'?'on':''}" id="sseModeEvents" type="button">${esc(QI18N.t('di.event_stream'))}</button>
+        <button class="tb ${keepMode==='raw'?'on':''}" id="sseModeRaw" type="button">${esc(QI18N.t('di.raw_text'))}</button>
       </div>
       <div id="sseContent" class="sse-content"></div>
     </div>`;
@@ -893,9 +896,9 @@ function paintSseContent(host, rawBody){
   const box = host.querySelector('#sseContent');
   if(!box) return;
   if(badge){
-    const stText = _ssePanel.open ? '● 实时接收中' : '已结束';
-    const dropText = _ssePanel.dropped ? `（已淘汰最旧 ${_ssePanel.dropped} 条）` : '';
-    badge.textContent = `${stText} · 共 ${_ssePanel.total} 条事件${dropText}`;
+    const stText = _ssePanel.open ? QI18N.t('di.sse_live') : QI18N.t('di.sse_ended');
+    const dropText = _ssePanel.dropped ? QI18N.t('di.dropped_oldest_n', { n: _ssePanel.dropped }) : '';
+    badge.textContent = QI18N.t('di.sse_badge_txt', { st: stText, total: _ssePanel.total, drop: dropText });
     badge.style.color = _ssePanel.open ? 'var(--green, #22c55e)' : 'var(--fg3)';
   }
   if(_ssePanel.mode === 'raw'){
@@ -909,14 +912,14 @@ function paintSseContent(host, rawBody){
     (e.data || '').toLowerCase().includes(kw)
   ) : _ssePanel.events;
   if(!list.length){
-    box.innerHTML = `<div class="empty-hdr">${_ssePanel.open ? '等待服务端推送事件…' : '（无匹配 SSE 事件）'}</div>`;
+    box.innerHTML = `<div class="empty-hdr">${esc(_ssePanel.open ? QI18N.t('di.sse_waiting') : QI18N.t('di.sse_empty'))}</div>`;
     return;
   }
   const rows = list.map(ev => {
     const dt = ev.timeMs ? new Date(ev.timeMs).toTimeString().slice(0, 8) : '';
     const rawData = ev.data || '';
     let dataCell = rawData.length > 262144
-      ? `${esc(rawData.slice(0, 4096))}… <span class="muted">（已省略，共 ${(rawData.length / 1024).toFixed(1)} KB）</span>`
+      ? `${esc(rawData.slice(0, 4096))}… <span class="muted">${esc(QI18N.t('di.omitted_kb', { kb: (rawData.length / 1024).toFixed(1) }))}</span>`
       : esc(rawData);
     const t = rawData.trim();
     if(t.length <= 262144 && ((t.startsWith('{') && t.endsWith('}')) || (t.startsWith('[') && t.endsWith(']')))){
@@ -936,7 +939,7 @@ function paintSseContent(host, rawBody){
   box.innerHTML = `<table class="qdec-table">
     <thead><tr>
       <th>#</th>
-      <th>时间</th>
+      <th>${esc(QI18N.t('di.col_time'))}</th>
       <th>Event</th>
       <th>ID</th>
       <th>Data</th>
@@ -945,7 +948,7 @@ function paintSseContent(host, rawBody){
   </table>`;
 }
 function renderSseRawFallback(body){
-  if(!body) return '<div class="empty-hdr">（无原始 SSE 文本）</div>';
+  if(!body) return '<div class="empty-hdr">' + esc(QI18N.t('di.no_raw_sse')) + '</div>';
   let nl = 0, p = -1;
   while((p = body.indexOf('\n', p + 1)) !== -1) nl++;
   const wrapped = isSideWrapped('resp');
@@ -968,7 +971,7 @@ function stopTcpPoll(){
 }
 function renderTcpTab(f){
   stopTcpPoll();
-  if(!f) return '<div class="det-scroll"><div class="empty-hdr">（非 TCP 隧道会话）</div></div>';
+  if(!f) return '<div class="det-scroll"><div class="empty-hdr">' + esc(QI18N.t('di.not_tcp_tunnel')) + '</div></div>';
   const fid = f.id;
   const keepMode = (_tcpPanel && _tcpPanel.flowId === fid) ? _tcpPanel.mode : 'text';
   const keepFilter = (_tcpPanel && _tcpPanel.flowId === fid) ? (_tcpPanel.filter || '') : '';
@@ -976,10 +979,10 @@ function renderTcpTab(f){
   const html = `
     <div class="sse-wrap" data-tcp-flow="${esc(fid)}">
       <div class="sse-bar">
-        <span class="sse-badge" id="tcpStatusBadge">正在加载 TCP 数据流…</span>
+        <span class="sse-badge" id="tcpStatusBadge">${esc(QI18N.t('di.loading_tcp'))}</span>
         <span class="u-flex1"></span>
-        <input id="tcpFilterInp" class="sse-filter-in" type="text" data-qsearch value="${esc(keepFilter)}" placeholder="过滤分块内容…">
-        <button class="tb ${keepMode==='text'?'on':''}" id="tcpModeText" type="button">文本</button>
+        <input id="tcpFilterInp" class="sse-filter-in" type="text" data-qsearch value="${esc(keepFilter)}" placeholder="${esc(QI18N.t('di.filter_tcp_ph'))}">
+        <button class="tb ${keepMode==='text'?'on':''}" id="tcpModeText" type="button">${esc(QI18N.t('fl.mime_text'))}</button>
         <button class="tb ${keepMode==='hex'?'on':''}" id="tcpModeHex" type="button">HEX</button>
       </div>
       <div id="tcpContent" class="sse-content"></div>
@@ -1030,21 +1033,21 @@ function paintTcpContent(host){
   const box = host.querySelector('#tcpContent');
   if(!box) return;
   if(badge){
-    const stText = _tcpPanel.open ? '● 传输中' : '已关闭';
+    const stText = _tcpPanel.open ? QI18N.t('di.tcp_open') : QI18N.t('di.tcp_closed');
     const protoTag = _tcpPanel.appProto ? ` · ${_tcpPanel.appProto}` : '';
-    const dropText = _tcpPanel.dropped ? `（已淘汰最旧 ${_tcpPanel.dropped} 块）` : '';
-    badge.textContent = `${stText}${protoTag} · 共 ${_tcpPanel.total} 块${dropText}`;
+    const dropText = _tcpPanel.dropped ? QI18N.t('di.tcp_dropped', { n: _tcpPanel.dropped }) : '';
+    badge.textContent = QI18N.t('di.tcp_badge_txt', { st: stText, proto: protoTag, total: _tcpPanel.total, drop: dropText });
     badge.style.color = _tcpPanel.open ? 'var(--green, #22c55e)' : 'var(--fg3)';
   }
   const kw = (_tcpPanel.filter || '').trim().toLowerCase();
   const list = kw ? _tcpPanel.chunks.filter(c => (c.text || '').toLowerCase().includes(kw) || (c.hex || '').toLowerCase().includes(kw) || (c.summary || '').toLowerCase().includes(kw)) : _tcpPanel.chunks;
   if(!list.length){
-    box.innerHTML = `<div class="empty-hdr">${_tcpPanel.open ? '等待 TCP 数据块…' : '（无 TCP 数据块）'}</div>`;
+    box.innerHTML = `<div class="empty-hdr">${esc(_tcpPanel.open ? QI18N.t('di.tcp_waiting') : QI18N.t('di.tcp_empty'))}</div>`;
     return;
   }
   const rows = list.map(ch => {
     const dt = ch.timeMs ? new Date(ch.timeMs).toTimeString().slice(0, 8) : '';
-    const dirLbl = ch.dir === 'up' ? '↑ 客户端' : '↓ 服务端';
+    const dirLbl = ch.dir === 'up' ? QI18N.t('di.dir_up') : QI18N.t('di.dir_down');
     let bodyText = '';
     if(_tcpPanel.mode === 'hex'){
       if(ch.hex) bodyText = ch.hex;
@@ -1067,7 +1070,7 @@ function paintTcpContent(host){
   }).join('');
   box.innerHTML = `<table class="qdec-table">
     <thead><tr>
-      <th>#</th><th>时间</th><th>方向</th><th>大小</th><th>数据</th>
+      <th>#</th><th>${esc(QI18N.t('di.col_time'))}</th><th>${esc(QI18N.t('di.col_dir'))}</th><th>${esc(QI18N.t('di.col_size'))}</th><th>${esc(QI18N.t('di.col_data'))}</th>
     </tr></thead>
     <tbody>${rows}</tbody>
   </table>`;
@@ -1082,7 +1085,7 @@ function renderResponseBody(f){
   return renderRespHdrBlock(f);   // ：响应头补齐与请求头同构的工具条
   }
   if(state.respTab === 'trailers'){
-    return renderTrailerTab(f.respTrailers, '无响应尾字段');
+    return renderTrailerTab(f.respTrailers, QI18N.t('di.no_resp_trailers'));
   }
   if(state.respTab === 'raw'){
     if(currentRespViewKey(f) === 'hex')
@@ -1103,24 +1106,24 @@ function renderResponseBody(f){
   // 去截断：内存副本不完整时自动拉全文（≤10MiB 自动；>10MiB 走下方双击闸门）
   if((view === 'json' || view === 'tree' || view === 'raw') && autoRespBodyReadable(f) && respPartial(f) && !f._largeBodyLoaded && !f._largeLoading && !f._partialTried && !respBodyOver(f, LARGE_BODY_MAX)){ f._partialTried = true; setTimeout(() => loadLargeRespText(f, state.respTab === 'raw' ? 'raw' : 'body', undefined, { silent: true }), 0); }
   if((view === 'json' || view === 'tree' || view === 'raw') && !f._largeBodyLoaded && respBodyOver(f, LARGE_BODY_MAX)){
-    return `<div class="det-scroll">${largeTextGateHTML('respLargeBody', '双击加载大文本数据')}</div>`;
+    return `<div class="det-scroll">${largeTextGateHTML('respLargeBody', QI18N.t('df.dblclick_big_text'))}</div>`;
   }
   // 图片视图不依赖 respBody —— 二进制经 JSON 序列化会被 U+FFFD 破坏，它走 respBodyBase64 或 /body/decoded
   if(view === 'image') return renderImageView(f);
   // ?lite=1 剥离了大响应体：非图片视图按需拉取
   if(isRespBodyLite(f)){
     if(f._respBodyLoadErr){
-      return `<div class="det-scroll"><div class="empty-hdr">加载响应体失败：${esc(f._respBodyLoadErr)}</div></div>`;
+      return `<div class="det-scroll"><div class="empty-hdr">${esc(QI18N.t('dr.load_resp_body_fail', { msg: f._respBodyLoadErr }))}</div></div>`;
     }
     ensureRespBodyLoaded(f, { needBytes: view === 'hex' || view === 'multiparts' || view === 'decoded' })
       .then(() => { const cur = typeof resolveCurrentDetailFlow === 'function' ? resolveCurrentDetailFlow(f, 'resp') : (state._detailCache === f ? f : null); if(cur) renderDetailBody(cur); })
       .catch(() => { const cur = typeof resolveCurrentDetailFlow === 'function' ? resolveCurrentDetailFlow(f, 'resp') : (state._detailCache === f ? f : null); if(cur) renderDetailBody(cur); });
-    return `<div class="det-scroll"><div class="img-loading" aria-busy="true">正在加载响应体…</div></div>`;
+    return `<div class="det-scroll"><div class="img-loading" aria-busy="true">${esc(QI18N.t('dr.loading_resp_body'))}</div></div>`;
   }
   // ：响应体也能解析表单（urlencoded / multipart），与请求侧同构
   if(view === 'urlencode' || view === 'multiparts'){
     if(plan.spec) return kvRenderTable(plan.spec, f, 'resp');
-    return `<div class="det-scroll"><div class="empty-hdr">（无表单字段）</div></div>`;
+    return `<div class="det-scroll"><div class="empty-hdr">${esc(QI18N.t('df.no_form_fields'))}</div></div>`;
   }
   const _ctRespV = f.respContentType || headerVal(f.respHeaders, 'content-type') || '';
   if(view === 'decoded') return renderDecodedBody(f._respBytes || f.respBodyBase64, body, _ctRespV, 'resp', f);
@@ -1129,26 +1132,26 @@ function renderResponseBody(f){
     // 内存副本为空但完整字节已落盘（二进制/超限）⇒ Hex 直接读文件前 256KB
     if(view === 'hex' && f.respBodyFile){
       return `<div class="det-scroll"><div class="hex-view-inner" data-bodyfile-hex="${esc(f.id)}"></div>`
-        + `<div class="u-muted-pad6">来自原始文件的前 256KB（完整文件请用「另存为」）</div></div>`;
+        + `<div class="u-muted-pad6">${esc(QI18N.t('dr.raw_file_256k'))}</div></div>`;
     }
     if(f.isWebSocket){
-      return `<div class="det-scroll"><div class="empty-hdr">（WebSocket 升级会话，消息帧请切换至「WebSocket」页签查看）</div></div>`;
+      return `<div class="det-scroll"><div class="empty-hdr">${esc(QI18N.t('di.ws_resp_hint'))}</div></div>`;
     }
     if(f.tunnel){
-      return `<div class="det-scroll"><div class="empty-hdr">（未解密隧道，无法查看明文响应内容）</div></div>`;
+      return `<div class="det-scroll"><div class="empty-hdr">${esc(QI18N.t('di.tunnel_resp_hint'))}</div></div>`;
     }
     if(Number(f.statusCode) === 204){
-      return `<div class="det-scroll"><div class="empty-hdr">（204 No Content，协议规定无响应体）</div></div>`;
+      return `<div class="det-scroll"><div class="empty-hdr">${esc(QI18N.t('di.resp_204'))}</div></div>`;
     }
     if(String(f.method || '').toUpperCase() === 'HEAD'){
-      return `<div class="det-scroll"><div class="empty-hdr">（HEAD 请求，协议规定无响应体）</div></div>`;
+      return `<div class="det-scroll"><div class="empty-hdr">${esc(QI18N.t('di.resp_head'))}</div></div>`;
     }
     const omit = String(f.respBodyOmitted || '');
-    const omitText = omit === 'spool_evicted' ? '（原始正文文件已被清理）'
-      : omit === 'spool_failed' ? '（正文落盘失败，未保留内存副本）'
-      : omit === 'binary_type' ? '（二进制内容，未保留文本副本）'
-      : omit === 'too_large' ? '（响应体过大，未保留内存副本）'
-      : '（空响应体）';
+    const omitText = omit === 'spool_evicted' ? QI18N.t('di.omit_evicted_short')
+      : omit === 'spool_failed' ? QI18N.t('di.omit_spool_short')
+      : omit === 'binary_type' ? QI18N.t('di.omit_bin_short')
+      : omit === 'too_large' ? QI18N.t('di.omit_large_short')
+      : QI18N.t('di.empty_resp_body');
     return `<div class="det-scroll"><div class="empty-hdr">${omitText}</div></div>`;
   }
   const wrapped = isSideWrapped('resp');
@@ -1172,21 +1175,21 @@ function renderResponseBody(f){
 const WS_OP_LABEL = { ping:'PING', pong:'PONG', close:'CLOSE' };
 const WS_MAX_KEEP = 2000;
 const WS_CLOSE_CODES = {
-  1000: '正常关闭',
-  1001: '端点离开',
-  1002: '协议错误',
-  1003: '不支持的数据类型',
-  1005: '无状态码',
-  1006: '异常关闭',
-  1007: '载荷数据不合法',
-  1008: '违反策略',
-  1009: '消息过大',
-  1010: '缺少必需扩展',
-  1011: '服务端内部错误',
-  1012: '服务重启',
-  1013: '稍后重试',
-  1014: '网关错误',
-  1015: 'TLS 握手失败',
+  get 1000(){ return QI18N.t('di.ws_1000'); },
+  get 1001(){ return QI18N.t('di.ws_1001'); },
+  get 1002(){ return QI18N.t('di.ws_1002'); },
+  get 1003(){ return QI18N.t('di.ws_1003'); },
+  get 1005(){ return QI18N.t('di.ws_1005'); },
+  get 1006(){ return QI18N.t('di.ws_1006'); },
+  get 1007(){ return QI18N.t('di.ws_1007'); },
+  get 1008(){ return QI18N.t('di.ws_1008'); },
+  get 1009(){ return QI18N.t('di.ws_1009'); },
+  get 1010(){ return QI18N.t('di.ws_1010'); },
+  get 1011(){ return QI18N.t('di.ws_1011'); },
+  get 1012(){ return QI18N.t('di.ws_1012'); },
+  get 1013(){ return QI18N.t('di.ws_1013'); },
+  get 1014(){ return QI18N.t('di.ws_1014'); },
+  get 1015(){ return QI18N.t('di.ws_1015'); },
 };
 const WS_BIN_MODES = ['hex', 'b64', 'utf8'];
 const WS_BIN_LABELS = { hex: 'HEX', b64: 'B64', utf8: 'UTF-8' };
@@ -1320,7 +1323,7 @@ function wsBytesToHexDump(u8, maxBytes){
     }
     lines.push(`${addr}  ${hexL}  ${hexR}  |${ascii}|`);
   }
-  if(u8.length > lim) lines.push(`… 其余 ${fmtSize(u8.length - lim)} 已折叠`);
+  if(u8.length > lim) lines.push(QI18N.t('di.ws_folded', { size: fmtSize(u8.length - lim) }));
   return lines.join('\n');
 }
 
@@ -1336,8 +1339,8 @@ function wsParseClose(m){
     }
   }
   let desc = WS_CLOSE_CODES[code] || '';
-  if(!desc && code >= 3000 && code <= 3999) desc = '库/框架保留';
-  else if(!desc && code >= 4000 && code <= 4999) desc = '应用自定义';
+  if(!desc && code >= 3000 && code <= 3999) desc = QI18N.t('di.ws_lib_reserved');
+  else if(!desc && code >= 4000 && code <= 4999) desc = QI18N.t('di.ws_app_custom');
   return { code, desc, reason };
 }
 
@@ -1361,14 +1364,14 @@ function wsSyncActionButtons(){
   const isChat = wsPanel.viewMode === 'chat';
   if(modeBtn){
     modeBtn.classList.toggle('on', isChat);
-    const tip = isChat ? '当前为对话模式，点击切换回列表模式' : '切换为对话模式（气泡视图）';
+    const tip = isChat ? QI18N.t('di.ws_mode_chat') : QI18N.t('di.ws_mode_list');
     modeBtn.setAttribute('data-tip', tip);
     modeBtn.setAttribute('aria-label', tip);
   }
   if(hbBtn){
     const showHb = !wsPanel.hideHeartbeat;
     hbBtn.classList.toggle('on', showHb);
-    const tip = showHb ? '当前显示心跳帧（PING / PONG），点击隐藏' : '当前已隐藏心跳帧（PING / PONG），点击显示';
+    const tip = showHb ? QI18N.t('di.ws_hb_shown') : QI18N.t('di.ws_hb_hidden');
     hbBtn.setAttribute('data-tip', tip);
     hbBtn.setAttribute('aria-label', tip);
   }
@@ -1388,13 +1391,13 @@ function wsSyncActionButtons(){
       btn.setAttribute('data-tip', baseTip);
     }
   };
-  apply(wrapBtn, '自动换行（开关）', isChat ? '对话模式下默认多行折行，无需手动开关' : '');
-  apply(sendBtn, '主动发送一条消息（方向可选）',
-    batch ? '历史记录中的 WebSocket 为只读快照，无法发送'
-    : (closed ? '该 WebSocket 连接已关闭，无法发送消息' : ''));
-  apply(holdBtn, '挂起消息：放行前可改写或丢弃',
-    batch ? '历史记录中的 WebSocket 为只读快照，无法挂起'
-    : (closed ? '该 WebSocket 连接已关闭，无法开启挂起' : ''));
+  apply(wrapBtn, QI18N.t('di.ws_wrap_tip'), isChat ? QI18N.t('di.ws_wrap_chat_why') : '');
+  apply(sendBtn, QI18N.t('di.ws_send_tip'),
+    batch ? QI18N.t('di.ws_batch_no_send')
+    : (closed ? QI18N.t('di.ws_closed_no_send') : ''));
+  apply(holdBtn, QI18N.t('di.ws_hold_tip'),
+    batch ? QI18N.t('di.ws_batch_no_hold')
+    : (closed ? QI18N.t('di.ws_closed_no_hold') : ''));
 }
 
 function renderWSPanel(f){
@@ -1426,23 +1429,23 @@ function renderWSPanel(f){
   return `
     <div class="ws-view" id="wsView">
       <div class="ws-bar">
-        <input data-qsearch class="finput ws-filter" id="wsFilter" placeholder="筛选消息…" value="${esc(wsPanel.filter)}">
-        <button type="button" class="tb ${isChat?'on':''}" id="wsMode" data-tip="${isChat ? '当前为对话模式，点击切换回列表模式' : '切换为对话模式（气泡视图）'}" aria-label="切换对话模式">${qSvg('ic_editor_chat')}</button>
-        <button type="button" class="tb ${showHb?'on':''}" id="wsHeartbeat" data-tip="${showHb ? '当前显示心跳帧（PING / PONG），点击隐藏' : '当前已隐藏心跳帧（PING / PONG），点击显示'}" aria-label="显示或隐藏心跳帧">${qSvg('ic_editor_event')}</button>
+        <input data-qsearch class="finput ws-filter" id="wsFilter" placeholder="${esc(QI18N.t('di.ws_filter_ph'))}" value="${esc(wsPanel.filter)}">
+        <button type="button" class="tb ${isChat?'on':''}" id="wsMode" data-tip="${esc(isChat ? QI18N.t('di.ws_mode_chat') : QI18N.t('di.ws_mode_list'))}" aria-label="${esc(QI18N.t('di.ws_mode_aria'))}">${qSvg('ic_editor_chat')}</button>
+        <button type="button" class="tb ${showHb?'on':''}" id="wsHeartbeat" data-tip="${esc(showHb ? QI18N.t('di.ws_hb_shown') : QI18N.t('di.ws_hb_hidden'))}" aria-label="${esc(QI18N.t('di.ws_hb_aria'))}">${qSvg('ic_editor_event')}</button>
         <span class="ws-bar-sep" aria-hidden="true"></span>
-        <button type="button" class="tb ${wsPanel.autoScroll?'on':''}" id="wsAuto" data-tip="自动滚动到最新（开关）" aria-label="自动滚动到最新">${qSvg('ui_auto_scroll')}</button>
-        <button type="button" class="tb" id="wsTop" data-tip="滚动到顶部" aria-label="滚动到顶部">${qSvg('ui_scroll_top')}</button>
-        <button type="button" class="tb" id="wsBot" data-tip="滚动到底部" aria-label="滚动到底部">${qSvg('ui_scroll_bottom')}</button>
-        <button type="button" class="tb ${wsPanel.wrap?'on':''}" id="wsWrap" data-tip="自动换行（开关）" aria-label="自动换行">${qSvg('ic_action_word_wrap')}</button>
-        <button type="button" class="tb" id="wsClear" data-tip="清空显示（不影响记录）" aria-label="清空显示">${qSvg('ic_action_clean')}</button>
+        <button type="button" class="tb ${wsPanel.autoScroll?'on':''}" id="wsAuto" data-tip="${esc(QI18N.t('di.ws_auto_tip'))}" aria-label="${esc(QI18N.t('di.ws_auto_aria'))}">${qSvg('ui_auto_scroll')}</button>
+        <button type="button" class="tb" id="wsTop" data-tip="${esc(QI18N.t('di.ws_top'))}" aria-label="${esc(QI18N.t('di.ws_top'))}">${qSvg('ui_scroll_top')}</button>
+        <button type="button" class="tb" id="wsBot" data-tip="${esc(QI18N.t('di.ws_bot'))}" aria-label="${esc(QI18N.t('di.ws_bot'))}">${qSvg('ui_scroll_bottom')}</button>
+        <button type="button" class="tb ${wsPanel.wrap?'on':''}" id="wsWrap" data-tip="${esc(QI18N.t('di.ws_wrap_tip'))}" aria-label="${esc(QI18N.t('ds.word_wrap'))}">${qSvg('ic_action_word_wrap')}</button>
+        <button type="button" class="tb" id="wsClear" data-tip="${esc(QI18N.t('di.ws_clear_tip'))}" aria-label="${esc(QI18N.t('di.ws_clear_aria'))}">${qSvg('ic_action_clean')}</button>
         <span class="ws-bar-sep" aria-hidden="true"></span>
-        <button type="button" class="tb" id="wsSend" data-tip="主动发送一条消息（方向可选）" aria-label="主动发送消息">${qSvg('ic_action_send')}</button>
-        <button type="button" class="tb" id="wsHold" data-tip="挂起消息：放行前可改写或丢弃" aria-label="挂起消息">${qSvg('ic_action_suspend_request')}</button>
+        <button type="button" class="tb" id="wsSend" data-tip="${esc(QI18N.t('di.ws_send_tip'))}" aria-label="${esc(QI18N.t('di.ws_send_aria'))}">${qSvg('ic_action_send')}</button>
+        <button type="button" class="tb" id="wsHold" data-tip="${esc(QI18N.t('di.ws_hold_tip'))}" aria-label="${esc(QI18N.t('dw.hold_msg'))}">${qSvg('ic_action_suspend_request')}</button>
         <span class="ws-stat" id="wsStat"></span>
       </div>
       ${detNotesBlockHTML(f, 'ws')}
       <div id="wsPanels"></div>
-      <div class="ws-list${isChat ? ' chat' : ''}" id="wsList"><div class="empty-hdr">加载中…</div></div>
+      <div class="ws-list${isChat ? ' chat' : ''}" id="wsList"><div class="empty-hdr">${esc(QI18N.t('dp.loading_ell'))}</div></div>
     </div>`;
 }
 
@@ -1498,7 +1501,7 @@ function wsFetch(){
       wsPanel.pending = false;
       if(!wsPanel.loaded){
         wsPanel.loaded = true;
-        wsPanel.loadErr = (typeof err === 'number') ? ('HTTP ' + err) : '连接异常';
+        wsPanel.loadErr = (typeof err === 'number') ? ('HTTP ' + err) : QI18N.t('di.ws_conn_err');
         wsRenderList();
         wsUpdateStat();
         wsSyncActionButtons();
@@ -1514,7 +1517,7 @@ function wsUpdateStat(){
   const el = document.getElementById('wsStat');
   if(!el || !wsPanel) return;
   if(!wsPanel.loaded){
-    el.textContent = '加载中…';
+    el.textContent = QI18N.t('dp.loading_ell');
     el.removeAttribute('data-tip');
     return;
   }
@@ -1530,15 +1533,15 @@ function wsUpdateStat(){
   const heldN = (wsPanel.holds || []).length;
   const evictedN = Number(wsPanel.dropped || 0);
   const dotCls = live ? 'open' : 'closed';
-  const connText = live ? '已连接' : '已关闭';
+  const connText = live ? QI18N.t('di.ws_connected') : QI18N.t('di.tcp_closed');
   el.innerHTML = `<span class="ws-conn-dot ${dotCls}" aria-hidden="true"></span>`
     + `<span class="ws-conn-lbl ${dotCls}">${connText}</span>`
-    + `<span>· 发送 ${validUp} · 接收 ${validDown}${heldN ? ' · 挂起 ' + heldN : ''}</span>`;
-  const parts = [`有效数据帧：发送 ${validUp}，接收 ${validDown}`];
-  if(hbN) parts.push(`心跳帧 ${hbN}（${wsPanel.hideHeartbeat ? '已隐藏，点脉冲图标可显' : '已显示'}，未计入收发）`);
-  if(closeN) parts.push(`关闭帧 ${closeN}`);
-  if(dropN) parts.push(`已丢弃 ${dropN}（未计入收发）`);
-  if(evictedN) parts.push(`超出上限已淘汰 ${evictedN} 条`);
+    + `<span>${esc(QI18N.t('di.ws_stats_inline', { up: validUp, down: validDown, held: heldN ? QI18N.t('di.ws_held_part', { n: heldN }) : '' }))}</span>`;
+  const parts = [QI18N.t('di.ws_stat_data', { up: validUp, down: validDown })];
+  if(hbN) parts.push(QI18N.t('di.ws_stat_hb', { n: hbN, state: wsPanel.hideHeartbeat ? QI18N.t('di.ws_hb_hid_st') : QI18N.t('di.ws_hb_vis_st') }));
+  if(closeN) parts.push(QI18N.t('di.ws_stat_close', { n: closeN }));
+  if(dropN) parts.push(QI18N.t('di.ws_stat_drop', { n: dropN }));
+  if(evictedN) parts.push(QI18N.t('di.ws_stat_evict', { n: evictedN }));
   el.setAttribute('data-tip', parts.join('；'));
 }
 
@@ -1571,11 +1574,11 @@ function wsRenderList(opts){
   const isChat = wsPanel.viewMode === 'chat';
   list.classList.toggle('chat', isChat);
   if(!wsPanel.loaded && !wsPanel.msgs.length){
-    list.innerHTML = '<div class="empty-hdr">加载中…</div>';
+    list.innerHTML = '<div class="empty-hdr">' + esc(QI18N.t('dp.loading_ell')) + '</div>';
     return;
   }
   if(wsPanel.loadErr && !wsPanel.msgs.length){
-    list.innerHTML = `<div class="empty-hdr">消息加载失败（${esc(wsPanel.loadErr)}）</div>`;
+    list.innerHTML = `<div class="empty-hdr">${esc(QI18N.t('di.ws_load_fail', { err: wsPanel.loadErr }))}</div>`;
     return;
   }
   const msgs = wsVisibleMsgs();
@@ -1583,9 +1586,9 @@ function wsRenderList(opts){
   const atBottom = list.scrollTop + list.clientHeight >= list.scrollHeight - 4;
   if(!msgs.length){
     const hiddenHb = wsPanel.hideHeartbeat ? wsPanel.msgs.filter(wsIsHeartbeat).length : 0;
-    let emptyTxt = '暂无消息';
-    if(wsPanel.filter) emptyTxt = '（无匹配消息）';
-    else if(hiddenHb > 0) emptyTxt = `暂无业务消息（已隐藏 ${hiddenHb} 条心跳帧，点击工具栏脉冲图标可显示）`;
+    let emptyTxt = QI18N.t('di.ws_no_msg');
+    if(wsPanel.filter) emptyTxt = QI18N.t('di.ws_no_match');
+    else if(hiddenHb > 0) emptyTxt = QI18N.t('di.ws_only_hb', { n: hiddenHb });
     list.innerHTML = `<div class="empty-hdr">${emptyTxt}</div>`;
   } else {
     list.innerHTML = msgs.map((m, i) => isChat ? wsChatMsgHTML(m, i) : wsMsgHTML(m, i)).join('');
@@ -1619,17 +1622,17 @@ async function wsFullBytes(m){
   if(!m.trunc || !(m.fileLen > 0)) return wsMsgBytes(m);
   if(m._fullBytes instanceof Uint8Array) return m._fullBytes;
   const sz = Number(m.size || m.fileLen || 0);
-  if(sz > 32 * 1024 * 1024){ toast('该消息过大（' + fmtSize(sz) + '），不在界面展开'); return wsMsgBytes(m); }
+  if(sz > 32 * 1024 * 1024){ toast(QI18N.t('di.ws_too_big_toast', { size: fmtSize(sz) })); return wsMsgBytes(m); }
   try{
     const r = await fetch(flowApiBase(wsPanel.id, wsPanel.source) + '/wsmsg?seq=' + encodeURIComponent(m.seq));
-    if(!r.ok){ const d = await r.json().catch(() => ({})); toast('加载全文失败：' + ((d && d.error) || ('HTTP ' + r.status))); return wsMsgBytes(m); }
+    if(!r.ok){ const d = await r.json().catch(() => ({})); toast(QI18N.t('di.ws_full_fail', { msg: (d && d.error) || ('HTTP ' + r.status) })); return wsMsgBytes(m); }
     const u8 = new Uint8Array(await r.arrayBuffer());
     m._fullBytes = u8;
     m._rawBytes = u8;
     m._fullText = new TextDecoder('utf-8', { fatal: false }).decode(u8);
     if(wsIsBinaryLike(m)) m._fullB64 = bytesToBase64(u8);
     return u8;
-  }catch(e){ toast('加载全文失败：' + (e && e.message || e)); return wsMsgBytes(m); }
+  }catch(e){ toast(QI18N.t('di.ws_full_fail', { msg: e && e.message || e })); return wsMsgBytes(m); }
 }
 
 // 去截断：按需拉取 ws 消息完整正文（文本消息返回 UTF-8，二进制消息优先给 Base64 或 UTF-8）。
@@ -1656,11 +1659,11 @@ async function wsFullEditPayload(m){
 // 列表模式单条消息正文列 HTML（全量渲染与原地局部更新共用）
 function wsListBodyColHTML(m, i){
   const key = wsMsgKey(m, i);
-  const opq = m.opaque ? '<span class="ws-badge ws-badge-opq" data-tip="permessage-deflate 压缩，且压缩窗口跨消息延续，无法逐条独立解压，下方为原始压缩字节">压缩·未解码</span>' : '';
-  const streamBadge = m.streamed ? '<span class="ws-badge ws-badge-opq" data-tip="超大消息：流式转发，正文完整落盘但不驻留内存，不支持改写或挂起">流式</span>' : '';
-  const capBadge = m.capped ? '<span class="ws-badge ws-badge-opq" data-tip="ws 消息日志达单文件上限（默认 512MB），本条正文只保存了前一段">日志达上限</span>' : '';
+  const opq = m.opaque ? '<span class="ws-badge ws-badge-opq" data-tip="' + esc(QI18N.t('di.ws_badge_opq_tip')) + '">' + esc(QI18N.t('di.ws_badge_opq')) + '</span>' : '';
+  const streamBadge = m.streamed ? '<span class="ws-badge ws-badge-opq" data-tip="' + esc(QI18N.t('di.ws_badge_stream_tip')) + '">' + esc(QI18N.t('di.ws_badge_stream')) + '</span>' : '';
+  const capBadge = m.capped ? '<span class="ws-badge ws-badge-opq" data-tip="' + esc(QI18N.t('di.ws_badge_cap_tip')) + '">' + esc(QI18N.t('di.ws_badge_cap')) + '</span>' : '';
   const expanded = wsPanel.expanded.has(key);
-  const truncHint = m.trunc ? '<span class="ws-trunc">' + (m.capped ? '预览 · 日志达上限（仅前 ' + fmtSize(Number(m.fileLen || 0)) + '）' : '预览 · 全文 ' + fmtSize(Number(m.fileLen || m.size || 0))) + '</span>' : '';
+  const truncHint = m.trunc ? '<span class="ws-trunc">' + (m.capped ? QI18N.t('di.ws_pv_cap', { size: fmtSize(Number(m.fileLen || 0)) }) : QI18N.t('di.ws_pv_full', { size: fmtSize(Number(m.fileLen || m.size || 0)) })) + '</span>' : '';
   if(wsIsBinaryLike(m)){
     const mode = wsBinModeOf(m);
     const u8 = wsMsgBytes(m);
@@ -1680,7 +1683,7 @@ function wsListBodyColHTML(m, i){
       contentHtml = esc(m._fullText !== undefined ? m._fullText : (m.text || utf8FromBytes(u8)));
     }
     const modePill = !expanded
-      ? `<button type="button" class="ws-fmt-pill" data-wsfmt="${key}" data-tip="点击切换二进制视图（Hex / Base64 / UTF-8）">${WS_BIN_LABELS[mode]}</button>`
+      ? `<button type="button" class="ws-fmt-pill" data-wsfmt="${key}" data-tip="${esc(QI18N.t('di.ws_fmt_bin_tip'))}">${WS_BIN_LABELS[mode]}</button>`
       : '';
     const modeBar = expanded
       ? `<div class="ws-fmt-bar" data-wsfmt-bar="${key}">${WS_BIN_MODES.map(md => `<button type="button" class="ws-fmt-btn${md === mode ? ' on' : ''}" data-wsfmt-set="${md}" data-wsfmt-seq="${key}">${WS_BIN_LABELS[md]}</button>`).join('')}</div>`
@@ -1734,11 +1737,11 @@ function wsChatBubbleInnerHTML(m, i){
   }
 
   const truncHint = m.trunc
-    ? (m.capped ? '预览 · 日志达上限（仅前 ' + fmtSize(Number(m.fileLen || 0)) + '）' : '预览 · 全文 ' + fmtSize(Number(m.fileLen || m.size || 0)))
+    ? (m.capped ? QI18N.t('di.ws_pv_cap', { size: fmtSize(Number(m.fileLen || 0)) }) : QI18N.t('di.ws_pv_full', { size: fmtSize(Number(m.fileLen || m.size || 0)) }))
     : '';
   const showFoot = mayFold || expanded || !!truncHint;
   const footHtml = showFoot
-    ? `<div class="ws-bubble-foot"><span>${esc(truncHint || (expanded ? '已展开全文' : '最多预览 6 行'))}</span>${(mayFold || expanded) ? `<button type="button" class="ws-chat-toggle" data-wstoggle="${key}">${expanded ? '收起' : '展开全文'}</button>` : ''}</div>`
+    ? `<div class="ws-bubble-foot"><span>${esc(truncHint || (expanded ? QI18N.t('di.ws_expanded') : QI18N.t('di.ws_pv_6')))}</span>${(mayFold || expanded) ? `<button type="button" class="ws-chat-toggle" data-wstoggle="${key}">${esc(expanded ? QI18N.t('fa.collapse') : QI18N.t('di.ws_expand_full'))}</button>` : ''}</div>`
     : '';
 
   return `${headHtml}<div class="ws-bubble-body"><span class="${textCls}">${contentHtml}</span></div>${footHtml}`;
@@ -1763,7 +1766,7 @@ function wsPatchMsgItem(seqKey){
     if(jsonBtn){
       const isPretty = !!(wsPanel.prettyJson && wsPanel.prettyJson.has(seqKey));
       jsonBtn.classList.toggle('on', isPretty);
-      jsonBtn.setAttribute('data-tip', isPretty ? '切换回紧凑原文' : '按缩进格式化 JSON');
+      jsonBtn.setAttribute('data-tip', isPretty ? QI18N.t('di.ws_json_compact') : QI18N.t('di.ws_json_pretty'));
     }
   } else {
     const col = item.querySelector('.ws-body-col');
@@ -1788,7 +1791,7 @@ function wsMsgHTML(m, i){
       const cl = wsParseClose(m);
       const codeCls = cl.code === 1000 ? ' ok' : (cl.code >= 1002 && cl.code !== 1001 ? ' err' : '');
       const codeHtml = cl.code
-        ? `<span class="ws-close-code${codeCls}" data-tip="RFC 6455 状态码 ${cl.code}${cl.desc ? ' · ' + esc(cl.desc) : ''}">${cl.code}${cl.desc ? ' · ' + esc(cl.desc) : ''}</span>`
+        ? `<span class="ws-close-code${codeCls}" data-tip="${esc(QI18N.t('di.ws_rfc_code', { code: cl.code }))}${cl.desc ? ' · ' + esc(cl.desc) : ''}">${cl.code}${cl.desc ? ' · ' + esc(cl.desc) : ''}</span>`
         : '';
       const reasonHtml = cl.reason ? `<span class="ws-close-reason">${esc(cl.reason)}</span>` : '';
       body = `<div class="ws-body-col"><div class="ws-body-line"><span class="ws-ctl ws-ctl-close">${label}</span>${codeHtml}${reasonHtml}</div></div>`;
@@ -1800,19 +1803,19 @@ function wsMsgHTML(m, i){
     // 解不开的压缩帧：正文其实是压缩字节，必须标注
     body = wsListBodyColHTML(m, i);
   }
-  const inj = m.injected ? '<span class="ws-badge ws-badge-inj" data-tip="由界面主动发送，不来自任何一端">注入</span>' : '';
-  const zip = m.zipped ? '<span class="ws-badge ws-badge-zip" data-tip="permessage-deflate 压缩，已解出明文">压缩</span>' : '';
-  const drop = m.dropped ? '<span class="ws-badge ws-badge-drop" data-tip="已丢弃，没有转发给对端">已丢弃</span>' : '';
+  const inj = m.injected ? '<span class="ws-badge ws-badge-inj" data-tip="' + esc(QI18N.t('di.ws_badge_inj_tip')) + '">' + esc(QI18N.t('di.ws_badge_inj')) + '</span>' : '';
+  const zip = m.zipped ? '<span class="ws-badge ws-badge-zip" data-tip="' + esc(QI18N.t('di.ws_badge_zip_tip')) + '">' + esc(QI18N.t('di.ws_badge_zip')) + '</span>' : '';
+  const drop = m.dropped ? '<span class="ws-badge ws-badge-drop" data-tip="' + esc(QI18N.t('di.ws_badge_drop_tip')) + '">' + esc(QI18N.t('di.ws_badge_drop')) + '</span>' : '';
   const acts = [];
   if(held){
-    acts.push(`<button type="button" data-wsact="allow" data-hold="${held.id}" data-tip="原样放行（帧字节不变）">放行</button>`);
-    acts.push(`<button type="button" data-wsact="modify" data-hold="${held.id}" class="ws-live" data-tip="改完正文再放行">改写放行</button>`);
-    acts.push(`<button type="button" data-wsact="drop" data-hold="${held.id}" class="danger" data-tip="丢弃，不转发给对端">丢弃</button>`);
+    acts.push(`<button type="button" data-wsact="allow" data-hold="${held.id}" data-tip="${esc(QI18N.t('di.ws_act_allow_tip'))}">${esc(QI18N.t('di.ws_act_allow'))}</button>`);
+    acts.push(`<button type="button" data-wsact="modify" data-hold="${held.id}" class="ws-live" data-tip="${esc(QI18N.t('di.ws_act_modify_tip'))}">${esc(QI18N.t('dw.modify_forward'))}</button>`);
+    acts.push(`<button type="button" data-wsact="drop" data-hold="${held.id}" class="danger" data-tip="${esc(QI18N.t('di.ws_act_drop_tip'))}">${esc(QI18N.t('di.ws_act_drop'))}</button>`);
   } else if(!label && m.editable && !isBatchTab() && wsPanel.open){
-    acts.push(`<button type="button" data-wsedit="1" data-tip="载入这条消息的正文，编辑后作为新消息发送">编辑并发送</button>`);
+    acts.push(`<button type="button" data-wsedit="1" data-tip="${esc(QI18N.t('di.ws_act_edit_tip'))}">${esc(QI18N.t('di.ws_act_edit'))}</button>`);
   }
   if(!label && m.trunc && m.fileLen > 0){
-    acts.push(`<button type="button" data-wsfull="${key}" data-tip="按需加载完整正文（落盘日志）">加载全文</button>`);
+    acts.push(`<button type="button" data-wsfull="${key}" data-tip="${esc(QI18N.t('di.ws_act_full_tip'))}">${esc(QI18N.t('di.ws_act_full'))}</button>`);
   }
   return `<div class="ws-item ${m.dir} ${m.kind}${m.dropped ? ' dropped' : ''}${held ? ' held' : ''}" data-wsidx="${i}" data-seq="${key}">
     <span class="ws-dir">${arrow}</span>
@@ -1839,48 +1842,48 @@ function wsChatMsgHTML(m, i){
       const cl = wsParseClose(m);
       const codeCls = cl.code === 1000 ? ' ok' : (cl.code >= 1002 && cl.code !== 1001 ? ' err' : '');
       const codeHtml = cl.code
-        ? `<span class="ws-close-code${codeCls}" data-tip="RFC 6455 状态码 ${cl.code}${cl.desc ? ' · ' + esc(cl.desc) : ''}">${cl.code}${cl.desc ? ' · ' + esc(cl.desc) : ''}</span>`
+        ? `<span class="ws-close-code${codeCls}" data-tip="${esc(QI18N.t('di.ws_rfc_code', { code: cl.code }))}${cl.desc ? ' · ' + esc(cl.desc) : ''}">${cl.code}${cl.desc ? ' · ' + esc(cl.desc) : ''}</span>`
         : '';
       const reasonHtml = cl.reason ? `<span class="ws-sys-reason">${esc(cl.reason)}</span>` : '';
       return `<div class="ws-chat-sys ws-item ${m.dir} close" data-wsidx="${i}" data-seq="${key}">
-        <span class="ws-sys-pill close">${arrow} 连接关闭${codeHtml}${reasonHtml}<span>#${seqNum} · ${hh}</span></span>
+        <span class="ws-sys-pill close">${arrow} ${esc(QI18N.t('di.ws_sys_close'))}${codeHtml}${reasonHtml}<span>#${seqNum} · ${hh}</span></span>
       </div>`;
     }
     const pTxt = m.size ? (m.text ? esc(m.text) : esc(wsBytesToHexInline(wsMsgBytes(m), 24))) : '';
     return `<div class="ws-chat-sys ws-item ${m.dir} ${m.kind}" data-wsidx="${i}" data-seq="${key}">
-      <span class="ws-sys-pill">${arrow} 心跳 ${label}${pTxt ? `<span class="ws-sys-reason">${pTxt}</span>` : ''}<span>#${seqNum} · ${fmtSize(m.size || 0)} · ${hh}</span></span>
+      <span class="ws-sys-pill">${arrow} ${esc(QI18N.t('di.ws_sys_hb'))}${label}${pTxt ? `<span class="ws-sys-reason">${pTxt}</span>` : ''}<span>#${seqNum} · ${fmtSize(m.size || 0)} · ${hh}</span></span>
     </div>`;
   }
 
   const held = (wsPanel.holds || []).find(h => h.seq === m.seq && m.seq !== undefined);
   const isPretty = !!(wsPanel.prettyJson && wsPanel.prettyJson.has(key));
   const isJson = wsIsJsonText(m);
-  const sender = m.dir === 'up' ? '客户端 \u2191' : '服务端 \u2193';
+  const sender = m.dir === 'up' ? QI18N.t('di.ws_sender_up') : QI18N.t('di.ws_sender_down');
 
   const badges = [
-    m.injected ? '<span class="ws-badge ws-badge-inj" data-tip="由界面主动发送，不来自任何一端">注入</span>' : '',
-    m.zipped ? '<span class="ws-badge ws-badge-zip" data-tip="permessage-deflate 压缩，已解出明文">压缩</span>' : '',
-    m.opaque ? '<span class="ws-badge ws-badge-opq" data-tip="permessage-deflate 压缩，且压缩窗口跨消息延续，无法逐条独立解压，下方为原始压缩字节">压缩·未解码</span>' : '',
-    m.streamed ? '<span class="ws-badge ws-badge-opq" data-tip="超大消息：流式转发，正文完整落盘但不驻留内存，不支持改写或挂起">流式</span>' : '',
-    m.capped ? '<span class="ws-badge ws-badge-opq" data-tip="ws 消息日志达单文件上限（默认 512MB），本条正文只保存了前一段">日志达上限</span>' : '',
-    m.dropped ? '<span class="ws-badge ws-badge-drop" data-tip="已丢弃，没有转发给对端">已丢弃</span>' : '',
+    m.injected ? '<span class="ws-badge ws-badge-inj" data-tip="' + esc(QI18N.t('di.ws_badge_inj_tip')) + '">' + esc(QI18N.t('di.ws_badge_inj')) + '</span>' : '',
+    m.zipped ? '<span class="ws-badge ws-badge-zip" data-tip="' + esc(QI18N.t('di.ws_badge_zip_tip')) + '">' + esc(QI18N.t('di.ws_badge_zip')) + '</span>' : '',
+    m.opaque ? '<span class="ws-badge ws-badge-opq" data-tip="' + esc(QI18N.t('di.ws_badge_opq_tip')) + '">' + esc(QI18N.t('di.ws_badge_opq')) + '</span>' : '',
+    m.streamed ? '<span class="ws-badge ws-badge-opq" data-tip="' + esc(QI18N.t('di.ws_badge_stream_tip')) + '">' + esc(QI18N.t('di.ws_badge_stream')) + '</span>' : '',
+    m.capped ? '<span class="ws-badge ws-badge-opq" data-tip="' + esc(QI18N.t('di.ws_badge_cap_tip')) + '">' + esc(QI18N.t('di.ws_badge_cap')) + '</span>' : '',
+    m.dropped ? '<span class="ws-badge ws-badge-drop" data-tip="' + esc(QI18N.t('di.ws_badge_drop_tip')) + '">' + esc(QI18N.t('di.ws_badge_drop')) + '</span>' : '',
   ].filter(Boolean).join('');
 
   const acts = [];
   if(held){
-    acts.push(`<button type="button" data-wsact="allow" data-hold="${held.id}" data-tip="原样放行（帧字节不变）">放行</button>`);
-    acts.push(`<button type="button" data-wsact="modify" data-hold="${held.id}" class="ws-live" data-tip="改完正文再放行">改写放行</button>`);
-    acts.push(`<button type="button" data-wsact="drop" data-hold="${held.id}" class="danger" data-tip="丢弃，不转发给对端">丢弃</button>`);
+    acts.push(`<button type="button" data-wsact="allow" data-hold="${held.id}" data-tip="${esc(QI18N.t('di.ws_act_allow_tip'))}">${esc(QI18N.t('di.ws_act_allow'))}</button>`);
+    acts.push(`<button type="button" data-wsact="modify" data-hold="${held.id}" class="ws-live" data-tip="${esc(QI18N.t('di.ws_act_modify_tip'))}">${esc(QI18N.t('dw.modify_forward'))}</button>`);
+    acts.push(`<button type="button" data-wsact="drop" data-hold="${held.id}" class="danger" data-tip="${esc(QI18N.t('di.ws_act_drop_tip'))}">${esc(QI18N.t('di.ws_act_drop'))}</button>`);
   }
-  acts.push(`<button type="button" data-wscopy="${key}" data-tip="复制消息内容">复制</button>`);
+  acts.push(`<button type="button" data-wscopy="${key}" data-tip="${esc(QI18N.t('di.ws_copy_tip'))}">${esc(QI18N.t('common.copy'))}</button>`);
   if(isJson){
-    acts.push(`<button type="button" class="${isPretty ? 'on' : ''}" data-wsfmt-json="${key}" data-tip="${isPretty ? '切换回紧凑原文' : '按缩进格式化 JSON'}">JSON 格式化</button>`);
+    acts.push(`<button type="button" class="${isPretty ? 'on' : ''}" data-wsfmt-json="${key}" data-tip="${esc(isPretty ? QI18N.t('di.ws_json_compact') : QI18N.t('di.ws_json_pretty'))}">${esc(QI18N.t('di.ws_json_fmt_btn'))}</button>`);
   }
   if(!held && m.editable && !isBatchTab() && wsPanel.open){
-    acts.push(`<button type="button" data-wsedit="1" data-tip="载入这条消息的正文，编辑后作为新消息发送">编辑并发送</button>`);
+    acts.push(`<button type="button" data-wsedit="1" data-tip="${esc(QI18N.t('di.ws_act_edit_tip'))}">${esc(QI18N.t('di.ws_act_edit'))}</button>`);
   }
   if(m.trunc && m.fileLen > 0){
-    acts.push(`<button type="button" data-wsfull="${key}" data-tip="按需加载完整正文（落盘日志）">加载全文</button>`);
+    acts.push(`<button type="button" data-wsfull="${key}" data-tip="${esc(QI18N.t('di.ws_act_full_tip'))}">${esc(QI18N.t('di.ws_act_full'))}</button>`);
   }
 
   return `<div class="ws-chat-row ws-item ${m.dir} ${m.kind}${m.dropped ? ' dropped' : ''}${held ? ' held' : ''}" data-wsidx="${i}" data-seq="${key}">

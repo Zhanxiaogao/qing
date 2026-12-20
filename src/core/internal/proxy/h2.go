@@ -302,7 +302,7 @@ func (s *Server) handleH2RequestWithScheme(w http.ResponseWriter, r *http.Reques
 	// A13：按 h2 :authority（= f.Host）判拦截；A10：本地映射。
 	// 与 h1 各条路径同语义 —— h2 只是换了个帧层，策略必须一致，
 	// 否则「浏览器走 h2 就绕过了拦截名单」，等于没拦。
-	if blocked, why := s.ShouldBlockHost(f.Host); blocked {
+	if blocked, why := s.ShouldBlockHostForClient(f.Host, f.AppName, f.AppPackage); blocked {
 		diagLog("GATE-BLOCK", "h2 host=%s reason=%s", f.Host, why)
 		f.StatusCode = http.StatusForbidden
 		f.Error = "被拦截：" + why

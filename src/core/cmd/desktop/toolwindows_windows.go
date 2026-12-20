@@ -22,7 +22,11 @@ package main
 // 所以这六个窗口**天生就是自绘标题栏**，不需要在这里另做一套；
 // 本轮只是把它们的 body class 加进 CHILD_TITLES 与 #childTitleBar 的显示白名单。
 
-import "github.com/webview/webview_go"
+import (
+	"github.com/webview/webview_go"
+
+	"qing/core/internal/i18n"
+)
 
 const (
 	terminalWinW = 900
@@ -71,42 +75,42 @@ var (
 
 func openTerminalWindow(mainWin webview.WebView, mainHwnd uintptr, uiURL string, dark bool) bool {
 	return terminalWin.open(mainWin, mainHwnd, uiURL, "/terminal",
-		"代理终端 — qing", terminalWinW, terminalWinH, dark)
+		shellT(i18n.KeyShellTitleTerminal), terminalWinW, terminalWinH, dark)
 }
 
 func openCodecWindow(mainWin webview.WebView, mainHwnd uintptr, uiURL string, dark bool) bool {
 	return codecWin.open(mainWin, mainHwnd, uiURL, "/codec",
-		"工具箱", codecWinW, codecWinH, dark)
+		shellT(i18n.KeyShellTitleCodec), codecWinW, codecWinH, dark)
 }
 
 func openDevToolsWindow(mainWin webview.WebView, mainHwnd uintptr, uiURL string, dark bool) bool {
 	return devToolsWin.open(mainWin, mainHwnd, uiURL, "/devtools",
-		"开发小工具 — qing", devToolsWinW, devToolsWinH, dark)
+		shellT(i18n.KeyShellTitleDevtools), devToolsWinW, devToolsWinH, dark)
 }
 
 func openIPQueryWindow(mainWin webview.WebView, mainHwnd uintptr, uiURL string, dark bool) bool {
 	return ipQueryWin.open(mainWin, mainHwnd, uiURL, "/ipquery",
-		"IP 查询 — qing", ipQueryWinW, ipQueryWinH, dark)
+		shellT(i18n.KeyShellTitleIpquery), ipQueryWinW, ipQueryWinH, dark)
 }
 
 func openCurlOptWindow(mainWin webview.WebView, mainHwnd uintptr, uiURL string, dark bool) bool {
 	return curlOptWin.open(mainWin, mainHwnd, uiURL, "/curlopt",
-		"cURL 选项 — qing", curlOptWinW, curlOptWinH, dark)
+		shellT(i18n.KeyShellTitleCurlopt), curlOptWinW, curlOptWinH, dark)
 }
 
 func openReverseProxyWindow(mainWin webview.WebView, mainHwnd uintptr, uiURL string, dark bool) bool {
 	return reverseProxyWin.open(mainWin, mainHwnd, uiURL, "/reverseproxy",
-		"反向代理 — qing", reverseProxyWinW, reverseProxyWinH, dark)
+		shellT(i18n.KeyShellTitleReverseproxy), reverseProxyWinW, reverseProxyWinH, dark)
 }
 
 func openUpstreamWindow(mainWin webview.WebView, mainHwnd uintptr, uiURL string, dark bool) bool {
 	return upstreamWin.open(mainWin, mainHwnd, uiURL, "/upstream",
-		"二级代理 — qing", upstreamWinW, upstreamWinH, dark)
+		shellT(i18n.KeyShellTitleUpstream), upstreamWinW, upstreamWinH, dark)
 }
 
 func openShortcutsWindow(mainWin webview.WebView, mainHwnd uintptr, uiURL string, dark bool) bool {
 	return shortcutsWin.open(mainWin, mainHwnd, uiURL, "/shortcuts",
-		"快捷键 — qing", shortcutsWinW, shortcutsWinH, dark)
+		shellT(i18n.KeyShellTitleShortcuts), shortcutsWinW, shortcutsWinH, dark)
 }
 
 // closeToolWindowsNow 在主窗口关闭时带走这些子窗口。

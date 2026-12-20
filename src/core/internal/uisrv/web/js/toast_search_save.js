@@ -83,7 +83,7 @@ if(typeof document !== 'undefined' && !window.__qingAriaDisGuard){
     if(!b) return;
     e.preventDefault();
     e.stopImmediatePropagation();
-    var why = (b.dataset && b.dataset.disReason) || b.getAttribute('title') || '当前条件不满足，暂不可执行';
+    var why = (b.dataset && b.dataset.disReason) || b.getAttribute('title') || t('common.action_unavailable');
     if(typeof toast === 'function') toast(why, { ms: 2600 });
   }, true);
 }
@@ -101,9 +101,9 @@ var QSEARCH = (function(){
     if(!input || entries.has(input) || !input.parentNode) return;
     var button = document.createElement('button');
     button.type = 'button'; button.className = 'qsearch-clear'; button.textContent = '×';
-    button.setAttribute('aria-label', '清空搜索');
+    button.setAttribute('aria-label', t('common.clear_search'));
     if(!input.hasAttribute('aria-label') && !input.hasAttribute('aria-labelledby') && !input.labels?.length)
-      input.setAttribute('aria-label', input.getAttribute('placeholder') || input.title || '搜索');
+      input.setAttribute('aria-label', input.getAttribute('placeholder') || input.title || t('common.search'));
     var st = { button:button, composing:false, last:input.value, timer:0 };
     entries.set(input, st);
     if(valueDescriptor && valueDescriptor.get && valueDescriptor.set){
@@ -236,20 +236,20 @@ var QFINDBAR = (function(){
     qin.spellcheck = false;
     qin.autocomplete = 'off';
     qin.setAttribute('data-qsearch', '');
-    qin.placeholder = o.placeholder || '查找…';
+    qin.placeholder = o.placeholder || t('common.find_placeholder');
     if(o.inputClass) qin.className = o.inputClass;
 
     var tCs = document.createElement('button');
     tCs.type = 'button';
     tCs.className = 'qfind-opt' + (o.optClass ? ' ' + o.optClass : '');
     tCs.textContent = 'Aa';
-    tCs.title = '区分大小写';
+    tCs.setAttribute('data-tip', t('common.case_sensitive'));
 
     var tRe = document.createElement('button');
     tRe.type = 'button';
     tRe.className = 'qfind-opt' + (o.optClass ? ' ' + o.optClass : '');
     tRe.textContent = '.*';
-    tRe.title = '正则表达式';
+    tRe.setAttribute('data-tip', t('common.regex'));
 
     box.appendChild(qin);
     box.appendChild(tCs);
@@ -269,9 +269,9 @@ var QFINDBAR = (function(){
       if(title) b.title = title;
       return b;
     }
-    var bPrev = makeNavBtn(ICONS.prev, '上一个 (Shift+Enter)');
-    var bNext = makeNavBtn(ICONS.next, '下一个 (Enter)');
-    var bClose = makeNavBtn(ICONS.close, '关闭 (Escape)');
+    var bPrev = makeNavBtn(ICONS.prev, t('common.prev_match'));
+    var bNext = makeNavBtn(ICONS.next, t('common.next_match'));
+    var bClose = makeNavBtn(ICONS.close, t('common.close_esc'));
     nav.appendChild(bPrev);
     nav.appendChild(bNext);
     nav.appendChild(bClose);
@@ -334,9 +334,14 @@ var QFINDBAR = (function(){
   }
 
   document.addEventListener('keydown', function(e){
-    if(!(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey) return;
-    if(String(e.key || '').toLowerCase() !== 'f') return;
-    if(document.querySelector('#scDisplay.rec')) return;
+    if(window.QSC && QSC.isRecording && QSC.isRecording()) return;
+    var isMain = (typeof isMainWinPage === 'function') ? isMainWinPage() : (location.pathname.replace(/\/+$/, '') === '' || location.pathname === '/index.html');
+    if(isMain && window.QSC && typeof QSC.matchesId === 'function'){
+      if(!QSC.matchesId('edit.find', e)) return;
+    }else{
+      if(!(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey) return;
+      if(String(e.key || '').toLowerCase() !== 'f') return;
+    }
 
     e.preventDefault();
     e.stopPropagation();
@@ -573,7 +578,7 @@ var QFINDBAR = (function(){
       if((input.labels && Array.from(input.labels).some(label => label.textContent.trim() || label.getAttribute('aria-label') || label.getAttribute('aria-labelledby'))) || input.hasAttribute('aria-label') || input.hasAttribute('aria-labelledby')) return;
       const wrap = input.parentElement, section = input.closest('.section');
       const sibling = wrap && wrap.nextElementSibling;
-      const text = (sibling && sibling.textContent.trim()) || (wrap && wrap.getAttribute('title')) || (section && section.querySelector('h4')?.textContent.trim()) || '开关';
+      const text = (sibling && sibling.textContent.trim()) || (wrap && wrap.getAttribute('title')) || (section && section.querySelector('h4')?.textContent.trim()) || t('common.switch_label');
       input.setAttribute('aria-label',text);
     });
   }

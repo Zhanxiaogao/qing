@@ -11,19 +11,19 @@ function ruleSummary(r){
     // R3：重定向显示目标地址；替换请求用「请求*」措辞（原来写死成响应，会把请求规则显示成响应）
     if(r.type === 'redirect'){
       parts.push('→ ' + (String(r.redirectTo || '').trim() || '—'));
-      if(r.preserveHost) parts.push('保留 Host');
-      if(String(r.redirectExclude || '').trim()) parts.push('排除 ' + r.redirectExclude);
+      if(r.preserveHost) parts.push(QI18N.t('rw.preserve_host'));
+      if(String(r.redirectExclude || '').trim()) parts.push(QI18N.t('rw.exclude_prefix', { v: r.redirectExclude }));
       return { name: T.name, ico: T.ico, cls: 'req', parts: parts.join(' · ') };
     }
-    const side = r.type === 'replaceRequest' ? '请求' : '响应';
-    if(r.reqMethod || r.reqPath) parts.push('请求行 ' + [r.reqMethod, r.reqPath].filter(Boolean).join(' '));
-    if(on(r.statusOn, r.statusValue)) parts.push(side + '行 ' + (String(r.statusValue || '').trim() || '—'));
+    const side = r.type === 'replaceRequest' ? QI18N.t('col.req') : QI18N.t('col.resp');
+    if(r.reqMethod || r.reqPath) parts.push(QI18N.t('rw.req_line', { v: [r.reqMethod, r.reqPath].filter(Boolean).join(' ') }));
+    if(on(r.statusOn, r.statusValue)) parts.push(QI18N.t('rw.side_line', { side: side, v: String(r.statusValue || '').trim() || '—' }));
     if(on(r.headersOn, r.headersValue)){
       const n = String(r.headersValue || '').split('\n').filter(x => x.trim() !== '').length;
-      parts.push(n ? (side + '头 ' + n + ' 条') : (side + '头 清空'));
+      parts.push(n ? QI18N.t('rw.side_hdr_n', { side: side, n: n }) : QI18N.t('rw.side_hdr_clear', { side: side }));
     }
     if(on(r.bodyOn, r.bodyValue)){
-      parts.push(side + '体 ' + (r.bodyValue ? (r.bodyValue.length + ' 字符') : '置空'));
+      parts.push(r.bodyValue ? QI18N.t('rw.side_body_len', { side: side, n: r.bodyValue.length }) : QI18N.t('rw.side_body_empty', { side: side }));
     }
     if(r.mods && r.mods.length){
       const modScopeActive = (sc) => {
@@ -32,17 +32,17 @@ function ruleSummary(r){
       };
       const activeMods = r.mods.filter(m => m && m.enabled !== false && modScopeActive(m.scope));
       if(activeMods.length){
-        parts.push('修改 ' + activeMods.length + ' 项');
+        parts.push(QI18N.t('rw.mod_n_items', { n: activeMods.length }));
         activeMods.slice(0, 2).forEach(m => parts.push(modOpSummary(m)));
       }
     }
-    return { name: T.name, ico: T.ico, cls: side === '请求' ? 'req' : 'res', parts: parts.join(' · ') || '（未启用任何项）' };
+    return { name: T.name, ico: T.ico, cls: r.type === 'replaceRequest' ? 'req' : 'res', parts: parts.join(' · ') || QI18N.t('rw.none_enabled') };
   }
   // 旧版单目标规则
   let parts = esc(r.target || '') + ' · ' + esc(r.op || '');
   if(r.headerName) parts += ' · ' + esc(r.headerName);
   if(r.value) parts += ' → ' + esc(String(r.value).slice(0, 60)) + (String(r.value).length > 60 ? '…' : '');
-  return { name: r.kind === 'request' ? '请求' : '响应', ico: '', cls: r.kind === 'request' ? 'req' : 'res', parts };
+  return { name: r.kind === 'request' ? QI18N.t('col.req') : QI18N.t('col.resp'), ico: '', cls: r.kind === 'request' ? 'req' : 'res', parts };
 }
 
 // ---------- 重写列表：文件夹 / 搜索 / 右键菜单 / 总开关 ----------
@@ -91,8 +91,8 @@ function rwFiltered(){
 }
 
 const RW_BHV_NAME = {
-  replaceResponse: '替换 响应体', replaceRequest: '替换 请求', redirect: '重定向',
-  modifyRequest: '修改 请求', modifyResponse: '修改 响应',
+  get replaceResponse(){ return QI18N.t('rw.type_replace_resp'); }, get replaceRequest(){ return QI18N.t('rw.type_replace_req'); }, get redirect(){ return QI18N.t('rw.type_redirect'); },
+  get modifyRequest(){ return QI18N.t('rw.type_modify_req'); }, get modifyResponse(){ return QI18N.t('rw.type_modify_resp'); },
 };
 
 // 规则行：名称列内 = (缩进占位) + 勾选框(行选中) + 名字。
@@ -104,16 +104,15 @@ function rwRowHTML(r, idx, inFolder){
   // 第二列显示「真正的匹配条件」：有表达式就显示表达式（它接管了匹配），否则显示旧的方法 + URL
   const pat = r.filter
     ? '<span class="u-purple">' + qSvg('ic_tool_regex') + '</span> ' + esc(r.filter)
-    : (r.urlPattern ? esc(r.urlPattern) : '<span class="u-fg3">（任意 URL）</span>');
+    : (r.urlPattern ? esc(r.urlPattern) : '<span class="u-fg3">' + esc(QI18N.t('rw.any_url')) + '</span>');
   // 方法只在「非任意」时才作前缀（图里任意方法时该列直接是 URL 模式）
   const mtPre = (!r.filter && r.method && r.method !== 'ANY') ? esc(r.method) + ' ' : '';
   const bhv = RW_BHV_NAME[r.type] || sm.name || '';
   return `<tr class="frow ${on ? '' : 'off'} ${sel ? 'sel' : ''}" data-id="${esc(r.id)}">
-    <!-- 2026-11-18：启停勾选改成独立首列（34px），与断点/网关/拦截器一致。
-         名称列里只保留缩进/占位，根条目的名称仍与文件夹图标左对齐。 -->
+
     <td class="c-chk qlist-chk"><input type="checkbox" class="rwchk" data-act="sel" ${on ? 'checked' : ''}></td>
     <td><div class="nm">${inFolder ? '<span class="rw-ind"></span>' : ''}
-      ${inFolder ? '' : '<span class="rw-foldind"></span>'}<span class="rwname">${esc(r.name || ('规则 #' + (idx + 1)))}</span></div></td>
+      ${inFolder ? '' : '<span class="rw-foldind"></span>'}<span class="rwname">${esc(r.name || QI18N.t('rw.rule_hash', { n: idx + 1 }))}</span></div></td>
     <td class="pat">${mtPre}${pat}</td>
     <td class="bhv">${esc(bhv)}</td>
   </tr>`;
@@ -413,7 +412,7 @@ async function rwSaveConfig(){
   if(!state.rwCfgLoaded){
     // 还没从内核读到过总开关/文件夹 → 拒绝写回。
     // 否则会把 state.rwFolders 的默认空数组覆盖上去，把用户的文件夹清空。
-    if(typeof console !== 'undefined') console.warn('rwSaveConfig: 重写配置尚未载入，已跳过写回');
+    if(typeof console !== 'undefined') console.warn('rwSaveConfig: config not loaded yet, skipping save');
     return false;
   }
   try{
@@ -455,9 +454,9 @@ function rwCtxSyncDOM(){
   const m = $('#rwMenu');
   if(!m || !m.classList.contains('show') || !m.classList.contains('rwctx')) return;
   const locked = !state.rwEnabled;
-  const lockedWhy = '重写总开关已禁用，请先启用';
+  const lockedWhy = QI18N.t('rw.master_off');
   const tgl = m.querySelector('.mi[data-c="toggle"] > span:first-child');
-  if(tgl) tgl.textContent = state.rwEnabled ? '禁用' : '启用';
+  if(tgl) tgl.textContent = state.rwEnabled ? QI18N.t('rl.disable') : QI18N.t('rl.enable');
   if(locked) hideRwMenuSub();
   m.querySelectorAll('.mi[data-gsub]').forEach(el => {
     el.classList.toggle('dis', locked);
@@ -509,7 +508,7 @@ async function rwFlushConfig(){
       }else if(!_rwCfgDirty && _rwCfgSeq === sentSeq){
         if(_rwCfgConfirmed !== null) state.rwEnabled = _rwCfgConfirmed;
         rwSyncAllUI();
-        toast('重写开关未保存，已恢复原状态');
+        toast(QI18N.t('rw.toggle_unsaved'));
       }
     }
   }finally{
@@ -526,7 +525,7 @@ function rwToggleEnabled(){
   _rwCfgSeq++;
   _rwCfgDirty = true;
   rwSyncAllUI();
-  toast(want ? '重写已启用' : '重写已禁用');
+  toast(want ? QI18N.t('rw.master_on_toast') : QI18N.t('rw.master_off_toast'));
   return rwFlushConfig();
 }
 
@@ -539,32 +538,32 @@ function rwSetEnabled(on){
   _rwCfgSeq++;
   _rwCfgDirty = true;
   rwSyncAllUI();
-  toast(want ? '重写已启用' : '重写已禁用');
+  toast(want ? QI18N.t('rw.master_on_toast') : QI18N.t('rw.master_off_toast'));
   return rwFlushConfig();
 }
 
 function rwAddFolder(){
   rwEnsureState();
-  bpPrompt('新建文件夹', '', async (name) => {
-    if(state.rwFolders.indexOf(name) >= 0){ toast('同名文件夹已存在'); return; }
+  bpPrompt(QI18N.t('rl.new_folder'), '', async (name) => {
+    if(state.rwFolders.indexOf(name) >= 0){ toast(QI18N.t('rl.folder_exists')); return; }
     state.rwFolders.push(name);
     state.rwOpen.add(name);
     renderRules(); await rwSaveConfig();
-    toast('已新建文件夹「' + name + '」');
+    toast(QI18N.t('rl.folder_created', { name: name }));
   });
 }
 
 function rwRenameFolder(f){
-  bpPrompt('重命名文件夹', f, async (name) => {
+  bpPrompt(QI18N.t('rl.rename_folder'), f, async (name) => {
     if(name === f) return;
-    if(state.rwFolders.indexOf(name) >= 0){ toast('同名文件夹已存在'); return; }
+    if(state.rwFolders.indexOf(name) >= 0){ toast(QI18N.t('rl.folder_exists')); return; }
     const i = state.rwFolders.indexOf(f);
     if(i < 0) return;
     state.rwFolders[i] = name;
     state.rules.forEach(r => { if(r && r.folder === f) r.folder = name; });   // 组内规则同步改名
     if(state.rwOpen.has(f)){ state.rwOpen.delete(f); state.rwOpen.add(name); }
     renderRules(); await rwSaveConfig(); await syncRules();
-    toast('已重命名为「' + name + '」');
+    toast(QI18N.t('rl.renamed_to', { name: name }));
   });
 }
 
@@ -572,16 +571,16 @@ function rwRenameFolder(f){
 async function rwDeleteFolder(f){
   const n = (state.rules || []).filter(r => r && rwFolderOf(r) === f).length;
   const text = n > 0
-    ? ('确定删除文件夹「' + f + '」及其下的 ' + n + ' 条规则？删除后将无法恢复！')
-    : ('确定删除文件夹「' + f + '」？删除后将无法恢复！');
-  const _okF = await openConfirm({ text, okText: '删除' });
+    ? QI18N.t('rl.del_folder_rules', { name: f, n: n })
+    : QI18N.t('rl.del_folder', { name: f });
+  const _okF = await openConfirm({ text, okText: QI18N.t('common.delete') });
   if(!_okF) return;
   state.rules = (state.rules || []).filter(r => rwFolderOf(r) !== f);
   state.rwFolders = state.rwFolders.filter(x => x !== f);
   state.rwOpen.delete(f);
   if(state.rwSelF) state.rwSelF.delete(f);
   renderRules(); await rwSaveConfig(); await syncRules();
-  toast('已删除文件夹「' + f + '」');
+  toast(QI18N.t('rl.folder_deleted', { name: f }));
 }
 // 混选（文件夹 + 规则）删除：文件夹连同组内规则一起删；提示里分开报夹数与条数。
 async function rwDeleteSel(ctx){
@@ -589,9 +588,9 @@ async function rwDeleteSel(ctx){
   const ids = (ctx.ids || []).slice();
   if(!folders.length && !ids.length) return;
   const parts = [];
-  if(folders.length) parts.push(folders.length + ' 个文件夹');
-  if(ids.length) parts.push(ids.length + ' 条规则');
-  const ok = await openConfirm({ text: '确定删除选中的 ' + parts.join('和 ') + '？删除后将无法恢复！', okText:'删除' });
+  if(folders.length) parts.push(QI18N.t('rl.n_folders', { n: folders.length }));
+  if(ids.length) parts.push(QI18N.t('rl.n_rules', { n: ids.length }));
+  const ok = await openConfirm({ text: QI18N.t('rl.del_selected_confirm', { items: parts.join(QI18N.t('rl.and_join')) }), okText: QI18N.t('common.delete') });
   if(!ok) return;
   if(folders.length){
     const fset = new Set(folders);
@@ -606,7 +605,7 @@ async function rwDeleteSel(ctx){
   folders.forEach(f => state.rwSelF.delete(f));
   ids.forEach(i => state.rwSel.delete(i));
   renderRules(); await rwSaveConfig(); await syncRules();
-  toast('已删除 ' + parts.join('和'));
+  toast(QI18N.t('rl.deleted_items', { items: parts.join(QI18N.t('rl.and_join')) }));
 }
 // 文件夹排序（只在文件夹之间换位；规则顺序不受影响）
 async function rwMoveFolder(f, dir){
@@ -629,11 +628,11 @@ async function rwMoveToFolder(idsOrId, folder){
   });
   if(!targets.length) return;
   const dest = folder || '';
-  const destName = dest ? ('「' + dest + '」') : '根目录';
+  const destName = dest ? ('「' + dest + '」') : QI18N.t('rl.root_dir');
   const toMove = targets.filter(r => rwFolderOf(r) !== dest);
   const skipped = targets.length - toMove.length;
   if(!toMove.length){
-    toast(targets.length > 1 ? ('选中的规则都已在' + destName + '里了') : ('已经在' + destName + '里了'));
+    toast(targets.length > 1 ? QI18N.t('rl.already_in_dest_multi', { dest: destName }) : QI18N.t('rl.already_in_dest_one', { dest: destName }));
     return;
   }
   toMove.forEach(r => { r.folder = dest; });
@@ -641,18 +640,18 @@ async function rwMoveToFolder(idsOrId, folder){
   renderRules();
   await syncRules();
   if(targets.length === 1){
-    toast(dest ? ('已移动到' + destName) : '已移回根目录');
+    toast(dest ? QI18N.t('rl.moved_to', { dest: destName }) : QI18N.t('rl.moved_root'));
   } else {
-    toast('已移动 ' + toMove.length + ' 条到' + destName + (skipped ? ('（跳过 ' + skipped + ' 条已在目标位置）') : ''));
+    toast(QI18N.t('rl.moved_n', { n: toMove.length, dest: destName, skip: skipped ? QI18N.t('rl.moved_skip', { n: skipped }) : '' }));
   }
 }
 
 async function rwSetFolderEnabled(folder, on){
   const targets = (state.rules || []).filter(r => rwFolderOf(r) === folder);
-  if(!targets.length){ toast('该文件夹里暂无规则'); return; }
+  if(!targets.length){ toast(QI18N.t('rl.folder_no_rules')); return; }
   targets.forEach(r => { r.enabled = on; });
   renderRules(); await syncRules();
-  toast('已' + (on ? '启用' : '停用') + '「' + folder + '」下的 ' + targets.length + ' 条规则');
+  toast(QI18N.t('rl.toggle_folder_rules', { act: on ? QI18N.t('rl.enable') : QI18N.t('rl.stop'), folder: folder, n: targets.length }));
 }
 
 // ---------- 重写右键菜单（行级 + 顶栏快捷菜单共用容器 #rwMenu） ----------
@@ -695,40 +694,40 @@ function rwMenuSpec(){
   const targets = rwCtxRuleTargets(c);
   const hasTargets = targets.length > 0;
   const allOn = hasTargets && targets.every(r => r.enabled !== false);
-  const toggleWhy = isFolder ? '选中的文件夹内暂无规则' : '当前选区暂无规则';
+  const toggleWhy = isFolder ? QI18N.t('rl.sel_folder_no_rules') : QI18N.t('rl.sel_no_rules');
   const I = (act, label, sc, opt) => Object.assign({ label:label, sc:sc || '', attr:{'data-m':act}, always:true }, opt || {});
   const toggle = allOn
-    ? I('disable', '停用', 'Space', { disabled: !hasTargets, why: toggleWhy })
-    : I('enable',  '启用', 'Space', { disabled: !hasTargets, why: toggleWhy });
+    ? I('disable', QI18N.t('rl.stop'), 'Space', { disabled: !hasTargets, why: toggleWhy })
+    : I('enable',  QI18N.t('rl.enable'), 'Space', { disabled: !hasTargets, why: toggleWhy });
   if(isBg){
     return [
-      I('new', '新建规则', 'Ctrl+N'),
-      I('newfolder', '新建文件夹', 'Ctrl+Shift+N'),
+      I('new', QI18N.t('rl.new_rule'), 'Ctrl+N'),
+      I('newfolder', QI18N.t('rl.new_folder'), 'Ctrl+Shift+N'),
       { sep:true },
-      I('import', '导入', 'Ctrl+I'),
-      I('export', '导出', 'Ctrl+Shift+E'),
+      I('import', QI18N.t('rl.import'), 'Ctrl+I'),
+      I('export', QI18N.t('fx.export'), 'Ctrl+Shift+E'),
     ];
   }
   if(isRule){
     const bounds = multi ? { canUp: false, canDown: false } : rwRuleMoveBounds(c.ids[0]);
     return [
-      I('edit', '编辑', 'Ctrl+E', { disabled: multi, why: '多选时不支持编辑' }),
-      I('rename', '重命名', 'Ctrl+R', { disabled: multi, why: '多选时不支持重命名' }),
-      I('dup', '复制副本', 'Ctrl+D', { disabled: multi, why: '多选时不支持复制副本' }),
+      I('edit', QI18N.t('fx.edit'), 'Ctrl+E', { disabled: multi, why: QI18N.t('rl.no_multi_edit') }),
+      I('rename', QI18N.t('wp.rename'), 'Ctrl+R', { disabled: multi, why: QI18N.t('rl.no_multi_rename') }),
+      I('dup', QI18N.t('rl.dup_rule'), 'Ctrl+D', { disabled: multi, why: QI18N.t('rl.no_multi_dup') }),
       { sep:true },
       toggle,
       { sep:true },
-      I('move', '移动到', 'Ctrl+M', { sub:true }),
-      I('newfolder', '新建文件夹', 'Ctrl+Shift+N'),
-      I('up', '上移', 'Ctrl+↑', { disabled: multi || !bounds.canUp, why: multi ? '多选时不支持上移' : '已经是第一条' }),
-      I('down', '下移', 'Ctrl+↓', { disabled: multi || !bounds.canDown, why: multi ? '多选时不支持下移' : '已经是最后一条' }),
+      I('move', QI18N.t('rl.move_to'), 'Ctrl+M', { sub:true }),
+      I('newfolder', QI18N.t('rl.new_folder'), 'Ctrl+Shift+N'),
+      I('up', QI18N.t('rl.move_up'), 'Ctrl+↑', { disabled: multi || !bounds.canUp, why: multi ? QI18N.t('rl.no_multi_up') : QI18N.t('rl.already_first') }),
+      I('down', QI18N.t('rl.move_down'), 'Ctrl+↓', { disabled: multi || !bounds.canDown, why: multi ? QI18N.t('rl.no_multi_down') : QI18N.t('rl.already_last') }),
       { sep:true },
-      I('selectall', '选中全部', 'Ctrl+A'),
-      I('clearsel', '取消选中', 'Esc'),
+      I('selectall', QI18N.t('rl.select_all_menu'), 'Ctrl+A'),
+      I('clearsel', QI18N.t('rl.clear_sel'), 'Esc'),
       { sep:true },
-      I('del', '删除', 'Delete'),
-      I('import', '导入', 'Ctrl+I'),
-      I('export', '导出', 'Ctrl+Shift+E'),
+      I('del', QI18N.t('common.delete'), 'Delete'),
+      I('import', QI18N.t('rl.import'), 'Ctrl+I'),
+      I('export', QI18N.t('fx.export'), 'Ctrl+Shift+E'),
     ];
   }
   if(isFolder){
@@ -736,38 +735,38 @@ function rwMenuSpec(){
     const open = state.rwOpen.has(f);
     const fi = state.rwFolders.indexOf(f);
     return [
-      I('newrule', '新建规则', 'Ctrl+N', { disabled: multi, why: '多选时不支持新建规则' }),
+      I('newrule', QI18N.t('rl.new_rule'), 'Ctrl+N', { disabled: multi, why: QI18N.t('rl.no_multi_new_rule') }),
       { sep:true },
       toggle,
-      I('renamefolder', '重命名', 'Ctrl+R', { disabled: multi || open, why: multi ? '多选时不支持重命名' : '文件夹展开时不支持重命名' }),
+      I('renamefolder', QI18N.t('wp.rename'), 'Ctrl+R', { disabled: multi || open, why: multi ? QI18N.t('rl.no_multi_rename') : QI18N.t('rl.no_rename_open_folder') }),
       { sep:true },
-      I('fup', '上移', 'Ctrl+↑', { disabled: multi || fi <= 0, why: multi ? '多选时不支持上移' : '已经是第一个文件夹' }),
-      I('fdown', '下移', 'Ctrl+↓', { disabled: multi || fi >= state.rwFolders.length - 1, why: multi ? '多选时不支持下移' : '已经是最后一个文件夹' }),
+      I('fup', QI18N.t('rl.move_up'), 'Ctrl+↑', { disabled: multi || fi <= 0, why: multi ? QI18N.t('rl.no_multi_up') : QI18N.t('rl.already_first_folder') }),
+      I('fdown', QI18N.t('rl.move_down'), 'Ctrl+↓', { disabled: multi || fi >= state.rwFolders.length - 1, why: multi ? QI18N.t('rl.no_multi_down') : QI18N.t('rl.already_last_folder') }),
       { sep:true },
-      I('selectall', '选中全部', 'Ctrl+A'),
-      I('clearsel', '取消选中', 'Esc'),
+      I('selectall', QI18N.t('rl.select_all_menu'), 'Ctrl+A'),
+      I('clearsel', QI18N.t('rl.clear_sel'), 'Esc'),
       { sep:true },
-      I('del', '删除', 'Delete'),
-      I('import', '导入', 'Ctrl+I'),
-      I('export', '导出', 'Ctrl+Shift+E'),
+      I('del', QI18N.t('common.delete'), 'Delete'),
+      I('import', QI18N.t('rl.import'), 'Ctrl+I'),
+      I('export', QI18N.t('fx.export'), 'Ctrl+Shift+E'),
     ];
   }
   return [
-    I('newrule', '新建规则', 'Ctrl+N', { disabled: true, why: '混选时不支持新建规则' }),
+    I('newrule', QI18N.t('rl.new_rule'), 'Ctrl+N', { disabled: true, why: QI18N.t('rl.no_mixed_new_rule') }),
     { sep:true },
     toggle,
-    I('renamefolder', '重命名', 'Ctrl+R', { disabled: true, why: '混选时不支持重命名' }),
+    I('renamefolder', QI18N.t('wp.rename'), 'Ctrl+R', { disabled: true, why: QI18N.t('rl.no_mixed_rename') }),
     { sep:true },
-    I('move', '移动到', 'Ctrl+M', { sub:true, disabled: true, why: '不支持同时移动文件夹和规则' }),
-    I('fup', '上移', 'Ctrl+↑', { disabled: true, why: '混选时不支持上移' }),
-    I('fdown', '下移', 'Ctrl+↓', { disabled: true, why: '混选时不支持下移' }),
+    I('move', QI18N.t('rl.move_to'), 'Ctrl+M', { sub:true, disabled: true, why: QI18N.t('rl.no_mixed_move') }),
+    I('fup', QI18N.t('rl.move_up'), 'Ctrl+↑', { disabled: true, why: QI18N.t('rl.no_mixed_up') }),
+    I('fdown', QI18N.t('rl.move_down'), 'Ctrl+↓', { disabled: true, why: QI18N.t('rl.no_mixed_down') }),
     { sep:true },
-    I('selectall', '选中全部', 'Ctrl+A'),
-    I('clearsel', '取消选中', 'Esc'),
+    I('selectall', QI18N.t('rl.select_all_menu'), 'Ctrl+A'),
+    I('clearsel', QI18N.t('rl.clear_sel'), 'Esc'),
     { sep:true },
-    I('del', '删除', 'Delete'),
-    I('import', '导入', 'Ctrl+I'),
-    I('export', '导出', 'Ctrl+Shift+E'),
+    I('del', QI18N.t('common.delete'), 'Delete'),
+    I('import', QI18N.t('rl.import'), 'Ctrl+I'),
+    I('export', QI18N.t('fx.export'), 'Ctrl+Shift+E'),
   ];
 }
 function rwMenuHTML(){
@@ -809,16 +808,16 @@ function rwMoveMenu(anchorEl){
   sub.className = 'bpmenu show';
   sub.id = 'rwMenuSub';
   const items = [
-    { label:'根目录', attr:{'data-mv':''}, always:true, disabled:inDest(''),
-      why: isMulti ? '选中的规则都已在根目录里了' : '已经在根目录里了' }
+    { label:QI18N.t('rl.root_dir'), attr:{'data-mv':''}, always:true, disabled:inDest(''),
+      why: isMulti ? QI18N.t('rl.already_in_dest_multi', { dest: QI18N.t('rl.root_dir') }) : QI18N.t('rl.already_in_dest_one', { dest: QI18N.t('rl.root_dir') }) }
   ];
   if(state.rwFolders.length){
     state.rwFolders.forEach(f => {
       items.push({ label:f, attr:{'data-mv':f}, always:true, disabled:inDest(f),
-        why: isMulti ? ('选中的规则都已在「' + f + '」里了') : ('已经在「' + f + '」里了') });
+        why: isMulti ? QI18N.t('rl.already_in_dest_multi', { dest: '「' + f + '」' }) : QI18N.t('rl.already_in_dest_one', { dest: '「' + f + '」' }) });
     });
   } else {
-    items.push({ label:'（暂无文件夹）', always:true, disabled:true, why:'请先新建文件夹' });
+    items.push({ label:QI18N.t('rl.no_folders_yet'), always:true, disabled:true, why:QI18N.t('rl.create_folder_first') });
   }
   sub.innerHTML = menuRender(items, {}, { cls:'mi', noTick:true, scClass:'sc', disClass:'dis' }).html;
   document.body.appendChild(sub);
@@ -833,34 +832,34 @@ async function rwMenuAction(act){
   switch(act){
     case 'edit':
       if(ctx.kind !== 'rule' || ctx.ids.length !== 1){
-        if(ctx.kind === 'rule' && ctx.ids.length > 1) toast('多选时不支持编辑');
-        else if(ctx.kind === 'mixed' || ctx.kind === 'folder') toast('请先选中单条规则');
+        if(ctx.kind === 'rule' && ctx.ids.length > 1) toast(QI18N.t('rl.no_multi_edit'));
+        else if(ctx.kind === 'mixed' || ctx.kind === 'folder') toast(QI18N.t('rl.select_single_rule'));
         break;
       }
       if(one){ if(!openRewriteRuleWindow(one.id, one.name || '')) loadRuleToEditor(one.id); }
       break;
     case 'rename':
       if(ctx.kind === 'folder'){
-        if(ctx.folders.length !== 1){ toast('多选时不支持重命名'); break; }
-        if(state.rwOpen.has(ctx.folders[0])){ toast('文件夹展开时不支持重命名'); break; }
+        if(ctx.folders.length !== 1){ toast(QI18N.t('rl.no_multi_rename')); break; }
+        if(state.rwOpen.has(ctx.folders[0])){ toast(QI18N.t('rl.no_rename_open_folder')); break; }
         rwRenameFolder(ctx.folders[0]);
         break;
       }
-      if(ctx.kind === 'mixed'){ toast('混选时不支持重命名'); break; }
-      if(ctx.kind === 'rule' && ctx.ids.length > 1){ toast('多选时不支持重命名'); break; }
-      if(one) bpPrompt('重命名规则', one.name || '', async (v) => {
+      if(ctx.kind === 'mixed'){ toast(QI18N.t('rl.no_mixed_rename')); break; }
+      if(ctx.kind === 'rule' && ctx.ids.length > 1){ toast(QI18N.t('rl.no_multi_rename')); break; }
+      if(one) bpPrompt(QI18N.t('rl.rename_rule'), one.name || '', async (v) => {
         one.name = v; renderRules(); await syncRules();
       });
       break;
     case 'dup':
-      if(ctx.kind === 'rule' && ctx.ids.length > 1){ toast('多选时不支持复制副本'); break; }
-      if(ctx.kind === 'folder' || ctx.kind === 'mixed'){ toast('请先选中单条规则'); break; }
+      if(ctx.kind === 'rule' && ctx.ids.length > 1){ toast(QI18N.t('rl.no_multi_dup')); break; }
+      if(ctx.kind === 'folder' || ctx.kind === 'mixed'){ toast(QI18N.t('rl.select_single_rule')); break; }
       if(one){
         const cp = JSON.parse(JSON.stringify(one));
         cp.id = 'r' + Date.now() + Math.floor(Math.random() * 1000);
-        cp.name = (one.name || '规则') + ' 副本';
+        cp.name = (one.name || QI18N.t('rl.rule_word')) + QI18N.t('rl.copy_suffix');
         state.rules.push(cp); renderRules(); syncRules();
-        toast('已复制副本');
+        toast(QI18N.t('rl.duplicated'));
       }
       break;
     case 'enable':
@@ -868,7 +867,7 @@ async function rwMenuAction(act){
       const want = act === 'enable';
       const targets = rwCtxRuleTargets(ctx);
       if(!targets.length){
-        toast(ctx.kind === 'folder' ? '选中的文件夹内暂无规则' : '当前选区暂无规则');
+        toast(ctx.kind === 'folder' ? QI18N.t('rl.sel_folder_no_rules') : QI18N.t('rl.sel_no_rules'));
         break;
       }
       const prev = targets.map(r => [r, r.enabled !== false]);
@@ -876,12 +875,12 @@ async function rwMenuAction(act){
       renderRules();
       const ok = await syncRules();
       if(!ok){ prev.forEach(p => { p[0].enabled = p[1]; }); renderRules(); break; }
-      toast((want ? '已启用 ' : '已停用 ') + targets.length + ' 条规则');
+      toast(want ? QI18N.t('rl.enabled_n', { n: targets.length }) : QI18N.t('rl.disabled_n', { n: targets.length }));
       break;
     }
     case 'move': {
-      if(ctx.kind === 'mixed'){ toast('不支持同时移动文件夹和规则'); break; }
-      if(ctx.kind === 'folder'){ toast('不支持移动文件夹'); break; }
+      if(ctx.kind === 'mixed'){ toast(QI18N.t('rl.no_mixed_move')); break; }
+      if(ctx.kind === 'folder'){ toast(QI18N.t('rl.no_move_folder')); break; }
       if(ctx.kind !== 'rule' || !ctx.ids.length) break;
       const _m = $('#rwMenu');
       if(_m && !_m.classList.contains('show')){
@@ -896,34 +895,34 @@ async function rwMenuAction(act){
     }
     case 'newfolder': rwAddFolder(); break;
     case 'newrule':
-      if(ctx.kind === 'mixed'){ toast('混选时不支持新建规则'); break; }
-      if(ctx.kind === 'folder' && ctx.folders.length > 1){ toast('多选时不支持新建规则'); break; }
+      if(ctx.kind === 'mixed'){ toast(QI18N.t('rl.no_mixed_new_rule')); break; }
+      if(ctx.kind === 'folder' && ctx.folders.length > 1){ toast(QI18N.t('rl.no_multi_new_rule')); break; }
       state.rwNewFolder = (ctx.folders || [])[0] || '';
       if(!openRewriteRuleWindow('', '')){ if(typeof openTypePicker === 'function') openTypePicker(); }
       break;
     case 'renamefolder':
-      if(ctx.kind === 'mixed'){ toast('混选时不支持重命名'); break; }
-      if(ctx.folders.length !== 1){ toast('多选时不支持重命名'); break; }
-      if(state.rwOpen.has(ctx.folders[0])){ toast('文件夹展开时不支持重命名'); break; }
+      if(ctx.kind === 'mixed'){ toast(QI18N.t('rl.no_mixed_rename')); break; }
+      if(ctx.folders.length !== 1){ toast(QI18N.t('rl.no_multi_rename')); break; }
+      if(state.rwOpen.has(ctx.folders[0])){ toast(QI18N.t('rl.no_rename_open_folder')); break; }
       rwRenameFolder(ctx.folders[0]);
       break;
     case 'fup':
     case 'fdown':
-      if(ctx.kind === 'mixed'){ toast(act === 'fup' ? '混选时不支持上移' : '混选时不支持下移'); break; }
-      if(ctx.folders.length !== 1){ toast(act === 'fup' ? '多选时不支持上移' : '多选时不支持下移'); break; }
+      if(ctx.kind === 'mixed'){ toast(act === 'fup' ? QI18N.t('rl.no_mixed_up') : QI18N.t('rl.no_mixed_down')); break; }
+      if(ctx.folders.length !== 1){ toast(act === 'fup' ? QI18N.t('rl.no_multi_up') : QI18N.t('rl.no_multi_down')); break; }
       await rwMoveFolder(ctx.folders[0], act === 'fup' ? -1 : 1);
       break;
     case 'up':
     case 'down': {
       const dir = act === 'up' ? -1 : 1;
-      if(ctx.kind === 'mixed'){ toast(dir < 0 ? '混选时不支持上移' : '混选时不支持下移'); break; }
+      if(ctx.kind === 'mixed'){ toast(dir < 0 ? QI18N.t('rl.no_mixed_up') : QI18N.t('rl.no_mixed_down')); break; }
       if(ctx.kind === 'folder'){
-        if(ctx.folders.length !== 1){ toast(dir < 0 ? '多选时不支持上移' : '多选时不支持下移'); break; }
+        if(ctx.folders.length !== 1){ toast(dir < 0 ? QI18N.t('rl.no_multi_up') : QI18N.t('rl.no_multi_down')); break; }
         await rwMoveFolder(ctx.folders[0], dir);
         break;
       }
       if(ctx.kind === 'rule'){
-        if(ctx.ids.length !== 1){ toast(dir < 0 ? '多选时不支持上移' : '多选时不支持下移'); break; }
+        if(ctx.ids.length !== 1){ toast(dir < 0 ? QI18N.t('rl.no_multi_up') : QI18N.t('rl.no_multi_down')); break; }
         await rwMoveOne(ctx.ids[0], dir);
       }
       break;
@@ -934,13 +933,13 @@ async function rwMenuAction(act){
       if(ids.length){
         const _delIds = ids.slice();
         const _delTxt = _delIds.length === 1
-          ? ('确定永久删除规则 ' + (((rwFind(_delIds[0]) || {}).name) || '未命名') + ' ？')
-          : ('确定永久删除选中的 ' + _delIds.length + ' 条规则？');
-        const _okDel = await openConfirm({ text: _delTxt, okText: '删除' });
+          ? QI18N.t('rl.del_one_confirm', { name: ((rwFind(_delIds[0]) || {}).name) || QI18N.t('rl.unnamed') })
+          : QI18N.t('rl.del_n_confirm', { n: _delIds.length });
+        const _okDel = await openConfirm({ text: _delTxt, okText: QI18N.t('common.delete') });
         if(!_okDel) break;
         state.rules = state.rules.filter(r => _delIds.indexOf(r.id) < 0);
         _delIds.forEach(x => state.rwSel.delete(x));
-        renderRules(); syncRules(); toast('已删除 ' + _delIds.length + ' 条规则');
+        renderRules(); syncRules(); toast(QI18N.t('rl.deleted_n_rules', { n: _delIds.length }));
       }
       break;
     }
@@ -1011,7 +1010,7 @@ function rwExport(){
     ? (String(ctx.folders[0]).replace(/[\\/:*?"<>|]/g, '_') + '.config')
     : 'qing-rewrite.config';
   qingConfigDownload(nm, data);
-  toast('已导出 ' + data.items.length + ' 条重写规则');
+  toast(QI18N.t('rw.exported_n', { n: data.items.length }));
 }
 
 // （批二）：导入 = **全局导入**（文件夹与规则直接进列表，不落指定文件夹）；
@@ -1020,9 +1019,9 @@ function rwImport(){
   rwEnsureState();
   qingPickConfig((text) => {
     let d = null;
-    try{ d = JSON.parse(text); }catch(e){ toast('文件不是合法 JSON'); return; }
+    try{ d = JSON.parse(text); }catch(e){ toast(QI18N.t('rl.invalid_json_file')); return; }
     const items = Array.isArray(d) ? d : (d && Array.isArray(d.items) ? d.items : null);
-    if(!items){ toast('文件里没有重写规则'); return; }
+    if(!items){ toast(QI18N.t('rw.no_rules_in_file')); return; }
     const srcFolders = (d && Array.isArray(d.folders)) ? d.folders.filter(x => typeof x === 'string') : [];
     const fmap = {};
     srcFolders.forEach(f => {
@@ -1045,7 +1044,7 @@ function rwImport(){
       state.rules.push(cp); n++;
     });
     renderRules(); syncRules(); rwSaveConfig();
-    toast('已导入 ' + n + ' 条规则');
+    toast(QI18N.t('rl.imported_n_rules', { n: n }));
   });
 }
 
@@ -1069,9 +1068,10 @@ function rwCtxHTML(){
   // **「添加规则 / 管理规则」不置灰**（用户明确要求）：禁用期间照样能进管理页维护规则，
   // 那边的列表走「视觉置灰但仍可勾选」（见 renderRules 的 rwoff），勾了也因总开关而不生效。
   const locked = !state.rwEnabled;
-  const lockedWhy = locked ? ' data-why="重写总开关已禁用，请先启用"' : '';
+  const lockedWhy = locked ? ' data-why="' + esc(QI18N.t('rw.master_off')) + '"' : '';
 
-  let h = item('toggle', state.rwEnabled ? '禁用' : '启用', 'Ctrl+Shift+K');
+  const rwSc = (k, fb) => (window.QSC && typeof QSC.getText === 'function') ? QSC.getText('rule.rewrite.' + k) : fb;
+  let h = item('toggle', state.rwEnabled ? QI18N.t('rl.disable') : QI18N.t('rl.enable'), rwSc('toggle', 'Ctrl+Shift+K'));
   h += '<div class="sep"></div>';
 
   // 按**重写列表的显示顺序**列出：先各文件夹（带 › 子菜单），再根目录下的单条重写（无子菜单）。
@@ -1080,19 +1080,19 @@ function rwCtxHTML(){
   state.rwFolders.forEach(f => {
     n++;
     // 文件夹项整体置灰（locked 时）：其子菜单里有大量动作，置灰整体比逐项 dis 更清晰
-    h += '<div class="mi' + (locked ? ' dis' : '') + '" data-gsub="' + esc(f) + '"' + lockedWhy + '><span>规则' + n + ': ' + esc(f) + '</span><span class="chev">' + (locked ? '' : '›') + '</span></div>';
+    h += '<div class="mi' + (locked ? ' dis' : '') + '" data-gsub="' + esc(f) + '"' + lockedWhy + '><span>' + esc(QI18N.t('rl.rule_word')) + n + ': ' + esc(f) + '</span><span class="chev">' + (locked ? '' : '›') + '</span></div>';
   });
   (state.rules || []).filter(r => rwFolderOf(r) === '').forEach(r => {
     n++;
     h += '<div class="mi' + (locked ? ' dis' : '') + '" data-rtoggle="' + esc(r.id) + '"' + lockedWhy + '>' + chk(r.enabled !== false) +
-         '<span>规则' + n + ': ' + esc(r.name || '未命名') + '</span><span class="sc"></span></div>';
+         '<span>' + esc(QI18N.t('rl.rule_word')) + n + ': ' + esc(r.name || QI18N.t('rl.unnamed')) + '</span><span class="sc"></span></div>';
   });
-  if(!n) h += '<div class="mi dis"><span>（暂无规则）</span><span class="sc"></span></div>';
+  if(!n) h += '<div class="mi dis"><span>' + esc(QI18N.t('rl.no_rules_paren')) + '</span><span class="sc"></span></div>';
 
   h += '<div class="sep"></div>';
   // 这两项在禁用态也保持可点：禁用期间照样进管理页维护规则
-  h += item('new', '添加规则', 'Shift+Alt+K');
-  h += item('manage', '管理规则', 'Alt+K');
+  h += item('new', QI18N.t('rl.add_rule'), rwSc('add', 'Shift+Alt+K'));
+  h += item('manage', QI18N.t('rl.manage_rules'), rwSc('manage', 'Alt+K'));
   return h;
 }
 
@@ -1145,7 +1145,7 @@ async function rwFlushRulesToggle(){
       }else if(!_rwRulesDirty && _rwRulesSeq === sentSeq){
         rwRestoreRuleEnabledMap(_rwRulesConfirmed);
         rwSyncAllUI();
-        toast('规则开关未保存，已恢复原状态');
+        toast(QI18N.t('rl.rule_toggle_unsaved'));
       }
     }
   }finally{
@@ -1163,7 +1163,7 @@ function rwToggleRule(id){
   _rwRulesSeq++;
   _rwRulesDirty = true;
   rwSyncAllUI();
-  toast((want ? '已启用「' : '已停用「') + (r.name || '未命名') + '」');
+  toast(want ? QI18N.t('rl.rule_enabled_name', { name: r.name || QI18N.t('rl.unnamed') }) : QI18N.t('rl.rule_disabled_name', { name: r.name || QI18N.t('rl.unnamed') }));
   return rwFlushRulesToggle();
 }
 
@@ -1181,12 +1181,12 @@ function rwFolderSubMenu(folder, anchorEl){
   // 子菜单里的规则项也整体置灰，保持视觉/交互一致。
   const locked = !state.rwEnabled;
   if(!list.length){
-    sub.innerHTML = '<div class="mi dis"><span>（该文件夹里暂无规则）</span><span class="sc"></span></div>';
+    sub.innerHTML = '<div class="mi dis"><span>(' + esc(QI18N.t('rl.folder_no_rules')) + ')</span><span class="sc"></span></div>';
   }else{
     sub.innerHTML = list.map(r =>
       '<div class="mi' + (locked ? ' dis' : '') + '" data-rtoggle="' + esc(r.id) + '">' +
         '<span class="rwsub-chk">' + (r.enabled !== false ? '✓' : '') + '</span>' +
-        '<span class="rwsub-name">' + esc(r.name || '未命名') + '</span>' +
+        '<span class="rwsub-name">' + esc(r.name || QI18N.t('rl.unnamed')) + '</span>' +
       '</div>'
     ).join('');
   }
@@ -1267,12 +1267,12 @@ document.addEventListener('contextmenu', (e) => {
 // 万一某个窗口的规则还没载入成功（coreOnline 已 true 但 state.rules 仍是空数组），
 // 也绝不拿空数组去覆盖磁盘。
 async function syncRules(){
-  if(!state.coreOnline){ toast('规则未保存：内核未就绪'); return false; }
+  if(!state.coreOnline){ toast(QI18N.t('rl.save_not_ready')); return false; }
   if(!state.rulesLoaded){
     // 规则尚未从内核成功载入 → 拒绝写回；
     // 但**必须让调用方知道没保存**：否则界面显示「已改」而内核没动。
-    toast('规则未保存：规则尚未载入，请稍后重试');
-    if(typeof console !== 'undefined') console.warn('syncRules: 规则尚未载入，已跳过写回');
+    toast(QI18N.t('rl.save_not_loaded'));
+    if(typeof console !== 'undefined') console.warn('syncRules: rules not loaded yet, skipping save');
     return false;
   }
   try{
@@ -1280,8 +1280,8 @@ async function syncRules(){
       method:'PUT', headers:{'Content-Type':'application/json'},
       body: JSON.stringify(state.rules)
     });
-    if(!r.ok){ toast('规则保存失败：HTTP ' + r.status); return false; }
+    if(!r.ok){ toast(QI18N.t('rl.save_fail_http', { status: r.status })); return false; }
     if(typeof signalCrossWindowSync === 'function') signalCrossWindowSync();
     return true;
-  }catch(e){ toast('规则保存失败：' + (e && e.message ? e.message : e)); return false; }
+  }catch(e){ toast(QI18N.t('rl.save_fail_msg', { msg: (e && e.message ? e.message : e) })); return false; }
 }

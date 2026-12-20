@@ -14,6 +14,7 @@ import (
 	"strings"
 	"time"
 
+	"qing/core/internal/i18n"
 	"qing/core/internal/proxy"
 )
 
@@ -60,7 +61,7 @@ func isLoopbackRemote(remoteAddr string) bool {
 
 func (a *Server) checkCollabAccess(w http.ResponseWriter, r *http.Request, _ bool) bool {
 	if !isPrivateSource(r.RemoteAddr) {
-		writeJSON(w, http.StatusForbidden, map[string]any{"ok": false, "error": "仅允许局域网私有地址访问协同接口"})
+		writeJSON(w, http.StatusForbidden, map[string]any{"ok": false, "error": a.tReq(r, i18n.KeyCoreCollabLanOnly)})
 		return false
 	}
 	return true
@@ -212,7 +213,7 @@ func (a *Server) handleCollabPairCert(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if a.certMgr == nil {
-		writeJSON(w, http.StatusInternalServerError, map[string]any{"ok": false, "error": "桌面端证书管理器未就绪"})
+		writeJSON(w, http.StatusInternalServerError, map[string]any{"ok": false, "error": a.tReq(r, i18n.KeyCoreCollabCertNotReady)})
 		return
 	}
 	var req struct {
@@ -514,12 +515,12 @@ func (a *Server) handleRewriteUpload(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if len(raw) > rewriteUploadMaxBytes {
-		writeJSON(w, http.StatusRequestEntityTooLarge, map[string]any{"ok": false, "error": "文件超过 16MB 上限"})
+		writeJSON(w, http.StatusRequestEntityTooLarge, map[string]any{"ok": false, "error": a.tReq(r, i18n.KeyCoreCollabFileOver16m)})
 		return
 	}
 	dir := a.rewriteFilesDir()
 	if err := os.MkdirAll(dir, 0o755); err != nil {
-		writeJSON(w, http.StatusInternalServerError, map[string]any{"ok": false, "error": "创建上传目录失败: " + err.Error()})
+		writeJSON(w, http.StatusInternalServerError, map[string]any{"ok": false, "error": a.tReq(r, i18n.KeyCoreCollabUploadMkdirFail, "err", err)})
 		return
 	}
 	cleanName := sanitizeUploadFilename(req.Filename)
@@ -529,7 +530,7 @@ func (a *Server) handleRewriteUpload(w http.ResponseWriter, r *http.Request) {
 		dstPath = abs
 	}
 	if err := os.WriteFile(dstPath, raw, 0o644); err != nil {
-		writeJSON(w, http.StatusInternalServerError, map[string]any{"ok": false, "error": "保存文件失败: " + err.Error()})
+		writeJSON(w, http.StatusInternalServerError, map[string]any{"ok": false, "error": a.tReq(r, i18n.KeyCoreCollabSaveFileFail, "err", err)})
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]any{
@@ -560,7 +561,7 @@ func (a *Server) handleBreakpointTimeout(w http.ResponseWriter, r *http.Request)
 			return
 		}
 		if req.TimeoutSec != 0 && (req.TimeoutSec < 5 || req.TimeoutSec > 600) {
-			writeJSON(w, http.StatusBadRequest, map[string]any{"ok": false, "error": "断点超时需为 0（默认 60 秒）或 5~600 秒"})
+			writeJSON(w, http.StatusBadRequest, map[string]any{"ok": false, "error": a.tReq(r, i18n.KeyCoreProxyApiBpTimeoutRange)})
 			return
 		}
 		a.cfgMu.Lock()

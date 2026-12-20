@@ -65,10 +65,11 @@ function setAiApplyPayload(j, opts){
   setAiS.effectiveWorkDir = (j && j.effectiveWorkDir) || cfg.effectiveWorkDir || '';
   setAiS.profiles = (cfg.profiles || []).map(function(p){ return Object.assign({}, p); });
   setAiS.presets = (j && j.presets) || [];
+  setAiS.searchProviders = (j && j.searchProviders) || [];
   setAiS.tasks = (cfg.tasks || []).map(function(t){ return Object.assign({}, t); });
   const suEl = setAiById('setAiSearchUrl');
   if(suEl) suEl.placeholder = (j && j.effectiveSearchUrl) || 'https://cn.bing.com/search?q={q}';
-  setAiRenderSearchProviders(j && j.searchProviders);
+  setAiRenderSearchProviders(setAiS.searchProviders);
   setAiTaskRender();
   setAiRenderPresets();
   setAiRenderProfiles();
@@ -84,9 +85,11 @@ function setAiSyncWorkDirEffective(){
   if(!eff || !blank){
     box.hidden = true;
     box.textContent = '';
+    box.dataset.effectivePath = '';
     return;
   }
-  box.textContent = '当前实际生效：' + eff;
+  box.dataset.effectivePath = eff;
+  box.textContent = QI18N.t('ais.cur_effective', { eff });
   box.hidden = false;
 }
 function setAiSyncNativeDirButtons(){
@@ -97,14 +100,14 @@ function setAiSyncNativeDirButtons(){
   if(op) op.hidden = !on;
 }
 async function setAiLoad(){
-  setAiStatus('载入中…', false);
+  setAiStatus(QI18N.t('ais.loading'), false);
   try{
     const res = await fetch(CORE + '/api/ai/config', {cache: 'no-store'});
     if(!res.ok) throw new Error('HTTP ' + res.status);
     setAiApplyPayload(await res.json());
     setAiStatus('', false);
   }catch(e){
-    setAiStatus('读取 AI 配置失败：' + ((e && e.message) || e), true);
+    setAiStatus(QI18N.t('ais.load_fail', { msg: (e && e.message) || e }), true);
   }
 }
 function setAiFillForm(cfg){
@@ -122,7 +125,7 @@ function setAiFillForm(cfg){
   set('setAiSearchUrl', cfg.searchUrl || '');
   set('setAiSearchProvider', cfg.searchProvider || '');
   const skEl = setAiById('setAiSearchKey');
-  if(skEl){ skEl.value = ''; skEl.placeholder = cfg.hasSearchKey ? '已设置（留空 = 不改）' : '未设置'; }
+  if(skEl){ skEl.value = ''; skEl.placeholder = QI18N.t(cfg.hasSearchKey ? 'ais.key_set_ph' : 'ais.key_unset_ph'); }
   const skc = setAiById('setAiSearchKeyClear'); if(skc) skc.checked = false;
   if(typeof qsSyncEl === 'function'){
     ['setAiPerm', 'setAiSendMode', 'setAiSearchProvider'].forEach(function(id){
@@ -134,13 +137,16 @@ function setAiFillForm(cfg){
 }
 function setAiRenderPresets(){
   const sel = setAiById('setAiPreset'); if(!sel) return;
+  const prev = sel.value || '';
   sel.innerHTML = '';
-  const custom = setAiEl('option', '', '自定义'); custom.value = '';
+  const custom = setAiEl('option', '', QI18N.t('ais.custom')); custom.value = '';
   sel.appendChild(custom);
   (setAiS.presets || []).forEach(function(p){
     const o = setAiEl('option', '', p.name || p.id); o.value = p.id;
     sel.appendChild(o);
   });
+  sel.value = prev;
+  if(typeof qsSyncEl === 'function') qsSyncEl(sel);
 }
 // 接入点卡片：一行摘要（名称 / 默认 / 模型 / Key），点整行展开编辑器。
 function setAiRenderProfiles(){
@@ -149,17 +155,17 @@ function setAiRenderProfiles(){
   const active = (setAiS.cfg && setAiS.cfg.activeProfile) || '';
   const list = setAiS.profiles || [];
   const hint = setAiById('setAiProfilesHint');
-  if(hint) hint.textContent = list.length ? ('共 ' + list.length + ' 个接入点，点击卡片展开编辑') : '暂无接入点，点击右侧按钮新增';
+  if(hint) hint.textContent = list.length ? QI18N.t('ais.ep_count_hint', { n: list.length }) : QI18N.t('ais.ep_empty_hint');
   if(!list.length){
-    const em = setAiEl('div', 'ai-set-hint', '暂无接入点');
+    const em = setAiEl('div', 'ai-set-hint', QI18N.t('ais.ep_empty'));
     box.appendChild(em);
     return;
   }
   list.forEach(function(p){
     const card = setAiEl('div', 'ai-pf');
     const hd = setAiEl('div', 'ai-pf-hd');
-    const nm = setAiEl('div', 'ai-pf-nm', p.name || p.id || '(未命名)');
-    if(p.id && p.id === active) nm.appendChild(setAiEl('span', 'ai-set-badge def', '默认'));
+    const nm = setAiEl('div', 'ai-pf-nm', p.name || p.id || QI18N.t('ais.unnamed_paren'));
+    if(p.id && p.id === active) nm.appendChild(setAiEl('span', 'ai-set-badge def', QI18N.t('ais.default_badge')));
     const meta = setAiEl('div', 'ai-pf-meta');
     const ms = (p.models && p.models.length) ? p.models : (p.model ? [p.model] : []);
     if(p.baseUrl){
@@ -169,9 +175,9 @@ function setAiRenderProfiles(){
   // host.title = p.baseUrl;
       meta.appendChild(host);
     }
-    meta.appendChild(setAiEl('span', '', p.model || (ms[0] || '未设模型')));
-    meta.appendChild(setAiEl('span', '', ms.length + ' 个模型'));
-    meta.appendChild(setAiEl('span', 'ai-set-badge ' + (p.hasKey ? 'ok' : 'no'), p.hasKey ? '已设 Key' : '无 Key'));
+    meta.appendChild(setAiEl('span', '', p.model || (ms[0] || QI18N.t('ais.no_model'))));
+    meta.appendChild(setAiEl('span', '', QI18N.t('ais.n_models', { n: ms.length })));
+    meta.appendChild(setAiEl('span', 'ai-set-badge ' + (p.hasKey ? 'ok' : 'no'), QI18N.t(p.hasKey ? 'ais.has_key' : 'ais.no_key')));
     meta.appendChild(setAiEl('span', 'ai-ctxcaret', '▾'));
     hd.appendChild(nm); hd.appendChild(meta);
     hd.onclick = function(){ setAiOpenEditor(p.id); };
@@ -201,7 +207,7 @@ function setAiEditorDirty(){
 }
 async function setAiRequestCloseEditor(){
   if(setAiEditorDirty()){
-    const ok = await openConfirm({ text: '接入点编辑有未保存的改动，确定放弃？', okText: '放弃修改' });
+    const ok = await openConfirm({ text: QI18N.t('ais.ep_discard_cfm'), okText: QI18N.t('ais.discard_edits') });
     if(!ok) return false;
   }
   setAiCloseEditor();
@@ -211,7 +217,7 @@ function setAiOpenEditor(id){
   setAiS.editingId = id || '';
   const ed = setAiById('setAiEditor'); if(!ed) return;
   const p = id ? (setAiS.profiles || []).filter(function(x){ return x.id === id; })[0] : null;
-  const title = setAiById('setAiEditorTitle'); if(title) title.textContent = id ? '编辑接入点' : '新增接入点';
+  const title = setAiById('setAiEditorTitle'); if(title) title.textContent = QI18N.t(id ? 'ais.ep_edit_title' : 'ais.ep_new_title');
   const set = function(x, v){ const e = setAiById(x); if(e) e.value = v; };
   set('setAiPreset', '');
   set('setAiPfName', p ? (p.name || '') : '');
@@ -219,7 +225,7 @@ function setAiOpenEditor(id){
   set('setAiPfKey', '');
   set('setAiPfToolMode', (p && p.toolMode && p.toolMode !== 'auto') ? p.toolMode : '');
   const k = setAiById('setAiPfKey');
-  if(k) k.placeholder = id ? 'API Key（留空 = 不改动已存的 Key）' : 'API Key';
+  if(k) k.placeholder = id ? QI18N.t('ais.api_key_keep_ph') : 'API Key';
   const ck = setAiById('setAiPfClearKey'); if(ck) ck.checked = false;
   const ckRow = setAiById('setAiPfClearKeyRow'); if(ckRow) ckRow.style.display = id ? 'flex' : 'none';
   const delRow = setAiById('setAiEditorDel'); if(delRow) delRow.hidden = !id;
@@ -251,9 +257,9 @@ function setAiRenderEditorModels(){
   box.innerHTML = '';
   const list = setAiS.editorModels || [];
   const hint = setAiById('setAiPfModelsHint');
-  if(hint) hint.textContent = list.length ? ('共 ' + list.length + ' 个') : '';
+  if(hint) hint.textContent = list.length ? QI18N.t('ais.total_n', { n: list.length }) : '';
   if(!list.length){
-    const em = setAiEl('div', 'ai-set-hint', '暂无模型（可直接在下面添加，或从上游获取）');
+    const em = setAiEl('div', 'ai-set-hint', QI18N.t('ais.models_empty'));
     box.appendChild(em);
     return;
   }
@@ -261,13 +267,13 @@ function setAiRenderEditorModels(){
     const row = setAiEl('div', 'ai-mrow');
     row.dataset.model = m;
     row.appendChild(setAiEl('span', 'nm', m));
-    if(m === setAiS.editorDefault) row.appendChild(setAiEl('span', 'def', '默认'));
-    const bDef = setAiEl('button', 'btn sm', '设为默认'); bDef.type = 'button';
+    if(m === setAiS.editorDefault) row.appendChild(setAiEl('span', 'def', QI18N.t('ais.default_badge')));
+    const bDef = setAiEl('button', 'btn sm', QI18N.t('ais.set_default')); bDef.type = 'button';
     bDef.onclick = function(){ setAiSetEditorDefault(m); };
     row.appendChild(bDef);
-    const bDel = setAiEl('button', 'btn sm danger', '删除'); bDel.type = 'button';
+    const bDel = setAiEl('button', 'btn sm danger', QI18N.t('common.delete')); bDel.type = 'button';
     bDel.onclick = function(){
-      if(m === setAiS.editorDefault){ setAiEditorHint('默认模型不能删除，先把别的设为默认', true); return; }
+      if(m === setAiS.editorDefault){ setAiEditorHint(QI18N.t('ais.err_del_default_model'), true); return; }
       setAiS.editorModels = (setAiS.editorModels || []).filter(function(x){ return x !== m; });
       setAiRenderEditorModels();
     };
@@ -279,8 +285,8 @@ function setAiAddEditorModel(m){
   const name = String(m || '').trim();
   if(!name) return;
   const list = setAiS.editorModels || [];
-  if(list.indexOf(name) >= 0){ setAiEditorHint('已经在清单里', true); return; }
-  if(list.length >= 200){ setAiEditorHint('模型太多（上限 200）', true); return; }
+  if(list.indexOf(name) >= 0){ setAiEditorHint(QI18N.t('ais.err_model_exists'), true); return; }
+  if(list.length >= 200){ setAiEditorHint(QI18N.t('ais.err_too_many_models'), true); return; }
   list.push(name);
   setAiS.editorModels = list;
   const becameDefault = !setAiS.editorDefault;
@@ -328,7 +334,7 @@ async function setAiSubmitEditor(opts){
   const reasonEl = setAiById('setAiPfReason');
   const reasoning = reasonEl ? !!reasonEl.checked : true;
   const reasonEffort = ((setAiById('setAiPfEffort') || {}).value) || '';
-  if(!name && !baseUrl){ setAiEditorHint('至少填「名称」或「Base URL」', true); return; }
+  if(!name && !baseUrl){ setAiEditorHint(QI18N.t('ais.err_name_or_url'), true); return; }
   let models = (setAiS.editorModels || []).slice();
   let model = setAiS.editorDefault || '';
   if(model && models.indexOf(model) < 0) models.unshift(model);
@@ -360,14 +366,14 @@ async function setAiSubmitEditor(opts){
       list[hit] = merged;
     }else{
       // 编辑中但服务端已没有这条（另一端刚删）⇒ 中止；否则会「用无 Key 的新记录重建」。
-      setAiEditorHint('该接入点已被删除，请重新载入后再保存', true);
-      setAiStatus('保存中止：接入点已不存在', true);
+      setAiEditorHint(QI18N.t('ais.ep_deleted_reload'), true);
+      setAiStatus(QI18N.t('ais.ep_save_aborted'), true);
       return;
     }
   }else{
     list.push(rec);
   }
-  setAiEditorHint('保存中…', false);
+  setAiEditorHint(QI18N.t('ho.saving'), false);
   try{
     const j = await setAiPost({profiles: list.map(setAiProfilePayload)});
     setAiApplyPayload(j);
@@ -378,25 +384,25 @@ async function setAiSubmitEditor(opts){
           setAiS.editingId = saved.id;
           const delRow = setAiById('setAiEditorDel'); if(delRow) delRow.hidden = false;
           const ckRow = setAiById('setAiPfClearKeyRow'); if(ckRow) ckRow.style.display = 'flex';
-          const title = setAiById('setAiEditorTitle'); if(title) title.textContent = '编辑接入点';
+          const title = setAiById('setAiEditorTitle'); if(title) title.textContent = QI18N.t('ais.ep_edit_title');
         }
       }
       const keyIn = setAiById('setAiPfKey'); if(keyIn) keyIn.value = '';
       const ckIn = setAiById('setAiPfClearKey'); if(ckIn) ckIn.checked = false;
       setAiS.editorBaseline = setAiEditorSnapshot();
-      setAiEditorHint('已保存', false);
+      setAiEditorHint(QI18N.t('fx.saved'), false);
     }else{
       setAiCloseEditor();
     }
-    setAiStatus('已保存接入点', false);
-    if(typeof toast === 'function') toast('已保存接入点');
+    setAiStatus(QI18N.t('ais.ep_saved'), false);
+    if(typeof toast === 'function') toast(QI18N.t('ais.ep_saved'));
   }catch(e){
-    setAiEditorHint('保存失败：' + ((e && e.message) || e), true);
+    setAiEditorHint(QI18N.t('ais.save_fail', { msg: (e && e.message) || e }), true);
   }
 }
 async function setAiDeleteProfile(id){
   if(!id) return;
-  const _okDel = await openConfirm({ text: '确定删除这个模型配置？', okText: '删除' });
+  const _okDel = await openConfirm({ text: QI18N.t('ais.del_ep_cfm'), okText: QI18N.t('common.delete') });
   if(!_okDel) return;
   // 取服务端最新再过滤：避免用打开页面时的旧快照把别处新增的接入点/模型一起抹掉。
   let base = (setAiS.profiles || []).slice();
@@ -405,19 +411,19 @@ async function setAiDeleteProfile(id){
     if(rr.ok){ const jj = await rr.json(); base = (((jj || {}).config || {}).profiles || []).map(function(x){ return Object.assign({}, x); }); }
   }catch(e){}
   const list = base.filter(function(p){ return p.id !== id; });
-  setAiStatus('删除中…', false);
+  setAiStatus(QI18N.t('ais.deleting'), false);
   try{
     const j = await setAiPost({profiles: list.map(setAiProfilePayload)});
     setAiApplyPayload(j);
     if(setAiS.editingId === id) setAiCloseEditor();
-    setAiStatus('已删除', false);
+    setAiStatus(QI18N.t('ais.deleted'), false);
   }catch(e){
-    setAiStatus('删除失败：' + ((e && e.message) || e), true);
+    setAiStatus(QI18N.t('ais.del_fail', { msg: (e && e.message) || e }), true);
   }
 }
 async function setAiPing(id, span, btn){
-  if(!id){ if(span) span.textContent = '请先保存'; return; }
-  if(span){ span.textContent = '测试中…'; span.style.color = 'var(--fg3)'; }
+  if(!id){ if(span) span.textContent = QI18N.t('ais.save_first'); return; }
+  if(span){ span.textContent = QI18N.t('ais.testing'); span.style.color = 'var(--fg3)'; }
   if(btn) btn.disabled = true;
   try{
     const res = await fetch(CORE + '/api/ai/ping', {
@@ -426,7 +432,7 @@ async function setAiPing(id, span, btn){
       body: JSON.stringify({profileId: id})
     });
     if(res.ok){
-      if(span){ span.textContent = '✓ 连通'; span.style.color = 'var(--green)'; }
+      if(span){ span.textContent = QI18N.t('ais.conn_ok'); span.style.color = 'var(--green)'; }
     }else{
       const tx = (await res.text()) || ('HTTP ' + res.status);
       if(span){ span.textContent = '✗ ' + tx.slice(0, 120); span.style.color = 'var(--red)'; }
@@ -445,7 +451,7 @@ function setAiDebounce(key, build){
     let body = null;
     try{ body = build(); }catch(e){ body = null; }
     if(!body) return;
-    setAiPatch(body, '已保存');
+    setAiPatch(body, QI18N.t('fx.saved'));
   }, 500);
 }
 // 后端会把越界数字静默 clamp（如 500 → 1000）⇒ 落盘后回填，界面与服务端保持一致。
@@ -467,11 +473,11 @@ async function setAiPatch(body, label){
     const j = await setAiPost(body);
     setAiApplyPayload(j, {skipForm: true});
     setAiSyncNumbers((j && j.config) || {});
-    setAiStatus(label || '已保存', false);
-    if(typeof toast === 'function') toast(label || '已保存');
+    setAiStatus(label || QI18N.t('fx.saved'), false);
+    if(typeof toast === 'function') toast(label || QI18N.t('fx.saved'));
   }catch(e){
-    setAiStatus('保存失败：' + ((e && e.message) || e), true);
-    if(typeof toast === 'function') toast('保存失败：' + ((e && e.message) || e));
+    setAiStatus(QI18N.t('ais.save_fail', { msg: (e && e.message) || e }), true);
+    if(typeof toast === 'function') toast(QI18N.t('ais.save_fail', { msg: (e && e.message) || e }));
     try{ await setAiLoad(); }catch(_){}
   }
 }
@@ -552,29 +558,29 @@ function setAiBindOnce(){
     try{
       const r = await fetch(CORE + '/api/pickdir', {
         method: 'POST', headers: {'Content-Type': 'application/json'},
-        body: JSON.stringify({ title: '选择 AI 工作目录', initial: String(el.value || '').trim(), exts: [] })
+        body: JSON.stringify({ title: QI18N.t('ais.pick_workdir'), initial: String(el.value || '').trim(), exts: [] })
       });
-      if(r.status === 501){ window.__nativeDialogs = false; setAiSyncNativeDirButtons(); toast('仅桌面版支持选择'); return; }
+      if(r.status === 501){ window.__nativeDialogs = false; setAiSyncNativeDirButtons(); toast(QI18N.t('ais.pick_desktop_only')); return; }
       const d = await r.json();
-      if(!d || !d.ok){ toast((d && d.error) || '选择失败'); return; }
+      if(!d || !d.ok){ toast((d && d.error) || QI18N.t('ais.pick_fail')); return; }
       if(d.canceled || !d.path) return;
       el.value = String(d.path).trim();
       setAiSyncWorkDirEffective();
       await setAiPatch({workDir: el.value});
-    }catch(e){ toast('打不开系统对话框'); }
+    }catch(e){ toast(QI18N.t('ais.no_sys_dlg')); }
   });
   on('setAiWorkDirOpen', 'click', async function(){
     const el = setAiById('setAiWorkDir');
     const p = (el && String(el.value || '').trim()) || setAiS.effectiveWorkDir || '';
-    if(!p){ toast('暂无可打开的目录'); return; }
+    if(!p){ toast(QI18N.t('ais.no_dir_to_open')); return; }
     try{
       const r = await fetch(CORE + '/api/reveal', {
         method: 'POST', headers: {'Content-Type': 'application/json'},
         body: JSON.stringify({ path: p })
       });
-      if(r.status === 501){ toast('仅桌面版支持打开目录'); return; }
-      if(!r.ok) toast('打开失败');
-    }catch(e){ toast('打开失败'); }
+      if(r.status === 501){ toast(QI18N.t('ais.open_dir_desktop_only')); return; }
+      if(!r.ok) toast(QI18N.t('ais.open_fail'));
+    }catch(e){ toast(QI18N.t('ais.open_fail')); }
   });
   on('setAiMaxSteps', 'input', function(){
     setAiDebounce('maxSteps', function(){ const v = num('setAiMaxSteps'); return {maxSteps: v === null ? 0 : v}; });
@@ -597,11 +603,11 @@ function setAiBindOnce(){
     setAiDebounce('searchKey', function(){ const v = val('setAiSearchKey'); return v ? {searchKey: v} : null; });
   });
   on('setAiSearchKeyClear', 'change', function(){
-    if(chk('setAiSearchKeyClear')) setAiPatch({clearSearchKey: true}, '已清除搜索 Key');
+    if(chk('setAiSearchKeyClear')) setAiPatch({clearSearchKey: true}, QI18N.t('ais.search_key_cleared'));
   });
   on('setAiSearchUrlReset', 'click', function(){
     const e = setAiById('setAiSearchUrl'); if(e) e.value = '';
-    setAiPatch({searchUrl: ''}, '已恢复默认');
+    setAiPatch({searchUrl: ''}, QI18N.t('tw2.rp_reset_done'));
   });
 }
 /* ==================== AI：模型多样化 + 思考====================
@@ -620,15 +626,15 @@ function setAiModelInfoByModel(modelId){
 function setAiCacheModels(models){ setAiS.models = Array.isArray(models) ? models.slice() : []; }
 function setAiRenderCaps(info){
   const el = setAiById('setAiPfCaps'); if(!el) return;
-  if(!info){ el.textContent = '（未获取模型信息）'; el.hidden = true; return; }
+  if(!info){ el.textContent = QI18N.t('ais.model_info_none'); el.hidden = true; return; }
   el.hidden = false;
   const ef = info.reasoningSupportedEfforts || [];
   const parts = [
-    '上下文 ' + (info.contextLength || '—'),
-    '最大输出 ' + (info.maxOutputTokens || '—'),
-    '工具调用 ' + (info.supportsToolCall ? '✓' : '✗'),
-    '图片 ' + (info.supportsImages ? '✓' : '✗'),
-    '思考档位 ' + (info.supportsReasoning ? (ef.length ? (ef.join(',') + (info.reasoningDefaultEffort ? '（默认 ' + info.reasoningDefaultEffort + '）' : '')) : '（无档位）') : '不支持')
+    QI18N.t('ais.mi_ctx', { val: info.contextLength || '—' }),
+    QI18N.t('ais.mi_max_out', { val: info.maxOutputTokens || '—' }),
+    QI18N.t('ais.mi_tools', { val: info.supportsToolCall ? '✓' : '✗' }),
+    QI18N.t('ais.mi_images', { val: info.supportsImages ? '✓' : '✗' }),
+    QI18N.t('ais.mi_reasoning', { val: info.supportsReasoning ? (ef.length ? (ef.join(',') + (info.reasoningDefaultEffort ? QI18N.t('ais.mi_default_eff', { eff: info.reasoningDefaultEffort }) : '')) : QI18N.t('ais.mi_no_levels')) : QI18N.t('ais.unsupported') })
   ];
   el.textContent = parts.join('  ·  ');
 }
@@ -640,7 +646,7 @@ function setAiRenderEfforts(info, effort){
   sel.innerHTML = '';
   if(!ef.length){ row.style.display = 'none'; return; }
   row.style.display = 'flex';
-  const none = setAiEl('option', '', ((info && info.reasoningDefaultEffort) ? ('跟随上游（默认 ' + info.reasoningDefaultEffort + '）') : '跟随上游')); none.value = '';
+  const none = setAiEl('option', '', ((info && info.reasoningDefaultEffort) ? QI18N.t('ais.follow_upstream_def', { eff: info.reasoningDefaultEffort }) : QI18N.t('ais.follow_upstream'))); none.value = '';
   sel.appendChild(none);
   ef.forEach(function(v){ const o = setAiEl('option', '', v); o.value = v; sel.appendChild(o); });
   const want = effort || '';   // 不替用户预选上游默认档：默认档只作提示（见上方选项文案 / 能力行）
@@ -665,8 +671,8 @@ function setAiSyncReasonUI(modelId, opts){
       else chk.checked = false;
       chk.disabled = !supported || lockOn;
     }
-    const h = !supported ? '该模型不支持思考'
-      : (lockOn ? (info.onlyReasoning ? '该模型只能思考（不可关闭）' : '该模型不支持关闭思考') : '');
+    const h = !supported ? QI18N.t('ais.no_reasoning')
+      : (lockOn ? (QI18N.t(info.onlyReasoning ? 'ais.only_reasoning' : 'ais.no_disable_reasoning')) : '');
     if(hintEl) hintEl.textContent = h;
     // P3-c：容器级 title（规范 §7.4 明禁）；同一文案已由 hintEl 显示，纯冗余。
     setAiRenderEfforts(supported ? info : null, opts.effort || '');
@@ -676,7 +682,7 @@ function setAiSyncReasonUI(modelId, opts){
     if(rowR) rowR.title = '';
     if(opts.effort !== undefined && sel && rowE){
       sel.innerHTML = '';
-      const none = setAiEl('option', '', '跟随上游'); none.value = ''; sel.appendChild(none);
+      const none = setAiEl('option', '', QI18N.t('ais.follow_upstream')); none.value = ''; sel.appendChild(none);
       if(opts.effort){ const o = setAiEl('option', '', opts.effort); o.value = opts.effort; sel.appendChild(o); }
       sel.value = opts.effort || '';
       rowE.style.display = opts.effort ? 'flex' : 'none';
@@ -691,7 +697,7 @@ async function setAiFetchModels(){
   const body = {profileId: setAiS.editingId || '', baseUrl: baseEl ? String(baseEl.value).trim() : ''};
   const key = keyEl ? keyEl.value : '';
   if(key) body.apiKey = key;
-  setAiEditorHint('获取模型中…', false);
+  setAiEditorHint(QI18N.t('ais.fetching_models'), false);
   if(btn) btn.disabled = true;
   try{
     const res = await fetch(CORE + '/api/ai/models', {
@@ -704,10 +710,38 @@ async function setAiFetchModels(){
     const models = (j && j.models) || [];
     setAiCacheModels(models);
     setAiRenderUpstream(models);
-    setAiEditorHint('已获取 ' + models.length + ' 个模型，点「+」加入清单', false);
+    setAiEditorHint(QI18N.t('ais.fetched_n_models', { n: models.length }), false);
   }catch(e){
-    setAiEditorHint('获取模型失败：' + ((e && e.message) || e), true);
+    setAiEditorHint(QI18N.t('ais.fetch_models_fail', { msg: (e && e.message) || e }), true);
   }finally{
     if(btn) btn.disabled = false;
   }
 }
+function setAiRefreshLocale(){
+  setAiSyncWorkDirEffective();
+  if(typeof setAiRenderSearchProviders === 'function' && Array.isArray(setAiS.searchProviders)){
+    setAiRenderSearchProviders(setAiS.searchProviders);
+  }
+  if(setAiS.cfg){
+    const skEl = setAiById('setAiSearchKey');
+    if(skEl) skEl.placeholder = QI18N.t(setAiS.cfg.hasSearchKey ? 'ais.key_set_ph' : 'ais.key_unset_ph');
+  }
+  setAiRenderPresets();
+  setAiRenderProfiles();
+  const ed = setAiById('setAiEditor');
+  if(ed && !ed.hidden){
+    const title = setAiById('setAiEditorTitle');
+    if(title) title.textContent = QI18N.t(setAiS.editingId ? 'ais.ep_edit_title' : 'ais.ep_new_title');
+    const k = setAiById('setAiPfKey');
+    if(k) k.placeholder = setAiS.editingId ? QI18N.t('ais.api_key_keep_ph') : 'API Key';
+    setAiRenderEditorModels();
+    const chk = setAiById('setAiPfReason');
+    const ef = setAiById('setAiPfEffort');
+    setAiSyncReasonUI(setAiS.editorDefault || '', {
+      enable: chk ? !!chk.checked : true,
+      effort: ef ? String(ef.value || '') : ''
+    });
+    if(typeof qsSyncEl === 'function' && ef) qsSyncEl(ef);
+  }
+}
+window.setAiRefreshLocale = setAiRefreshLocale;

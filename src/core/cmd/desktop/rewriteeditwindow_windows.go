@@ -19,6 +19,7 @@ package main
 // 与 /bpedit 新建窗同一口径；几何记忆仍按 id 存盘，不受影响。
 
 import (
+	"qing/core/internal/i18n"
 	"fmt"
 	"net/url"
 	"strings"
@@ -76,12 +77,12 @@ func openRewriteEditWindow(mainWin webview.WebView, mainHwnd uintptr, uiURL, rul
 	if ruleID == "" {
 		_, c := allocRewriteNewChildWin()
 		return c.open(mainWin, mainHwnd, uiURL, "/rewriteedit",
-			"新建规则 — qing", rewriteEditWinW, rewriteEditWinH, dark)
+			shellT(i18n.KeyShellTitleRewriteNew), rewriteEditWinW, rewriteEditWinH, dark)
 	}
 	path := "/rewriteedit?id=" + url.QueryEscape(ruleID)
-	title := "重写详情 — qing"
+	title := shellT(i18n.KeyShellTitleRewriteEdit)
 	if ruleName != "" {
-		title = "编辑：" + ruleName
+		title = shellT(i18n.KeyShellTitleEditItem, "name", ruleName)
 	}
 	c := rewriteEditChildWin(ruleID)
 	c.destroyOnClose = true // 每次打开都重新加载页面，绝不复用旧 DOM/旧 state

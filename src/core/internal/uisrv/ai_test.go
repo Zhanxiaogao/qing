@@ -8,7 +8,6 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
-	"runtime"
 	"strings"
 	"sync"
 	"testing"
@@ -41,9 +40,7 @@ func fakeModel(t *testing.T, reply string) *httptest.Server {
 }
 
 func TestAIConfigDefaultsAndProfiles(t *testing.T) {
-	if runtime.GOOS == "linux" {
-		t.Skip("linux 无密钥加密通道")
-	}
+	installTestAISecretProtector(t)
 	dir := t.TempDir()
 	s := newAIServerIn(t, dir)
 

@@ -132,17 +132,24 @@ func main() {
 		HiddenLimit: 1,
 	})
 	platform.setSinks(mgr.Close, mgr.Remember)
+	platform.setLocaleProvider(api.EffectiveLocale)
 	uisrv.SetShellOps(mgr)
 	uisrv.SetShellDragZoomOps(platform)
 
-	uisrv.SetSaveFileHook(newSaveFileHook(app, platform.activeWindow))
-	uisrv.SetOpenFileHook(newOpenFileHook(app, platform.activeWindow))
-	uisrv.SetPickHook(newPickHook(app, platform.activeWindow))
+	uisrv.SetSaveFileHook(newSaveFileHook(app, platform.activeWindow, api.EffectiveLocale))
+	uisrv.SetOpenFileHook(newOpenFileHook(app, platform.activeWindow, api.EffectiveLocale))
+	uisrv.SetPickHook(newPickHook(app, platform.activeWindow, api.EffectiveLocale))
 	uisrv.SetRevealHook(newRevealHook())
 
-	app.Menu.SetApplicationMenu(buildMacAppMenu(app, func() {
+	app.Menu.SetApplicationMenu(buildMacAppMenu(app, api.EffectiveLocale(), func() {
 		mgr.Open("openSettingsWindow", "")
 	}))
+	api.SetOnLocaleChange(func(effective string) {
+		app.Menu.SetApplicationMenu(buildMacAppMenu(app, effective, func() {
+			mgr.Open("openSettingsWindow", "")
+		}))
+		platform.applyLocale(effective)
+	})
 	app.Event.OnApplicationEvent(events.Mac.ApplicationDidFinishLaunching, func(_ *application.ApplicationEvent) {
 		sysproc.SetNativeIconMainThreadRunner(application.InvokeSync)
 	})

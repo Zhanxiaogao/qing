@@ -12,6 +12,7 @@ import (
 	"net/url"
 	"os"
 	"qing/core/internal/certmgr"
+	"qing/core/internal/i18n"
 	"qing/core/internal/sysnet"
 	"qing/core/internal/sysops"
 	"runtime"
@@ -121,7 +122,7 @@ func (a *Server) handleCertCleanup(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	if len(targets) == 0 {
-		writeJSON(w, 200, map[string]any{"ok": true, "removed": 0, "message": "未发现需要清理的过期或旧版证书"})
+		writeJSON(w, 200, map[string]any{"ok": true, "removed": 0, "message": a.tReq(r, i18n.KeyCoreCertStaleNone)})
 		return
 	}
 	removed, err := sysops.DeleteRootCerts(targets)
@@ -133,7 +134,7 @@ func (a *Server) handleCertCleanup(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, 200, map[string]any{
 		"ok":      true,
 		"removed": removed,
-		"message": fmt.Sprintf("已清理 %d 张过期/旧版 qing 证书", removed),
+		"message": a.tReq(r, i18n.KeyCoreCertStaleCleanedN, "n", removed),
 	})
 }
 
@@ -144,7 +145,7 @@ func (a *Server) handleCertRegenerate(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if a.certMgr == nil {
-		writeJSON(w, 500, map[string]any{"ok": false, "error": "证书管理器未初始化"})
+		a.writeAPIError(w, r, 500, "CERT_MGR_UNINIT", i18n.KeyCoreErrCertMgrUninit)
 		return
 	}
 	if err := a.certMgr.RegenerateCA(); err != nil {
@@ -155,7 +156,7 @@ func (a *Server) handleCertRegenerate(w http.ResponseWriter, r *http.Request) {
 	info := a.certMgr.CAInfo()
 	writeJSON(w, 200, map[string]any{
 		"ok":      true,
-		"message": "已重新生成全新根 CA，旧证书已失效，请重新安装信任",
+		"message": a.tReq(r, i18n.KeyCoreCertRegenerated),
 		"sha256":  info.SHA256,
 		"sha1":    info.SHA1,
 	})
@@ -183,7 +184,7 @@ func (a *Server) handleCertInstall(w http.ResponseWriter, r *http.Request) {
 	st := a.certTrustStatus(true)
 	writeJSON(w, 200, map[string]any{
 		"ok":        true,
-		"message":   "证书已安装到受信任的根证书颁发机构",
+		"message":   a.tReq(r, i18n.KeyCoreCertInstalledRoot),
 		"installed": st.Installed,
 		"verified":  st.Verified,
 		"store":     st.Store,
@@ -192,28 +193,41 @@ func (a *Server) handleCertInstall(w http.ResponseWriter, r *http.Request) {
 
 // handleCertDownload 导出根 CA 证书（仅公钥证书，不含私钥），供 iOS/安卓安装信任。
 //
-// ?format=pem → PEM 文本（.pem，安卓推荐）
-// ?format=crt → DER 二进制（.crt，iOS 推荐）
+// ?format=pem          → PEM 文本（.pem，安卓/通用）
+// ?format=crt          → DER 二进制（.crt，安卓/iOS 备选）
+// ?format=mobileconfig → 未签名 Apple 配置描述文件（.mobileconfig，iOS Safari 推荐）
 func (a *Server) handleCertDownload(w http.ResponseWriter, r *http.Request) {
 	format := strings.ToLower(r.URL.Query().Get("format"))
 	switch format {
+	case "mobileconfig":
+		data, err := a.certMgr.CAMobileConfigBytesLocale(a.RequestLocale(r))
+		if err != nil || len(data) == 0 {
+			http.Error(w, a.tReq(r, i18n.KeyCoreErrProfileUnavailable), http.StatusInternalServerError)
+			return
+		}
+		w.Header().Set("Content-Type", "application/x-apple-aspen-config")
+		w.Header().Set("Content-Disposition", `attachment; filename="qing-ca.mobileconfig"`)
+		w.Header().Set("Cache-Control", "no-store")
+		w.Write(data)
 	case "crt", "der", "cer":
 		data := a.certMgr.CADERBytes()
 		if len(data) == 0 {
-			http.Error(w, "证书不可用", http.StatusInternalServerError)
+			http.Error(w, a.tReq(r, i18n.KeyCoreErrCertUnavailable), http.StatusInternalServerError)
 			return
 		}
 		w.Header().Set("Content-Type", "application/x-x509-ca-cert")
 		w.Header().Set("Content-Disposition", `attachment; filename="qing-ca.crt"`)
+		w.Header().Set("Cache-Control", "no-store")
 		w.Write(data)
 	default: // pem
 		data := a.certMgr.CAPEMBytes()
 		if len(data) == 0 {
-			http.Error(w, "证书不可用", http.StatusInternalServerError)
+			http.Error(w, a.tReq(r, i18n.KeyCoreErrCertUnavailable), http.StatusInternalServerError)
 			return
 		}
 		w.Header().Set("Content-Type", "application/x-pem-file")
 		w.Header().Set("Content-Disposition", `attachment; filename="qing-ca.pem"`)
+		w.Header().Set("Cache-Control", "no-store")
 		w.Write(data)
 	}
 }
@@ -224,7 +238,7 @@ func (a *Server) handleCertDownload(w http.ResponseWriter, r *http.Request) {
 func (a *Server) handleCertSystem(w http.ResponseWriter, r *http.Request) {
 	der := a.certMgr.CADERBytes()
 	if len(der) == 0 {
-		http.Error(w, "证书不可用", http.StatusInternalServerError)
+		http.Error(w, a.tReq(r, i18n.KeyCoreErrCertUnavailable), http.StatusInternalServerError)
 		return
 	}
 	name := "qing-ca.0"
@@ -245,6 +259,10 @@ func (a *Server) handleMobileCert(w http.ResponseWriter, r *http.Request) {
 		http.NotFound(w, r)
 		return
 	}
+	loc := i18n.NormalizeLocale(r.URL.Query().Get("lang"))
+	if loc == "" {
+		loc = a.RequestLocale(r)
+	}
 	a.cfgMu.Lock()
 	host := a.cfg.ListenIP
 	port := a.cfg.Port
@@ -257,10 +275,91 @@ func (a *Server) handleMobileCert(w http.ResponseWriter, r *http.Request) {
 			host = strings.Split(r.Host, ":")[0]
 		}
 	}
+	sha256Full := ""
+	sha256Short := ""
+	if a.certMgr != nil {
+		sha256Full = strings.ToUpper(strings.TrimSpace(a.certMgr.CAInfo().SHA256))
+		if len(sha256Full) >= 12 {
+			sha256Short = sha256Full[:12]
+		} else {
+			sha256Short = sha256Full
+		}
+	}
+	if sha256Short == "" {
+		sha256Short = i18n.T(loc, i18n.KeyCoreCertPageUnavailable)
+	}
+	if sha256Full == "" {
+		sha256Full = i18n.T(loc, i18n.KeyCoreCertPageUnavailable)
+	}
+	jsDict := map[string]string{
+		"ios_title":        i18n.T(loc, i18n.KeyCoreCertPageIosTitle),
+		"ios_step1":        i18n.T(loc, i18n.KeyCoreCertPageIosStep1),
+		"ios_step2_default": i18n.T(loc, i18n.KeyCoreCertPageIosStep2Default),
+		"ios_step3_trust":  i18n.T(loc, i18n.KeyCoreCertPageIosStep3Trust),
+		"js_ios_device":    i18n.T(loc, i18n.KeyCoreCertPageJsIosDevice),
+		"js_ios_old_step1": i18n.T(loc, i18n.KeyCoreCertPageJsIosOldStep1),
+		"js_ios_old_step2": i18n.T(loc, i18n.KeyCoreCertPageJsIosOldStep2),
+		"js_ios_14_step2":  i18n.T(loc, i18n.KeyCoreCertPageJsIos14Step2),
+		"js_ios_15_step2":  i18n.T(loc, i18n.KeyCoreCertPageJsIos15Step2),
+		"js_ipad_name":     i18n.T(loc, i18n.KeyCoreCertPageJsIpadName),
+		"js_android_device": i18n.T(loc, i18n.KeyCoreCertPageJsAndroidDevice),
+		"js_desktop_device": i18n.T(loc, i18n.KeyCoreCertPageJsDesktopDevice),
+		"js_copied":        i18n.T(loc, i18n.KeyCoreCertPageJsCopied),
+		"js_copy_fail":     i18n.T(loc, i18n.KeyCoreCertPageJsCopyFail),
+	}
+	jsJSON, _ := json.Marshal(jsDict)
 	html := strings.NewReplacer(
+		"__LANG__", loc,
 		"__PROXY_HOST__", host,
 		"__PROXY_PORT__", strconv.Itoa(port),
 		"__PROXY_TYPE__", pType,
+		"__CA_SHA256_SHORT__", sha256Short,
+		"__CA_SHA256__", sha256Full,
+		"__I18N_JS_JSON__", string(jsJSON),
+		"__I18N_TITLE__", i18n.T(loc, i18n.KeyCoreCertPageTitle),
+		"__I18N_EXPAND__", i18n.T(loc, i18n.KeyCoreCertPageExpand),
+		"__I18N_COLLAPSE__", i18n.T(loc, i18n.KeyCoreCertPageCollapse),
+		"__I18N_HEADING__", i18n.T(loc, i18n.KeyCoreCertPageHeading),
+		"__I18N_SUBHEADING__", i18n.T(loc, i18n.KeyCoreCertPageSubheading),
+		"__I18N_DETECTED_PREFIX__", i18n.T(loc, i18n.KeyCoreCertPageDetectedPrefix),
+		"__I18N_UNKNOWN_DEVICE__", i18n.T(loc, i18n.KeyCoreCertPageUnknownDevice),
+		"__I18N_IOS_TITLE__", i18n.T(loc, i18n.KeyCoreCertPageIosTitle),
+		"__I18N_IOS_SUB__", i18n.T(loc, i18n.KeyCoreCertPageIosSub),
+		"__I18N_IOS_SAFARI_WARN__", i18n.T(loc, i18n.KeyCoreCertPageIosSafariWarn),
+		"__I18N_IOS_DL_MOBILECONFIG__", i18n.T(loc, i18n.KeyCoreCertPageIosDlMobileconfig),
+		"__I18N_IOS_DL_CRT__", i18n.T(loc, i18n.KeyCoreCertPageIosDlCrt),
+		"__I18N_FP_LABEL__", i18n.T(loc, i18n.KeyCoreCertPageFpLabel),
+		"__I18N_IOS_STEP1__", i18n.T(loc, i18n.KeyCoreCertPageIosStep1),
+		"__I18N_IOS_STEP2_DEFAULT__", i18n.T(loc, i18n.KeyCoreCertPageIosStep2Default),
+		"__I18N_IOS_STEP3_TRUST__", i18n.T(loc, i18n.KeyCoreCertPageIosStep3Trust),
+		"__I18N_IOS_UNVERIFIED_NOTE__", i18n.T(loc, i18n.KeyCoreCertPageIosUnverifiedNote),
+		"__I18N_IOS_RELAY_NOTE__", i18n.T(loc, i18n.KeyCoreCertPageIosRelayNote),
+		"__I18N_TROUBLESHOOT_TITLE__", i18n.T(loc, i18n.KeyCoreCertPageTroubleshootTitle),
+		"__I18N_TS_PINNING__", i18n.T(loc, i18n.KeyCoreCertPageTsPinning),
+		"__I18N_TS_H3__", i18n.T(loc, i18n.KeyCoreCertPageTsH3),
+		"__I18N_TS_MLKEM__", i18n.T(loc, i18n.KeyCoreCertPageTsMlkem),
+		"__I18N_ANDROID_TITLE__", i18n.T(loc, i18n.KeyCoreCertPageAndroidTitle),
+		"__I18N_ANDROID_SUB__", i18n.T(loc, i18n.KeyCoreCertPageAndroidSub),
+		"__I18N_ANDROID_DL_USER__", i18n.T(loc, i18n.KeyCoreCertPageAndroidDlUser),
+		"__I18N_ANDROID_U_STEP1__", i18n.T(loc, i18n.KeyCoreCertPageAndroidUStep1),
+		"__I18N_ANDROID_U_STEP2__", i18n.T(loc, i18n.KeyCoreCertPageAndroidUStep2),
+		"__I18N_ANDROID_U_STEP3__", i18n.T(loc, i18n.KeyCoreCertPageAndroidUStep3),
+		"__I18N_ANDROID_U_NOTE__", i18n.T(loc, i18n.KeyCoreCertPageAndroidUNote),
+		"__I18N_ANDROID_DL_SYS__", i18n.T(loc, i18n.KeyCoreCertPageAndroidDlSys),
+		"__I18N_ANDROID_SYS_FNAME__", i18n.T(loc, i18n.KeyCoreCertPageAndroidSysFname),
+		"__I18N_ANDROID_S_STEP1__", i18n.T(loc, i18n.KeyCoreCertPageAndroidSStep1),
+		"__I18N_ANDROID_S_STEP2__", i18n.T(loc, i18n.KeyCoreCertPageAndroidSStep2),
+		"__I18N_ANDROID_S_STEP3__", i18n.T(loc, i18n.KeyCoreCertPageAndroidSStep3),
+		"__I18N_ANDROID_S_STEP4__", i18n.T(loc, i18n.KeyCoreCertPageAndroidSStep4),
+		"__I18N_PROXY_TITLE__", i18n.T(loc, i18n.KeyCoreCertPageProxyTitle),
+		"__I18N_PROXY_SUB__", i18n.T(loc, i18n.KeyCoreCertPageProxySub),
+		"__I18N_PROXY_HOST__", i18n.T(loc, i18n.KeyCoreCertPageProxyHost),
+		"__I18N_PROXY_PORT__", i18n.T(loc, i18n.KeyCoreCertPageProxyPort),
+		"__I18N_PROXY_TYPE__", i18n.T(loc, i18n.KeyCoreCertPageProxyType),
+		"__I18N_COPY_PROXY__", i18n.T(loc, i18n.KeyCoreCertPageCopyProxy),
+		"__I18N_PROXY_NOTE__", i18n.T(loc, i18n.KeyCoreCertPageProxyNote),
+		"__I18N_FOOT_LINE1__", i18n.T(loc, i18n.KeyCoreCertPageFootLine1),
+		"__I18N_FOOT_LINE2__", i18n.T(loc, i18n.KeyCoreCertPageFootLine2),
 	).Replace(string(data))
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	w.Header().Set("Cache-Control", "no-store")
@@ -341,7 +440,7 @@ func (a *Server) lanGuard(h http.Handler) http.Handler {
 		if !lanAllowedExact[r.URL.Path] {
 			w.Header().Set("Content-Type", "text/plain; charset=utf-8")
 			w.WriteHeader(http.StatusForbidden)
-			io.WriteString(w, "仅允许访问证书安装页 (/cert) 与证书下载。")
+			io.WriteString(w, a.tReq(r, i18n.KeyCoreCertDeniedLanOnly))
 			return
 		}
 		// 主机一致性校验：手机访问的主机必须与抓包监听 IP 一致
@@ -350,7 +449,7 @@ func (a *Server) lanGuard(h http.Handler) http.Handler {
 			w.Header().Set("Content-Type", "text/html; charset=utf-8")
 			w.Header().Set("Cache-Control", "no-store")
 			w.WriteHeader(http.StatusForbidden)
-			io.WriteString(w, certDeniedPage(listenIP))
+			io.WriteString(w, certDeniedPage(a.RequestLocale(r), listenIP))
 			return
 		}
 		h.ServeHTTP(w, r)
@@ -377,8 +476,13 @@ func certHostAllowed(listenIP, reqHost string) bool {
 	return strings.EqualFold(strings.Trim(h, "[]"), listenIP)
 }
 
-// certDeniedPage 是手机访问主机与抓包监听不一致时看到的中文引导页。
-func certDeniedPage(listenIP string) string {
+// certDeniedPage 是手机访问主机与抓包监听不一致时看到的本地化引导页。
+func certDeniedPage(locale, listenIP string) string {
+	loc := i18n.NormalizeLocale(locale)
+	if loc == "" {
+		loc = i18n.DefaultLocale
+	}
+	t := func(key string) string { return i18n.T(loc, key) }
 	var ipLines []string
 	for _, li := range sysnet.ListLocalIPs() {
 		if li.IsPrivate {
@@ -386,25 +490,26 @@ func certDeniedPage(listenIP string) string {
 		}
 	}
 	if len(ipLines) == 0 {
-		ipLines = []string{"（未检测到局域网 IP，请检查电脑网络）"}
+		ipLines = []string{t(i18n.KeyCoreCertDeniedNoLanIp)}
 	}
 	tip := ""
 	if listenIP == "127.0.0.1" || listenIP == "::1" || listenIP == "" {
-		tip = "<p class=\"sub\">电脑当前的抓包监听地址为 <b>127.0.0.1（仅本机能访问）</b>，手机无法连接。</p>" +
-			"<ol><li>回到电脑上的 qing，打开右上角「设置」；</li>" +
-			"<li>将监听网卡从 127.0.0.1 改为电脑的局域网 IP（如 192.168.x.x）；</li>" +
-			"<li>重新打开「证书二维码」，用手机扫码访问。</li></ol>" +
-			"<p class=\"sub\">电脑当前可用的局域网地址：</p><pre>" + htmlEscape(strings.Join(ipLines, "\n")) + "</pre>"
+		tip = "<p class=\"sub\">" + t(i18n.KeyCoreCertDeniedLoopbackP1) + "</p>" +
+			"<ol><li>" + t(i18n.KeyCoreCertDeniedLoopbackS1) + "</li>" +
+			"<li>" + t(i18n.KeyCoreCertDeniedLoopbackS2) + "</li>" +
+			"<li>" + t(i18n.KeyCoreCertDeniedLoopbackS3) + "</li></ol>" +
+			"<p class=\"sub\">" + t(i18n.KeyCoreCertDeniedLanListHdr) + "</p><pre>" + htmlEscape(strings.Join(ipLines, "\n")) + "</pre>"
 	} else {
-		tip = "<p class=\"sub\">你访问的地址与电脑抓包监听网卡不一致，证书服务已拒绝该访问。</p>" +
-			"<p class=\"sub\">请在电脑上重新打开「证书二维码」扫码，或确认电脑监听地址为：</p>" +
+		tip = "<p class=\"sub\">" + t(i18n.KeyCoreCertDeniedMismatchP1) + "</p>" +
+			"<p class=\"sub\">" + t(i18n.KeyCoreCertDeniedMismatchP2) + "</p>" +
 			"<pre>" + htmlEscape(listenIP) + "</pre>"
 	}
-	return `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">
+	title := htmlEscape(t(i18n.KeyCoreCertDeniedTitle))
+	return `<!doctype html><html lang="` + htmlEscape(loc) + `"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#f5f5f7" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#1e1f22" media="(prefers-color-scheme: dark)">
-<title>无法访问证书下载页</title>
+<title>` + title + `</title>
 <style>
 :root{--bg:#f5f5f7;--panel:#fff;--bg2:#f0f1f4;--line:#e2e5ea;--fg:#1c1f26;--fg2:#3a4250;--fg3:#646a73;--red:#d83931}
 @media (prefers-color-scheme: dark){:root{--bg:#1e1f22;--panel:#26282c;--bg2:#2e3036;--line:#383b42;--fg:#ebedf0;--fg2:#c9ced6;--fg3:#8e95a2;--red:#f87171}}
@@ -415,7 +520,7 @@ h1{font-size:18px;margin:0 0 12px;color:var(--red)}
 ol{padding-left:22px;color:var(--fg2)}li{margin:6px 0}
 pre{background:var(--bg2);border:1px solid var(--line);border-radius:8px;padding:10px 12px;white-space:pre-wrap;word-break:break-all;font-size:14px;color:var(--fg)}
 b{color:var(--fg)}
-</style></head><body><div class="box"><h1>⚠ 无法访问证书下载页</h1>` + tip + `</div></body></html>`
+</style></head><body><div class="box"><h1>⚠ ` + title + `</h1>` + tip + `</div></body></html>`
 }
 
 // htmlEscape 做最小 HTML 转义（拒绝页展示 IP 列表用）。

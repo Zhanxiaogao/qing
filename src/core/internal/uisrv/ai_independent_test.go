@@ -140,4 +140,14 @@ func TestGatewayToolIndependentMerge(t *testing.T) {
 	if _, err := tool.Run(ctx, json.RawMessage(`{"action":"add","device":"192.0.2.9","item":{"name":"bad","action":"nope","rules":[{"url":"*"}]}}`)); err == nil {
 		t.Fatal("非法 action 应被拒绝")
 	}
+	// app 规则类型：非空接受，全空拒绝，非法 ruleType 拒绝
+	if _, err := tool.Run(ctx, json.RawMessage(`{"action":"add","device":"192.0.2.9","item":{"name":"bypass-app","action":"bypass","ruleType":"app","rules":[{"url":"chrome.exe"}]}}`)); err != nil {
+		t.Fatalf("有效 app 网关规则应被接受: %v", err)
+	}
+	if _, err := tool.Run(ctx, json.RawMessage(`{"action":"add","device":"192.0.2.9","item":{"name":"empty-app","action":"bypass","ruleType":"app","rules":[{"url":"  "}]}}`)); err == nil {
+		t.Fatal("空匹配项的 app 网关规则应被拒绝")
+	}
+	if _, err := tool.Run(ctx, json.RawMessage(`{"action":"add","device":"192.0.2.9","item":{"name":"bad-rt","action":"bypass","ruleType":"unknown","rules":[{"url":"a"}]}}`)); err == nil {
+		t.Fatal("非法 ruleType 应被拒绝")
+	}
 }

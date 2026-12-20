@@ -9,6 +9,7 @@
 package main
 
 import (
+	"qing/core/internal/i18n"
 	"log"
 	"sync"
 	"sync/atomic"
@@ -93,7 +94,7 @@ func createRewriteWindow(mainHwnd uintptr, uiURL string, dark bool) {
 	procMoveWindow.Call(hwnd, uintptr(r.Left), uintptr(r.Top),
 		uintptr(r.Right-r.Left), uintptr(r.Bottom-r.Top), 1)
 
-	rw.SetTitle("重写规则 — qing")
+	rw.SetTitle(shellT(i18n.KeyShellTitleRewrite))
 
 	if ex, _, _ := procGetWindowLongPtrW.Call(hwnd, gwlExStyle); ex != 0 {
 		procSetWindowLongPtrW.Call(hwnd, gwlExStyle, ex|wsExAppWindow)

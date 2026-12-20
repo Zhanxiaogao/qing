@@ -44,19 +44,19 @@ function wsEditorHTML(){
   const kind = wsPanel.editKind === 'binary' ? 'binary' : 'text';
   const isModify = wsPanel.editMode === 'modify';
   const title = isModify
-    ? '改写放行（第 ' + (wsPanel.editSeq + 1) + ' 条，原消息未转发）'
-    : (wsPanel.editSeq >= 0 ? '编辑并发送（基于第 ' + (wsPanel.editSeq + 1) + ' 条）' : '发送新消息');
+    ? QI18N.t('dw.modify_title', { n: wsPanel.editSeq + 1 })
+    : (wsPanel.editSeq >= 0 ? QI18N.t('dw.edit_title', { n: wsPanel.editSeq + 1 }) : QI18N.t('dw.new_msg_title'));
   return `<div class="ws-editor" id="wsEditor">
     <div class="ws-ed-head">
       <span class="ws-ed-title" id="wsEdTitle">${title}</span>
       <span class="spacer"></span>
       <span class="edx-acts" id="wsEdActs"></span>
-      <select data-qsel id="wsEDir" data-tip="发送方向"${isModify ? ' disabled' : ''}><option value="up"${dir === 'up' ? ' selected' : ''}>客户端 \u2192 服务端</option><option value="down"${dir === 'down' ? ' selected' : ''}>服务端 \u2192 客户端</option></select>
-      <select data-qsel id="wsEKind" data-tip="消息类型"><option value="text"${kind === 'text' ? ' selected' : ''}>文本</option><option value="binary"${kind === 'binary' ? ' selected' : ''}>二进制（Base64）</option></select>
-      <button type="button" class="btn sm" id="wsECancel" data-tip="关闭编辑器">取消</button>
-      <button type="button" class="btn sm primary" id="wsESend" data-tip="${isModify ? '按改写后的正文放行' : '立即发送消息'}">${isModify ? '改写放行' : '发送'}</button>
+      <select data-qsel id="wsEDir" data-tip="${esc(QI18N.t('dw.send_dir_tip'))}"${isModify ? ' disabled' : ''}><option value="up"${dir === 'up' ? ' selected' : ''}>${esc(QI18N.t('dw.c2s'))}</option><option value="down"${dir === 'down' ? ' selected' : ''}>${esc(QI18N.t('dw.s2c'))}</option></select>
+      <select data-qsel id="wsEKind" data-tip="${esc(QI18N.t('dw.msg_type_tip'))}"><option value="text"${kind === 'text' ? ' selected' : ''}>${esc(QI18N.t('fl.mime_text'))}</option><option value="binary"${kind === 'binary' ? ' selected' : ''}>${esc(QI18N.t('dw.bin_b64'))}</option></select>
+      <button type="button" class="btn sm" id="wsECancel" data-tip="${esc(QI18N.t('dw.close_editor'))}">${esc(QI18N.t('common.cancel'))}</button>
+      <button type="button" class="btn sm primary" id="wsESend" data-tip="${esc(isModify ? QI18N.t('dw.send_modified_tip') : QI18N.t('dw.send_now_tip'))}">${esc(isModify ? QI18N.t('dw.modify_forward') : QI18N.t('fa.send'))}</button>
     </div>
-    <textarea id="wsEText" spellcheck="false" placeholder="${kind === 'binary' ? '消息内容（Base64）…' : '消息内容…'}">${esc(wsPanel.editText || '')}</textarea>
+    <textarea id="wsEText" spellcheck="false" placeholder="${esc(kind === 'binary' ? QI18N.t('dw.msg_b64_ph') : QI18N.t('dw.msg_ph'))}">${esc(wsPanel.editText || '')}</textarea>
   </div>`;
 }
 
@@ -64,13 +64,13 @@ function wsHoldHTML(){
   const h = (wsPanel.state && wsPanel.state.hold) || {};
   const to = Math.max(1, Math.round((h.timeoutMs || 30000) / 1000));
   return `<div class="ws-holdbar" id="wsHoldBar">
-    <label><input type="checkbox" id="wsHOn"${h.on ? ' checked' : ''}> 挂起消息</label>
-    <label><input type="checkbox" id="wsHUp"${h.up ? ' checked' : ''}> 客户端\u2192服务端</label>
-    <label><input type="checkbox" id="wsHDown"${h.down ? ' checked' : ''}> 服务端\u2192客户端</label>
-    <input id="wsHPat" class="finput grow" placeholder="正则条件（留空 = 全部挂起）" value="${esc(h.pattern || '')}">
-    <label>超时 <input class="finput ws-hto-in" type="number" id="wsHTo" min="1" max="600" value="${to}"> 秒后自动放行</label>
-    <button type="button" class="btn sm" id="wsHCancel" data-tip="关闭挂起配置">取消</button>
-    <button type="button" class="btn sm primary" id="wsHSave" data-tip="保存挂起配置">保存</button>
+    <label><input type="checkbox" id="wsHOn"${h.on ? ' checked' : ''}> ${esc(QI18N.t('dw.hold_msg'))}</label>
+    <label><input type="checkbox" id="wsHUp"${h.up ? ' checked' : ''}> ${esc(QI18N.t('dw.c2s'))}</label>
+    <label><input type="checkbox" id="wsHDown"${h.down ? ' checked' : ''}> ${esc(QI18N.t('dw.s2c'))}</label>
+    <input id="wsHPat" class="finput grow" placeholder="${esc(QI18N.t('dw.hold_pat_ph'))}" value="${esc(h.pattern || '')}">
+    <label>${esc(QI18N.t('dw.timeout_prefix'))}<input class="finput ws-hto-in" type="number" id="wsHTo" min="1" max="600" value="${to}">${esc(QI18N.t('dw.timeout_suffix'))}</label>
+    <button type="button" class="btn sm" id="wsHCancel" data-tip="${esc(QI18N.t('dw.close_hold_cfg'))}">${esc(QI18N.t('common.cancel'))}</button>
+    <button type="button" class="btn sm primary" id="wsHSave" data-tip="${esc(QI18N.t('dw.save_hold_cfg'))}">${esc(QI18N.t('common.save'))}</button>
   </div>`;
 }
 
@@ -85,7 +85,7 @@ function wsBindPanelControls(){
   const kind = $id('wsEKind');
   if(kind) kind.addEventListener('change', () => {
     wsPanel.editKind = kind.value;
-    if(ta) ta.placeholder = (kind.value === 'binary') ? '消息内容（Base64）…' : '消息内容…';
+    if(ta) ta.placeholder = (kind.value === 'binary') ? QI18N.t('dw.msg_b64_ph') : QI18N.t('dw.msg_ph');
   });
   const snd = $id('wsESend');
   if(snd) snd.addEventListener('click', wsSendNow);
@@ -143,7 +143,7 @@ function wsReloadAll(){
 // 少写这一行内核会直接 415，而且报错信息不会指出是这里的问题。
 function wsPost(suffix, body, onOk){
   if(!wsPanel) return;
-  if(isBatchTab()){ toast('历史记录中的 WebSocket 是只读快照'); return; }
+  if(isBatchTab()){ toast(QI18N.t('dw.hist_ws_ro')); return; }
   fetch(flowApiBase(wsPanel.id, wsPanel.source) + '/ws' + suffix, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -151,13 +151,13 @@ function wsPost(suffix, body, onOk){
   })
     .then(r => r.json().then(d => ({ ok: r.ok, d: d })).catch(() => ({ ok: r.ok, d: {} })))
     .then(res => {
-      if(!res.ok){ toast((res.d && res.d.error) || '操作失败'); return; }
+      if(!res.ok){ toast((res.d && res.d.error) || QI18N.t('cap.op_failed')); return; }
       if(onOk) onOk(res.d || {});
       wsFetch();
       // /act（放行 / 改写 / 丢弃）会改动**已取回**那条消息的字段，增量通道带不回来
       if(suffix === '/act') wsReloadAll();
     })
-    .catch(() => toast('操作失败（内核未响应）'));
+    .catch(() => toast(QI18N.t('dw.op_fail_offline')));
 }
 
 function wsSendNow(){
@@ -179,7 +179,7 @@ function wsSendNow(){
     wsPost('/act', body, (d) => {
       wsPanel.editorOpen = false;
       wsSyncPanels();
-      toast(d.gone ? '该消息已超时自动放行，改写未生效' : '已按改写后的内容放行');
+      toast(d.gone ? QI18N.t('dw.hold_expired') : QI18N.t('dw.forwarded_modified'));
     });
     return;
   }
@@ -189,7 +189,7 @@ function wsSendNow(){
     // 发送成功即收掉编辑器，把刚发出去的那条露出来（与「改写放行」一致）
     wsPanel.editorOpen = false;
     wsSyncPanels();
-    toast('已发送（第 ' + (((d.seq === undefined ? 0 : d.seq)) + 1) + ' 条）');
+    toast(QI18N.t('dw.sent_seq', { n: (d.seq === undefined ? 0 : d.seq) + 1 }));
   });
 }
 
@@ -208,7 +208,7 @@ function wsSaveHold(){
     wsPanel.holdOpen = false;
     wsSyncPanels();
     wsSyncHoldBtn();
-    toast(state.on ? '已开启 ws 挂起（放行前可改写或丢弃）' : '已关闭 ws 挂起');
+    toast(state.on ? QI18N.t('dw.hold_on') : QI18N.t('dw.hold_off'));
   });
 }
 
@@ -231,8 +231,7 @@ function wsHoldAct(id, action){
     return;
   }
   wsPost('/act', { id: id, action: action }, (d) => {
-    toast(d.gone ? '该消息已超时自动放行，动作未生效'
-                 : (action === 'drop' ? '已丢弃，未转发给对端' : '已放行'));
+    toast(d.gone ? QI18N.t('dw.hold_action_expired') : (action === 'drop' ? QI18N.t('dw.dropped_msg') : QI18N.t('dw.forwarded_msg')));
   });
 }
 
@@ -270,7 +269,7 @@ function bindWSAddedEvents(){
         if(m){
           const key = wsMsgKey(m, -1);
           const doCopy = (txt) => {
-            if(typeof copyText === 'function') copyText(txt, '已复制消息内容');
+            if(typeof copyText === 'function') copyText(txt, QI18N.t('dw.copied_msg'));
           };
           if(wsIsBinaryLike(m)){
             const mode = wsBinModeOf(m);
@@ -521,7 +520,7 @@ function mpDecode(u8){
   let p = 0;
   const n = u8.length;
   const dv = (off, len, fn) => { const d = new DataView(u8.buffer, u8.byteOffset + off, len); return fn(d); };
-  function need(k){ if(p + k > n) throw new Error('msgpack 数据不完整'); }
+  function need(k){ if(p + k > n) throw new Error(QI18N.t('dw.msgpack_incomplete')); }
   function rd(){
     need(1); const b = u8[p++];
     if(b <= 0x7f) return b;                                  // positive fixint
@@ -553,7 +552,7 @@ function mpDecode(u8){
       case 0xdd: need(5); { const l = ((u8[p] << 24 >>> 0) | (u8[p+1] << 16) | (u8[p+2] << 8) | u8[p+3]); p += 4; return rdArr(l); }
       case 0xde: need(3); { const l = (u8[p] << 8) | u8[p+1]; p += 2; return rdMap(l); }
       case 0xdf: need(5); { const l = ((u8[p] << 24 >>> 0) | (u8[p+1] << 16) | (u8[p+2] << 8) | u8[p+3]); p += 4; return rdMap(l); }
-      default: throw new Error('未知 msgpack 前缀 0x' + b.toString(16));
+      default: throw new Error(QI18N.t('dw.msgpack_bad_pfx', { hex: b.toString(16) }));
     }
   }
   function bigToNum(v){
@@ -596,29 +595,29 @@ function pbDecode(u8, depth){
       r += (b & 0x7f) * Math.pow(2, s);
       s += 7;
       if(!(b & 0x80)) return r;
-      if(s > 63) throw new Error('varint 过长');
+      if(s > 63) throw new Error(QI18N.t('dw.varint_too_long'));
     }
-    throw new Error('varint 未结束');
+    throw new Error(QI18N.t('dw.varint_unterminated'));
   }
   while(p < u8.length){
     const key = rv();
     const field = Math.floor(key / 8);
     const wt = key % 8;
-    if(field <= 0) throw new Error('字段号为 0，不是合法 protobuf');
+    if(field <= 0) throw new Error(QI18N.t('dw.pb_field_zero'));
     let val;
     if(wt === 0){
       val = { kind:'varint', value: rv() };
     } else if(wt === 5){
-      if(p + 4 > u8.length) throw new Error('fixed32 越界');
+      if(p + 4 > u8.length) throw new Error(QI18N.t('dw.pb_fixed32_oob'));
       val = { kind:'fixed32', value: ((u8[p] | (u8[p+1] << 8) | (u8[p+2] << 16) | (u8[p+3] << 24)) >>> 0) };
       p += 4;
     } else if(wt === 1){
-      if(p + 8 > u8.length) throw new Error('fixed64 越界');
+      if(p + 8 > u8.length) throw new Error(QI18N.t('dw.pb_fixed64_oob'));
       val = { kind:'fixed64', value: new DataView(u8.buffer, u8.byteOffset + p, 8).getBigUint64(0, true).toString() };
       p += 8;
     } else if(wt === 2){
       const len = rv();
-      if(p + len > u8.length) throw new Error('length-delimited 越界');
+      if(p + len > u8.length) throw new Error(QI18N.t('dw.pb_ld_oob'));
       const sub = u8.subarray(p, p + len);
       p += len;
       const asText = utf8FromBytes(sub);
@@ -629,7 +628,7 @@ function pbDecode(u8, depth){
       }
       val = { kind:'bytes', len: len, text: printableOk ? asText : '', hex: hexOfBytes(sub), nested: nested };
     } else {
-      throw new Error('不支持的 wire type ' + wt + '（group 已废弃）');
+      throw new Error(QI18N.t('dw.pb_bad_wt', { wt: wt }));
     }
     out.push({ field: field, wt: wt, val: val });
   }
@@ -708,18 +707,18 @@ function renderDecodedBody(b64, text, ct, side, flow){
   if(isProtoOrGrpc && flow && flow.id){
     const boxId = 'protoDec_' + (side || 'resp') + '_' + Math.random().toString(36).slice(2, 8);
     setTimeout(() => loadServerProtoDecode(boxId, flow, side || 'resp', ''), 0);
-    return `<div class="det-scroll" id="${boxId}"><div class="det-note u-muted-pad8">正在解析 gRPC / Protobuf…</div></div>`;
+    return `<div class="det-scroll" id="${boxId}"><div class="det-note u-muted-pad8">${esc(QI18N.t('dw.decoding_pb'))}</div></div>`;
   }
   if(cLower.indexOf('cbor') >= 0 && flow && flow.id){
     const boxId = 'cborDec_' + (side || 'resp') + '_' + Math.random().toString(36).slice(2, 8);
     setTimeout(() => loadServerCBORDecode(boxId, flow, side || 'resp'), 0);
-    return `<div class="det-scroll" id="${boxId}"><div class="det-note u-muted-pad8">正在解析 CBOR…</div></div>`;
+    return `<div class="det-scroll" id="${boxId}"><div class="det-note u-muted-pad8">${esc(QI18N.t('dw.decoding_cbor'))}</div></div>`;
   }
   const isDNSFlow = cLower.indexOf('dns-message') >= 0 || isDnsFlow(flow, side);
   if(isDNSFlow && flow && flow.id){
     const boxId = 'dnsDec_' + (side || 'resp') + '_' + Math.random().toString(36).slice(2, 8);
     setTimeout(() => loadServerDNSDecode(boxId, flow), 0);
-    return `<div class="det-scroll" id="${boxId}"><div class="det-note u-muted-pad8">正在解析 DNS 报文…</div></div>`;
+    return `<div class="det-scroll" id="${boxId}"><div class="det-note u-muted-pad8">${esc(QI18N.t('dw.decoding_dns'))}</div></div>`;
   }
   // 文本生成抽到 decodedBodyText，与「复制当前子视图」共用一段逻辑（保证所见即所得一致）
   const r = decodedBodyText(b64, text, ct);
@@ -727,10 +726,10 @@ function renderDecodedBody(b64, text, ct, side, flow){
   const wrap = wrapped ? ' wrap' : '';
   if(!r.ok) return '<div class="det-scroll"><div class="empty-hdr">' + esc(r.msg) + '</div></div>';
   const codec = r.codec;
-  const head = '<div class="det-note u-muted-pad6">按 <b>' + codec + '</b> 解码：'
-    + (codec === 'protobuf' ? '只有 wire format、没有 .proto 模式，所以给的是字段树（字段号 / 类型 / 值），拿不到字段名'
-                            : codec === 'msgpack' ? 'msgpack 自带类型信息，已完整还原'
-                            : '已识别 GraphQL 操作')
+  const head = '<div class="det-note u-muted-pad6">' + QI18N.t('dw.decoded_by_html', { codec: esc(codec) })
+    + (codec === 'protobuf' ? QI18N.t('dw.pb_wire_note')
+                            : codec === 'msgpack' ? QI18N.t('dw.msgpack_note')
+                            : QI18N.t('dw.graphql_note'))
     + '</div>';
   return '<div class="det-scroll' + wrap + '">' + head + renderJSONView(r.text, { wrap: wrapped }) + '</div>';
 }
@@ -747,30 +746,30 @@ async function loadServerProtoDecode(boxId, flow, side, explicitMsg){
     const d = await resp.json();
     if(!document.body.contains(el)) return;
     const msgs = Array.isArray(d.availableMessages) ? d.availableMessages : [];
-    const optHtml = '<option value="">自动匹配（Service / 规则 / Wire）</option>' +
+    const optHtml = '<option value="">' + esc(QI18N.t('dw.proto_auto')) + '</option>' +
       msgs.map(m => `<option value="${esc(m)}"${m === explicitMsg ? ' selected' : ''}>${esc(m)}</option>`).join('');
     const protoTag = d.isGrpcWebText ? 'gRPC-Web-Text' : (d.isGrpcWeb ? 'gRPC-Web' : (d.isGrpc ? 'gRPC' : 'Protobuf'));
-    const matchLabel = { explicit: '手动指定', rule: '规则匹配', service: 'Service 自动匹配', wire: 'Wire-Format 降级' }[d.matchedBy] || 'Wire-Format';
-    const encTag = d.grpcEncoding ? ` · 编码 ${esc(d.grpcEncoding)}` : '';
+    const matchLabel = { explicit: QI18N.t('dw.match_explicit'), rule: QI18N.t('dw.match_rule'), service: QI18N.t('dw.match_service'), wire: QI18N.t('dw.match_wire') }[d.matchedBy] || 'Wire-Format';
+    const encTag = d.grpcEncoding ? QI18N.t('dw.enc_tag', { enc: d.grpcEncoding }) : '';
     let html = `<div class="qdec-bar">
       <b>${protoTag}</b><span class="qdec-meta">${matchLabel}${encTag}</span>
       <select data-qsel data-qsel-sm class="qdec-sel" id="${boxId}_sel">${optHtml}</select>
-      <button class="btn sm" type="button" id="${boxId}_mgr">管理 .proto…</button>
+      <button class="btn sm" type="button" id="${boxId}_mgr">${esc(QI18N.t('dw.manage_proto'))}</button>
     </div>`;
     if(d.warning){
       html += `<div class="qdec-warn">⚠ ${esc(d.warning)}</div>`;
     }
     if(!d.ok){
-      html += `<div class="empty-hdr">${esc(d.error || '解码失败')}</div>`;
+      html += `<div class="empty-hdr">${esc(d.error || QI18N.t('dw.decode_failed'))}</div>`;
     } else {
       const frames = Array.isArray(d.frames) ? d.frames : [];
       if(!frames.length){
-        html += `<div class="empty-hdr">（无消息帧）</div>`;
+        html += `<div class="empty-hdr">${esc(QI18N.t('dw.no_msg_frames'))}</div>`;
       } else {
         const wrapped = isSideWrapped(side || 'resp');
         frames.forEach(fr => {
-          const fMeta = `帧 #${(fr.index || 0) + 1} · ${fr.decodedSize || fr.rawSize || 0} B` +
-            (fr.compressed ? `（已解压 ${esc(fr.encoding || 'gzip')}）` : '') +
+          const fMeta = QI18N.t('dw.frame_meta', { idx: (fr.index || 0) + 1, size: fr.decodedSize || fr.rawSize || 0 }) +
+            (fr.compressed ? QI18N.t('dw.decompressed', { enc: fr.encoding || 'gzip' }) : '') +
             (fr.messageType ? ` · ${esc(fr.messageType)}` : '');
           html += `<div class="qdec-frame">
             <div class="qdec-frame-hd">${fMeta}</div>`;
@@ -798,7 +797,7 @@ async function loadServerProtoDecode(boxId, flow, side, explicitMsg){
     if(mgr) mgr.addEventListener('click', () => openProtoSchemaManager(() => loadServerProtoDecode(boxId, flow, side, sel ? sel.value : '')));
   }catch(e){
     if(document.body.contains(el)){
-      el.innerHTML = `<div class="empty-hdr">请求解码接口失败：${esc(e && e.message || String(e))}</div>`;
+      el.innerHTML = `<div class="empty-hdr">${esc(QI18N.t('dw.decode_api_fail', { msg: e && e.message || String(e) }))}</div>`;
     }
   }
 }
@@ -823,28 +822,28 @@ async function openProtoSchemaManager(onSaved){
   dlg.className = 'rpd show';
   dlg.id = 'protoMgrDlg';
   dlg.innerHTML = `<div class="rpd-head">
-      <span>Protobuf / .proto Schema 管理</span>
+      <span>${esc(QI18N.t('dw.proto_mgr_title'))}</span>
       <span class="spacer"></span>
-      <button class="btn sm" id="pmClose" type="button">关闭</button>
+      <button class="btn sm" id="pmClose" type="button">${esc(QI18N.t('common.close'))}</button>
     </div>
     <div class="rpd-body">
       <div class="rpd-hint">
-        已编译 ${st.fileCount || 0} 个文件 · ${(st.messages||[]).length} 个 Message · ${(st.methods||[]).length} 个 gRPC Method（纯 Go 编译，无需安装 protoc）
+        ${esc(QI18N.t('dw.proto_status', { files: st.fileCount || 0, msgs: (st.messages||[]).length, methods: (st.methods||[]).length }))}
       </div>
       <div>
-        <div class="rpd-hint u-mb4">.proto 文件或目录路径（每行一条）</div>
+        <div class="rpd-hint u-mb4">${esc(QI18N.t('dw.proto_paths_lbl'))}</div>
         <textarea class="rpd-ta" id="pmSources" rows="4" spellcheck="false">${esc((cfg.sources || []).join('\n'))}</textarea>
       </div>
       <div>
-        <div class="rpd-hint u-mb4">Import 根路径（每行一条，可选）</div>
+        <div class="rpd-hint u-mb4">${esc(QI18N.t('dw.proto_imports_lbl'))}</div>
         <textarea class="rpd-ta" id="pmImports" rows="2" spellcheck="false">${esc((cfg.importPaths || []).join('\n'))}</textarea>
       </div>
       <div id="pmErr" class="qdec-err qdec-err-inline">${esc((st.errors || []).join('\n'))}</div>
     </div>
     <div class="rpd-foot">
       <span class="spacer"></span>
-      <button class="btn sm" id="pmCancel" type="button">取消</button>
-      <button class="btn sm primary" id="pmSave" type="button">保存并编译</button>
+      <button class="btn sm" id="pmCancel" type="button">${esc(QI18N.t('common.cancel'))}</button>
+      <button class="btn sm primary" id="pmSave" type="button">${esc(QI18N.t('dw.save_compile'))}</button>
     </div>`;
   document.body.appendChild(overlay);
   document.body.appendChild(dlg);
@@ -879,7 +878,7 @@ async function openProtoSchemaManager(onSaved){
     if(res.status && res.status.errors && res.status.errors.length){
       dlg.querySelector('#pmErr').textContent = res.status.errors.join('\n');
     } else {
-      if(typeof toast === 'function') toast(`已编译 ${(res.status && res.status.fileCount) || 0} 个 .proto 文件`);
+      if(typeof toast === 'function') toast(QI18N.t('dw.compiled_n_proto', { n: (res.status && res.status.fileCount) || 0 }));
       if(window.LAYER) LAYER.closeById('protoMgrDlg'); else close();
       if(typeof onSaved === 'function') onSaved();
     }
@@ -896,14 +895,14 @@ async function loadServerCBORDecode(boxId, flow, side){
     const d = await r.json();
     if(!document.body.contains(el)) return;
     if(!d.ok){
-      el.innerHTML = `<div class="empty-hdr">CBOR 解码失败：${esc(d.error || '未知错误')}</div>`;
+      el.innerHTML = `<div class="empty-hdr">${esc(QI18N.t('dw.cbor_fail', { msg: d.error || QI18N.t('fa.unknown_error') }))}</div>`;
       return;
     }
     const wrapped = isSideWrapped(side || 'resp');
-    el.innerHTML = `<div class="det-note u-muted-pad6">按 <b>CBOR (RFC 8949)</b> 解码</div>` +
+    el.innerHTML = `<div class="det-note u-muted-pad6">${QI18N.t('dw.cbor_head_html')}</div>` +
       renderJSONView(JSON.stringify(d.value, null, 2), { wrap: wrapped });
   }catch(e){
-    if(document.body.contains(el)) el.innerHTML = `<div class="empty-hdr">请求 CBOR 解码失败：${esc(String(e))}</div>`;
+    if(document.body.contains(el)) el.innerHTML = `<div class="empty-hdr">${esc(QI18N.t('dw.cbor_req_fail', { msg: String(e) }))}</div>`;
   }
 }
 
@@ -917,7 +916,7 @@ async function loadServerDNSDecode(boxId, flow){
     const d = await r.json();
     if(!document.body.contains(el)) return;
     if(d.error && !d.query && !d.response){
-      el.innerHTML = `<div class="empty-hdr">DNS 解码失败：${esc(d.error)}</div>`;
+      el.innerHTML = `<div class="empty-hdr">${esc(QI18N.t('dw.dns_fail', { msg: d.error }))}</div>`;
       return;
     }
     const renderSection = (title, rows) => {
@@ -935,7 +934,7 @@ async function loadServerDNSDecode(boxId, flow){
             <th>Name</th><th>Type</th><th>Class</th><th>TTL</th><th>Data</th>
           </tr></thead><tbody>${trs}</tbody></table>`;
     };
-    let html = `<div class="qdec-bar"><b>DNS 报文</b>${d.summary ? '<span class="qdec-meta">' + esc(d.summary) + '</span>' : ''}</div>`;
+    let html = `<div class="qdec-bar"><b>${esc(QI18N.t('dw.dns_packet'))}</b>${d.summary ? '<span class="qdec-meta">' + esc(d.summary) + '</span>' : ''}</div>`;
     const pkt = d.response || d.query;
     if(pkt){
       html += `<div class="qdec-frame-hd">ID: 0x${(pkt.id||0).toString(16)} · OpCode: ${esc(pkt.opCode||'QUERY')} · RCode: <b>${esc(pkt.rCode||'NOERROR')}</b></div>`;
@@ -948,7 +947,7 @@ async function loadServerDNSDecode(boxId, flow){
     }
     el.innerHTML = html;
   }catch(e){
-    if(document.body.contains(el)) el.innerHTML = `<div class="empty-hdr">请求 DNS 解码失败：${esc(String(e))}</div>`;
+    if(document.body.contains(el)) el.innerHTML = `<div class="empty-hdr">${esc(QI18N.t('dw.dns_req_fail', { msg: String(e) }))}</div>`;
   }
 }
 
@@ -972,7 +971,7 @@ function pbToPlain(fields){
   return o;
 }
 
-const REQ_VIEW_LABEL = { image:'Image', multiparts:'Multiparts', urlencode:'Urlencode', text:'Text', json:'JSON', hex:'Hex', decoded:'解码' };
+const REQ_VIEW_LABEL = { image:'Image', multiparts:'Multiparts', urlencode:'Urlencode', text:'Text', json:'JSON', hex:'Hex', get decoded(){ return QI18N.t('dbt.view_decoded'); } };
 
 // 请求体可用的子视图
 function reqBodyTabs(f){ return reqBodyPlan(f).views; }
@@ -1001,7 +1000,7 @@ function renderReqViewTabs(f){
   dt.innerHTML = views.map(v =>
     `<div class="det-tab ${cur===v?'active':''}" data-rv="${v}">${REQ_VIEW_LABEL[v] || v}</div>`).join('');
   dt.style.display = 'flex';
-  syncViewTabList(dt, '.det-tab', '请求内容视图', 'reqBody');
+  syncViewTabList(dt, '.det-tab', QI18N.t('dw.req_content_view'), 'reqBody');
 }
 
 // 同步「请求面板」头部（子标签、方法徽章、子视图条、工具按钮）
@@ -1025,7 +1024,7 @@ function syncReqChrome(f){
   reqToolDisp('#reqWrapBtn', codeView && !rImg);
   reqToolDisp('#reqCopy', rImg || rt === 'raw' || rt === 'headers' || rt === 'body');
   const cpBtn = $('#reqCopy');
-  if(cpBtn) cpBtn.title = rImg ? '复制图片' : '复制';
+  if(cpBtn) { if(rImg) QI18N.setTip(cpBtn, 'df.copy_image'); else QI18N.setTip(cpBtn, 'common.copy'); }
   reqToolDisp('#reqDown', rt === 'raw');
   const detTools = head.querySelector('.det-tools');
   if(detTools) detTools.style.display = (rt === 'raw' || rt === 'headers' || rt === 'body') ? '' : 'none';
@@ -1091,7 +1090,7 @@ function syncRespChrome(f){
   // 图片视图也显示复制键—— 它复制的是**图片本身**，不是文本
   respToolDisp('#respCopy', rTab === 'raw' || rTab === 'headers' || rTab === 'body');
   const cpBtn = $('#respCopy');
-  if(cpBtn) cpBtn.title = rImg ? '复制图片' : '复制';
+  if(cpBtn) { if(rImg) QI18N.setTip(cpBtn, 'df.copy_image'); else QI18N.setTip(cpBtn, 'common.copy'); }
   // 本轮：图片视图的「保存」已在图片查看器内（.img-bar），这里不再重复给下载键。
   respToolDisp('#respDown', rTab === 'raw');
   // ：正文状态条只在「响应体」页签露脸（内容由 renderDetailStatus 填好）

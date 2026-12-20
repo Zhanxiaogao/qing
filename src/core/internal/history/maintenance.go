@@ -149,8 +149,12 @@ func (s *Store) MoveTo(newDir string) error {
 			rel != ".." && !strings.HasPrefix(rel, ".."+string(os.PathSeparator)) {
 			return errors.New("history dir cannot be inside current history dir")
 		}
-		if err := copyTree(s.dir, newDir); err != nil {
-			return err
+		if _, statErr := os.Stat(s.dir); statErr == nil {
+			if err := copyTree(s.dir, newDir); err != nil {
+				return err
+			}
+		} else if !os.IsNotExist(statErr) {
+			return statErr
 		}
 	}
 	// 先确认新目录可用再切换，避免切换后 MkdirAll 失败留下不可用的 s.dir。
@@ -164,6 +168,30 @@ func (s *Store) MoveTo(newDir string) error {
 	s.statsCache = Stats{}
 	s.statsAt = time.Time{}
 	// 与窗口内无锁的 ListLite 并发安全：它只持 metaMu，不持 s.mu。
+	s.metaMu.Lock()
+	s.metaCache = nil
+	s.metaMu.Unlock()
+	return nil
+}
+
+// SwitchTo 仅切换历史目录指针而不读取或搬迁旧目录，用于旧目录权限被撤回时安全回退。
+func (s *Store) SwitchTo(newDir string) error {
+	newDir = strings.TrimSpace(newDir)
+	if newDir == "" {
+		return errors.New("history dir empty")
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if samePath(s.dir, newDir) {
+		return nil
+	}
+	if err := os.MkdirAll(filepath.Join(newDir, "batches"), 0o755); err != nil {
+		return err
+	}
+	s.dir = newDir
+	s.dirView.Store(newDir)
+	s.statsCache = Stats{}
+	s.statsAt = time.Time{}
 	s.metaMu.Lock()
 	s.metaCache = nil
 	s.metaMu.Unlock()

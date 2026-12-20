@@ -4,6 +4,8 @@ import (
 	"encoding/json"
 	"net/http"
 	"sync"
+
+	"qing/core/internal/i18n"
 )
 
 // 原生「打开文件」桥。
@@ -51,7 +53,7 @@ func currentOpenFileHook() OpenFileHook {
 // handleOpenFile 见文件头契约。
 func (a *Server) handleOpenFile(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodPost {
-		writeJSON(w, http.StatusMethodNotAllowed, map[string]any{"ok": false, "error": "只支持 POST"})
+		writeJSON(w, http.StatusMethodNotAllowed, map[string]any{"ok": false, "error": a.tReq(r, i18n.KeyCoreErrPostOnly)})
 		return
 	}
 	hook := currentOpenFileHook()
@@ -63,7 +65,7 @@ func (a *Server) handleOpenFile(w http.ResponseWriter, r *http.Request) {
 	var req OpenFileRequest
 	dec := json.NewDecoder(http.MaxBytesReader(w, r.Body, openFileMaxBody))
 	if err := dec.Decode(&req); err != nil {
-		writeJSON(w, http.StatusBadRequest, map[string]any{"ok": false, "error": "请求体不是合法 JSON（或超过上限）：" + err.Error()})
+		writeJSON(w, http.StatusBadRequest, map[string]any{"ok": false, "error": a.tReq(r, i18n.KeyCoreFlowsInvalidJsonLimit, "err", err)})
 		return
 	}
 	paths, dir, canceled, err := hook(req)

@@ -96,18 +96,23 @@ func TestDocsMenuAvailabilityAndOpen(t *testing.T) {
 }
 
 func TestDocsMenuPreservesAppPath(t *testing.T) {
-	if runtime.GOOS != "windows" {
-		t.Skip("registered app paths not supported on this test platform")
-	}
-	sysproc.RegisterApp("qing-docs-test.exe", `C:\test\qing-docs-test.exe`)
+	regPath := filepath.Join(t.TempDir(), "qing-docs-test.exe")
+	sysproc.RegisterApp("qing-docs-test.exe", regPath)
 	w := httptest.NewRecorder()
 	(&Server{}).handleAppPath(w, httptest.NewRequest(http.MethodGet, "/api/apppath?name=qing-docs-test.exe&what=docs", nil))
+	if runtime.GOOS != "windows" && runtime.GOOS != "darwin" {
+		// Linux 下 sysproc 为空操作桩，登记不会生效，查询应安全降级为 404。
+		if w.Code != http.StatusNotFound {
+			t.Fatalf("linux stub app path expected 404, got %d body=%s", w.Code, w.Body.String())
+		}
+		return
+	}
 	var j map[string]any
 	if err := json.Unmarshal(w.Body.Bytes(), &j); err != nil {
 		t.Fatal(err)
 	}
-	if w.Code != 200 || j["path"] != `C:\test\qing-docs-test.exe` {
-		t.Fatalf("app path: %d %v", w.Code, j)
+	if w.Code != 200 || j["path"] != regPath {
+		t.Fatalf("app path: %d %v (want %q)", w.Code, j, regPath)
 	}
 	w = httptest.NewRecorder()
 	(&Server{}).handleAppPath(w, httptest.NewRequest(http.MethodGet, "/api/apppath?name=unregistered-docs-test.exe", nil))

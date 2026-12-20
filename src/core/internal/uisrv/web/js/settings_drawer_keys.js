@@ -109,7 +109,7 @@ function bindSettingsDrawer(){
       if(typeof refreshStoragePathEffective === 'function') _subTasks.push(Promise.resolve().then(() => refreshStoragePathEffective()));
       await Promise.race([Promise.allSettled(_subTasks), new Promise(r => setTimeout(r, 220))]);
     }catch(e){
-      toast('读取设置失败：' + coreErrText(e));
+      toast(t('settings.read_failed', { msg: coreErrText(e) }));
     }
   };
   const close=()=>{
@@ -142,7 +142,7 @@ function bindSettingsDrawer(){
       try{ localStorage.setItem(LAYOUT_KEY, next); }catch(e){}
       saveLayoutToServer(true);
       syncLayoutBtn();
-      toast('已切换为' + (next === 'vertical' ? '垂直布局' : '水平布局'));
+      toast(t(next === 'vertical' ? 'settings.layout_switched_v' : 'settings.layout_switched_h'));
       return;
     }
     applyLayout(next, true);
@@ -156,7 +156,7 @@ function bindSettingsDrawer(){
     const mode = b.dataset.theme;
     if(typeof applyThemeInteractive === 'function') applyThemeInteractive(mode, e, b);
     else applyTheme(mode, true);
-    toast(mode==='system' ? '主题：跟随系统' : (mode==='light' ? '主题：浅色' : '主题：深色'));
+    toast(t(mode==='system' ? 'theme.mode_system' : (mode==='light' ? 'theme.mode_light' : 'theme.mode_dark')));
   });
 
   // ==================== 本轮：设置项「改完即时生效」====================
@@ -220,7 +220,7 @@ function bindSettingsDrawer(){
   async function applySettingsNow(opts){
     const o = opts || {};
     const hint = $('#setHint');
-    if(hint){ hint.textContent = '保存中…'; hint.style.color = 'var(--fg3)'; }
+    if(hint){ hint.textContent = t('settings.saving'); hint.style.color = 'var(--fg3)'; }
     try{
       const res = await coreFetch(CORE+'/api/proxy/config',{
         method:'POST', headers:{'Content-Type':'application/json'},
@@ -228,25 +228,25 @@ function bindSettingsDrawer(){
       });
       const d = await res.json().catch(()=>({}));
       if(d.ok){
-        if(hint){ hint.textContent = '已保存'; hint.style.color = 'var(--green)'; }
+        if(hint){ hint.textContent = t('settings.saved'); hint.style.color = 'var(--green)'; }
         const ptEl = $('#setProxyType');
         updateProxyPill(d.listen, (ptEl && ptEl.value === 'socks5') ? 'socks5' : 'http');
-        if(o.label) toast(o.label + '已保存');
+        if(o.label) toast(t('settings.label_saved', { label: o.label }));
         // 设置窗口场景：通知主窗口重新拉配置刷新界面
         if(typeof applyUpstreamFromCfg === 'function') applyUpstreamFromCfg(d);
         signalCrossWindowSync();
         if(typeof refreshStoragePathEffective === 'function') refreshStoragePathEffective();
         if(typeof refreshQuickIcons === 'function') refreshQuickIcons();
       }else{
-        const msg = d.error || '保存失败';
+        const msg = d.error || t('settings.save_failed');
         if(hint){ hint.textContent = msg; hint.style.color = 'var(--red)'; }
-        toast('保存失败：' + msg);
+        toast(t('settings.save_failed_msg', { msg: msg }));
         refillSettingsFromCore();   // 回填服务端真实当前值
       }
     }catch(e){
       const msg = coreErrText(e);
       if(hint){ hint.textContent = msg; hint.style.color = 'var(--red)'; }
-      toast('保存失败：' + msg);
+      toast(t('settings.save_failed_msg', { msg: msg }));
     }
   }
   window.applySettingsNow = applySettingsNow;   // 设置窗口的实时同步逻辑也要用
@@ -286,6 +286,37 @@ function bindSettingsDrawer(){
 
   // Phase 5 E1/E2：Windows Wintun TUN 状态加载与启停绑定
   var _tunPanelBound = false;
+  var _lastTunData = null;
+  var _lastStorageEff = '';
+  var _lastStickyData = null;
+  function renderTunPanelState(d){
+    if(!d) return;
+    const stEl = document.getElementById('setTunStatus');
+    const btnToggle = document.getElementById('setTunToggleBtn');
+    const incEl = document.getElementById('setTunInc');
+    const excEl = document.getElementById('setTunExc');
+    const tunBox = document.getElementById('setTunBox');
+    if(!stEl || !btnToggle) return;
+    const st = d.status || {};
+    if(tunBox && st.supported === false){
+      tunBox.hidden = true;
+      return;
+    }
+    if(tunBox) tunBox.hidden = false;
+    const cfg = d.config || {};
+    btnToggle.dataset.running = st.running ? '1' : '0';
+    btnToggle.textContent = t(st.running ? 'tun.btn_stop' : 'tun.btn_start');
+    btnToggle.classList.toggle('on', !!st.running);
+    const bits = [];
+    bits.push(st.running ? t('tun.status_running', { active: st.activeConns || 0, total: st.totalConns || 0 }) : t('tun.status_stopped'));
+    bits.push(t(st.admin ? 'tun.admin' : 'tun.non_admin'));
+    bits.push(t(st.wintunFound ? 'tun.wintun_ready' : 'tun.wintun_missing'));
+    if(st.error) bits.push(t('tun.error_prefix', { msg: st.error }));
+    stEl.textContent = bits.join(' · ');
+    stEl.style.color = st.running ? 'var(--green)' : 'var(--fg3)';
+    if(incEl && document.activeElement !== incEl) incEl.value = (cfg.includeProcesses || []).join(', ');
+    if(excEl && document.activeElement !== excEl) excEl.value = (cfg.excludeProcesses || []).join(', ');
+  }
   async function refreshTunPanel(){
     const stEl = document.getElementById('setTunStatus');
     const btnToggle = document.getElementById('setTunToggleBtn');
@@ -308,12 +339,12 @@ function bindSettingsDrawer(){
           // 且响应不一定是 JSON：交给统一层判断，避免 r.json() 抛 SyntaxError。
           const d = await coreRequestJson(running ? '/api/tun/stop' : '/api/tun/start', { method: 'POST' });
           if(d && d.ok === false && d.error){
-            if(typeof toast === 'function') toast('TUN 操作失败：' + d.error);
+            if(typeof toast === 'function') toast(t('tun.op_failed', { msg: d.error }));
           } else {
-            if(typeof toast === 'function') toast(running ? '已停止 Windows TUN 并恢复路由' : 'Windows TUN 透明抓包已开启');
+            if(typeof toast === 'function') toast(t(running ? 'tun.stopped' : 'tun.started'));
           }
         }catch(e){
-          if(typeof toast === 'function') toast('TUN 操作失败：' + coreErrText(e));
+          if(typeof toast === 'function') toast(t('tun.op_failed', { msg: coreErrText(e) }));
         } finally {
           btnToggle.disabled = false;
           refreshTunPanel();
@@ -332,10 +363,10 @@ function bindSettingsDrawer(){
               }),
             });
             const d = await r.json();
-            if(typeof toast === 'function') toast(d.ok ? '已保存 TUN 进程过滤规则' : ('保存失败：' + (d.error || '')));
+            if(typeof toast === 'function') toast(d.ok ? t('tun.filter_saved') : t('settings.save_failed_msg', { msg: (d.error || '') }));
             refreshTunPanel();
           }catch(e){
-            if(typeof toast === 'function') toast('保存 TUN 过滤失败：' + String(e));
+            if(typeof toast === 'function') toast(t('tun.filter_save_failed', { msg: String(e) }));
           }
         });
       }
@@ -344,25 +375,8 @@ function bindSettingsDrawer(){
       const r = await fetch(CORE + '/api/tun/status', { cache: 'no-store' });
       if(!r.ok) return;
       const d = await r.json();
-      const st = d.status || {};
-      if(tunBox && st.supported === false){
-        tunBox.hidden = true;
-        return;
-      }
-      if(tunBox) tunBox.hidden = false;
-      const cfg = d.config || {};
-      btnToggle.dataset.running = st.running ? '1' : '0';
-      btnToggle.textContent = st.running ? '停止 TUN' : '开启 TUN';
-      btnToggle.classList.toggle('on', !!st.running);
-      const bits = [];
-      bits.push(st.running ? `运行中（活跃 ${st.activeConns || 0} / 累计 ${st.totalConns || 0}）` : '未开启');
-      bits.push(st.admin ? '管理员' : '非管理员');
-      bits.push(st.wintunFound ? 'wintun.dll 就绪' : '缺少 wintun.dll');
-      if(st.error) bits.push('错误: ' + st.error);
-      stEl.textContent = bits.join(' · ');
-      stEl.style.color = st.running ? 'var(--green)' : 'var(--fg3)';
-      if(incEl && document.activeElement !== incEl) incEl.value = (cfg.includeProcesses || []).join(', ');
-      if(excEl && document.activeElement !== excEl) excEl.value = (cfg.excludeProcesses || []).join(', ');
+      _lastTunData = d;
+      renderTunPanelState(d);
     }catch(_){}
   }
 
@@ -373,18 +387,38 @@ function bindSettingsDrawer(){
     if(!box) return;
     const list = Array.isArray(items) ? items : [];
     if(!list.length){
-      box.innerHTML = '<div class="u-muted-sm">暂未配置按域名证书</div>';
+      box.innerHTML = '<div class="u-muted-sm">' + esc(t('settings.hcc_empty')) + '</div>';
       return;
     }
     box.innerHTML = list.map((it, idx) =>
       '<div class="set-row set-hcc-row" data-hcc-row="' + idx + '">'
-      + '<input class="finput set-hcc-host" data-hcc="host" type="text" placeholder="域名/通配（如 *.corp.local）" value="' + esc(it.host || '') + '" spellcheck="false">'
-      + '<input class="finput set-hcc-cert" data-hcc="certFile" type="text" placeholder="证书 PEM / .p12 / .pfx" value="' + esc(it.certFile || '') + '" spellcheck="false">'
-      + '<input class="finput set-hcc-key" data-hcc="keyFile" type="text" placeholder="私钥 PEM（P12 留空）" value="' + esc(it.keyFile || '') + '" spellcheck="false">'
-      + '<input class="finput set-hcc-pwd" data-hcc="password" type="password" placeholder="口令" value="' + esc(it.password || '') + '" autocomplete="new-password">'
-      + '<button class="btn sm" type="button" data-hcc-del="' + idx + '">删除</button>'
+      + '<input class="finput set-hcc-host" data-hcc="host" type="text" placeholder="' + esc(t('settings.hcc_host_ph')) + '" value="' + esc(it.host || '') + '" spellcheck="false">'
+      + '<input class="finput set-hcc-cert" data-hcc="certFile" type="text" placeholder="' + esc(t('settings.hcc_cert_ph')) + '" value="' + esc(it.certFile || '') + '" spellcheck="false">'
+      + '<input class="finput set-hcc-key" data-hcc="keyFile" type="text" placeholder="' + esc(t('settings.hcc_key_ph')) + '" value="' + esc(it.keyFile || '') + '" spellcheck="false">'
+      + '<input class="finput set-hcc-pwd" data-hcc="password" type="password" placeholder="' + esc(t('settings.hcc_pwd_ph')) + '" value="' + esc(it.password || '') + '" autocomplete="new-password">'
+      + '<button class="btn sm" type="button" data-hcc-del="' + idx + '">' + esc(t('common.delete')) + '</button>'
       + '</div>'
     ).join('');
+  }
+  function refreshHostClientCertLocale(){
+    const box = document.getElementById('hostClientCertList');
+    if(!box) return;
+    const rows = box.querySelectorAll('[data-hcc-row]');
+    if(!rows.length){
+      if(box.querySelector('.u-muted-sm')){
+        box.innerHTML = '<div class="u-muted-sm">' + esc(t('settings.hcc_empty')) + '</div>';
+      }
+      return;
+    }
+    rows.forEach(row => {
+      const setPh = (k, key) => { const el = row.querySelector('[data-hcc="' + k + '"]'); if(el) el.placeholder = t(key); };
+      setPh('host', 'settings.hcc_host_ph');
+      setPh('certFile', 'settings.hcc_cert_ph');
+      setPh('keyFile', 'settings.hcc_key_ph');
+      setPh('password', 'settings.hcc_pwd_ph');
+      const del = row.querySelector('[data-hcc-del]');
+      if(del) del.textContent = t('common.delete');
+    });
   }
   function collectHostClientCerts(){
     const box = document.getElementById('hostClientCertList');
@@ -420,7 +454,7 @@ function bindSettingsDrawer(){
       if(isFinite(idx) && idx >= 0 && idx < cur.length){
         cur.splice(idx, 1);
         renderHostClientCertList(cur);
-        applySettingsNow({ label: '按域名客户端证书' });
+        applySettingsNow({ label: t('settings.hcc_label') });
       }
     });
     hccListEl.addEventListener('change', (e)=>{
@@ -428,7 +462,7 @@ function bindSettingsDrawer(){
         const cur = collectHostClientCerts();
         // 仅当每条已填写的规则都包含域名和证书路径时再自动保存，避免用户刚填第一格就弹校验错
         if(cur.every(it => it.host && it.certFile)){
-          applySettingsNow({ label: '按域名客户端证书' });
+          applySettingsNow({ label: t('settings.hcc_label') });
         }
       }
     });
@@ -457,7 +491,7 @@ function bindSettingsDrawer(){
         if($('#setProxyAuthPass')) $('#setProxyAuthPass').value = '';
         if($('#setAllowClients'))  $('#setAllowClients').value  = '';
       }
-      await applySettingsNow({ label: paeEl.checked ? '代理认证' : '取消限制' });
+      await applySettingsNow({ label: t(paeEl.checked ? 'settings.proxy_auth_label' : 'settings.proxy_auth_off') });
     };
   }
 
@@ -465,7 +499,7 @@ function bindSettingsDrawer(){
   // 排除项 = 已有专门即时处理的开关（自动解密 / 自动调试 / 代理认证总开关）
   // 与纯前端项（代码配色走 localStorage，不发后端）。
   // ：setFontSearch（界面字体下拉的搜索框）同为纯前端项，一并排除。
-  const _skipIds = { setAutoDecrypt:1, setAutoDebug:1, setProxyAuthEnabled:1, setCodeTheme:1, setFontSearch:1, setJankLevel:1, setHistoryDir:1, btnHistoryDir:1, setLayout:1, setMotion:1, setTokenEnabled:1, aiTokName:1 };
+  const _skipIds = { setAutoDecrypt:1, setAutoDebug:1, setProxyAuthEnabled:1, setCodeTheme:1, setLocale:1, setFontSearch:1, setJankLevel:1, setHistoryDir:1, btnHistoryDir:1, setLayout:1, setMotion:1, setTokenEnabled:1, aiTokName:1 };
   const setDrawerEl = $('#setDrawer');
   if(setDrawerEl){
     setDrawerEl.addEventListener('change', (e)=>{
@@ -483,23 +517,23 @@ function bindSettingsDrawer(){
       }
       if(id === 'setBpTimeout'){
         const n = parseInt(el.value, 10);
-        if(el.value !== '' && (!isFinite(n) || n <= 0)){ toast('请输入有效的数值'); return; }
+        if(el.value !== '' && (!isFinite(n) || n <= 0)){ toast(t('settings.invalid_number')); return; }
       }
       if(id === 'setMaxFlows'){
         const n = parseInt(el.value, 10);
-        if(el.value !== '' && (!isFinite(n) || n < 0)){ toast('请输入有效的数值'); return; }
+        if(el.value !== '' && (!isFinite(n) || n < 0)){ toast(t('settings.invalid_number')); return; }
       }
       if(id === 'setBodySizeKB'){
         const n = parseInt(el.value, 10);
-        if(el.value !== '' && (!isFinite(n) || n < 0)){ toast('请输入有效的数值'); return; }
+        if(el.value !== '' && (!isFinite(n) || n < 0)){ toast(t('settings.invalid_number')); return; }
       }
       if(id === 'setBodySpoolFileMB' || id === 'setBodySpoolTotalMB'){
         const n = parseInt(el.value, 10);
-        if(el.value !== '' && (!isFinite(n) || n < 0)){ toast('请输入有效的数值'); return; }
+        if(el.value !== '' && (!isFinite(n) || n < 0)){ toast(t('settings.invalid_number')); return; }
       }
       if(id === 'setFlowBytesMB'){
         const n = parseInt(el.value, 10);
-        if(el.value !== '' && (!isFinite(n) || n < 0)){ toast('请输入有效的数值'); return; }
+        if(el.value !== '' && (!isFinite(n) || n < 0)){ toast(t('settings.invalid_number')); return; }
       }
       applySettingsNow({});
     });
@@ -575,40 +609,50 @@ function bindSettingsDrawer(){
   }
   window.refreshNativeDialogButtons = refreshNativeDialogButtons;
 
+  function renderStoragePathEffective(eff){
+    const box = document.getElementById('setStoragePathEffective');
+    if(!box) return;
+    const el = document.getElementById('setStoragePath');
+    const blank = !normPickedPath(el && el.value);
+    // 需求：只在**输入为空**时显示「实际生效」—— 有值时这句话只是重复输入内容。
+    if(!eff || !blank){
+      box.style.display = 'none';
+      box.dataset.effectivePath = '';
+      return;
+    }
+    box.dataset.effectivePath = eff;
+    box.style.display = '';
+    box.textContent = t('settings.effective_dir', { dir: eff });
+  }
+
   async function refreshStoragePathEffective(){
     const box = document.getElementById('setStoragePathEffective');
     if(!box) return;
     try{
       const r = await fetch(CORE + '/api/proxy/config', { cache:'no-store' });
       const d = await r.json();
-      const eff = d && d.effectiveStoragePath;
-      const el = document.getElementById('setStoragePath');
-      const blank = !normPickedPath(el && el.value);
-      // 需求：只在**输入为空**时显示「实际生效」—— 有值时这句话只是重复输入内容。
-      if(!eff || !blank){ box.style.display = 'none'; return; }
-      box.style.display = '';
-      box.textContent = '当前实际生效：' + eff;
-    }catch(e){ box.style.display = 'none'; }
+      const eff = (d && d.effectiveStoragePath) || '';
+      _lastStorageEff = eff;
+      renderStoragePathEffective(eff);
+    }catch(e){ box.style.display = 'none'; box.dataset.effectivePath = ''; }
   }
 
   // 保存路径会立刻搬运 bodies/history：先确认，体量异步填（目录大时统计要几百毫秒到几秒）。
   async function confirmStorageMove(cur, next){
     const p = openConfirm({
-      html: '<div>保存路径将从<br><b>' + esc(cur || '默认目录') + '</b><br>改为<br><b>' + esc(next) + '</b></div>'
-          + '<div class="u-mt10">需要搬运：<b id="cfmMoveSize">统计中…</b></div>'
-          + '<div class="u-mt6 u-fg3">耗时与数据量成正比；搬运期间抓包与转发不受影响。</div>',
-      okText: '迁移并生效'
+      html: t('settings.move_confirm_html', { cur: esc(cur || t('settings.default_dir')), next: esc(next) }),
+      okText: t('settings.move_btn')
     });
     fetch(CORE + '/api/storage/stats', { cache:'no-store' }).then(r => r.json()).then(d => {
       const box = document.getElementById('cfmMoveSize');
       if(!box) return;
-      if(!d || !d.ok){ box.textContent = '统计失败（不影响迁移，耗时未知）'; return; }
+      if(!d || !d.ok){ box.textContent = t('settings.move_stat_fail'); return; }
       const files = ((d.bodies && d.bodies.files) || 0) + ((d.history && d.history.files) || 0);
       const trunc = (d.bodies && d.bodies.truncated) || (d.history && d.history.truncated);
-      box.textContent = (trunc ? '≥ ' : '') + fmtBytesHuman(d.totalBytes) + '（' + files + (trunc ? '+' : '') + ' 个文件）';
+      box.textContent = t('settings.move_stat_val', { size: (trunc ? '≥ ' : '') + fmtBytesHuman(d.totalBytes), files: files + (trunc ? '+' : '') });
     }).catch(() => {
       const box = document.getElementById('cfmMoveSize');
-      if(box) box.textContent = '统计失败（不影响迁移，耗时未知）';
+      if(box) box.textContent = t('settings.move_stat_fail');
     });
     return await p;
   }
@@ -622,20 +666,20 @@ function bindSettingsDrawer(){
       r = await fetch(CORE + (isDir ? '/api/pickdir' : '/api/pickfile'), {
         method:'POST', headers:{'Content-Type':'application/json'},
         body: JSON.stringify({
-          title: title || (isDir ? '选择文件夹' : '选择文件'),
+          title: title || t(isDir ? 'settings.pick_folder' : 'settings.pick_file'),
           initial: normPickedPath(el.value),
           exts: exts || []
         })
       });
-    }catch(e){ toast('打不开系统对话框'); return; }
+    }catch(e){ toast(t('settings.dialog_err')); return; }
     if(r.status === 501){
       window.__nativeDialogs = false; refreshNativeDialogButtons();
-      toast('仅桌面版支持选择');
+      toast(t('settings.pick_desktop_only'));
       return;
     }
     let d = null;
     try{ d = await r.json(); }catch(e){}
-    if(!d || !d.ok){ toast((d && d.error) || '选择失败'); return; }
+    if(!d || !d.ok){ toast((d && d.error) || t('settings.pick_failed')); return; }
     if(d.canceled) return;
     const next = normPickedPath(d.path);
     if(!next) return;
@@ -660,20 +704,23 @@ function bindSettingsDrawer(){
     if(!p){
       // 空值时打开「实际生效」的那个目录（保存路径 / AI 工作目录）。
       const box = document.getElementById(targetId + 'Effective');
-      if(box && box.textContent){
-        const i = box.textContent.indexOf('：');
-        if(i >= 0) p = box.textContent.slice(i + 1).trim();
+      if(box){
+        p = normPickedPath(box.dataset && box.dataset.effectivePath);
+        if(!p && box.textContent){
+          const m = /[：:]\s*(.+)$/.exec(box.textContent);
+          if(m) p = normPickedPath(m[1]);
+        }
       }
     }
-    if(!p){ toast('暂无可打开的目录'); return; }
+    if(!p){ toast(t('settings.no_open_dir')); return; }
     try{
       const r = await fetch(CORE + '/api/reveal', {
         method:'POST', headers:{'Content-Type':'application/json'},
         body: JSON.stringify({ path: p })
       });
-      if(r.status === 501){ toast('仅桌面版支持打开目录'); return; }
-      if(!r.ok){ toast('打开失败'); }
-    }catch(e){ toast('打开失败'); }
+      if(r.status === 501){ toast(t('jank.open_dir_desktop_only')); return; }
+      if(!r.ok){ toast(t('settings.open_failed_plain')); }
+    }catch(e){ toast(t('settings.open_failed_plain')); }
   }
 
   document.addEventListener('click', function(e){
@@ -705,22 +752,28 @@ function bindSettingsDrawer(){
   // 首屏补一次「实际生效目录」（不依赖用户打开设置抽屉）。
   setTimeout(function(){ refreshStoragePathEffective(); }, 800);
    // 供自验断言直接调用
+  function renderStickyHint(d){
+    const el=$('#stickyHint'); if(!el) return;
+    if(!d){ el.textContent = t('settings.sticky_empty'); return; }
+    el.textContent = t('settings.sticky_val', { cookies: d.cookies, auths: d.auths });
+  }
   async function refreshStickyHint(){
     const el=$('#stickyHint'); if(!el) return;
     try{
       const res=await fetch(CORE+'/api/sticky');
-      if(!res.ok){ el.textContent='已记住：-'; return; }
+      if(!res.ok){ _lastStickyData = null; renderStickyHint(null); return; }
       const d=await res.json();
-      el.textContent=`已记住：Cookie ${d.cookies} 条 / 授权 ${d.auths} 个域名`;
-    }catch(e){ el.textContent='已记住：-'; }
+      _lastStickyData = d;
+      renderStickyHint(d);
+    }catch(e){ _lastStickyData = null; renderStickyHint(null); }
   }
   if($('#btnStickyClear')) $('#btnStickyClear').onclick=async()=>{
     try{
       const res=await coreFetch(CORE+'/api/sticky',{method:'DELETE',headers:{'Content-Type':'application/json'}});
       const d=await res.json().catch(()=>({}));
-      if(d.ok){ toast('粘性数据已清空'); refreshStickyHint(); }
-      else toast('清空失败：'+(d.error||'未知错误'));
-    }catch(e){ toast('清空失败：' + coreErrText(e)); }
+      if(d.ok){ toast(t('settings.sticky_cleared')); refreshStickyHint(); }
+      else toast(t('settings.clear_failed_msg', { msg: (d.error || t('io.unknown_error')) }));
+    }catch(e){ toast(t('settings.clear_failed_msg', { msg: coreErrText(e) })); }
   };
 
   // 自动解密开关（即时生效，未装证书时拦截并弹窗引导）
@@ -743,14 +796,26 @@ function bindSettingsDrawer(){
         const d = await res.json().catch(()=>({}));
         if(d.ok){
           if(typeof signalCrossWindowSync === 'function') signalCrossWindowSync();
-          toast(enable ? '已开启自动调试：下次启动自动开始抓包' : '已关闭自动调试：启动时不自动抓包');
+          toast(t(enable ? 'settings.auto_debug_on' : 'settings.auto_debug_off'));
         } else {
           e.target.checked = !enable;
-          toast('保存失败：' + (d.error || '未知错误'));
+          toast(t('settings.save_failed_msg', { msg: (d.error || t('io.unknown_error')) }));
         }
-      }catch(err){ e.target.checked = !enable; toast('保存失败：' + coreErrText(err)); }
+      }catch(err){ e.target.checked = !enable; toast(t('settings.save_failed_msg', { msg: coreErrText(err) })); }
     };
   }
+
+  // 语言切换时同步原地刷新设置面板所有动态文案（避免 applyDom 覆写回初始占位文案）
+  window.syncSettingsDynamicLocale = function(){
+    if(_lastStorageEff) renderStoragePathEffective(_lastStorageEff);
+    if(_lastTunData) renderTunPanelState(_lastTunData);
+    if(_lastStickyData) renderStickyHint(_lastStickyData);
+    refreshHostClientCertLocale();
+    const conflictBar = $('#scConflictBar');
+    if(conflictBar && !conflictBar.hidden && scPendingConflict){
+      scShowConflictBar(scPendingConflict.id, scPendingConflict.sc, scPendingConflict.conflictIds);
+    }
+  };
 }
 
 // 状态文案随抓包态在「代理监听 / 已暂停」间切换；状态点绿=抓包中、灰=暂停；
@@ -758,8 +823,8 @@ function bindSettingsDrawer(){
 function updateCaptureUI(capturing, addr){
   const pill = $('#capturePill');
   if(pill) pill.classList.toggle('paused', !capturing);
-  const t = $('#captureText');
-  if(t) t.textContent = capturing ? '代理监听' : '已暂停';
+  const capEl = $('#captureText');
+  if(capEl) capEl.textContent = t(capturing ? 'cap.listening' : 'cap.paused');
   const a = $('#captureAddr');
   if(a && addr) a.textContent = String(addr).replace(/^https?:\/\//,'');
   const play = document.querySelector('#btnSim .ic-play');
@@ -768,9 +833,9 @@ function updateCaptureUI(capturing, addr){
   // 注意：Chromium 的 SVG 元素没有 hidden IDL setter，必须用 toggleAttribute 操作 HTML 特性
   if(play) play.toggleAttribute('hidden', !!capturing);
   if(pause) pause.toggleAttribute('hidden', !capturing);
-  if(label) label.textContent = capturing ? '暂停' : '调试';
+  if(label) label.textContent = t(capturing ? 'cap.btn_pause' : 'cap.btn_debug');
   const sim = $('#btnSim');
-  if(sim) sim.dataset.tip = capturing ? '暂停抓包' : '开始调试抓包';
+  if(sim) sim.dataset.tip = t(capturing ? 'cap.tip_pause' : 'cap.tip_start');
 }
 
 // 系统代理状态校准：界面显示的是「Windows 实际状态」，而不是配置里"本程序自认为持有"的值。
@@ -820,13 +885,13 @@ async function setCapturing(enable, opts){
     const d = await res.json();
     if(d.ok){
       // 暂停成功后再后台补存历史（静默：成功失败都不弹，失败下一轮自动重试）
-      if(!enable) saveCurrentBatch('暂停抓包时自动保存', true);
+      if(!enable) saveCurrentBatch(t('cap.autosave_reason'), true);
       updateCaptureUI(enable, d.listen);
       if(!silent){
         if(enable && sslEnabled && certVerified && certInstalled === false){
-          toast('已开始调试（本机未安装根证书，HTTPS 请求将报错，请点击顶部 SSL 图标安装）');
+          toast(t('cap.started_no_cert'));
         }else{
-          toast(enable ? '已开始调试抓包（监听 '+(d.listen||'')+'）' : '已暂停抓包（端口已释放）');
+          toast(enable ? t('cap.started_listen', { addr: (d.listen || '') }) : t('cap.paused_released'));
         }
       }
       // 恢复抓包：开启新批次，后续数据归入新批次
@@ -848,12 +913,12 @@ async function setCapturing(enable, opts){
     }
     updateCaptureUI(!enable, $('#captureAddr') ? $('#captureAddr').textContent : ''); // 回滚
     syncSysProxyState(true);
-    if(!silent) toast(d.error || '操作失败');
+    if(!silent) toast(d.error || t('cap.op_failed'));
     return false;
   }catch(e){
     updateCaptureUI(!enable, $('#captureAddr') ? $('#captureAddr').textContent : ''); // 回滚
     syncSysProxyState(true);
-    if(!silent) toast('切换失败：内核暂时无响应，正在重试连接…');
+    if(!silent) toast(t('cap.toggle_retrying'));
     setTimeout(probeOnline, 800);
     return false;
   }
@@ -872,14 +937,14 @@ async function setSystemProxy(enable){
     });
     const d = await res.json().catch(()=>({}));
     if(d.ok){
-      toast(enable ? (d.autoSwitchedWeb ? '已开启代理认证，系统代理自动使用 Web' : '系统代理已开启') : '系统代理已关闭');
+      toast(enable ? t(d.autoSwitchedWeb ? 'cap.sysproxy_auto_web' : 'cap.sysproxy_on') : t('cap.sysproxy_off'));
     } else {
       sysProxyOn = prev;
-      toast(d.error || '系统代理设置失败（请先开启抓包）');
+      toast(d.error || t('cap.sysproxy_fail'));
     }
   }catch(e){
     sysProxyOn = prev;
-    toast('系统代理设置失败：' + coreErrText(e));
+    toast(t('cap.sysproxy_fail_msg', { msg: coreErrText(e) }));
   }
   if(typeof refreshQuickIcons === 'function') refreshQuickIcons();
   // （需求1）：批31③ 原先把「改完立刻按注册表真实值校准 + 通知其它窗口」挂在
@@ -917,23 +982,463 @@ function updateProxyPill(addr, proxyType){
   updateCaptureUI(true, addr);
 }
 
-// ---------- 快捷键（需求5）：清除抓包列表，可改、可重置 ----------
+// ---------- 快捷键：全量配置与双栏 /shortcuts 窗口 ----------
 const SC_KEY = 'qing.shortcut';
-// 见 SPEC/ref §10
-// 实测行为（SPEC §A39）：**隐藏「Proxying on …」地址栏**（= qing 的 `#tbGroupLeft`）；
-// ⚠ qing 另有 `Ctrl+-` =「上一次的 Tab」（I5）——那是**另一个键**，与本条不冲突 ✓
-document.addEventListener('keydown', (e) => {
-  if(!(e.ctrlKey && e.shiftKey) || e.altKey || e.metaKey) return;
-  if(e.key !== ']' && e.key !== '}') return;                 // Shift 下常产出 '}' ⇒ 两个都收 ✓
-  const t = e.target || {};
-  const tag = String(t.tagName || '').toLowerCase();
-  if(tag === 'input' || tag === 'textarea' || t.isContentEditable) return;   // 别抢输入框的按键
-  if(typeof applyLayout !== 'function' || typeof state === 'undefined') return;
-  e.preventDefault();
-  applyLayout(state.layout === 'horizontal' ? 'vertical' : 'horizontal', true);
-});
-// 禅模式仅作用于当前会话（不持久化，避免重启后丢失标题栏陷入困死）；
-// 主窗口内由 F11 随时进入/退出（含输入框聚焦态，快捷键录制态除外）。
+const SC_DEFAULT = { ctrl:true, shift:true, alt:false, key:'r' };
+let scCurrent = { ...SC_DEFAULT };
+
+const SC_HL_KEY = 'qing.shortcut.highlight';
+const SC_HL_DEFAULT = 'alt';            // alt | ctrl
+let scHLMod = SC_HL_DEFAULT;
+let scRecording = false;                // 兼容标志：是否正在录制快捷键
+let scActiveCat = 'all';
+let scFilterMode = 'all';               // all | modified | conflict | unbound
+let scPendingConflict = null;           // { id, sc, conflictIds }
+
+function scHLLoad(){
+  if(window.QSC && typeof QSC.getHlMod === 'function'){
+    scHLMod = QSC.getHlMod();
+    return;
+  }
+  try{ const v = localStorage.getItem(SC_HL_KEY); if(v === 'alt' || v === 'ctrl') scHLMod = v; }catch(e){}
+}
+function scHLSave(){
+  if(window.QSC && typeof QSC.setHlMod === 'function'){
+    QSC.setHlMod(scHLMod);
+    return;
+  }
+  try{ localStorage.setItem(SC_HL_KEY, scHLMod); }catch(e){}
+}
+function scHLText(key){
+  return (scHLMod === 'ctrl' ? 'Ctrl+' : 'Alt+') + key;
+}
+function hlHotkeyMatches(e){
+  if(window.QSC){
+    return QSC.ENTRIES.some(it => it.cat === 'highlight' && QSC.matchesId(it.id, e));
+  }
+  if(HL_HOTKEY[e.key] === undefined) return false;
+  if(scHLMod === 'ctrl') return (e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey;
+  return e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey;
+}
+
+function scSetRecordingId(id){
+  scRecording = !!id;
+  if(window.QSC && typeof QSC.setRecording === 'function') QSC.setRecording(id || '');
+}
+
+function scHideConflictBar(){
+  scPendingConflict = null;
+  const bar = $('#scConflictBar');
+  if(bar) bar.hidden = true;
+}
+
+function scShowConflictBar(id, sc, conflictIds){
+  scPendingConflict = { id, sc, conflictIds };
+  const bar = $('#scConflictBar');
+  const txt = $('#scConflictText');
+  if(!bar || !txt || !window.QSC) return;
+  const names = conflictIds.map(cid => {
+    const it = QSC.ENTRY_BY_ID[cid];
+    return '「' + (it ? it.label : cid) + '」';
+  }).join('、');
+  const curIt = QSC.ENTRY_BY_ID[id];
+  txt.textContent = t('sc.conflict_confirm', { key: QSC.formatBind(sc), names: names, label: (curIt ? curIt.label : id) });
+  bar.hidden = false;
+}
+
+function scMatchesFilter(it, conflicts){
+  if(scFilterMode === 'all') return true;
+  if(it.readonly) return false;
+  if(scFilterMode === 'modified') return QSC.isModified(it.id);
+  if(scFilterMode === 'conflict') return !!(conflicts[it.id] && conflicts[it.id].length);
+  if(scFilterMode === 'unbound') return QSC.isUnbound(it.id);
+  return true;
+}
+
+function scRenderNav(conflicts){
+  const nav = $('#scNav');
+  if(!nav || !window.QSC) return;
+  const cats = QSC.CATEGORIES || [];
+  nav.innerHTML = cats.map(c => {
+    const items = c.id === 'all' ? QSC.ENTRIES : QSC.ENTRIES.filter(it => it.cat === c.id);
+    const hasConflict = items.some(it => conflicts[it.id] && conflicts[it.id].length);
+    const active = scActiveCat === c.id;
+    return '<button type="button" class="set-nav-item' + (active ? ' active' : '') + '" role="tab" aria-selected="' + (active ? 'true' : 'false') + '" data-sccat="' + esc(c.id) + '">'
+      + (typeof qSvg === 'function' ? qSvg(c.icon, 'set-nav-ico') : '')
+      + '<span>' + esc(c.label) + '</span>'
+      + '<span class="sc-nav-cnt' + (hasConflict ? ' warn' : '') + '">' + items.length + '</span>'
+      + '</button>';
+  }).join('');
+}
+
+function scRowHTML(it, conflicts, recId){
+  const isRec = recId === it.id;
+  if(it.readonly){
+    const txt = QSC.getText(it.id);
+    return '<div class="sc-row" data-scid="' + esc(it.id) + '">'
+      + '<div class="sc-row-info">'
+      +   '<div class="sc-row-title">' + esc(it.label) + ' <span class="sc-badge fixed">' + esc(t('sc.system_fixed')) + '</span></div>'
+      +   (it.desc ? '<div class="sc-row-desc">' + esc(it.desc) + '</div>' : '')
+      + '</div>'
+      + '<div class="sc-row-key"><span class="kbd">' + esc(txt) + '</span></div>'
+      + '<div class="sc-row-acts"></div>'
+      + '</div>';
+  }
+  const cIds = conflicts[it.id] || [];
+  const hasConflict = cIds.length > 0;
+  const mod = QSC.isModified(it.id);
+  const unbound = QSC.isUnbound(it.id);
+  const keyText = isRec ? t('sc.press_key') : (unbound ? t('sc.unset') : QSC.getText(it.id));
+  const kbdCls = 'kbd' + (isRec ? ' rec' : (hasConflict ? ' conflict' : (unbound ? ' empty' : (mod ? ' mod' : ''))));
+  const cNames = hasConflict ? cIds.map(cid => (QSC.ENTRY_BY_ID[cid] || {}).label || cid).join('、') : '';
+  const badges = (mod ? '<span class="sc-badge mod">' + esc(t('sc.modified')) + '</span>' : '')
+    + (hasConflict ? '<span class="sc-badge conflict" data-tip="' + esc(t('sc.conflict_tip', { names: cNames })) + '">' + esc(t('sc.conflict')) + '</span>' : '');
+  const rowCls = 'sc-row' + (isRec ? ' is-recording' : '') + (hasConflict ? ' is-conflict' : '');
+  return '<div class="' + rowCls + '" data-scid="' + esc(it.id) + '">'
+    + '<div class="sc-row-info">'
+    +   '<div class="sc-row-title">' + esc(it.label) + ' ' + badges + '</div>'
+    +   (it.desc ? '<div class="sc-row-desc">' + esc(it.desc) + '</div>' : '')
+    + '</div>'
+    + '<div class="sc-row-key"><span class="' + kbdCls + '">' + esc(keyText) + '</span></div>'
+    + '<div class="sc-row-acts">'
+    +   '<button type="button" class="sc-act-btn' + (isRec ? ' pri' : '') + '" data-scact="edit">' + (isRec ? t('common.cancel') : t('sc.edit')) + '</button>'
+    +   (mod ? '<button type="button" class="sc-act-btn ghost" data-scact="reset" data-tip="' + esc(t('sc.reset_tip')) + '">' + esc(t('sc.reset')) + '</button>' : '')
+    +   (!unbound ? '<button type="button" class="sc-act-btn ghost" data-scact="clear" data-tip="' + esc(t('sc.unbind_tip')) + '">' + esc(t('sc.unbind')) + '</button>' : '')
+    + '</div>'
+    + '</div>';
+}
+
+function startScCapture(id){
+  const targetId = id || 'flows.clear';
+  scHideConflictBar();
+  scSetRecordingId(targetId);
+  renderScTable();
+  const it = window.QSC && QSC.ENTRY_BY_ID[targetId];
+  toast(t('sc.press_new_toast', { label: (it ? it.label : '') }));
+}
+
+function renderScTable(){
+  const listEl = $('#scList');
+  if(!listEl || !window.QSC) return;
+  const conflicts = QSC.computeConflicts();
+  scRenderNav(conflicts);
+
+  const searchEl = $('#scSearch');
+  const q = searchEl ? String(searchEl.value || '').trim().toLowerCase() : '';
+  const recId = QSC.getRecording();
+
+  const pool = scActiveCat === 'all'
+    ? QSC.ENTRIES
+    : QSC.ENTRIES.filter(it => it.cat === scActiveCat);
+
+  const filtered = pool.filter(it => {
+    if(!scMatchesFilter(it, conflicts)) return false;
+    if(!q) return true;
+    const keyTxt = QSC.getText(it.id) + ' ' + QSC.getTextPlain(it.id);
+    const hay = (it.label + ' ' + (it.desc || '') + ' ' + keyTxt + (it.readonly ? ' ' + t('sc.system_fixed') : '')).toLowerCase();
+    return hay.indexOf(q) >= 0;
+  });
+
+  // 状态筛选分段高亮
+  document.querySelectorAll('#scFilterSeg .qseg-btn').forEach(b => {
+    const on = b.dataset.scfilter === scFilterMode;
+    b.classList.toggle('on', on);
+    b.setAttribute('aria-selected', on ? 'true' : 'false');
+  });
+  const segEl = document.getElementById('scFilterSeg');
+  if(segEl && typeof syncTabIndicator === 'function'){
+    syncTabIndicator(segEl, { variant:'seg', activeSel:'.qseg-btn.on', keyAttr:'data-scfilter', animate:false });
+  }
+
+  // 底部统计
+  const stat = $('#scStat');
+  if(stat){
+    const conflictCount = Object.keys(conflicts).length;
+    const modCount = QSC.ENTRIES.filter(it => !it.readonly && QSC.isModified(it.id)).length;
+    const parts = [];
+    parts.push((q || scFilterMode !== 'all' || scActiveCat !== 'all')
+      ? t('sc.stat_filtered', { shown: filtered.length, total: QSC.ENTRIES.length })
+      : t('sc.stat_total', { total: QSC.ENTRIES.length }));
+    if(modCount) parts.push(t('sc.stat_mod', { n: modCount }));
+    if(conflictCount) parts.push(t('sc.stat_conflict', { n: conflictCount }));
+    stat.textContent = parts.join(' · ');
+  }
+
+  const emp = $('#scEmpty');
+  if(!filtered.length){
+    listEl.innerHTML = '';
+    if(emp) emp.classList.add('show');
+    return;
+  }
+  if(emp) emp.classList.remove('show');
+
+  // 高亮分组顶部保留批量切换修饰键快捷按钮
+  let html = '';
+  const showHlBanner = (scActiveCat === 'highlight' || (scActiveCat === 'all' && !q && scFilterMode === 'all'));
+  const groups = QSC.CATEGORIES.filter(c => c.id !== 'all' && (scActiveCat === 'all' || c.id === scActiveCat));
+  groups.forEach(g => {
+    const gItems = filtered.filter(it => it.cat === g.id);
+    if(!gItems.length) return;
+    if(g.id === 'highlight' && showHlBanner){
+      const curMod = QSC.getHlMod();
+      html += '<div class="sc-hl-banner">'
+        + '<span>' + esc(t('sc.hl_batch_tip')) + '</span>'
+        + '<span class="sc-hl-banner-btns">'
+        +   '<button type="button" class="sc-act-btn' + (curMod === 'alt' ? ' pri' : '') + '" data-schlmod="alt">' + esc(t('sc.hl_all_alt')) + '</button>'
+        +   '<button type="button" class="sc-act-btn' + (curMod === 'ctrl' ? ' pri' : '') + '" data-schlmod="ctrl">' + esc(t('sc.hl_all_ctrl')) + '</button>'
+        + '</span>'
+        + '</div>';
+    }
+    html += '<section class="sc-group">'
+      + '<div class="sc-group-head"><span>' + esc(g.label) + '</span><span class="sc-group-cnt">' + esc(t('sc.group_cnt', { n: gItems.length })) + '</span></div>'
+      + gItems.map(it => scRowHTML(it, conflicts, recId)).join('')
+      + '</section>';
+  });
+  listEl.innerHTML = html;
+}
+
+function bindScTable(){
+  const page = $('#scPage');
+  if(!page || page._scBound) return;
+  page._scBound = true;
+
+  const nav = $('#scNav');
+  if(nav){
+    nav.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-sccat]');
+      if(!b) return;
+      scActiveCat = b.dataset.sccat || 'all';
+      scSetRecordingId('');
+      scHideConflictBar();
+      renderScTable();
+      const scr = $('#scScroll');
+      if(scr) scr.scrollTop = 0;
+    });
+  }
+
+  const seg = $('#scFilterSeg');
+  if(seg){
+    seg.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-scfilter]');
+      if(!b) return;
+      scFilterMode = b.dataset.scfilter || 'all';
+      scSetRecordingId('');
+      scHideConflictBar();
+      renderScTable();
+    });
+  }
+
+  const listEl = $('#scList');
+  if(listEl){
+    listEl.addEventListener('click', (e) => {
+      const hlBtn = e.target.closest('[data-schlmod]');
+      if(hlBtn){
+        const mod = hlBtn.dataset.schlmod === 'ctrl' ? 'ctrl' : 'alt';
+        scSetRecordingId('');
+        scHideConflictBar();
+        scHLMod = mod;
+        QSC.setHlMod(mod);
+        renderScTable();
+        const conflicts = QSC.computeConflicts();
+        const hasC = Object.keys(conflicts).length > 0;
+        toast(t('sc.hl_switched', { mod: (mod === 'ctrl' ? 'Ctrl' : 'Alt'), warn: (hasC ? t('sc.hl_conflict_warn') : '') }));
+        return;
+      }
+      const actBtn = e.target.closest('[data-scact]');
+      if(!actBtn) return;
+      const row = actBtn.closest('.sc-row');
+      const id = row ? row.getAttribute('data-scid') : '';
+      if(!id) return;
+      const act = actBtn.dataset.scact;
+      if(act === 'edit'){
+        if(QSC.getRecording() === id){
+          scSetRecordingId('');
+          renderScTable();
+          toast(t('sc.edit_canceled'));
+        }else{
+          startScCapture(id);
+        }
+        return;
+      }
+      if(act === 'reset'){
+        scSetRecordingId('');
+        scHideConflictBar();
+        QSC.resetOne(id);
+        loadShortcut();
+        renderScTable();
+        toast(t('sc.reset_done'));
+        return;
+      }
+      if(act === 'clear'){
+        scSetRecordingId('');
+        scHideConflictBar();
+        QSC.setBinding(id, { ctrl:false, shift:false, alt:false, meta:false, key:'' });
+        loadShortcut();
+        renderScTable();
+        toast(t('sc.unbound'));
+      }
+    });
+  }
+
+  const cRep = $('#scConflictReplace');
+  if(cRep){
+    cRep.onclick = () => {
+      const pc = scPendingConflict;
+      scHideConflictBar();
+      if(!pc || !window.QSC) return;
+      QSC.setBinding(pc.id, pc.sc, { clearIds: pc.conflictIds });
+      loadShortcut();
+      renderScTable();
+      toast(t('sc.replaced', { key: QSC.formatBind(pc.sc) }));
+    };
+  }
+  const cCancel = $('#scConflictCancel');
+  if(cCancel){
+    cCancel.onclick = () => {
+      scHideConflictBar();
+      toast(t('sc.replace_canceled'));
+    };
+  }
+}
+
+// 把快捷键对象格式化成可读文本，如 Ctrl+Shift+R（macOS 下为 ⇧⌘R）
+function scText(sc){
+  if(window.QSC && typeof QSC.formatBind === 'function') return QSC.formatBind(sc) || t('sc.unset_paren');
+  const parts = [];
+  if(sc.ctrl) parts.push('Ctrl');
+  if(sc.alt) parts.push('Alt');
+  if(sc.shift) parts.push('Shift');
+  if(sc.meta) parts.push('Win');
+  if(sc.key) parts.push(String(sc.key).toUpperCase());
+  return parts.join('+') || t('sc.unset_paren');
+}
+
+function scFromEvent(e){
+  if(window.QSC && typeof QSC.bindFromEvent === 'function') return QSC.bindFromEvent(e);
+  const k = e.key;
+  if(['Control','Shift','Alt','Meta'].includes(k)) return null;
+  let key = k;
+  if(key === ' ') key = 'Space';
+  else if(key.length === 1) key = key.toLowerCase();
+  return { ctrl:e.ctrlKey, shift:e.shiftKey, alt:e.altKey, meta:e.metaKey, key };
+}
+
+function scMatch(e){
+  if(window.QSC && typeof QSC.matchesId === 'function') return QSC.matchesId('flows.clear', e);
+  return false;
+}
+
+function loadShortcut(){
+  if(window.QSC){
+    if(typeof QSC.loadLocal === 'function') QSC.loadLocal();
+    const cb = QSC.effectiveBind('flows.clear');
+    if(cb) scCurrent = { ...cb };
+    scHLMod = QSC.getHlMod();
+    return;
+  }
+  try{
+    const raw = localStorage.getItem(SC_KEY);
+    if(raw){ const o = JSON.parse(raw); if(o && o.key) scCurrent = o; }
+  }catch(e){}
+}
+function saveShortcut(){
+  if(window.QSC){
+    QSC.setBinding('flows.clear', scCurrent);
+    return;
+  }
+  try{ localStorage.setItem(SC_KEY, JSON.stringify(scCurrent)); }catch(e){}
+}
+
+function openShortcutDrawer(){
+  if(typeof window.openShortcutsWindow === 'function'){
+    try{
+      const ok = window.openShortcutsWindow();
+      if(ok === false) toast(t('sc.win_open_failed'));
+    }catch(e){
+      toast(t('sc.win_open_failed_msg', { msg: (e && e.message ? e.message : e) }));
+    }
+    return;
+  }
+  toast(t('sc.win_desktop_only'));
+}
+window.openShortcutDrawer = openShortcutDrawer;
+
+function initShortcutsWindow(){
+  document.body.classList.add('shortcutswin');
+  if(window.QSC && typeof QSC.init === 'function') QSC.init();
+  loadShortcut();
+  scHLLoad();
+  renderScTable();
+  bindScTable();
+  // 子窗打开时从内核 listui 拉最新配置（不覆盖已有本地缓存）
+  if(typeof fetch === 'function' && typeof CORE === 'string'){
+    fetch(CORE + '/api/listui').then(r => r.ok ? r.json() : null).then(doc => {
+      if(window.QSC){
+        if(typeof QSC.markServerReady === 'function') QSC.markServerReady();
+        if(doc) QSC.applyFromServer(doc.shortcuts || null);
+        loadShortcut();
+        renderScTable();
+      }
+    }).catch(()=>{});
+  }
+  const search = $('#scSearch');
+  if(search) search.oninput = () => renderScTable();
+  const resetBtn = $('#btnResetSc');
+  if(resetBtn) resetBtn.onclick = () => {
+    scSetRecordingId('');
+    scHideConflictBar();
+    if(window.QSC) QSC.resetAll();
+    scCurrent = { ...SC_DEFAULT };
+    scHLMod = SC_HL_DEFAULT;
+    renderScTable();
+    toast(t('sc.reset_all_done'));
+  };
+  window.__onQSCChange = () => {
+    loadShortcut();
+    renderScTable();
+  };
+  document.addEventListener('keydown', (e) => {
+    const recId = window.QSC ? QSC.getRecording() : '';
+    if(!recId) return;
+    e.preventDefault();
+    e.stopPropagation();
+    if(e.key === 'Escape'){
+      scSetRecordingId('');
+      renderScTable();
+      toast(t('sc.edit_canceled'));
+      return;
+    }
+    if(['Control','Shift','Alt','Meta'].includes(e.key)) return;
+    const sc = scFromEvent(e);
+    if(!sc) return;
+    const isF = window.QSC && QSC.isFuncKey(sc.key);
+    if(!isF && !sc.ctrl && !sc.alt && !sc.shift && !sc.meta){
+      toast(t('sc.need_modifier'));
+      return;
+    }
+    const sig = QSC.bindSig(sc);
+    const conflictIds = QSC.ENTRIES
+      .filter(it => !it.readonly && it.id !== recId && QSC.bindSig(QSC.effectiveBind(it.id)) === sig)
+      .map(it => it.id);
+    scSetRecordingId('');
+    if(conflictIds.length){
+      renderScTable();
+      scShowConflictBar(recId, sc, conflictIds);
+      return;
+    }
+    QSC.setBinding(recId, sc);
+    loadShortcut();
+    renderScTable();
+    const it = QSC.ENTRY_BY_ID[recId];
+    toast(t('sc.updated_item', { label: (it ? it.label : ''), key: QSC.formatBind(sc) }));
+  }, true);
+}
+
+function bindShortcutDrawer(){
+  window.openShortcutDrawer = openShortcutDrawer;
+  if(window.QSC && typeof QSC.init === 'function') QSC.init();
+}
+
 let zenOn = false;
 function toggleZenMode(on){
   const next = (on === undefined) ? !zenOn : !!on;
@@ -944,267 +1449,11 @@ function toggleZenMode(on){
   }
   document.body.classList.toggle('zen', zenOn);
   try{ window.dispatchEvent(new Event('resize')); }catch(e){}
-  if(typeof toast === 'function') toast(zenOn ? '禅模式已开启，按 F11 退出' : '已退出禅模式');
-}
-document.addEventListener('keydown', (e) => {
-  if(e.key !== 'F11' || e.ctrlKey || e.shiftKey || e.altKey || e.metaKey) return;
-  if(typeof whichChildWin === 'function' && whichChildWin()) return;
-  if(document.querySelector('#scDisplay.rec')) return;
-  e.preventDefault();
-  e.stopPropagation();
-  toggleZenMode();
-}, true);
-const SC_DEFAULT = { ctrl:true, shift:true, alt:false, key:'r' };
-let scCurrent = { ...SC_DEFAULT };
-
-
-// ==================== 高亮热键的修饰键 ====================
-//
-// 五种颜色 / 划线 / 重置；改掉数字就失去「按 1 就是红色」的直觉了。
-// 真正需要用户选的只有修饰键（有人机器上 Alt 被占用，想换成 Ctrl）。
-const SC_HL_KEY = 'qing.shortcut.highlight';
-const SC_HL_DEFAULT = 'alt';            // alt | ctrl
-let scHLMod = SC_HL_DEFAULT;
-let scRecording = false;                // 是否正在录制「清空列表」的组合键
-
-function scHLLoad(){
-  try{ const v = localStorage.getItem(SC_HL_KEY); if(v === 'alt' || v === 'ctrl') scHLMod = v; }catch(e){}
-}
-function scHLSave(){
-  try{ localStorage.setItem(SC_HL_KEY, scHLMod); }catch(e){}
-}
-// scHLText 把「修饰键 + 键」拼成可读文本。
-function scHLText(key){
-  return (scHLMod === 'ctrl' ? 'Ctrl+' : 'Alt+') + key;
-}
-// hlHotkeyMatches 判断这次按键是不是高亮热键（按当前修饰键设置）。
-function hlHotkeyMatches(e){
-  if(HL_HOTKEY[e.key] === undefined) return false;
-  if(scHLMod === 'ctrl') return (e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey;
-  return e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey;
-}
-// startScCapture 进入「清空列表」快捷键的录制态（原来绑在 #btnEditSc 上，
-// 改成表格后由表格里的「修改」按钮调用）。
-function startScCapture(){
-  scRecording = true;
-  renderScTable();
-  toast('请按下你要设置的组合键');
-}
-
-// renderScTable 重画快捷键表。
-function renderScTable(){
-  const tb = $('#scTbody'); if(!tb) return;
-  qlistAttach('scTable');
-  const searchEl = $('#scSearch');
-  const q = searchEl ? String(searchEl.value || '').trim().toLowerCase() : '';
-  const clearText = scRecording ? '请按下按键…' : scText(scCurrent);
-  const allItems = [
-    { id:'0', name:'清除抓包列表', keyText:clearText, rec:scRecording, act:'edit', btnText:scRecording ? '取消' : '修改' }
-  ];
-  [['1','红色'],['2','黄色'],['3','绿色'],['4','蓝色'],['5','青色'],['-','划线'],['0','重置']]
-    .forEach(([k, label], idx) => {
-      allItems.push({
-        id: String(idx + 1),
-        name: '高亮 · ' + label,
-        keyText: scHLText(k),
-        rec: false,
-        act: 'hlmod',
-        btnText: '修改'
-      });
-    });
-  const list = q ? allItems.filter(it => (it.name + ' ' + it.keyText).toLowerCase().indexOf(q) >= 0) : allItems;
-  const stat = $('#scStat');
-  if(stat){
-    stat.textContent = q ? ('显示 ' + list.length + ' / 共 ' + allItems.length + ' 项') : ('共 ' + allItems.length + ' 项');
-  }
-  const emp = $('#scEmpty');
-  if(!list.length){
-    tb.innerHTML = '';
-    if(emp) emp.classList.add('show');
-    return;
-  }
-  if(emp) emp.classList.remove('show');
-  tb.innerHTML = list.map(it =>
-    '<tr data-scrow="' + it.id + '"><td class="sc-name">' + esc(it.name) + '</td>' +
-    '<td class="sc-key"><span class="kbd' + (it.rec ? ' rec' : '') + '">' + esc(it.keyText) + '</span></td>' +
-    '<td class="sc-act"><button type="button" class="qlist-act-btn" data-scact="' + it.act + '">' + it.btnText + '</button></td></tr>'
-  ).join('');
-  if(window.QLIST && QLIST.syncRows) QLIST.syncRows('scTable');
-}
-
-// bindScTable 绑定表格里的「修改」按钮与键盘回车触发。
-function bindScTable(){
-  const tb = $('#scTable'); if(!tb || tb._scBound) return;
-  tb._scBound = true;
-  qlistAttach('scTable');
-  if(window.QLIST && QLIST.bindRows){
-    QLIST.bindRows('scTable', {
-      multi: false,
-      getId: tr => tr.getAttribute('data-scrow') || '',
-      onEnter: (_, tr) => { const b = tr && tr.querySelector('[data-scact]'); if(b) b.click(); }
-    });
-  }
-  tb.addEventListener('click', (e) => {
-    const b = e.target.closest('[data-scact]'); if(!b) return;
-    if(b.dataset.scact === 'edit'){
-      if(scRecording){
-        scRecording = false;
-        renderScTable();
-        toast('已取消修改');
-      } else {
-        startScCapture();
-      }
-      return;
-    }
-    if(b.dataset.scact === 'hlmod'){
-      scRecording = false;
-      scHLMod = (scHLMod === 'ctrl') ? 'alt' : 'ctrl';
-      scHLSave();
-      renderScTable();
-      toast('高亮修饰键已切换为 ' + (scHLMod === 'ctrl' ? 'Ctrl' : 'Alt'));
-    }
-  });
-}
-
-// 把快捷键对象格式化成可读文本，如 Ctrl+Shift+R（macOS 下为 ⇧⌘R）
-function scText(sc){
-  if(window.QPLAT && QPLAT.isMac){
-    let p = '';
-    if(sc.ctrl) p += '⌃';
-    if(sc.alt) p += '⌥';
-    if(sc.shift) p += '⇧';
-    if(sc.meta) p += '⌘';
-    if(sc.key){
-      const k = sc.key === 'Space' ? 'Space' : sc.key.toUpperCase();
-      p += k;
-    }
-    return p || '（未设置）';
-  }
-  const parts = [];
-  if(sc.ctrl) parts.push('Ctrl');
-  if(sc.alt) parts.push('Alt');
-  if(sc.shift) parts.push('Shift');
-  if(sc.meta) parts.push('Win');
-  if(sc.key) parts.push(sc.key.length===1 ? sc.key.toUpperCase() : sc.key.toUpperCase());
-  return parts.join('+') || '（未设置）';
-}
-
-// 从 keydown 事件解析快捷键对象
-function scFromEvent(e){
-  const k = e.key;
-  // 纯修饰键按下时不作为完整快捷键
-  if(['Control','Shift','Alt','Meta'].includes(k)) return null;
-  let key = k;
-  if(key === ' ') key = 'Space';
-  else if(e.altKey && window.QPLAT) key = QPLAT.eventKey(e);
-  else if(key.length === 1) key = key.toLowerCase();
-  return { ctrl:e.ctrlKey, shift:e.shiftKey, alt:e.altKey, meta:e.metaKey, key };
-}
-
-// 判断事件是否匹配当前快捷键
-function scMatch(e){
-  const sc = scCurrent;
-  const key = (e.altKey && window.QPLAT) ? QPLAT.eventKey(e) : (e.key.length === 1 ? e.key.toLowerCase() : e.key);
-  const keyOK = (sc.key === key || (sc.key==='Space' && e.key===' '));
-  if(!keyOK) return false;
-  if(window.QPLAT && QPLAT.isMac && sc.ctrl && !sc.meta && e.metaKey && !e.ctrlKey){
-    return !!sc.shift === e.shiftKey && !!sc.alt === e.altKey;
-  }
-  return !!sc.ctrl === e.ctrlKey && !!sc.shift === e.shiftKey &&
-         !!sc.alt === e.altKey && !!sc.meta === e.metaKey;
-}
-
-function loadShortcut(){
-  try{
-    const raw = localStorage.getItem(SC_KEY);
-    if(raw){ const o = JSON.parse(raw); if(o && o.key) scCurrent = o; }
-  }catch(e){}
-}
-function saveShortcut(){
-  try{ localStorage.setItem(SC_KEY, JSON.stringify(scCurrent)); }catch(e){}
-}
-
-function openShortcutDrawer(){
-  if(typeof window.openShortcutsWindow === 'function'){
-    try{
-      const ok = window.openShortcutsWindow();
-      if(ok === false) toast('快捷键窗口打开失败');
-    }catch(e){
-      toast('快捷键窗口打开失败：' + (e && e.message ? e.message : e));
-    }
-    return;
-  }
-  toast('快捷键窗口需要在桌面端打开');
-}
-window.openShortcutDrawer = openShortcutDrawer;
-
-function initShortcutsWindow(){
-  document.body.classList.add('shortcutswin');
-  loadShortcut();
-  scHLLoad();
-  renderScTable();
-  bindScTable();
-  const search = $('#scSearch');
-  if(search) search.oninput = () => renderScTable();
-  const resetBtn = $('#btnResetSc');
-  if(resetBtn) resetBtn.onclick = () => {
-    scRecording = false;
-    scCurrent = { ...SC_DEFAULT };
-    scHLMod = SC_HL_DEFAULT;
-    saveShortcut();
-    scHLSave();
-    renderScTable();
-    toast('已重置为默认快捷键');
-  };
-  document.addEventListener('keydown', (e) => {
-    if(!scRecording) return;
-    e.preventDefault();
-    e.stopPropagation();
-    if(e.key === 'Escape'){
-      scRecording = false;
-      renderScTable();
-      toast('已取消修改');
-      return;
-    }
-    if(['Control','Shift','Alt','Meta'].includes(e.key)) return;
-    const sc = scFromEvent(e);
-    if(!sc) return;
-    if(!sc.ctrl && !sc.alt && !sc.shift && !sc.meta){
-      toast('请至少包含 Ctrl / Alt / Shift 中的一个修饰键');
-      return;
-    }
-    scCurrent = sc;
-    saveShortcut();
-    scRecording = false;
-    renderScTable();
-    toast('快捷键已更新为 ' + scText(scCurrent));
-  }, true);
-  window.addEventListener('storage', (e) => {
-    if(e.key === SC_KEY){ loadShortcut(); renderScTable(); }
-    else if(e.key === SC_HL_KEY){ scHLLoad(); renderScTable(); }
-  });
-}
-
-function bindShortcutDrawer(){
-  window.openShortcutDrawer = openShortcutDrawer;
-
-  // 主窗口监听独立快捷键窗口写入 localStorage 的变更，即时生效
-  window.addEventListener('storage', (e) => {
-    if(e.key === SC_KEY) loadShortcut();
-    else if(e.key === SC_HL_KEY) scHLLoad();
-  });
-
-  // 全局捕获：匹配「清除抓包列表」快捷键则清空列表
-  document.addEventListener('keydown', (e)=>{
-    if(scMatch(e)){
-      e.preventDefault();
-      doClearFlows();
-    }
-  }, true);
+  if(typeof toast === 'function') toast(t(zenOn ? 'sc.zen_on' : 'sc.zen_off'));
 }
 async function doClearFlows(){
   hideTransientOverlays();
-  if(isBatchTab()){ setActiveListTab('live'); toast('「清空」只作用于调试会话，已切回调试'); }
+  if(isBatchTab()){ setActiveListTab('live'); toast(t('sc.clear_live_only')); }
   // 先抬高清空水位，拦截 DELETE 往返窗口里到达的清空前 SSE 旧帧
   if(typeof _clearedFlowSeq === 'number'){
     const curMax = Math.max(
@@ -1264,6 +1513,6 @@ async function doClearFlows(){
       }
     }catch(e){}
   }
-  toast('已清空抓包列表');
+  toast(t('sc.list_cleared'));
 }
 

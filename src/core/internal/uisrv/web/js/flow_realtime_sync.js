@@ -125,9 +125,9 @@ let _deferNeedReorder = false;
 // 阈值同步缩放：否则「低」档一遇突发流量就被阈值立刻刷屏，档位形同虚设。
 const CAPTURE_PERF_KEY = 'qing.capture.perf';
 const CAPTURE_PERF_LEVELS = [
-  { id:'high', label:'高', hint:'实时（每帧刷新）', interval:0,   maxPending:8   },
-  { id:'mid',  label:'中', hint:'约 100ms 一批',    interval:100, maxPending:40  },
-  { id:'low',  label:'低', hint:'约 500ms 一批',    interval:500, maxPending:200 },
+  { id:'high', get label(){ return QI18N.t('fr.perf_high'); }, get hint(){ return QI18N.t('fr.perf_high_hint'); }, interval:0,   maxPending:8   },
+  { id:'mid',  get label(){ return QI18N.t('fr.perf_mid'); },  get hint(){ return QI18N.t('fr.perf_mid_hint'); },  interval:100, maxPending:40  },
+  { id:'low',  get label(){ return QI18N.t('fr.perf_low'); },  get hint(){ return QI18N.t('fr.perf_low_hint'); },  interval:500, maxPending:200 },
 ];
 // 读取必须容错：localStorage 在个别环境会抛（隐私模式 / 配额），退化成默认「高」。
 let capturePerf = (function(){
@@ -145,7 +145,7 @@ function setCapturePerf(id){
   if(!lv) return false;
   capturePerf = id;
   try{ localStorage.setItem(CAPTURE_PERF_KEY, id); }catch(e){}
-  toast('抓包性能：' + lv.label + '（' + lv.hint + '）');
+  toast(QI18N.t('fr.perf_toast', { label: lv.label, hint: lv.hint }));
   return true;
 }
 // ---------- 「高」档实时上屏：有序插入 + 极端流量安全阀----------
@@ -770,7 +770,7 @@ async function probeOnline(){
           await loadInitialFlows();
           connectStream();
           renderList({ preserveAnchor: true });
-          toast('已重新连接内核');
+          toast(QI18N.t('fr.reconnected'));
         }
       } else if(!_es || _es.readyState === 2){
         // SSE 单独断连进入 CLOSED 而 /api/health 未中断时，自动重建连接并补齐断流期间遗漏的会话。
@@ -796,7 +796,7 @@ function updateUncapBadge(n){
   const el = $('#uncapBadge'); if(!el) return;
   n = n|0; state.uncaptured = n;
   if(n > 0){ el.hidden = false; el.textContent = n > 999 ? '999+' : String(n);
-             el.title = '有 ' + n + ' 条连接没进抓包列表，点击查看原因'; }
+             QI18N.setTip(el, 'fr.dropped_tip', { n: n }); }
   else { el.hidden = true; el.textContent = ''; }
 }
 

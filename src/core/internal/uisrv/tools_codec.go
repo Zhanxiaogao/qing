@@ -17,6 +17,8 @@ import (
 	"net/http"
 	"net/url"
 	"strings"
+
+	"qing/core/internal/i18n"
 )
 
 // ---------------- 编解码 / Hash / HMAC / 加解密 ----------------
@@ -88,7 +90,7 @@ func runCodec(in codecReq) (string, error) {
 			return "", kerr
 		}
 		if len(keyBytes) == 0 {
-			return "", fmt.Errorf("HMAC 需要密钥")
+			return "", fmt.Errorf("%s", i18n.TActive(i18n.KeyCoreCodecHmacNeedKey))
 		}
 		mac := hmac.New(factory, keyBytes)
 		_, _ = mac.Write(inputBytes)
@@ -101,7 +103,7 @@ func runCodec(in codecReq) (string, error) {
 		return codecCipher(op, algo, in, inputBytes)
 
 	default:
-		return "", fmt.Errorf("未知操作：%q（支持 hash / hmac / encode / decode / encrypt / decrypt）", in.Op)
+		return "", fmt.Errorf("%s", i18n.TActive(i18n.KeyCoreCodecUnknownOp, "op", in.Op))
 	}
 }
 
@@ -110,7 +112,7 @@ func codecInputBytes(in codecReq) ([]byte, error) {
 	if strings.TrimSpace(in.InputB64) != "" {
 		b, err := base64.StdEncoding.DecodeString(strings.TrimSpace(in.InputB64))
 		if err != nil {
-			return nil, fmt.Errorf("inputB64 解码失败：%w", err)
+			return nil, fmt.Errorf("%s: %w", i18n.TActive(i18n.KeyCoreCodecInputB64Fail, "err", err), err)
 		}
 		return b, nil
 	}
@@ -121,7 +123,7 @@ func codecKeyBytes(in codecReq) ([]byte, error) {
 	if strings.TrimSpace(in.KeyB64) != "" {
 		b, err := base64.StdEncoding.DecodeString(strings.TrimSpace(in.KeyB64))
 		if err != nil {
-			return nil, fmt.Errorf("keyB64 解码失败：%w", err)
+			return nil, fmt.Errorf("%s: %w", i18n.TActive(i18n.KeyCoreCodecKeyB64Fail, "err", err), err)
 		}
 		return b, nil
 	}
@@ -158,7 +160,7 @@ func newHashFactory(algo string) (func() hash.Hash, error) {
 	case "sha512_256", "sha-512/256", "sha512-256":
 		return sha512.New512_256, nil
 	default:
-		return nil, fmt.Errorf("不支持的 Hash 算法：%q", algo)
+		return nil, fmt.Errorf("%s", i18n.TActive(i18n.KeyCoreCodecBadHash, "algo", algo))
 	}
 }
 
@@ -176,7 +178,7 @@ func codecText(op, algo, raw string, inputBytes []byte) (string, error) {
 		}
 		b, err := base64.StdEncoding.DecodeString(s)
 		if err != nil {
-			return "", fmt.Errorf("Base64 解码失败：%w", err)
+			return "", fmt.Errorf("%s: %w", i18n.TActive(i18n.KeyCoreCodecB64Fail, "err", err), err)
 		}
 		return string(b), nil
 
@@ -186,7 +188,7 @@ func codecText(op, algo, raw string, inputBytes []byte) (string, error) {
 		}
 		out, err := url.QueryUnescape(raw)
 		if err != nil {
-			return "", fmt.Errorf("URL 解码失败：%w", err)
+			return "", fmt.Errorf("%s: %w", i18n.TActive(i18n.KeyCoreCodecUrlFail, "err", err), err)
 		}
 		return out, nil
 
@@ -197,7 +199,7 @@ func codecText(op, algo, raw string, inputBytes []byte) (string, error) {
 		s := strings.NewReplacer(" ", "", "\r", "", "\n", "", "\t", "").Replace(raw)
 		b, err := hex.DecodeString(s)
 		if err != nil {
-			return "", fmt.Errorf("Hex 解码失败：%w", err)
+			return "", fmt.Errorf("%s: %w", i18n.TActive(i18n.KeyCoreCodecHexFail, "err", err), err)
 		}
 		return string(b), nil
 
@@ -216,7 +218,7 @@ func codecText(op, algo, raw string, inputBytes []byte) (string, error) {
 		return unicodeUnescape(raw)
 
 	default:
-		return "", fmt.Errorf("不支持的编解码算法：%q（支持 base64 / url / hex / html / unicode）", algo)
+		return "", fmt.Errorf("%s", i18n.TActive(i18n.KeyCoreCodecBadCodec, "algo", algo))
 	}
 }
 
@@ -227,7 +229,7 @@ func codecCipher(op, algo string, in codecReq, inputBytes []byte) (string, error
 		return "", err
 	}
 	if len(key) == 0 {
-		return "", fmt.Errorf("缺少密钥")
+		return "", fmt.Errorf("%s", i18n.TActive(i18n.KeyCoreCodecMissingKey))
 	}
 	encrypt := op == "encrypt"
 
@@ -239,7 +241,7 @@ func codecCipher(op, algo string, in codecReq, inputBytes []byte) (string, error
 		}
 		return runBlockCipher(block, in, inputBytes, encrypt)
 	default:
-		return "", fmt.Errorf("不支持的加密算法：%q（支持 aes / des / 3des）", algo)
+		return "", fmt.Errorf("%s", i18n.TActive(i18n.KeyCoreCodecBadCipher, "algo", algo))
 	}
 }
 
@@ -249,12 +251,12 @@ func newSymmetricBlock(algo string, key []byte) (cipher.Block, error) {
 		switch len(key) {
 		case 16, 24, 32:
 		default:
-			return nil, fmt.Errorf("AES 密钥必须是 16/24/32 字节，当前 %d 字节", len(key))
+			return nil, fmt.Errorf("%s", i18n.TActive(i18n.KeyCoreCodecAesKeyLen, "n", len(key)))
 		}
 		return aes.NewCipher(key)
 	case "des":
 		if len(key) != 8 {
-			return nil, fmt.Errorf("DES 密钥必须是 8 字节，当前 %d 字节", len(key))
+			return nil, fmt.Errorf("%s", i18n.TActive(i18n.KeyCoreCodecDesKeyLen, "n", len(key)))
 		}
 		return des.NewCipher(key)
 	case "3des", "tripledes":
@@ -263,11 +265,11 @@ func newSymmetricBlock(algo string, key []byte) (cipher.Block, error) {
 		case 16:
 			key = append(append([]byte{}, key...), key[:8]...)
 		default:
-			return nil, fmt.Errorf("3DES 密钥必须是 24 字节（或 16 字节按 2-key 展开），当前 %d 字节", len(key))
+			return nil, fmt.Errorf("%s", i18n.TActive(i18n.KeyCoreCodecTdesKeyLen, "n", len(key)))
 		}
 		return des.NewTripleDESCipher(key)
 	}
-	return nil, fmt.Errorf("不支持的算法：%q", algo)
+	return nil, fmt.Errorf("%s", i18n.TActive(i18n.KeyCoreCodecBadAlgo, "algo", algo))
 }
 
 // runBlockCipher 按 mode/padding 执行一次分组密码。
@@ -288,24 +290,24 @@ func runBlockCipher(block cipher.Block, in codecReq, inputBytes []byte, encrypt 
 	bs := block.BlockSize()
 
 	if mode != "ecb" && mode != "gcm" && len(iv) != bs {
-		return "", fmt.Errorf("IV 必须是 %d 字节，当前 %d 字节", bs, len(iv))
+		return "", fmt.Errorf("%s", i18n.TActive(i18n.KeyCoreCodecIvLen, "bs", bs, "n", len(iv)))
 	}
 
 	switch mode {
 	case "gcm":
 		gcm, gerr := cipher.NewGCM(block)
 		if gerr != nil {
-			return "", fmt.Errorf("GCM 初始化失败（块大小必须 16 字节）：%w", gerr)
+			return "", fmt.Errorf("%s: %w", i18n.TActive(i18n.KeyCoreCodecGcmInit, "err", gerr), gerr)
 		}
 		if len(iv) != gcm.NonceSize() {
-			return "", fmt.Errorf("GCM 的 nonce 必须是 %d 字节，当前 %d 字节", gcm.NonceSize(), len(iv))
+			return "", fmt.Errorf("%s", i18n.TActive(i18n.KeyCoreCodecGcmNonce, "need", gcm.NonceSize(), "n", len(iv)))
 		}
 		if encrypt {
 			return base64.StdEncoding.EncodeToString(gcm.Seal(nil, iv, inputBytes, nil)), nil
 		}
 		out, oerr := gcm.Open(nil, iv, inputBytes, nil)
 		if oerr != nil {
-			return "", fmt.Errorf("GCM 解密失败：%w", oerr)
+			return "", fmt.Errorf("%s: %w", i18n.TActive(i18n.KeyCoreCodecGcmDecrypt, "err", oerr), oerr)
 		}
 		return string(out), nil
 
@@ -321,10 +323,10 @@ func runBlockCipher(block cipher.Block, in codecReq, inputBytes []byte, encrypt 
 			if padding == "pkcs7" {
 				data = pkcs7Pad(data, bs)
 			} else if !isStreamMode && len(data)%bs != 0 {
-				return "", fmt.Errorf("正文长度 %d 不是块大小 %d 的整数倍（padding=none 时必须对齐）", len(data), bs)
+				return "", fmt.Errorf("%s", i18n.TActive(i18n.KeyCoreCodecPlainAlign, "n", len(data), "bs", bs))
 			}
 		} else if padding == "pkcs7" && len(data) > 0 && len(data)%bs != 0 {
-			return "", fmt.Errorf("密文长度 %d 不是块大小 %d 的整数倍（可能不是 PKCS7 密文）", len(data), bs)
+			return "", fmt.Errorf("%s", i18n.TActive(i18n.KeyCoreCodecCipherAlignPkcs7, "n", len(data), "bs", bs))
 		}
 
 		out := make([]byte, len(data))
@@ -334,7 +336,7 @@ func runBlockCipher(block cipher.Block, in codecReq, inputBytes []byte, encrypt 
 				cipher.NewCBCEncrypter(block, iv).CryptBlocks(out, data)
 			} else {
 				if len(data)%bs != 0 {
-					return "", fmt.Errorf("密文长度必须是块大小 %d 的整数倍", bs)
+					return "", fmt.Errorf("%s", i18n.TActive(i18n.KeyCoreCodecCipherAlign, "bs", bs))
 				}
 				cipher.NewCBCDecrypter(block, iv).CryptBlocks(out, data)
 			}
@@ -370,14 +372,14 @@ func runBlockCipher(block cipher.Block, in codecReq, inputBytes []byte, encrypt 
 		}
 		return string(out), nil
 	}
-	return "", fmt.Errorf("不支持的模式：%q（支持 cbc / ecb / cfb / ofb / ctr / gcm）", mode)
+	return "", fmt.Errorf("%s", i18n.TActive(i18n.KeyCoreCodecBadMode, "mode", mode))
 }
 
 func codecIVBytes(in codecReq) ([]byte, error) {
 	if strings.TrimSpace(in.IVB64) != "" {
 		b, err := base64.StdEncoding.DecodeString(strings.TrimSpace(in.IVB64))
 		if err != nil {
-			return nil, fmt.Errorf("ivB64 解码失败：%w", err)
+			return nil, fmt.Errorf("%s: %w", i18n.TActive(i18n.KeyCoreCodecIvB64Fail, "err", err), err)
 		}
 		return b, nil
 	}
@@ -394,15 +396,15 @@ func pkcs7Pad(data []byte, blockSize int) []byte {
 
 func pkcs7Unpad(data []byte, blockSize int) ([]byte, error) {
 	if len(data) == 0 || len(data)%blockSize != 0 {
-		return nil, fmt.Errorf("PKCS7 去填充失败：长度 %d 不合法", len(data))
+		return nil, fmt.Errorf("%s", i18n.TActive(i18n.KeyCoreCodecPkcs7Len, "n", len(data)))
 	}
 	pad := int(data[len(data)-1])
 	if pad == 0 || pad > blockSize || pad > len(data) {
-		return nil, fmt.Errorf("PKCS7 去填充失败：填充字节 %d 不合法", pad)
+		return nil, fmt.Errorf("%s", i18n.TActive(i18n.KeyCoreCodecPkcs7Pad, "pad", pad))
 	}
 	for _, b := range data[len(data)-pad:] {
 		if int(b) != pad {
-			return nil, fmt.Errorf("PKCS7 去填充失败：填充字节不一致")
+			return nil, fmt.Errorf("%s", i18n.TActive(i18n.KeyCoreCodecPkcs7Mismatch))
 		}
 	}
 	return data[:len(data)-pad], nil
@@ -418,7 +420,7 @@ func encodeCharset(s, charset string) ([]byte, error) {
 	case "ascii", "us-ascii":
 		for _, r := range s {
 			if r > 127 {
-				return nil, fmt.Errorf("正文含非 ASCII 字符，无法按 ASCII 编码")
+				return nil, fmt.Errorf("%s", i18n.TActive(i18n.KeyCoreCodecNonAscii))
 			}
 		}
 		return []byte(s), nil
@@ -426,7 +428,7 @@ func encodeCharset(s, charset string) ([]byte, error) {
 		out := make([]byte, 0, len(s))
 		for _, r := range s {
 			if r > 255 {
-				return nil, fmt.Errorf("正文含 U+%04X，超出 ISO-8859-1 范围", r)
+				return nil, fmt.Errorf("%s", i18n.TActive(i18n.KeyCoreCodecNonLatin1, "code", fmt.Sprintf("U+%04X", r)))
 			}
 			out = append(out, byte(r))
 		}
@@ -436,9 +438,9 @@ func encodeCharset(s, charset string) ([]byte, error) {
 	case "utf-16be":
 		return utf16Bytes(s, true), nil
 	case "gbk":
-		return nil, fmt.Errorf("当前版本不支持 GBK 编码（需引入 x/text 依赖）；请改用 UTF-8")
+		return nil, fmt.Errorf("%s", i18n.TActive(i18n.KeyCoreCodecNoGbk))
 	default:
-		return nil, fmt.Errorf("不支持的字符编码：%q", charset)
+		return nil, fmt.Errorf("%s", i18n.TActive(i18n.KeyCoreCodecBadCharset, "charset", charset))
 	}
 }
 
@@ -491,11 +493,11 @@ func unicodeUnescape(s string) (string, error) {
 		switch runes[i+1] {
 		case 'u':
 			if i+6 > len(runes) {
-				return "", fmt.Errorf("Unicode 转义不完整（位置 %d）", i)
+				return "", fmt.Errorf("%s", i18n.TActive(i18n.KeyCoreCodecUnicodeIncomplete, "pos", i))
 			}
 			var code int
 			if _, err := fmt.Sscanf(string(runes[i+2:i+6]), "%04X", &code); err != nil {
-				return "", fmt.Errorf("Unicode 转义非法（位置 %d）：%v", i, err)
+				return "", fmt.Errorf("%s", i18n.TActive(i18n.KeyCoreCodecUnicodeInvalid, "pos", i, "err", err))
 			}
 			b.WriteRune(rune(code))
 			i += 5

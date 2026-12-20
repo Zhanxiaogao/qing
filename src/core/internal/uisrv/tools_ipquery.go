@@ -12,6 +12,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"qing/core/internal/i18n"
 )
 
 // ---------------- IP 查询与外部打开 ----------------
@@ -89,17 +91,17 @@ func classifyIPScope(ip net.IP) (version, scope string, isPrivate bool) {
 	}
 	switch {
 	case ip.IsUnspecified():
-		return version, "未指定", true
+		return version, i18n.TActive(i18n.KeyCoreIpScopeUnspec), true
 	case ip.IsLoopback():
-		return version, "回环", true
+		return version, i18n.TActive(i18n.KeyCoreIpScopeLoopback), true
 	case ip.IsLinkLocalUnicast(), ip.IsLinkLocalMulticast():
-		return version, "链路本地", true
+		return version, i18n.TActive(i18n.KeyCoreIpScopeLinklocal), true
 	case ip.IsMulticast():
-		return version, "多播", true
+		return version, i18n.TActive(i18n.KeyCoreIpScopeMulticast), true
 	case ip.IsPrivate() || isCGNATIP(ip):
-		return version, "内网", true
+		return version, i18n.TActive(i18n.KeyCoreIpScopePrivate), true
 	default:
-		return version, "公网", false
+		return version, i18n.TActive(i18n.KeyCoreIpScopePublic), false
 	}
 }
 
@@ -397,11 +399,11 @@ func (a *Server) handleIPQuery(w http.ResponseWriter, r *http.Request) {
 			resp["lookupError"] = lerr.Error()
 		}
 		if info.GeoSource == "local" && !info.IsPrivate && info.GeoError != "" {
-			resp["note"] = "在线归属地查询不可用，已自动降级为本地解析"
+			resp["note"] = a.tReq(r, i18n.KeyCoreIpNoteFallback)
 		} else if info.IsPrivate {
-			resp["note"] = "内网或保留地址，无需查询公网归属地"
+			resp["note"] = a.tReq(r, i18n.KeyCoreIpNotePrivate)
 		} else if info.Location != "" {
-			resp["note"] = "归属地数据来源：" + info.GeoSource
+			resp["note"] = a.tReq(r, i18n.KeyCoreIpNoteSource, "src", info.GeoSource)
 		}
 	}
 	writeJSON(w, http.StatusOK, resp)

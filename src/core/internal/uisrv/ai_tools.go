@@ -276,7 +276,7 @@ func (a *Server) aiToolBreakpoints() ai.Tool {
 func (a *Server) aiToolGateway() ai.Tool {
 	return ai.Tool{
 		Name:        "gateway_rules_crud",
-		Description: "读取/新增/修改/删除 qing 的网关规则，或切换网关总开关。action=list|add|update|delete|setEnabled。独立模式（功能已勾选）下必须用 device 指定设备。item 最小示例：{\"name\":\"屏蔽示例\",\"layer\":\"l7\",\"action\":\"block\",\"ruleType\":\"domain\",\"rules\":[{\"url\":\"*.example.com\"}]}（没写 layer/ruleType/enabled/wildcard 时会自动补默认值；update 只需要传要改的字段，但 rules 例外——传了就整体替换）。",
+		Description: "读取/新增/修改/删除 qing 的网关规则，或切换网关总开关。action=list|add|update|delete|setEnabled。独立模式（功能已勾选）下必须用 device 指定设备。ruleType 支持 domain|ip|http|ws|app（app 按本机进程名或手机包名匹配，L4/L7 均可用，不支持空值）。item 最小示例：{\"name\":\"屏蔽示例\",\"layer\":\"l7\",\"action\":\"block\",\"ruleType\":\"domain\",\"rules\":[{\"url\":\"*.example.com\"}]}（没写 layer/ruleType/enabled/wildcard 时会自动补默认值；update 只需要传要改的字段，但 rules 例外——传了就整体替换）。",
 		Parameters: map[string]any{
 			"type": "object",
 			"properties": map[string]any{

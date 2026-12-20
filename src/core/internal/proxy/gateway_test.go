@@ -3,6 +3,7 @@ package proxy
 import (
 	"encoding/json"
 	"net/http"
+	"net/http/httptest"
 	"strings"
 	"testing"
 	"time"
@@ -557,5 +558,191 @@ func TestGateway_BlockHiddenUnlessShowInList(t *testing.T) {
 	}
 	if n := len(s2.Flows()); n != 1 {
 		t.Fatalf("勾了 showInList 应入库 1 条，实际 %d 条", n)
+	}
+}
+
+func TestGateway_AppRuleMatching(t *testing.T) {
+	s := gwServer(t, &GatewayConfig{
+		Enabled: true,
+		Entries: []GatewayEntry{
+			gwEntry("绕行浏览器", GWLayerL7, GWBypass, GWRuleApp, "chrome", "*edge*", "com.tencent.*"),
+			gwEntry("屏蔽空行", GWLayerL4, GWBlock, GWRuleApp, "", "   "),
+		},
+	})
+	// 本机进程名：忽略大小写、.exe 双向容错、通配符
+	for _, app := range []string{"chrome.exe", "CHROME.EXE", "chrome", "msedge.exe", "EdgeUpdate"} {
+		if d := s.GatewayL4DecisionForClient("example.com:443", app, ""); !d.Bypass {
+			t.Fatalf("应用 %q 应命中 L7 下沉的绕行规则，实际 %+v", app, d)
+		}
+		f := &Flow{ID: "f", Method: "GET", Host: "example.com", URL: "https://example.com/", AppName: app}
+		if d := s.GatewayL7Decision(f, false); !d.Bypass {
+			t.Fatalf("应用 %q 在 L7 应命中绕行规则，实际 %+v", app, d)
+		}
+	}
+	// 手机包名通配匹配
+	if d := s.GatewayL4DecisionForClient("api.weixin.qq.com:443", "", "com.tencent.mm"); !d.Bypass {
+		t.Fatalf("手机包名 com.tencent.mm 应命中绕行规则，实际 %+v", d)
+	}
+	// 空白 app 规则永不命中，未匹配的应用 / 未知应用不受影响
+	for _, tc := range []struct{ app, pkg string }{
+		{"firefox.exe", ""},
+		{"", "com.example.other"},
+		{"", ""},
+	} {
+		if d := s.GatewayL4DecisionForClient("example.com:443", tc.app, tc.pkg); d.Hit {
+			t.Fatalf("未匹配或未知应用(%q/%q) 不应命中空行或其它规则，实际 %+v", tc.app, tc.pkg, d)
+		}
+	}
+}
+
+func TestGateway_AppRuleLayerAndPriority(t *testing.T) {
+	// L7 app block 不下沉到 L4；L4 app block 在 L4 与 L7（长连接补判）均生效
+	s := gwServer(t, &GatewayConfig{
+		Enabled: true,
+		Entries: []GatewayEntry{
+			gwEntry("L7屏蔽微信", GWLayerL7, GWBlock, GWRuleApp, "com.tencent.mm"),
+			gwEntry("L4屏蔽下载器", GWLayerL4, GWBlock, GWRuleApp, "aria2c.exe"),
+		},
+	})
+	if d := s.GatewayL4DecisionForClient("wx.qq.com:443", "", "com.tencent.mm"); d.Hit {
+		t.Fatalf("L7 屏蔽不应在 CONNECT/L4 触发，实际 %+v", d)
+	}
+	if d := s.GatewayL7Decision(&Flow{ID: "f1", Host: "wx.qq.com", AppPackage: "com.tencent.mm"}, false); !d.Block {
+		t.Fatalf("L7 屏蔽应在 L7 触发，实际 %+v", d)
+	}
+	if d := s.GatewayL4DecisionForClient("dl.example.com:443", "aria2c.exe", ""); !d.Block {
+		t.Fatalf("L4 屏蔽应在 L4 触发，实际 %+v", d)
+	}
+	if d := s.GatewayL7Decision(&Flow{ID: "f2", Host: "dl.example.com", AppName: "aria2c"}, false); !d.Block {
+		t.Fatalf("L4 应用屏蔽应在 L7 长连接补判时同样触发，实际 %+v", d)
+	}
+
+	// 优先级：应用绕行 > 域名屏蔽；仅允许未命中（含未知应用）折算为绕行
+	s2 := gwServer(t, &GatewayConfig{
+		Enabled: true,
+		Entries: []GatewayEntry{
+			gwEntry("屏蔽广告域", GWLayerL4, GWBlock, GWRuleDomain, "ads.example.com"),
+			gwEntry("绕行Chrome", GWLayerL7, GWBypass, GWRuleApp, "chrome.exe"),
+		},
+	})
+	if blocked, _, _ := s2.ShouldBlockHostExForClient("ads.example.com:443", "chrome.exe", ""); blocked {
+		t.Fatal("应用绕行优先级高于域名屏蔽，chrome.exe 不应被挡")
+	}
+	if blocked, _, _ := s2.ShouldBlockHostExForClient("ads.example.com:443", "firefox.exe", ""); !blocked {
+		t.Fatal("未命中绕行规则的 firefox.exe 访问屏蔽域名应被拦")
+	}
+
+	sAllow := gwServer(t, &GatewayConfig{
+		Enabled: true,
+		Entries: []GatewayEntry{
+			gwEntry("仅抓某App", GWLayerL7, GWAllow, GWRuleApp, "com.target.app"),
+		},
+	})
+	if d := sAllow.GatewayL4DecisionForClient("a.com:443", "", "com.target.app"); d.Bypass || d.Block {
+		t.Fatalf("命中仅允许的 App 应正常抓包，实际 %+v", d)
+	}
+	if d := sAllow.GatewayL4DecisionForClient("a.com:443", "", ""); !d.Bypass || d.Block {
+		t.Fatalf("未知应用未命中仅允许应折算为绕行而非屏蔽，实际 %+v", d)
+	}
+
+	// 导出/回导保留 app 规则类型
+	data, err := sAllow.GatewayExportCompat()
+	if err != nil {
+		t.Fatalf("导出失败: %v", err)
+	}
+	sRe := New("127.0.0.1:0", nil)
+	if _, err := sRe.GatewayImportCompat(data); err != nil {
+		t.Fatalf("回导失败: %v", err)
+	}
+	if got := sRe.GatewayConfig().Entries[0].RuleType; got != GWRuleApp {
+		t.Fatalf("回导后 ruleType = %q，期望 %q", got, GWRuleApp)
+	}
+}
+
+func TestGateway_PlainHTTPAppBypassAndBlock(t *testing.T) {
+	var leakedPkg string
+	upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		leakedPkg = r.Header.Get(appPackageHeader)
+		w.WriteHeader(http.StatusOK)
+		_, _ = w.Write([]byte("upstream-ok"))
+	}))
+	defer upstream.Close()
+	upHost := strings.TrimPrefix(upstream.URL, "http://")
+
+	// 1. 绕行：透传响应、不入库、且剥离内部包名头
+	s := newTestServer(64 * 1024)
+	s.SetSkipLocalhost(false)
+	s.SetGatewayConfig(&GatewayConfig{
+		Enabled: true,
+		Entries: []GatewayEntry{
+			gwEntry("绕行手机App", GWLayerL7, GWBypass, GWRuleApp, "com.bypass.app"),
+			gwEntry("屏蔽手机App", GWLayerL4, GWBlock, GWRuleApp, "com.block.app"),
+		},
+	})
+
+	req := httptest.NewRequest(http.MethodGet, "http://"+upHost+"/ping", nil)
+	req.Host = upHost
+	req.RemoteAddr = "10.0.0.8:54321"
+	req.Header.Set(appPackageHeader, "com.bypass.app")
+	rec := httptest.NewRecorder()
+	s.handlePlainHTTP(rec, req)
+	if rec.Code != http.StatusOK || rec.Body.String() != "upstream-ok" {
+		t.Fatalf("绕行请求应透传成功，实际 code=%d body=%q", rec.Code, rec.Body.String())
+	}
+	if leakedPkg != "" {
+		t.Fatalf("绕行透传不应泄露 %s 头，实际 %q", appPackageHeader, leakedPkg)
+	}
+	if n := len(s.Flows()); n != 0 {
+		t.Fatalf("绕行请求不应记录进列表，实际 %d 条", n)
+	}
+
+	// 2. 屏蔽（默认不在列表显示）：返回 403 且不入库
+	req2 := httptest.NewRequest(http.MethodGet, "http://"+upHost+"/secret", nil)
+	req2.Host = upHost
+	req2.RemoteAddr = "10.0.0.8:54322"
+	req2.Header.Set(appPackageHeader, "com.block.app")
+	rec2 := httptest.NewRecorder()
+	s.handlePlainHTTP(rec2, req2)
+	if rec2.Code != http.StatusForbidden {
+		t.Fatalf("屏蔽请求应返回 403，实际 %d", rec2.Code)
+	}
+	if n := len(s.Flows()); n != 0 {
+		t.Fatalf("未勾选 showInList 的屏蔽请求不应入库，实际 %d 条", n)
+	}
+
+	// 3. 屏蔽且勾选 showInList：返回 403 并记录到列表
+	cfg := s.GatewayConfig()
+	cfg.Entries[1].ShowInList = true
+	s.SetGatewayConfig(cfg)
+	rec3 := httptest.NewRecorder()
+	s.handlePlainHTTP(rec3, req2)
+	if rec3.Code != http.StatusForbidden {
+		t.Fatalf("屏蔽请求应返回 403，实际 %d", rec3.Code)
+	}
+	flows := s.Flows()
+	if len(flows) != 1 || flows[0].AppPackage != "com.block.app" {
+		t.Fatalf("勾选 showInList 后应记录屏蔽会话并保留包名，实际 %+v", flows)
+	}
+}
+
+func TestGateway_UDPAppBlockAndBypass(t *testing.T) {
+	s := gwServer(t, &GatewayConfig{
+		Enabled: true,
+		Entries: []GatewayEntry{
+			gwEntry("屏蔽游戏UDP", GWLayerL4, GWBlock, GWRuleApp, "game.exe"),
+			gwEntry("绕行通话UDP", GWLayerL7, GWBypass, GWRuleApp, "zoom.exe"),
+		},
+	})
+	if !s.blockHostForUDP("8.8.8.8", "game.exe") {
+		t.Fatal("game.exe 的 UDP 应被屏蔽")
+	}
+	if s.blockHostForUDP("8.8.8.8", "chrome.exe") {
+		t.Fatal("chrome.exe 的 UDP 不应被屏蔽")
+	}
+	if !s.bypassForUDP("8.8.8.8", "zoom.exe") {
+		t.Fatal("zoom.exe 的 UDP 应命中绕行")
+	}
+	if s.bypassForUDP("8.8.8.8", "chrome.exe") {
+		t.Fatal("chrome.exe 的 UDP 不应命中绕行")
 	}
 }

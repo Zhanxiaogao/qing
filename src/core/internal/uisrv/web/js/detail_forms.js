@@ -75,7 +75,7 @@ function looksLikeForm(body){
 // multipart 段 → 表格行（文件/图片字段用 file 对象，文本字段直接给值）
 function multipartRowsFrom(parts){
   return (parts || []).map((p, i) => {
-    const name = p.name || '(未命名字段)';
+    const name = p.name || QI18N.t('df.unnamed_field');
     if(p.filename){
       const size = Number(p.bytes ? p.bytes.length : (p.size || 0));
       return { k: name, v: '', file: {
@@ -128,7 +128,7 @@ function reqBodyPlan(f){
     }
     const parts = multipartParts(f);
     if(parts.length){
-      spec = { kind:'multipart', title:'表单字段', rows: multipartRowsFrom(parts) };
+      spec = { kind:'multipart', title:QI18N.t('df.form_fields'), rows: multipartRowsFrom(parts) };
       views = ['multiparts','text','hex'];
     }
   }
@@ -138,10 +138,10 @@ function reqBodyPlan(f){
     } else {
       const pairs = /x-www-form-urlencoded/i.test(ct) ? parseFormCharset(body, cs) : [];
       if(pairs.length){
-        spec = { kind:'form', title:'表单参数', rows: kvPairsRows(pairs) };
+        spec = { kind:'form', title:QI18N.t('df.form_params'), rows: kvPairsRows(pairs) };
         views = ['urlencode','text','hex'];
       } else if((!ct || /^text\/plain/i.test(ct)) && looksLikeForm(body)){
-        spec = { kind:'form', title:'疑似表单（无 Content-Type）', guessed:true, rows: kvPairsRows(parseFormCharset(body, cs)) };
+        spec = { kind:'form', title:QI18N.t('df.form_guessed_full'), guessed:true, rows: kvPairsRows(parseFormCharset(body, cs)) };
         views = ['urlencode','text','hex'];
       } else if(bodyCodecOf(ct, body, bodyCodecNeedsBytes(ct) ? decBodyBytes(f._reqBytes || f.reqBodyRaw || f.reqBodyBase64, body) : null, f, 'req')){
         views = ['decoded','text','hex'];
@@ -177,13 +177,13 @@ function respBodyPlan(f){
     const parts = /multipart\/form-data/i.test(ct) ? multipartPartsOf(f.respHeaders, body, f._respBytes || f.respBodyBase64) : [];
     const pairs = /x-www-form-urlencoded/i.test(ct) ? parseFormCharset(body, cs) : [];
     if(parts.length){
-      spec = { kind:'multipart', title:'表单字段', rows: multipartRowsFrom(parts) };
+      spec = { kind:'multipart', title:QI18N.t('df.form_fields'), rows: multipartRowsFrom(parts) };
       views = ['multiparts','raw','hex'];
     } else if(pairs.length){
-      spec = { kind:'form', title:'表单参数', rows: kvPairsRows(pairs) };
+      spec = { kind:'form', title:QI18N.t('df.form_params'), rows: kvPairsRows(pairs) };
       views = ['urlencode','raw','hex'];
     } else if((!ct || /^text\/plain/i.test(ct)) && looksLikeForm(body)){
-      spec = { kind:'form', title:'疑似表单（无 Content-Type）', guessed:true, rows: kvPairsRows(parseFormCharset(body, cs)) };
+      spec = { kind:'form', title:QI18N.t('df.form_guessed_full'), guessed:true, rows: kvPairsRows(parseFormCharset(body, cs)) };
       views = ['urlencode','raw','hex'];
     } else {
       const isJsonBody = /json/i.test(ct) || /^[[{]/.test(bodySniffHead(body));
@@ -215,21 +215,21 @@ function kvRowHTML(row, i){
   let val;
   if(row.file){
     const fl = row.file;
-    const tip = fl.img ? (fl.hasBytes ? '点击预览图片' : '未捕获到原始字节，无法预览') : (fl.hasBytes ? '点击保存文件' : '未捕获到原始字节，无法保存');
+    const tip = fl.img ? (fl.hasBytes ? QI18N.t('df.click_preview_img') : QI18N.t('df.no_bytes_preview')) : (fl.hasBytes ? QI18N.t('df.click_save_file') : QI18N.t('df.no_bytes_save'));
     val = `<td class="rhv rht-file"><span class="mp-file${fl.img && fl.hasBytes ? ' mp-img' : ''}${fl.hasBytes ? '' : ' mp-nobytes'}" data-kvfile="${i}"`
         + ` tabindex="0" role="button" data-tip="${esc(tip)}">`
         + `<span class="mp-fname">${esc(fl.name)}</span>`
         + (fl.type ? `<span class="mp-ftype">${esc(String(fl.type).split(';')[0])}</span>` : '')
         + `<span class="mp-fsize">${esc(fmtSize(fl.size))}</span>`
         + `</span>`
-        + `<span class="qd-row-acts"><button type="button" class="qd-mini-btn" data-kv-cpv="${i}" data-tip="复制文件名">${KV_ICON.copy}</button><button type="button" class="qd-mini-btn" data-kv-cpl="${i}" data-tip="复制整行">${KV_ICON.text}</button></span>`
+        + `<span class="qd-row-acts"><button type="button" class="qd-mini-btn" data-kv-cpv="${i}" data-tip="${esc(QI18N.t('df.copy_filename'))}">${KV_ICON.copy}</button><button type="button" class="qd-mini-btn" data-kv-cpl="${i}" data-tip="${esc(QI18N.t('df.copy_line'))}">${KV_ICON.text}</button></span>`
         + `</td>`;
   } else {
     const vRaw = row.v || '';
     const vHtml = (typeof isDisplayUrl === 'function' && isDisplayUrl(String(vRaw)) && typeof renderHighlightUrlHtml === 'function')
       ? renderHighlightUrlHtml(vRaw) : esc(vRaw);
     val = `<td class="rhv rh-cell" data-kvcol="v"><span class="kv-v-txt">${vHtml}</span>`
-        + `<span class="qd-row-acts"><button type="button" class="qd-mini-btn" data-kv-cpv="${i}" data-tip="复制值">${KV_ICON.copy}</button><button type="button" class="qd-mini-btn" data-kv-cpl="${i}" data-tip="复制整行">${KV_ICON.text}</button></span>`
+        + `<span class="qd-row-acts"><button type="button" class="qd-mini-btn" data-kv-cpv="${i}" data-tip="${esc(QI18N.t('bc.copy_value'))}">${KV_ICON.copy}</button><button type="button" class="qd-mini-btn" data-kv-cpl="${i}" data-tip="${esc(QI18N.t('df.copy_line'))}">${KV_ICON.text}</button></span>`
         + `</td>`;
   }
   return `<tr data-kvi="${i}">${key}${val}</tr>`;
@@ -239,13 +239,13 @@ function kvRenderTable(spec, f, side){
   const id = 'kv' + (++_kvSeq);
   const rows = (spec.rows || []).map((r, idx) => Object.assign({}, r, { _idx: idx }));
   KV_TABLES[id] = { spec: spec, flow: f, side: side || 'req', rows: rows.slice(), allRows: rows, sortDir: 'none', q: '', mounted: false };
-  const tools = kvToolBtn('sort', '排序：默认顺序', KV_ICON.sortNone, 'is-muted')
-    + kvToolBtn('copy', '复制', KV_ICON.copy)
-    + kvToolBtn('json', '复制为 JSON', KV_ICON.json)
-    + kvToolBtn('save', '保存为 TXT', KV_ICON.save);
+  const tools = kvToolBtn('sort', QI18N.t('df.sort_default'), KV_ICON.sortNone, 'is-muted')
+    + kvToolBtn('copy', QI18N.t('common.copy'), KV_ICON.copy)
+    + kvToolBtn('json', QI18N.t('df.copy_as_json'), KV_ICON.json)
+    + kvToolBtn('save', QI18N.t('df.save_as_txt'), KV_ICON.save);
   const filterHtml = rows.length > 0
     ? `<div class="qd-filter-box">${KV_ICON.search}`
-      + `<input type="text" data-kv-filter="1" data-qsearch placeholder="筛选名称或值…" spellcheck="false" value="">`
+      + `<input type="text" data-kv-filter="1" data-qsearch placeholder="${esc(QI18N.t('df.filter_kv_ph'))}" spellcheck="false" value="">`
       + `<span class="qd-filter-count" data-kv-cnt="1"></span></div>`
     : '';
   return `<div class="reqhdr kvtable" data-kvid="${id}">`
@@ -282,7 +282,7 @@ function kvRenderWindow(entry, reset){
   const rows = entry.rows, total = rows.length;
   if(!total && entry.allRows.length > 0){
     entry.virtual = false;
-    tbody.innerHTML = `<tr class="kvpad kvmore"><td colspan="2">无匹配项（共 ${entry.allRows.length} 条）</td></tr>`;
+    tbody.innerHTML = `<tr class="kvpad kvmore"><td colspan="2">${esc(QI18N.t('df.no_match_total', { total: entry.allRows.length }))}</td></tr>`;
     return;
   }
   const virtual = total > KV_VIRT_THRESHOLD && !entry.expandAll;
@@ -291,7 +291,7 @@ function kvRenderWindow(entry, reset){
     const shown = entry.expandAll ? Math.min(total, KV_FIND_MAX) : total;
     let html = rows.slice(0, shown).map((r, i) => kvRowHTML(r, i)).join('');
     if(shown < total){
-      html += `<tr class="kvpad kvmore"><td colspan="2">共 ${total} 项，正文内查找只覆盖前 ${shown} 项（可用「复制为 JSON」拿全部）</td></tr>`;
+      html += `<tr class="kvpad kvmore"><td colspan="2">${esc(QI18N.t('df.kv_find_limit', { total: total, shown: shown }))}</td></tr>`;
     }
     tbody.innerHTML = html;
     return;
@@ -341,12 +341,12 @@ function kvTool(entry, act){
       btn.classList.toggle('on', entry.sortDir !== 'none');
       btn.classList.toggle('is-muted', entry.sortDir === 'none');
       btn.innerHTML = entry.sortDir === 'asc' ? KV_ICON.sortAsc : (entry.sortDir === 'desc' ? KV_ICON.sortDesc : KV_ICON.sortNone);
-      btn.setAttribute('data-tip', entry.sortDir === 'asc' ? '排序：按名称升序' : (entry.sortDir === 'desc' ? '排序：按名称降序' : '排序：默认顺序'));
+      btn.setAttribute('data-tip', entry.sortDir === 'asc' ? QI18N.t('df.sort_asc') : (entry.sortDir === 'desc' ? QI18N.t('df.sort_desc') : QI18N.t('df.sort_default')));
     }
     return;
   }
   if(act === 'copy'){
-    qCopyText(rows.map(r => r.k + '=' + kvRowText(r)).join('&'), '已复制');
+    qCopyText(rows.map(r => r.k + '=' + kvRowText(r)).join('&'), QI18N.t('common.copied'));
     return;
   }
   if(act === 'json'){
@@ -357,7 +357,7 @@ function kvTool(entry, act){
       else if(Array.isArray(o[r.k])) o[r.k].push(v);
       else o[r.k] = [o[r.k], v];
     });
-    qCopyText(JSON.stringify(o, null, 2), '已复制为 JSON');
+    qCopyText(JSON.stringify(o, null, 2), QI18N.t('df.copied_json'));
     return;
   }
   if(act === 'save'){
@@ -370,14 +370,14 @@ function kvOpenFile(flow, idx, side){
     ? multipartPartsOf((flow || {}).respHeaders, (flow || {}).respBody, (flow || {})._respBytes || (flow || {}).respBodyBase64)
     : multipartParts(flow || {});
   const p = parts[idx];
-  if(!p){ toast('文件已不存在'); return; }
+  if(!p){ toast(QI18N.t('df.file_missing')); return; }
   if(isImagePart(p)){
     const src = partImageDataURL(p);
-    if(!src){ toast('预览不可用：未捕获到该文件的原始字节'); return; }
+    if(!src){ toast(QI18N.t('df.preview_no_bytes')); return; }
     const full = document.createElement('div');
     full.className = 'multipart-lightbox';
     full.innerHTML = `<img src="${src}" alt="${esc(p.filename || 'image')}">`
-      + `<button class="mp-copy" type="button" title="复制图片">复制图片</button>`;
+      + `<button class="mp-copy" type="button" data-tip="${esc(QI18N.t('df.copy_image'))}">${esc(QI18N.t('df.copy_image'))}</button>`;
     document.body.appendChild(full);
     let offEsc = null;
     const close = () => {
@@ -398,7 +398,7 @@ function kvOpenFile(flow, idx, side){
     full.onclick = close;
     return;
   }
-  if(!p.bytes || !p.bytes.length){ toast('未捕获到该文件的原始字节，无法保存'); return; }
+  if(!p.bytes || !p.bytes.length){ toast(QI18N.t('df.save_no_bytes')); return; }
   qingDownload(p.filename || ('part-' + idx + '.bin'), new Blob([p.bytes], { type: p.contentType || 'application/octet-stream' }));
 }
 // 展开的单元格在「点其它任何区域」时收起回一行（与旧表单区同一套交互）。
@@ -469,7 +469,7 @@ function kvMountAll(){
           const row = entry.rows[Number(cpv.getAttribute('data-kv-cpv'))];
           if(row){
             const val = row.file ? String(row.file.name || '') : String(row.v || '');
-            copyText(val, row.file ? '已复制文件名' : '已复制值');
+            copyText(val, row.file ? QI18N.t('df.copied_filename') : QI18N.t('df.copied_value'));
           }
           return;
         }
@@ -479,7 +479,7 @@ function kvMountAll(){
           const row = entry.rows[Number(cpl.getAttribute('data-kv-cpl'))];
           if(row){
             const val = row.file ? String(row.file.name || '') : String(row.v || '');
-            copyText(`${row.k || ''}: ${val}`, '已复制整行');
+            copyText(`${row.k || ''}: ${val}`, QI18N.t('df.copied_line'));
           }
           return;
         }
@@ -541,11 +541,11 @@ async function kvFillFileHex(){
     host.setAttribute('data-filled', '1');
     try{
       const res = await fetch(flowApiBase(id) + '/body', { headers: { Range: 'bytes=0-262143' } });
-      if(!res.ok){ host.innerHTML = '<div class="empty-hdr">读取原始正文失败（文件可能已被清理）</div>'; continue; }
+      if(!res.ok){ host.innerHTML = '<div class="empty-hdr">' + esc(QI18N.t('df.read_raw_fail_cleaned')) + '</div>'; continue; }
       const buf = new Uint8Array(await res.arrayBuffer());
       host.innerHTML = renderHexView(buf);
     }catch(e){
-      host.innerHTML = '<div class="empty-hdr">读取原始正文失败</div>';
+      host.innerHTML = '<div class="empty-hdr">' + esc(QI18N.t('df.read_raw_fail')) + '</div>';
     }
   }
 }
@@ -564,12 +564,12 @@ function reqHdrTool(tool, f, persist){
     case 'wrap': state.reqHdrWrap = !state.reqHdrWrap; refreshReqHdr(); break;
     case 'find': state.reqHdrFindOpen = !state.reqHdrFindOpen; refreshReqHdr(); break;
     case 'copy':
-      qCopyText(pairs.map(p => p[0] + ': ' + p[1]).join('\n'), '已复制');
+      qCopyText(pairs.map(p => p[0] + ': ' + p[1]).join('\n'), QI18N.t('common.copied'));
       break;
     case 'json': {
       const o = {};
       pairs.forEach(p => { o[p[0]] = p[1]; });
-      qCopyText(JSON.stringify(o, null, 2), '已复制为 JSON');
+      qCopyText(JSON.stringify(o, null, 2), QI18N.t('df.copied_json'));
       break;
     }
   }
@@ -829,7 +829,7 @@ window.QKVOverlay = (function(){
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'bpbtn mini qkv-json-act';
-      btn.textContent = 'JSON 格式化编辑';
+      btn.textContent = QI18N.t('df.json_fmt_edit');
       btn.addEventListener('mousedown', (ev) => { ev.preventDefault(); ev.stopPropagation(); });
       btn.addEventListener('click', (ev) => {
         ev.preventDefault();
@@ -990,7 +990,7 @@ function bindHdrFindBar(side, f){
   state[curKey] = 0;
   hits.forEach((h, i) => h.classList.toggle('cur', i === 0));
   const cnt = bar.querySelector('[data-hf="count"]');
-  if(cnt) cnt.textContent = hits.length ? ('1/' + hits.length) : ((side === 'req' ? state.reqHdrFind : state.respHdrFind) ? '无结果' : '');
+  if(cnt) cnt.textContent = hits.length ? ('1/' + hits.length) : ((side === 'req' ? state.reqHdrFind : state.respHdrFind) ? QI18N.t('common.no_results') : '');
   if(hits.length) ensureHitVisible(hits[0]);
 }
 function bindReqHeader(f){
@@ -1271,7 +1271,7 @@ function partImageDataURL(p){
 function renderMultipartField(p, i){
   if(!p.filename) return roField(partText(p), 'v');
   const img = isImagePart(p);
-  const title = img ? (p.bytes ? '点击预览图片' : '未捕获到原始字节，无法预览') : (p.contentType || '文件');
+  const title = img ? (p.bytes ? QI18N.t('df.click_preview_img') : QI18N.t('df.no_bytes_preview')) : (p.contentType || QI18N.t('df.file_word'));
   return `<div class="mp-file${img && p.bytes ? ' mp-img' : ''}" data-mp-idx="${i}" tabindex="0" role="button" title="${esc(title)}">
       <span class="mp-fname">${esc(p.filename)}</span>
       <span class="mp-fsize">${fmtSize(p.size)}</span>
@@ -1295,15 +1295,15 @@ function renderReqBody(f){
   // lite：请求体被 ?lite=1 剥离，非图片视图按需拉回正文。
   if(isReqBodyLite(f)){
     if(f._reqBodyLoadErr){
-      return `<div class="det-scroll"><div class="empty-hdr">加载请求体失败：${esc(f._reqBodyLoadErr)}</div></div>`;
+      return `<div class="det-scroll"><div class="empty-hdr">${esc(QI18N.t('df.load_req_body_fail', { msg: f._reqBodyLoadErr }))}</div></div>`;
     }
     ensureReqBodyRaw(f).then(()=>{ const cur = typeof resolveCurrentDetailFlow === 'function' ? resolveCurrentDetailFlow(f, 'req') : (state._detailCache === f ? f : null); if(cur) renderDetailBody(cur); })
       .catch(()=>{ const cur = typeof resolveCurrentDetailFlow === 'function' ? resolveCurrentDetailFlow(f, 'req') : (state._detailCache === f ? f : null); if(cur) renderDetailBody(cur); });
-    return `<div class="det-scroll"><div class="img-loading" aria-busy="true">正在加载请求体…</div></div>`;
+    return `<div class="det-scroll"><div class="img-loading" aria-busy="true">${esc(QI18N.t('df.loading_req_body'))}</div></div>`;
   }
   if(view === 'multiparts' || view === 'urlencode'){
     if(plan.spec) return kvRenderTable(plan.spec, f, 'req');
-    return `<div class="det-scroll"><div class="empty-hdr">（无表单字段）</div></div>`;
+    return `<div class="det-scroll"><div class="empty-hdr">${esc(QI18N.t('df.no_form_fields'))}</div></div>`;
   }
   if(view === 'hex'){
     return `<div class="det-scroll"><div class="hex-view-inner">${renderHexView(reqBodyBytes(f))}</div></div>`;
@@ -1316,16 +1316,16 @@ function renderReqBody(f){
   const _clsReqV = classifyBody(f.reqBody || '', _bytesReqV, _ctReqV, f.url);
   if(view === 'json'){
     const jb = f.reqBody || '';
-    if(!jb.trim()) return `<div class="det-scroll"><div class="empty-hdr">（无请求体）</div></div>`;
+    if(!jb.trim()) return `<div class="det-scroll"><div class="empty-hdr">${esc(QI18N.t('fa.no_req_body'))}</div></div>`;
     if(_clsReqV.kind === 'binary') return binPlaceholder(_clsReqV.reason);
     return `<div class="det-scroll${wrapped?' wrap':''}">${renderJSONView(jb, { bytes: _bytesReqV, ct: _ctReqV, url: f.url, id: f.id, part: 'reqjson', wrap: wrapped })}</div>`;
   }
-  if(isBinaryReqBody(f)) return binPlaceholder(_clsReqV.reason || '二进制内容');
+  if(isBinaryReqBody(f)) return binPlaceholder(_clsReqV.reason || QI18N.t('df.bin_content'));
   const raw = f.reqBody || '';
   if(!raw && raw !== '0'){
-    if(f.isWebSocket) return `<div class="det-scroll"><div class="empty-hdr">（WebSocket 升级会话，上行消息请切换至「WebSocket」页签查看）</div></div>`;
-    if(f.tunnel && !f.reqBodyBase64 && !f.reqBodyFile) return `<div class="det-scroll"><div class="empty-hdr">（未解密隧道，无法查看明文请求内容）</div></div>`;
-    return `<div class="det-scroll"><div class="empty-hdr">（无请求体）</div></div>`;
+    if(f.isWebSocket) return `<div class="det-scroll"><div class="empty-hdr">${esc(QI18N.t('df.ws_req_hint'))}</div></div>`;
+    if(f.tunnel && !f.reqBodyBase64 && !f.reqBodyFile) return `<div class="det-scroll"><div class="empty-hdr">${esc(QI18N.t('df.tunnel_req_hint'))}</div></div>`;
+    return `<div class="det-scroll"><div class="empty-hdr">${esc(QI18N.t('fa.no_req_body'))}</div></div>`;
   }
   return `<div class="det-scroll${wrapped?' wrap':''}"><div class="raw-view-inner">${renderRawViewInline(raw, _clsReqV.lang, { bytes: _bytesReqV, ct: _ctReqV, url: f.url, id: f.id, part: 'reqtext', wrap: wrapped })}</div></div>`;
 }
@@ -1342,7 +1342,7 @@ function roField(text, kind){
 // Cookies：两列只读键值表
 function renderReqCookies(f){
   const cookies = parseCookies(f);
-  if(!cookies.length) return `<div class="det-scroll"><div class="empty-hdr">无 Cookies</div></div>`;
+  if(!cookies.length) return `<div class="det-scroll"><div class="empty-hdr">${esc(QI18N.t('df.no_cookies'))}</div></div>`;
   const rows = cookies.map(([k,v]) =>
     `<tr><td class="cookie-k">${roField(k,'k')}</td><td class="cookie-v">${roField(v,'v')}</td></tr>`
   ).join('');
@@ -1411,29 +1411,36 @@ function xmlPretty(src){
   return out.join('\n');
 }
 
-// XML 体：按 **XML 词法**逐行着色。复用 JSON 的配色类（零新增 CSS）：
-// 标签/属性名 → .jk（同 key）、属性值 → .js（同字符串）、注释与声明 → .jb。
-// ⚠ 不能直接套 syntaxLine —— 它按 JSON 语义切 token，XML 里会把整个标签当成字符串。
+// XML 体：按 **XML 词法**逐行着色，与 hljs xml / CM6 / XML Tree 保持一致：
+// 注释 → .kc（--hl-comment）、声明 → .hljs-meta（--hl-meta）、尖括号 → .hljs-tag（--hl-tag）、
+// 标签名 → .kg（--hl-name）、属性名 → .ka（--hl-attr）、等号 → .jp（--hl-punctuation）、属性值 → .js（--hl-string）。
 function syntaxLineXml(line){
   let out = '', i = 0; const n = line.length;
   while(i < n){
     if(line.startsWith('<!--', i)){
       const j = line.indexOf('-->', i + 4);
       const end = j < 0 ? n : j + 3;
-      out += `<span class="jb">${esc(line.slice(i, end))}</span>`;
+      out += `<span class="kc">${esc(line.slice(i, end))}</span>`;
       i = end; continue;
     }
     if(line[i] === '<'){
       const j = line.indexOf('>', i);
       const end = j < 0 ? n : j + 1;
       const seg = line.slice(i, end);
-      // 属性值（引号内）用字符串色，其余（标签名/属性名/尖括号）用 key 色
-      out += seg.replace(/"[^"]*"|'[^']*'/g, (m) => '\u0000' + m + '\u0000')
-        .split('\u0000')
-        .map((part, k) => k % 2 === 1
-          ? `<span class="js">${esc(part)}</span>`
-          : `<span class="jk">${esc(part)}</span>`)
-        .join('');
+      if(/^<[?!]/.test(seg)){
+        out += `<span class="hljs-meta">${esc(seg)}</span>`;
+        i = end; continue;
+      }
+      const m = /^(<\/?)([A-Za-z_][\w:.-]*)([\s\S]*?)(\/?>)?$/.exec(seg);
+      if(m){
+        const open = m[1], tagName = m[2], rest = m[3] || '', close = m[4] || '';
+        const attrHtml = rest.replace(/([A-Za-z_][\w:.-]*)(\s*)(=)(\s*)("[^"]*"|'[^']*')/g,
+          (_all, k, s1, eq, s2, v) => `<span class="ka">${esc(k)}</span>${esc(s1)}<span class="jp">${eq}</span>${esc(s2)}<span class="js">${esc(v)}</span>`
+        );
+        out += `<span class="hljs-tag">${esc(open)}</span><span class="kg">${esc(tagName)}</span>${attrHtml}${close ? `<span class="hljs-tag">${esc(close)}</span>` : ''}`;
+      } else {
+        out += `<span class="hljs-tag">${esc(seg)}</span>`;
+      }
       i = end; continue;
     }
     const j = line.indexOf('<', i);
@@ -1513,7 +1520,7 @@ function renderRespRawText(f, opts){
   }
   if(!f._largeRawLoaded && respBodyOver(f, LARGE_RAW_MAX)){
     const rows = headHtml.map((inner, i) => `<div class="rawrow"><span class="rawln">${i + 1}</span><span class="rawtext${i === headHtml.length - 1 ? ' hl-sep' : ''}">${inner}</span></div>`);
-    rows.push(`<div class="rawrow"><span class="rawln"></span><span class="rawtext rh-oversize" id="respRawLarge" title="双击加载大文本数据">&lt;...&gt;</span></div>`);
+    rows.push(`<div class="rawrow"><span class="rawln"></span><span class="rawtext rh-oversize" id="respRawLarge" data-tip="${esc(QI18N.t('df.dblclick_big_text'))}">&lt;...&gt;</span></div>`);
     return `<div class="det-scroll${wantWrap ? ' wrap' : ''}"><div class="raw-view">${rows.join('')}</div></div>`;
   }
   const lineCnt = qhlRawLineCount(bodyFull);

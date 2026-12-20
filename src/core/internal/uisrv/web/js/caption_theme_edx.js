@@ -3,7 +3,7 @@ async function histRename(bid){
   const b = histFindBatch(bid); if(!b) return;
   const timeTxt = fmtBatchLabel(b);
   const name = await openNameDialog({
-    title:'重命名历史记录', label:'名称', value: histBatchName(b),
+    title:t('history.rename_title'), label:t('history.rename_label'), value: histBatchName(b),
     // （需求2）：**禁止同名** —— 与其它批次的「自定义名」或「默认时间名」都比；
     // 命中则 toast 提醒并**保留弹窗**（closeNameDialog 见到非空返回值会拒绝关闭）
     validate: (v) => {
@@ -16,7 +16,7 @@ async function histRename(bid){
         const custom = String(x.name || '').trim();
         return (custom && custom === nm) || fmtBatchLabel(x) === nm;
       });
-      return dup ? '已存在同名历史记录，请换一个名字' : '';
+      return dup ? t('history.rename_dup') : '';
     },
   });
   if(name == null) return;
@@ -25,12 +25,12 @@ async function histRename(bid){
   try{
     await histPost('/batch/' + encodeURIComponent(bid) + '/rename', { name: nextName });
   }catch(e){
-    toast('重命名失败：' + (e && e.message ? e.message : e));
+    toast(t('history.rename_failed', { msg: (e && e.message ? e.message : e) }));
     return;
   }
   b.name = nextName;
   renderHistory(); renderListTabs();
-  toast('已重命名');
+  toast(t('history.renamed'));
 }
 async function histDeleteOne(bid){
   const b = histFindBatch(bid); if(!b) return;
@@ -38,8 +38,8 @@ async function histDeleteOne(bid){
   const ok = await openConfirm({
     // （需求1）：名字**加黑**（只历史这一条；其余 7 类删除弹窗不加黑）。
     // 走 openConfirm 的 html 分支 ⇒ 名字必须 esc（防注入）。
-    html: '确定永久删除历史记录 <b>' + esc(nm) + '</b> ？',
-    okText: '删除',
+    html: t('history.delete_confirm_html', { name: esc(nm) }),
+    okText: t('common.delete'),
   });
   if(!ok) return;
   const i = (histState.batches || []).findIndex(x => x.id === bid);
@@ -47,7 +47,7 @@ async function histDeleteOne(bid){
   try{
     await histApi('/batch/' + encodeURIComponent(bid), { method:'DELETE' });
   }catch(e){
-    toast('删除历史记录失败：' + (e && e.message ? e.message : e));
+    toast(t('history.delete_failed', { msg: (e && e.message ? e.message : e) }));
     return;
   }
   const curIdx = (histState.batches || []).findIndex(x => x.id === bid);
@@ -57,18 +57,18 @@ async function histDeleteOne(bid){
   if(histState.expanded) delete histState.expanded[bid];
   renderHistory();
   if(state.listTab === 'batch:' + bid) setActiveListTab('live'); else renderListTabs();
-  toast('已删除历史记录');
+  toast(t('history.deleted'));
 }
 // 清空：**保留星标批次**
 async function histClearAll(){
   const total = (histState.batches || []).length;
-  if(!total){ toast('暂无历史记录'); return; }
-  const ok = await openConfirm({ html:'确定永久删除全部历史记录（星标除外）？', okText:'删除' });
+  if(!total){ toast(t('history.empty')); return; }
+  const ok = await openConfirm({ html:t('history.clear_all_confirm_html'), okText:t('common.delete') });
   if(!ok) return;
   try{
     await histApi('/clear?keepStar=1', { method:'DELETE' });
   }catch(e){
-    toast('清空历史记录失败：' + (e && e.message ? e.message : e));
+    toast(t('history.clear_failed', { msg: (e && e.message ? e.message : e) }));
     return;
   }
   const kept = (histState.batches || []).filter(b => b.star);
@@ -84,7 +84,7 @@ async function histClearAll(){
   } else {
     renderListTabs();
   }
-  toast(kept.length ? ('已删除 ' + (total - kept.length) + ' 个历史记录（保留 ' + kept.length + ' 个星标）') : '历史记录已清空');
+  toast(kept.length ? t('history.cleared_keep_star', { removed: (total - kept.length), kept: kept.length }) : t('history.cleared'));
 }
 
 // ---------- 需求1：左侧面板开合 + 列表区 tab 顺序 记忆 ----------
@@ -171,55 +171,55 @@ function tabFlowCount(key){
 }
 // 导出某个 tab 的全部会话为 HAR（批次 tab 送本地存档，调试 tab 送「全部」由内核取）
 async function exportTabHar(key){
-  if(!state.coreOnline){ toast('内核未连接，无法导出'); return; }
+  if(!state.coreOnline){ toast(t('io.offline_export')); return; }
   const isBatch = String(key).indexOf('batch:') === 0;
   if(isBatch){
     const id = String(key).slice(6);
     if(isFileTabId(id)){
       await ensureFileTabLoaded(id);
       const _ft = fileTabById(id);
-      if(!_ft || !Array.isArray(_ft.flows)){ toast('文件标签尚未加载完成，请稍后重试'); return; }
-      if(!_ft.flows.length){ toast('这个标签里没有可导出的会话'); return; }
-      await exportPayload('har', { batchId: id, ids: [] }, '本文件 ' + _ft.flows.length + ' 条');
+      if(!_ft || !Array.isArray(_ft.flows)){ toast(t('io.file_tab_loading')); return; }
+      if(!_ft.flows.length){ toast(t('io.no_export_flows')); return; }
+      await exportPayload('har', { batchId: id, ids: [] }, t('io.export_file_label', { n: _ft.flows.length }));
       return;
     }
     if(!isFavTabId(id)) await ensureBatchFlows(id);   // 明细懒加载：导出前先拉齐
     const _bb = (histState.batches || []).find(x => x.id === id);
     if(!isFavTabId(id) && _bb && _bb._loadErr && !Array.isArray(_bb.flows)){
-      toast('历史详情加载失败，请稍后重试'); return;   // 别把「加载失败」说成「没有会话」
+      toast(t('io.history_load_fail')); return;   // 别把「加载失败」说成「没有会话」
     }
     const flows = isFavTabId(id)
       ? favFlows(favFolderIdOfTab(id))
       : ((_bb && _bb.flows) || []);
-    if(!flows.length){ toast('这个标签里没有可导出的会话'); return; }
+    if(!flows.length){ toast(t('io.no_export_flows')); return; }
     // 同 exportFlowsFile：批次只有摘要，必须由内核回历史库取完整件。
     if(isFavTabId(id)){
       const ids = flows.map(f => String(f.id || '')).filter(x => x && x.indexOf('url:') !== 0);
-      if(!ids.length){ toast('这个标签里没有可导出的完整会话'); return; }
-      await exportPayload('har', { ids }, '本批 ' + ids.length + ' 条');
+      if(!ids.length){ toast(t('io.no_export_complete_flows')); return; }
+      await exportPayload('har', { ids }, t('io.export_batch_label', { n: ids.length }));
     }else{
-      await exportPayload('har', { batchId: id, ids: [] }, '本批 ' + flows.length + ' 条');
+      await exportPayload('har', { batchId: id, ids: [] }, t('io.export_batch_label', { n: flows.length }));
     }
     return;
   }
-  await exportPayload('har', { ids: [] }, '调试列表全部');   // 空 ids = 内核侧全部实时会话
+  await exportPayload('har', { ids: [] }, t('io.export_all_debug'));   // 空 ids = 内核侧全部实时会话
 }
 
 // importFlowsFile kind = 'auto' | 'har' | 'flow'
 // 桌面壳先走原生「打开」拿真实路径（同一文件常驻标签）；无头内核 501 时退回浏览器文件输入，
 // 读到的文本按内存标签打开，绝不落进抓包历史。
 async function importFlowsFile(kind){
-  if(!state.coreOnline){ toast('内核未连接，无法导入'); return; }
+  if(!state.coreOnline){ toast(t('io.offline_import')); return; }
   try{
     const res = await fetch(CORE + '/api/openfile', {
       method:'POST', headers:{'Content-Type':'application/json'},
-      body: JSON.stringify({ dir:'', title:'打开抓包文件' }),
+      body: JSON.stringify({ dir:'', title:t('io.open_capture_title') }),
     });
     if(res.status === 501) return importFlowsFromInput(kind);
     if(!res.ok){
       let msg = '';
       try{ const e = await res.json(); msg = (e && e.error) || ''; }catch(e){}
-      toast('打开文件失败：' + (msg || ('内核返回 ' + res.status)));
+      toast(t('io.open_failed', { msg: (msg || t('io.core_status', { status: res.status })) }));
       return;
     }
     let d = null;
@@ -229,7 +229,7 @@ async function importFlowsFile(kind){
       for(const p of d.paths) await openFileTabByPath(p);
       return;
     }
-    toast((d && d.error) || '没有选择可打开的文件');
+    toast((d && d.error) || t('io.no_file_selected'));
   }catch(e){
     // 桌面桥不可用（无头内核 / 纯浏览器）⇒ 退回浏览器文件输入
     importFlowsFromInput(kind);
@@ -246,8 +246,8 @@ function importFlowsFromInput(kind){
     const file = inp.files && inp.files[0];
     if(!file) return;
     let text = '';
-    try{ text = await file.text(); }catch(e){ toast('读取文件失败'); return; }
-    if(!text.trim()){ toast('文件是空的'); return; }
+    try{ text = await file.text(); }catch(e){ toast(t('io.read_failed')); return; }
+    if(!text.trim()){ toast(t('io.file_empty')); return; }
     await openMemoryFileTab(text, file.name, auto ? sniffImportKind(text) : kind);
   };
   inp.click();
@@ -256,22 +256,22 @@ function importFlowsFromInput(kind){
 // importFlowsText：把一份 HAR / .flow 文本交给内核导入并落成历史批次。
 // 抽出来是为了让「文件 → 打开」与「拖拽到窗口」共用同一条链（否则两处行为会分叉）。
 async function importFlowsText(kind, text){
-  if(!state.coreOnline){ toast('内核未连接，无法导入'); return false; }
-  if(!String(text || '').trim()){ toast('文件是空的'); return false; }
+  if(!state.coreOnline){ toast(t('io.offline_import')); return false; }
+  if(!String(text || '').trim()){ toast(t('io.file_empty')); return false; }
   try{
     const res = await coreFetch(CORE + '/api/import/' + kind, {
       method:'POST', headers:{'Content-Type':'application/json'}, body: text,
     });
-    if(!res.ok){ toast('导入失败：内核返回 ' + res.status); return false; }
+    if(!res.ok){ toast(t('io.import_failed_msg', { msg: t('io.core_status', { status: res.status }) })); return false; }
     const d = await res.json();
-    if(!d || !d.ok){ toast('导入失败：' + ((d && d.error) || '未知错误')); return false; }
-    const n = importFlowsToHistory(d.flows || [], (kind === 'har' ? '导入 HAR' : '导入 .flow'));
-    if(!n){ toast('文件里没有可导入的会话'); return false; }
-    const warn = (d.warnings && d.warnings.length) ? ('；' + d.warnings.length + ' 处降级：' + d.warnings[0]) : '';
-    toast('已导入 ' + n + ' 条到新历史批次' + warn);
+    if(!d || !d.ok){ toast(t('io.import_failed_msg', { msg: ((d && d.error) || t('io.unknown_error')) })); return false; }
+    const n = importFlowsToHistory(d.flows || [], (kind === 'har' ? t('io.import_har_label') : t('io.import_flow_label')));
+    if(!n){ toast(t('io.no_import_flows')); return false; }
+    const warn = (d.warnings && d.warnings.length) ? t('io.degrade_warn_semi', { n: d.warnings.length, msg: d.warnings[0] }) : '';
+    toast(t('io.imported_batch', { n: n, warn: warn }));
     return true;   // 供「打开最近」判断是否真的导入成功
   }catch(e){
-    toast('导入失败：' + coreErrText(e));
+    toast(t('io.import_failed_msg', { msg: coreErrText(e) }));
     return false;
   }
 }
@@ -329,12 +329,12 @@ function resolveDroppedFilePaths(files){
   });
 }
 async function importDroppedFiles(files){
-  if(!state.coreOnline){ toast('内核未连接，无法导入'); return; }
+  if(!state.coreOnline){ toast(t('io.offline_import')); return; }
   const valid = [];
   for(const file of files){
     const name = String((file && file.name) || '').toLowerCase();
     if(!(name.endsWith('.har') || name.endsWith('.flow') || name.endsWith('.json'))){
-      toast('只能拖入 .har / .flow / .json 文件：' + name);
+      toast(t('io.drop_ext_only', { name: name }));
       continue;
     }
     valid.push(file);
@@ -347,7 +347,7 @@ async function importDroppedFiles(files){
   }
   for(const file of valid){
     let text = '';
-    try{ text = await file.text(); }catch(err){ toast('读取文件失败：' + file.name); continue; }
+    try{ text = await file.text(); }catch(err){ toast(t('io.read_failed_name', { name: file.name })); continue; }
     await openMemoryFileTab(text, file.name, sniffImportKind(text));
   }
 }
@@ -363,17 +363,17 @@ function sniffImportKind(text){
 async function openFileTabByPath(path, opts){
   opts = opts || {};
   const p = String(path || '').trim();
-  if(!p){ toast('没有可打开的文件路径'); return false; }
-  if(!state.coreOnline){ toast('内核未连接，无法打开文件'); return false; }
+  if(!p){ toast(t('io.no_open_path')); return false; }
+  if(!state.coreOnline){ toast(t('io.offline_open')); return false; }
   let d = null;
   try{
     const res = await coreFetch(CORE + '/api/import/tab/open', {
       method:'POST', headers:{'Content-Type':'application/json'},
       body: JSON.stringify({ path: p, id: opts.id || '', name: opts.name || '' }),
     });
-    if(!res.ok){ toast('打开文件失败：内核返回 ' + res.status); return false; }
+    if(!res.ok){ toast(t('io.open_failed', { msg: t('io.core_status', { status: res.status }) })); return false; }
     d = await res.json();
-  }catch(e){ toast('打开文件失败：' + coreErrText(e)); return false; }
+  }catch(e){ toast(t('io.open_failed', { msg: coreErrText(e) })); return false; }
   if(d && d.missing){
     const mid = opts.id || ('file:missing-' + Date.now());
     const name = opts.name || String(p).split(/[\\/]/).pop() || p;
@@ -385,7 +385,7 @@ async function openFileTabByPath(path, opts){
     setActiveListTab('batch:' + mid);
     return false;
   }
-  if(!d || !d.ok){ toast((d && d.error) || '导入失败'); return false; }
+  if(!d || !d.ok){ toast((d && d.error) || t('io.import_failed')); return false; }
   const flows = Array.isArray(d.flows) ? d.flows : [];
   fileTabs.set(d.id, { id:d.id, path:d.path || p, name:d.name || '', kind:d.kind || '',
     memoryOnly:!!d.memoryOnly, flows:flows, count:Number(d.count) || flows.length,
@@ -395,47 +395,47 @@ async function openFileTabByPath(path, opts){
   saveFileTabs();
   if(!d.memoryOnly && d.path && typeof recentFilesPush === 'function') recentFilesPush(d.path, d.name || '');
   setActiveListTab('batch:' + d.id);
-  if(d.warnings && d.warnings.length) toast(d.warnings.length + ' 处降级：' + d.warnings[0]);
+  if(d.warnings && d.warnings.length) toast(t('io.degrade_warn', { n: d.warnings.length, msg: d.warnings[0] }));
   return true;
 }
 // ensureFileTabLoaded 懒加载文件标签的会话明细；force=true 用于「重试」。
 async function ensureFileTabLoaded(id, force){
-  const t = fileTabById(id);
-  if(!t) return null;
-  if(Array.isArray(t.flows) && !force) return t;
-  if(t._loadP && !force) return t._loadP;
-  if(t._missing && !force) return t;
-  if(t.memoryOnly){ t._loadErr = '内存会话内容已释放，请重新导入'; return t; }
-  if(!t.path) return t;
-  t._loading = true; t._loadErr = ''; t._missing = false;
-  if(state.listTab === 'batch:' + t.id) renderList();
-  t._loadP = (async function(){
+  const tab = fileTabById(id);
+  if(!tab) return null;
+  if(Array.isArray(tab.flows) && !force) return tab;
+  if(tab._loadP && !force) return tab._loadP;
+  if(tab._missing && !force) return tab;
+  if(tab.memoryOnly){ tab._loadErr = t('io.mem_released'); return tab; }
+  if(!tab.path) return tab;
+  tab._loading = true; tab._loadErr = ''; tab._missing = false;
+  if(state.listTab === 'batch:' + tab.id) renderList();
+  tab._loadP = (async function(){
     try{
       const res = await fetch(CORE + '/api/import/tab/open', {
         method:'POST', headers:{'Content-Type':'application/json'},
-        body: JSON.stringify({ id:t.id, path:t.path, name:t.name }),
+        body: JSON.stringify({ id:tab.id, path:tab.path, name:tab.name }),
       });
       let d = null;
       try{ d = await res.json(); }catch(e){ d = null; }
       if(!res.ok){
-        t._loadErr = (d && d.error) || ('内核返回 ' + res.status);
+        tab._loadErr = (d && d.error) || t('io.core_status', { status: res.status });
       } else if(d && d.missing){
-        t.flows = null; t._missing = true; t._missingPath = d.path || t.path; t._loadErr = '';
+        tab.flows = null; tab._missing = true; tab._missingPath = d.path || tab.path; tab._loadErr = '';
       } else if(d && d.ok){
-        t.flows = Array.isArray(d.flows) ? d.flows : [];
-        t.count = Number(d.count) || t.flows.length;
-        t.path = d.path || t.path;
-        t.name = d.name || t.name;
-        t._missing = false; t._loadErr = '';
+        tab.flows = Array.isArray(d.flows) ? d.flows : [];
+        tab.count = Number(d.count) || tab.flows.length;
+        tab.path = d.path || tab.path;
+        tab.name = d.name || tab.name;
+        tab._missing = false; tab._loadErr = '';
         saveFileTabs();
       } else {
-        t._loadErr = (d && d.error) || '加载失败';
+        tab._loadErr = (d && d.error) || t('io.load_failed');
       }
     }catch(e){
-      t._loadErr = (e && e.message) || '加载失败';
+      tab._loadErr = (e && e.message) || t('io.load_failed');
     }finally{
-      t._loading = false; t._loadP = null;
-      if(state.listTab === 'batch:' + t.id){
+      tab._loading = false; tab._loadP = null;
+      if(state.listTab === 'batch:' + tab.id){
         renderList();
         renderListTabs();
         updateSelCount();
@@ -444,22 +444,22 @@ async function ensureFileTabLoaded(id, force){
         updateFindStats();
       }
     }
-    return t;
+    return tab;
   })();
-  return t._loadP;
+  return tab._loadP;
 }
 // openMemoryFileTab 把一段文本（剪贴板 / 浏览器文件输入）挂成内存标签，不落盘、不写抓包历史。
 async function openMemoryFileTab(text, name, kind){
   const s = String(text || '');
-  if(!s.trim()){ toast('没有可导入的内容'); return false; }
-  if(!state.coreOnline){ toast('内核未连接，无法导入'); return false; }
+  if(!s.trim()){ toast(t('io.nothing_to_import')); return false; }
+  if(!state.coreOnline){ toast(t('io.offline_import')); return false; }
   try{
     const res = await coreFetch(CORE + '/api/import/tab/open', {
       method:'POST', headers:{'Content-Type':'application/json'},
-      body: JSON.stringify({ text:s, name:name || '导入会话', kind:kind || sniffImportKind(s) }),
+      body: JSON.stringify({ text:s, name:name || t('io.import_default_name'), kind:kind || sniffImportKind(s) }),
     });
     const d = await res.json().catch(function(){ return {}; });
-    if(!res.ok || !d.ok){ toast((d && d.error) || '导入失败'); return false; }
+    if(!res.ok || !d.ok){ toast((d && d.error) || t('io.import_failed')); return false; }
     const flows = Array.isArray(d.flows) ? d.flows : [];
     fileTabs.set(d.id, { id:d.id, path:'', name:d.name || name || '', kind:d.kind || kind || '',
       memoryOnly:true, flows:flows, count:Number(d.count) || flows.length,
@@ -467,9 +467,9 @@ async function openMemoryFileTab(text, name, kind){
     state.openTabs = state.openTabs || [];
     if(state.openTabs.indexOf(d.id) < 0) state.openTabs.push(d.id);
     setActiveListTab('batch:' + d.id);
-    if(d.warnings && d.warnings.length) toast(d.warnings.length + ' 处降级：' + d.warnings[0]);
+    if(d.warnings && d.warnings.length) toast(t('io.degrade_warn', { n: d.warnings.length, msg: d.warnings[0] }));
     return true;
-  }catch(e){ toast('导入失败：' + coreErrText(e)); return false; }
+  }catch(e){ toast(t('io.import_failed_msg', { msg: coreErrText(e) })); return false; }
 }
 
 // importFlowsToHistory 把导入的会话落成一个历史批次（可像抓到的批次一样查看 / 重发 / 再导出）。
@@ -491,7 +491,7 @@ function importFlowsToHistory(flows, reason){
     startedAt: tsList.length ? Math.min(...tsList) : stamp,
     endedAt: stamp,
     count: fresh.length,
-    reason: reason || '导入',
+    reason: reason || t('io.import_reason'),
     flows: fresh,
   };
   histState.batches.unshift(batch);
@@ -505,23 +505,23 @@ function importFlowsToHistory(flows, reason){
   return fresh.length;
 }
 
-async function setProxyType(t){
+async function setProxyType(ptype){
   try{
     const d = await coreRequestJson('/api/proxy/config', {
       method:'POST', headers:{'Content-Type':'application/json'},
-      body: JSON.stringify({ proxyType: t })
+      body: JSON.stringify({ proxyType: ptype })
     });
     if(d && d.ok){
       const ptSel = $('#setProxyType');
       if(ptSel){
-        ptSel.value = t === 'socks5' ? 'socks5' : 'http';
+        ptSel.value = ptype === 'socks5' ? 'socks5' : 'http';
         if(typeof qsSyncEl === 'function') qsSyncEl(ptSel);
       }
-      if(_menuCfg) _menuCfg.proxyType = t;
+      if(_menuCfg) _menuCfg.proxyType = ptype;
       if(typeof signalCrossWindowSync === 'function') signalCrossWindowSync();
-      toast('系统代理类型：' + (t === 'socks5' ? 'Socks' : 'Web'));
-    } else toast((d && d.error) || '切换失败');
-  }catch(e){ toast('切换失败：' + coreErrText(e)); }
+      toast(t('io.sys_proxy_type', { type: (ptype === 'socks5' ? 'Socks' : 'Web') }));
+    } else toast((d && d.error) || t('io.switch_failed'));
+  }catch(e){ toast(t('io.switch_failed_msg', { msg: coreErrText(e) })); }
 }
 
 function bindMenuBar(){
@@ -634,7 +634,7 @@ function bindMenuBar(){
         })
         .catch(err => {
           if(subItem !== key) return;
-          paint([{ id:'__err', t:'读取失败：' + (err && err.message || err), dis:true }]);
+          paint([{ id:'__err', t:t('io.read_failed_msg', { msg: (err && err.message || err) }), dis:true }]);
           if(subAnchor && subAnchor.isConnected && !sub.hidden) placeMenuPop(sub, subAnchor);
           if(window.SUBHOVER && typeof SUBHOVER.remeasure === 'function'){
             try{ SUBHOVER.remeasure(key); }catch(e){}
@@ -669,7 +669,8 @@ function bindMenuBar(){
     let html = `<div class="md-head">${def.label}</div>`;
     html += def.items.map((it, i)=>{
       if(it.sep) return `<div class="md-sep"></div>`;
-      const kRaw = it.k ? (window.QPLAT ? QPLAT.formatShortcut(it.k) : it.k) : '';
+      const kBase = (window.QSC && typeof QSC.menuShortcut === 'function') ? QSC.menuShortcut(key, it) : (it.k || '');
+      const kRaw = kBase ? (window.QPLAT ? QPLAT.formatShortcut(kBase) : kBase) : '';
       const k = kRaw ? `<span class="md-key">${kRaw}</span>` : '';
       // （需求4）：带 sub 的项是「两级菜单」的父项 —— 行尾给当前值 + › 箭头
       // （悬停/点击向右展开子菜单，见 openSub）。
@@ -753,7 +754,7 @@ function bindMenuBar(){
     const item = def && def.items[+it.dataset.mi];
     // 置灰项只提示原因，不关闭菜单也不执行 act
     if(item && item.disabled){
-      toast(it.dataset.why || '当前版本不支持');
+      toast(it.dataset.why || t('io.unsupported_version'));
       return;
     }
     const keepOpen = !!(item && item.keepOpen);
@@ -775,7 +776,7 @@ function bindMenuBar(){
             }
           });
         }
-      }catch(err){ toast('操作失败：' + err.message); }
+      }catch(err){ toast(t('io.op_failed_msg', { msg: err.message })); }
     }
   });
 
@@ -883,7 +884,7 @@ function bindMenuBar(){
     const grp = e.target.closest('[data-ms3]');
     if(grp){
       if(grp.classList.contains('dis')){
-        toast(grp.dataset.why || '当前版本不支持');
+        toast(grp.dataset.why || t('io.unsupported_version'));
         return;
       }
       openSub3(grp, subList[+grp.dataset.ms3]);
@@ -893,7 +894,7 @@ function bindMenuBar(){
     if(!b) return;
     // 子项置灰：仅提示原因，不关闭菜单（方便直接点顶部「启用」）
     if(b.classList.contains('dis')){
-      toast(b.dataset.why || '当前版本不支持');
+      toast(b.dataset.why || t('io.unsupported_version'));
       return;
     }
     const it = subItem;
@@ -913,7 +914,7 @@ function bindMenuBar(){
             }
           });
         }
-      }catch(err){ toast('操作失败：' + err.message); }
+      }catch(err){ toast(t('io.op_failed_msg', { msg: err.message })); }
     }
   };
   sub.addEventListener('click', handleSubItemClick);

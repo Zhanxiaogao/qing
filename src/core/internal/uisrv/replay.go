@@ -19,6 +19,7 @@ package uisrv
 // （只有 API 层知道自己的监听地址 —— 从 r.Host 就能读到）。
 
 import (
+	"qing/core/internal/i18n"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -64,7 +65,7 @@ func (a *Server) handleReplay(w http.ResponseWriter, r *http.Request) {
 
 	// ids 优先：内核里那份就是「当初真实发出去的」
 	if len(in.IDs) > 1 {
-		http.Error(w, "多条请用 /api/replay-batch", http.StatusBadRequest)
+		http.Error(w, a.tReq(r, i18n.KeyCoreErrReplayUseBatch), http.StatusBadRequest)
 		return
 	}
 	if len(in.IDs) == 1 {
@@ -119,7 +120,7 @@ func (a *Server) handleReplay(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if in.Spec == nil {
-		http.Error(w, "需要 ids 或 spec", http.StatusBadRequest)
+		http.Error(w, a.tReq(r, i18n.KeyCoreErrReplayNeedIdsOrSpec), http.StatusBadRequest)
 		return
 	}
 	if msg := selfLoopReason(parseURLOrNil(in.Spec.URL), r.Host); msg != "" {
@@ -164,13 +165,13 @@ func specForReplayID(s *proxy.Server, id string, override *proxy.ReplaySpec) (pr
 	f := s.FlowByID(id)
 	switch {
 	case f == nil:
-		return proxy.ReplaySpec{}, fmt.Errorf("会话已不在内核里（可能被新流量挤出或已清空）")
+		return proxy.ReplaySpec{}, fmt.Errorf("%s", i18n.TActive(i18n.KeyCoreReplayFlowGone))
 	case f.IsWebSocket:
-		return proxy.ReplaySpec{}, fmt.Errorf("WebSocket 会话暂不支持重发")
+		return proxy.ReplaySpec{}, fmt.Errorf("%s", i18n.TActive(i18n.KeyCoreReplayWsUnsupported))
 	case f.ReqTruncated && !s.HasFullRequestBody(f):
-		return proxy.ReplaySpec{}, fmt.Errorf("请求体超过捕获上限被截断，且没有可用的落盘全文，无法原样重发（可在详情面板用「编辑并重发」手动补全）")
+		return proxy.ReplaySpec{}, fmt.Errorf("%s", i18n.TActive(i18n.KeyCoreReplayBodyTruncatedNoSpool))
 	case len(f.ReqHeaders) == 0 && f.URL == "":
-		return proxy.ReplaySpec{}, fmt.Errorf("该会话的请求数据不完整（缺少 URL / 请求头），无法重发")
+		return proxy.ReplaySpec{}, fmt.Errorf("%s", i18n.TActive(i18n.KeyCoreReplayIncompleteReq))
 	}
 	// 去截断：请求体优先取落盘全文（大文件走 BodyFile 流式发送）。
 	spec := s.SpecFromFlowFull(f)
@@ -185,24 +186,24 @@ func specForReplayID(s *proxy.Server, id string, override *proxy.ReplaySpec) (pr
 // specForHistoryFlow 从历史批次读取完整会话（含落盘的 req.bin），构造逐字节保真的重放 spec。
 func (a *Server) specForHistoryFlow(batchID, flowID string) (proxy.ReplaySpec, error) {
 	if a.hist == nil {
-		return proxy.ReplaySpec{}, fmt.Errorf("历史库未初始化")
+		return proxy.ReplaySpec{}, fmt.Errorf("%s", i18n.TActive(i18n.KeyCoreReplayHistUninit))
 	}
 	f, err := a.hist.Flow(batchID, flowID)
 	if err != nil || f == nil {
-		return proxy.ReplaySpec{}, fmt.Errorf("历史记录不存在或已被删除")
+		return proxy.ReplaySpec{}, fmt.Errorf("%s", i18n.TActive(i18n.KeyCoreReplayHistMissing))
 	}
 	switch {
 	case f.IsWebSocket:
-		return proxy.ReplaySpec{}, fmt.Errorf("WebSocket 会话暂不支持重发")
+		return proxy.ReplaySpec{}, fmt.Errorf("%s", i18n.TActive(i18n.KeyCoreReplayWsUnsupported))
 	case len(f.ReqHeaders) == 0 && f.URL == "":
-		return proxy.ReplaySpec{}, fmt.Errorf("该会话的请求数据不完整（缺少 URL / 请求头），无法重发")
+		return proxy.ReplaySpec{}, fmt.Errorf("%s", i18n.TActive(i18n.KeyCoreReplayIncompleteReq))
 	}
 	spec := a.srv.SpecFromFlowFull(f)
 	if spec.BodyFile == "" && strings.TrimSpace(f.ReqBodyFile) != "" {
 		spec.BodyFile = f.ReqBodyFile
 	}
 	if f.ReqTruncated && spec.BodyFile == "" && spec.BodyB64 == "" {
-		return proxy.ReplaySpec{}, fmt.Errorf("请求体已被截断且历史目录无完整原始文件，无法原样重发")
+		return proxy.ReplaySpec{}, fmt.Errorf("%s", i18n.TActive(i18n.KeyCoreReplayHistBodyTruncated))
 	}
 	return spec, nil
 }
@@ -223,7 +224,7 @@ func (a *Server) handleReplayBatch(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if len(in.Specs) == 0 {
-		http.Error(w, "需要 ids 或 specs", http.StatusBadRequest)
+		http.Error(w, a.tReq(r, i18n.KeyCoreErrReplayNeedIdsOrSpecs), http.StatusBadRequest)
 		return
 	}
 
@@ -323,7 +324,7 @@ func selfLoopReason(target *url.URL, uiHost string) string {
 	if tHost != uHost && !isLoopbackAlias(tHost) {
 		return ""
 	}
-	return "重放目标指向本程序自己的管理端口（" + uiHost + "），已拒绝：这会让程序去调用自己的接口。"
+	return i18n.TActive(i18n.KeyCoreReplaySelfLoop, "host", uiHost)
 }
 
 // parseURLOrNil 解析 URL，失败返回 nil（把「为什么解析不了」留给 proxy.Replay 报）。

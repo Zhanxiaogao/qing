@@ -12,9 +12,9 @@ function installCertLocal(){
       if(typeof j.store === 'string') certStore = j.store;
       if(typeof refreshQuickIcons === 'function') refreshQuickIcons();
       if(typeof signalCrossWindowSync === 'function') signalCrossWindowSync();
-      toast(j && j.ok ? ((j.message || '证书已安装到本机') + '，请重启浏览器生效') : (j && j.error || '安装失败'));
+      toast(j && j.ok ? t('cert.local_installed_restart', { msg: (j.message || t('cert.local_installed_default')) }) : (j && j.error || t('cert.install_fail')));
     })
-    .catch(e=>toast('安装失败：' + (e.message || e)));
+    .catch(e=>toast(t('cert.install_fail_msg', { msg: (e.message || e) })));
 }
 
 function closeAndroidCertDialog(){
@@ -57,14 +57,14 @@ function applyAndroidCertView(view, animate){
     if(isMgr && animate) mgrEl.classList.add('ac-view-fwd');
   }
   if(backBtn) backBtn.hidden = !isMgr;
-  if(titleEl) titleEl.textContent = isMgr ? '模块证书管理' : '安装 CA 证书到 Android 设备';
+  if(titleEl) titleEl.textContent = t(isMgr ? 'acert.title_mgr' : 'acert.title_install');
   if(installBtn) installBtn.hidden = isMgr;
   if(rebootBtn) rebootBtn.hidden = isMgr || !androidCertNeedsReboot;
 }
 
 function openAndroidCertManager(){
   if(!androidCertCandidate || !androidCertCandidate.moduleInstalled){
-    toast('当前设备尚未安装证书模块');
+    toast(t('acert.no_module'));
     return;
   }
   renderAndroidCertManager(androidCertCandidate);
@@ -130,23 +130,23 @@ function syncAndroidCertStatusCard(j){
   }
   if(androidCertMode === 'module'){
     if(!j.moduleCanInstall){
-      statusEl.textContent = j.moduleReason || j.status || '当前设备不支持证书模块安装';
+      statusEl.textContent = j.moduleReason || j.status || t('acert.module_unsupported');
     }else if(!j.moduleInstalled){
-      statusEl.textContent = '尚未安装证书模块，可一键刷入并内置当前本机 CA';
+      statusEl.textContent = t('acert.module_not_installed_tip');
     }else if(j.currentCAInstalledInModule){
       statusEl.textContent = j.moduleNeedsUpgrade
-        ? '证书模块已包含当前本机 CA，可选择覆盖并升级模块版本'
-        : '证书模块已就绪，且已包含当前本机 CA';
+        ? t('acert.module_has_ca_upgrade')
+        : t('acert.module_ready_has_ca');
     }else{
-      statusEl.textContent = '已安装证书模块，但尚未包含当前本机 CA';
+      statusEl.textContent = t('acert.module_missing_ca');
     }
   }else{
     if(j.directCanInstall){
       statusEl.textContent = j.directNeedsRemount
-        ? '系统分区当前只读，直写时将尝试安全 remount 后写入当前 CA'
-        : '系统证书目录可写，可直接写入当前本机 CA';
+        ? t('acert.direct_ro_tip')
+        : t('acert.direct_rw_tip');
     }else{
-      statusEl.textContent = j.directReason || j.status || '当前设备不支持直写系统分区';
+      statusEl.textContent = j.directReason || j.status || t('acert.direct_unsupported');
     }
   }
 }
@@ -155,38 +155,38 @@ function syncAndroidCertPrimaryBtn(j){
   const installBtn = document.getElementById('androidCertInstall');
   if(!installBtn) return;
   if(!j){
-    installBtn.textContent = androidCertMode === 'module' ? '安装模块' : '安装';
-    _acSetBtn(installBtn, true, '请先连接并选择一台已授权的 Android 设备');
+    installBtn.textContent = t(androidCertMode === 'module' ? 'acert.btn_install_module' : 'acert.btn_install');
+    _acSetBtn(installBtn, true, t('acert.need_auth_device'));
     return;
   }
   if(androidCertBusy){
-    _acSetBtn(installBtn, true, '正在执行操作，请稍候');
+    _acSetBtn(installBtn, true, t('acert.busy_wait'));
     return;
   }
   if(androidCertMode === 'module'){
     if(!j.moduleCanInstall){
-      installBtn.textContent = '安装模块';
-      _acSetBtn(installBtn, true, j.moduleReason || '当前设备不满足证书模块安装条件');
+      installBtn.textContent = t('acert.btn_install_module');
+      _acSetBtn(installBtn, true, j.moduleReason || t('acert.module_cond_fail'));
     }else if(!j.moduleInstalled){
-      installBtn.textContent = '刷入证书模块';
+      installBtn.textContent = t('acert.btn_flash_module');
       _acSetBtn(installBtn, false, '');
     }else if(androidCertModAction === 'overwrite'){
-      installBtn.textContent = j.moduleNeedsUpgrade ? '覆盖并升级模块' : '覆盖证书';
+      installBtn.textContent = t(j.moduleNeedsUpgrade ? 'acert.btn_overwrite_upgrade' : 'acert.btn_overwrite_cert');
       _acSetBtn(installBtn, false, '');
     }else{
-      installBtn.textContent = '新增证书';
+      installBtn.textContent = t('acert.btn_add_cert');
       if(j.currentCAInstalledInModule){
-        _acSetBtn(installBtn, true, '当前本机 CA 已在模块中，无需重复添加；如需清理旧证书请进入「模块证书管理」，或改选「覆盖安装」');
+        _acSetBtn(installBtn, true, t('acert.already_in_module_why'));
       }else{
         _acSetBtn(installBtn, false, '');
       }
     }
   }else{
-    installBtn.textContent = '直写安装';
+    installBtn.textContent = t('acert.btn_direct_install');
     if(j.directCanInstall){
       _acSetBtn(installBtn, false, '');
     }else{
-      _acSetBtn(installBtn, true, j.directReason || '当前设备不支持直写系统分区');
+      _acSetBtn(installBtn, true, j.directReason || t('acert.direct_unsupported'));
     }
   }
 }
@@ -264,22 +264,22 @@ function syncAndroidCertDelActions(){
     allCb.indeterminate = n > 0 && n < total;
   }
   const metaEl = document.getElementById('androidCertSelMeta');
-  if(metaEl) metaEl.textContent = '已选 ' + n + ' / ' + total;
+  if(metaEl) metaEl.textContent = t('acert.sel_meta', { n: n, total: total });
 
   const othersBtn = document.getElementById('androidCertPickOthersBtn');
   if(othersBtn){
     _acSetBtn(othersBtn, androidCertBusy || otherCnt === 0,
-      androidCertBusy ? '正在执行操作，请稍候' : (otherCnt === 0 ? '模块内暂无其他非当前本机 CA 的证书' : ''));
+      androidCertBusy ? t('acert.busy_wait') : (otherCnt === 0 ? t('acert.no_other_certs') : ''));
   }
   const clearBtn = document.getElementById('androidCertClearSelBtn');
   if(clearBtn){
     _acSetBtn(clearBtn, androidCertBusy || n === 0,
-      androidCertBusy ? '正在执行操作，请稍候' : (n === 0 ? '当前未勾选任何证书' : ''));
+      androidCertBusy ? t('acert.busy_wait') : (n === 0 ? t('acert.none_checked') : ''));
   }
   const delBtn = document.getElementById('androidCertDelBtn');
   if(delBtn){
     _acSetBtn(delBtn, androidCertBusy || n === 0,
-      androidCertBusy ? '正在执行操作，请稍候' : (n === 0 ? '请先在下方列表勾选要删除的证书' : ''));
+      androidCertBusy ? t('acert.busy_wait') : (n === 0 ? t('acert.check_to_delete') : ''));
   }
 }
 
@@ -287,43 +287,43 @@ function renderAndroidCertManager(j){
   const mgrEl = document.getElementById('androidCertMgrView');
   if(!mgrEl) return;
   if(!j || !j.moduleInstalled){
-    mgrEl.innerHTML = '<div class="ac-banner warn"><span>当前设备尚未安装证书模块。</span></div>';
+    mgrEl.innerHTML = '<div class="ac-banner warn"><span>' + esc(t('acert.no_module_period')) + '</span></div>';
     return;
   }
   const certs = Array.isArray(j.moduleCerts) ? j.moduleCerts : [];
-  const verText = j.moduleVersion || '未知版本';
+  const verText = j.moduleVersion || t('acert.unknown_ver');
   const listHtml = certs.length
     ? certs.map(c => {
         const isChecked = androidCertDelSet.has(c.fileName);
         const checked = isChecked ? ' checked' : '';
         let tag = '';
         if(c.isCurrentCA){
-          tag = '<span class="ac-cert-tag">当前本机 CA</span>';
+          tag = '<span class="ac-cert-tag">' + esc(t('acert.tag_current_ca')) + '</span>';
         }else if(c.expired){
-          tag = '<span class="ac-cert-tag err">已过期</span>';
+          tag = '<span class="ac-cert-tag err">' + esc(t('cert.tag_expired')) + '</span>';
         }else if(c.stale){
-          tag = '<span class="ac-cert-tag warn">旧版失效</span>';
+          tag = '<span class="ac-cert-tag warn">' + esc(t('acert.tag_old_invalid')) + '</span>';
         }
-        const exp = c.notAfter ? ('有效期至 ' + c.notAfter) : '';
+        const exp = c.notAfter ? t('acert.valid_until', { date: c.notAfter }) : '';
         return '<label class="ac-cert-row' + (isChecked ? ' checked' : '') + '">' +
           '<input type="checkbox" data-ac-cert="' + esc(c.fileName) + '"' + checked + ' onchange="toggleAndroidCertDel(this.dataset.acCert, this.checked, this)">' +
           '<div class="ac-cert-info">' +
-            '<div class="ac-cert-top"><span>' + esc(c.subjectCN || '未知证书') + '</span><span class="ac-cert-fn">' + esc(c.fileName) + '</span>' + tag + '</div>' +
+            '<div class="ac-cert-top"><span>' + esc(c.subjectCN || t('acert.unknown_cert')) + '</span><span class="ac-cert-fn">' + esc(c.fileName) + '</span>' + tag + '</div>' +
             '<div class="ac-cert-sub">' + esc([exp, c.sha256 ? ('SHA-256: ' + c.sha256.slice(0, 16) + '…') : ''].filter(Boolean).join(' · ')) + '</div>' +
           '</div></label>';
       }).join('')
-    : '<div class="ac-cert-empty">模块目录中暂无证书</div>';
+    : '<div class="ac-cert-empty">' + esc(t('acert.module_empty')) + '</div>';
 
   mgrEl.innerHTML =
-    '<div class="ac-banner ok"><span>证书模块（<b>' + esc(verText) + '</b>）当前管理 <b>' + certs.length + '</b> 张证书' + (j.currentCAInstalledInModule ? '，已包含当前本机 CA' : '，未包含当前本机 CA') + '。勾选后可直接删除并热生效（免重启）。</span></div>' +
+    '<div class="ac-banner ok"><span>' + t('acert.mgr_banner_html', { ver: esc(verText), cnt: certs.length, has: t(j.currentCAInstalledInModule ? 'acert.has_current_ca' : 'acert.missing_current_ca') }) + '</span></div>' +
     '<div class="ac-mgr-bar">' +
-      '<label class="ac-chk-all"><input type="checkbox" id="androidCertSelectAll" onchange="toggleSelectAllAndroidCerts(this.checked)"><span>全选</span></label>' +
-      '<span class="ac-sel-meta" id="androidCertSelMeta">已选 0 / ' + certs.length + '</span>' +
+      '<label class="ac-chk-all"><input type="checkbox" id="androidCertSelectAll" onchange="toggleSelectAllAndroidCerts(this.checked)"><span>' + esc(t('acert.select_all')) + '</span></label>' +
+      '<span class="ac-sel-meta" id="androidCertSelMeta">' + esc(t('acert.sel_meta', { n: 0, total: certs.length })) + '</span>' +
       '<span class="spacer"></span>' +
       '<div class="ac-mgr-acts">' +
-        '<button class="btn sm" id="androidCertPickOthersBtn" type="button" onclick="selectAndroidCertOthers(true)">选其他</button>' +
-        '<button class="btn sm" id="androidCertClearSelBtn" type="button" onclick="selectAndroidCertOthers(false)">清空勾选</button>' +
-        '<button class="btn sm danger" id="androidCertDelBtn" type="button" onclick="deleteSelectedAndroidModuleCerts()">删除所选证书</button>' +
+        '<button class="btn sm" id="androidCertPickOthersBtn" type="button" onclick="selectAndroidCertOthers(true)">' + esc(t('acert.pick_others')) + '</button>' +
+        '<button class="btn sm" id="androidCertClearSelBtn" type="button" onclick="selectAndroidCertOthers(false)">' + esc(t('acert.clear_sel')) + '</button>' +
+        '<button class="btn sm danger" id="androidCertDelBtn" type="button" onclick="deleteSelectedAndroidModuleCerts()">' + esc(t('acert.del_selected')) + '</button>' +
       '</div>' +
     '</div>' +
     '<div class="ac-cert-list">' + listHtml + '</div>';
@@ -349,11 +349,11 @@ function renderAndroidCertState(j){
 
   syncAndroidCertStatusCard(j);
   if(rootEl){
-    rootEl.textContent = '设备：' + (j.model || '未知') + ' · Android ' + (j.release || '未知') + '（SDK ' + (j.sdk || '未知') + '） · ' + (j.root || '无法确定 Root 权限');
+    rootEl.textContent = t('acert.device_line', { model: (j.model || t('acert.unknown')), rel: (j.release || t('acert.unknown')), sdk: (j.sdk || t('acert.unknown')), root: (j.root || t('acert.root_unknown')) });
     rootEl.className = j.hasRoot ? 'ac-ok' : 'ac-warn';
   }
   if(reasonEl){
-    reasonEl.textContent = '当前 CA (' + (j.currentCertFileName || '-') + ') SHA-256: ' + (j.fingerprint || '未知') + ' · 构建指纹: ' + (j.deviceFingerprint || '未知');
+    reasonEl.textContent = t('acert.fp_line', { fn: (j.currentCertFileName || '-'), fp: (j.fingerprint || t('acert.unknown')), dfp: (j.deviceFingerprint || t('acert.unknown')) });
   }
 
   // 清理已不存在的勾选证书
@@ -367,45 +367,45 @@ function renderAndroidCertState(j){
   // 渲染「证书模块」区域
   if(modBox){
     if(!j.moduleCanInstall){
-      modBox.innerHTML = '<div class="ac-banner warn"><span>' + esc(j.moduleReason || '当前设备不支持证书模块安装') + '</span></div>';
+      modBox.innerHTML = '<div class="ac-banner warn"><span>' + esc(j.moduleReason || t('acert.module_unsupported')) + '</span></div>';
     }else if(!j.moduleInstalled){
       modBox.innerHTML =
-        '<div class="ac-banner"><span>设备尚未安装证书模块。将自动打包当前本机 CA（' + esc(j.currentCertFileName || '') + '）到 <b>qing-cert-magisk ' + esc(j.moduleTargetVersion || 'v1.0.0') + '</b> 并通过 ' + esc(j.rootType || 'Root') + ' 刷入（支持 Android 8–17、WebView 与新老 Flutter，零后台常驻）。</span></div>';
+        '<div class="ac-banner"><span>' + t('acert.flash_banner_html', { fn: esc(j.currentCertFileName || ''), ver: esc(j.moduleTargetVersion || 'v1.0.0'), root: esc(j.rootType || 'Root') }) + '</span></div>';
     }else{
       const certs = Array.isArray(j.moduleCerts) ? j.moduleCerts : [];
-      const verText = (j.moduleVersion || '未知版本') + (j.moduleNeedsUpgrade ? (' → 可升级至 ' + (j.moduleTargetVersion || 'v1.0.0')) : '');
+      const verText = (j.moduleVersion || t('acert.unknown_ver')) + (j.moduleNeedsUpgrade ? t('acert.upgrade_suffix', { ver: (j.moduleTargetVersion || 'v1.0.0') }) : '');
       const hasCurrent = !!j.currentCAInstalledInModule;
       const addDesc = hasCurrent
-        ? '当前本机 CA 已存在于模块中，无需重复添加；如需清理旧证书请进入下方「模块证书管理」。'
-        : '保留模块内其他证书，追加当前本机 CA 并通过 ctl.sh 热生效（免重启）。';
+        ? t('acert.add_exists_desc')
+        : t('acert.add_new_desc');
       const ovDesc = j.moduleNeedsUpgrade
-        ? '清空模块内其他证书仅保留当前 CA，并同步升级模块包至 ' + (j.moduleTargetVersion || 'v1.0.0') + '（升级后需重启）。'
-        : '清空模块内所有其他证书，仅保留当前本机 CA 并热生效（免重启）。';
+        ? t('acert.overwrite_upg_desc', { ver: (j.moduleTargetVersion || 'v1.0.0') })
+        : t('acert.overwrite_desc');
 
       modBox.innerHTML =
-        '<div class="ac-banner ok"><span>已检测到证书模块（<b>' + esc(verText) + '</b>，当前管理 <b>' + certs.length + '</b> 张证书' + (hasCurrent ? '，已包含当前 CA' : '，未包含当前 CA') + '）。请选择处理方式：</span></div>' +
+        '<div class="ac-banner ok"><span>' + t('acert.detected_banner_html', { ver: esc(verText), cnt: certs.length, has: t(hasCurrent ? 'acert.has_current_ca' : 'acert.missing_current_ca') }) + '</span></div>' +
         '<div class="ac-radios">' +
           '<label class="ac-radio' + (androidCertModAction === 'add' ? ' on' : '') + (hasCurrent ? ' dis' : '') + '" data-ac-act="add">' +
             '<input type="radio" name="acModAct" value="add"' + (androidCertModAction === 'add' ? ' checked' : '') + ' onchange="setAndroidCertModAction(\'add\')">' +
             '<span class="ac-radio-body">' +
-              '<span class="ac-radio-title"><b>新增证书（保留其他证书 · 免重启）</b>' + (hasCurrent ? '<span class="ac-cert-tag">已存在</span>' : '') + '</span>' +
+              '<span class="ac-radio-title">' + t('acert.radio_add_html') + '' + (hasCurrent ? '<span class="ac-cert-tag">' + esc(t('acert.tag_exists')) + '</span>' : '') + '</span>' +
               '<span class="ac-radio-sub">' + esc(addDesc) + '</span>' +
             '</span>' +
           '</label>' +
           '<label class="ac-radio' + (androidCertModAction === 'overwrite' ? ' on' : '') + '" data-ac-act="overwrite">' +
             '<input type="radio" name="acModAct" value="overwrite"' + (androidCertModAction === 'overwrite' ? ' checked' : '') + ' onchange="setAndroidCertModAction(\'overwrite\')">' +
             '<span class="ac-radio-body">' +
-              '<span class="ac-radio-title"><b>覆盖安装（清空其他证书，仅保留当前 CA）</b></span>' +
+              '<span class="ac-radio-title">' + t('acert.radio_overwrite_html') + '</span>' +
               '<span class="ac-radio-sub">' + esc(ovDesc) + '</span>' +
             '</span>' +
           '</label>' +
         '</div>' +
         '<div class="ac-mgr-entry" role="button" tabindex="0" onclick="openAndroidCertManager()" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();openAndroidCertManager();}">' +
           '<div class="ac-mgr-entry-info">' +
-            '<div class="ac-mgr-entry-title"><span>模块证书管理</span><span class="ac-mgr-count">' + certs.length + ' 张</span></div>' +
-            '<div class="ac-mgr-entry-sub">查看模块内全部证书，支持批量多选删除并热生效（免重启）</div>' +
+            '<div class="ac-mgr-entry-title"><span>' + esc(t('acert.title_mgr')) + '</span><span class="ac-mgr-count">' + esc(t('acert.count_unit', { n: certs.length })) + '</span></div>' +
+            '<div class="ac-mgr-entry-sub">' + esc(t('acert.mgr_entry_sub')) + '</div>' +
           '</div>' +
-          '<button class="btn sm" type="button" onclick="event.stopPropagation();openAndroidCertManager()">管理证书 ›</button>' +
+          '<button class="btn sm" type="button" onclick="event.stopPropagation();openAndroidCertManager()">' + esc(t('acert.btn_manage_certs')) + '</button>' +
         '</div>';
     }
   }
@@ -419,15 +419,15 @@ function renderAndroidCertState(j){
   if(dirBox){
     if(j.directCanInstall){
       const msg = j.directNeedsRemount
-        ? '系统分区当前只读，点击安装将先尝试安全 remount，再直接写入 /system/etc/security/cacerts/' + (j.currentCertFileName || '') + '。若分区为只读动态分区，建议切换至「证书模块」方式。'
-        : '系统证书目录可写，点击安装将直接写入 /system/etc/security/cacerts/' + (j.currentCertFileName || '') + ' 并回读校验。';
+        ? t('acert.direct_ro_long', { fn: (j.currentCertFileName || '') })
+        : t('acert.direct_rw_long', { fn: (j.currentCertFileName || '') });
       dirBox.innerHTML = '<div class="ac-banner' + (j.directNeedsRemount ? ' warn' : ' ok') + '"><span>' + esc(msg) + '</span></div>';
     }else{
       const canSwitch = !!j.moduleCanInstall;
       dirBox.innerHTML =
         '<div class="ac-banner warn">' +
-          '<span>' + esc(j.directReason || '当前设备不支持直写系统分区') + '</span>' +
-          (canSwitch ? '<button class="btn sm" type="button" onclick="switchAndroidCertMode(\'module\')">切换至证书模块</button>' : '') +
+          '<span>' + esc(j.directReason || t('acert.direct_unsupported')) + '</span>' +
+          (canSwitch ? '<button class="btn sm" type="button" onclick="switchAndroidCertMode(\'module\')">' + esc(t('acert.btn_switch_module')) + '</button>' : '') +
         '</div>';
     }
   }
@@ -446,23 +446,23 @@ async function loadAndroidCertDevices(){
   document.getElementById('androidCertRoot').textContent = '';
   document.getElementById('androidCertReason').textContent = '';
   const status = document.getElementById('androidCertStatus');
-  status.textContent = '正在查找设备…';
+  status.textContent = t('acert.finding_devices');
   renderAndroidCertState(null);
   try{
     const r = await fetch(CORE + '/api/cert/android-devices', {cache:'no-store'}), j = await r.json();
     if(!r.ok || !j.ok) throw new Error(j.error || ('HTTP ' + r.status));
     if(!j.devices || !j.devices.length){
-      const emptyOpt = document.createElement('option'); emptyOpt.value = ''; emptyOpt.textContent = '未检测到已授权设备'; select.appendChild(emptyOpt);
+      const emptyOpt = document.createElement('option'); emptyOpt.value = ''; emptyOpt.textContent = t('acert.no_auth_device_opt'); select.appendChild(emptyOpt);
       if(typeof qsSyncEl === 'function') qsSyncEl(select);
-      status.textContent = '未发现已授权 ADB 设备；请连接设备并授权 USB / 无线调试。';
+      status.textContent = t('acert.no_adb_device');
       renderAndroidCertState(null);
       return;
     }
     j.devices.forEach(d=>{
       const option = document.createElement('option');
       option.value = d.serial;
-      const tag = d.conn === 'wifi' ? ' [无线]' : '';
-      option.textContent = (d.model || '未知型号') + ' (' + d.serial + ')' + tag;
+      const tag = d.conn === 'wifi' ? t('acert.tag_wifi') : '';
+      option.textContent = (d.model || t('acert.unknown_model')) + ' (' + d.serial + ')' + tag;
       select.appendChild(option);
     });
     // 有设备时默认选中第一台设备（若之前已选设备仍在线则保持）
@@ -471,7 +471,7 @@ async function loadAndroidCertDevices(){
     if(typeof qsSyncEl === 'function') qsSyncEl(select);
     await checkAndroidCertDevice();
   }catch(e){
-    status.textContent = '设备查询失败：' + (e.message || e);
+    status.textContent = t('acert.query_fail', { msg: (e.message || e) });
     renderAndroidCertState(null);
   }
 }
@@ -485,11 +485,11 @@ async function checkAndroidCertDevice(){
   document.getElementById('androidCertRoot').textContent = '';
   document.getElementById('androidCertReason').textContent = '';
   if(!serial){
-    status.textContent = '请选择一台设备检查系统证书。';
+    status.textContent = t('acert.pick_device_check');
     renderAndroidCertState(null);
     return;
   }
-  status.textContent = '正在检查设备权限与证书状态…';
+  status.textContent = t('acert.checking_status');
   syncAndroidCertPrimaryBtn(null);
   try{
     const r = await fetch(CORE + '/api/cert/android-devices?serial=' + encodeURIComponent(serial), {cache:'no-store'}), j = await r.json();
@@ -499,7 +499,7 @@ async function checkAndroidCertDevice(){
     renderAndroidCertState(j);
   }catch(e){
     if(requestId === androidCertRequest){
-      status.textContent = '检查失败：' + (e.message || e);
+      status.textContent = t('acert.check_fail', { msg: (e.message || e) });
       renderAndroidCertState(null);
     }
   }
@@ -509,7 +509,7 @@ async function submitAndroidCert(){
   const candidate = androidCertCandidate;
   const select = document.getElementById('androidCertDevice');
   if(!candidate || !select || select.value !== candidate.serial){
-    toast('请先选择一台已检测通过的 Android 设备');
+    toast(t('acert.pick_passed_device'));
     return;
   }
   const payload = {
@@ -527,7 +527,7 @@ async function submitAndroidCert(){
       payload.action = 'overwrite';
     }else{
       if(candidate.currentCAInstalledInModule){
-        toast('当前本机 CA 已在模块中，无需重复添加', { ms: 2600 });
+        toast(t('acert.already_in_module_toast'), { ms: 2600 });
         return;
       }
       payload.action = 'add';
@@ -536,14 +536,14 @@ async function submitAndroidCert(){
   androidCertBusy = true;
   const requestId = ++androidCertRequest;
   syncAndroidCertPrimaryBtn(candidate);
-  document.getElementById('androidCertStatus').textContent = '正在执行操作，请稍候…';
+  document.getElementById('androidCertStatus').textContent = t('acert.busy_wait_ellipsis');
   try{
     const r = await fetch(CORE + '/api/cert/android-devices', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(payload)}), j = await r.json();
     if(requestId !== androidCertRequest) return;
     androidCertBusy = false;
     if(!r.ok || !j.ok){
       const msg = (j && j.error) || ('HTTP ' + r.status);
-      androidCertActionNotice = '操作未完成：' + msg;
+      androidCertActionNotice = t('acert.op_incomplete', { msg: msg });
       toast(msg, { ms: 3200 });
       renderAndroidCertState(candidate);
       return;
@@ -562,8 +562,8 @@ async function submitAndroidCert(){
     if(requestId === androidCertRequest){
       androidCertBusy = false;
       const msg = e.message || String(e);
-      androidCertActionNotice = '操作失败：' + msg;
-      toast('操作失败：' + msg, { ms: 3200 });
+      androidCertActionNotice = t('acert.op_failed', { msg: msg });
+      toast(t('acert.op_failed', { msg: msg }), { ms: 3200 });
       renderAndroidCertState(candidate);
     }
   }
@@ -573,15 +573,15 @@ async function deleteSelectedAndroidModuleCerts(){
   const candidate = androidCertCandidate;
   const names = Array.from(androidCertDelSet);
   if(!candidate || !names.length){
-    toast('请先在下方列表勾选要删除的证书');
+    toast(t('acert.check_to_delete'));
     return;
   }
-  if(!await openConfirm({ text: '确认从证书模块删除所选 ' + names.length + ' 张证书？删除后将立即热生效。', okText: '删除' })) return;
+  if(!await openConfirm({ text: t('acert.del_confirm', { n: names.length }), okText: t('common.delete') })) return;
   androidCertBusy = true;
   const requestId = ++androidCertRequest;
   syncAndroidCertDelActions();
   syncAndroidCertPrimaryBtn(candidate);
-  document.getElementById('androidCertStatus').textContent = '正在删除所选证书…';
+  document.getElementById('androidCertStatus').textContent = t('acert.deleting');
   try{
     const r = await fetch(CORE + '/api/cert/android-devices', {
       method:'POST',
@@ -615,7 +615,7 @@ async function deleteSelectedAndroidModuleCerts(){
   }catch(e){
     if(requestId === androidCertRequest){
       androidCertBusy = false;
-      toast('删除失败：' + (e.message || e), { ms: 3000 });
+      toast(t('acert.del_fail', { msg: (e.message || e) }), { ms: 3000 });
       renderAndroidCertState(candidate);
     }
   }
@@ -624,7 +624,7 @@ async function deleteSelectedAndroidModuleCerts(){
 async function rebootAndroidCertDevice(){
   const candidate = androidCertCandidate;
   if(!candidate) return;
-  if(!await openConfirm({ text: '确认立即重启设备 ' + (candidate.model || candidate.serial) + '？重启后证书模块将正式生效。', okText: '立即重启' })) return;
+  if(!await openConfirm({ text: t('acert.reboot_confirm', { dev: (candidate.model || candidate.serial) }), okText: t('acert.reboot_now') })) return;
   try{
     const r = await fetch(CORE + '/api/cert/android-devices', {
       method:'POST',
@@ -634,22 +634,22 @@ async function rebootAndroidCertDevice(){
     const j = await r.json();
     if(!r.ok || !j.ok) throw new Error((j && j.error) || ('HTTP ' + r.status));
     androidCertNeedsReboot = false;
-    androidCertActionNotice = j.status || '已发送重启指令';
+    androidCertActionNotice = j.status || t('acert.reboot_sent');
     toast(androidCertActionNotice, { ms: 3000 });
     renderAndroidCertState(candidate);
   }catch(e){
-    toast('重启失败：' + (e.message || e), { ms: 3000 });
+    toast(t('acert.reboot_fail', { msg: (e.message || e) }), { ms: 3000 });
   }
 }
 
 async function installCertIOS(){
-  const st = await exportCACert('crt');
-  if(st === 'ok') toast('请将导出的证书传到 iOS，安装后在「证书信任设置」中启用');
+  const st = await exportCACert('mobileconfig');
+  if(st === 'ok') toast(t('cert.ios_export_toast'));
 }
 
 async function installCertFirefox(){
   const st = await exportCACert('crt');
-  if(st === 'ok') toast('请在 Firefox 设置 → 隐私与安全 → 证书 → 查看证书 → 证书颁发机构中导入并信任该证书');
+  if(st === 'ok') toast(t('cert.ff_export_toast'));
 }
 
 async function installCertJavaVM(){
@@ -657,50 +657,51 @@ async function installCertJavaVM(){
     const infoResponse = await fetch(CORE + '/api/cert/install-java', {cache:'no-store'});
     const info = await infoResponse.json();
     if(!infoResponse.ok || !info.ok) throw new Error(info.error || ('HTTP ' + infoResponse.status));
-    if(!await openConfirm({text:'将当前 qing 根证书导入 Java 信任库：\n' + info.cacerts, okText:'导入'})) return;
+    if(!await openConfirm({text: t('cert.java_confirm', { path: info.cacerts }), okText: t('cert.java_btn_import')})) return;
     const response = await fetch(CORE + '/api/cert/install-java', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({cacerts:info.cacerts})});
     const result = await response.json();
     if(!response.ok || !result.ok) throw new Error(result.error || result.stderr || ('HTTP ' + response.status));
-    toast(result.message || '已导入 Java 信任库');
-  }catch(e){ toast('Java 信任库操作失败：' + (e.message || e)); }
+    toast(result.message || t('cert.java_done'));
+  }catch(e){ toast(t('cert.java_fail', { msg: (e.message || e) })); }
 }
 
 async function exportCACert(kind){
   const map = {
+    mobileconfig: { url:'/api/cert/download?format=mobileconfig', name:'qing-ca.mobileconfig' },
     crt:  { url:'/api/cert/download?format=crt', name:'qing-ca.crt' },
     pem:  { url:'/api/cert/download?format=pem', name:'qing-ca.pem' },
     zero: { url:'/api/cert/system', name:'qing-ca.0' },
     p12:  { url:'/api/cert/p12', name:'qing-ca.p12' },
   };
   const m = map[kind];
-  if(!m){ toast('未知导出格式'); return 'error'; }
+  if(!m){ toast(t('cert.export_unknown_fmt')); return 'error'; }
   try{
     const r = await fetch(CORE + m.url);
     if(!r.ok) throw new Error('HTTP ' + r.status);
     const cd = r.headers.get('Content-Disposition') || '';
     const match = kind === 'zero' && /filename=\"([0-9a-fA-F]{8}\.0)\"/i.exec(cd);
-    if(kind === 'zero' && !match) throw new Error('服务器没有返回有效的 Android 证书文件名');
+    if(kind === 'zero' && !match) throw new Error(t('cert.export_no_android_name'));
     return await qingDownload(match ? match[1] : m.name, await r.blob());
-  }catch(e){ toast('导出证书失败：' + (e.message || e)); return 'error'; }
+  }catch(e){ toast(t('cert.export_fail_msg', { msg: (e.message || e) })); return 'error'; }
 }
 
 // ---------- 帮助菜单 ----------
 let docsMenuRequest = 0;
 async function refreshDocsAvailability(){
-  const request = ++docsMenuRequest, item = MENU_DEFS.help.items.find(it=>it.t === '文档');
-  item.disabled = true; item.why = '正在检查文档目录';
+  const request = ++docsMenuRequest, item = MENU_DEFS.help.items.find(it=>it.id === 'help_docs' || it.t === t('menu.help.docs'));
+  item.disabled = true; item.why = t('help.docs_checking');
   try{
     const r = await fetch(CORE + '/api/apppath?what=docs', {cache:'no-store'}), j = await r.json();
     if(request !== docsMenuRequest) return;
-    if(!r.ok || !j.ok) throw new Error('检查失败');
-    item.disabled = !j.available; item.why = j.available ? '' : (j.reason || '无法检查文档目录');
-  }catch(e){ if(request === docsMenuRequest){ item.disabled = true; item.why = '无法检查文档目录'; } }
+    if(!r.ok || !j.ok) throw new Error(t('help.docs_check_fail'));
+    item.disabled = !j.available; item.why = j.available ? '' : (j.reason || t('help.docs_check_fail'));
+  }catch(e){ if(request === docsMenuRequest){ item.disabled = true; item.why = t('help.docs_check_fail'); } }
 }
 async function openDocsFolder(){
   try{
     const r = await fetch(CORE + '/api/apppath?what=docs', {method:'POST', headers:{'Content-Type':'application/json'}, body:'{}'}), j = await r.json();
-    if(!r.ok || !j.ok || !j.available) throw new Error(j.reason || j.error || '打开文档目录失败');
-  }catch(e){ toast(e.message || '打开文档目录失败'); }
+    if(!r.ok || !j.ok || !j.available) throw new Error(j.reason || j.error || t('help.docs_open_fail'));
+  }catch(e){ toast(e.message || t('help.docs_open_fail')); }
 }
 refreshDocsAvailability();
 
@@ -761,7 +762,7 @@ function _copyAboutEnvInfo(){
     'License: ' + info.license,
     'Repo: ' + info.repoUrl,
   ];
-  qCopyText(lines.join('\n'), '已复制版本与环境信息');
+  qCopyText(lines.join('\n'), t('help.env_copied'));
 }
 
 function _bindAboutDialog(){
@@ -799,7 +800,7 @@ async function openAboutDialog(){
     if(ok) return;
   }
   const info = _aboutMetaSnapshot();
-  toast('qing ' + info.version + ' — HTTP/HTTPS 抓包调试工具');
+  toast(t('help.about_toast', { ver: info.version }));
 }
 
 // ---------- 检查更新弹窗（复用 .rpd 外壳与 LAYER.regEsc） ----------
@@ -1080,9 +1081,9 @@ function _updRenderAssetRow(a, emphasizeRec){
   const sz = _updFormatSize(a.size);
   return '<div class="upd-asset' + (rec ? ' is-rec' : '') + '">' +
     '<span class="upd-asset-name">' + esc(a.name) + '</span>' +
-    (rec ? '<span class="upd-rec-tag">推荐</span>' : '') +
+    (rec ? '<span class="upd-rec-tag">' + esc(t('upd.rec')) + '</span>' : '') +
     (sz ? '<span class="upd-asset-size">' + esc(sz) + '</span>' : '') +
-    '<button class="btn sm' + (rec ? ' primary' : '') + '" type="button" data-upd-dl="' + esc(a.downloadUrl) + '">下载</button>' +
+    '<button class="btn sm' + (rec ? ' primary' : '') + '" type="button" data-upd-dl="' + esc(a.downloadUrl) + '">' + esc(t('upd.download')) + '</button>' +
     '</div>';
 }
 
@@ -1136,42 +1137,42 @@ function _renderUpdateResult(data){
   const openBtn = document.getElementById('updOpenReleases');
   if(!body) return;
   _updReleasesUrl = (data && (data.htmlUrl || data.releasesUrl)) || window.__qingReleasesUrl || (QING_GH_BASE + '/releases');
-  if(openBtn) openBtn.textContent = (data && data.ok && data.hasUpdate) ? '前往 Release 页面' : '前往 Releases 页面';
+  if(openBtn) openBtn.textContent = (data && data.ok && data.hasUpdate) ? t('upd.open_release') : t('upd.open_releases');
 
   const curVer = esc((data && data.currentVersion) || window.QING_VERSION || 'dev');
   const devLabel = _updFormatDeviceFallback(data);
   if(!data || !data.ok){
-    const errMsg = esc((data && data.error) || '检查更新失败，请稍后重试');
+    const errMsg = esc((data && data.error) || t('upd.check_fail'));
     body.innerHTML =
       '<div class="upd-status is-err">' + errMsg + '</div>' +
       '<div class="upd-ver-row">' +
-      '<span class="upd-ver-item">当前版本 <code>' + curVer + '</code></span>' +
-      (devLabel ? '<span class="upd-ver-item">当前设备 <code>' + esc(devLabel) + '</code></span>' : '') +
+      '<span class="upd-ver-item">' + esc(t('upd.cur_ver_label')) + ' <code>' + curVer + '</code></span>' +
+      (devLabel ? '<span class="upd-ver-item">' + esc(t('upd.cur_dev_label')) + ' <code>' + esc(devLabel) + '</code></span>' : '') +
       '</div>';
     return;
   }
 
   const latestVer = esc(data.latestVersion || '-');
   let statusCls = 'is-ok';
-  let statusText = '当前已是最新版本';
+  let statusText = t('upd.up_to_date');
   if(data.hasUpdate){
     statusCls = 'is-new';
-    statusText = '发现新版本 ' + latestVer;
+    statusText = t('upd.found_new', { ver: latestVer });
   } else if(data.currentIsDev){
     statusCls = 'is-new';
-    statusText = '当前为开发构建，最新正式版为 ' + latestVer;
+    statusText = t('upd.dev_build', { ver: latestVer });
   }
 
   let html = '<div class="upd-status ' + statusCls + '">' + statusText + '</div>';
   html += '<div class="upd-ver-row">' +
-    '<span class="upd-ver-item">当前版本 <code>' + curVer + '</code></span>' +
-    '<span class="upd-ver-item">最新正式版 <code>' + latestVer + '</code></span>' +
-    (devLabel ? '<span class="upd-ver-item">当前设备 <code>' + esc(devLabel) + '</code></span>' : '') +
-    (data.usedUpstreamProxy ? '<span class="upd-ver-item">已通过二级代理查询</span>' : '') +
+    '<span class="upd-ver-item">' + esc(t('upd.cur_ver_label')) + ' <code>' + curVer + '</code></span>' +
+    '<span class="upd-ver-item">' + esc(t('upd.latest_ver_label')) + ' <code>' + latestVer + '</code></span>' +
+    (devLabel ? '<span class="upd-ver-item">' + esc(t('upd.cur_dev_label')) + ' <code>' + esc(devLabel) + '</code></span>' : '') +
+    (data.usedUpstreamProxy ? '<span class="upd-ver-item">' + esc(t('upd.via_upstream')) + '</span>' : '') +
     '</div>';
 
   if(data.notes){
-    html += '<div class="upd-notes-lbl">更新说明</div><div class="upd-notes">' + _updRenderMarkdown(data.notes) + '</div>';
+    html += '<div class="upd-notes-lbl">' + esc(t('upd.notes_label')) + '</div><div class="upd-notes">' + _updRenderMarkdown(data.notes) + '</div>';
   }
 
   const assets = Array.isArray(data.assets) ? data.assets : [];
@@ -1187,22 +1188,22 @@ function _renderUpdateResult(data){
     const otherPkgs = pkgs.filter(a => !a.recommended);
 
     if(recPkgs.length){
-      html += '<div class="upd-notes-lbl">推荐下载（已匹配当前设备，点击用浏览器下载）</div><div class="upd-assets">';
+      html += '<div class="upd-notes-lbl">' + esc(t('upd.rec_dl_label')) + '</div><div class="upd-assets">';
       for(const a of recPkgs) html += _updRenderAssetRow(a, true);
       html += '</div>';
       if(otherPkgs.length){
-        html += '<details class="upd-other"><summary class="upd-other-sum">其他平台产物（' + otherPkgs.length + ' 项）</summary><div class="upd-assets">';
+        html += '<details class="upd-other"><summary class="upd-other-sum">' + esc(t('upd.other_pkgs', { n: otherPkgs.length })) + '</summary><div class="upd-assets">';
         for(const a of otherPkgs) html += _updRenderAssetRow(a, false);
         html += '</div></details>';
       }
     } else if(pkgs.length){
-      html += '<div class="upd-notes-lbl">发行产物（未匹配到当前设备专属包，点击用浏览器下载）</div><div class="upd-assets">';
+      html += '<div class="upd-notes-lbl">' + esc(t('upd.all_pkgs_label')) + '</div><div class="upd-assets">';
       for(const a of pkgs) html += _updRenderAssetRow(a, false);
       html += '</div>';
     }
 
     if(checksums.length){
-      html += '<div class="upd-checksum-row"><span class="upd-checksum-lbl">完整性校验</span>';
+      html += '<div class="upd-checksum-row"><span class="upd-checksum-lbl">' + esc(t('upd.checksum_label')) + '</span>';
       for(const c of checksums){
         const sz = _updFormatSize(c.size);
         html += '<button class="upd-checksum-btn" type="button" data-upd-dl="' + esc(c.downloadUrl) + '">' +
@@ -1226,21 +1227,21 @@ async function openUpdateCheckDialog(){
   _updReleasesUrl = window.__qingReleasesUrl || (QING_GH_BASE + '/releases');
   const curVer = esc(window.QING_VERSION || 'dev');
   body.innerHTML =
-    '<div class="upd-status">正在检查 GitHub 最新正式版本…</div>' +
-    '<div class="upd-ver-row"><span class="upd-ver-item">当前版本 <code>' + curVer + '</code></span></div>';
+    '<div class="upd-status">' + esc(t('upd.checking')) + '</div>' +
+    '<div class="upd-ver-row"><span class="upd-ver-item">' + esc(t('upd.cur_ver_label')) + ' <code>' + curVer + '</code></span></div>';
   if(ovl) ovl.classList.add('show');
   dlg.classList.add('show');
   try{
     const r = await fetch(CORE + '/api/update/check', { cache: 'no-store' });
     const j = await r.json().catch(() => null);
-    if(!j) throw new Error('返回数据格式无效');
+    if(!j) throw new Error(t('upd.invalid_resp'));
     _renderUpdateResult(j);
   }catch(e){
     _renderUpdateResult({
       ok: false,
       currentVersion: window.QING_VERSION || 'dev',
       releasesUrl: _updReleasesUrl,
-      error: '检查更新失败：' + (e && e.message ? e.message : String(e || '网络错误')),
+      error: t('upd.check_fail_msg', { msg: (e && e.message ? e.message : String(e || t('upd.net_err'))) }),
     });
   }
 }

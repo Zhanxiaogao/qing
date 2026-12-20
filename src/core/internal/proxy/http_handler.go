@@ -44,10 +44,18 @@ func (s *Server) handlePlainHTTP(w http.ResponseWriter, r *http.Request) {
 		s.passthroughHTTP(w, r)
 		return
 	}
+	// 明文 HTTP 代理路径（absolute-form，没有 CONNECT）：提前识别包名与本机进程名，
+	// 使 L4 网关的按应用绕行/屏蔽规则在建流与抓包前即时生效。
+	pkg := sanitizeAppPackage(r.Header.Get(appPackageHeader))
+	clientAddr := r.RemoteAddr
+	localApp := ""
+	if pkg == "" {
+		localApp = resolveLocalApp(clientAddr)
+	}
 	// A13：拦截名单（明文 HTTP 路径）。
 	//
 	// 「拦截器 = 网关」这条搜索条件也才有数据可匹配 —— 所以先记一条最小会话再回 403。
-	if blocked, why := s.ShouldBlockHost(r.Host); blocked {
+	if blocked, why := s.ShouldBlockHostForClient(r.Host, localApp, pkg); blocked {
 		diagLog("GATE-BLOCK", "http host=%s reason=%s", r.Host, why)
 		s.publishGateBlock(gateBlock{
 			Method:     r.Method,
@@ -55,8 +63,9 @@ func (s *Server) handlePlainHTTP(w http.ResponseWriter, r *http.Request) {
 			Host:       r.Host,
 			Path:       r.URL.Path,
 			URL:        scheme + "://" + r.Host + r.URL.RequestURI(),
-			ClientAddr: r.RemoteAddr,
-			Package:    sanitizeAppPackage(r.Header.Get(appPackageHeader)),
+			ClientAddr: clientAddr,
+			Package:    pkg,
+			LocalApp:   localApp,
 			Protocol:   protoLabel(r.Proto),
 			ProxyProto: proxyProto,
 			Reason:     why,
@@ -64,6 +73,39 @@ func (s *Server) handlePlainHTTP(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("X-Qing-Blocked", why)
 		http.Error(w, "blocked by qing: "+why, http.StatusForbidden)
 		return
+	}
+	if gwL4 := s.GatewayL4DecisionForClient(r.Host, localApp, pkg); gwL4.Hit {
+		if gwL4.Block {
+			reason := "网关屏蔽（L4）" // i18n-ignore: internal gateway block reason
+			if gwL4.EntryName != "" {
+				reason = "网关屏蔽（L4）：" + gwL4.EntryName // i18n-ignore: internal gateway block reason
+			}
+			diagLog("GATEWAY-L4", "http block host=%s app=%q pkg=%q entry=%q", r.Host, localApp, pkg, gwL4.EntryName)
+			if gwL4.ShowInList {
+				s.publishGateBlock(gateBlock{
+					Method:     r.Method,
+					Scheme:     scheme,
+					Host:       r.Host,
+					Path:       r.URL.Path,
+					URL:        scheme + "://" + r.Host + r.URL.RequestURI(),
+					ClientAddr: clientAddr,
+					Package:    pkg,
+					LocalApp:   localApp,
+					Protocol:   protoLabel(r.Proto),
+					ProxyProto: proxyProto,
+					Reason:     reason,
+				})
+			}
+			w.Header().Set("X-Qing-Gateway", "block")
+			w.Header().Set("X-Qing-Blocked", reason)
+			http.Error(w, "blocked by qing: "+reason, http.StatusForbidden)
+			return
+		}
+		if gwL4.Bypass {
+			diagLog("GATEWAY-L4", "http bypass host=%s app=%q pkg=%q entry=%q", r.Host, localApp, pkg, gwL4.EntryName)
+			s.passthroughHTTP(w, r)
+			return
+		}
 	}
 	start := time.Now()
 	f := &Flow{
@@ -80,11 +122,7 @@ func (s *Server) handlePlainHTTP(w http.ResponseWriter, r *http.Request) {
 		ProxyProto: proxyProto,
 		Source:     "qing",
 	}
-	// 明文 HTTP 代理路径（absolute-form，没有 CONNECT）：包名若存在就直接挂在请求头上。
-	// CMFA 目前只在 CONNECT 上加这个头，这里一并支持，便于后续兼容其它客户端。
-	pkg := sanitizeAppPackage(r.Header.Get(appPackageHeader))
-	clientAddr := r.RemoteAddr
-	f.setClient(clientAddr, pkg)
+	f.setClientWithLocalApp(clientAddr, pkg, localApp)
 	f.ConnID = s.connIDFor(clientAddr)
 	f.StreamID = s.nextStreamID(clientAddr, r.Proto)
 	origHost := r.Host

@@ -17,16 +17,16 @@ function bpExport(){
     ? (String(c0.folders[0]).replace(/[\\/:*?"<>|]/g, '_') + '.config')
     : 'qing-breakpoints.config';
   qingConfigDownload(nm, data);
-  toast(`已导出 ${data.items.length} 条断点`);
+  toast(QI18N.t('bi.exported_n', { n: data.items.length }));
 }
 
 // （批二）：导入 = 全局导入；文件夹与条目重名一律加全角序号（首次从（1）开始）。
 function bpImport(){
   qingPickConfig(async (text) => {
     let d = null;
-    try{ d = JSON.parse(text); }catch(e){ toast('文件不是合法 JSON'); return; }
+    try{ d = JSON.parse(text); }catch(e){ toast(QI18N.t('rl.invalid_json_file')); return; }
     const items = Array.isArray(d) ? d : (d && Array.isArray(d.items) ? d.items : null);
-    if(!items){ toast('文件里没有断点数据'); return; }
+    if(!items){ toast(QI18N.t('bi.no_bp_data')); return; }
     const srcFolders = (d && Array.isArray(d.folders)) ? d.folders.filter(x => typeof x === 'string') : [];
     const fmap = {};
     srcFolders.forEach(f2 => {
@@ -41,7 +41,7 @@ function bpImport(){
       const fo = String(it.folder || '');
       const folder = fo ? (fmap[fo] !== undefined ? fmap[fo] : fo) : '';
       if(folder && state.bp.folders.indexOf(folder) < 0) state.bp.folders.push(folder);
-      const base = String(it.name || '未命名').trim();
+      const base = String(it.name || QI18N.t('rl.unnamed')).trim();
       state.bp.items.push({
         id: bpNewId(),
         name: qingUniqName(base, x => (state.bp.items || []).some(b => String(b.name || '') === x)),
@@ -57,7 +57,7 @@ function bpImport(){
     });
     bpRender();
     await bpSave();
-    toast(n ? `已导入 ${n} 条断点` : '没有可导入的条目');
+    toast(n ? QI18N.t('bi.imported_n', { n: n }) : QI18N.t('bi.nothing_import'));
   });
 }
 
@@ -100,7 +100,7 @@ function bindBreakpointList(){
           // 两个都关掉等于这条永远不会触发，直接拦住并回滚
           e.target.checked = true;
           if(act === 'req') b.onRequest = true; else b.onResponse = true;
-          toast('「请求」和「响应」至少要留一个');
+          toast(QI18N.t('bi.keep_one_side'));
           return;
         }
         bpSave(true);
@@ -176,9 +176,9 @@ function bindBreakpointList(){
     const ok = await bpSave();
     // 必须**立刻重绘** —— 列表的置灰(rwoff)与各条状态是在 bpRender 里实时判断的，
     // 少了这一步，开了总开关以后列表还是灰的（用户反馈的原话）。
-    if(!ok){ state.bp.enabled = was; bpRender(); toast('未保存，已恢复原状态'); return; }
+    if(!ok){ state.bp.enabled = was; bpRender(); toast(QI18N.t('bp.unsaved_reverted')); return; }
     bpRender();
-    toast(en.checked ? '断点已启用' : '断点已禁用');
+    toast(en.checked ? QI18N.t('bp.master_on') : QI18N.t('bp.master_off_toast'));
   };
 
   // 搜索
@@ -200,8 +200,7 @@ function bindBreakpointList(){
   if(nf) nf.onclick = () => bpAddFolder();
   // （对齐重写）：底栏「?」帮助按钮
   const hlp = document.getElementById('bpHelp');
-  if(hlp) hlp.onclick = () => toast('双击文件夹行展开 / 折叠；右键规则可编辑 / 重命名 / 移动到文件夹；'
-    + '规则命中后会弹出断点执行器（按「断点超时」设置自动放行，默认 60 秒）');
+  if(hlp) hlp.onclick = () => toast(QI18N.t('bi.help_toast'));
   const im = document.getElementById('bpImport');
   if(im) im.onclick = () => bpImport();
   const ex = document.getElementById('bpExport');
@@ -292,7 +291,7 @@ function bindBreakpointKeys(){
       if(ctx.kind === 'bg') return;
       e.preventDefault();
       const targets = bpCtxRuleTargets(ctx);
-      if(!targets.length){ toast(ctx.kind === 'folder' ? '选中的文件夹内暂无规则' : '当前选区暂无规则'); return; }
+      if(!targets.length){ toast(ctx.kind === 'folder' ? QI18N.t('rl.sel_folder_no_rules') : QI18N.t('rl.sel_no_rules')); return; }
       const anyOff = targets.some(b => b.enabled === false);
       bpMenuAction(anyOff ? 'enable' : 'disable');
       return;
@@ -367,7 +366,7 @@ function bindRewriteKeys(){
       if(ctx.kind === 'bg') return;
       e.preventDefault();
       const targets = rwCtxRuleTargets(ctx);
-      if(!targets.length){ toast(ctx.kind === 'folder' ? '选中的文件夹内暂无规则' : '当前选区暂无规则'); return; }
+      if(!targets.length){ toast(ctx.kind === 'folder' ? QI18N.t('rl.sel_folder_no_rules') : QI18N.t('rl.sel_no_rules')); return; }
       const anyOff = targets.some(r => r.enabled === false);
       rwMenuAction(anyOff ? 'enable' : 'disable');
       return;
@@ -389,7 +388,7 @@ async function initBreakpointWindow(){
   // ：让「菜单 → 添加规则」在窗口已开着时也生效
   try{ bindPendingNewIntents(); }catch(e){}
   document.body.classList.add('bpwin');
-  document.title = '断点列表 — qing';
+  document.title = QI18N.t('bi.win_title_list');
 
   // 主题：优先尊重 SSR，再由内核配置校正
   applyThemeFromLocalOrSSR();
@@ -405,7 +404,7 @@ async function initBreakpointWindow(){
   // （需求2）：从详情「拦截器」页签跳过来 → 选中 + 打开编辑对话框
   {
     const hit = interceptorOpenTake('breakpoint');
-    if(hit && !bpFocusItem(hit.id)) toast('该断点已不存在（可能已被删除）');
+    if(hit && !bpFocusItem(hit.id)) toast(QI18N.t('bi.bp_missing'));
   }
 
   // 别的窗口（或另一台会话）改了断点，回到本窗口时刷新一下
@@ -413,7 +412,7 @@ async function initBreakpointWindow(){
     await bpLoad(); bpRender();
     // 需求2：本窗口已开着、主窗口点了「打开」→ 回到前台时把那条定位出来
     const hit = interceptorOpenTake('breakpoint');
-    if(hit && !bpFocusItem(hit.id)) toast('该断点已不存在（可能已被删除）');
+    if(hit && !bpFocusItem(hit.id)) toast(QI18N.t('bi.bp_missing'));
   });
 
   // 顶栏右键「添加断点」的传令（TTL 5 秒，防陈旧信号把对话框又弹出来）
@@ -430,7 +429,7 @@ async function initBreakpointWindow(){
     if(!e) return;
     if(e.key === ITC_OPEN_KEY){
       const hit = interceptorOpenTake('breakpoint');
-      if(hit && !bpFocusItem(hit.id)) toast('该断点已不存在（可能已被删除）');
+      if(hit && !bpFocusItem(hit.id)) toast(QI18N.t('bi.bp_missing'));
       return;
     }
     if(e.key !== SYNC_KEY) return;
@@ -450,7 +449,7 @@ async function initBreakpointWindow(){
         const now = Date.now();
         if(now - lastRemoteTipAt > 3000){
           lastRemoteTipAt = now;
-          if(typeof toast === 'function') toast('断点规则已在其他位置更新，当前编辑内容已保留');
+          if(typeof toast === 'function') toast(QI18N.t('bi.bp_updated_elsewhere'));
         }
       }
     });
@@ -462,12 +461,12 @@ async function initBreakpointWindow(){
    X / Esc 有未保存改动先确认；标题脏标记 *；草稿 800ms 防抖落 localStorage，重开可恢复。 */
 
 let bpEditDirty = false;
-let bpEditTitle = '断点详情';
+let bpEditTitle = '';
 let bpEditBaseline = '';   // 打开/保存那一刻的表单指纹
 let bpEditCurrentId = '';
 
 function setBpEditTitle(txt, dirty){
-  bpEditTitle = txt || '断点详情';
+  bpEditTitle = txt || QI18N.t('bi.detail_title');
   const bar = document.querySelector('#childTitleBar .ctb-title');
   const t = (dirty ? bpEditTitle + ' *' : bpEditTitle);
   window.__reTitleDynamic = t;   // 自绘标题栏初始化时读它（与重写详情同一口径）
@@ -475,8 +474,30 @@ function setBpEditTitle(txt, dirty){
   // ：只有独立详情窗才动 document.title（主窗口页内对话框不能改整窗标题）
   if(BPEDIT_WIN){ try{ document.title = t + ' — qing'; }catch(e){} }
 }
-function syncBpEditTitle(name){ setBpEditTitle('编辑：' + (name || '未命名'), bpEditDirty); }
+function syncBpEditTitle(name){ setBpEditTitle(QI18N.t('bi.edit_prefix', { name: name || QI18N.t('rl.unnamed') }), bpEditDirty); }
 function setBpEditDirty(on){ bpEditDirty = !!on; setBpEditTitle(bpEditTitle, bpEditDirty); }
+function bpEditRefreshLocale(){
+  if(typeof BPEDIT_WIN === 'undefined' || !BPEDIT_WIN) return;
+  const okBtn = document.getElementById('bpDlgOk');
+  const hasId = !!(state && state.bpDlgId);
+  if(okBtn) okBtn.textContent = hasId ? QI18N.t('common.save') : QI18N.t('fx.add');
+  const nm = ((document.getElementById('bpDlgName') || {}).value || '').trim();
+  if(hasId) syncBpEditTitle(nm);
+  else setBpEditTitle(QI18N.t('bp.new_bp'), bpEditDirty);
+}
+window.bpEditRefreshLocale = bpEditRefreshLocale;
+function bpExecRefreshLocale(){
+  if(typeof BPEXEC_WIN === 'undefined' || !BPEXEC_WIN) return;
+  const isResp = !!(state && state.bpExec && state.bpExec.phase === 'response');
+  document.title = isResp ? QI18N.t('be.win_title_resp') : QI18N.t('be.win_title_req');
+  const bar = document.querySelector('#childTitleBar .ctb-title');
+  if(bar) bar.textContent = isResp ? QI18N.t('win.title.bpexecwin') : QI18N.t('win.title.bpexecwin');
+  if(state && state.bpExec){
+    state.bpExec.fp = '';
+    bpExecRender();
+  }
+}
+window.bpExecRefreshLocale = bpExecRefreshLocale;
 // 定板：断点详情与重写详情同一口径 —— 删除跨会话草稿，脏 = 快照对比。
 function bpEditSnapshot(){
   return {
@@ -509,7 +530,7 @@ function doCloseBpEdit(){
 async function requestCloseBpEdit(){
   if(!bpFormDirty()){ doCloseBpEdit(); return; }
   try{ if(typeof window.winClosePromptShown === 'function') window.winClosePromptShown(); }catch(e){}
-  const ok = await openConfirm({ text: '有未保存的修改，确定放弃并关闭？', okText: '放弃并关闭' });
+  const ok = await openConfirm({ text: QI18N.t('common.unsaved_confirm'), okText: QI18N.t('common.discard_and_close') });
   if(ok){ doCloseBpEdit(); return; }
   try{ if(typeof window.winCancelClose === 'function') window.winCancelClose(); }catch(e){}
 }
@@ -547,7 +568,7 @@ function bindBpEditDirty(){
 
 async function initBpEditWindow(){
   document.body.classList.add('bpeditwin');
-  setBpEditTitle('断点详情', false);
+  setBpEditTitle(QI18N.t('bi.detail_title'), false);
   // 主题：优先尊重 SSR，再由内核配置校正
   applyThemeFromLocalOrSSR();
   try{ await syncThemeFromKernel(); }catch(e){}
@@ -568,7 +589,7 @@ async function initBpEditWindow(){
   }catch(e){}
 
   const okBtn = document.getElementById('bpDlgOk');
-  if(okBtn) okBtn.textContent = id ? '保存' : '添加';
+  if(okBtn) okBtn.textContent = id ? QI18N.t('common.save') : QI18N.t('fx.add');
   document.getElementById('bpDlgX').onclick = requestCloseBpEdit;
   document.getElementById('bpDlgCancel').onclick = requestCloseBpEdit;
   if(okBtn) okBtn.onclick = () => { bpDlgSubmit(true); };   // 保存并关窗
@@ -590,7 +611,7 @@ async function initBpEditWindow(){
       const u = document.getElementById('bpDlgUrl');
       if(u && !String(u.value || '').trim()){
         const pv = (typeof flowPrefillApply === 'function') ? flowPrefillApply('breakpoint') : '';
-        if(pv){ u.value = pv; setBpEditDirty(true); toast('已按当前会话预填断点 URL'); }
+        if(pv){ u.value = pv; setBpEditDirty(true); toast(QI18N.t('bp.prefilled_url')); }
       }
     }catch(e){}
   });
@@ -603,18 +624,18 @@ async function initBpEditWindow(){
 
   const b = id ? bpFind(id) : null;
   if(id && !b){
-    toast('该断点已不存在（可能已被删除）');
-    setBpEditTitle('断点详情', false);
+    toast(QI18N.t('bi.bp_missing'));
+    setBpEditTitle(QI18N.t('bi.detail_title'), false);
   }else{
     bpDlgOpen(id);
     markBpBaseline();   // 打开即基线；随后的 URL 预填会让它变成「有改动」
-    setBpEditTitle(id ? ('编辑：' + (b.name || '未命名')) : '新建断点', false);
+    setBpEditTitle(id ? QI18N.t('bi.edit_prefix', { name: b.name || QI18N.t('rl.unnamed') }) : QI18N.t('bp.new_bp'), false);
     // ：会话右键「断点」的 URL 预填（PRE_KEY，5s TTL）—— 由新窗自己消费
     if(!id){
       const pv = (typeof flowPrefillApply === 'function') ? flowPrefillApply('breakpoint') : '';
       if(pv){
         const u = document.getElementById('bpDlgUrl');
-        if(u){ u.value = pv; setBpEditDirty(true); toast('已按当前会话预填断点 URL'); }
+        if(u){ u.value = pv; setBpEditDirty(true); toast(QI18N.t('bp.prefilled_url')); }
       }
     }
   }
@@ -625,7 +646,7 @@ async function initBpEditWindow(){
 function openBreakpointWin(){
   let ok = false;
   try{ if(typeof window.openBreakpointWindow === 'function') ok = !!window.openBreakpointWindow(); }catch(e){}
-  if(!ok) toast('当前环境不支持独立断点窗口');
+  if(!ok) toast(QI18N.t('bi.no_bp_win'));
   return ok;
 }
 
@@ -891,8 +912,7 @@ function bpExecRender(){
     // （用户需求）：无待办时整块编辑区收起，不再留空的倒计时胶囊 / 一排点不动的按钮。
     tabs.innerHTML = '';
     panes.innerHTML = '';
-    body.innerHTML = '<div class="bpexec-empty">当前没有等待处理的' + (state.bpExec.phase === 'response' ? '响应' : '请求') + '断点'
-      + '<span class="sub">被断点拦下的' + (state.bpExec.phase === 'response' ? '响应' : '请求') + '会出现在这里；超时不处理会自动放行</span></div>';
+    body.innerHTML = '<div class="bpexec-empty">' + esc(QI18N.t('bi.no_pending_side', { side: state.bpExec.phase === 'response' ? QI18N.t('col.resp') : QI18N.t('col.req') })) + '<span class="sub">' + esc(QI18N.t('bi.no_pending_sub', { side: state.bpExec.phase === 'response' ? QI18N.t('col.resp') : QI18N.t('col.req') })) + '</span></div>';
     if(methodEl){ methodEl.textContent = ''; methodEl.className = 'm'; }
     if(urlEl) urlEl.textContent = '';
     if(noteEl) noteEl.textContent = '';
@@ -910,8 +930,8 @@ function bpExecRender(){
       data-id="${bpEsc(p.id)}">
       <span class="pm m ${bpEsc(methodClass(p.method || ''))}">${bpEsc(p.method || '')}</span>
       <span class="bpurl">${bpEsc(short)}</span>
-      ${_dirty ? `<span class="bpdirty" title="${_exp ? '已修改，但超时自动放行，修改未生效' : '已修改'}">${_exp ? '超时' : '改'}</span>` : ''}
-      ${_dirty ? `<span class="bpreset" title="把这条恢复成内核发来的原值">还原</span>` : ''}
+      ${_dirty ? `<span class="bpdirty" title="${_exp ? QI18N.t('bi.dirty_exp_tip') : QI18N.t('bi.dirty_tip')}">${_exp ? QI18N.t('bi.timeout_badge') : QI18N.t('bi.dirty_badge')}</span>` : ''}
+      ${_dirty ? `<span class="bpreset" data-tip="${esc(QI18N.t('bi.revert_tip'))}">${esc(QI18N.t('fa.restore'))}</span>` : ''}
     </div>`;
   }).join('');
 
@@ -920,7 +940,7 @@ function bpExecRender(){
   if(!p || !d){
     // 防御：list 非空时正常不会走到这里（curId 会落到一条）
     panes.innerHTML = '';
-    body.innerHTML = '<div class="bpexec-empty">正在载入待办…</div>';
+    body.innerHTML = '<div class="bpexec-empty">' + esc(QI18N.t('bi.loading_pending')) + '</div>';
     bpSetActionsEnabled(false, null);
     return;
   }
@@ -931,23 +951,23 @@ function bpExecRender(){
   methodEl.className = m ? ('m ' + methodClass(m)) : 'm';
   urlEl.textContent = d.url || p.url || '';
   let np = null; try{ np = new URL(d.url || p.url); }catch(e){}
-  noteEl.innerHTML = (p.ruleName ? '<span class="hit">命中断点：' + bpEsc(p.ruleName) + '</span>　' : '')
-    + bpEsc(np ? np.host : (p.host || '')) + '　阶段：' + (p.phase === 'request' ? '请求前' : '响应后')
-    + (bpDraftDirty(p, d) ? (bpIsExpired(p) ? '　<span class="dirty">⚠ 已修改（超时自动放行，修改未生效，仅供查看/复制）</span>' : '　<span class="dirty">● 已修改</span>') : '');
+  noteEl.innerHTML = (p.ruleName ? '<span class="hit">' + esc(QI18N.t('bi.hit_bp', { name: p.ruleName })) + '</span>　' : '')
+    + bpEsc(np ? np.host : (p.host || '')) + '　' + esc(QI18N.t('bi.stage_lbl')) + esc(p.phase === 'request' ? QI18N.t('bi.phase_req') : QI18N.t('bi.phase_resp'))
+    + (bpDraftDirty(p, d) ? (bpIsExpired(p) ? '　<span class="dirty">' + esc(QI18N.t('bi.dirty_exp_inline')) + '</span>' : '　<span class="dirty">' + esc(QI18N.t('bi.dirty_inline')) + '</span>') : '');
 
   // 非文本正文（图片/表单/二进制）额外给一个「原文」页签：让用户还能看到整段报文长什么样。
   const _rawOk = ['multipart','image','binary'].indexOf(bpKindOf(p)) >= 0;
-  const _rawTab = _rawOk ? `<div class="bppane ${state.bpExec.pane === 'raw' ? 'on' : ''}" data-p="raw">原文</div>` : '';
+  const _rawTab = _rawOk ? `<div class="bppane ${state.bpExec.pane === 'raw' ? 'on' : ''}" data-p="raw">${esc(QI18N.t('ma.view_raw'))}</div>` : '';
   if(p.phase === 'request'){
     panes.innerHTML = `
-      <div class="bppane ${state.bpExec.pane === 'param' ? 'on' : ''}" data-p="param">参数</div>
-      <div class="bppane ${state.bpExec.pane === 'hdr' ? 'on' : ''}" data-p="hdr">请求头(${(d.reqHeaders || []).length})</div>
-      <div class="bppane ${state.bpExec.pane === 'body' ? 'on' : ''}" data-p="body">请求体</div>` + _rawTab;
+      <div class="bppane ${state.bpExec.pane === 'param' ? 'on' : ''}" data-p="param">${esc(QI18N.t('fa.tab_query'))}</div>
+      <div class="bppane ${state.bpExec.pane === 'hdr' ? 'on' : ''}" data-p="hdr">${esc(QI18N.t('ds.tab_cnt_headers', { n: (d.reqHeaders || []).length }))}</div>
+      <div class="bppane ${state.bpExec.pane === 'body' ? 'on' : ''}" data-p="body">${esc(QI18N.t('fl.find_req_body'))}</div>` + _rawTab;
   }else{
     panes.innerHTML = `
-      <div class="bppane ${state.bpExec.pane === 'stat' ? 'on' : ''}" data-p="stat">状态码</div>
-      <div class="bppane ${state.bpExec.pane === 'hdr' ? 'on' : ''}" data-p="hdr">响应头(${(d.respHeaders || []).length})</div>
-      <div class="bppane ${state.bpExec.pane === 'body' ? 'on' : ''}" data-p="body">响应体</div>` + _rawTab;
+      <div class="bppane ${state.bpExec.pane === 'stat' ? 'on' : ''}" data-p="stat">${esc(QI18N.t('fl.find_status'))}</div>
+      <div class="bppane ${state.bpExec.pane === 'hdr' ? 'on' : ''}" data-p="hdr">${esc(QI18N.t('ds.tab_cnt_resp_headers', { n: (d.respHeaders || []).length }))}</div>
+      <div class="bppane ${state.bpExec.pane === 'body' ? 'on' : ''}" data-p="body">${esc(QI18N.t('fl.find_resp_body'))}</div>` + _rawTab;
   }
 
   // 阶段切换后如果当前页签在新阶段不存在，回到第一个
@@ -982,7 +1002,7 @@ function bpPaneHTML(p, d){
     if(state.bpExec.pane === 'param'){
       const { base, qs } = bpParseQuery(d.url || '');
       const rows = qs.length ? qs : [['','']];
-      return `<div class="bpexec-hint">URL 查询参数（改动会回写到上面的 URL）</div>`
+      return `<div class="bpexec-hint">${esc(QI18N.t('bi.query_hint'))}</div>`
         + `<table class="kvt" data-kv="query"><tbody>`
         + rows.map((kv, i) => bpKvRowHTML(kv, i)).join('')
         + `</tbody></table>`;
@@ -1003,16 +1023,16 @@ function bpPaneHTML(p, d){
     return `<div class="bp-stat-row">
         <select data-qsel class="bpsel bp-stat-sel" id="bpStatSel">
           ${BP_STATUS_LIST.map(s => `<option value="${s}"${s===cur?' selected':''}>${s} ${bpEsc(bpStatusText(s))}</option>`).join('')}
-          <option value="custom"${custom?' selected':''}>自定义…</option>
+          <option value="custom"${custom?' selected':''}>${esc(QI18N.t('common.custom'))}…</option>
         </select>
         <input class="bpinput bp-stat-custom" id="bpStatCustom" placeholder="100~599"
                value="${custom ? cur : ''}" ${custom ? '' : 'disabled'}>
       </div>
-      <div class="bpexec-hint">改成别的状态码可以让客户端走进不同的分支（例如把 200 改成 403 试错误处理）</div>`;
+      <div class="bpexec-hint">${esc(QI18N.t('bi.status_hint'))}</div>`;
   }
   if(state.bpExec.pane === 'hdr'){
     const rows = (d.respHeaders && d.respHeaders.length) ? d.respHeaders : [['','']];
-    return `<div class="bpexec-hint">响应头是整体替换：这里保留哪些，客户端就只收到哪些（Content-Length 自动重算）</div>`
+    return `<div class="bpexec-hint">${esc(QI18N.t('bi.resp_hdr_hint'))}</div>`
       + `<table class="kvt" data-kv="resphdr"><tbody>`
       + rows.map((kv, i) => bpKvRowHTML(kv, i)).join('')
       + `</tbody></table>`;
@@ -1032,21 +1052,21 @@ function bpStatusText(code){
 function bpKvRowHTML(kv, i, kind){
   const valStr = kv[1] || '';
   const valCell = kind === 'reqform'
-    ? `<td class="kvt-valcell"><div class="kvt-valwrap"><input data-kv-v placeholder="值" value="${bpEsc(valStr)}">`
-      + `<button type="button" class="kvt-json-btn" data-bp-json="1" data-tip="格式化查看/编辑 JSON（语法上色）"${bpTryParseJSON(valStr) ? '' : ' hidden'}>JSON</button>`
+    ? `<td class="kvt-valcell"><div class="kvt-valwrap"><input data-kv-v placeholder="${esc(QI18N.t('bi.val_ph'))}" value="${bpEsc(valStr)}">`
+      + `<button type="button" class="kvt-json-btn" data-bp-json="1" data-tip="${esc(QI18N.t('bi.json_fmt_tip'))}"${bpTryParseJSON(valStr) ? '' : ' hidden'}>JSON</button>`
       + `</div></td>`
-    : `<td><input data-kv-v placeholder="值" value="${bpEsc(valStr)}"></td>`;
+    : `<td><input data-kv-v placeholder="${esc(QI18N.t('bi.val_ph'))}" value="${bpEsc(valStr)}"></td>`;
   return `<tr data-i="${i}">
-    <td class="k"><input data-kv-k placeholder="名称" value="${bpEsc(kv[0] || '')}"></td>
+    <td class="k"><input data-kv-k placeholder="${esc(QI18N.t('wp.name_label'))}" value="${bpEsc(kv[0] || '')}"></td>
     ${valCell}
-    <td class="d"><span class="del" title="删除这一行">${qSvg('ic_action_remove')}</span></td>
+    <td class="d"><span class="del" data-tip="${esc(QI18N.t('re.del_row'))}">${qSvg('ic_action_remove')}</span></td>
   </tr>`;
 }
 
 function bpFormHTML(formText, tag){
   const rows = bpParseForm(formText);
   const list = rows.length ? rows : [['','']];
-  return `<div class="bpexec-hint">表单字段（改动会按 application/x-www-form-urlencoded 重新编码）</div>`
+  return `<div class="bpexec-hint">${esc(QI18N.t('bi.form_hint'))}</div>`
     + `<table class="kvt" data-kv="${tag}"><tbody>`
     + list.map((kv, i) => bpKvRowHTML(kv, i, tag)).join('')
     + `</tbody></table>`;

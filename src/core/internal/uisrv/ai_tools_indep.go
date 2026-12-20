@@ -155,9 +155,27 @@ func validateGatewayEntry(r *proxy.GatewayEntry) error {
 	}
 	switch r.Action {
 	case proxy.GWAllow, proxy.GWBypass, proxy.GWBlock, proxy.GWBlockIn, proxy.GWSuspend, proxy.GWSuspendIn:
-		return nil
+	default:
+		return fmt.Errorf("网关条目 action 无效：%q（可选 allow|bypass|block|blockIn|suspend|suspendIn）", r.Action)
 	}
-	return fmt.Errorf("网关条目 action 无效：%q（可选 allow|bypass|block|blockIn|suspend|suspendIn）", r.Action)
+	switch r.RuleType {
+	case "", proxy.GWRuleDomain, proxy.GWRuleIP, proxy.GWRuleHTTP, proxy.GWRuleWS, proxy.GWRuleApp:
+	default:
+		return fmt.Errorf("网关条目 ruleType 无效：%q（可选 domain|ip|http|ws|app）", r.RuleType) // i18n-ignore: ai internal tool error
+	}
+	if r.RuleType == proxy.GWRuleApp {
+		hasNonEmpty := false
+		for _, rule := range r.Rules {
+			if strings.TrimSpace(rule.URL) != "" {
+				hasNonEmpty = true
+				break
+			}
+		}
+		if !hasNonEmpty {
+			return fmt.Errorf("应用程序网关规则至少需要一个非空的进程名或包名") // i18n-ignore: ai internal tool error
+		}
+	}
+	return nil
 }
 
 // normalizeAIGateway 给 AI 写的网关条目补默认值（条目级 + 规则级）。

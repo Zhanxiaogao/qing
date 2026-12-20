@@ -88,7 +88,13 @@ func (s *Server) HostAccessLists() (block, allow string) {
 // 判定顺序：**先看 block，再看 allow** —— 这样「allow 里放行了一整段、再单独 block 一个域名」
 // 能表达出来（block 优先级更高）。allow 非空时，未命中 allow 的一律拒绝。
 func (s *Server) ShouldBlockHost(host string) (bool, string) {
-	blocked, why, _ := s.ShouldBlockHostEx(host)
+	blocked, why, _ := s.ShouldBlockHostExForClient(host, "", "")
+	return blocked, why
+}
+
+// ShouldBlockHostForClient 同 ShouldBlockHost，但携带发起进程名与手机包名以支持按应用绕行优先。
+func (s *Server) ShouldBlockHostForClient(host, appName, appPkg string) (bool, string) {
+	blocked, why, _ := s.ShouldBlockHostExForClient(host, appName, appPkg)
 	return blocked, why
 }
 
@@ -101,6 +107,11 @@ func (s *Server) ShouldBlockHost(host string) (bool, string) {
 // 列表会被隧道级记录淹没（浏览器打开一个页面就是几十条 CONNECT）→ CONNECT 层
 // 只对 block 命中留痕。请求层（明文 HTTP / 解密后）不受此限，因为那里才有真实域名可看。
 func (s *Server) ShouldBlockHostEx(host string) (blocked bool, why string, explicit bool) {
+	return s.ShouldBlockHostExForClient(host, "", "")
+}
+
+// ShouldBlockHostExForClient 同 ShouldBlockHostEx，并把发起进程名/手机包名带入网关 L4 绕行优先判定。
+func (s *Server) ShouldBlockHostExForClient(host, appName, appPkg string) (blocked bool, why string, explicit bool) {
 	// 见 SPEC/ref §12
 	//
 	// ① 网关的「绕行」判定优先。官方优先级是
@@ -112,7 +123,7 @@ func (s *Server) ShouldBlockHostEx(host string) (blocked bool, why string, expli
 	// 此前这里不看 gwDecide、只按名单自己判，于是：屏蔽与绕行同时命中时屏蔽抢先；
 	// 「仅允许」未命中被当成「不在放行名单内」直接拒绝（等于防火墙默认拒绝）。
 	// 两个语义都与官方文档相反，且 gateway_test.go 早就锁住了正确期望。
-	if d := s.GatewayL4Decision(host); d.Bypass {
+	if d := s.GatewayL4DecisionForClient(host, appName, appPkg); d.Bypass {
 		return false, "", false
 	}
 
@@ -178,7 +189,8 @@ type gateBlock struct {
 	Path       string
 	URL        string
 	ClientAddr string
-	Package    string // 客户端自报的 Android 包名（不可信，仅用于展示）
+	Package    string // 客户端自报的 Android 包名（可参与应用网关规则匹配与展示）
+	LocalApp   string // 入口预解析的本机进程名
 	Protocol   string
 	ProxyProto string
 	Reason     string
@@ -214,7 +226,7 @@ func (s *Server) publishGateBlock(g gateBlock) *Flow {
 		f.GatewayAction = "仅允许（L4）"
 	}
 	if g.ClientAddr != "" {
-		f.setClient(g.ClientAddr, g.Package)
+		f.setClientWithLocalApp(g.ClientAddr, g.Package, g.LocalApp)
 		f.ConnID = s.connIDFor(g.ClientAddr)
 	}
 	s.publish(f)

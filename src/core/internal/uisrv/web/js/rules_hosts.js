@@ -92,7 +92,7 @@
         const sc = normProfileScope(p.deviceScope);
         return {
           id: p.id || newHostsId(),
-          name: String(p.name || '').trim() || '未命名方案',
+          name: String(p.name || '').trim() || QI18N.t('ho.unnamed_profile'),
           enabled: !!p.enabled,
           deviceScope: sc,
           deviceIds: (sc === 'whitelist' || sc === 'blacklist') ? (p.deviceIds || []).slice() : [],
@@ -145,22 +145,22 @@
   function globalScopeSummary(scope, ids){
     const sc = normGlobalScope(scope);
     const n = (ids || []).length;
-    if(sc === 'whitelist') return '仅 ' + n + ' 台设备（白名单）';
-    if(sc === 'blacklist') return '排除 ' + n + ' 台设备（黑名单）';
-    return '全部设备';
+    if(sc === 'whitelist') return QI18N.t('ho.scope_whitelist_n', { n });
+    if(sc === 'blacklist') return QI18N.t('ho.scope_blacklist_n', { n });
+    return QI18N.t('ho.scope_all');
   }
 
   function profileDevCell(p){
     const sc = normProfileScope(p && p.deviceScope);
     const ids = (p && Array.isArray(p.deviceIds)) ? p.deviceIds : [];
-    if(sc === 'all') return { text: '全部设备', tip: '' };
+    if(sc === 'all') return { text: QI18N.t('ho.scope_all'), tip: '' };
     if(sc === 'whitelist'){
       const names = deviceNamesTip(ids);
-      return { text: '白名单 · ' + ids.length + ' 台', tip: names ? ('白名单设备：' + names) : '' };
+      return { text: QI18N.t('ho.wl_short', { n: ids.length }), tip: names ? QI18N.t('ho.wl_tip', { names }) : '' };
     }
     if(sc === 'blacklist'){
       const names = deviceNamesTip(ids);
-      return { text: '黑名单 · ' + ids.length + ' 台', tip: names ? ('黑名单排除：' + names) : '' };
+      return { text: QI18N.t('ho.bl_short', { n: ids.length }), tip: names ? QI18N.t('ho.bl_tip', { names }) : '' };
     }
     // 跟随全局
     const gSc = normGlobalScope(hostsState.deviceScope);
@@ -168,18 +168,18 @@
     if(gSc === 'whitelist'){
       const names = deviceNamesTip(gIds);
       return {
-        text: '跟随全局',
-        tip: names ? ('跟随全局（白名单 · ' + gIds.length + ' 台）：' + names) : ('跟随全局（白名单 · ' + gIds.length + ' 台）'),
+        text: QI18N.t('ho.follow_global'),
+        tip: names ? QI18N.t('ho.follow_global_wl_names', { n: gIds.length, names }) : QI18N.t('ho.follow_global_wl', { n: gIds.length }),
       };
     }
     if(gSc === 'blacklist'){
       const names = deviceNamesTip(gIds);
       return {
-        text: '跟随全局',
-        tip: names ? ('跟随全局（黑名单 · ' + gIds.length + ' 台）：' + names) : ('跟随全局（黑名单 · ' + gIds.length + ' 台）'),
+        text: QI18N.t('ho.follow_global'),
+        tip: names ? QI18N.t('ho.follow_global_bl_names', { n: gIds.length, names }) : QI18N.t('ho.follow_global_bl', { n: gIds.length }),
       };
     }
-    return { text: '跟随全局', tip: '' };
+    return { text: QI18N.t('ho.follow_global'), tip: '' };
   }
 
   // ---- API 通信 ----
@@ -214,7 +214,7 @@
       const msg = (j && (j.error || j.message)) || String(raw || '').trim().slice(0, 200) || ('HTTP ' + r.status);
       return { ok: false, msg };
     }catch(e){
-      return { ok: false, msg: (typeof coreErrText === 'function' ? coreErrText(e) : String(e || '网络错误')) };
+      return { ok: false, msg: (typeof coreErrText === 'function' ? coreErrText(e) : String(e || QI18N.t('ho.net_err'))) };
     }
   }
 
@@ -259,7 +259,7 @@
     else btn.textContent = txt;
     if(hostsState.deviceScope === 'whitelist' || hostsState.deviceScope === 'blacklist'){
       const names = deviceNamesTip(hostsState.deviceIds);
-      const prefix = hostsState.deviceScope === 'whitelist' ? '全局白名单设备：' : '全局黑名单排除：';
+      const prefix = QI18N.t(hostsState.deviceScope === 'whitelist' ? 'ho.global_wl_prefix' : 'ho.global_bl_prefix');
       if(names) btn.setAttribute('data-tip', prefix + names);
       else btn.removeAttribute('data-tip');
     }else{
@@ -268,9 +268,9 @@
   }
 
   function hostsDevPopScopeDesc(scope){
-    if(scope === 'whitelist') return '仅对下方勾选的设备生效（单方案可单独覆盖）';
-    if(scope === 'blacklist') return '排除下方勾选的设备，其余所有设备生效';
-    return '对所有经过代理的设备生效（含后续新接入设备）';
+    if(scope === 'whitelist') return QI18N.t('ho.scope_desc_wl');
+    if(scope === 'blacklist') return QI18N.t('ho.scope_desc_bl');
+    return QI18N.t('ho.scope_desc_all');
   }
 
   function hostsDevPopReadIds(){
@@ -311,7 +311,7 @@
           },
         });
         const lbl = box.querySelector('.thdev-all-lbl');
-        if(lbl) lbl.textContent = sc === 'whitelist' ? '勾选白名单设备' : '勾选黑名单排除设备';
+        if(lbl) lbl.textContent = QI18N.t(sc === 'whitelist' ? 'ho.pick_wl_lbl' : 'ho.pick_bl_lbl');
         THDEV.setState(box, 'selected', hostsState.devPopIds);
       }
     }
@@ -362,7 +362,7 @@
     const sc = normGlobalScope(hostsState.devPopScope);
     const ids = (sc === 'whitelist' || sc === 'blacklist') ? hostsDevPopReadIds() : [];
     if((sc === 'whitelist' || sc === 'blacklist') && ids.length === 0){
-      toast('请至少选择 1 台设备');
+      toast(QI18N.t('ho.err_pick_one_dev'));
       return;
     }
     hostsState.devPopSaving = true;
@@ -372,7 +372,7 @@
     const prevIds = hostsState.deviceIds.slice();
     try{
       if(!(await hostsFetch())){
-        toast('读取最新配置失败，请重试');
+        toast(QI18N.t('ho.read_latest_fail'));
         return;
       }
       hostsState.deviceScope = sc;
@@ -383,12 +383,12 @@
         hostsState.deviceIds = prevIds;
         await hostsFetch();
         hostsRender();
-        toast('保存失败' + (res.msg ? '：' + res.msg : ''));
+        toast(res.msg ? QI18N.t('ho.save_fail_msg', { msg: res.msg }) : QI18N.t('ho.save_fail'));
         return;
       }
       hostsCloseDevPop();
       hostsRender();
-      toast('全局设备范围已保存');
+      toast(QI18N.t('ho.global_scope_saved'));
     }finally{
       hostsState.devPopSaving = false;
       if(saveBtn) saveBtn.disabled = false;
@@ -398,21 +398,21 @@
   async function hostsRefreshDevicesFromPop(){
     const btn = document.getElementById('hostsDevRefresh');
     if(!window.THDEV || typeof THDEV.sync !== 'function') return;
-    if(btn){ btn.disabled = true; btn.textContent = '刷新中…'; }
+    if(btn){ btn.disabled = true; btn.textContent = QI18N.t('ho.refreshing'); }
     try{
       const res = await THDEV.sync({ silent: false });
       if(!res.ok){
-        toast('刷新失败：' + (typeof coreErrText === 'function' ? coreErrText(res.err) : '请求失败'));
+        toast(QI18N.t('ho.refresh_fail', { msg: typeof coreErrText === 'function' ? coreErrText(res.err) : QI18N.t('ho.req_fail') }));
       }else if(res.total === 0){
-        toast('当前暂无已识别设备，请先产生抓包流量');
+        toast(QI18N.t('ho.no_devs_yet'));
       }else if(res.added > 0){
-        toast('新发现 ' + res.added + ' 台设备，共 ' + res.total + ' 台');
+        toast(QI18N.t('ho.discovered_devs', { added: res.added, total: res.total }));
       }else{
-        toast('已同步设备，共 ' + res.total + ' 台');
+        toast(QI18N.t('ho.synced_devs', { total: res.total }));
       }
       if(isHostsVisible()) hostsRender();
     }finally{
-      if(btn){ btn.disabled = false; btn.textContent = '刷新设备'; }
+      if(btn){ btn.disabled = false; btn.textContent = QI18N.t('ho.refresh_devs'); }
     }
   }
 
@@ -453,11 +453,11 @@
       const offCls = p.enabled ? '' : ' class="off"';
       return '<tr data-id="' + esc(p.id) + '" data-i="' + idx + '"' + offCls + '>'
         + '<td class="qlist-chk">'
-        +   '<input type="checkbox" data-hchk="' + esc(p.id) + '" aria-label="启用方案 ' + esc(p.name || '未命名方案') + '"' + (p.enabled ? ' checked' : '') + '>'
+        +   '<input type="checkbox" data-hchk="' + esc(p.id) + '" aria-label="' + esc(QI18N.t('ho.enable_profile_aria', { name: p.name || QI18N.t('ho.unnamed_profile') })) + '"' + (p.enabled ? ' checked' : '') + '>'
         + '</td>'
-        + '<td>' + esc(p.name || '未命名方案') + '</td>'
+        + '<td>' + esc(p.name || QI18N.t('ho.unnamed_profile')) + '</td>'
         + '<td class="thdev-cell"' + (dev.tip ? ' data-tip="' + esc(dev.tip) + '"' : '') + '>' + esc(dev.text) + '</td>'
-        + '<td>' + cnt + ' 条</td>'
+        + '<td>' + esc(QI18N.t('tm.n_items', { n: cnt })) + '</td>'
         + '</tr>';
     }).join('');
 
@@ -489,7 +489,7 @@
     if(empty){
       if(rows.length === 0){
         empty.hidden = false;
-        empty.textContent = total === 0 ? '暂无 Hosts 方案' : '未找到匹配的 Hosts 方案';
+        empty.textContent = QI18N.t(total === 0 ? 'ho.empty_none' : 'ho.empty_no_match');
       }else{
         empty.hidden = true;
       }
@@ -501,7 +501,7 @@
     if(!res.ok){
       await hostsFetch();
       hostsRender();
-      toast('保存失败' + (res.msg ? '：' + res.msg : ''));
+      toast(res.msg ? QI18N.t('ho.save_fail_msg', { msg: res.msg }) : QI18N.t('ho.save_fail'));
       return false;
     }
     hostsRender();
@@ -520,7 +520,7 @@
       hostsState.profiles = backup;
       await hostsFetch();
       hostsRender();
-      toast('保存失败' + (res.msg ? '：' + res.msg : ''));
+      toast(res.msg ? QI18N.t('ho.save_fail_msg', { msg: res.msg }) : QI18N.t('ho.save_fail'));
     }
   }
 
@@ -543,10 +543,10 @@
       hostsState.profiles = backup;
       await hostsFetch();
       hostsRender();
-      toast('保存失败' + (res.msg ? '：' + res.msg : ''));
+      toast(res.msg ? QI18N.t('ho.save_fail_msg', { msg: res.msg }) : QI18N.t('ho.save_fail'));
       return;
     }
-    toast((enabled ? '已启用 ' : '已停用 ') + count + ' 个方案');
+    toast(enabled ? QI18N.t('ho.enabled_n_profiles', { n: count }) : QI18N.t('ho.disabled_n_profiles', { n: count }));
   }
 
   async function hostsRunRowAction(act, id){
@@ -570,18 +570,18 @@
       if(idx < 0) return;
       const p0 = hostsState.profiles[idx];
       const ok = await openConfirm({
-        text: '确定删除方案「' + (p0.name || '未命名方案') + '」？此操作不可撤销。',
-        okText: '删除',
+        text: QI18N.t('ho.confirm_del_one', { name: p0.name || QI18N.t('ho.unnamed_profile') }),
+        okText: QI18N.t('common.delete'),
       });
       if(!ok) return;
       hostsState.profiles.splice(idx, 1);
       if(hostsState.selId === singleId) hostsState.selId = '';
       if(window.QLIST && QLIST.clearSelected) QLIST.clearSelected('hosts');
-      await hostsAfterChange('已删除方案');
+      await hostsAfterChange(QI18N.t('ho.deleted_one'));
       return;
     }
     if(multi){
-      const whyMap = { edit:'多选时不支持编辑', dup:'多选时不支持复制副本', up:'多选时不支持上移', down:'多选时不支持下移' };
+      const whyMap = { edit:QI18N.t('ho.why_multi_edit'), dup:QI18N.t('ho.why_multi_dup'), up:QI18N.t('ho.why_multi_up'), down:QI18N.t('ho.why_multi_down') };
       if(whyMap[act]) toast(whyMap[act]);
       return;
     }
@@ -591,10 +591,10 @@
     if(act === 'dup'){
       const copy = normalizeProfile(JSON.parse(JSON.stringify(p)));
       copy.id = newHostsId();
-      copy.name = (p.name || '未命名方案') + ' 副本';
+      copy.name = QI18N.t('ho.copy_suffix', { name: p.name || QI18N.t('ho.unnamed_profile') });
       hostsState.profiles.splice(idx + 1, 0, copy);
       hostsState.selId = copy.id;
-      await hostsAfterChange('已复制方案');
+      await hostsAfterChange(QI18N.t('ho.duplicated'));
       return;
     }
     if(act === 'up' && idx > 0){
@@ -622,14 +622,14 @@
       return;
     }
     const ok = await openConfirm({
-      text: '确定删除选中的 ' + set.size + ' 个 Hosts 方案？此操作不可撤销。',
-      okText: '删除',
+      text: QI18N.t('ho.confirm_del_n', { n: set.size }),
+      okText: QI18N.t('common.delete'),
     });
     if(!ok) return;
     hostsState.profiles = hostsState.profiles.filter(p => !set.has(p.id));
     hostsState.selId = '';
     if(window.QLIST && QLIST.clearSelected) QLIST.clearSelected('hosts');
-    await hostsAfterChange('已删除 ' + set.size + ' 个方案');
+    await hostsAfterChange(QI18N.t('ho.deleted_n', { n: set.size }));
   }
 
   // ---- 行右键菜单（复用 .bpmenu + LAYER） ----
@@ -651,19 +651,19 @@
     const isFiltering = !!(hostsState.search || '').trim();
     const I = (act, label, sc, opt) => Object.assign({ label, sc: sc || '', attr:{ 'data-a': act }, always: true }, opt || {});
     m.innerHTML = menuRender([
-      I('new', '新建方案', 'Ctrl+N'),
-      I('dup', '复制副本', 'Ctrl+D', { disabled: multi || !p, why: multi ? '多选时不支持复制副本' : '请先选中方案' }),
+      I('new', QI18N.t('ho.new_profile'), 'Ctrl+N'),
+      I('dup', QI18N.t('ho.dup_profile'), 'Ctrl+D', { disabled: multi || !p, why: QI18N.t(multi ? 'ho.why_multi_dup' : 'ho.why_select_first') }),
       { sep: true },
-      I('toggle', allOn ? '停用' : '启用', 'Space', { disabled: !targets.length, why: '请先选中方案' }),
+      I('toggle', QI18N.t(allOn ? 'rl.disable' : 'rl.enable'), 'Space', { disabled: !targets.length, why: QI18N.t('ho.why_select_first') }),
       { sep: true },
-      I('edit', '编辑', 'Enter', { disabled: multi || !p, why: multi ? '多选时不支持编辑' : '请先选中方案' }),
-      I('del', '删除', 'Delete', { disabled: !targets.length, why: '请先选中方案' }),
+      I('edit', QI18N.t('fx.edit'), 'Enter', { disabled: multi || !p, why: QI18N.t(multi ? 'ho.why_multi_edit' : 'ho.why_select_first') }),
+      I('del', QI18N.t('common.delete'), 'Delete', { disabled: !targets.length, why: QI18N.t('ho.why_select_first') }),
       { sep: true },
-      I('up', '上移', 'Ctrl+↑', { disabled: multi || !p || isFiltering || idx <= 0, why: multi ? '多选时不支持上移' : (isFiltering ? '搜索过滤时不支持排序' : '已经是第一条') }),
-      I('down', '下移', 'Ctrl+↓', { disabled: multi || !p || isFiltering || idx >= hostsState.profiles.length - 1, why: multi ? '多选时不支持下移' : (isFiltering ? '搜索过滤时不支持排序' : '已经是最后一条') }),
+      I('up', QI18N.t('rl.move_up'), 'Ctrl+↑', { disabled: multi || !p || isFiltering || idx <= 0, why: QI18N.t(multi ? 'ho.why_multi_up' : (isFiltering ? 'ho.why_filtering_sort' : 'ho.why_first')) }),
+      I('down', QI18N.t('rl.move_down'), 'Ctrl+↓', { disabled: multi || !p || isFiltering || idx >= hostsState.profiles.length - 1, why: QI18N.t(multi ? 'ho.why_multi_down' : (isFiltering ? 'ho.why_filtering_sort' : 'ho.why_last')) }),
       { sep: true },
-      I('import', '导入', 'Ctrl+I'),
-      I('export', '导出', 'Ctrl+E'),
+      I('import', QI18N.t('rl.import'), 'Ctrl+I'),
+      I('export', QI18N.t('fx.export'), 'Ctrl+E'),
     ], {}, { cls:'mi', noTick:true, scClass:'sc', disClass:'dis' }).html;
     m.onclick = (ev) => {
       ev.stopPropagation();
@@ -690,7 +690,7 @@
     g.textContent = nums.join('\n');
     g.scrollTop = ta.scrollTop;
     const cntEl = document.getElementById('hostsDlgRuleCount');
-    if(cntEl) cntEl.textContent = '有效规则 ' + countValidHostLines(ta.value) + ' 条';
+    if(cntEl) cntEl.textContent = QI18N.t('ho.valid_rules_n', { n: countValidHostLines(ta.value) });
   }
 
   function hostsDlgDevScope(){
@@ -715,7 +715,7 @@
     const sc = hostsDlgDevScope();
     const ids = hostsDlgDevIds();
     const bad = (sc === 'whitelist' || sc === 'blacklist') && ids.length === 0;
-    const reason = bad ? '请至少选择 1 台设备' : '';
+    const reason = bad ? QI18N.t('ho.err_pick_one_dev') : '';
     if(typeof setBtnDisabled === 'function') setBtnDisabled(okBtn, bad, reason);
     else okBtn.disabled = bad;
   }
@@ -746,7 +746,7 @@
             onChange: () => hostsDlgValidate(),
           });
           const lbl = box.querySelector('.thdev-all-lbl');
-          if(lbl) lbl.textContent = sc === 'whitelist' ? '勾选白名单设备' : '勾选黑名单排除设备';
+          if(lbl) lbl.textContent = QI18N.t(sc === 'whitelist' ? 'ho.pick_wl_lbl' : 'ho.pick_bl_lbl');
           THDEV.setState(box, 'selected', seed);
           THDEV.sync({ silent: true });
         }
@@ -790,9 +790,9 @@
     const existing = id ? hostsState.profiles.find(x => x && x.id === id) : null;
     hostsState.dlgId = existing ? existing.id : '';
     const title = document.getElementById('hostsDlgTitle');
-    if(title) title.textContent = existing ? '编辑 Hosts 方案' : '新建 Hosts 方案';
+    if(title) title.textContent = QI18N.t(existing ? 'ho.dlg_edit' : 'ho.dlg_new');
     const okBtn = document.getElementById('hostsDlgOk');
-    if(okBtn) okBtn.textContent = existing ? '保存' : '添加';
+    if(okBtn) okBtn.textContent = QI18N.t(existing ? 'common.save' : 'ho.btn_add');
     const nm = document.getElementById('hostsDlgName');
     if(nm) nm.value = existing ? (existing.name || '') : '';
     const ta = document.getElementById('hostsDlgRules');
@@ -830,21 +830,21 @@
     if(!hostsDlgIsOpen()) return;
     if(!hostsDlgDirty()){ hostsCloseDlgNow(); return; }
     const ok = await openConfirm({
-      text: '有未保存的修改，确定放弃并关闭？',
-      okText: '放弃并关闭',
+      text: QI18N.t('common.unsaved_confirm'),
+      okText: QI18N.t('common.discard_and_close'),
     });
     if(ok) hostsCloseDlgNow();
   }
 
   async function hostsDlgSave(opts){
     const keepOpen = !!(opts && opts.close === false);
-    if(hostsState.dlgSaving){ toast('正在保存…'); return; }
+    if(hostsState.dlgSaving){ toast(QI18N.t('ho.saving')); return; }
     const data = hostsDlgRead();
     if((data.deviceScope === 'whitelist' || data.deviceScope === 'blacklist') && !data.deviceIds.length){
-      toast('请至少选择 1 台设备');
+      toast(QI18N.t('ho.err_pick_one_dev'));
       return;
     }
-    const name = data.name || '未命名方案';
+    const name = data.name || QI18N.t('ho.unnamed_profile');
     const backup = JSON.parse(JSON.stringify(hostsState.profiles));
     const isEdit = !!hostsState.dlgId;
     let targetId = hostsState.dlgId;
@@ -853,7 +853,7 @@
       const idx = hostsState.profiles.findIndex(x => x && x.id === targetId);
       if(idx < 0){
         hostsCloseDlgNow();
-        toast('该方案已不存在');
+        toast(QI18N.t('ho.not_found'));
         return;
       }
       hostsState.profiles[idx] = Object.assign({}, hostsState.profiles[idx], {
@@ -884,7 +884,7 @@
         hostsState.profiles = backup;
         await hostsFetch();
         hostsRender();
-        toast('保存失败' + (res.msg ? '：' + res.msg : ''));
+        toast(res.msg ? QI18N.t('ho.save_fail_msg', { msg: res.msg }) : QI18N.t('ho.save_fail'));
         return;
       }
       hostsRender();
@@ -894,13 +894,13 @@
         if(created){
           hostsState.dlgId = created.id;
           const title = document.getElementById('hostsDlgTitle');
-          if(title) title.textContent = '编辑 Hosts 方案';
+          if(title) title.textContent = QI18N.t('ho.dlg_edit');
           const okBtn = document.getElementById('hostsDlgOk');
-          if(okBtn) okBtn.textContent = '保存';
+          if(okBtn) okBtn.textContent = QI18N.t('common.save');
         }
       }
       hostsState.dlgBase = snapBeforeSave;
-      toast(isEdit ? '已保存' : ('已添加方案「' + name + '」'));
+      toast(isEdit ? QI18N.t('fx.saved') : QI18N.t('ho.added_named', { name }));
       if(!keepOpen) hostsCloseDlgNow();
     }finally{
       hostsState.dlgSaving = false;
@@ -926,14 +926,14 @@
       let j = null;
       try{ j = await r.json(); }catch(e){}
       if(!r.ok){
-        toast('导入失败：' + ((j && (j.error || j.message)) || ('HTTP ' + r.status)));
+        toast(QI18N.t('ho.import_fail', { msg: (j && (j.error || j.message)) || ('HTTP ' + r.status) }));
         return;
       }
       await hostsFetch();
       hostsRender();
-      toast('已导入 ' + hostsState.profiles.length + ' 个方案');
+      toast(QI18N.t('ho.imported_n', { n: hostsState.profiles.length }));
     }catch(e){
-      toast('导入失败：文件不是合法 JSON');
+      toast(QI18N.t('ho.import_bad_json'));
     }
   }
 
@@ -944,7 +944,7 @@
       const blob = new Blob([txt], { type: 'application/json' });
       if(typeof qingDownload === 'function'){
         qingDownload('qing-hosts.json', blob);
-        toast('已导出 ' + count + ' 个方案');
+        toast(QI18N.t('ho.exported_n', { n: count }));
         return;
       }
       const url = URL.createObjectURL(blob);
@@ -955,7 +955,7 @@
       a.click();
       a.remove();
       setTimeout(() => URL.revokeObjectURL(url), 1000);
-      toast('已导出 ' + count + ' 个方案');
+      toast(QI18N.t('ho.exported_n', { n: count }));
     };
     if(idSet.size > 0 && idSet.size < hostsState.profiles.length){
       const picked = hostsState.profiles.filter(p => p && idSet.has(p.id));
@@ -971,7 +971,7 @@
     coreFetch('/api/hosts/export', { cache: 'no-store' })
       .then(r => r.ok ? r.text() : Promise.reject(new Error('HTTP ' + r.status)))
       .then(txt => saveText(txt, hostsState.profiles.length))
-      .catch(() => toast('导出失败'));
+      .catch(() => toast(QI18N.t('ho.export_fail')));
   }
 
   // ---- 事件绑定 ----
@@ -995,11 +995,11 @@
       const next = !!en.checked;
       if(!(await hostsFetch())){
         en.checked = !!hostsState.enabled;
-        toast('读取配置失败，请重试');
+        toast(QI18N.t('ho.load_fail_retry'));
         return;
       }
       hostsState.enabled = next;
-      await hostsAfterChange(next ? 'Hosts 管理已启用' : 'Hosts 管理已禁用');
+      await hostsAfterChange(QI18N.t(next ? 'ho.hosts_on' : 'ho.hosts_off'));
     };
 
     const search = document.getElementById('hostsSearch');
@@ -1176,7 +1176,7 @@
       window.subscribeConfigChanges(['hosts'], () => {
         if(!isHostsVisible()) return;
         if(hostsDlgIsOpen() && hostsDlgDirty()){
-          toast('Hosts 配置已在别处更新，当前编辑内容未覆盖');
+          toast(QI18N.t('ho.ext_updated'));
           return;
         }
         hostsFetch().then(() => hostsRender());

@@ -1,6 +1,7 @@
 package uisrv
 
 import (
+	"qing/core/internal/i18n"
 	"archive/zip"
 	"bytes"
 	"context"
@@ -693,10 +694,10 @@ func (a *Server) handleAndroidCertDevices(w http.ResponseWriter, r *http.Request
 		if serial == "" {
 			devices, err := androidDeviceList(ctx)
 			if err != nil {
-				writeJSON(w, 200, map[string]any{"ok": false, "error": "无法运行 adb，请确认已安装并配置环境变量"})
+				writeJSON(w, 200, map[string]any{"ok": false, "error": a.tReq(r, i18n.KeyCoreErrAdbUnavailable)})
 				return
 			}
-			writeJSON(w, 200, map[string]any{"ok": true, "devices": devices, "usbNote": "支持 USB 与无线 ADB 设备；连接后请授权调试"})
+			writeJSON(w, 200, map[string]any{"ok": true, "devices": devices, "usbNote": a.tReq(r, i18n.KeyCoreAndroidUsbNote)})
 			return
 		}
 		writeJSON(w, 200, a.androidInspect(ctx, serial))
@@ -718,7 +719,7 @@ func (a *Server) handleAndroidCertDevices(w http.ResponseWriter, r *http.Request
 		ForceReinstall    bool     `json:"forceReinstall"`
 	}
 	if json.NewDecoder(http.MaxBytesReader(w, r.Body, 16384)).Decode(&req) != nil || req.Serial == "" || !androidNumber.MatchString(req.Transport) {
-		writeJSON(w, 400, map[string]any{"ok": false, "error": "请求参数无效"})
+		writeJSON(w, 400, map[string]any{"ok": false, "error": a.tReq(r, i18n.KeyCoreErrInvalidParams)})
 		return
 	}
 	mode := strings.ToLower(strings.TrimSpace(req.Mode))
@@ -728,35 +729,35 @@ func (a *Server) handleAndroidCertDevices(w http.ResponseWriter, r *http.Request
 
 	// 方式二：证书模块相关操作
 	if mode == "module" {
-		a.handleAndroidCertModuleAction(ctx, w, req.Serial, req.Transport, req.Fingerprint, req.DeviceFingerprint, req.Action, req.DeleteNames, req.ForceReinstall)
+		a.handleAndroidCertModuleAction(ctx, w, r, req.Serial, req.Transport, req.Fingerprint, req.DeviceFingerprint, req.Action, req.DeleteNames, req.ForceReinstall)
 		return
 	}
 
 	// 方式一：直写系统分区
 	if !androidNumber.MatchString(req.User) || req.Fingerprint == "" || req.DeviceFingerprint == "" {
-		writeJSON(w, 400, map[string]any{"ok": false, "error": "安装请求无效"})
+		writeJSON(w, 400, map[string]any{"ok": false, "error": a.tReq(r, i18n.KeyCoreErrInvalidInstallReq)})
 		return
 	}
 	s := a.androidInspect(ctx, req.Serial)
 	if !s.DirectCanInstall || s.Transport != req.Transport || s.Fingerprint != req.Fingerprint || s.DeviceFingerprint != req.DeviceFingerprint || s.User != req.User {
-		writeJSON(w, 409, map[string]any{"ok": false, "error": "设备、证书或安装条件不满足：" + s.DirectReason})
+		writeJSON(w, 409, map[string]any{"ok": false, "error": a.tReq(r, i18n.KeyCoreErrDirectCondUnmet, "reason", s.DirectReason)})
 		return
 	}
 	der := a.certMgr.CADERBytes()
 	cert, err := x509.ParseCertificate(der)
 	if err != nil {
-		writeJSON(w, 409, map[string]any{"ok": false, "error": "CA 已变化"})
+		writeJSON(w, 409, map[string]any{"ok": false, "error": a.tReq(r, i18n.KeyCoreErrCaChanged)})
 		return
 	}
 	h := sha256.Sum256(der)
 	if strings.ToUpper(hex.EncodeToString(h[:])) != req.Fingerprint {
-		writeJSON(w, 409, map[string]any{"ok": false, "error": "CA 已变化"})
+		writeJSON(w, 409, map[string]any{"ok": false, "error": a.tReq(r, i18n.KeyCoreErrCaChanged)})
 		return
 	}
 	if s.DirectNeedsRemount {
 		remountCmd := "mount -o rw,remount /system 2>/dev/null || mount -o rw,remount / 2>/dev/null; [ -w /system/etc/security/cacerts ]"
 		if _, rerr := androidRootShell(ctx, req.Transport, s.RootMode, nil, remountCmd); rerr != nil {
-			writeJSON(w, 409, map[string]any{"ok": false, "error": "系统证书分区为只读且无法重新挂载可写，请切换至「证书模块」方式"})
+			writeJSON(w, 409, map[string]any{"ok": false, "error": a.tReq(r, i18n.KeyCoreErrSysCertRo)})
 			return
 		}
 	}
@@ -774,12 +775,12 @@ func (a *Server) handleAndroidCertDevices(w http.ResponseWriter, r *http.Request
 		}
 	}
 	if err != nil {
-		writeJSON(w, 409, map[string]any{"ok": false, "error": "写入失败或目标文件已存在，请重新检查（如为只读分区请改用「证书模块」方式）"})
+		writeJSON(w, 409, map[string]any{"ok": false, "error": a.tReq(r, i18n.KeyCoreErrCaWriteFail)})
 		return
 	}
 	check := a.androidInspect(ctx, req.Serial)
 	if check.Transport != req.Transport || check.Fingerprint != req.Fingerprint || check.DeviceFingerprint != req.DeviceFingerprint || !check.SystemMatch {
-		writeJSON(w, 500, map[string]any{"ok": false, "error": "文件已写入，但回读或状态核对失败，请重新检查"})
+		writeJSON(w, 500, map[string]any{"ok": false, "error": a.tReq(r, i18n.KeyCoreErrCaVerifyFail)})
 		return
 	}
 	writeJSON(w, 200, map[string]any{
@@ -789,19 +790,19 @@ func (a *Server) handleAndroidCertDevices(w http.ResponseWriter, r *http.Request
 	})
 }
 
-func (a *Server) handleAndroidCertModuleAction(ctx context.Context, w http.ResponseWriter, serial, transport, fingerprint, deviceFingerprint, action string, deleteNames []string, forceReinstall bool) {
+func (a *Server) handleAndroidCertModuleAction(ctx context.Context, w http.ResponseWriter, r *http.Request, serial, transport, fingerprint, deviceFingerprint, action string, deleteNames []string, forceReinstall bool) {
 	action = strings.ToLower(strings.TrimSpace(action))
 	if action == "" {
 		action = "install"
 	}
 	s := a.androidInspect(ctx, serial)
 	if s.Transport != transport {
-		writeJSON(w, 409, map[string]any{"ok": false, "error": "设备连接已变化，请先刷新设备"})
+		writeJSON(w, 409, map[string]any{"ok": false, "error": a.tReq(r, i18n.KeyCoreErrDeviceChanged)})
 		return
 	}
 	if action == "reboot" {
 		if _, err := androidADB(ctx, "-t", transport, "reboot"); err != nil {
-			writeJSON(w, 500, map[string]any{"ok": false, "error": "发送重启指令失败：" + err.Error()})
+			writeJSON(w, 500, map[string]any{"ok": false, "error": a.tReq(r, i18n.KeyCoreErrRebootFail, "err", err.Error())})
 			return
 		}
 		writeJSON(w, 200, map[string]any{"ok": true, "status": "已发送重启指令，请等待设备重启完成后重新检测"})
@@ -812,11 +813,11 @@ func (a *Server) handleAndroidCertModuleAction(ctx context.Context, w http.Respo
 		return
 	}
 	if fingerprint != "" && s.Fingerprint != fingerprint {
-		writeJSON(w, 409, map[string]any{"ok": false, "error": "本机 CA 已变化，请重新检查"})
+		writeJSON(w, 409, map[string]any{"ok": false, "error": a.tReq(r, i18n.KeyCoreErrLocalCaChanged)})
 		return
 	}
 	if deviceFingerprint != "" && s.DeviceFingerprint != deviceFingerprint {
-		writeJSON(w, 409, map[string]any{"ok": false, "error": "设备系统状态已变化，请重新检查"})
+		writeJSON(w, 409, map[string]any{"ok": false, "error": a.tReq(r, i18n.KeyCoreErrDeviceStateChanged)})
 		return
 	}
 	if err := androidValidateCertNames(deleteNames); err != nil {
@@ -827,7 +828,7 @@ func (a *Server) handleAndroidCertModuleAction(ctx context.Context, w http.Respo
 	der := a.certMgr.CADERBytes()
 	cert, err := x509.ParseCertificate(der)
 	if err != nil {
-		writeJSON(w, 500, map[string]any{"ok": false, "error": "无法解析本机 CA"})
+		writeJSON(w, 500, map[string]any{"ok": false, "error": a.tReq(r, i18n.KeyCoreErrParseLocalCaFail)})
 		return
 	}
 	hash8 := fmt.Sprintf("%08x", subjectHashOfName(cert.RawSubject))
@@ -912,11 +913,11 @@ func (a *Server) handleAndroidCertModuleAction(ctx context.Context, w http.Respo
 	switch action {
 	case "delete_certs":
 		if !s.ModuleInstalled {
-			writeJSON(w, 409, map[string]any{"ok": false, "error": "设备尚未安装证书模块"})
+			writeJSON(w, 409, map[string]any{"ok": false, "error": a.tReq(r, i18n.KeyCoreErrModNotInstalled)})
 			return
 		}
 		if len(deleteNames) == 0 {
-			writeJSON(w, 400, map[string]any{"ok": false, "error": "请先勾选需要删除的证书"})
+			writeJSON(w, 400, map[string]any{"ok": false, "error": a.tReq(r, i18n.KeyCoreErrModPickDel)})
 			return
 		}
 		removed, err := rmCerts(deleteNames)
@@ -965,7 +966,7 @@ func (a *Server) handleAndroidCertModuleAction(ctx context.Context, w http.Respo
 
 	case "add":
 		if !s.ModuleInstalled {
-			writeJSON(w, 409, map[string]any{"ok": false, "error": "设备尚未安装证书模块，请先执行首次安装"})
+			writeJSON(w, 409, map[string]any{"ok": false, "error": a.tReq(r, i18n.KeyCoreErrModFirstInstall)})
 			return
 		}
 		delSet := make(map[string]struct{}, len(deleteNames))
@@ -1021,7 +1022,7 @@ func (a *Server) handleAndroidCertModuleAction(ctx context.Context, w http.Respo
 
 	case "overwrite":
 		if !s.ModuleInstalled {
-			writeJSON(w, 409, map[string]any{"ok": false, "error": "设备尚未安装证书模块，请先执行首次安装"})
+			writeJSON(w, 409, map[string]any{"ok": false, "error": a.tReq(r, i18n.KeyCoreErrModFirstInstall)})
 			return
 		}
 		// 收集并清空其他旧证书
@@ -1086,6 +1087,6 @@ func (a *Server) handleAndroidCertModuleAction(ctx context.Context, w http.Respo
 		return
 
 	default:
-		writeJSON(w, 400, map[string]any{"ok": false, "error": "不支持的模块操作类型：" + action})
+		writeJSON(w, 400, map[string]any{"ok": false, "error": a.tReq(r, i18n.KeyCoreErrModBadAction, "action", action)})
 	}
 }

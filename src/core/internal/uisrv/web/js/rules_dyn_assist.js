@@ -16,32 +16,34 @@
 // 3. 正文替换采用 JSON 词法扫描（绝不误伤键名、跳过已有 {{...}}、智能处理 ["原值"] 与引号），
 //    替换前展示前后对比与后端同源试算结果；操作后保持弹窗打开以便连续处理多个字段。
 (function(){
-  const DA_SCOPES = [
-    ['auto', '自动'],
-    ['data', 'req.data'],
-    ['json', 'req.json'],
-    ['form', 'req.form'],
-    ['query', 'req.query'],
-    ['headers', 'req.headers'],
-  ];
+  function getDaScopes(){
+    return [
+      ['auto', QI18N.t('da.auto_lbl')],
+      ['data', 'req.data'],
+      ['json', 'req.json'],
+      ['form', 'req.form'],
+      ['query', 'req.query'],
+      ['headers', 'req.headers'],
+    ];
+  }
   const DA_FMT_LABEL = {
-    flow: '抓包请求',
-    http: '完整 HTTP 报文',
-    json: 'JSON 正文',
-    data: 'data 解包 JSON',
-    form: '表单 (urlencoded)',
-    multipart: '表单 (multipart)',
-    query: 'URL 查询参数',
-    headers: '请求头',
-    text: '纯文本',
-    empty: '未输入',
+    get flow(){ return QI18N.t('da.fmt_flow'); },
+    get http(){ return QI18N.t('da.fmt_http'); },
+    get json(){ return QI18N.t('ma.fmt_json'); },
+    get data(){ return QI18N.t('da.fmt_data'); },
+    get form(){ return QI18N.t('da.fmt_form'); },
+    get multipart(){ return QI18N.t('da.fmt_multipart'); },
+    get query(){ return QI18N.t('re.url_query'); },
+    get headers(){ return QI18N.t('fl.find_req_header'); },
+    get text(){ return QI18N.t('ma.fmt_text'); },
+    get empty(){ return QI18N.t('da.fmt_empty'); },
   };
   const DA_MATCH_LABEL = {
-    exact_value: '值精确命中',
-    list_item: '列表项命中',
-    exact_key: '字段名命中',
-    contains_value: '值包含',
-    contains_key: '字段包含',
+    get exact_value(){ return QI18N.t('da.match_exact_val'); },
+    get list_item(){ return QI18N.t('da.match_list_item'); },
+    get exact_key(){ return QI18N.t('da.match_exact_key'); },
+    get contains_value(){ return QI18N.t('da.match_contains_val'); },
+    get contains_key(){ return QI18N.t('da.match_contains_key'); },
   };
 
   const DA_CTX_KEY = 'qing.dynassist.ctx';
@@ -187,13 +189,13 @@
       const inserted = dynSmartInsertExpr(String(msg.expr || ''), String(msg.valueType || 'string'), !!msg.useList);
       ok = !!inserted;
       count = ok ? 1 : 0;
-      textMsg = ok ? ('已插入到光标处：' + inserted) : '当前重写详情窗未处于正文编辑页';
+      textMsg = ok ? QI18N.t('da.inserted_at', { expr: inserted }) : QI18N.t('da.not_body_tab');
     } else if(msg.action === 'replace'){
       if(typeof msg.nextText === 'string'){
         setBodyText(msg.nextText);
         ok = true;
         count = Number(msg.count || 0) || 1;
-        textMsg = '已智能替换正文中的 ' + count + ' 处内容';
+        textMsg = QI18N.t('da.replaced_n_body', { n: count });
       }
     } else if(msg.action === 'ping'){
       pushHostCtx();
@@ -276,7 +278,7 @@
   }
   function syncStandaloneHeaderMeta(){
     const ctx = getRuleContextForAssist();
-    const sideText = (ctx.reType === 'replaceRequest') ? '动态请求' : '动态响应';
+    const sideText = (ctx.reType === 'replaceRequest') ? QI18N.t('re.dyn_req') : QI18N.t('re.dyn_resp');
     const side = $('#daSideTag');
     if(side) side.textContent = sideText;
     const topSide = $('#daTopSideTag');
@@ -287,7 +289,7 @@
     if(isStandaloneWin()){
       const rn = (st.remoteCtx && st.remoteCtx.ruleName) ? (' · ' + st.remoteCtx.ruleName) : '';
       const titleEl = document.querySelector('#childTitleBar .ctb-title');
-      if(titleEl) titleEl.textContent = '变量助手（' + sideText + '）' + rn;
+      if(titleEl) titleEl.textContent = QI18N.t('da.title_side', { side: sideText }) + rn;
     }
   }
 
@@ -555,7 +557,7 @@
     }
     reDraft.body = getBodyText();
     if(typeof syncRewriteDirtyTitle === 'function') syncRewriteDirtyTitle();
-    return autoQuoted ? (toInsert + '（已自动补全 JSON 引号）') : toInsert;
+    return autoQuoted ? QI18N.t('da.auto_quoted', { expr: toInsert }) : toInsert;
   }
 
   function ensureDynAssistDlg(){
@@ -570,85 +572,85 @@
     d.id = 'reDynAssistDlg';
     d.className = 'rpd da-dlg';
     d.style.zIndex = 'calc(var(--z-panel) + 2)';
-    const segBtns = DA_SCOPES.map(([v, l]) =>
+    const segBtns = getDaScopes().map(([v, l]) =>
       `<button class="qseg-btn${v === 'auto' ? ' on' : ''}" type="button" data-scope="${v}">${l}</button>`
     ).join('');
 
     d.innerHTML =
       '<div class="rpd-head da-head">'
-      + '<span class="da-title">变量助手</span>'
-      + '<span class="da-side-tag" id="daSideTag">动态响应</span>'
+      + '<span class="da-title">' + esc(QI18N.t('re.var_assist')) + '</span>'
+      + '<span class="da-side-tag" id="daSideTag">' + esc(QI18N.t('re.dyn_resp')) + '</span>'
       + '<span class="da-applied-badge" id="daAppliedBadge" hidden></span>'
       + '<span class="spacer"></span>'
-      + '<button class="redlg-x" id="daCloseX" type="button" title="关闭 (Esc)">✕</button>'
+      + '<button class="redlg-x" id="daCloseX" type="button" data-tip="' + esc(QI18N.t('common.close_esc')) + '">✕</button>'
       + '</div>'
       + '<div class="da-topbar">'
       + '<div class="da-flow-pick">'
-      + '<span class="da-lbl">最近抓包</span>'
-      + '<select data-qsel class="re-type da-flow-sel" id="daFlowSel"><option value="">手动粘贴原始请求</option></select>'
-      + '<div class="da-kw-wrap"><input data-qsearch class="re-input da-flow-kw" id="daFlowKw" placeholder="筛选抓包 URL…" spellcheck="false"></div>'
-      + '<button class="btn sm da-btn-nowrap" id="daFlowRefresh" type="button" title="刷新最近抓包列表">刷新</button>'
-      + '<span class="da-side-tag" id="daTopSideTag" hidden>动态响应</span>'
+      + '<span class="da-lbl">' + esc(QI18N.t('da.recent_flows')) + '</span>'
+      + '<select data-qsel class="re-type da-flow-sel" id="daFlowSel"><option value="">' + esc(QI18N.t('da.manual_paste_opt')) + '</option></select>'
+      + '<div class="da-kw-wrap"><input data-qsearch class="re-input da-flow-kw" id="daFlowKw" placeholder="' + esc(QI18N.t('da.filter_url_ph')) + '" spellcheck="false"></div>'
+      + '<button class="btn sm da-btn-nowrap" id="daFlowRefresh" type="button" data-tip="' + esc(QI18N.t('ma.refresh_flow_tip')) + '">' + esc(QI18N.t('dp.refresh')) + '</button>'
+      + '<span class="da-side-tag" id="daTopSideTag" hidden>' + esc(QI18N.t('re.dyn_resp')) + '</span>'
       + '<span class="da-applied-badge" id="daTopAppliedBadge" hidden></span>'
       + '</div>'
       + '<div class="da-scope-row">'
-      + '<span class="da-lbl">取值前缀</span>'
+      + '<span class="da-lbl">' + esc(QI18N.t('da.val_prefix')) + '</span>'
       + '<div class="qseg da-scope-seg" id="daScopeSeg">' + segBtns + '</div>'
       + '</div>'
       + '</div>'
       + '<div class="da-main">'
       + '<div class="da-left">'
       + '<div class="da-sec">'
-      + '<div class="da-sec-h"><label for="daTargetIn">想要替换的内容（目标值或字段名）</label>'
-      + '<button class="btn sm da-sel-fill" id="daFillSel" type="button" hidden>填入划选文本</button></div>'
-      + '<div class="da-in-wrap"><input data-qsearch class="re-input da-target-in" id="daTargetIn" placeholder="输入想动态提取的值（如 ORD20260001）或字段名（如 order_no）" spellcheck="false"></div>'
+      + '<div class="da-sec-h"><label for="daTargetIn">' + esc(QI18N.t('da.target_lbl')) + '</label>'
+      + '<button class="btn sm da-sel-fill" id="daFillSel" type="button" hidden>' + esc(QI18N.t('da.fill_sel')) + '</button></div>'
+      + '<div class="da-in-wrap"><input data-qsearch class="re-input da-target-in" id="daTargetIn" placeholder="' + esc(QI18N.t('da.target_ph')) + '" spellcheck="false"></div>'
       + '</div>'
       + '<div class="da-sec da-raw-sec">'
-      + '<div class="da-sec-h"><label for="daRawIn">原始请求内容</label>'
-      + '<span class="da-fmt-tag" id="daFmtTag">未输入</span>'
-      + '<button class="btn sm da-raw-clear" id="daRawClear" type="button">清空</button></div>'
-      + '<textarea class="da-raw-ta" id="daRawIn" spellcheck="false" placeholder="粘贴原始请求（JSON / 表单 / Multipart / URL Query / 完整 HTTP 报文），或从上方选择最近抓包…"></textarea>'
+      + '<div class="da-sec-h"><label for="daRawIn">' + esc(QI18N.t('da.raw_req_lbl')) + '</label>'
+      + '<span class="da-fmt-tag" id="daFmtTag">' + esc(QI18N.t('da.fmt_empty')) + '</span>'
+      + '<button class="btn sm da-raw-clear" id="daRawClear" type="button">' + esc(QI18N.t('jank.clear_btn')) + '</button></div>'
+      + '<textarea class="da-raw-ta" id="daRawIn" spellcheck="false" placeholder="' + esc(QI18N.t('da.raw_ph')) + '"></textarea>'
       + '</div>'
       + '<div class="da-sec da-tree-sec">'
-      + '<div class="da-sec-h"><span>字段解析树（点击任意字段直接生成）</span><span class="da-count" id="daTreeCount">0 项</span></div>'
+      + '<div class="da-sec-h"><span>' + esc(QI18N.t('da.tree_lbl')) + '</span><span class="da-count" id="daTreeCount">' + esc(QI18N.t('ms.n_items', { n: 0 })) + '</span></div>'
       + '<div class="da-tree" id="daTree"></div>'
       + '</div>'
       + '</div>'
       + '<div class="da-right">'
       + '<div class="da-sec da-match-sec">'
-      + '<div class="da-sec-h"><span>反查命中候选</span><span class="da-count" id="daMatchCount"></span></div>'
+      + '<div class="da-sec-h"><span>' + esc(QI18N.t('da.match_lbl')) + '</span><span class="da-count" id="daMatchCount"></span></div>'
       + '<div class="da-matches" id="daMatches"></div>'
       + '</div>'
       + '<div class="da-sec da-gen-sec">'
-      + '<div class="da-sec-h"><span>生成的可用参数</span><span class="da-type-tag" id="daSelMeta"></span></div>'
+      + '<div class="da-sec-h"><span>' + esc(QI18N.t('da.expr_lbl')) + '</span><span class="da-type-tag" id="daSelMeta"></span></div>'
       + '<div class="da-expr-box">'
-      + '<code class="da-expr-code" id="daExprCode">请先在左侧输入目标值或点选字段</code>'
-      + '<button class="btn sm" id="daCopyBtn" type="button">复制</button>'
+      + '<code class="da-expr-code" id="daExprCode">' + esc(QI18N.t('da.expr_empty')) + '</code>'
+      + '<button class="btn sm" id="daCopyBtn" type="button">' + esc(QI18N.t('common.copy')) + '</button>'
       + '</div>'
       + '<div class="da-opts-row">'
-      + '<label class="da-list-chk"><input type="checkbox" id="daListChk"><span>转为数组 <code>| list</code>（标量/逗号串自动包成 JSON 数组）</span></label>'
-      + '<button class="btn sm da-list-tip" id="daListTip" type="button" hidden>正文中是数组，建议开启</button>'
+      + '<label class="da-list-chk"><input type="checkbox" id="daListChk"><span>' + QI18N.t('da.list_chk_html') + '</span></label>'
+      + '<button class="btn sm da-list-tip" id="daListTip" type="button" hidden>' + esc(QI18N.t('da.list_tip')) + '</button>'
       + '</div>'
       + '<div class="da-preview-line">'
-      + '<span class="da-preview-lbl">运行态取值预览</span>'
+      + '<span class="da-preview-lbl">' + esc(QI18N.t('da.runtime_preview')) + '</span>'
       + '<code class="da-preview-val" id="daRenderVal">—</code>'
       + '</div>'
       + '</div>'
       + '<div class="da-sec da-rep-sec">'
-      + '<div class="da-sec-h"><span>正文智能替换预览</span><span class="da-count" id="daRepCount"></span></div>'
+      + '<div class="da-sec-h"><span>' + esc(QI18N.t('da.rep_preview')) + '</span><span class="da-count" id="daRepCount"></span></div>'
       + '<div class="da-rep-box" id="daRepBox"></div>'
       + '<div class="da-tpl-status" id="daTplStatus"></div>'
       + '<div class="da-act-row">'
-      + '<button class="btn sm" id="daInsertBtn" type="button">插入光标处</button>'
-      + '<button class="btn sm primary" id="daReplaceBtn" type="button">一键替换正文</button>'
+      + '<button class="btn sm" id="daInsertBtn" type="button">' + esc(QI18N.t('da.insert_cursor')) + '</button>'
+      + '<button class="btn sm primary" id="daReplaceBtn" type="button">' + esc(QI18N.t('da.replace_body_btn')) + '</button>'
       + '</div>'
       + '</div>'
       + '</div>'
       + '</div>'
       + '<div class="rpd-foot da-foot">'
-      + '<span class="da-foot-note">支持连续提取多个字段并应用；生成语法与内核运行态完全同源</span>'
+      + '<span class="da-foot-note">' + esc(QI18N.t('da.foot_note')) + '</span>'
       + '<span class="spacer"></span>'
-      + '<button class="btn" id="daDoneBtn" type="button">完成</button>'
+      + '<button class="btn" id="daDoneBtn" type="button">' + esc(QI18N.t('da.done')) + '</button>'
       + '</div>';
 
     document.body.appendChild(ov);
@@ -772,7 +774,7 @@
     $('#daCopyBtn').onclick = function(){
       const ex = currentExpr();
       if(!ex) return;
-      qCopyText(ex, '已复制参数：' + ex);
+      qCopyText(ex, QI18N.t('da.copied_expr', { expr: ex }));
     };
     $('#daInsertBtn').onclick = function(){
       const ex = currentExpr();
@@ -781,20 +783,20 @@
         sendRemoteCmd('insert', { expr: ex, valueType: st.selected.valueType, useList: st.useList }, (ack) => {
           if(ack.ok){
             bumpApplied(ack.count || 1);
-            toast(ack.msg || ('已插入到光标处：' + ex));
+            toast(ack.msg || QI18N.t('da.inserted_at', { expr: ex }));
             renderSelectionPanel();
             scheduleTemplateCheck();
           } else {
-            toast(ack.msg || '插入失败');
+            toast(ack.msg || QI18N.t('da.insert_fail'));
           }
         }, () => {
-          if(typeof copyText === 'function') copyText(ex, '原重写详情窗已关闭，已复制参数：' + ex);
+          if(typeof copyText === 'function') copyText(ex, QI18N.t('da.win_closed_copied', { expr: ex }));
         });
         return;
       }
       const inserted = dynSmartInsertExpr(ex, st.selected.valueType, st.useList);
       bumpApplied(1);
-      toast('已插入到光标处：' + inserted);
+      toast(QI18N.t('da.inserted_at', { expr: inserted }));
       renderSelectionPanel();
       scheduleTemplateCheck();
     };
@@ -806,21 +808,21 @@
         sendRemoteCmd('replace', { nextText: nextText, count: n }, (ack) => {
           if(ack.ok){
             bumpApplied(ack.count || n);
-            toast(ack.msg || ('已智能替换正文中的 ' + n + ' 处内容'));
+            toast(ack.msg || QI18N.t('da.replaced_n_body', { n: n }));
             renderSelectionPanel();
             scheduleTemplateCheck();
           } else {
-            toast(ack.msg || '替换失败');
+            toast(ack.msg || QI18N.t('da.replace_fail'));
           }
         }, () => {
           const ex = currentExpr();
-          if(typeof copyText === 'function') copyText(ex, '原重写详情窗已关闭，已复制参数：' + ex);
+          if(typeof copyText === 'function') copyText(ex, QI18N.t('da.win_closed_copied', { expr: ex }));
         });
         return;
       }
       setBodyText(nextText);
       bumpApplied(n);
-      toast('已智能替换正文中的 ' + n + ' 处内容');
+      toast(QI18N.t('da.replaced_n_body', { n: n }));
       renderSelectionPanel();
       scheduleTemplateCheck();
     };
@@ -828,7 +830,7 @@
 
   function bumpApplied(delta){
     st.appliedCount += (delta || 0);
-    const txt = st.appliedCount > 0 ? ('本次已应用 ' + st.appliedCount + ' 处') : '';
+    const txt = st.appliedCount > 0 ? QI18N.t('da.applied_n', { n: st.appliedCount }) : '';
     const b1 = $('#daAppliedBadge');
     const b2 = $('#daTopAppliedBadge');
     if(b1){ b1.textContent = txt; b1.hidden = !txt || isStandaloneWin(); }
@@ -869,9 +871,9 @@
       const j = await r.json();
       const items = (j && Array.isArray(j.items)) ? j.items : [];
       st.recentFlows = items;
-      const opts = ['<option value="">手动粘贴原始请求</option>'];
+      const opts = ['<option value="">' + esc(QI18N.t('da.manual_paste_opt')) + '</option>'];
       items.forEach(it => {
-        const tag = it.matched ? '[匹配] ' : '';
+        const tag = it.matched ? QI18N.t('da.match_tag') : '';
         const label = tag + (it.method || 'GET') + ' ' + (it.path || it.url || it.id) + (it.statusCode ? (' (' + it.statusCode + ')') : '');
         opts.push(`<option value="${esc(it.id)}"${st.flowId === it.id ? ' selected' : ''}>${esc(label)}</option>`);
       });
@@ -882,7 +884,7 @@
           if(!items.some(x => x.id === st.flowId)){
             const opt = document.createElement('option');
             opt.value = st.flowId;
-            opt.textContent = '[当前会话] ' + (rc.ruleUrl || st.flowId);
+            opt.textContent = QI18N.t('ma.cur_session_tag') + (rc.ruleUrl || st.flowId);
             sel.insertBefore(opt, sel.children[1] || null);
           }
           sel.value = st.flowId;
@@ -932,7 +934,7 @@
       const data = await r.json();
       if(seq !== st.reqSeq) return;
       if(!data || !data.ok){
-        toast((data && data.error) || '解析失败');
+        toast((data && data.error) || QI18N.t('da.parse_fail'));
         return;
       }
       st.inspectData = data;
@@ -1060,11 +1062,11 @@
     const tag = $('#daFmtTag');
     if(!tag) return;
     if(!st.inspectData){
-      tag.textContent = '未输入';
+      tag.textContent = QI18N.t('da.fmt_empty');
       return;
     }
-    const fmt = DA_FMT_LABEL[st.inspectData.detectedFormat] || st.inspectData.detectedFormat || '已解析';
-    tag.textContent = '已识别：' + fmt;
+    const fmt = DA_FMT_LABEL[st.inspectData.detectedFormat] || st.inspectData.detectedFormat || QI18N.t('da.parsed_word');
+    tag.textContent = QI18N.t('da.detected_fmt', { fmt: fmt });
   }
 
   function syncDynSelectionHighlight(){
@@ -1099,9 +1101,9 @@
     if(!box) return;
     const groups = (st.inspectData && st.inspectData.groups) ? st.inspectData.groups : [];
     const total = (st.inspectData && st.inspectData.totalVars) || 0;
-    if(cnt) cnt.textContent = total + ' 项' + (st.inspectData && st.inspectData.truncated ? '+' : '');
+    if(cnt) cnt.textContent = QI18N.t('ms.n_items', { n: total + (st.inspectData && st.inspectData.truncated ? '+' : '') });
     if(!groups.length){
-      box.innerHTML = '<div class="da-empty">粘贴原始请求或选择最近抓包后，自动解析全部可用字段</div>';
+      box.innerHTML = '<div class="da-empty">' + esc(QI18N.t('da.empty_tree')) + '</div>';
       return;
     }
     const matchSet = new Set(((st.inspectData && st.inspectData.matches) || []).map(m => m.path));
@@ -1189,12 +1191,12 @@
     const matches = (st.inspectData && st.inspectData.matches) ? st.inspectData.matches : [];
     if(!tq){
       if(cnt) cnt.textContent = '';
-      box.innerHTML = '<div class="da-empty">在左侧输入想替换的值（如单号、token），自动定位匹配路径；也可直接点击字段树</div>';
+      box.innerHTML = '<div class="da-empty">' + esc(QI18N.t('da.empty_matches')) + '</div>';
       return;
     }
-    if(cnt) cnt.textContent = matches.length ? ('命中 ' + matches.length + ' 项') : '无命中';
+    if(cnt) cnt.textContent = matches.length ? QI18N.t('da.matched_n', { n: matches.length }) : QI18N.t('da.no_match');
     if(!matches.length){
-      box.innerHTML = '<div class="da-empty">未在当前样本中找到「' + esc(tq) + '」。若粘贴的是 data 内部 JSON，请尝试切换上方「取值前缀」</div>';
+      box.innerHTML = '<div class="da-empty">' + esc(QI18N.t('da.not_found_tpl', { q: tq })) + '</div>';
       return;
     }
     const selPath = st.selected ? st.selected.path : '';
@@ -1235,19 +1237,19 @@
     const repCnt = $('#daRepCount');
 
     if(!st.selected){
-      if(exprEl) exprEl.textContent = '请先在左侧输入目标值或点选字段';
+      if(exprEl) exprEl.textContent = QI18N.t('da.expr_empty');
       if(metaEl) metaEl.textContent = '';
       if(renEl) renEl.textContent = '—';
       if(chk){ chk.checked = false; chk.disabled = true; }
       if(tipBtn) tipBtn.hidden = true;
       if(typeof setBtnDisabled === 'function'){
-        setBtnDisabled(copyBtn, true, '请先选择一个变量');
-        setBtnDisabled(insBtn, true, '请先选择一个变量');
-        setBtnDisabled(repBtn, true, '请先选择一个变量');
+        setBtnDisabled(copyBtn, true, QI18N.t('da.pick_var_first'));
+        setBtnDisabled(insBtn, true, QI18N.t('da.pick_var_first'));
+        setBtnDisabled(repBtn, true, QI18N.t('da.pick_var_first'));
       }
       st.plan = null;
       if(repCnt) repCnt.textContent = '';
-      if(repBox) repBox.innerHTML = '<div class="da-empty">选定变量后，自动扫描下方正文编辑器中的对应值并展示替换对比</div>';
+      if(repBox) repBox.innerHTML = '<div class="da-empty">' + esc(QI18N.t('da.empty_rep_box')) + '</div>';
       renderTplStatus();
       return;
     }
@@ -1257,7 +1259,7 @@
     if(exprEl) exprEl.textContent = ex;
     if(metaEl) metaEl.textContent = st.selected.valueType + ' · ' + st.selected.scope;
     const rendered = st.useList ? st.selected.renderedList : st.selected.rendered;
-    if(renEl) renEl.textContent = rendered !== '' ? rendered : '（空字符串）';
+    if(renEl) renEl.textContent = rendered !== '' ? rendered : QI18N.t('da.empty_str');
 
     const bodyText = getBodyText();
     const needle = currentNeedle();
@@ -1275,23 +1277,23 @@
     if(typeof setBtnDisabled === 'function'){
       setBtnDisabled(copyBtn, false, '');
       setBtnDisabled(insBtn, false, '');
-      setBtnDisabled(repBtn, plan.count === 0, bodyText.trim() ? '当前正文中未找到可替换的目标值' : '下方正文编辑器为空，可先粘贴响应/请求模板或直接「插入光标处」');
+      setBtnDisabled(repBtn, plan.count === 0, bodyText.trim() ? QI18N.t('da.no_needle_in_body') : QI18N.t('da.body_empty_ins_hint'));
     }
 
-    if(repCnt) repCnt.textContent = plan.count > 0 ? ('命中 ' + plan.count + ' 处') : '未命中';
+    if(repCnt) repCnt.textContent = plan.count > 0 ? QI18N.t('da.matched_places', { n: plan.count }) : QI18N.t('ma.badge_miss');
     if(repBox){
       if(!bodyText.trim()){
-        repBox.innerHTML = '<div class="da-empty">下方正文编辑器目前为空，可直接点「插入光标处」或「复制」使用</div>';
+        repBox.innerHTML = '<div class="da-empty">' + esc(QI18N.t('da.rep_box_empty')) + '</div>';
       } else if(plan.count === 0){
-        repBox.innerHTML = '<div class="da-empty">下方正文中未找到与「' + esc(needle) + '」匹配的值位，可使用「插入光标处」手动放置</div>';
+        repBox.innerHTML = '<div class="da-empty">' + esc(QI18N.t('da.rep_box_nomatch', { q: needle })) + '</div>';
       } else {
         repBox.innerHTML = plan.previews.map(p =>
           `<div class="da-diff-item">`
-          + `<div class="da-diff-line">第 ${p.line} 行${p.isArrWrap ? ' · 整块数组替换' : ''}</div>`
+          + `<div class="da-diff-line">${esc(QI18N.t('da.line_n', { n: p.line }))}${p.isArrWrap ? esc(QI18N.t('da.arr_wrap')) : ''}</div>`
           + `<div class="da-diff-old">- ${esc(p.before)}</div>`
           + `<div class="da-diff-new">+ ${esc(p.after)}</div>`
           + `</div>`
-        ).join('') + (plan.count > plan.previews.length ? `<div class="da-diff-more">其余 ${plan.count - plan.previews.length} 处略…</div>` : '');
+        ).join('') + (plan.count > plan.previews.length ? `<div class="da-diff-more">${esc(QI18N.t('da.more_omitted', { n: plan.count - plan.previews.length }))}</div>` : '');
       }
     }
     renderTplStatus();
@@ -1307,12 +1309,12 @@
     }
     if(st.tplResult.ok){
       el.className = 'da-tpl-status ok';
-      const prefix = st.tplResult.isReplaced ? '替换后同源试算通过：' : '当前模板同源试算通过：';
+      const prefix = st.tplResult.isReplaced ? QI18N.t('da.tpl_ok_rep') : QI18N.t('da.tpl_ok_cur');
       const prev = st.tplResult.preview.length > 140 ? (st.tplResult.preview.slice(0, 140) + '…') : st.tplResult.preview;
       el.textContent = prefix + prev;
     } else if(st.tplResult.error){
       el.className = 'da-tpl-status err';
-      el.textContent = '模板试算提示：' + st.tplResult.error;
+      el.textContent = QI18N.t('da.tpl_err_pfx') + st.tplResult.error;
     } else {
       el.className = 'da-tpl-status';
       el.textContent = '';
@@ -1325,8 +1327,8 @@
     postDaMsg(ctxMsg);
     // 桌面壳环境：优先打开真正的独立桌面窗口（支持拖拽并排对照编辑）
     if(typeof window.openDynamicAssistWindow === 'function'){
-      const sideText = (ctxMsg.reType === 'replaceRequest') ? '动态请求' : '动态响应';
-      const title = '变量助手（' + sideText + '） — qing';
+      const sideText = (ctxMsg.reType === 'replaceRequest') ? QI18N.t('re.dyn_req') : QI18N.t('re.dyn_resp');
+      const title = QI18N.t('da.title_side', { side: sideText }) + ' — qing';
       let opened = false;
       try{ opened = !!window.openDynamicAssistWindow(DA_HOST_SID, title); }catch(e){}
       if(opened) return;
@@ -1434,6 +1436,20 @@
       const tin = $('#daTargetIn');
       if(tin) tin.focus();
     }, 60);
+  }
+
+  if(window.QI18N && typeof window.QI18N.onChange === 'function'){
+    window.QI18N.onChange(() => {
+      try{
+        if(!st.open && !isStandaloneWin()) return;
+        syncStandaloneHeaderMeta();
+        bumpApplied(0);
+        const fIn = $('#daFlowFilter'); if(fIn) fIn.placeholder = QI18N.t('da.filter_url_ph');
+        const rIn = $('#daRawTa'); if(rIn) rIn.placeholder = QI18N.t('da.raw_ph');
+        const tIn = $('#daTargetIn'); if(tIn) tIn.placeholder = QI18N.t('da.target_ph');
+        renderAll();
+      }catch(_e){}
+    });
   }
 
   window.openDynamicAssist = openDynamicAssist;

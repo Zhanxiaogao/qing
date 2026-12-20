@@ -22,7 +22,7 @@ function bpReadFileB64(file){
       const i = s.indexOf(',');
       resolve(i >= 0 ? s.slice(i + 1) : '');
     };
-    fr.onerror = () => reject(fr.error || new Error('读取文件失败'));
+    fr.onerror = () => reject(fr.error || new Error(QI18N.t('be.read_file_fail')));
     fr.readAsDataURL(file);
   });
 }
@@ -35,8 +35,8 @@ function bpFmtSize(n){
 }
 
 function bpKindLabel(kind){
-  const m = {multipart:'表单（multipart）', image:'图片', binary:'二进制', json:'JSON', form:'表单', text:'文本', none:'无正文'};
-  return m[kind] || kind || '正文';
+  const m = {multipart:QI18N.t('be.kind_multipart'), image:QI18N.t('fl.mime_image'), binary:QI18N.t('fl.mime_binary'), json:'JSON', form:QI18N.t('be.kind_form'), text:QI18N.t('fl.mime_text'), none:QI18N.t('be.kind_none')};
+  return m[kind] || kind || QI18N.t('ma.scope_body');
 }
 
 function bpRevokeImages(){
@@ -64,7 +64,7 @@ async function bpFillImages(root){
     }catch(e){
       el.classList.add('fail');
       const box = el.closest('.bpimgwrap');
-      if(box) box.setAttribute('data-err', '图片加载失败 ' + (e && e.message ? e.message : e));
+      if(box) box.setAttribute('data-err', QI18N.t('be.img_load_fail', { msg: e && e.message ? e.message : e }));
     }
   }
 }
@@ -72,14 +72,14 @@ async function bpFillImages(root){
 function bpPartRowHTML(p, pt){
   const side = bpSideOf(p);
   const key = p.id + '|' + side + '|' + pt.index;
-  const name = pt.name ? pt.name : ('第 ' + (pt.index + 1) + ' 段');
+  const name = pt.name ? pt.name : QI18N.t('be.part_n', { n: pt.index + 1 });
   const meta = [pt.contentType || '', bpFmtSize(pt.size)].filter(Boolean).join(' · ');
   const file = pt.filename ? `<span class="bpfn">${bpEsc(pt.filename)}</span>` : '';
-  const badge = pt.replaced ? `<span class="bprepl">已替换${pt.replacedName ? '：' + bpEsc(pt.replacedName) : ''}</span>` : '';
+  const badge = pt.replaced ? `<span class="bprepl">${esc(QI18N.t('be.replaced'))}${pt.replacedName ? ': ' + bpEsc(pt.replacedName) : ''}</span>` : '';
   const acts = `<span class="bppacts">`
-    + `<button class="bpbtn mini" data-bpact="replace" data-part="${pt.index}">${pt.isImage ? '换图' : '换文件'}</button>`
-    + `<button class="bpbtn mini" data-bpact="download" data-part="${pt.index}">下载</button>`
-    + (pt.replaced ? `<button class="bpbtn mini" data-bpact="revert" data-part="${pt.index}">还原</button>` : '')
+    + `<button class="bpbtn mini" data-bpact="replace" data-part="${pt.index}">${pt.isImage ? QI18N.t('be.change_img') : QI18N.t('be.change_file')}</button>`
+    + `<button class="bpbtn mini" data-bpact="download" data-part="${pt.index}">${esc(QI18N.t('be.download'))}</button>`
+    + (pt.replaced ? `<button class="bpbtn mini" data-bpact="revert" data-part="${pt.index}">${esc(QI18N.t('fa.restore'))}</button>` : '')
     + `</span>`;
   const hd = `<div class="bppart-hd"><span class="bpn">${bpEsc(name)}</span>${file}<span class="bpm">${bpEsc(meta)}</span>${badge}${acts}</div>`;
   if(pt.isImage){
@@ -97,41 +97,41 @@ function bpBodyPaneHTML(p, d){
   const head = `<div class="bpbodyhead">`
     + `<span class="bpkind">${bpEsc(bpKindLabel(kind))}</span>`
     + `<span class="bpsize">${bpFmtSize(size)}${ct ? ' · ' + bpEsc(ct) : ''}</span>`
-    + (hasRepl ? `<span class="bprepl">已替换，点「执行」后生效</span>` : '')
-    + (hasRepl ? `<button class="bpbtn mini" data-bpact="revert-all">全部还原</button>` : '')
+    + (hasRepl ? `<span class="bprepl">${esc(QI18N.t('be.replaced_pending_hint'))}</span>` : '')
+    + (hasRepl ? `<button class="bpbtn mini" data-bpact="revert-all">${esc(QI18N.t('be.revert_all'))}</button>` : '')
     + `</div>`;
 
   if(kind === 'multipart'){
     return head + `<div class="bpparts">` + bpPartsOf(p).map(pt => bpPartRowHTML(p, pt)).join('') + `</div>`
-      + `<div class="bpexec-hint">图片/文件可以单独替换，其余字段与 boundary 按原字节透传；文本字段改不了（用「原文」页签看）。</div>`;
+      + `<div class="bpexec-hint">${esc(QI18N.t('be.multipart_hint'))}</div>`;
   }
   if(kind === 'image'){
     return head + `<div class="bpimgbox">`
       + `<div class="bpimgwrap"><img class="bpimg-el" data-bpimg="${bpEsc(p.id + '|' + side + '|-1')}" alt=""></div>`
-      + `<div class="bpimgacts"><button class="bpbtn mini" data-bpact="replace" data-part="-1">换图</button>`
-      + `<button class="bpbtn mini" data-bpact="download" data-part="-1">原图下载</button>`
-      + (hasRepl ? `<button class="bpbtn mini" data-bpact="revert" data-part="-1">还原原图</button>` : '')
+      + `<div class="bpimgacts"><button class="bpbtn mini" data-bpact="replace" data-part="-1">${esc(QI18N.t('be.change_img'))}</button>`
+      + `<button class="bpbtn mini" data-bpact="download" data-part="-1">${esc(QI18N.t('be.download_orig'))}</button>`
+      + (hasRepl ? `<button class="bpbtn mini" data-bpact="revert" data-part="-1">${esc(QI18N.t('be.revert_orig'))}</button>` : '')
       + `</div></div>`;
   }
   if(kind === 'binary'){
-    return head + `<div class="bpexec-hint">二进制正文，不能当文本编辑；可以整体替换成任意文件（字节原样发送）。</div>`
-      + `<div class="bpimgacts"><button class="bpbtn mini" data-bpact="replace" data-part="-1">换文件</button>`
-      + `<button class="bpbtn mini" data-bpact="download" data-part="-1">下载</button>`
-      + (hasRepl ? `<button class="bpbtn mini" data-bpact="revert" data-part="-1">还原</button>` : '')
+    return head + `<div class="bpexec-hint">${esc(QI18N.t('be.bin_hint'))}</div>`
+      + `<div class="bpimgacts"><button class="bpbtn mini" data-bpact="replace" data-part="-1">${esc(QI18N.t('be.change_file'))}</button>`
+      + `<button class="bpbtn mini" data-bpact="download" data-part="-1">${esc(QI18N.t('be.download'))}</button>`
+      + (hasRepl ? `<button class="bpbtn mini" data-bpact="revert" data-part="-1">${esc(QI18N.t('fa.restore'))}</button>` : '')
       + `</div>`;
   }
 
   // 文本类：保留原来的类型下拉 + textarea
   const types = p.phase === 'request'
-    ? [['none','无'],['text','Text'],['json','JSON'],['form','Form data']]
-    : [['text','Text'],['json','JSON'],['html','HTML'],['xml','XML'],['none','无']];
+    ? [['none', QI18N.t('be.none_short')],['text','Text'],['json','JSON'],['form','Form data']]
+    : [['text','Text'],['json','JSON'],['html','HTML'],['xml','XML'],['none', QI18N.t('be.none_short')]];
   const cur = d.phase === 'response' ? (d.respBodyType || 'text') : (d.reqBodyType || 'text');
   const sel = `<div class="edx-head u-mb8"><select data-qsel class="bpsel" id="bpBodyType">`
     + types.map(t => `<option value="${t[0]}"${cur === t[0] ? ' selected' : ''}>${t[1]}</option>`).join('')
     + `</select><span class="edx-acts" id="bpBodyActs"></span></div>`;
   if(!d.bodyLoaded){
-    return head + sel + `<div class="bpbodyload"><button class="bpbtn" data-bpact="load">加载正文（${bpFmtSize(size)}）</button>`
-      + `<span class="bpexec-hint">大正文默认不加载——否则整个执行器会被一次渲染拖住</span></div>`;
+    return head + sel + `<div class="bpbodyload"><button class="bpbtn" data-bpact="load">${esc(QI18N.t('be.load_body_btn', { size: bpFmtSize(size) }))}</button>`
+      + `<span class="bpexec-hint">${esc(QI18N.t('be.big_body_hint'))}</span></div>`;
   }
   if(p.phase === 'request' && cur === 'form'){
     return head + sel + bpFormHTML(d.reqBody, 'reqform');
@@ -145,14 +145,22 @@ function bpRawPaneHTML(p, d){
   const kind = bpKindOf(p);
   const size = bpBodySizeOf(p);
   if(kind === 'multipart' || kind === 'binary' || kind === 'image'){
-    const note = `<div class="bpexec-hint">这是二进制报文的可读转义形式，只读（改它会把图片/boundary 改坏）。</div>`;
+    const note = `<div class="bpexec-hint">${esc(QI18N.t('be.raw_ro_hint'))}</div>`;
     if(!d.rawLoaded){
-      return note + `<div class="bpbodyload"><button class="bpbtn" data-bpact="load-raw">加载原文（${bpFmtSize(size)}）</button></div>`;
+      return note + `<div class="bpbodyload"><button class="bpbtn" data-bpact="load-raw">${esc(QI18N.t('be.load_raw_btn', { size: bpFmtSize(size) }))}</button></div>`;
     }
-    return note + `<pre class="bpedit bpraw" id="bpRawView">${bpEsc(d.rawText || '')}</pre>`;
+    const raw = d.rawText || '';
+    let rawHtml = bpEsc(raw);
+    if(raw && raw.length <= 64 * 1024 && typeof qhl === 'function'){
+      const lang = (typeof pickLang === 'function')
+        ? (pickLang(bpBodyCTOf(p), raw, p.url || '') || 'auto')
+        : 'auto';
+      rawHtml = qhl(raw, lang);
+    }
+    return note + `<pre class="bpedit bpraw" id="bpRawView">${rawHtml}</pre>`;
   }
   if(!d.bodyLoaded){
-    return `<div class="bpbodyload"><button class="bpbtn" data-bpact="load">加载正文（${bpFmtSize(size)}）</button></div>`;
+    return `<div class="bpbodyload"><button class="bpbtn" data-bpact="load">${esc(QI18N.t('be.load_body_btn', { size: bpFmtSize(size) }))}</button></div>`;
   }
   const txt = d.phase === 'response' ? (d.respBody || '') : (d.reqBody || '');
   return `<textarea class="bpedit" id="bpBodyEdit" spellcheck="false">${bpEsc(txt)}</textarea>`;
@@ -169,8 +177,8 @@ async function bpLoadBodyText(p){
   const side = bpSideOf(p);
   try{
     const r = await fetch(bpBodyURL(p.id, side, -1));
-    if(r.status === 409){ toast('这条已经自动放行了'); await bpPollPending(); return; }
-    if(!r.ok){ toast('加载正文失败：HTTP ' + r.status); return; }
+    if(r.status === 409){ toast(QI18N.t('be.auto_forwarded')); await bpPollPending(); return; }
+    if(!r.ok){ toast(QI18N.t('be.load_body_http', { status: r.status })); return; }
     const txt = await r.text();
     const d = state.bpExec.drafts[p.id];
     if(!d) return;
@@ -179,21 +187,21 @@ async function bpLoadBodyText(p){
     d.bodyDirty = false;
     state.bpExec.fp = '';
     bpExecRender();
-  }catch(e){ toast('加载正文失败：' + (e && e.message ? e.message : e)); }
+  }catch(e){ toast(QI18N.t('be.load_body_msg', { msg: e && e.message ? e.message : e })); }
 }
 
 async function bpLoadRawText(p){
   const side = bpSideOf(p);
   try{
     const r = await fetch(bpBodyURL(p.id, side, -1) + '&as=text');
-    if(!r.ok){ toast('加载原文失败：HTTP ' + r.status); return; }
+    if(!r.ok){ toast(QI18N.t('be.load_raw_http', { status: r.status })); return; }
     const d = state.bpExec.drafts[p.id];
     if(!d) return;
     d.rawText = await r.text();
     d.rawLoaded = true;
     state.bpExec.fp = '';
     bpExecRender();
-  }catch(e){ toast('加载原文失败：' + (e && e.message ? e.message : e)); }
+  }catch(e){ toast(QI18N.t('be.load_raw_msg', { msg: e && e.message ? e.message : e })); }
 }
 
 function bpPickReplace(p, part){
@@ -213,16 +221,16 @@ function bpPickReplace(p, part){
         method:'POST', headers:{'Content-Type':'application/json'},
         body: JSON.stringify({data: b64, filename: f.name, contentType: f.type || ''}),
       });
-      if(r.status === 409){ toast('这条已经自动放行了'); await bpPollPending(); return; }
-      if(!r.ok){ toast('替换失败：HTTP ' + r.status); return; }
+      if(r.status === 409){ toast(QI18N.t('be.auto_forwarded')); await bpPollPending(); return; }
+      if(!r.ok){ toast(QI18N.t('be.replace_http', { status: r.status })); return; }
       const j = await r.json().catch(() => null);
       if(j && j.part) bpPatchPart(p, j.part);
       const d = state.bpExec.drafts[p.id];
       if(d) d.bodyDirty = true;
       state.bpExec.fp = '';
       bpExecRender();
-      toast('已替换，点「执行」后才会发给上游');
-    }catch(e){ toast('替换失败：' + (e && e.message ? e.message : e)); }
+      toast(QI18N.t('be.replaced_apply_hint'));
+    }catch(e){ toast(QI18N.t('be.replace_msg', { msg: e && e.message ? e.message : e })); }
     finally{ inp.remove(); }
   };
   inp.click();
@@ -249,8 +257,8 @@ async function bpRevertBody(p, part){
     if(part === -2 && !list.length) list.push(-1);
     for(const one of list){
       const r = await fetch(bpBodyURL(p.id, side, one), {method:'DELETE', headers:{'Content-Type':'application/json'}});
-      if(r.status === 409){ toast('这条已经自动放行了'); await bpPollPending(); return; }
-      if(!r.ok && r.status !== 400){ toast('还原失败：HTTP ' + r.status); return; }
+      if(r.status === 409){ toast(QI18N.t('be.auto_forwarded')); await bpPollPending(); return; }
+      if(!r.ok && r.status !== 400){ toast(QI18N.t('be.revert_http', { status: r.status })); return; }
     }
     const arrKey = p.phase === 'response' ? 'respParts' : 'reqParts';
     const flagKey = p.phase === 'response' ? 'respHasReplacement' : 'reqHasReplacement';
@@ -265,15 +273,15 @@ async function bpRevertBody(p, part){
     if(d) d.bodyDirty = !!p[flagKey];
     state.bpExec.fp = '';
     bpExecRender();
-    toast('已还原');
-  }catch(e){ toast('还原失败：' + (e && e.message ? e.message : e)); }
+    toast(QI18N.t('be.reverted'));
+  }catch(e){ toast(QI18N.t('be.revert_msg', { msg: e && e.message ? e.message : e })); }
 }
 
 async function bpDownloadBody(p, part){
   const side = bpSideOf(p);
   try{
     const r = await fetch(bpBodyURL(p.id, side, part));
-    if(!r.ok){ toast('下载失败：HTTP ' + r.status); return; }
+    if(!r.ok){ toast(QI18N.t('be.dl_http', { status: r.status })); return; }
     const blob = await r.blob();
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
@@ -288,7 +296,7 @@ async function bpDownloadBody(p, part){
     a.click();
     a.remove();
     setTimeout(() => { try{ URL.revokeObjectURL(url); }catch(e){} }, 4000);
-  }catch(e){ toast('下载失败：' + (e && e.message ? e.message : e)); }
+  }catch(e){ toast(QI18N.t('be.dl_msg', { msg: e && e.message ? e.message : e })); }
 }
 // ---------- 执行器事件 ----------
 
@@ -313,7 +321,7 @@ function bindBpExec(){
         delete (state.bpExec.done || {})[_id];
         state.bpExec.fp = '';          // 强制重绘（草稿已回原值）
         bpExecRender();
-        toast('已恢复为原始值');
+        toast(QI18N.t('be.restored_orig'));
       }
       return;
     }
@@ -550,7 +558,7 @@ async function bpResolve(action, opts){
   const applyEdits = !(opts && opts.applyEdits === false);
   const p = bpCurPending();
   const d = bpCurDraft();
-  if(!p || !d){ toast('没有待处理的断点'); return; }
+  if(!p || !d){ toast(QI18N.t('be.no_pending')); return; }
   bpSyncBodyToDraft();
 
   const payload = bpResolvePayload(action, p, d, applyEdits);
@@ -561,14 +569,14 @@ async function bpResolve(action, opts){
       method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(payload),
     });
     if(r.status === 409){
-      toast('这条已经自动放行了（超过 60 秒未处理）');
+      toast(QI18N.t('be.auto_forwarded_60'));
     }else if(!r.ok){
-      toast('执行失败：HTTP ' + r.status);
+      toast(QI18N.t('be.exec_http', { status: r.status }));
     }else{
-      toast(action === 'abort' ? '已中止该请求' : (applyEdits ? '已放行' : '已按原样放行'));
+      toast(action === 'abort' ? QI18N.t('be.aborted') : (applyEdits ? QI18N.t('dw.forwarded_msg') : QI18N.t('be.forwarded_orig')));
     }
   }catch(e){
-    toast('执行失败：' + (e && e.message ? e.message : e));
+    toast(QI18N.t('be.exec_msg', { msg: e && e.message ? e.message : e }));
   }
   { const cur = bpCurPending(); bpSetActionsEnabled(!!cur, cur); }
 
@@ -608,7 +616,7 @@ async function bpResolveAll(action, opts){
   const applyEdits = !(opts && opts.applyEdits === false);
   // 拆窗：只处置**本窗 phase** 的待办，不会误伤另一个窗口的。
   const list = bpListForPhase().slice();
-  if(!list.length){ toast('没有待处理的断点'); return; }
+  if(!list.length){ toast(QI18N.t('be.no_pending')); return; }
   bpSyncBodyToDraft();
   bpSetActionsEnabled(false, null);
   let okc = 0, failc = 0;
@@ -628,8 +636,8 @@ async function bpResolveAll(action, opts){
   }
   { const cur = bpCurPending(); bpSetActionsEnabled(!!cur, cur); }
   toast(action === 'abort'
-    ? `已中止 ${okc} 条待办` + (failc ? `，${failc} 条失败` : '')
-    : (applyEdits ? `已按草稿执行 ${okc} 条待办` : `已按原样放行 ${okc} 条待办`) + (failc ? `，${failc} 条失败` : ''));
+    ? QI18N.t('be.aborted_n', { ok: okc, fail: failc ? QI18N.t('be.fail_count_part', { n: failc }) : '' })
+    : (applyEdits ? QI18N.t('be.executed_n', { ok: okc, fail: failc ? QI18N.t('be.fail_count_part', { n: failc }) : '' }) : QI18N.t('be.forwarded_n', { ok: okc, fail: failc ? QI18N.t('be.fail_count_part', { n: failc }) : '' })));
   state.bpExec.fp = '';                  // 强制重绘（列表已清空）
   await bpPollPending();
 }
@@ -661,7 +669,7 @@ function bpTickTimer(){
   if(!p){ el.textContent = ''; el.classList.remove('warn'); el.style.display = 'none'; return; }
   el.style.display = '';
   const left = Math.max(0, Math.round(((p.deadlineMs || 0) - Date.now()) / 1000));
-  el.textContent = left + 's 后自动放行';
+  el.textContent = QI18N.t('be.countdown', { n: left });
   el.classList.toggle('warn', left <= 10);
 }
 
@@ -684,21 +692,21 @@ function bpContinueAll(){ return bpResolveAll('resume', { applyEdits: false }); 
 // 「延长」= 让内核真的把这条的定时器往后推 60s（上限 5 分钟）。
 async function bpExtend(){
   const p = bpCurPending();
-  if(!p){ toast('没有待处理的断点'); return; }
+  if(!p){ toast(QI18N.t('be.no_pending')); return; }
   try{
     const r = await fetch(CORE + '/api/breakpoints/extend?id=' + encodeURIComponent(p.id), {
       method:'POST', headers:{'Content-Type':'application/json'}, body:'{}',
     });
-    if(r.status === 409){ toast('这条已经自动放行了'); await bpPollPending(); return; }
-    if(!r.ok){ toast('延长失败：HTTP ' + r.status); return; }
+    if(r.status === 409){ toast(QI18N.t('be.auto_forwarded')); await bpPollPending(); return; }
+    if(!r.ok){ toast(QI18N.t('be.extend_http', { status: r.status })); return; }
     const j = await r.json().catch(() => ({}));
     const it = (state.bpExec.list || []).find(x => x.id === p.id);
     if(it && j && j.deadlineMs) it.deadlineMs = Number(j.deadlineMs);
     bpTickTimer();
     bpSetActionsEnabled(true, it || p);
-    toast((j && j.capped) ? '已达单条延长上限（5 分钟）' : '已延长 60 秒');
+    toast((j && j.capped) ? QI18N.t('be.extend_capped') : QI18N.t('be.extended_60'));
   }catch(e){
-    toast('延长失败：' + (e && e.message ? e.message : e));
+    toast(QI18N.t('be.extend_msg', { msg: e && e.message ? e.message : e }));
   }
 }
 
@@ -745,7 +753,7 @@ async function initBpexecWindow(){
   // 拆窗：两个窗口加不同的 body class / 标题（CSS 与窗口标题都靠它区分）
   const isResp = state.bpExec.phase === 'response';
   document.body.classList.add(isResp ? 'bpreswin' : 'bpexreqwin');
-  document.title = (isResp ? '断点执行器 · 响应' : '断点执行器 · 请求') + ' — qing';
+  document.title = isResp ? QI18N.t('be.win_title_resp') : QI18N.t('be.win_title_req');
 
   applyThemeFromLocalOrSSR();
   try{ await syncThemeFromKernel(); }catch(e){}
@@ -825,18 +833,18 @@ function bpValidateJsonStatus(){
   if(!stEl) return null;
   const raw = bpJsonVal().trim();
   if(!raw){
-    stEl.textContent = '内容为空';
+    stEl.textContent = QI18N.t('be.content_empty');
     stEl.className = 'bp-json-status err';
     return null;
   }
   try{
     const parsed = JSON.parse(raw);
-    const kind = Array.isArray(parsed) ? ('数组（' + parsed.length + ' 项）') : (parsed && typeof parsed === 'object' ? ('对象（' + Object.keys(parsed).length + ' 键）') : typeof parsed);
-    stEl.textContent = 'JSON 合法 · ' + kind;
+    const kind = Array.isArray(parsed) ? QI18N.t('be.kind_arr', { n: parsed.length }) : (parsed && typeof parsed === 'object' ? QI18N.t('be.kind_obj', { n: Object.keys(parsed).length }) : typeof parsed);
+    stEl.textContent = QI18N.t('be.json_valid', { kind: kind });
     stEl.className = 'bp-json-status ok';
     return parsed;
   }catch(e){
-    stEl.textContent = '语法错误：' + (e && e.message ? e.message : String(e));
+    stEl.textContent = QI18N.t('be.syntax_err', { msg: e && e.message ? e.message : String(e) });
     stEl.className = 'bp-json-status err';
     return null;
   }
@@ -856,12 +864,12 @@ function ensureBpJsonDlg(){
   dlg.setAttribute('aria-modal', 'true');
   dlg.innerHTML = ''
     + '<div class="rpd-head bp-json-head">'
-    +   '<span class="bp-json-title" id="bpJsonTitle">JSON 查看与编辑</span>'
+    +   '<span class="bp-json-title" id="bpJsonTitle">' + esc(QI18N.t('be.json_editor_title')) + '</span>'
     +   '<span class="bp-json-key" id="bpJsonKeyTag"></span>'
     +   '<span class="spacer"></span>'
-    +   '<button type="button" class="btn sm" id="bpJsonFmtBtn">格式化</button>'
-    +   '<button type="button" class="btn sm" id="bpJsonMinBtn">压缩</button>'
-    +   '<button type="button" class="btn sm" id="bpJsonCopyBtn">复制</button>'
+    +   '<button type="button" class="btn sm" id="bpJsonFmtBtn">' + esc(QI18N.t('re.act_format')) + '</button>'
+    +   '<button type="button" class="btn sm" id="bpJsonMinBtn">' + esc(QI18N.t('re.act_minify')) + '</button>'
+    +   '<button type="button" class="btn sm" id="bpJsonCopyBtn">' + esc(QI18N.t('common.copy')) + '</button>'
     +   '<span class="edx-acts" id="bpJsonActs"></span>'
     + '</div>'
     + '<div class="rpd-body bp-json-body">'
@@ -869,10 +877,10 @@ function ensureBpJsonDlg(){
     +   '<div class="bp-json-status" id="bpJsonStatus"></div>'
     + '</div>'
     + '<div class="rpd-foot">'
-    +   '<span class="bp-json-hint">应用后自动压缩并回写表单字段</span>'
+    +   '<span class="bp-json-hint">' + esc(QI18N.t('be.json_apply_hint')) + '</span>'
     +   '<span class="spacer"></span>'
-    +   '<button type="button" class="bpbtn" id="bpJsonCancel">取消</button>'
-    +   '<button type="button" class="bpbtn pri" id="bpJsonApply">应用</button>'
+    +   '<button type="button" class="bpbtn" id="bpJsonCancel">' + esc(QI18N.t('common.cancel')) + '</button>'
+    +   '<button type="button" class="bpbtn pri" id="bpJsonApply">' + esc(QI18N.t('common.apply')) + '</button>'
     + '</div>';
 
   document.body.appendChild(ov);
@@ -884,18 +892,18 @@ function ensureBpJsonDlg(){
   }
   document.getElementById('bpJsonFmtBtn').onclick = () => {
     const parsed = bpValidateJsonStatus();
-    if(parsed === null){ toast('当前 JSON 有语法错误，无法格式化'); return; }
+    if(parsed === null){ toast(QI18N.t('be.json_err_no_fmt')); return; }
     bpSetJsonVal(JSON.stringify(parsed, null, 2));
     bpValidateJsonStatus();
   };
   document.getElementById('bpJsonMinBtn').onclick = () => {
     const parsed = bpValidateJsonStatus();
-    if(parsed === null){ toast('当前 JSON 有语法错误，无法压缩'); return; }
+    if(parsed === null){ toast(QI18N.t('be.json_err_no_min')); return; }
     bpSetJsonVal(JSON.stringify(parsed));
     bpValidateJsonStatus();
   };
   document.getElementById('bpJsonCopyBtn').onclick = () => {
-    if(typeof qCopyText === 'function') qCopyText(bpJsonVal(), '已复制 JSON');
+    if(typeof qCopyText === 'function') qCopyText(bpJsonVal(), QI18N.t('be.copied_json_ok'));
   };
   document.getElementById('bpJsonCancel').onclick = () => requestCloseBpJsonDlg();
   document.getElementById('bpJsonApply').onclick = () => applyBpJsonDlg(true);
@@ -925,13 +933,13 @@ function openBpJsonDlg(tr){
   const raw = String(vInp.value || '');
   const parsed = typeof bpTryParseJSON === 'function' ? bpTryParseJSON(raw) : null;
   if(!parsed){
-    toast('当前字段值不是合法 JSON 对象或数组');
+    toast(QI18N.t('be.not_json_obj_arr'));
     return;
   }
   ensureBpJsonDlg();
   _bpJsonTargetTr = tr;
   const keyTag = document.getElementById('bpJsonKeyTag');
-  if(keyTag) keyTag.textContent = (kInp && kInp.value) ? kInp.value : '(未命名字段)';
+  if(keyTag) keyTag.textContent = (kInp && kInp.value) ? kInp.value : QI18N.t('df.unnamed_field');
 
   const ov = document.getElementById('bpJsonOv');
   const dlg = document.getElementById('bpJsonDlg');
@@ -960,7 +968,7 @@ function openBpJsonDlg(tr){
 function applyBpJsonDlg(closeAfter){
   const parsed = bpValidateJsonStatus();
   if(parsed === null){
-    toast('JSON 语法有误，请修正后再应用');
+    toast(QI18N.t('be.json_fix_first'));
     return false;
   }
   if(_bpJsonTargetTr && _bpJsonTargetTr.isConnected){
@@ -975,7 +983,7 @@ function applyBpJsonDlg(closeAfter){
     }
   }
   _bpJsonBaseline = bpJsonVal();
-  toast('已更新表单 JSON 字段');
+  toast(QI18N.t('be.updated_json_field'));
   if(closeAfter) closeBpJsonDlg();
   return true;
 }
@@ -993,7 +1001,7 @@ async function requestCloseBpJsonDlg(){
   const dlg = document.getElementById('bpJsonDlg');
   if(!dlg || !dlg.classList.contains('show')) return;
   if(bpJsonVal() !== _bpJsonBaseline){
-    const ok = await openConfirm({ text: 'JSON 编辑内容尚未应用，确定放弃并关闭？', okText: '放弃并关闭' });
+    const ok = await openConfirm({ text: QI18N.t('be.json_discard_confirm'), okText: QI18N.t('common.discard_and_close') });
     if(!ok) return;
   }
   closeBpJsonDlg();
@@ -1004,7 +1012,7 @@ async function requestCloseBpJsonDlg(){
 function openBpRespWin(){
   let ok = false;
   try{ if(typeof window.openBreakpointRespWindow === 'function') ok = !!window.openBreakpointRespWindow(); }catch(e){}
-  if(!ok) toast('当前环境不支持响应执行器窗口');
+  if(!ok) toast(QI18N.t('be.no_resp_exec'));
   return ok;
 }
 
@@ -1012,6 +1020,6 @@ function openBpRespWin(){
 function openBpExecWin(){
   let ok = false;
   try{ if(typeof window.openBreakpointExecWindow === 'function') ok = !!window.openBreakpointExecWindow(); }catch(e){}
-  if(!ok) toast('当前环境不支持独立断点执行器');
+  if(!ok) toast(QI18N.t('be.no_exec_win'));
   return ok;
 }

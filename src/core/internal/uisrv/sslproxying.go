@@ -21,6 +21,7 @@ package uisrv
 // 迁移逻辑见 migrateIgnoreHostsLocked。
 
 import (
+	"qing/core/internal/i18n"
 	"encoding/json"
 	"log"
 	"net"
@@ -155,7 +156,7 @@ func (a *Server) handleSSLProxying(w http.ResponseWriter, r *http.Request) {
 		// 它们是「全部解密 / 全部不解密」的锚点，被改写成任意规则后就再也拿不回来了。
 		if bad := internalProfilesChanged(s.Cfg.Profiles, in.Profiles); bad != "" {
 			a.sslmu.Unlock()
-			http.Error(w, "内置策略不可修改："+bad, http.StatusBadRequest)
+			http.Error(w, a.tReq(r, i18n.KeyCoreErrSslBuiltinReadonly, "name", bad), http.StatusBadRequest)
 			return
 		}
 		s.Cfg = in
@@ -269,7 +270,7 @@ func (a *Server) handleSSLAutoBypass(w http.ResponseWriter, r *http.Request) {
 		}
 		host := normalizeAutoBypassHostInput(in.Host)
 		if host == "" {
-			http.Error(w, "host 必填", http.StatusBadRequest)
+			http.Error(w, a.tReq(r, i18n.KeyCoreErrHostRequired), http.StatusBadRequest)
 			return
 		}
 		devID := strings.TrimSpace(in.DeviceID)

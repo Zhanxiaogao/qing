@@ -179,7 +179,7 @@ func (s *Server) handlePlainTunnelRequest(clientConn net.Conn, req *http.Request
 	// 为什么 CONNECT 时判过还要再判：CONNECT 目标经常只是个 IP，真正的域名只有
 	// 解密后（SNI / Host 头）才看得到 —— 用户想拦 ads.example.com，靠 CONNECT 那一跳
 	// 是判不出来的。
-	if blocked, why := s.ShouldBlockHost(f.Host); blocked {
+	if blocked, why := s.ShouldBlockHostForClient(f.Host, f.AppName, f.AppPackage); blocked {
 		diagLog("GATE-BLOCK", "tunnel host=%s reason=%s", f.Host, why)
 		f.StatusCode = http.StatusForbidden
 		f.Error = "被拦截：" + why

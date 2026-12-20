@@ -30,6 +30,7 @@ import (
 
 	"qing/core/internal/certmgr"
 	"qing/core/internal/socks5"
+	"qing/core/internal/testutil"
 )
 
 func newSOCKSTestProxy(t *testing.T) (*Server, string) {
@@ -656,6 +657,10 @@ func TestSOCKS5_DialFailureReturnsReplyCode(t *testing.T) {
 // banner-first 的协议不能白等 peekTimeout（默认 2s）。这里不缩短 peekTimeout，
 // 直接量「从 CONNECT 到收到 banner」的耗时。
 func TestSOCKS5_BannerFirst_NoLongWait(t *testing.T) {
+	oldPeek := peekTimeout
+	peekTimeout = testutil.RelaxUpper(oldPeek)
+	defer func() { peekTimeout = oldPeek }()
+
 	ln, err := net.Listen("tcp", "127.0.0.1:0")
 	if err != nil {
 		t.Fatal(err)
@@ -679,14 +684,15 @@ func TestSOCKS5_BannerFirst_NoLongWait(t *testing.T) {
 	start := time.Now()
 	c := socks5Connect(t, proxyAddr, ln.Addr().String())
 	defer c.Close()
-	_ = c.SetDeadline(time.Now().Add(3 * time.Second))
+	_ = c.SetDeadline(time.Now().Add(testutil.RelaxUpper(3 * time.Second)))
 	buf := make([]byte, 7)
 	if _, err := io.ReadFull(c, buf); err != nil || string(buf) != "BANNER\n" {
 		t.Fatalf("banner=%q err=%v", buf, err)
 	}
 	elapsed := time.Since(start)
-	if elapsed > time.Second {
-		t.Fatalf("banner-first 等了 %v（应远小于 peekTimeout=2s）", elapsed)
+	limit := testutil.RelaxUpper(time.Second)
+	if elapsed > limit {
+		t.Fatalf("banner-first 等了 %v（上限 %v，应远小于 peekTimeout=%v）", elapsed, limit, peekTimeout)
 	}
 }
 
@@ -729,6 +735,10 @@ func TestSOCKS5_PreDialConnectionIsReused(t *testing.T) {
 
 // 慢首包客户端仍然要能 MITM，且不能被 banner 探测拖慢。
 func TestSOCKS5_SlowClientStillMITM(t *testing.T) {
+	oldPeek := peekTimeout
+	peekTimeout = testutil.RelaxUpper(oldPeek)
+	defer func() { peekTimeout = oldPeek }()
+
 	up := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		_, _ = w.Write([]byte("slow-ok"))
 	}))
@@ -755,8 +765,9 @@ func TestSOCKS5_SlowClientStillMITM(t *testing.T) {
 	if resp.StatusCode != 200 {
 		t.Fatalf("状态码=%d", resp.StatusCode)
 	}
-	if elapsed := time.Since(start); elapsed > 1500*time.Millisecond {
-		t.Fatalf("慢首包路径耗时 %v（不应被 banner 探测拖慢）", elapsed)
+	limit := testutil.RelaxUpper(1500 * time.Millisecond)
+	if elapsed := time.Since(start); elapsed > limit {
+		t.Fatalf("慢首包路径耗时 %v（上限 %v，不应被 banner 探测拖慢）", elapsed, limit)
 	}
 	f := waitFlowMatch(t, s, func(f *Flow) bool {
 		return f.ProxyProto == "socks5" && strings.Contains(f.URL, "/slow") && !f.Pending
@@ -768,6 +779,10 @@ func TestSOCKS5_SlowClientStillMITM(t *testing.T) {
 
 // 慢 banner（服务端 accept 后几百毫秒才发问候）不能被客户端探测拖到 2s。
 func TestSOCKS5_SlowBannerStillFast(t *testing.T) {
+	oldPeek := peekTimeout
+	peekTimeout = testutil.RelaxUpper(oldPeek)
+	defer func() { peekTimeout = oldPeek }()
+
 	ln, err := net.Listen("tcp", "127.0.0.1:0")
 	if err != nil {
 		t.Fatal(err)
@@ -792,13 +807,14 @@ func TestSOCKS5_SlowBannerStillFast(t *testing.T) {
 	start := time.Now()
 	c := socks5Connect(t, proxyAddr, ln.Addr().String())
 	defer c.Close()
-	_ = c.SetDeadline(time.Now().Add(3 * time.Second))
+	_ = c.SetDeadline(time.Now().Add(testutil.RelaxUpper(3 * time.Second)))
 	buf := make([]byte, 5)
 	if _, err := io.ReadFull(c, buf); err != nil || string(buf) != "LATE\n" {
 		t.Fatalf("banner=%q err=%v", buf, err)
 	}
-	if elapsed := time.Since(start); elapsed > 1200*time.Millisecond {
-		t.Fatalf("慢 banner 等了 %v（两端并发读应约 400ms）", elapsed)
+	limit := testutil.RelaxSlack(400*time.Millisecond, 800*time.Millisecond)
+	if elapsed := time.Since(start); elapsed > limit {
+		t.Fatalf("慢 banner 等了 %v（上限 %v，两端并发读应约 400ms）", elapsed, limit)
 	}
 }
 

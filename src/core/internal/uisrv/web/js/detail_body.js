@@ -4,7 +4,7 @@
 const DETAIL_MAX = 200 * 1024; // 详情面板单段最多渲染 200KB
 
 function clipBody(s){
-  if(!s) return { text:'（空）', clipped:false, total:0 };
+  if(!s) return { text:QI18N.t('db.empty_paren'), clipped:false, total:0 };
   if(s.length <= DETAIL_MAX) return { text:s, clipped:false, total:s.length };
   return { text:s.slice(0, DETAIL_MAX), clipped:true, total:s.length };
 }
@@ -12,7 +12,7 @@ function clipBody(s){
 function bodyBlock(title, raw){
   const c = clipBody(raw);
   const tip = c.clipped
-    ? `<div class="u-warn-tip">内容过大，仅显示前 ${(DETAIL_MAX/1024)|0}KB（共 ${(c.total/1024)|0}KB）</div>`
+    ? `<div class="u-warn-tip">${esc(QI18N.t('db.oversize_kb', { shown: (DETAIL_MAX/1024)|0, total: (c.total/1024)|0 }))}</div>`
     : '';
   return `<div class="section"><h4>${title}</h4>${tip}<pre class="code">${esc(c.text)}</pre></div>`;
 }
@@ -128,7 +128,7 @@ function qhlLineHtmlWithCap(raw, hlHtml, lang){
     ? qhlLines(head, lang).join('')
     : esc(head);
   const lid = qhlRememberLongLine(s);
-  return headHtml + ` <span class="vbody-foldsum qhl-line-more" role="button" tabindex="0" data-qhl-full="${lid}" title="点击展开完整单行">…（该行共 ${qhlLineSizeLabel(s.length)}，点击展开）</span>`;
+  return headHtml + ` <span class="vbody-foldsum qhl-line-more" role="button" tabindex="0" data-qhl-full="${lid}" data-tip="${esc(QI18N.t('db.click_expand_line'))}">${esc(QI18N.t('db.line_more', { size: qhlLineSizeLabel(s.length) }))}</span>`;
 }
 
 function qhlBindLongLineExpand(rootEl){
@@ -250,9 +250,9 @@ function flushAsyncHLJobs(rootEl){
           });
         }
         const tip = res.clipped
-          ? `<div class="det-note muted">内容过大，仅显示前 ${(VIEW_MAX/1024)|0}KB（共 ${((res.prettyLen || spec.text.length)/1024)|0}KB）</div>`
+          ? `<div class="det-note muted">${esc(QI18N.t('db.oversize_kb', { shown: (VIEW_MAX/1024)|0, total: ((res.prettyLen || spec.text.length)/1024)|0 }))}</div>`
           : '';
-        const notJson = res.isJson ? '' : `<div class="det-note muted">非 JSON 内容，已按原文展示</div>`;
+        const notJson = res.isJson ? '' : `<div class="det-note muted">${esc(QI18N.t('db.not_json_raw'))}</div>`;
         const firstEnd = rawLines.length > QHL_MOUNT_FIRST + 100 ? QHL_MOUNT_FIRST : rawLines.length;
         const rows = buildJsonRowsHTML(rawLines, hlLines, 0, firstEnd);
         el.innerHTML = tip + notJson + `<div class="json-view">${rows}</div>`;
@@ -359,9 +359,9 @@ async function loadLargeRespText(f, which, side, opts){
     const msg = (e && e.message) || String(e);
     if(isReq ? f.reqBody : f.respBody){
       f[flag] = true;
-      if(!silent) toast('完整正文不可用（' + msg + '），已显示当前缓存内容');
+      if(!silent) toast(QI18N.t('db.full_body_unavail', { msg: msg }));
     } else if(!silent){
-      toast('加载失败：' + msg);
+      toast(QI18N.t('db.load_fail_msg', { msg: msg }));
     }
   }finally{
     f._largeLoading = false;
@@ -381,19 +381,19 @@ function binReasonFromBytes(bytes){
   if(b.length >= 2 && ((b[0] === 0xFF && b[1] === 0xFE) || (b[0] === 0xFE && b[1] === 0xFF))) return '';
   const head = b.subarray(0, Math.min(b.length, 8000));
   try{ new TextDecoder('utf-8', { fatal: true }).decode(head); }
-  catch(e){ return '不是有效 UTF-8'; }
-  for(let i = 0; i < head.length; i++){ if(head[i] === 0) return 'NUL 字节'; }
+  catch(e){ return QI18N.t('db.invalid_utf8'); }
+  for(let i = 0; i < head.length; i++){ if(head[i] === 0) return QI18N.t('db.nul_byte'); }
   const scan = Math.min(b.length, 512);
   let bad = 0;
   for(let i = 0; i < scan; i++){ const c = b[i]; if(c < 7 || (c > 14 && c < 32)) bad++; }
-  if(scan && bad * 100 / scan > 10) return '不可打印字节 ' + Math.round(bad * 100 / scan) + '%';
+  if(scan && bad * 100 / scan > 10) return QI18N.t('db.unprintable_pct', { pct: Math.round(bad * 100 / scan) });
   return '';
 }
 
 function binReasonFromText(text){
   const s = String(text || '');
   if(!s) return '';
-  if(s.indexOf('\u0000') >= 0) return 'NUL 字符';
+  if(s.indexOf('\u0000') >= 0) return QI18N.t('db.nul_char');
   const n = Math.min(s.length, 8000);
   let ctrl = 0, fffd = 0;
   for(let i = 0; i < n; i++){
@@ -401,8 +401,8 @@ function binReasonFromText(text){
     if(c === 0xFFFD) fffd++;
     else if(c < 9 || (c > 13 && c < 32)) ctrl++;
   }
-  if(fffd * 1000 / n > 5) return '替换字符 ' + Math.round(fffd * 1000 / n) / 10 + '%';
-  if(ctrl * 1000 / n > 50) return '控制字符 ' + Math.round(ctrl * 1000 / n) / 10 + '%';
+  if(fffd * 1000 / n > 5) return QI18N.t('db.repl_char_pct', { pct: Math.round(fffd * 1000 / n) / 10 });
+  if(ctrl * 1000 / n > 50) return QI18N.t('db.ctrl_char_pct', { pct: Math.round(ctrl * 1000 / n) / 10 });
   return '';
 }
 
@@ -419,7 +419,7 @@ function firstBytes(b64, n){
 
 function classifyBody(text, bytes, ct, url){
   const t = String(ct || '').toLowerCase();
-  if(BINARY_CT_RE.test(t)) return { kind: 'binary', reason: 'Content-Type 表示二进制', lang: 'plain' };
+  if(BINARY_CT_RE.test(t)) return { kind: 'binary', reason: QI18N.t('db.ct_binary'), lang: 'plain' };
   const r = binReasonFromBytes(bytes) || binReasonFromText(text);
   if(r) return { kind: 'binary', reason: r, lang: 'plain' };
   return { kind: 'text', reason: '', lang: pickLang(ct, text, url) };
@@ -427,8 +427,7 @@ function classifyBody(text, bytes, ct, url){
 
 function binPlaceholder(reason){
   return '<div class="det-scroll"><div class="empty-hdr empty-hdr-bin">'
-    + '检测到二进制内容' + (reason ? '（' + esc(reason) + '）' : '')
-    + '——不能作为文本显示，请切到 <b>Hex</b> 查看</div></div>';
+    + QI18N.t('db.bin_detected_html', { reason: reason ? ' (' + esc(reason) + ')' : '' }) + '</div></div>';
 }
 
 // ===== 着色结果缓存（每流 16 条 LRU / 总量 8MB）=====
@@ -626,7 +625,7 @@ function qhlNoteFallback(where, err){
     const n = (err && err.name);
     const type = (n === 'ReferenceError' || n === 'TypeError' || n === 'RangeError' || n === 'SyntaxError') ? n : 'Error';
     window.__qhlFail = { count: ((window.__qhlFail && window.__qhlFail.count) || 0) + 1, where: String(where || ''), type: type };
-    if(window.console && console.warn) console.warn('[qhl] 着色失败，已降级为纯文本 @' + window.__qhlFail.where + ' (' + type + ')');
+    if(window.console && console.warn) console.warn('[qhl] highlight failed, fallback to plain @' + window.__qhlFail.where + ' (' + type + ')');
   }catch(e){}
 }
 
@@ -763,7 +762,7 @@ function vbodyRowHTML(lines, row, isJson, lang, headHtml, expandedLines){
   const overCap = !isExpanded && raw.length > QHL_LINE_RENDER_CAP;
   const visRaw = overCap ? raw.slice(0, QHL_LINE_RENDER_CAP) : raw;
   const expandBadge = overCap
-    ? ` <span class="vbody-foldsum qhl-line-more" role="button" tabindex="0" data-vbody-expand="${row.i}" title="点击展开完整单行">…（该行共 ${qhlLineSizeLabel(raw.length)}，点击展开）</span>`
+    ? ` <span class="vbody-foldsum qhl-line-more" role="button" tabindex="0" data-vbody-expand="${row.i}" data-tip="${esc(QI18N.t('db.click_expand_line'))}">${esc(QI18N.t('db.line_more', { size: qhlLineSizeLabel(raw.length) }))}</span>`
     : '';
   // 超长单行首帧仅对前 12KB 着色并附展开按钮，避免单行 256KB 生成数万 span 阻塞主线程与 Skia 绘制。
   const canColor = !overCap
@@ -772,10 +771,10 @@ function vbodyRowHTML(lines, row, isJson, lang, headHtml, expandedLines){
   if(isJson){
     const inner = canColor ? qhlLines(visRaw, 'json').join('') : esc(visRaw);
     let fold;
-    if(folded) fold = `<span class="jfold on" data-line="${row.i}" title="展开">▸</span>`;
-    else if(/[{[]\s*$/.test(visRaw.trim())) fold = `<span class="jfold" data-line="${row.i}" title="折叠">▾</span>`;
+    if(folded) fold = `<span class="jfold on" data-line="${row.i}" data-tip="${esc(QI18N.t('db.fold_expand'))}">▸</span>`;
+    else if(/[{[]\s*$/.test(visRaw.trim())) fold = `<span class="jfold" data-line="${row.i}" data-tip="${esc(QI18N.t('db.fold_collapse'))}">▾</span>`;
     else fold = '<span class="jfold u-vhide">▾</span>';
-    const more = folded ? `<span class="vbody-foldsum"> … (${row.end - row.i} 行)</span>` : '';
+    const more = folded ? `<span class="vbody-foldsum"> … (${esc(QI18N.t('db.n_lines', { n: row.end - row.i }))})</span>` : '';
     return `<div class="jrow" data-line="${row.i}"><span class="jln">${n}</span>${fold}<span class="jcontent">${inner || ' '}${expandBadge}${more}</span></div>`;
   }
   let cls = 'rawtext';

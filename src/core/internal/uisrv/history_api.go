@@ -1,6 +1,7 @@
 package uisrv
 
 import (
+	"qing/core/internal/i18n"
 	"encoding/base64"
 	"encoding/json"
 	"fmt"
@@ -100,7 +101,7 @@ func (a *Server) historyWarm() {
 // historyUnavailable 统一处理「历史库没准备好」。
 func (a *Server) historyUnavailable(w http.ResponseWriter) bool {
 	if a.hist == nil || a.hist.Dir() == "" {
-		writeJSON(w, http.StatusServiceUnavailable, map[string]string{"error": "历史记录目录不可用"})
+		a.writeAPIError(w, nil, http.StatusServiceUnavailable, "HISTORY_DIR_UNAVAILABLE", i18n.KeyCoreErrHistoryDirUnavailable)
 		return true
 	}
 	return false
@@ -517,7 +518,7 @@ func (a *Server) handleHistoryBody(w http.ResponseWriter, r *http.Request, bid, 
 	if strings.EqualFold(strings.TrimSpace(r.URL.Query().Get("side")), "req") {
 		path, ok := a.hist.ReqBodyPath(bid, fid)
 		if !ok {
-			writeJSON(w, http.StatusNotFound, map[string]string{"error": "该历史会话没有归档的请求体文件"})
+			a.writeAPIError(w, r, http.StatusNotFound, "HISTORY_NO_REQ_BODY", i18n.KeyCoreErrHistoryNoReqBody)
 			return
 		}
 		if ct := headerValue(f.ReqHeaders, "Content-Type"); ct != "" {
@@ -530,7 +531,7 @@ func (a *Server) handleHistoryBody(w http.ResponseWriter, r *http.Request, bid, 
 	}
 	path, ok := a.hist.BodyPath(bid, fid)
 	if !ok {
-		writeJSON(w, http.StatusNotFound, map[string]string{"error": "该历史会话没有归档的正文文件"})
+		a.writeAPIError(w, r, http.StatusNotFound, "HISTORY_NO_BODY", i18n.KeyCoreErrHistoryNoBody)
 		return
 	}
 	if ct := strings.TrimSpace(f.RespContentType); ct != "" {
@@ -584,7 +585,7 @@ func (a *Server) handleHistoryBodyDecoded(w http.ResponseWriter, r *http.Request
 			return
 		}
 		writeJSON(w, http.StatusNotFound, map[string]string{
-			"error":  "该历史会话没有归档的响应正文文件",
+			"code": "HISTORY_NO_RESP_BODY", "error": a.tReq(r, i18n.KeyCoreErrHistoryNoRespBody),
 			"reason": "no_body_file",
 		})
 		return
@@ -612,7 +613,7 @@ func (a *Server) handleHistoryWS(w http.ResponseWriter, r *http.Request, bid, fi
 	}
 	raw, err := a.hist.WS(bid, fid)
 	if err != nil {
-		writeJSON(w, http.StatusNotFound, map[string]string{"error": "该历史会话没有 WS 快照", "reason": "no_ws_snapshot"})
+		writeJSON(w, http.StatusNotFound, map[string]any{"ok": false, "code": "HISTORY_NO_WS_SNAPSHOT", "error": a.tReq(r, i18n.KeyCoreErrHistoryNoWsSnap), "reason": "no_ws_snapshot"})
 		return
 	}
 	w.Header().Set("Content-Type", "application/json; charset=utf-8")
@@ -762,12 +763,12 @@ func (a *Server) handleHistoryWSMsg(w http.ResponseWriter, r *http.Request, bid,
 	}
 	seq, err := strconv.Atoi(strings.TrimSpace(r.URL.Query().Get("seq")))
 	if err != nil {
-		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "缺少或非法的 seq 参数"})
+		a.writeAPIError(w, r, http.StatusBadRequest, "INVALID_SEQ", i18n.KeyCoreErrInvalidSeq)
 		return
 	}
 	raw, err := a.hist.WS(bid, fid)
 	if err != nil {
-		writeJSON(w, http.StatusNotFound, map[string]string{"error": "该历史会话没有 WS 快照"})
+		a.writeAPIError(w, r, http.StatusNotFound, "HISTORY_NO_WS_SNAPSHOT", i18n.KeyCoreErrHistoryNoWsSnap)
 		return
 	}
 	type histWSMsg struct {
@@ -783,7 +784,7 @@ func (a *Server) handleHistoryWSMsg(w http.ResponseWriter, r *http.Request, bid,
 		Messages []histWSMsg `json:"messages"`
 	}
 	if err := json.Unmarshal(raw, &snap); err != nil {
-		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "ws 快照解析失败"})
+		a.writeAPIError(w, r, http.StatusInternalServerError, "WS_SNAP_PARSE_FAIL", i18n.KeyCoreErrWsSnapParseFail)
 		return
 	}
 	var m *histWSMsg
@@ -794,7 +795,7 @@ func (a *Server) handleHistoryWSMsg(w http.ResponseWriter, r *http.Request, bid,
 		}
 	}
 	if m == nil {
-		writeJSON(w, http.StatusNotFound, map[string]string{"error": "该消息不存在（可能已按条数上限淘汰）"})
+		a.writeAPIError(w, r, http.StatusNotFound, "WS_MSG_NOT_FOUND", i18n.KeyCoreErrWsMsgNotFound)
 		return
 	}
 	if m.FileLen <= 0 {
@@ -815,12 +816,12 @@ func (a *Server) handleHistoryWSMsg(w http.ResponseWriter, r *http.Request, bid,
 	}
 	path, ok := a.hist.WSLogPath(bid, fid)
 	if !ok {
-		writeJSON(w, http.StatusNotFound, map[string]string{"error": "该历史会话没有归档的 ws 消息日志"})
+		a.writeAPIError(w, r, http.StatusNotFound, "WS_NO_LOG", i18n.KeyCoreErrWsNoLog)
 		return
 	}
 	fh, err := os.Open(path)
 	if err != nil {
-		writeJSON(w, http.StatusNotFound, map[string]string{"error": "读取 ws 消息日志失败"})
+		a.writeAPIError(w, r, http.StatusNotFound, "WS_LOG_READ_FAIL", i18n.KeyCoreErrWsLogReadFail)
 		return
 	}
 	defer fh.Close()

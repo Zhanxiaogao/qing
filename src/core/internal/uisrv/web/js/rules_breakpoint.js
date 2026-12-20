@@ -83,7 +83,7 @@ async function bpSave(silent){
   // 载入前不许写回（否则空配置会把用户的断点清光，见 state.bpLoaded 的说明）
   if(!state.bpLoaded){
     // silent 只影响成功路径；失败一律提示，绝不被 silent 吞掉
-    toast('断点保存失败：断点配置尚未载入');
+    toast(QI18N.t('bp.save_not_loaded'));
     return false;
   }
   try{
@@ -92,11 +92,11 @@ async function bpSave(silent){
       headers: {'Content-Type':'application/json'},
       body: JSON.stringify(state.bp),
     });
-    if(!r.ok){ toast('断点保存失败：HTTP ' + r.status); return false; }
+    if(!r.ok){ toast(QI18N.t('bp.save_fail_http', { status: r.status })); return false; }
     // 写成功后广播，让主界面顶栏图标与其它窗口跟着刷新
     if(typeof signalCrossWindowSync === 'function') signalCrossWindowSync();
     return true;
-  }catch(e){ toast('断点保存失败：' + coreErrText(e)); return false; }
+  }catch(e){ toast(QI18N.t('bp.save_fail_msg', { msg: coreErrText(e) })); return false; }
 }
 
 // ---------- 总开关（主界面顶栏左键）与快捷菜单（右键）----------
@@ -129,9 +129,9 @@ function bpCtxSyncDOM(){
   if(!m || !m.isConnected) return;
   const on = !!(state.bp && state.bp.enabled === true);
   const locked = !on;
-  const lockedWhy = '断点总开关已禁用，请先启用';
+  const lockedWhy = QI18N.t('bp.master_off');
   const tgl = m.querySelector('.mi[data-c="toggle"] > span:first-child');
-  if(tgl) tgl.textContent = on ? '禁用' : '启用';
+  if(tgl) tgl.textContent = on ? QI18N.t('rl.disable') : QI18N.t('rl.enable');
   if(locked){
     const oldSub = document.getElementById('bpCtxSub');
     if(oldSub){ if(window.QMOTION) QMOTION.leaveAndRemove(oldSub, 'menu'); else oldSub.remove(); }
@@ -186,7 +186,7 @@ async function bpFlushQuickSave(){
       }else if(!_bpQuickDirty && _bpQuickSeq === sentSeq){
         bpRestoreQuickSnap(_bpQuickConfirmed);
         bpSyncQuickUI();
-        toast('未保存，已恢复原状态');
+        toast(QI18N.t('bp.unsaved_reverted'));
       }
     }
   }finally{
@@ -196,14 +196,14 @@ async function bpFlushQuickSave(){
 
 async function bpToggleEnabled(){
   if(!state.bpLoaded) await bpLoad();
-  if(!state.bpLoaded){ toast('断点配置未载入，无法切换断点'); return; }
+  if(!state.bpLoaded){ toast(QI18N.t('bp.not_loaded_toggle')); return; }
   if(!_bpQuickSaving) _bpQuickConfirmed = bpCaptureQuickSnap();
   const want = !(state.bp.enabled === true);
   state.bp.enabled = want;
   _bpQuickSeq++;
   _bpQuickDirty = true;
   bpSyncQuickUI();
-  toast(want ? '断点已启用' : '断点已禁用');
+  toast(want ? QI18N.t('bp.master_on') : QI18N.t('bp.master_off_toast'));
   return bpFlushQuickSave();
 }
 
@@ -216,7 +216,7 @@ function bpToggleRuleQuick(id){
   _bpQuickSeq++;
   _bpQuickDirty = true;
   bpSyncQuickUI();
-  toast((want ? '已启用「' : '已停用「') + (b.name || '未命名') + '」');
+  toast(want ? QI18N.t('rl.rule_enabled_name', { name: b.name || QI18N.t('rl.unnamed') }) : QI18N.t('rl.rule_disabled_name', { name: b.name || QI18N.t('rl.unnamed') }));
   return bpFlushQuickSave();
 }
 
@@ -228,28 +228,29 @@ function bpCtxHTML(){
     '<div class="mi ' + (dis ? 'dis' : '') + '" data-c="' + act + '"><span>' + label + '</span><span class="sc">' + (sc || '') + '</span></div>';
   const chk = (on) => '<span class="ctxchk">' + (on ? '✓' : '') + '</span>';
   const locked = !(state.bp && state.bp.enabled === true);
-  const lockedWhy = locked ? ' data-why="断点总开关已禁用，请先启用"' : '';
+  const lockedWhy = locked ? ' data-why="' + esc(QI18N.t('bp.master_off')) + '"' : '';
 
   // 与重写一致：Ctrl+Shift+B = 切总开关，「添加 / 管理」在禁用态也保持可点。
-  let h = item('toggle', locked ? '启用' : '禁用', 'Ctrl+Shift+B');
+  const bpSc = (k, fb) => (window.QSC && typeof QSC.getText === 'function') ? QSC.getText('rule.breakpoint.' + k) : fb;
+  let h = item('toggle', locked ? QI18N.t('rl.enable') : QI18N.t('rl.disable'), bpSc('toggle', 'Ctrl+Shift+B'));
   h += '<div class="sep"></div>';
 
   let n = 0;
   (state.bp.folders || []).forEach(f => {
     n++;
-    h += '<div class="mi' + (locked ? ' dis' : '') + '" data-bpgsub="' + bpEsc(f) + '"' + lockedWhy + '><span>规则' + n + ': ' + bpEsc(f) +
+    h += '<div class="mi' + (locked ? ' dis' : '') + '" data-bpgsub="' + bpEsc(f) + '"' + lockedWhy + '><span>' + esc(QI18N.t('rl.rule_word')) + n + ': ' + bpEsc(f) +
          '</span><span class="chev">' + (locked ? '' : '›') + '</span></div>';
   });
   (state.bp.items || []).filter(b => bpFolderOf(b) === '').forEach(b => {
     n++;
     h += '<div class="mi' + (locked ? ' dis' : '') + '" data-bptoggle="' + bpEsc(b.id) + '"' + lockedWhy + '>' + chk(b.enabled !== false) +
-         '<span>规则' + n + ': ' + bpEsc(b.name || '未命名') + '</span><span class="sc"></span></div>';
+         '<span>' + esc(QI18N.t('rl.rule_word')) + n + ': ' + bpEsc(b.name || QI18N.t('rl.unnamed')) + '</span><span class="sc"></span></div>';
   });
-  if(!n) h += '<div class="mi dis"><span>（暂无断点）</span><span class="sc"></span></div>';
+  if(!n) h += '<div class="mi dis"><span>' + esc(QI18N.t('bp.no_bps_paren')) + '</span><span class="sc"></span></div>';
 
   h += '<div class="sep"></div>';
-  h += item('new', '添加断点', 'Shift+Alt+B');
-  h += item('manage', '管理断点', 'Alt+B');
+  h += item('new', QI18N.t('bp.add_bp'), bpSc('add', 'Shift+Alt+B'));
+  h += item('manage', QI18N.t('bp.manage_bp'), bpSc('manage', 'Alt+B'));
   return h;
 }
 
@@ -309,7 +310,7 @@ function bpPrefillFromSignal(){
     const uEl = document.getElementById('bpDlgUrl');
     if(mEl) mEl.value = '';
     if(uEl) uEl.value = v;
-    toast('已按当前会话预填断点 URL');
+    toast(QI18N.t('bp.prefilled_url'));
   }catch(e){}
 }
 // bpCtxFolderSub 展开 / 收起顶栏「断点」菜单里的文件夹子菜单。
@@ -328,8 +329,8 @@ function bpCtxFolderSub(mi){
   s.setAttribute('data-folder', f);
   s.innerHTML = list.length
     ? list.map(b => '<div class="mi" data-bptoggle="' + bpEsc(b.id) + '"><span class="ctxchk">' +
-        (b.enabled !== false ? '✓' : '') + '</span><span>' + bpEsc(b.name || '未命名') + '</span><span class="sc"></span></div>').join('')
-    : '<div class="mi dis"><span>（该文件夹为空）</span></div>';
+        (b.enabled !== false ? '✓' : '') + '</span><span>' + bpEsc(b.name || QI18N.t('rl.unnamed')) + '</span><span class="sc"></span></div>').join('')
+    : '<div class="mi dis"><span>' + esc(QI18N.t('bp.folder_empty')) + '</span></div>';
   s.classList.add('show');      // .bpmenu 默认 display:none，只有 .show 才可见
   document.body.appendChild(s);
   ctxSubPlace(s, mi, -2);
@@ -365,14 +366,13 @@ function bpRowHTML(b, inFolder){
   const sel = state.bpSel.has(b.id);
   const pat = b.filter
     ? '<span class="u-purple">' + qSvg('ic_tool_regex') + '</span> ' + bpEsc(b.filter)
-    : (b.urlPattern ? bpEsc(b.urlPattern) : '<span class="u-fg3">（任意 URL）</span>');
-  const mt = (!b.filter && b.method && b.method !== 'ANY') ? bpEsc(b.method) : '任意';
+    : (b.urlPattern ? bpEsc(b.urlPattern) : '<span class="u-fg3">' + esc(QI18N.t('rw.any_url')) + '</span>');
+  const mt = (!b.filter && b.method && b.method !== 'ANY') ? bpEsc(b.method) : QI18N.t('bp.any');
   return `<tr class="frow ${on ? '' : 'off'} ${sel ? 'sel' : ''}" data-id="${bpEsc(b.id)}"${inFolder ? ' data-in-folder="1"' : ''}>
     <td class="c-chk"><input type="checkbox" class="rwchk" data-act="en" ${on ? 'checked' : ''}></td>
     <td><div class="nm">${inFolder ? '<span class="rw-ind"></span>' : '<span class="rw-foldind"></span>'}
-      <!-- 第37批：行内不再放铅笔图标（对齐重写 —— 它行内没有图标），
-           否则它会把名称顶开、与文件夹图标对不齐；编辑仍在：双击行 / 右键「编辑」。 -->
-      <span class="u-ellip">${bpEsc(b.name || '未命名')}</span></div></td>
+
+      <span class="u-ellip">${bpEsc(b.name || QI18N.t('rl.unnamed'))}</span></div></td>
     <td class="pat">${bpEsc(mt)} ${pat}</td>
     <td class="c-mt"><input type="checkbox" class="rwchk" data-act="req" ${b.onRequest ? 'checked' : ''}></td>
     <td class="c-mt"><input type="checkbox" class="rwchk" data-act="resp" ${b.onResponse ? 'checked' : ''}></td>
@@ -490,8 +490,8 @@ async function bpApplyEnabled(ids, on){
   if(!prev.length) return;
   bpRender();
   const ok = await bpSave(true);
-  if(!ok){ prev.forEach(p => { p[0].enabled = p[1]; }); bpRender(); toast('未保存，已恢复原状态'); return; }
-  toast((on ? '已启用 ' : '已停用 ') + prev.length + ' 条断点');
+  if(!ok){ prev.forEach(p => { p[0].enabled = p[1]; }); bpRender(); toast(QI18N.t('bp.unsaved_reverted')); return; }
+  toast(on ? QI18N.t('bp.enabled_n', { n: prev.length }) : QI18N.t('bp.disabled_n', { n: prev.length }));
 }
 async function bpSetEnabled(id, v){
   await bpApplyEnabled([id], !!v);
@@ -515,21 +515,21 @@ async function bpMove(id, dir){
 async function bpDelete(ids){
   const list = Array.isArray(ids) ? ids : [ids];
   if(!list.length) return;
-  const names = list.map(id => (bpFind(id) || {}).name || '未命名');
-  const tip = list.length === 1 ? `确定删除断点「${names[0]}」？` : `确定删除选中的 ${list.length} 条断点？`;
-  const _okDel = await openConfirm({ text: tip, okText: '删除' });
+  const names = list.map(id => (bpFind(id) || {}).name || QI18N.t('rl.unnamed'));
+  const tip = list.length === 1 ? QI18N.t('bp.del_one', { name: names[0] }) : QI18N.t('bp.del_n', { n: list.length });
+  const _okDel = await openConfirm({ text: tip, okText: QI18N.t('common.delete') });
   if(!_okDel) return;
   state.bp.items = state.bp.items.filter(b => list.indexOf(b.id) < 0);
   list.forEach(id => state.bpSel.delete(id));
   bpRender(); await bpSave();
-  toast(list.length === 1 ? '已删除' : `已删除 ${list.length} 条`);
+  toast(list.length === 1 ? QI18N.t('bp.deleted_one') : QI18N.t('bp.deleted_n', { n: list.length }));
 }
 
 async function bpDuplicate(id){
   const b = bpFind(id); if(!b) return;
   const cp = JSON.parse(JSON.stringify(b));
   cp.id = bpNewId();
-  cp.name = (b.name || '未命名') + ' 副本';
+  cp.name = (b.name || QI18N.t('rl.unnamed')) + QI18N.t('rl.copy_suffix');
   state.bp.items.splice(bpIdx(id) + 1, 0, cp);
   bpRender(); await bpSave();
 }
@@ -555,9 +555,9 @@ function openBreakpointEditor(id){
 function bpDlgOpen(id){
   state.bpDlgId = id || '';
   const b = id ? bpFind(id) : null;
-  document.getElementById('bpDlgTitle').textContent = b ? '编辑断点' : '新建断点';
-  { const ob = document.getElementById('bpDlgOk'); if(ob) ob.textContent = b ? '保存' : '添加'; }
-  document.getElementById('bpDlgName').value = b ? (b.name || '') : '未命名';
+  document.getElementById('bpDlgTitle').textContent = b ? QI18N.t('bp.edit_bp') : QI18N.t('bp.new_bp');
+  { const ob = document.getElementById('bpDlgOk'); if(ob) ob.textContent = b ? QI18N.t('common.save') : QI18N.t('fx.add'); }
+  document.getElementById('bpDlgName').value = b ? (b.name || '') : QI18N.t('rl.unnamed');
   const bpFilterEl = document.getElementById('bpDlgFilter');
   if(bpFilterEl) bpFilterEl.value = b ? (b.filter || '') : '';
   // 需求6：输入框已注释；编辑老断点时先把它原来的表达式暂存，保存时原样带回
@@ -581,7 +581,7 @@ async function requestCloseBpDlg(){
   const d = document.getElementById('bpDlg');
   if(!d || !d.classList.contains('show')) return;
   if(!bpFormDirty()){ bpDlgClose(); return; }
-  const ok = await openConfirm({ text: '有未保存的修改，确定放弃并关闭？', okText: '放弃并关闭' });
+  const ok = await openConfirm({ text: QI18N.t('common.unsaved_confirm'), okText: QI18N.t('common.discard_and_close') });
   if(ok) bpDlgClose();
 }
 
@@ -593,7 +593,7 @@ function bpDlgClose(){
 }
 
 function bpDlgCollect(){
-  const name = (document.getElementById('bpDlgName').value || '').trim() || '未命名';
+  const name = (document.getElementById('bpDlgName').value || '').trim() || QI18N.t('rl.unnamed');
   // 只在**真实 DOM** 上取当前输入值（用户可能改了还没触发 input 事件）
   const mEl = document.getElementById('bpDlgMethod');
   const uEl = document.getElementById('bpDlgUrl');
@@ -612,8 +612,8 @@ async function bpDlgSubmit(closeWin){
   const prevDlgId = state.bpDlgId;
   const prevFolder = state.bpDlgFolder;
   const { name, method, pattern, onReq, onResp, filter } = bpDlgCollect();
-  if(!pattern && !filter){ toast('请填写 URL（这是匹配条件）'); return; }
-  if(!onReq && !onResp){ toast('「请求」和「响应」至少要勾一个'); return; }
+  if(!pattern && !filter){ toast(QI18N.t('bp.fill_url')); return; }
+  if(!onReq && !onResp){ toast(QI18N.t('bp.pick_req_or_resp')); return; }
   if(filter && !(await filterValidate(filter, 'bpDlgFilterErr'))) return;
 
   // 多窗口编辑同一份全量断点配置时，提交前先拉最新快照再合并本条变更，避免旧窗口覆盖别窗保存。
@@ -665,9 +665,9 @@ async function bpDlgSubmit(closeWin){
     state.bpDlgId = savedId;   // 保存后再改不会重复新增一条
     markBpBaseline();
     syncBpEditTitle(name);
-    { const ob = document.getElementById('bpDlgOk'); if(ob) ob.textContent = '保存'; }
-    { const tt = document.getElementById('bpDlgTitle'); if(tt) tt.textContent = '编辑断点'; }
-    toast(wasEdit ? '断点已保存' : '断点已添加');
+    { const ob = document.getElementById('bpDlgOk'); if(ob) ob.textContent = QI18N.t('common.save'); }
+    { const tt = document.getElementById('bpDlgTitle'); if(tt) tt.textContent = QI18N.t('bp.edit_bp'); }
+    toast(wasEdit ? QI18N.t('bp.saved') : QI18N.t('bp.added'));
     if(!keep) doCloseBpEdit();
     return;
   }
@@ -684,9 +684,9 @@ async function bpDlgSubmit(closeWin){
   }
   state.bpDlgId = savedId;
   bpEditBaseline = JSON.stringify(bpEditSnapshot());
-  { const ob = document.getElementById('bpDlgOk'); if(ob) ob.textContent = '保存'; }
-  { const tt = document.getElementById('bpDlgTitle'); if(tt) tt.textContent = '编辑断点'; }
-  toast(wasEdit ? '断点已保存' : '断点已添加');
+  { const ob = document.getElementById('bpDlgOk'); if(ob) ob.textContent = QI18N.t('common.save'); }
+  { const tt = document.getElementById('bpDlgTitle'); if(tt) tt.textContent = QI18N.t('bp.edit_bp'); }
+  toast(wasEdit ? QI18N.t('bp.saved') : QI18N.t('bp.added'));
   if(!keep) bpDlgClose();
 }
 
@@ -702,7 +702,7 @@ function bpPrompt(title, defVal, onOk){
   const close = () => { mask.classList.remove('show'); };
   const ok = () => {
     const v = (inp.value || '').trim();
-    if(!v){ toast('不能为空'); return; }
+    if(!v){ toast(QI18N.t('bp.cannot_empty')); return; }
     close();
     onOk(v);
   };
@@ -766,11 +766,11 @@ async function bpMoveToFolder(idsOrId, folder){
   });
   if(!targets.length) return;
   const dest = folder || '';
-  const destName = dest ? ('「' + dest + '」') : '根目录';
+  const destName = dest ? ('「' + dest + '」') : QI18N.t('rl.root_dir');
   const toMove = targets.filter(b => bpFolderOf(b) !== dest);
   const skipped = targets.length - toMove.length;
   if(!toMove.length){
-    toast(targets.length > 1 ? ('选中的断点都已在' + destName + '里了') : ('已经在' + destName + '里了'));
+    toast(targets.length > 1 ? QI18N.t('bp.already_in_dest_multi', { dest: destName }) : QI18N.t('rl.already_in_dest_one', { dest: destName }));
     return;
   }
   toMove.forEach(b => { b.folder = dest; });
@@ -778,9 +778,9 @@ async function bpMoveToFolder(idsOrId, folder){
   bpRender();
   await bpSave();
   if(targets.length === 1){
-    toast(dest ? ('已移动到' + destName) : '已移回根目录');
+    toast(dest ? QI18N.t('rl.moved_to', { dest: destName }) : QI18N.t('rl.moved_root'));
   } else {
-    toast('已移动 ' + toMove.length + ' 条到' + destName + (skipped ? ('（跳过 ' + skipped + ' 条已在目标位置）') : ''));
+    toast(QI18N.t('rl.moved_n', { n: toMove.length, dest: destName, skip: skipped ? QI18N.t('rl.moved_skip', { n: skipped }) : '' }));
   }
 }
 function bpMenuSpec(){
@@ -790,40 +790,40 @@ function bpMenuSpec(){
   const targets = bpCtxRuleTargets(c);
   const hasTargets = targets.length > 0;
   const allOn = hasTargets && targets.every(x => x.enabled !== false);
-  const toggleWhy = isFolder ? '选中的文件夹内暂无规则' : '当前选区暂无规则';
+  const toggleWhy = isFolder ? QI18N.t('rl.sel_folder_no_rules') : QI18N.t('rl.sel_no_rules');
   const I = (act, label, sc, opt) => Object.assign({ label:label, sc:sc || '', attr:{'data-m':act}, always:true }, opt || {});
   const toggle = allOn
-    ? I('disable', '停用', 'Space', { disabled: !hasTargets, why: toggleWhy })
-    : I('enable',  '启用', 'Space', { disabled: !hasTargets, why: toggleWhy });
+    ? I('disable', QI18N.t('rl.stop'), 'Space', { disabled: !hasTargets, why: toggleWhy })
+    : I('enable', QI18N.t('rl.enable'), 'Space', { disabled: !hasTargets, why: toggleWhy });
   if(isBg){
     return [
-      I('new', '新建断点', 'Ctrl+N'),
-      I('newfolder', '新建文件夹', 'Ctrl+Shift+N'),
+      I('new', QI18N.t('bp.new_bp'), 'Ctrl+N'),
+      I('newfolder', QI18N.t('rl.new_folder'), 'Ctrl+Shift+N'),
       { sep:true },
-      I('import', '导入', 'Ctrl+I'),
-      I('export', '导出', 'Ctrl+Shift+E'),
+      I('import', QI18N.t('rl.import'), 'Ctrl+I'),
+      I('export', QI18N.t('fx.export'), 'Ctrl+Shift+E'),
     ];
   }
   if(isRule){
     const bounds = multi ? { canUp: false, canDown: false } : bpRuleMoveBounds(c.ids[0]);
     return [
-      I('edit', '编辑', 'Ctrl+E', { disabled: multi, why: '多选时不支持编辑' }),
-      I('rename', '重命名', 'Ctrl+R', { disabled: multi, why: '多选时不支持重命名' }),
-      I('dup', '复制副本', 'Ctrl+D', { disabled: multi, why: '多选时不支持复制副本' }),
+      I('edit', QI18N.t('fx.edit'), 'Ctrl+E', { disabled: multi, why: QI18N.t('rl.no_multi_edit') }),
+      I('rename', QI18N.t('wp.rename'), 'Ctrl+R', { disabled: multi, why: QI18N.t('rl.no_multi_rename') }),
+      I('dup', QI18N.t('rl.dup_rule'), 'Ctrl+D', { disabled: multi, why: QI18N.t('rl.no_multi_dup') }),
       { sep:true },
       toggle,
       { sep:true },
-      I('move', '移动到', 'Ctrl+M', { sub:true }),
-      I('newfolder', '新建文件夹', 'Ctrl+Shift+N'),
-      I('up', '上移', 'Ctrl+↑', { disabled: multi || !bounds.canUp, why: multi ? '多选时不支持上移' : '已经是第一条' }),
-      I('down', '下移', 'Ctrl+↓', { disabled: multi || !bounds.canDown, why: multi ? '多选时不支持下移' : '已经是最后一条' }),
+      I('move', QI18N.t('rl.move_to'), 'Ctrl+M', { sub:true }),
+      I('newfolder', QI18N.t('rl.new_folder'), 'Ctrl+Shift+N'),
+      I('up', QI18N.t('rl.move_up'), 'Ctrl+↑', { disabled: multi || !bounds.canUp, why: multi ? QI18N.t('rl.no_multi_up') : QI18N.t('rl.already_first') }),
+      I('down', QI18N.t('rl.move_down'), 'Ctrl+↓', { disabled: multi || !bounds.canDown, why: multi ? QI18N.t('rl.no_multi_down') : QI18N.t('rl.already_last') }),
       { sep:true },
-      I('selectall', '选中全部', 'Ctrl+A'),
-      I('clearsel', '取消选中', 'Esc'),
+      I('selectall', QI18N.t('rl.select_all_menu'), 'Ctrl+A'),
+      I('clearsel', QI18N.t('rl.clear_sel'), 'Esc'),
       { sep:true },
-      I('del', '删除', 'Delete'),
-      I('import', '导入', 'Ctrl+I'),
-      I('export', '导出', 'Ctrl+Shift+E'),
+      I('del', QI18N.t('common.delete'), 'Delete'),
+      I('import', QI18N.t('rl.import'), 'Ctrl+I'),
+      I('export', QI18N.t('fx.export'), 'Ctrl+Shift+E'),
     ];
   }
   if(isFolder){
@@ -832,38 +832,38 @@ function bpMenuSpec(){
     const fi = ((state.bp && state.bp.folders) || []).indexOf(f);
     const fLen = ((state.bp && state.bp.folders) || []).length;
     return [
-      I('newrule', '新建断点', 'Ctrl+N', { disabled: multi, why: '多选时不支持新建断点' }),
+      I('newrule', QI18N.t('bp.new_bp'), 'Ctrl+N', { disabled: multi, why: QI18N.t('bp.no_multi_new') }),
       { sep:true },
       toggle,
-      I('renamefolder', '重命名', 'Ctrl+R', { disabled: multi || open, why: multi ? '多选时不支持重命名' : '文件夹展开时不支持重命名' }),
+      I('renamefolder', QI18N.t('wp.rename'), 'Ctrl+R', { disabled: multi || open, why: multi ? QI18N.t('rl.no_multi_rename') : QI18N.t('rl.no_rename_open_folder') }),
       { sep:true },
-      I('fup', '上移', 'Ctrl+↑', { disabled: multi || fi <= 0, why: multi ? '多选时不支持上移' : '已经是第一个文件夹' }),
-      I('fdown', '下移', 'Ctrl+↓', { disabled: multi || fi >= fLen - 1, why: multi ? '多选时不支持下移' : '已经是最后一个文件夹' }),
+      I('fup', QI18N.t('rl.move_up'), 'Ctrl+↑', { disabled: multi || fi <= 0, why: multi ? QI18N.t('rl.no_multi_up') : QI18N.t('rl.already_first_folder') }),
+      I('fdown', QI18N.t('rl.move_down'), 'Ctrl+↓', { disabled: multi || fi >= fLen - 1, why: multi ? QI18N.t('rl.no_multi_down') : QI18N.t('rl.already_last_folder') }),
       { sep:true },
-      I('selectall', '选中全部', 'Ctrl+A'),
-      I('clearsel', '取消选中', 'Esc'),
+      I('selectall', QI18N.t('rl.select_all_menu'), 'Ctrl+A'),
+      I('clearsel', QI18N.t('rl.clear_sel'), 'Esc'),
       { sep:true },
-      I('del', '删除', 'Delete'),
-      I('import', '导入', 'Ctrl+I'),
-      I('export', '导出', 'Ctrl+Shift+E'),
+      I('del', QI18N.t('common.delete'), 'Delete'),
+      I('import', QI18N.t('rl.import'), 'Ctrl+I'),
+      I('export', QI18N.t('fx.export'), 'Ctrl+Shift+E'),
     ];
   }
   return [
-    I('newrule', '新建断点', 'Ctrl+N', { disabled: true, why: '混选时不支持新建断点' }),
+    I('newrule', QI18N.t('bp.new_bp'), 'Ctrl+N', { disabled: true, why: QI18N.t('bp.no_mixed_new') }),
     { sep:true },
     toggle,
-    I('renamefolder', '重命名', 'Ctrl+R', { disabled: true, why: '混选时不支持重命名' }),
+    I('renamefolder', QI18N.t('wp.rename'), 'Ctrl+R', { disabled: true, why: QI18N.t('rl.no_mixed_rename') }),
     { sep:true },
-    I('move', '移动到', 'Ctrl+M', { sub:true, disabled: true, why: '不支持同时移动文件夹和规则' }),
-    I('fup', '上移', 'Ctrl+↑', { disabled: true, why: '混选时不支持上移' }),
-    I('fdown', '下移', 'Ctrl+↓', { disabled: true, why: '混选时不支持下移' }),
+    I('move', QI18N.t('rl.move_to'), 'Ctrl+M', { sub:true, disabled: true, why: QI18N.t('rl.no_mixed_move') }),
+    I('fup', QI18N.t('rl.move_up'), 'Ctrl+↑', { disabled: true, why: QI18N.t('rl.no_mixed_up') }),
+    I('fdown', QI18N.t('rl.move_down'), 'Ctrl+↓', { disabled: true, why: QI18N.t('rl.no_mixed_down') }),
     { sep:true },
-    I('selectall', '选中全部', 'Ctrl+A'),
-    I('clearsel', '取消选中', 'Esc'),
+    I('selectall', QI18N.t('rl.select_all_menu'), 'Ctrl+A'),
+    I('clearsel', QI18N.t('rl.clear_sel'), 'Esc'),
     { sep:true },
-    I('del', '删除', 'Delete'),
-    I('import', '导入', 'Ctrl+I'),
-    I('export', '导出', 'Ctrl+Shift+E'),
+    I('del', QI18N.t('common.delete'), 'Delete'),
+    I('import', QI18N.t('rl.import'), 'Ctrl+I'),
+    I('export', QI18N.t('fx.export'), 'Ctrl+Shift+E'),
   ];
 }
 function bpMenuHTML(){
@@ -884,25 +884,25 @@ async function bpMenuAction(act){
   const one = (ctx.kind === 'rule' && ids.length === 1) ? ids[0] : (ctx.kind === 'bg' ? (state.bpMenuId || '') : '');
   switch(act){
     case 'edit':
-      if(ctx.kind === 'rule' && ids.length > 1){ toast('多选时不支持编辑'); break; }
-      if(ctx.kind === 'folder' || ctx.kind === 'mixed'){ toast('请先选中单条断点'); break; }
+      if(ctx.kind === 'rule' && ids.length > 1){ toast(QI18N.t('rl.no_multi_edit')); break; }
+      if(ctx.kind === 'folder' || ctx.kind === 'mixed'){ toast(QI18N.t('bp.select_single_bp')); break; }
       if(one) openBreakpointEditor(one);
       break;
     case 'dup':
-      if(ctx.kind === 'rule' && ids.length > 1){ toast('多选时不支持复制副本'); break; }
-      if(ctx.kind === 'folder' || ctx.kind === 'mixed'){ toast('请先选中单条断点'); break; }
+      if(ctx.kind === 'rule' && ids.length > 1){ toast(QI18N.t('rl.no_multi_dup')); break; }
+      if(ctx.kind === 'folder' || ctx.kind === 'mixed'){ toast(QI18N.t('bp.select_single_bp')); break; }
       if(one) bpDuplicate(one);
       break;
     case 'rename':
       if(ctx.kind === 'folder'){
-        if(ctx.folders.length !== 1){ toast('多选时不支持重命名'); break; }
-        if(state.bpOpen.has(ctx.folders[0])){ toast('文件夹展开时不支持重命名'); break; }
+        if(ctx.folders.length !== 1){ toast(QI18N.t('rl.no_multi_rename')); break; }
+        if(state.bpOpen.has(ctx.folders[0])){ toast(QI18N.t('rl.no_rename_open_folder')); break; }
         bpRenameFolder(ctx.folders[0]);
         break;
       }
-      if(ctx.kind === 'mixed'){ toast('混选时不支持重命名'); break; }
-      if(ctx.kind === 'rule' && ids.length > 1){ toast('多选时不支持重命名'); break; }
-      if(one) bpPrompt('重命名', (bpFind(one) || {}).name || '', async (v) => {
+      if(ctx.kind === 'mixed'){ toast(QI18N.t('rl.no_mixed_rename')); break; }
+      if(ctx.kind === 'rule' && ids.length > 1){ toast(QI18N.t('rl.no_multi_rename')); break; }
+      if(one) bpPrompt(QI18N.t('wp.rename'), (bpFind(one) || {}).name || '', async (v) => {
         const b = bpFind(one); if(b){ b.name = v; bpRender(); await bpSave(); }
       });
       break;
@@ -910,7 +910,7 @@ async function bpMenuAction(act){
     case 'disable': {
       const targets = bpCtxRuleTargets(ctx).map(b => b.id);
       if(!targets.length){
-        toast(ctx.kind === 'folder' ? '选中的文件夹内暂无规则' : '当前选区暂无规则');
+        toast(ctx.kind === 'folder' ? QI18N.t('rl.sel_folder_no_rules') : QI18N.t('rl.sel_no_rules'));
         break;
       }
       await bpApplyEnabled(targets, act === 'enable');
@@ -918,8 +918,8 @@ async function bpMenuAction(act){
     }
     case 'newfolder': bpAddFolder(); break;
     case 'move': {
-      if(ctx.kind === 'mixed'){ toast('不支持同时移动文件夹和规则'); break; }
-      if(ctx.kind === 'folder'){ toast('不支持移动文件夹'); break; }
+      if(ctx.kind === 'mixed'){ toast(QI18N.t('rl.no_mixed_move')); break; }
+      if(ctx.kind === 'folder'){ toast(QI18N.t('rl.no_move_folder')); break; }
       if(ctx.kind !== 'rule' || !ids.length) break;
       const m = document.getElementById('bpMenu');
       if(m && !m.classList.contains('show')){
@@ -933,8 +933,8 @@ async function bpMenuAction(act){
       break;
     }
     case 'newrule': {
-      if(ctx.kind === 'mixed'){ toast('混选时不支持新建断点'); break; }
-      if(ctx.kind === 'folder' && ctx.folders.length > 1){ toast('多选时不支持新建断点'); break; }
+      if(ctx.kind === 'mixed'){ toast(QI18N.t('bp.no_mixed_new')); break; }
+      if(ctx.kind === 'folder' && ctx.folders.length > 1){ toast(QI18N.t('bp.no_multi_new')); break; }
       const nf = (ctx.folders || [])[0] || '';
       state.bpDlgFolder = nf;
       try{ localStorage.setItem(BP_PRESET_FOLDER_KEY, JSON.stringify({ folder: nf, ts: Date.now() })); }catch(e){}
@@ -942,28 +942,28 @@ async function bpMenuAction(act){
       break;
     }
     case 'renamefolder':
-      if(ctx.kind === 'mixed'){ toast('混选时不支持重命名'); break; }
-      if(ctx.folders.length !== 1){ toast('多选时不支持重命名'); break; }
-      if(state.bpOpen.has(ctx.folders[0])){ toast('文件夹展开时不支持重命名'); break; }
+      if(ctx.kind === 'mixed'){ toast(QI18N.t('rl.no_mixed_rename')); break; }
+      if(ctx.folders.length !== 1){ toast(QI18N.t('rl.no_multi_rename')); break; }
+      if(state.bpOpen.has(ctx.folders[0])){ toast(QI18N.t('rl.no_rename_open_folder')); break; }
       bpRenameFolder(ctx.folders[0]);
       break;
     case 'fup':
     case 'fdown':
-      if(ctx.kind === 'mixed'){ toast(act === 'fup' ? '混选时不支持上移' : '混选时不支持下移'); break; }
-      if(ctx.folders.length !== 1){ toast(act === 'fup' ? '多选时不支持上移' : '多选时不支持下移'); break; }
+      if(ctx.kind === 'mixed'){ toast(act === 'fup' ? QI18N.t('rl.no_mixed_up') : QI18N.t('rl.no_mixed_down')); break; }
+      if(ctx.folders.length !== 1){ toast(act === 'fup' ? QI18N.t('rl.no_multi_up') : QI18N.t('rl.no_multi_down')); break; }
       await bpMoveFolder(ctx.folders[0], act === 'fup' ? -1 : 1);
       break;
     case 'up':
     case 'down': {
       const dir = act === 'up' ? -1 : 1;
-      if(ctx.kind === 'mixed'){ toast(dir < 0 ? '混选时不支持上移' : '混选时不支持下移'); break; }
+      if(ctx.kind === 'mixed'){ toast(dir < 0 ? QI18N.t('rl.no_mixed_up') : QI18N.t('rl.no_mixed_down')); break; }
       if(ctx.kind === 'folder'){
-        if(ctx.folders.length !== 1){ toast(dir < 0 ? '多选时不支持上移' : '多选时不支持下移'); break; }
+        if(ctx.folders.length !== 1){ toast(dir < 0 ? QI18N.t('rl.no_multi_up') : QI18N.t('rl.no_multi_down')); break; }
         await bpMoveFolder(ctx.folders[0], dir);
         break;
       }
       if(ctx.kind === 'rule'){
-        if(ids.length !== 1){ toast(dir < 0 ? '多选时不支持上移' : '多选时不支持下移'); break; }
+        if(ids.length !== 1){ toast(dir < 0 ? QI18N.t('rl.no_multi_up') : QI18N.t('rl.no_multi_down')); break; }
         await bpMove(ids[0], dir);
       }
       break;
@@ -995,16 +995,16 @@ function bpMoveMenu(anchorEl){
   sub.className = 'bpmenu show';
   sub.id = 'bpMenuSub';
   const items = [
-    { label:'根目录', attr:{'data-mv':''}, always:true, disabled:inDest(''),
-      why: isMulti ? '选中的断点都已在根目录里了' : '已经在根目录里了' }
+    { label:QI18N.t('rl.root_dir'), attr:{'data-mv':''}, always:true, disabled:inDest(''),
+      why: isMulti ? QI18N.t('bp.already_in_dest_multi', { dest: QI18N.t('rl.root_dir') }) : QI18N.t('rl.already_in_dest_one', { dest: QI18N.t('rl.root_dir') }) }
   ];
   if(state.bp.folders.length){
     state.bp.folders.forEach(f => {
       items.push({ label:f, attr:{'data-mv':f}, always:true, disabled:inDest(f),
-        why: isMulti ? ('选中的断点都已在「' + f + '」里了') : ('已经在「' + f + '」里了') });
+        why: isMulti ? QI18N.t('bp.already_in_dest_multi', { dest: '「' + f + '」' }) : QI18N.t('rl.already_in_dest_one', { dest: '「' + f + '」' }) });
     });
   } else {
-    items.push({ label:'（暂无文件夹）', always:true, disabled:true, why:'请先新建文件夹' });
+    items.push({ label:QI18N.t('rl.no_folders_yet'), always:true, disabled:true, why:QI18N.t('rl.create_folder_first') });
   }
   sub.innerHTML = menuRender(items, {}, { cls:'mi', noTick:true, scClass:'sc', disClass:'dis' }).html;
   document.body.appendChild(sub);
@@ -1023,16 +1023,16 @@ function bpMoveMenu(anchorEl){
 
 // （批二）：文件夹重命名（组内条目的 folder 一起改）
 function bpRenameFolder(old){
-  bpPrompt('重命名文件夹', old, async (name) => {
+  bpPrompt(QI18N.t('rl.rename_folder'), old, async (name) => {
     if(name === old) return;
-    if(state.bp.folders.indexOf(name) >= 0){ toast('同名文件夹已存在'); return; }
+    if(state.bp.folders.indexOf(name) >= 0){ toast(QI18N.t('rl.folder_exists')); return; }
     const i = state.bp.folders.indexOf(old);
     if(i < 0) return;
     state.bp.folders[i] = name;
     state.bp.items.forEach(b => { if(b && b.folder === old) b.folder = name; });
     if(state.bpOpen.has(old)){ state.bpOpen.delete(old); state.bpOpen.add(name); }
     bpRender(); await bpSave();
-    toast('已重命名为「' + name + '」');
+    toast(QI18N.t('rl.renamed_to', { name: name }));
   });
 }
 // 文件夹排序（只在文件夹之间换位）
@@ -1047,16 +1047,16 @@ async function bpMoveFolder(f, dir){
 async function bpDeleteFolder(f){
   const n = ((state.bp && state.bp.items) || []).filter(b => bpFolderOf(b) === f).length;
   const text = n > 0
-    ? ('确定删除文件夹「' + f + '」及其下的 ' + n + ' 条规则？删除后将无法恢复！')
-    : ('确定删除文件夹「' + f + '」？删除后将无法恢复！');
-  const ok = await openConfirm({ text, okText:'删除' });
+    ? (QI18N.t('rl.del_folder_rules', { name: f, n: n }))
+    : (QI18N.t('rl.del_folder', { name: f }));
+  const ok = await openConfirm({ text, okText: QI18N.t('common.delete') });
   if(!ok) return;
   state.bp.items = (state.bp.items || []).filter(b => bpFolderOf(b) !== f);
   state.bp.folders = (state.bp.folders || []).filter(x => x !== f);
   state.bpOpen.delete(f);
   if(state.bpSelF) state.bpSelF.delete(f);
   bpRender(); await bpSave();
-  toast('已删除文件夹「' + f + '」');
+  toast(QI18N.t('rl.folder_deleted', { name: f }));
 }
 // 混选（文件夹 + 规则）删除
 async function bpDeleteSel(ctx){
@@ -1064,9 +1064,9 @@ async function bpDeleteSel(ctx){
   const ids = (ctx.ids || []).slice();
   if(!folders.length && !ids.length) return;
   const parts = [];
-  if(folders.length) parts.push(folders.length + ' 个文件夹');
-  if(ids.length) parts.push(ids.length + ' 条规则');
-  const ok = await openConfirm({ text: '确定删除选中的 ' + parts.join('和 ') + '？删除后将无法恢复！', okText:'删除' });
+  if(folders.length) parts.push(QI18N.t('rl.n_folders', { n: folders.length }));
+  if(ids.length) parts.push(QI18N.t('rl.n_rules', { n: ids.length }));
+  const ok = await openConfirm({ text: QI18N.t('rl.del_selected_confirm', { items: parts.join(QI18N.t('rl.and_join')) }), okText: QI18N.t('common.delete') });
   if(!ok) return;
   if(folders.length){
     const fset = new Set(folders);
@@ -1081,14 +1081,14 @@ async function bpDeleteSel(ctx){
   folders.forEach(f => state.bpSelF.delete(f));
   ids.forEach(i => state.bpSel.delete(i));
   bpRender(); await bpSave();
-  toast('已删除 ' + parts.join('和'));
+  toast(QI18N.t('rl.deleted_items', { items: parts.join(QI18N.t('rl.and_join')) }));
 }
 async function bpAddFolder(){
-  bpPrompt('新建文件夹', '', async (name) => {
-    if(state.bp.folders.indexOf(name) >= 0){ toast('同名文件夹已存在'); return; }
+  bpPrompt(QI18N.t('rl.new_folder'), '', async (name) => {
+    if(state.bp.folders.indexOf(name) >= 0){ toast(QI18N.t('rl.folder_exists')); return; }
     state.bp.folders.push(name);
     state.bpOpen.add(name);
     bpRender(); await bpSave();
-    toast('已新建文件夹「' + name + '」');
+    toast(QI18N.t('rl.folder_created', { name: name }));
   });
 }

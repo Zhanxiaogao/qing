@@ -1,6 +1,7 @@
 package uisrv
 
 import (
+	"qing/core/internal/i18n"
 	"bytes"
 	"context"
 	"crypto/x509"
@@ -54,14 +55,14 @@ func (a *Server) handleCertInstallJava(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if a.certMgr == nil {
-		writeJSON(w, http.StatusInternalServerError, map[string]any{"ok": false, "error": "证书管理器未初始化"})
+		a.writeAPIError(w, r, http.StatusInternalServerError, "CERT_MGR_UNINIT", i18n.KeyCoreErrCertMgrUninit)
 		return
 	}
 	keytool, jdkHome, err := findKeytool()
 	if err != nil {
 		writeJSON(w, http.StatusOK, map[string]any{
 			"ok":    false,
-			"error": "未找到 keytool（请确认已安装 JDK，或设置 JAVA_HOME）：" + err.Error(),
+			"code": "JAVA_KEYTOOL_MISSING", "error": a.tReq(r, i18n.KeyCoreErrJavaKeytoolMissing, "err", err.Error()),
 		})
 		return
 	}
@@ -74,7 +75,7 @@ func (a *Server) handleCertInstallJava(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	if info, err := os.Stat(cacerts); err != nil || !info.Mode().IsRegular() {
-		writeJSON(w, http.StatusOK, map[string]any{"ok": false, "error": "Java 信任库不存在：" + cacerts})
+		a.writeAPIError(w, r, http.StatusOK, "JAVA_CACERTS_MISSING", i18n.KeyCoreErrJavaCacertsMissing, "path", cacerts)
 		return
 	}
 	if r.Method == http.MethodGet {
@@ -88,7 +89,7 @@ func (a *Server) handleCertInstallJava(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if request.Cacerts != cacerts {
-		writeJSON(w, http.StatusConflict, map[string]any{"ok": false, "error": "Java 信任库已变化，请重新打开菜单确认目标"})
+		a.writeAPIError(w, r, http.StatusConflict, "JAVA_CACERTS_CHANGED", i18n.KeyCoreErrJavaCacertsChanged)
 		return
 	}
 	a.importJavaCert(w, r, keytool, jdkHome, cacerts)
@@ -97,7 +98,7 @@ func (a *Server) handleCertInstallJava(w http.ResponseWriter, r *http.Request) {
 func (a *Server) importJavaCert(w http.ResponseWriter, r *http.Request, keytool, jdkHome, cacerts string) {
 	caPEM := a.certMgr.CAPEMPath()
 	if _, statErr := os.Stat(caPEM); statErr != nil {
-		writeJSON(w, http.StatusOK, map[string]any{"ok": false, "error": "根证书文件不存在：" + caPEM})
+		a.writeAPIError(w, r, http.StatusOK, "JAVA_CA_MISSING", i18n.KeyCoreErrJavaCaMissing, "path", caPEM)
 		return
 	}
 
@@ -110,9 +111,9 @@ func (a *Server) importJavaCert(w http.ResponseWriter, r *http.Request, keytool,
 	check.Stderr = &checkErr
 	if err := check.Run(); err == nil {
 		if bytes.Equal(existing.Bytes(), a.certMgr.CADERBytes()) {
-			writeJSON(w, http.StatusOK, map[string]any{"ok": true, "message": "当前根证书已安装到 " + cacerts})
+			writeJSON(w, http.StatusOK, map[string]any{"ok": true, "message": a.tReq(r, i18n.KeyCoreJavaCaInstalled, "path", cacerts)})
 		} else {
-			writeJSON(w, http.StatusOK, map[string]any{"ok": false, "error": "别名 qing-proxy-ca 已被其他证书占用，请手动检查信任库"})
+			a.writeAPIError(w, r, http.StatusOK, "JAVA_ALIAS_CONFLICT", i18n.KeyCoreErrJavaAliasConflict)
 		}
 		return
 	}
@@ -121,7 +122,7 @@ func (a *Server) importJavaCert(w http.ResponseWriter, r *http.Request, keytool,
 	applyHideWindow(list)
 	output, err := list.CombinedOutput()
 	if err != nil {
-		writeJSON(w, http.StatusOK, map[string]any{"ok": false, "error": "无法读取 Java 信任库：" + strings.TrimSpace(string(output))})
+		a.writeAPIError(w, r, http.StatusOK, "JAVA_READ_FAIL", i18n.KeyCoreErrJavaReadFail, "err", strings.TrimSpace(string(output)))
 		return
 	}
 	for len(output) > 0 {
@@ -131,13 +132,13 @@ func (a *Server) importJavaCert(w http.ResponseWriter, r *http.Request, keytool,
 		}
 		output = rest
 		if block.Type == "CERTIFICATE" && bytes.Equal(block.Bytes, a.certMgr.CADERBytes()) {
-			writeJSON(w, http.StatusOK, map[string]any{"ok": true, "message": "当前根证书已安装到 " + cacerts})
+			writeJSON(w, http.StatusOK, map[string]any{"ok": true, "message": a.tReq(r, i18n.KeyCoreJavaCaInstalled, "path", cacerts)})
 			return
 		}
 	}
 	checkMessage := strings.ToLower(checkErr.String() + existing.String())
 	if !strings.Contains(checkMessage, "does not exist") && !strings.Contains(checkMessage, "不存在") {
-		writeJSON(w, http.StatusOK, map[string]any{"ok": false, "error": "无法检查证书别名：" + strings.TrimSpace(checkErr.String()+existing.String())})
+		a.writeAPIError(w, r, http.StatusOK, "JAVA_ALIAS_CHECK_FAIL", i18n.KeyCoreErrJavaAliasCheckFail, "err", strings.TrimSpace(checkErr.String()+existing.String()))
 		return
 	}
 	cmd := exec.CommandContext(ctx, keytool,
@@ -166,7 +167,8 @@ func (a *Server) importJavaCert(w http.ResponseWriter, r *http.Request, keytool,
 		if runtime.GOOS == "darwin" && (strings.Contains(errText, "permission denied") || strings.Contains(errText, "operation not permitted")) {
 			resp["error"] = fmt.Sprintf("无权写入系统 Java 信任库（请用管理员权限执行）：sudo %q -importcert -noprompt -trustcacerts -alias qing-proxy-ca -file %q -keystore %q -storepass changeit", keytool, caPEM, cacerts)
 		} else {
-			resp["error"] = "keytool 执行失败：" + runErr.Error()
+			resp["code"] = "JAVA_KEYTOOL_FAIL"
+			resp["error"] = a.tReq(r, i18n.KeyCoreErrJavaKeytoolFail, "err", runErr.Error())
 		}
 		writeJSON(w, http.StatusOK, resp)
 		return

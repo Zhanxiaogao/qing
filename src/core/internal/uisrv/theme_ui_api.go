@@ -8,6 +8,7 @@ import (
 	"encoding/json"
 	"io"
 	"net/http"
+	"qing/core/internal/i18n"
 	"qing/core/internal/sysops"
 	"qing/core/internal/sysproc"
 	"sort"
@@ -299,6 +300,13 @@ func (a *Server) handleUI(w http.ResponseWriter, r *http.Request) {
 		} else {
 			w.Header().Set("Cache-Control", "no-store")
 		}
+	} else if strings.HasSuffix(p, ".json") {
+		w.Header().Set("Content-Type", "application/json; charset=utf-8")
+		if hash != "" && r.URL.Query().Get("v") == hash {
+			w.Header().Set("Cache-Control", "public, max-age=31536000, immutable")
+		} else {
+			w.Header().Set("Cache-Control", "no-store")
+		}
 	} else if strings.HasSuffix(p, ".woff2") {
 		// Go 嗅探不出 woff2（会变 octet-stream），必须显式声明 MIME 与长缓存。
 		w.Header().Set("Content-Type", "font/woff2")
@@ -353,7 +361,7 @@ func (a *Server) handleClipboardImage(w http.ResponseWriter, r *http.Request) {
 	}
 	// LimitReader 兜底：避免畸形请求把整个大图读进内存之外的东西（64MB 上限）
 	if err := json.NewDecoder(io.LimitReader(r.Body, 64<<20)).Decode(&in); err != nil {
-		writeJSON(w, http.StatusBadRequest, map[string]any{"ok": false, "error": "请求体不是合法 JSON"})
+		writeJSON(w, http.StatusBadRequest, i18n.ErrorPayload(a.RequestLocale(r), "INVALID_JSON", i18n.KeyErrInvalidJson))
 		return
 	}
 	raw := strings.TrimSpace(in.PNGBase64)
@@ -362,7 +370,7 @@ func (a *Server) handleClipboardImage(w http.ResponseWriter, r *http.Request) {
 	}
 	data, err := base64.StdEncoding.DecodeString(raw)
 	if err != nil || len(data) == 0 {
-		writeJSON(w, http.StatusBadRequest, map[string]any{"ok": false, "error": "PNG 数据无效"})
+		writeJSON(w, http.StatusBadRequest, i18n.ErrorPayload(a.RequestLocale(r), "INVALID_PNG", i18n.KeyErrInvalidPng))
 		return
 	}
 	if err := sysops.SetClipboardImagePNG(data); err != nil {

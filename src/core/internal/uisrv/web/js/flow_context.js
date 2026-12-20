@@ -166,8 +166,8 @@ function flowSubSpec(mode, cap){
   const flows = (cap && cap.flows) || (cap && cap.f ? [cap.f] : []);
   const isMulti = !!(cap && cap.isMulti);
   if(mode === 'copy'){
-    const rows = [['url','URL'],['domain','域名'],['path','路径'],['serverIp','服务器IP'],['clientIp','客户端IP'],
-                  ['serverAddr','服务器地址'],['clientAddr','客户端地址'],['line','行'],['remark','备注'],['summary','接口摘要']];
+    const rows = [['url','URL'],['domain',QI18N.t('fx.domain')],['path',QI18N.t('fc.path')],['serverIp',QI18N.t('fc.server_ip')],['clientIp',QI18N.t('fl.find_client')],
+                  ['serverAddr',QI18N.t('fx.server_addr')],['clientAddr',QI18N.t('fx.client_addr')],['line',QI18N.t('fx.line')],['remark',QI18N.t('fl.find_note')],['summary',QI18N.t('fx.summary')]];
     return rows.map(function(p){
       const k = p[0], label = p[1];
       return {
@@ -180,15 +180,15 @@ function flowSubSpec(mode, cap){
     });
   }
   if(mode === 'select'){
-    return [{ label:'全选', attr:{'data-sl':'all'}, always:true },
-            { label:'反选', attr:{'data-sl':'invert'}, always:true },
-            { label:'选中同域名', attr:{'data-sl':'samehost'}, always:true }];
+    return [{ label:QI18N.t('fx.select_all'), attr:{'data-sl':'all'}, always:true },
+            { label:QI18N.t('fx.select_invert'), attr:{'data-sl':'invert'}, always:true },
+            { label:QI18N.t('fx.select_same_host'), attr:{'data-sl':'samehost'}, always:true }];
   }
   if(mode === 'export'){
     return [
-      { label:'HAR', attr:{'data-ex':'har'}, always:true, env:function(c){ return c.env.coreOnline; }, why:'内核未连接，无法导出' },
-      { label:'.flow 存档', attr:{'data-ex':'flow'}, always:true, env:function(c){ return c.env.coreOnline; }, why:'内核未连接，无法导出' },
-      { label: isMulti ? '批量 JSON（含正文）' : '单条 JSON（含正文）', attr:{'data-ex':'one'}, always:true },
+      { label:'HAR', attr:{'data-ex':'har'}, always:true, env:function(c){ return c.env.coreOnline; }, why:QI18N.t('fx.core_offline_export') },
+      { label:QI18N.t('fx.flow_archive'), attr:{'data-ex':'flow'}, always:true, env:function(c){ return c.env.coreOnline; }, why:QI18N.t('fx.core_offline_export') },
+      { label: isMulti ? QI18N.t('fx.batch_json_body') : QI18N.t('fx.single_json_body'), attr:{'data-ex':'one'}, always:true },
     ];
   }
   if(mode === 'addto'){
@@ -197,39 +197,39 @@ function flowSubSpec(mode, cap){
       const on = flows.length > 0 && flows.every(function(x){ return isCollectedIn(x, fo.id); });
       return { label: fo.name, attr:{ 'data-at': fo.id === 'fav:my' ? 'fav' : fo.id, 'data-favfolder': fo.id },
                always:true, tick: on ? '✓' : '', disabled: on,
-               why: isMulti ? ('选中的会话都已在「' + fo.name + '」里了') : ('已经在「' + fo.name + '」里了') };
+               why: isMulti ? QI18N.t('fx.all_in_fav', { name: fo.name }) : QI18N.t('fx.already_in_fav', { name: fo.name }) };
     });
     favItems.push({ sep:true });
-    favItems.push({ label:'API 集合…', attr:{ 'data-at':'rest-coll' }, always:true });
+    favItems.push({ label:QI18N.t('fx.api_collection'), attr:{ 'data-at':'rest-coll' }, always:true });
     return favItems;
   }
   if(mode === 'view'){
     const qrOk = !!(cap && cap.flow && cap.flow.http && cap.env.shell.qr);
     return [
-      { label:'URL', attr:{'data-fa':'viewurl'}, sc:'Ctrl+U', always:true, disabled:true, why:'查看 URL 弹窗暂未实现，敬请期待' },
-      { label:'生成代码', attr:{'data-fa':'codegen'}, sc:'Alt+S', always:true },
-      { label:'二维码', attr:{'data-fa':'qrview'}, sc:'Alt+U', always:true, disabled: !qrOk, why:'当前环境不支持独立二维码窗口' },
+      { label:'URL', attr:{'data-fa':'viewurl'}, sc:'Ctrl+U', always:true, disabled:true, why:QI18N.t('fx.view_url_todo') },
+      { label:QI18N.t('fx.codegen'), attr:{'data-fa':'codegen'}, sc:'Alt+S', always:true },
+      { label:QI18N.t('fx.qr'), attr:{'data-fa':'qrview'}, sc:'Alt+U', always:true, disabled: !qrOk, why:QI18N.t('fx.no_qr_win') },
     ];
   }
   if(mode === 'sslproxy'){
     const ok = !!(cap && cap.flow && cap.flow.hosts && cap.flow.hosts.length);
     return [{
-      label: isMulti ? '跳过解密选中域名' : '跳过解密此域名',
+      label: isMulti ? QI18N.t('fx.bypass_hosts') : QI18N.t('fx.bypass_host'),
       attr:{'data-fa':'sslskip'}, always:true, disabled: !ok,
-      why: isMulti ? '选中的会话都没有域名' : '该会话没有域名'
+      why: isMulti ? QI18N.t('fx.no_hosts_multi') : QI18N.t('fx.no_host_single')
     }];
   }
   if(mode === 'gateway'){
     const ok = !!(cap && cap.env.shell.gateway);
     return [
-      { label:'新建规则', attr:{'data-fa':'gwnew'}, sc:'Shift+Alt+G', always:true, disabled: !ok, why:'当前环境不支持独立网关窗口' },
-      { label:'管理规则', attr:{'data-fa':'gwmanage'}, sc:'Alt+G', always:true, disabled: !ok, why:'当前环境不支持独立网关窗口' },
+      { label:QI18N.t('fx.new_rule'), attr:{'data-fa':'gwnew'}, sc:(window.QSC ? QSC.getTextPlain('rule.gateway.add') : 'Shift+Alt+G'), always:true, disabled: !ok, why:QI18N.t('fx.no_gw_win') },
+      { label:QI18N.t('fx.manage_rules'), attr:{'data-fa':'gwmanage'}, sc:(window.QSC ? QSC.getTextPlain('rule.gateway.manage') : 'Alt+G'), always:true, disabled: !ok, why:QI18N.t('fx.no_gw_win') },
     ];
   }
   if(mode === 'rewrite'){
     return (typeof RE_TYPES !== 'undefined' ? RE_TYPES : []).map(function(t){
       return { label: t.name, attr:{'data-fa':'rw:'+t.id}, always:true,
-               disabled: t.ready === false, why:'该重写类型暂未开放' };
+               disabled: t.ready === false, why:QI18N.t('fx.rewrite_not_ready') };
     });
   }
   return [];
@@ -238,52 +238,51 @@ function flowSubSpec(mode, cap){
 function flowMenuSpec(cap){
   const S = (mode) => function(c){ return menuHasVisible(flowSubSpec(mode, c), c); };
   const isMulti = !!(cap && cap.isMulti);
-  const singleWhy = '仅支持单条会话操作';
+  const singleWhy = QI18N.t('fx.single_only');
   const hasHosts = !!(cap && cap.flow && cap.flow.hosts && cap.flow.hosts.length);
   return [
-    { label:'复制cURL', attr:{'data-flowact':'curl'}, sc:'Ctrl+Shift+C', when:function(c){ return !!(c.flow && c.flow.http); } },
-    { label:'复制', attr:{'data-flowact':'copy'}, sub:true, when:S('copy') },
-    { label:'选择', attr:{'data-flowact':'select'}, sub:true, when:S('select') },
-    { label:'查看', attr:{'data-flowact':'view'}, sub:true,
+    { label:QI18N.t('fx.copy_curl'), attr:{'data-flowact':'curl'}, sc:(window.QSC ? QSC.getTextPlain('flow.copyCurl') : 'Ctrl+Shift+C'), when:function(c){ return !!(c.flow && c.flow.http); } },
+    { label:QI18N.t('common.copy'), attr:{'data-flowact':'copy'}, sub:true, when:S('copy') },
+    { label:QI18N.t('fx.select'), attr:{'data-flowact':'select'}, sub:true, when:S('select') },
+    { label:QI18N.t('fx.view'), attr:{'data-flowact':'view'}, sub:true,
       when:function(c){ return c.isMulti ? !!(c.flows && c.flows.length) : S('view')(c); },
       disabled: isMulti, why: isMulti ? singleWhy : '' },
-    { label:'对比', attr:{'data-flowact':'diff'}, sub:true, always:true, disabled:true, why:'对比功能暂未支持' },
-    { label:'导出', attr:{'data-flowact':'export'}, sub:true, when:S('export') },
+    { label:QI18N.t('fx.diff'), attr:{'data-flowact':'diff'}, sub:true, always:true, disabled:true, why:QI18N.t('fx.diff_todo') },
+    { label:QI18N.t('fx.export'), attr:{'data-flowact':'export'}, sub:true, when:S('export') },
     { sep:true },
-    { label:'编辑', attr:{'data-flowact':'replayedit'}, sc:'Ctrl+Shift+Enter',
+    { label:QI18N.t('fx.edit'), attr:{'data-flowact':'replayedit'}, sc:(window.QSC ? QSC.getTextPlain('flow.editResend') : 'Ctrl+Shift+Enter'),
       when:function(c){ return c.isMulti ? !!(c.flows && c.flows.length) : !!(c.flow && c.flow.replayable); },
       disabled: isMulti,
       env:function(c){ return c.env.coreOnline; },
-      why: isMulti ? singleWhy : '内核未连接，无法重发' },
-    { label:'重发', attr:{'data-flowact':'replay'}, sub:true, when:function(c){ return !!(c.flow && c.flow.replayable); },
-      env:function(c){ return c.env.coreOnline; }, why:'内核未连接，无法重发' },
-    { label:'添加备注', attr:{'data-flowact':'remark'}, when:function(c){ return !!(c.flows && c.flows.length); } },
+      why: isMulti ? singleWhy : QI18N.t('fx.core_offline_resend') },
+    { label:QI18N.t('fa.resend'), attr:{'data-flowact':'replay'}, sub:true, when:function(c){ return !!(c.flow && c.flow.replayable); },
+      env:function(c){ return c.env.coreOnline; }, why:QI18N.t('fx.core_offline_resend') },
+    { label:QI18N.t('fx.add_remark'), attr:{'data-flowact':'remark'}, when:function(c){ return !!(c.flows && c.flows.length); } },
     { sep:true },
-    { label:'SSL代理', attr:{'data-flowact':'sslproxy'}, sub:true, when:S('sslproxy') },
-    { label:'镜像', attr:{'data-flowact':'mirror'}, always:true, disabled: isMulti,
+    { label:QI18N.t('fx.ssl_proxy'), attr:{'data-flowact':'sslproxy'}, sub:true, when:S('sslproxy') },
+    { label:QI18N.t('fl.itc_mirror'), attr:{'data-flowact':'mirror'}, always:true, disabled: isMulti,
       env:function(c){ return c.env.shell.intercept; },
-      why: isMulti ? singleWhy : '当前环境不支持独立拦截器窗口' },
-    { label:'网关', attr:{'data-flowact':'gateway'}, sub:true,
-      when:function(c){ return c.isMulti ? !!(c.flows && c.flows.length) : S('gateway')(c); },
-      disabled: isMulti, why: isMulti ? singleWhy : '' },
-    { label:'脚本', attr:{'data-flowact':'script'}, always:true, disabled: isMulti,
+      why: isMulti ? singleWhy : QI18N.t('fx.no_itc_win') },
+    { label:QI18N.t('fl.itc_gate'), attr:{'data-flowact':'gateway'}, sub:true,
+      when:S('gateway') },
+    { label:QI18N.t('fl.itc_script'), attr:{'data-flowact':'script'}, always:true, disabled: isMulti,
       env:function(c){ return c.env.shell.intercept; },
-      why: isMulti ? singleWhy : '当前环境不支持独立拦截器窗口' },
-    { label:'重写', attr:{'data-flowact':'rewrite'}, sub:true,
+      why: isMulti ? singleWhy : QI18N.t('fx.no_itc_win') },
+    { label:QI18N.t('fl.itc_rewrite'), attr:{'data-flowact':'rewrite'}, sub:true,
       when:function(c){ return c.isMulti ? !!(c.flows && c.flows.length) : S('rewrite')(c); },
       disabled: isMulti, why: isMulti ? singleWhy : '' },
-    { label:'断点', attr:{'data-flowact':'breakpoint'},
+    { label:QI18N.t('fl.itc_breakpoint'), attr:{'data-flowact':'breakpoint'},
       when:function(c){ return !!(c.flows && c.flows.length); },
       disabled: isMulti, why: isMulti ? singleWhy : '' },
-    { label:'AI 操作…', attr:{'data-flowact':'ai'}, sc:'Ctrl+Shift+I', always:true, env:function(c){ return c.env.shell.ai; }, why:'当前环境不支持独立 AI 窗口' },
+    { label:QI18N.t('fx.ai_action'), attr:{'data-flowact':'ai'}, sc:(window.QSC ? QSC.getTextPlain('flow.ai') : 'Ctrl+Shift+I'), always:true, env:function(c){ return c.env.shell.ai; }, why:QI18N.t('fx.no_ai_win') },
     { sep:true },
-    { label:'高亮', attr:{'data-flowact':'highlight'}, sub:true, always:true },
-    { label: (cap && cap.flow && cap.flow.bookmarked) ? '取消书签' : '新建书签',
+    { label:QI18N.t('fl.find_highlight'), attr:{'data-flowact':'highlight'}, sub:true, always:true },
+    { label: (cap && cap.flow && cap.flow.bookmarked) ? QI18N.t('fx.remove_bookmark') : QI18N.t('fx.add_bookmark'),
       attr:{'data-flowact':'bookmark','data-mode':(cap && cap.flow && cap.flow.bookmarked) ? 'clear' : 'add'},
-      always:true, disabled: isMulti && !hasHosts, why: (isMulti && !hasHosts) ? '选中的会话都没有域名' : '' },
-    { label:'添加到', attr:{'data-flowact':'addto'}, sub:true, always:true },
+      always:true, disabled: isMulti && !hasHosts, why: (isMulti && !hasHosts) ? QI18N.t('fx.no_hosts_multi') : '' },
+    { label:QI18N.t('fx.add_to'), attr:{'data-flowact':'addto'}, sub:true, always:true },
     { sep:true },
-    { label:'删除', attr:{'data-flowact':'del'}, sc:'Delete', always:true },
+    { label:QI18N.t('common.delete'), attr:{'data-flowact':'del'}, sc:'Delete', always:true },
   ];
 }
 function updateFlowMenu(){
@@ -329,7 +328,7 @@ function syncMotionButtons(){
   const hint = $('#motionSysHint');
   if(hint){
     const sysOff = (cur === 'system') && sysPrefersReducedMotion();
-    hint.textContent = sysOff ? '当前系统已关闭动画，动效自动降为减弱；切换「完整」可手动开启。' : '';
+    hint.textContent = sysOff ? QI18N.t('fx.motion_sys_off_hint') : '';
     hint.hidden = !sysOff;
   }
 }
@@ -349,7 +348,7 @@ function applyMotionMode(mode, persist){
   const sel = $('#setMotion');
   if(sel) sel.addEventListener('change', ()=>{
     const mode = applyMotionMode(sel.value, true);
-    const label = mode === 'system' ? '动效：跟随系统' : (mode === 'eco' ? '动效：节能' : (mode === 'reduced' ? '动效：减弱' : '动效：完整'));
+    const label = mode === 'system' ? QI18N.t('fx.motion_system') : (mode === 'eco' ? QI18N.t('fx.motion_eco') : (mode === 'reduced' ? QI18N.t('fx.motion_reduced') : QI18N.t('fx.motion_full')));
     if(typeof toast === 'function') toast(label);
   });
   window.addEventListener('storage', (e)=>{ if(e && e.key === MOTION_KEY) applyMotionMode(e.newValue || 'system', false); });
@@ -378,7 +377,7 @@ function openAIOperation(allowEmpty){
     }
   }catch(e){ ids = []; }
   if((!ids || !ids.length) && !allowEmpty){
-    if(typeof toast === 'function') toast('请先选择至少一条会话');
+    if(typeof toast === 'function') toast(QI18N.t('fx.select_one_first'));
     return;
   }
   // 交接载荷只带**引用**（id + 来源批次 + 摘要）：正文由 AI 窗口按来源回内核取，
@@ -395,8 +394,8 @@ function openAIOperation(allowEmpty){
   }) };
   try{ localStorage.setItem('qing.ai.flowIds', JSON.stringify(payload)); }catch(e){}
   const open = window.openAIWindow;
-  if(typeof open !== 'function'){ if(typeof toast === 'function') toast('当前环境不支持独立 AI 窗口'); return; }
-  if(!open()){ if(typeof toast === 'function') toast('当前环境不支持独立 AI 窗口'); }
+  if(typeof open !== 'function'){ if(typeof toast === 'function') toast(QI18N.t('fx.no_ai_win')); return; }
+  if(!open()){ if(typeof toast === 'function') toast(QI18N.t('fx.no_ai_win')); }
 }
 // ---------- 右键菜单统一定位----------
 // 统一口径：右键菜单按**真实尺寸**摆位，右边/下边越界先夹进视口；
@@ -481,12 +480,12 @@ function bindFlowMenu(){
     } else if(a==='bookmark'){
       if(flows.length > 1){
         const hosts = uniqueFlowHosts(flows);
-        if(!hosts.length){ toast('选中的会话都没有域名'); return; }
+        if(!hosts.length){ toast(QI18N.t('fx.no_hosts_multi')); return; }
         if(it.dataset.mode === 'clear'){
           let removed = 0;
           hosts.forEach(h => { if(removeBookmark(h)) removed++; });
           renderList(); renderWorkbench();
-          toast(removed ? ('已取消 ' + removed + ' 个域名的书签') : '未找到可取消的书签');
+          toast(removed ? QI18N.t('fx.bookmark_removed', { n: removed }) : QI18N.t('fx.bookmark_none_to_remove'));
           return;
         }
         let added = 0, skipped = 0;
@@ -495,8 +494,8 @@ function bindFlowMenu(){
           if(addBookmark(h, workTree.active.bm)) added++;
         });
         renderList(); renderWorkbench();
-        if(!added){ toast('选中的域名均已添加书签'); return; }
-        toast('已添加 ' + added + ' 个书签' + (skipped ? ('（跳过 ' + skipped + ' 个已存在）') : ''));
+        if(!added){ toast(QI18N.t('fx.bookmark_all_exist')); return; }
+        toast(QI18N.t('fx.bookmark_added', { n: added, skipPart: skipped ? QI18N.t('fx.bookmark_skipped', { n: skipped }) : '' }));
         return;
       }
       if(it.dataset.mode === 'clear'){
@@ -504,7 +503,7 @@ function bindFlowMenu(){
         renderList(); renderWorkbench();
         return;
       }
-      const d = await openNameDialog({ title:'新建书签', label:'书签', placeholder:'qing.com', value: flowHost(f) });
+      const d = await openNameDialog({ title:QI18N.t('fx.add_bookmark'), label:QI18N.t('fx.bookmark_label'), placeholder:'qing.com', value: flowHost(f) });
       if(!d) return;
       addBookmark(d, workTree.active.bm);
     } else if(a==='remark'){
@@ -512,15 +511,15 @@ function bindFlowMenu(){
       const isMulti = metaTarget.flows.length > 1;
       const sameRemark = isMulti && metaTarget.flows.every(x => (x.remark || '') === (metaTarget.flows[0].remark || ''));
       const v = await openNameDialog({
-        title: isMulti ? '批量备注' : '备注',
-        label: '备注',
+        title: isMulti ? QI18N.t('fx.batch_note_title') : QI18N.t('fl.find_note'),
+        label: QI18N.t('fl.find_note'),
         optional: true,
-        placeholder: isMulti ? ('为选中的 ' + metaTarget.flows.length + ' 条会话设置备注（留空 = 清除备注）') : '给这条会话写个备注（留空 = 清除备注）',
+        placeholder: isMulti ? QI18N.t('fx.batch_note_ph', { n: metaTarget.flows.length }) : QI18N.t('fx.single_note_ph'),
         value: isMulti ? (sameRemark ? (metaTarget.flows[0].remark || '') : '') : (f.remark || ''),
       });
       if(v === null) return;
       const ok = await applyFlowMeta({ remark: v }, metaTarget);
-      if(ok && isMulti) toast(v ? ('已为 ' + metaTarget.flows.length + ' 条会话设置备注') : ('已清除 ' + metaTarget.flows.length + ' 条会话的备注'));
+      if(ok && isMulti) toast(v ? QI18N.t('fx.batch_note_set', { n: metaTarget.flows.length }) : QI18N.t('fx.batch_note_cleared', { n: metaTarget.flows.length }));
       return;
     }
     renderList(); renderWorkbench();
@@ -588,24 +587,24 @@ function bindFlowMenu(){
         }
         const fid = at.dataset.favfolder || (at.dataset.at === 'fav' ? 'fav:my' : at.dataset.at);
         const tf = findWorkFolder('fav', fid);
-        const fname = tf ? tf.name : '我的收藏';
+        const fname = tf ? tf.name : QI18N.t('fx.my_favorites');
         if(flows.length > 1){
           const toAdd = flows.filter(x => !isCollectedIn(x, fid));
           const skipped = flows.length - toAdd.length;
-          if(!toAdd.length){ toast('选中的会话都已在「' + fname + '」里了'); return; }
+          if(!toAdd.length){ toast(QI18N.t('fx.all_in_fav', { name: fname })); return; }
           if(typeof collectFlows === 'function'){
             collectFlows(toAdd, fid);
           } else {
             toAdd.forEach(x => collectFlow(x, true, fid));
           }
           renderList(); renderWorkbench();
-          toast('已添加 ' + toAdd.length + ' 条会话到「' + fname + '」' + (skipped ? ('（跳过 ' + skipped + ' 条已存在）') : ''));
+          toast(QI18N.t('fx.added_to_fav_multi', { n: toAdd.length, name: fname, skipPart: skipped ? QI18N.t('fx.bookmark_skipped', { n: skipped }) : '' }));
           return;
         }
-        if(isCollectedIn(f, fid)){ toast('已经在「' + fname + '」里了'); return; }
+        if(isCollectedIn(f, fid)){ toast(QI18N.t('fx.already_in_fav', { name: fname })); return; }
         collectFlow(f, true, fid);
         renderList(); renderWorkbench();
-        toast('已添加到「' + fname + '」');
+        toast(QI18N.t('fx.added_to_fav_one', { name: fname }));
         return;
       }
     });
@@ -690,7 +689,7 @@ async function applyFlowMeta(patch, target){
   }catch(err){
     backup.forEach(([f, hl, rm]) => { f.highlight = hl; f.remark = rm; });
     renderList();
-    toast('保存失败：' + (err && err.message ? err.message : err));
+    toast(QI18N.t('common.save_failed', { msg: err && err.message ? err.message : err }));
     return false;
   }
 }
@@ -715,15 +714,15 @@ function openFlowHighlightSub(anchorEl){
       rowHtml(`data-hl="${k}"`, k === cur ? '✓' : '', HL_LABELS[k], '', hot[k])   // 无颜色方块（外部工具 实测 ✓）
     ).join('')
     + '<div class="sep"></div>'
-    + rowHtml('data-hlread="1"', isRead ? '✓' : '', '标记已阅', '', '')
+    + rowHtml('data-hlread="1"', isRead ? '✓' : '', QI18N.t('fx.mark_read'), '', '')
     + '<div class="sep"></div>'
-    + rowHtml('data-hlreset="1"', '', '重置', '', 'Alt+0')
+    + rowHtml('data-hlreset="1"', '', QI18N.t('fx.reset'), '', 'Alt+0')
     // 见 SPEC/ref §10
     // ⚠ 这里不能写成 rowHtml('… class="disabled"')：rowHtml 内部已经产出一个 class="item"，
     // 同一个标签出现两个 class 属性时**第二个会被 HTML 解析器直接忽略**，置灰就静默失效了
     // （自验 assert_r20 的 A.autoGreyedForNow 抓到过）。所以单独拼这一项。
     + '<div class="item" data-hlauto="1"><span class="tick"></span>'
-    + '<span>自动</span>'
+    + '<span>' + esc(QI18N.t('fx.auto')) + '</span>'
     + '<span class="arrow"></span></div>';
   const m = $('#flowMenu');
   if(m) m.classList.add('show');
@@ -746,10 +745,10 @@ function openFlowReplaySub(anchorEl){
   const sub = $('#flowSub'); if(!sub) return;
   const m = $('#flowMenu'); if(!m) return;
   const items = [1,2,3,4,5].map(n =>
-    `<div class="item" data-rp="${n}"><span class="tick"></span><span>${n} 次</span></div>`
+    `<div class="item" data-rp="${n}"><span class="tick"></span><span>${esc(QI18N.t('fx.times_n', { n: n }))}</span></div>`
   ).join('');
   sub.innerHTML = items + '<div class="sep"></div>' +
-    '<div class="item" data-rp="custom"><span class="tick"></span><span>自定义…</span></div>';
+    '<div class="item" data-rp="custom"><span class="tick"></span><span>' + esc(QI18N.t('common.custom')) + '…</span></div>';
   m.classList.add('show');
   sub.classList.add('show');
   sub.dataset.sub = 'replay';
@@ -775,8 +774,14 @@ function placeSubMenu(sub, menu, anchorEl){
 //
 // 编辑的是**草稿**（ahS.cfg），点「完成」才 PUT 上去 —— 直接在原对象上改会让
 // 「取消」变得做不到，也会把半成品条件写进内核（内核保存时会做整包校验，半成品会被拒）。
-const AH_COLORS = [['red','红色'],['yellow','黄色'],['green','绿色'],['blue','蓝色'],['teal','青色'],['strike','划线']];
-const AH_CATS = [['method','方法'],['status','状态码'],['type','类型'],['interceptor','拦截器']];
+Object.defineProperty(window, 'AH_COLORS', {
+  get(){ return [['red',QI18N.t('fl.hl_red')],['yellow',QI18N.t('fl.hl_yellow')],['green',QI18N.t('fl.hl_green')],['blue',QI18N.t('fl.hl_blue')],['teal',QI18N.t('fl.hl_teal')],['strike',QI18N.t('fl.hl_strike')]]; },
+  configurable: true,
+});
+Object.defineProperty(window, 'AH_CATS', {
+  get(){ return [['method',QI18N.t('fl.find_method')],['status',QI18N.t('fl.find_status')],['type',QI18N.t('fx.ah_type')],['interceptor',QI18N.t('fl.find_interceptor')]]; },
+  configurable: true,
+});
 // 方法与状态码是协议层面的固定值，放前端；类型/拦截器标签由内核下发（见 ahOpen 的注释）。
 const AH_METHODS = ['GET','POST','PUT','PATCH','DELETE','HEAD','OPTIONS'];
 const AH_STATUSES = ['2xx','3xx','4xx','5xx','200','201','204','301','302','304','400','401','403','404','405','500','502','503','504'];
@@ -815,7 +820,7 @@ async function ahOpen(){
     if(!r.ok) throw new Error('HTTP ' + r.status);
     data = await r.json();
   }catch(e){ loadErr = e; }
-  if(!data){ toast('读取自动高亮规则失败：' + (loadErr ? coreErrText(loadErr) : '返回内容为空')); return; }
+  if(!data){ toast(QI18N.t('fx.ah_load_fail', { msg: loadErr ? coreErrText(loadErr) : QI18N.t('fx.empty_resp') })); return; }
   const cfg = data.config || {};
   const colors = {};
   // 六个颜色都补成完整形状，界面渲染时不必到处判空
@@ -870,14 +875,14 @@ function ahRender(animate){
         // 它的判据是 `!e.target.closest('[data-pick]')`。不带这个属性的话，
         // 点开的同一次点击冒泡到 document 就被它关掉了 —— 下拉会「闪一下」就没了
         // （自验 assert_r21 的 C.pickShown 抓到过：菜单确实被填充了，但 show 已被摘掉）。
-        inner = `<span class="ah-add" data-pick="1" data-ahopen="${cat}" tabindex="0" role="button" aria-label="添加${label}">点击添加值</span>`;
+        inner = `<span class="ah-add" data-pick="1" data-ahopen="${cat}" tabindex="0" role="button" aria-label="${esc(QI18N.t('fx.add_label_aria', { label: label }))}">${esc(QI18N.t('fx.click_add_val'))}</span>`;
       } else {
         inner = sel.map(v =>
           `<span class="ah-chip" data-ahdel="${cat}" data-v="${esc(v)}">${esc(v)}<span class="x">×</span></span>`
         ).join('');
         // 「全部添加后加号消失」：没有剩余可选项时不显示 +
         // data-pick 的理由同上面的 .ah-add
-        if(remain.length) inner += `<span class="ah-plus" data-pick="1" data-ahopen="${cat}" tabindex="0" role="button" aria-label="添加${label}" title="添加">+</span>`;
+        if(remain.length) inner += `<span class="ah-plus" data-pick="1" data-ahopen="${cat}" tabindex="0" role="button" aria-label="${esc(QI18N.t('fx.add_label_aria', { label: label }))}" data-tip="${esc(QI18N.t('fx.add'))}">+</span>`;
       }
       return `<div class="ah-row"><span class="ah-lbl">${label}</span><div class="ah-chips">${inner}</div></div>`;
     }).join('');
@@ -896,7 +901,7 @@ function ahOpenPicker(cat, anchorEl){
   const remain = ahValues(cat).filter(v => sel.indexOf(v) < 0);
   m.innerHTML = remain.length
     ? remain.map(v => `<div class="item" data-ahpick="${cat}" data-v="${esc(v)}"><span class="tick"></span><span>${esc(v)}</span></div>`).join('')
-    : '<div class="item disabled"><span class="tick"></span><span>没有更多可选值了</span></div>';
+    : '<div class="item disabled"><span class="tick"></span><span>' + esc(QI18N.t('fx.no_more_options')) + '</span></div>';
   pickOpen(anchorEl, function(){ const next = document.querySelector('[data-ahopen="' + cat + '"]'); if(next) next.focus(); });
 }
 
@@ -908,7 +913,7 @@ function ahDirty(){
 }
 async function requestCloseAh(){
   if(!ahDirty()){ ahClose(); return; }
-  const ok = await openConfirm({ text: '有未保存的修改，确定放弃并关闭？', okText: '放弃并关闭' });
+  const ok = await openConfirm({ text: QI18N.t('common.unsaved_confirm'), okText: QI18N.t('common.discard_and_close') });
   if(ok) ahClose();
 }
 async function ahSubmit(opts){
@@ -922,7 +927,7 @@ async function ahSubmit(opts){
     const r = ahS.cfg.colors[k] || ahEmptyRule();
     return n + r.method.length + r.status.length + r.type.length + r.interceptor.length;
   }, 0);
-  if(ahS.cfg.enabled && total === 0){ if(w) w.innerHTML = qSvg('ic_warning') + ' 暂未配置任何条件'; return; }
+  if(ahS.cfg.enabled && total === 0){ if(w) w.innerHTML = qSvg('ic_warning') + ' ' + esc(QI18N.t('fx.no_cond_configured')); return; }
   try{
     const r = await coreFetch(CORE + '/api/autohighlight', {
       method: 'PUT', headers: { 'Content-Type': 'application/json' },
@@ -935,11 +940,11 @@ async function ahSubmit(opts){
     }
     // 回溯在**内核侧**做，并且内核会把改动的会话重新上屏（见 RetroApplyAutoHL），
     // 所以这里不需要（也没有）「重新拉整份列表」这一步 —— 只重画一次本地列表即可。
-    toast('已保存');
+    toast(QI18N.t('fx.saved'));
     renderList();
     ahBase = JSON.stringify(ahS.cfg);
     if(!keepOpen) ahClose();
-  }catch(e){ if(w) w.innerHTML = qSvg('ic_warning') + ' ' + esc('保存失败：' + coreErrText(e)); }
+  }catch(e){ if(w) w.innerHTML = qSvg('ic_warning') + ' ' + esc(QI18N.t('common.save_failed', { msg: coreErrText(e) })); }
 }
 
 // 绑定一次：tab 切换 / 删除 chip / 打开下拉 / 选值 / 总开关 / 完成 / 蒙版关闭
@@ -1018,8 +1023,8 @@ async function setFlowRead(on){
     try{ refreshReadRow(k); }catch(e){}
   });
   const okMsg = flows.length > 1
-    ? (v ? ('已将 ' + flows.length + ' 条会话标记为已阅') : ('已取消 ' + flows.length + ' 条会话的已阅'))
-    : (v ? '已标记为已阅' : '已取消已阅');
+    ? (v ? QI18N.t('fx.marked_read_multi', { n: flows.length }) : QI18N.t('fx.unmarked_read_multi', { n: flows.length }))
+    : (v ? QI18N.t('fx.marked_read_one') : QI18N.t('fx.unmarked_read_one'));
   try{
     if(bid && isFavTabId(bid)){ saveWorkTree(); toast(okMsg); return; }
     if(bid){ await saveBatchFlowMeta(flows, {read:v}, bid); toast(okMsg); return; }
@@ -1027,10 +1032,10 @@ async function setFlowRead(on){
       method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ ids: ids, value: v }),
     });
-    if(!r.ok){ toast('标记失败：HTTP ' + r.status); return; }
+    if(!r.ok){ toast(QI18N.t('fx.mark_failed_http', { status: r.status })); return; }
     if(!v) persistBatchRead();
     toast(okMsg);
-  }catch(e){ toast('标记失败：' + coreErrText(e)); }
+  }catch(e){ toast(QI18N.t('fx.mark_failed_msg', { msg: coreErrText(e) })); }
 }
 
 // curFlow 取当前右键（= 选中）的那条会话。菜单里的动作几乎都要它，收敛成一个入口。
@@ -1065,13 +1070,13 @@ function rwPrefillBestEffort(v){
 // 窗口已存在时 Go 只激活不重载 → storage 事件会把新 URL 顶过去（见 initQRWindow）。
 function openFlowQR(f){
   const url = flowURL(f) || f.url || '';
-  if(!url){ toast('这条会话没有 URL'); return; }
+  if(!url){ toast(QI18N.t('fx.no_url')); return; }
   try{ localStorage.setItem(QR_URL_KEY, url); }catch(e){}
   if(typeof openQRWindow === 'function'){
-    if(!openQRWindow()) toast('当前环境不支持独立二维码窗口');
+    if(!openQRWindow()) toast(QI18N.t('fx.no_qr_win'));
     return;
   }
-  toast('当前环境不支持独立二维码窗口');
+  toast(QI18N.t('fx.no_qr_win'));
 }
 
 function flowActRun(act, f, flows){
@@ -1079,7 +1084,7 @@ function flowActRun(act, f, flows){
   if(!list.length) return;
   const first = f || list[0];
   const host = flowHost(first);
-  if(act === 'viewurl'){ toast('查看 URL 弹窗暂未实现，敬请期待'); return; }
+  if(act === 'viewurl'){ toast(QI18N.t('fx.view_url_todo')); return; }
   if(act === 'qrview'){ openFlowQR(first); return; }
   if(act === 'codegen'){ codegenOpen(first); return; }
   if(act === 'sslskip'){
@@ -1090,14 +1095,27 @@ function flowActRun(act, f, flows){
     }
     return;
   }
-  if(act === 'gwnew'){ flowPrefillRequest('gateway', host);
-    if(typeof openGatewayWindow === 'function'){ openGatewayWindow(); gwSetPendingNew(); }
-    else toast('当前环境不支持独立网关窗口');
+  if(act === 'gwnew'){
+    const hosts = uniqueFlowHosts(list);
+    const vals = hosts.length ? hosts : (host ? [host] : []);
+    const defName = vals.length === 1
+      ? QI18N.t('gw.default_name_bypass', { target: vals[0] })
+      : (vals.length > 1 ? QI18N.t('gw.default_name_bypass', { target: vals[0] + '…' }) : '');
+    const prefill = vals.length ? { ruleType: 'domain', action: 'bypass', name: defName, values: vals } : null;
+    if(typeof openNewGatewayWithPrefill === 'function'){
+      openNewGatewayWithPrefill(prefill);
+    } else if(typeof openGatewayWindow === 'function'){
+      if(prefill) flowPrefillRequest('gateway', prefill);
+      gwSetPendingNew();
+      openGatewayWindow();
+    } else {
+      toast(QI18N.t('fx.no_gw_win'));
+    }
     return;
   }
   if(act === 'gwmanage'){
     if(typeof openGatewayWindow === 'function') openGatewayWindow();
-    else toast('当前环境不支持独立网关窗口');
+    else toast(QI18N.t('fx.no_gw_win'));
     return;
   }
   if(act.indexOf('rw:') === 0){

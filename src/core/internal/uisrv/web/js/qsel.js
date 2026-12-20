@@ -14,6 +14,7 @@
 var QSEL_SEARCH = false;   // true 才渲染搜索框（本轮不显示）
 var QSEL_CARET = qSvg('ui_chevron_down', 'qsel-car');
 var _qsPop = null, _qsOpenSt = null, _qsRows = [], _qsHi = -1, _qsHookDone = false;
+var _qsRenderedSel = null, _qsRenderedSig = '';
 var _qsReg = new WeakMap();   // select → { btn, lbl }
 
 function qsPopEl(){
@@ -71,6 +72,7 @@ function qsMount(sel){
   sel.addEventListener('change', function(){ qsSync(st); });
   // 选项被整体重建 / disabled / 语义 class 变化（值变化由 qsHookValue 里的 setter 兜）
   var mo = new MutationObserver(function(){
+    if(_qsRenderedSel === sel) _qsRenderedSig = '';
     qsSync(st);
     if(_qsOpenSt === st) qsRender(st);
   });
@@ -93,12 +95,16 @@ function qsSync(st){
   var sel = st.sel;
   if(!sel) return;
   var o = sel.selectedOptions && sel.selectedOptions[0];
-  var txt = o ? String(o.textContent || '') : '';
-  st.lbl.textContent = txt || '（空）';
+  var txt = (o ? String(o.textContent || '') : '') || t('qsel.empty');
+  if(st.lbl.textContent !== txt) st.lbl.textContent = txt;
   var dis = !!sel.disabled;
   st.btn.disabled = dis;
   st.btn.classList.toggle('is-dis', dis);
   st.btn.classList.toggle('is-ph', !sel.value && !dis);
+  var aria = sel.getAttribute('aria-label');
+  if(aria) st.btn.setAttribute('aria-label', aria);
+  var tip = sel.getAttribute('data-tip');
+  if(tip) st.btn.setAttribute('data-tip', tip);
   // 同步原生 select 上的动态语义类（如方法配色 m-get / m-post 等），保留按钮自有状态类
   var keep = { 'qsel-btn':1, 'qsel-sm':1, 'on':1, 'is-dis':1, 'is-ph':1 };
   var next = {};
@@ -146,40 +152,71 @@ function qsHookValue(){
   }catch(e){}
 }
 
+function qsOptionsSig(sel){
+  var opts = sel.options;
+  var isMethod = qsIsMethodSel(sel) ? 'M:' : 'N:';
+  var parts = [isMethod, opts.length];
+  for(var i = 0; i < opts.length; i++){
+    var o = opts[i];
+    var dis = o.disabled || (o.parentElement && o.parentElement.tagName === 'OPTGROUP' && o.parentElement.disabled);
+    parts.push(o.hidden ? 'H' : ((dis ? 'D' : 'E') + '\x1f' + o.value + '\x1f' + o.textContent + '\x1f' + (o.className || '')));
+  }
+  return parts.join('\x1e');
+}
+
 function qsRender(st){
   var pop = qsPopEl();
   var box = pop.querySelector('.qsel-items');
-  box.innerHTML = '';
-  _qsRows = [];
   var opts = st.sel.options;
+  var sig = qsOptionsSig(st.sel);
   st.btn.removeAttribute('aria-activedescendant');
-  for(var i = 0; i < opts.length; i++){
-    var o = opts[i];
-    if(o.hidden) continue;
-    var disabled = o.disabled || (o.parentElement && o.parentElement.tagName === 'OPTGROUP' && o.parentElement.disabled);
-    var d = document.createElement('div');
-    var extraCls = o.className ? (' ' + o.className) : '';
-    if(qsIsMethodSel(st.sel)){
-      var omc = qsMethodClassOf(o.value || o.textContent);
-      if(omc) extraCls += ' ' + omc;
+  if(_qsRenderedSel === st.sel && _qsRenderedSig === sig && _qsRows.length){
+    for(var r = 0; r < _qsRows.length; r++){
+      var row = _qsRows[r];
+      var roi = parseInt(row.getAttribute('data-oi'), 10);
+      var ro = opts[roi];
+      var isSel = !!(ro && ro.selected);
+      row.classList.toggle('sel', isSel);
+      row.setAttribute('aria-selected', isSel ? 'true' : 'false');
+      var ckEl = row.firstChild;
+      if(ckEl && ckEl.textContent !== (isSel ? '✓' : '')) ckEl.textContent = isSel ? '✓' : '';
     }
-    d.className = 'qsel-item' + (o.selected ? ' sel' : '') + (disabled ? ' dis' : '') + extraCls;
-    d.setAttribute('role', 'option');
-    d.id = 'qsel-option-' + i;
-    d.setAttribute('aria-disabled', disabled ? 'true' : 'false');
-    d.setAttribute('aria-selected', o.selected ? 'true' : 'false');
-    var ck = document.createElement('span'); ck.className = 'ck'; ck.textContent = o.selected ? '✓' : '';
-    var tx = document.createElement('span'); tx.className = 'tx'; tx.textContent = o.textContent;
-    d.appendChild(ck); d.appendChild(tx);
-    d.setAttribute('data-oi', String(i));
-    d.addEventListener('mouseenter', function(){ qsHiRow(_qsRows.indexOf(this), false); });
-    d.addEventListener('click', function(e){
-      var oi = parseInt(this.getAttribute('data-oi'), 10);
-      var opt = st.sel.options[oi];
-      if(opt && !opt.disabled && !(opt.parentElement && opt.parentElement.tagName === 'OPTGROUP' && opt.parentElement.disabled)) qsCommit(st, oi, e && e.detail === 0);
-    });
-    box.appendChild(d);
-    _qsRows.push(d);
+  } else {
+    box.innerHTML = '';
+    _qsRows = [];
+    var frag = document.createDocumentFragment();
+    var isMethod = qsIsMethodSel(st.sel);
+    for(var i = 0; i < opts.length; i++){
+      var o = opts[i];
+      if(o.hidden) continue;
+      var disabled = o.disabled || (o.parentElement && o.parentElement.tagName === 'OPTGROUP' && o.parentElement.disabled);
+      var d = document.createElement('div');
+      var extraCls = o.className ? (' ' + o.className) : '';
+      if(isMethod){
+        var omc = qsMethodClassOf(o.value || o.textContent);
+        if(omc) extraCls += ' ' + omc;
+      }
+      d.className = 'qsel-item' + (o.selected ? ' sel' : '') + (disabled ? ' dis' : '') + extraCls;
+      d.setAttribute('role', 'option');
+      d.id = 'qsel-option-' + i;
+      d.setAttribute('aria-disabled', disabled ? 'true' : 'false');
+      d.setAttribute('aria-selected', o.selected ? 'true' : 'false');
+      var ck = document.createElement('span'); ck.className = 'ck'; ck.textContent = o.selected ? '✓' : '';
+      var tx = document.createElement('span'); tx.className = 'tx'; tx.textContent = o.textContent;
+      d.appendChild(ck); d.appendChild(tx);
+      d.setAttribute('data-oi', String(i));
+      d.addEventListener('mouseenter', function(){ qsHiRow(_qsRows.indexOf(this), false); });
+      d.addEventListener('click', function(e){
+        var oi = parseInt(this.getAttribute('data-oi'), 10);
+        var opt = st.sel.options[oi];
+        if(opt && !opt.disabled && !(opt.parentElement && opt.parentElement.tagName === 'OPTGROUP' && opt.parentElement.disabled)) qsCommit(st, oi, e && e.detail === 0);
+      });
+      frag.appendChild(d);
+      _qsRows.push(d);
+    }
+    box.appendChild(frag);
+    _qsRenderedSel = st.sel;
+    _qsRenderedSig = sig;
   }
   var start = 0;
   for(var k = 0; k < _qsRows.length; k++){ if(_qsRows[k].classList.contains('sel')){ start = k; break; } }
@@ -377,7 +414,7 @@ var QMSEL = (function(){
       d.setAttribute('role', 'option');
       d.setAttribute('aria-selected', sel.size === 0 ? 'true' : 'false');
       var ck = document.createElement('span'); ck.className = 'ck'; ck.textContent = sel.size === 0 ? '✓' : '';
-      var tx = document.createElement('span'); tx.className = 'tx'; tx.textContent = _st.allLabel || '全部';
+      var tx = document.createElement('span'); tx.className = 'tx'; tx.textContent = _st.allLabel || t('common.all');
       d.appendChild(ck); d.appendChild(tx);
       d.addEventListener('mouseenter', function(){ setHi(_rows.indexOf(d), false); });
       d.addEventListener('click', function(e){
@@ -412,8 +449,8 @@ var QMSEL = (function(){
           var del = document.createElement('button');
           del.type = 'button';
           del.className = 'qmsel-del';
-          del.title = '删除';
-          del.setAttribute('aria-label', '删除');
+          del.setAttribute('data-tip', t('common.delete'));
+          del.setAttribute('aria-label', t('common.delete'));
           del.innerHTML = '<svg viewBox="0 0 24 24" fill="currentColor" width="12" height="12" aria-hidden="true"><use href="/web/icons/sprite.svg#ic_close"/></svg>';
           del.addEventListener('click', function(e){
             e.stopPropagation();
@@ -613,7 +650,7 @@ window.QRANGE = QRANGE;
 
 // 2) QCOMBO：可编辑下拉组合框（替代原生 <datalist>，保留自由输入并走 LAYER）
 var QCOMBO = (function(){
-  var _pop = null, _st = null, _rows = [], _hi = -1;
+  var _pop = null, _st = null, _rows = [], _hi = -1, _picking = false;
   function popEl(){
     if(_pop && document.body.contains(_pop)) return _pop;
     var d = document.createElement('div');
@@ -634,39 +671,67 @@ var QCOMBO = (function(){
     }
   }
   function close(){
-    if(_pop) _pop.classList.remove('on');
+    if(_pop){
+      _pop.classList.remove('on');
+      _pop.classList.remove('wide');
+    }
     if(_st){
       _st.wrap.classList.remove('on');
       _st.btn.setAttribute('aria-expanded', 'false');
     }
     _st = null; _rows = []; _hi = -1;
   }
+  function optValOf(opt){
+    return (opt && typeof opt === 'object') ? String(opt.value || '') : String(opt || '');
+  }
   function render(st){
     var p = popEl();
+    p.classList.toggle('wide', !!st.wide);
     var box = p.querySelector('.qsel-items');
     box.innerHTML = '';
     _rows = [];
     var cur = String(st.input.value || '').trim().toUpperCase();
     for(var i = 0; i < st.options.length; i++){
       (function(opt){
+        var isObj = !!(opt && typeof opt === 'object');
         var r = document.createElement('div');
         r.className = 'qsel-item';
-        var mc = qsMethodClassOf(opt);
+        if(isObj && opt.empty){
+          r.className = 'qsel-item gw-app-empty';
+          r.setAttribute('aria-disabled', 'true');
+          r.textContent = String(opt.label || '');
+          box.appendChild(r);
+          return;
+        }
+        var val = optValOf(opt);
+        var label = isObj ? String(opt.label || val) : val;
+        var sub = isObj ? String(opt.sub || '') : '';
+        var mc = qsMethodClassOf(val);
         if(st.isMethod && mc) r.classList.add(mc);
-        var isSel = cur === String(opt).toUpperCase();
+        if(isObj && (opt.iconHtml || sub)) r.classList.add('gw-app-opt');
+        var isSel = cur !== '' && cur === val.toUpperCase();
         if(isSel) r.classList.add('sel');
         r.setAttribute('role', 'option');
         r.setAttribute('aria-selected', isSel ? 'true' : 'false');
-        r.innerHTML = '<span class="ck">' + (isSel ? '✓' : '') + '</span><span class="tx"></span>';
-        r.querySelector('.tx').textContent = opt;
+        r.innerHTML = '<span class="ck">' + (isSel ? '✓' : '') + '</span>'
+          + (isObj && opt.iconHtml ? opt.iconHtml : '')
+          + '<span class="tx"></span>'
+          + (sub ? '<span class="gw-app-sub"></span>' : '');
+        r.querySelector('.tx').textContent = label;
+        if(sub) r.querySelector('.gw-app-sub').textContent = sub;
         r.addEventListener('mousedown', function(e){ e.preventDefault(); });
         r.addEventListener('mouseenter', function(){ hi(_rows.indexOf(r)); });
         r.addEventListener('click', function(){
-          st.input.value = opt;
-          st.input.dispatchEvent(new Event('input', { bubbles: true }));
-          st.input.dispatchEvent(new Event('change', { bubbles: true }));
-          if(window.LAYER) LAYER.closeById('qcomboPop'); else close();
-          st.input.focus();
+          _picking = true;
+          try{
+            st.input.value = val;
+            st.input.dispatchEvent(new Event('input', { bubbles: true }));
+            st.input.dispatchEvent(new Event('change', { bubbles: true }));
+            if(window.LAYER) LAYER.closeById('qcomboPop'); else close();
+            st.input.focus();
+          } finally {
+            _picking = false;
+          }
         });
         box.appendChild(r);
         _rows.push(r);
@@ -701,11 +766,11 @@ var QCOMBO = (function(){
     btn.type = 'button';
     btn.className = 'qcombo-car';
     btn.tabIndex = -1;
-    btn.setAttribute('aria-label', '展开候选项');
+    btn.setAttribute('aria-label', t('qsel.expand_options'));
     btn.setAttribute('aria-expanded', 'false');
     btn.innerHTML = qSvg('ui_chevron_down');
     wrap.appendChild(btn);
-    var st = { input: input, wrap: wrap, btn: btn, options: options || [], isMethod: !!(cfg && cfg.isMethod) };
+    var st = { input: input, wrap: wrap, btn: btn, options: options || [], isMethod: !!(cfg && cfg.isMethod), wide: !!(cfg && cfg.wide) };
     btn.addEventListener('click', function(e){
       e.stopPropagation();
       if(_st === st && _pop && _pop.classList.contains('on')){
@@ -733,17 +798,38 @@ var QCOMBO = (function(){
       }
     });
   }
-  function suggest(input, options){
+  function suggest(input, optionsOrFn, cfg){
     if(!input || input.dataset.qsuggestBound === '1') return;
     input.dataset.qsuggestBound = '1';
-    var st = { input: input, wrap: input, btn: { setAttribute: function(){} }, options: options || [], isMethod: false };
+    input.classList.add('qcombo-anchor');
+    cfg = cfg || {};
+    var st = { input: input, wrap: input, btn: { setAttribute: function(){} }, options: [], isMethod: false, wide: !!cfg.wide };
+    function getRaw(){
+      var raw = (typeof optionsOrFn === 'function') ? optionsOrFn() : optionsOrFn;
+      return Array.isArray(raw) ? raw : [];
+    }
     function refresh(){
+      if(_picking) return;
       var q = String(input.value || '').trim().toLowerCase();
-      var list = q ? (options || []).filter(function(x){ return String(x).toLowerCase().indexOf(q) >= 0; }) : (options || []).slice();
-      st.options = list;
+      var raw = getRaw();
+      var list = q ? raw.filter(function(x){
+        if(x && typeof x === 'object'){
+          var hay = String(x.search || ((x.label || '') + ' ' + (x.value || '') + ' ' + (x.sub || ''))).toLowerCase();
+          return hay.indexOf(q) >= 0;
+        }
+        return String(x).toLowerCase().indexOf(q) >= 0;
+      }) : raw.slice();
       if(!list.length){
-        if(_st === st){ if(window.LAYER) LAYER.closeById('qcomboPop'); else close(); }
-        return;
+        var emptyTxt = (typeof cfg.emptyText === 'function') ? cfg.emptyText() : (cfg.emptyText || '');
+        if(emptyTxt){
+          st.options = [{ empty: true, label: emptyTxt }];
+        } else {
+          st.options = [];
+          if(_st === st){ if(window.LAYER) LAYER.closeById('qcomboPop'); else close(); }
+          return;
+        }
+      } else {
+        st.options = list;
       }
       if(_st === st && _pop && _pop.classList.contains('on')){
         render(st);
@@ -752,7 +838,9 @@ var QCOMBO = (function(){
         open(st);
       }
     }
+    input._qsuggestRefresh = refresh;
     input.addEventListener('focus', refresh);
+    input.addEventListener('click', refresh);
     input.addEventListener('input', refresh);
     input.addEventListener('keydown', function(e){
       var isOpen = _st === st && _pop && _pop.classList.contains('on');
@@ -772,7 +860,12 @@ var QCOMBO = (function(){
       }
     });
   }
-  return { mount: mount, suggest: suggest, close: close };
+  function refreshOpen(){
+    if(_st && _pop && _pop.classList.contains('on') && _st.input && typeof _st.input._qsuggestRefresh === 'function'){
+      _st.input._qsuggestRefresh();
+    }
+  }
+  return { mount: mount, suggest: suggest, close: close, refreshOpen: refreshOpen };
 })();
 window.QCOMBO = QCOMBO;
 
@@ -795,8 +888,8 @@ var QTIME = (function(){
     d.className = 'qtime-pop';
     d.innerHTML =
       '<div class="qtime-cols">' +
-        '<div><div class="qtime-col-hd">时</div><div class="qtime-col" data-qt-col="h"></div></div>' +
-        '<div><div class="qtime-col-hd">分</div><div class="qtime-col" data-qt-col="m"></div></div>' +
+        '<div><div class="qtime-col-hd">' + t('qsel.hour') + '</div><div class="qtime-col" data-qt-col="h"></div></div>' +
+        '<div><div class="qtime-col-hd">' + t('qsel.minute') + '</div><div class="qtime-col" data-qt-col="m"></div></div>' +
       '</div>';
     document.body.appendChild(d);
     _pop = d;
@@ -806,7 +899,7 @@ var QTIME = (function(){
     var st = _map.get(input);
     if(!st) return;
     var hm = parseHM(input.value);
-    var txt = (hm.h >= 0 && hm.m >= 0) ? (pad2(hm.h) + ':' + pad2(hm.m)) : '选择时间';
+    var txt = (hm.h >= 0 && hm.m >= 0) ? (pad2(hm.h) + ':' + pad2(hm.m)) : t('qsel.pick_time');
     st.lbl.textContent = txt;
     st.btn.classList.toggle('is-ph', hm.h < 0);
     st.btn.disabled = !!input.disabled;
@@ -987,7 +1080,7 @@ var QCOLOR = (function(){
       '<div class="qcolor-hue"><div class="qcolor-hdot"></div></div>' +
       '<div class="qcolor-foot">' +
         '<span class="qcolor-sw"></span>' +
-        '<input class="finput qcolor-hex" type="text" maxlength="7" spellcheck="false" placeholder="#FCB334" aria-label="十六进制色值">' +
+        '<input class="finput qcolor-hex" type="text" maxlength="7" spellcheck="false" placeholder="#FCB334" aria-label="' + t('qsel.hex_color') + '">' +
       '</div>';
     document.body.appendChild(d);
     var sv = d.querySelector('.qcolor-sv');

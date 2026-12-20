@@ -1,13 +1,18 @@
 // ============================================================
 // 资源类型分类（列表区「All / HTTP / HTTPS / WebSocket / … / 1xx~5xx」那一行）
 // ============================================================
-const KIND_LIST = [
-  ['all','All'], ['http','HTTP'], ['https','HTTPS'], ['ws','WebSocket'], ['sse','SSE'],
-  ['h1','HTTP1'], ['h2','HTTP2'],
-  ['json','JSON'], ['xml','XML'], ['text','文本'], ['html','HTML'], ['js','JS'],
-  ['image','图片'], ['media','媒体'], ['binary','二进制'],
-  ['1xx','1xx'], ['2xx','2xx'], ['3xx','3xx'], ['4xx','4xx'], ['5xx','5xx'],
-];
+Object.defineProperty(window, 'KIND_LIST', {
+  get(){
+    return [
+      ['all','All'], ['http','HTTP'], ['https','HTTPS'], ['ws','WebSocket'], ['sse','SSE'],
+      ['h1','HTTP1'], ['h2','HTTP2'],
+      ['json','JSON'], ['xml','XML'], ['text', QI18N.t('fl.mime_text')], ['html','HTML'], ['js','JS'],
+      ['image', QI18N.t('fl.mime_image')], ['media', QI18N.t('fl.mime_media')], ['binary', QI18N.t('fl.mime_binary')],
+      ['1xx','1xx'], ['2xx','2xx'], ['3xx','3xx'], ['4xx','4xx'], ['5xx','5xx'],
+    ];
+  },
+  configurable: true,
+});
 const KIND_SEP_AFTER = { all:1, sse:1, h2:1, binary:1 };
 
 // flowKindSet 给一条会话打上它所属的资源类型标签（可多个）
@@ -78,30 +83,46 @@ function flowKindSet(f){
 // · enabled=false 或 value 为空 → 该项不生效
 // · field 为「方法/状态码/高亮/拦截器」时 value 是数组（点击添加值），条件也只有包含/不包含
 // ============================================================
-const FIND_FIELDS = [
-  ['all','全部'], ['url','URL'], ['method','方法'], ['reqType','请求类型'],
-  ['reqHeader','请求头'], ['reqBody','请求体'], ['respType','响应类型'],
-  ['respHeader','响应头'], ['respBody','响应体'], ['status','状态码'],
-  ['server','服务器地址'], ['client','客户端地址'], ['highlight','高亮'],
-  ['interceptor','拦截器'], ['note','备注'], ['console','控制台'],
-];
-const FIND_OPS = [
-  ['contains','包含'], ['ncontains','不包含'], ['eq','等于'], ['neq','不等于'],
-  ['startsWith','开始于'], ['endsWith','结束于'],
-  ['wildcard','匹配通配符'], ['nwildcard','不匹配通配符'],
-  ['regex','匹配正则'], ['nregex','不匹配正则'],
-];
-const FIND_OPS_TWO = [['contains','包含'], ['ncontains','不包含']];
+Object.defineProperty(window, 'FIND_FIELDS', {
+  get(){
+    return [
+      ['all', QI18N.t('common.all')], ['url','URL'], ['method', QI18N.t('fl.find_method')], ['reqType', QI18N.t('fl.find_req_type')],
+      ['reqHeader', QI18N.t('fl.find_req_header')], ['reqBody', QI18N.t('fl.find_req_body')], ['respType', QI18N.t('fl.find_resp_type')],
+      ['respHeader', QI18N.t('fl.find_resp_header')], ['respBody', QI18N.t('fl.find_resp_body')], ['status', QI18N.t('fl.find_status')],
+      ['server', QI18N.t('fl.find_server')], ['client', QI18N.t('fl.find_client')], ['highlight', QI18N.t('fl.find_highlight')],
+      ['interceptor', QI18N.t('fl.find_interceptor')], ['note', QI18N.t('fl.find_note')], ['console', QI18N.t('fl.find_console')],
+    ];
+  },
+  configurable: true,
+});
+Object.defineProperty(window, 'FIND_OPS', {
+  get(){
+    return [
+      ['contains', QI18N.t('fl.op_contains')], ['ncontains', QI18N.t('fl.op_ncontains')], ['eq', QI18N.t('fl.op_eq')], ['neq', QI18N.t('fl.op_neq')],
+      ['startsWith', QI18N.t('fl.op_starts_with')], ['endsWith', QI18N.t('fl.op_ends_with')],
+      ['wildcard', QI18N.t('fl.op_wildcard')], ['nwildcard', QI18N.t('fl.op_nwildcard')],
+      ['regex', QI18N.t('fl.op_regex')], ['nregex', QI18N.t('fl.op_nregex')],
+    ];
+  },
+  configurable: true,
+});
+Object.defineProperty(window, 'FIND_OPS_TWO', {
+  get(){ return [['contains', QI18N.t('fl.op_contains')], ['ncontains', QI18N.t('fl.op_ncontains')]]; },
+  configurable: true,
+});
 const FIND_METHODS = ['GET','POST','PUT','PATCH','DELETE','HEAD','OPTIONS','CONNECT','TRACE'];
 const FIND_STATUS = ['100','101','200','201','202','204','206','301','302','303','304','307','308',
   '400','401','403','404','405','406','408','409','410','412','413','415','418','422','429',
   '500','501','502','503','504','505'];
 // 高亮：内核机器值 → 中文标签（与 proxy/flowmeta.go 的 Highlight* 常量一一对应）。
-const HL_LABELS = { '':'无', red:'红色', yellow:'黄色', green:'绿色', blue:'蓝色', teal:'青色', strike:'划线' };
+const HL_LABELS = { get ''(){ return QI18N.t('fl.hl_none'); }, get red(){ return QI18N.t('fl.hl_red'); }, get yellow(){ return QI18N.t('fl.hl_yellow'); }, get green(){ return QI18N.t('fl.hl_green'); }, get blue(){ return QI18N.t('fl.hl_blue'); }, get teal(){ return QI18N.t('fl.hl_teal'); }, get strike(){ return QI18N.t('fl.hl_strike'); } };
 const HL_COLORS = { '':'transparent', red:'#f44336', yellow:'#ffeb3b', green:'#4caf50', blue:'#2196f3', teal:'#009688', strike:'#878689' };
 const HL_ORDER = ['','red','yellow','green','blue','teal','strike'];
 const HL_HOTKEY = { '1':'red', '2':'yellow', '3':'green', '4':'blue', '5':'teal', '-':'strike', '0':'' };
-const FIND_HIGHLIGHTS = HL_ORDER.map(k => HL_LABELS[k]);
+Object.defineProperty(window, 'FIND_HIGHLIGHTS', {
+  get(){ return HL_ORDER.map(k => HL_LABELS[k]); },
+  configurable: true,
+});
 
 // 拦截器：内核下发的机器值 → 中文标签。
 //
@@ -110,13 +131,17 @@ const FIND_HIGHLIGHTS = HL_ORDER.map(k => HL_LABELS[k]);
 // 故暂时移除；两个功能落地后加回只需在这里补两行。
 // 镜像与脚本**已经落地**（见 internal/proxy/ext.go），所以这里补齐为
 // 少一项 = 用户搜不到；多一项 = 「配了永远搜不出结果」的死条件。
-const ITC_LABELS = { gate:'网关', rewrite:'重写', mapLocal:'重写', breakpoint:'断点', mirror:'镜像', script:'脚本' };
-const FIND_INTERCEPTORS = ['镜像','网关','重写','断点','脚本'];
+const ITC_LABELS = { get gate(){ return QI18N.t('fl.itc_gate'); }, get rewrite(){ return QI18N.t('fl.itc_rewrite'); }, get mapLocal(){ return QI18N.t('fl.itc_rewrite'); }, get breakpoint(){ return QI18N.t('fl.itc_breakpoint'); }, get mirror(){ return QI18N.t('fl.itc_mirror'); }, get script(){ return QI18N.t('fl.itc_script'); } };
+Object.defineProperty(window, 'FIND_INTERCEPTORS', {
+  get(){ return [QI18N.t('fl.itc_mirror'), QI18N.t('fl.itc_gate'), QI18N.t('fl.itc_rewrite'), QI18N.t('fl.itc_breakpoint'), QI18N.t('fl.itc_script')]; },
+  configurable: true,
+});
 // 这些字段的值用「点击添加值」选择框，且条件只有 包含/不包含
 const FIND_PICK_FIELDS = { method:1, status:1, highlight:1, interceptor:1 };
 const FIND_PICK_VALUES = {
   method: FIND_METHODS, status: FIND_STATUS,
-  highlight: FIND_HIGHLIGHTS, interceptor: FIND_INTERCEPTORS,
+  get highlight(){ return FIND_HIGHLIGHTS; },
+  get interceptor(){ return FIND_INTERCEPTORS; },
 };
 // 搜索条件组上限 10 条。
 // 所有「整组替换」的入口（＋、应用已存条件、切 tab 回填）都在这里收口。
@@ -353,7 +378,7 @@ function findFieldValues(f, field, deep){
     case 'appName':     return [flowApp(f).value];
     case 'clientIP':    return [f.clientIP || ''];
     // 高亮：没有高亮时返回「无」，这样「高亮 包含 无」能筛出未标记的会话
-    case 'highlight':   return [HL_LABELS[f.highlight || ''] || '无'];
+    case 'highlight':   return [HL_LABELS[f.highlight || ''] || QI18N.t('fl.hl_none')];
     // 拦截器：读真实字段 f.interceptors
     // （老实现读的是 f.injected —— 后端 Flow 里根本没有这个字段，所以永远搜不出来）
     case 'interceptor': return interceptorValues(f);
@@ -372,12 +397,12 @@ function findFieldValues(f, field, deep){
     case 'struct':      return [typeof flowStructPath === 'function' ? flowStructPath(f) : ''];
     // （批二）：筛选按**真实设备名**（别名只是展示层）—— 否则选中设备条目会筛出 0 条
     case 'device':      return [flowDeviceRaw(f)];
-    // ：来源（工作台「来源」分组 / 筛选都用它）
-    case 'origin':      return [flowOriginLabel(f)];
+    // ：来源（工作台「来源」分组用稳定键 user/ai-local/ai-driven；同时保留本地化显示名供 Ctrl+F 搜索）
+    case 'origin':      return typeof flowOriginKey === 'function' ? [flowOriginKey(f), flowOriginLabel(f)] : [flowOriginLabel(f)];
     // remark / bookmark 现在只作兼容保留：工作台的收藏与书签已改为文件夹树，
     // 不再按这两个字段做 facet 筛选，但 Ctrl+F 的结构化搜索仍可用到。
     case 'remark':      return [f.remark || ''];
-    case 'bookmark':    return [f.bookmark ? (f.bookmarkName || '已书签') : ''];
+    case 'bookmark':    return [f.bookmark ? (f.bookmarkName || QI18N.t('fl.bookmarked')) : ''];
     case 'keyword':     return [flowURL(f) || f.url || '', f.host || '', f.method || ''];
     default:           return [''];
   }
@@ -658,16 +683,16 @@ function syncOlderBtn(){
   // 到底后直接隐藏整个按钮，不再显示「没有更早的了」
   b.style.display = (batch || _older.done) ? 'none' : '';
   b.disabled = !!(_older.busy || _older.done);
-  b.textContent = _older.busy ? '载入中…' : ('载入更早 ' + PAGE_OLDER + ' 条');
+  b.textContent = _older.busy ? QI18N.t('fl.loading') : QI18N.t('fl.load_older', { n: PAGE_OLDER });
 }
 // loadOlderFlows：用 state.flows[0].id 当游标（state.flows 是**旧→新**，见 connectStream），
 // 向后端要「它之前的一页」。返回不足一页即认为到底了；空数组 = 没有更早的。
 async function loadOlderFlows(){
   if(_older.busy || _older.done) return;
   if(typeof isBatchTab === 'function' && isBatchTab()) return;
-  if(!state.coreOnline){ toast('内核未连接'); return; }
+  if(!state.coreOnline){ toast(QI18N.t('common.core_offline')); return; }
   const oldest = state.flows[0];
-  if(!oldest){ toast('列表为空'); return; }
+  if(!oldest){ toast(QI18N.t('fl.list_empty')); return; }
   _older.busy = true; syncOlderBtn();
   try{
     const url = CORE + '/api/flows?limit=' + PAGE_OLDER + '&before=' + encodeURIComponent(oldest.id);
@@ -675,7 +700,7 @@ async function loadOlderFlows(){
     if(!r.ok) throw new Error('HTTP ' + r.status);
     const arr = await r.json();
     const list = Array.isArray(arr) ? arr : [];
-    if(!list.length){ _older.done = true; toast('没有更早的会话了'); }
+    if(!list.length){ _older.done = true; toast(QI18N.t('fl.no_older')); }
     else{
       // 后端返回的也是「旧→新」，整段前插即可保持顺序
       markKernelFlows(list);
@@ -683,10 +708,10 @@ async function loadOlderFlows(){
       _older.loaded += list.length;
       if(list.length < PAGE_OLDER) _older.done = true;
       renderList();
-      toast('已载入更早的 ' + list.length + ' 条');
+      toast(QI18N.t('fl.loaded_older', { n: list.length }));
     }
   }catch(e){
-    toast('载入失败：' + (e && e.message ? e.message : e));
+    toast(QI18N.t('fl.load_failed', { msg: (e && e.message ? e.message : e) }));
   }finally{
     _older.busy = false; syncOlderBtn();
     // 滚动到底自动续拉（SPEC §3-7）：重挂观察者 —— 哨兵若仍在视口内会立刻再触发，
@@ -752,7 +777,7 @@ let _findBusy = false;
 function setFindBusy(b){
   _findBusy = !!b;
   const el = $('#stShown');
-  if(el && _findBusy) el.textContent = '搜索中…';
+  if(el && _findBusy) el.textContent = QI18N.t('fl.searching');
 }
 function virtRebuildRows(resolveTargetST){
   const arr = sortedFlows();

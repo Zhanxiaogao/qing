@@ -5,6 +5,7 @@ import (
 	"io"
 	"log"
 	"net/http"
+	"qing/core/internal/i18n"
 	"qing/core/internal/proxy"
 	"qing/core/internal/sysnet"
 	"qing/core/internal/sysops"
@@ -51,7 +52,7 @@ func (a *Server) handleSystemProxy(w http.ResponseWriter, r *http.Request) {
 	cfg0 := a.cfg
 	a.cfgMu.Unlock()
 	if in.Enable && !capturing {
-		writeJSON(w, 400, map[string]any{"ok": false, "error": "请先开启抓包，再打开系统代理"})
+		writeJSON(w, 400, map[string]any{"ok": false, "error": a.tReq(r, i18n.KeyCoreProxyApiCaptureFirst)})
 		return
 	}
 	// P2-3：不能只信 cfg.Capturing —— 那是**配置态**，不代表监听还活着。
@@ -62,7 +63,7 @@ func (a *Server) handleSystemProxy(w http.ResponseWriter, r *http.Request) {
 		if !systemProxyReadyForEnable(running, liveAddr, listenAddr(cfg0)) {
 			writeJSON(w, 400, map[string]any{
 				"ok":    false,
-				"error": "抓包监听未在运行（或不在配置的地址上），已阻止开启系统代理以免断网。请重新开启抓包。",
+				"error": a.tReq(r, i18n.KeyCoreProxyApiListenNotRunning),
 			})
 			return
 		}
@@ -194,6 +195,11 @@ func (a *Server) handleProxyConfig(w http.ResponseWriter, r *http.Request) {
 		var present map[string]json.RawMessage
 		_ = json.Unmarshal(raw, &present)
 		has := func(k string) bool { _, ok := present[k]; return ok }
+		var extraOpts struct {
+			RemoveOldStorage bool `json:"removeOldStorage"`
+			SkipMigration    bool `json:"skipMigration"`
+		}
+		_ = json.Unmarshal(raw, &extraOpts)
 
 		a.cfgMu.Lock()
 		// prev 是改配置前的快照：改配置会重启监听，一旦重启失败必须退回它（P0④）。
@@ -479,7 +485,7 @@ func (a *Server) handleProxyConfig(w http.ResponseWriter, r *http.Request) {
 			a.cfgMu.Lock()
 			a.cfg = prev
 			a.cfgMu.Unlock()
-			writeJSON(w, 400, map[string]any{"ok": false, "error": "断点超时需为 0（默认 60 秒）或 5~600 秒"})
+			writeJSON(w, 400, map[string]any{"ok": false, "error": a.tReq(r, i18n.KeyCoreProxyApiBpTimeoutRange)})
 			return
 		}
 		a.srv.SetBreakpointTimeoutSec(in.BreakpointTimeoutSec)
@@ -522,7 +528,25 @@ func (a *Server) handleProxyConfig(w http.ResponseWriter, r *http.Request) {
 		// 保存路径搬迁：**放在全部校验之后**。
 		// 本函数在这之前会因断点超时 / 来源模式 / 白名单非法整条回滚；如果先把
 		// bodies/history 搬走再回滚，config.json 仍指旧目录 ⇒ 下次启动数据「消失」。
-		a.applyBodySpool(in)
+		removedOldStorage := false
+		removeOldWarn := ""
+		if has("storagePath") && strings.TrimSpace(in.StoragePath) != strings.TrimSpace(prev.StoragePath) {
+			var merr error
+			if extraOpts.SkipMigration {
+				merr = a.applyStorageSwitchOnly(prev, in)
+			} else {
+				removedOldStorage, removeOldWarn, merr = a.applyStorageMigration(prev, in, extraOpts.RemoveOldStorage)
+			}
+			if merr != nil {
+				a.cfgMu.Lock()
+				a.cfg = prev
+				a.cfgMu.Unlock()
+				writeJSON(w, 400, map[string]any{"ok": false, "error": merr.Error()})
+				return
+			}
+		} else {
+			a.applyBodySpool(in)
+		}
 
 		// 若"抓包开关"处于关闭状态，改配置时不自动启动监听，保持暂停。
 		// 已在目标地址正常监听时（如拖分隔条保存布局、切主题等），不重复 Stop/Start 以免打断在途连接或触发重绑竞态。
@@ -564,7 +588,7 @@ func (a *Server) handleProxyConfig(w http.ResponseWriter, r *http.Request) {
 				a.saveConfig()
 				writeJSON(w, 500, map[string]any{
 					"ok":    false,
-					"error": lerr.Error() + "（已回滚为原监听配置）",
+					"error": a.tReq(r, i18n.KeyCoreProxyApiListenRolledBack, "err", lerr.Error()),
 				})
 				return
 			}
@@ -602,7 +626,20 @@ func (a *Server) handleProxyConfig(w http.ResponseWriter, r *http.Request) {
 		}
 		a.srv.SetIncognito(in.Incognito)
 		a.saveConfig() // 持久化，重启后自动恢复
-		writeJSON(w, 200, map[string]any{"ok": true, "config": in, "listen": addr, "upstreamStatus": a.srv.UpstreamStatus()})
+		resp := map[string]any{
+			"ok":                   true,
+			"config":               in,
+			"listen":               addr,
+			"effectiveStoragePath": a.effectiveStorageRoot(in),
+			"upstreamStatus":       a.srv.UpstreamStatus(),
+		}
+		if has("storagePath") && strings.TrimSpace(in.StoragePath) != strings.TrimSpace(prev.StoragePath) {
+			resp["removedOldStorage"] = removedOldStorage
+			if removeOldWarn != "" {
+				resp["removeOldWarn"] = removeOldWarn
+			}
+		}
+		writeJSON(w, 200, resp)
 	default:
 		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
 	}
@@ -648,7 +685,7 @@ func (a *Server) handleAutoDecrypt(w http.ResponseWriter, r *http.Request) {
 					"certInstalled": false,
 					"certVerified":  true,
 					"certStore":     st.Store,
-					"error":         "尚未在本机安装并信任根 CA 证书，请先安装证书后再开启自动解密",
+					"error":         a.tReq(r, i18n.KeyCoreProxyApiCaRequiredDecrypt),
 				})
 				return
 			}
@@ -715,7 +752,7 @@ func (a *Server) handleRules(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		if err := a.srv.SetRulesE(rules); err != nil {
-			http.Error(w, "保存规则失败: "+err.Error(), http.StatusInternalServerError)
+			http.Error(w, a.tReq(r, i18n.KeyCoreProxyApiSaveRulesFail, "err", err), http.StatusInternalServerError)
 			return
 		}
 		a.broadcastConfigChanged("rewrite")

@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"sync"
 
+	"qing/core/internal/i18n"
 	"qing/core/internal/shellapi"
 )
 
@@ -118,7 +119,7 @@ func shellTokenOK(r *http.Request) bool {
 // handleShellCaps 见文件头契约。
 func (a *Server) handleShellCaps(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodGet {
-		writeJSON(w, http.StatusMethodNotAllowed, map[string]any{"ok": false, "error": "只支持 GET"})
+		writeJSON(w, http.StatusMethodNotAllowed, map[string]any{"ok": false, "error": a.tReq(r, i18n.KeyCoreMetaGetOnly)})
 		return
 	}
 	if currentShellOps() == nil {
@@ -180,7 +181,7 @@ func (a *Server) handleShellWindowZoom(w http.ResponseWriter, r *http.Request) {
 
 func (a *Server) handleShellDragZoom(w http.ResponseWriter, r *http.Request, isZoom bool) {
 	if r.Method != http.MethodPost {
-		writeJSON(w, http.StatusMethodNotAllowed, map[string]any{"ok": false, "error": "只支持 POST"})
+		writeJSON(w, http.StatusMethodNotAllowed, map[string]any{"ok": false, "error": a.tReq(r, i18n.KeyCoreErrPostOnly)})
 		return
 	}
 	ops := currentShellDragZoomOps()
@@ -195,7 +196,7 @@ func (a *Server) handleShellDragZoom(w http.ResponseWriter, r *http.Request, isZ
 	var req shellWindowRequest
 	dec := json.NewDecoder(http.MaxBytesReader(w, r.Body, shellMaxBody))
 	if err := dec.Decode(&req); err != nil {
-		writeJSON(w, http.StatusBadRequest, map[string]any{"ok": false, "error": "请求体不是合法 JSON（或超过上限）：" + err.Error()})
+		writeJSON(w, http.StatusBadRequest, map[string]any{"ok": false, "error": a.tReq(r, i18n.KeyCoreFlowsInvalidJsonLimit, "err", err)})
 		return
 	}
 	if req.Name != "" {
@@ -227,7 +228,7 @@ const (
 
 func (a *Server) handleShellWindow(w http.ResponseWriter, r *http.Request, op shellOp) {
 	if r.Method != http.MethodPost {
-		writeJSON(w, http.StatusMethodNotAllowed, map[string]any{"ok": false, "error": "只支持 POST"})
+		writeJSON(w, http.StatusMethodNotAllowed, map[string]any{"ok": false, "error": a.tReq(r, i18n.KeyCoreErrPostOnly)})
 		return
 	}
 	ops := currentShellOps()
@@ -242,7 +243,7 @@ func (a *Server) handleShellWindow(w http.ResponseWriter, r *http.Request, op sh
 	var req shellWindowRequest
 	dec := json.NewDecoder(http.MaxBytesReader(w, r.Body, shellMaxBody))
 	if err := dec.Decode(&req); err != nil {
-		writeJSON(w, http.StatusBadRequest, map[string]any{"ok": false, "error": "请求体不是合法 JSON（或超过上限）：" + err.Error()})
+		writeJSON(w, http.StatusBadRequest, map[string]any{"ok": false, "error": a.tReq(r, i18n.KeyCoreFlowsInvalidJsonLimit, "err", err)})
 		return
 	}
 	// name 必须命中 shellapi.Specs（Windows 实际 Bind 集为唯一命名空间）：

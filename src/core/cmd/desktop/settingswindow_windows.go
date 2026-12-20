@@ -31,6 +31,7 @@ package main
 // 存在 %APPDATA%\qing\settings-window.json。
 
 import (
+	"qing/core/internal/i18n"
 	"log"
 	"sync"
 	"sync/atomic"
@@ -140,7 +141,7 @@ func createSettingsWindow(mainHwnd uintptr, uiURL string, dark bool) {
 	// 所以这里 MoveWindow 不会被用户看到，也就没有「先闪小窗再跳走」。
 	placeSettingsWindow(hwnd, mainHwnd)
 
-	sw.SetTitle("设置 — qing")
+	sw.SetTitle(shellT(i18n.KeyShellTitleSettings))
 
 	// 不设 owner：窗口采用系统默认层级 —— 打开时置前，用户点击主窗口/其他窗口后，
 	// 被点击的窗口浮到上层（需求：层级与普通窗口一致，不永远压在主窗口之上）。

@@ -18,6 +18,7 @@ package main
 // 让以后修 bug 时漏改一处。
 
 import (
+	"qing/core/internal/i18n"
 	"log"
 	"sync"
 	"sync/atomic"
@@ -434,7 +435,7 @@ func syncBreakpointPrewarm(mainWin webview.WebView, mainHwnd uintptr, uiURL stri
 	}
 
 	if wantReq {
-		bpExecWin.prewarm(mainWin, mainHwnd, uiURL, "/bpexec", "断点执行器 · 请求 — qing", bpExecWinW, bpExecWinH)
+		bpExecWin.prewarm(mainWin, mainHwnd, uiURL, "/bpexec", shellT(i18n.KeyShellTitleBpExec), bpExecWinW, bpExecWinH)
 	} else {
 		releaseIfHidden(&bpExecWin)
 	}
@@ -443,11 +444,11 @@ func syncBreakpointPrewarm(mainWin webview.WebView, mainHwnd uintptr, uiURL stri
 		if wantReq {
 			time.AfterFunc(300*time.Millisecond, func() {
 				if atomic.LoadInt32(&bpPrewarmWantResp) != 0 {
-					bpRespWin.prewarm(mainWin, mainHwnd, uiURL, "/bpresp", "断点执行器 · 响应 — qing", bpExecWinW, bpExecWinH)
+					bpRespWin.prewarm(mainWin, mainHwnd, uiURL, "/bpresp", shellT(i18n.KeyShellTitleBpResp), bpExecWinW, bpExecWinH)
 				}
 			})
 		} else {
-			bpRespWin.prewarm(mainWin, mainHwnd, uiURL, "/bpresp", "断点执行器 · 响应 — qing", bpExecWinW, bpExecWinH)
+			bpRespWin.prewarm(mainWin, mainHwnd, uiURL, "/bpresp", shellT(i18n.KeyShellTitleBpResp), bpExecWinW, bpExecWinH)
 		}
 	} else {
 		releaseIfHidden(&bpRespWin)
@@ -457,7 +458,7 @@ func syncBreakpointPrewarm(mainWin webview.WebView, mainHwnd uintptr, uiURL stri
 // openBreakpointWindow 打开断点列表窗口（管理规则）。
 func openBreakpointWindow(mainWin webview.WebView, mainHwnd uintptr, uiURL string, dark bool) bool {
 	return bpListWin.open(mainWin, mainHwnd, uiURL, "/breakpoint",
-		"断点列表 — qing", breakpointWinW, breakpointWinH, dark)
+		shellT(i18n.KeyShellTitleBreakpoint), breakpointWinW, breakpointWinH, dark)
 }
 
 // openBreakpointExecWindow 打开断点执行器·请求窗（处置被拦下的**请求**）。
@@ -465,14 +466,14 @@ func openBreakpointWindow(mainWin webview.WebView, mainHwnd uintptr, uiURL strin
 // ⚠ ：标题与响应窗区分开（响应去 openBreakpointRespWindow）。
 func openBreakpointExecWindow(mainWin webview.WebView, mainHwnd uintptr, uiURL string, dark bool) bool {
 	return bpExecWin.open(mainWin, mainHwnd, uiURL, "/bpexec",
-		"断点执行器 · 请求 — qing", bpExecWinW, bpExecWinH, dark)
+		shellT(i18n.KeyShellTitleBpExec), bpExecWinW, bpExecWinH, dark)
 }
 
 // openBreakpointRespWindow 打开断点执行器·响应窗（处置被拦下的**响应**）。
 // 已存在则激活置前；位置记忆存 %APPDATA%\qing\bpresp-window.json。
 func openBreakpointRespWindow(mainWin webview.WebView, mainHwnd uintptr, uiURL string, dark bool) bool {
 	return bpRespWin.open(mainWin, mainHwnd, uiURL, "/bpresp",
-		"断点执行器 · 响应 — qing", bpExecWinW, bpExecWinH, dark)
+		shellT(i18n.KeyShellTitleBpResp), bpExecWinW, bpExecWinH, dark)
 }
 
 // closeBreakpointWindowsNow 在主窗口关闭时带走两个断点窗口
@@ -495,7 +496,7 @@ var gwListWin = childWin{posName: "gateway-window"}
 // openGatewayWindow 打开网关列表窗口（管理流量控制规则）。
 func openGatewayWindow(mainWin webview.WebView, mainHwnd uintptr, uiURL string, dark bool) bool {
 	return gwListWin.open(mainWin, mainHwnd, uiURL, "/gateway",
-		"网关列表 — qing", gatewayWinW, gatewayWinH, dark)
+		shellT(i18n.KeyShellTitleGateway), gatewayWinW, gatewayWinH, dark)
 }
 
 // closeGatewayWindowNow 在主窗口关闭时带走网关窗口（与断点窗口同理：不设 owner 就得手动关）。
@@ -527,7 +528,7 @@ var qrWin = childWin{posName: "qr-window"}
 
 // openQRWindow 打开二维码窗口；已存在则激活置前（内容靠 localStorage 信号 + storage 事件同步）。
 func openQRWindow(mainWin webview.WebView, mainHwnd uintptr, uiURL string, dark bool) bool {
-	return qrWin.open(mainWin, mainHwnd, uiURL, "/qr", "二维码 — qing", qrWinW, qrWinH, dark)
+	return qrWin.open(mainWin, mainHwnd, uiURL, "/qr", shellT(i18n.KeyShellTitleQr), qrWinW, qrWinH, dark)
 }
 
 // closeQRWindowNow 在主窗口关闭时带走二维码窗口（不设 owner 就得手动关，理由同断点/网关窗口）。

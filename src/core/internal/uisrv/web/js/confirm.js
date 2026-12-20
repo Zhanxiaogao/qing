@@ -36,7 +36,7 @@ function openConfirm(opt){
   if(typeof o.text === 'string') txt.textContent = o.text;
   else txt.innerHTML = o.html || '';
   const okB = $('#cfmOk'), noB = $('#cfmCancel');
-  if(okB) okB.textContent = o.okText || '删除';
+  if(okB) okB.textContent = o.okText || t('common.delete');
   const done = (v)=>{
     dlg.classList.remove('show'); if(ovl) ovl.classList.remove('show');
     if(okB) okB.onclick = null; if(noB) noB.onclick = null; if(ovl) ovl.onclick = null;

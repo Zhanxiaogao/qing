@@ -8,6 +8,7 @@ package main
 // 自绘标题栏与随主窗关闭；与重写详情窗通过同源 BroadcastChannel + localStorage 实时双向联动。
 
 import (
+	"qing/core/internal/i18n"
 	"net/url"
 
 	webview "github.com/webview/webview_go"
@@ -26,7 +27,7 @@ func openDynamicAssistWindow(mainWin webview.WebView, mainHwnd uintptr, uiURL, s
 		path = "/dynassist?sid=" + url.QueryEscape(sid)
 	}
 	if title == "" {
-		title = "变量助手 — qing"
+		title = shellT(i18n.KeyShellTitleDynAssist)
 	}
 	return dynAssistWin.open(mainWin, mainHwnd, uiURL, path, title, dynAssistWinW, dynAssistWinH, dark)
 }

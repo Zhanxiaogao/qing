@@ -9,12 +9,12 @@
 const CODEC_SUB = {
   decode: [
     { id:'base64', t:'Base64' }, { id:'url', t:'URL' }, { id:'hex', t:'Hex' },
-    { id:'html', t:'HTML 实体' }, { id:'unicode', t:'Unicode 转义' },
-    { id:'jwt', t:'JWT' }, { id:'qrcode', t:'二维码内容' },
+    { id:'html', get t(){ return t('codec.html_entity'); } }, { id:'unicode', get t(){ return t('codec.unicode_esc'); } },
+    { id:'jwt', t:'JWT' }, { id:'qrcode', get t(){ return t('codec.qrcode'); } },
   ],
   encode: [
     { id:'base64', t:'Base64' }, { id:'url', t:'URL' }, { id:'hex', t:'Hex' },
-    { id:'html', t:'HTML 实体' }, { id:'unicode', t:'Unicode 转义' },
+    { id:'html', get t(){ return t('codec.html_entity'); } }, { id:'unicode', get t(){ return t('codec.unicode_esc'); } },
   ],
   hash: [
     { id:'md5', t:'MD5' }, { id:'sha1', t:'SHA-1' }, { id:'sha224', t:'SHA-224' },
@@ -32,9 +32,9 @@ const CODEC_SUB = {
   encrypt: [ { id:'aes', t:'AES' }, { id:'des', t:'DES' }, { id:'3des', t:'3DES' } ],
   decrypt: [ { id:'aes', t:'AES' }, { id:'des', t:'DES' }, { id:'3des', t:'3DES' } ],
   view: [
-    { id:'json_fmt', t:'JSON 格式化' }, { id:'json_esc', t:'JSON 转义' },
-    { id:'json_unesc', t:'JSON 反转义' }, { id:'xml_fmt', t:'XML 格式化' },
-    { id:'url_params', t:'URL 参数视图' }, { id:'ts', t:'时间戳转换' },
+    { id:'json_fmt', get t(){ return t('codec.json_fmt'); } }, { id:'json_esc', get t(){ return t('codec.json_esc'); } },
+    { id:'json_unesc', get t(){ return t('codec.json_unesc'); } }, { id:'xml_fmt', get t(){ return t('codec.xml_fmt'); } },
+    { id:'url_params', get t(){ return t('codec.url_params'); } }, { id:'ts', get t(){ return t('codec.timestamp'); } },
   ],
 };
 
@@ -45,74 +45,74 @@ const MENU_DEFS = {
   // 落点见 SPEC §5（右键菜单 / 设置 / 拖文件 / 快捷键），不在这里出现。
   // ② 缺底层能力的项一律 disabled:true + why（点了弹原因，不用 pointer-events:none）。
   // ③ 动态规则二级用 subSource（异步返回 [{id,t,on,dis}]），见 renderSub 的扩展。
-  file: { label:'文件', items:[
-    { t:'新建HTTP', k:'Ctrl+T', act:()=>openNewRequest('http') },
-    { t:'新建HTTP报文', act:()=>openNewRequest('raw') },
-    { t:'新建WebSocket', disabled:true, why:'当前请求编辑器只支持发送 HTTP/HTTPS，尚不支持新建 WebSocket 连接' },
+  file: { get label(){ return t('menu.file'); }, items:[
+    { scId:'file.newHttp', get t(){ return t('menu.file.new_http'); }, k:'Ctrl+T', act:()=>openNewRequest('http') },
+    { scId:'file.newRaw', get t(){ return t('menu.file.new_raw'); }, act:()=>openNewRequest('raw') },
+    { get t(){ return t('menu.file.new_ws'); }, disabled:true, get why(){ return t('menu.file.new_ws_why'); } },
     { sep:true },
-    { t:'打开文件', k:'Ctrl+O', act:()=>openFileDialog() },
-    { t:'打开最近', subSource:()=>recentFileItems(), onSub:(id)=>openRecentFile(id) },
-    { t:'从剪贴板打开', k:'Shift+Ctrl+O', act:()=>openFromClipboard() },
+    { scId:'file.open', get t(){ return t('menu.file.open'); }, k:'Ctrl+O', act:()=>openFileDialog() },
+    { get t(){ return t('menu.file.open_recent'); }, subSource:()=>recentFileItems(), onSub:(id)=>openRecentFile(id) },
+    { scId:'file.openClipboard', get t(){ return t('menu.file.open_clip'); }, k:'Shift+Ctrl+O', act:()=>openFromClipboard() },
     { sep:true },
-    { t:'关闭Tab', k:'Ctrl+W', act:()=>closeCurrentTab() },
-    { t:'关闭全部Tab', k:'Shift+Ctrl+W', act:()=>closeAllTabs() },
+    { scId:'file.closeTab', get t(){ return t('menu.file.close_tab'); }, k:'Ctrl+W', act:()=>closeCurrentTab() },
+    { scId:'file.closeAllTabs', get t(){ return t('menu.file.close_all_tabs'); }, k:'Shift+Ctrl+W', act:()=>closeAllTabs() },
     { sep:true },
-    { t:'退出 qing', act:()=>{ if(typeof window.winClose !== 'function'){ toast('请直接关闭窗口'); return; } try{ window.winClose(); }catch(e){ toast('关闭窗口失败：' + (e.message || e)); } } },
+    { id:'file_quit', scId:'app.quit', get t(){ return t('menu.file.quit'); }, act:()=>{ if(typeof window.winClose !== 'function'){ toast(t('menu.file.quit_manual')); return; } try{ window.winClose(); }catch(e){ toast(t('menu.file.quit_fail', { msg: (e.message || e) })); } } },
   ]},
-  tools: { label:'工具', items:[
-    { t:'命令面板', k:'Shift+Ctrl+P', act:()=>openCommandPalette() },
+  tools: { get label(){ return t('menu.tools'); }, items:[
+    { scId:'tools.palette', get t(){ return t('menu.tools.cmd_palette'); }, k:'Shift+Ctrl+P', act:()=>openCommandPalette() },
     { sep:true },
-    { t:'代理终端', k:'Alt+T', act:()=>openToolWindow('terminal') },
-    { t:'脚本环境', act:()=>openScriptEnvDialog() },
-    { t:'MCP', act:()=>openMcpWin() },
-    { t:'cURL选项', act:()=>openToolWindow('curlopt') },
+    { scId:'tools.terminal', get t(){ return t('menu.tools.terminal'); }, k:'Alt+T', act:()=>openToolWindow('terminal') },
+    { scId:'tools.scriptEnv', get t(){ return t('menu.tools.script_env'); }, act:()=>openScriptEnvDialog() },
+    { scId:'tools.mcp', t:'MCP', act:()=>openMcpWin() },
+    { scId:'tools.curlOpt', get t(){ return t('menu.tools.curl_opt'); }, act:()=>openToolWindow('curlopt') },
     { sep:true },
-    { t:'gRPC', disabled:true, why:'当前版本没有 gRPC 协议栈（HTTP/2 帧级解析），暂不支持' },
-    { t:'Protobuf', disabled:true, why:'当前版本没有 .proto 编译与解码面板，暂不支持' },
+    { t:'gRPC', disabled:true, get why(){ return t('menu.tools.grpc_why'); } },
+    { t:'Protobuf', disabled:true, get why(){ return t('menu.tools.proto_why'); } },
     { sep:true },
-    { t:'访问令牌', act:()=>{ if(typeof window.openAISettingsModal==='function') window.openAISettingsModal('mcp'); else toast('当前环境不支持打开访问令牌设置'); } },
+    { scId:'tools.tokens', get t(){ return t('menu.tools.token'); }, act:()=>{ if(typeof window.openAISettingsModal==='function') window.openAISettingsModal('mcp'); else toast(t('menu.tools.token_unsupported')); } },
     { sep:true },
-    { t:'解码', alias:'编解码 解码', sub:CODEC_SUB.decode, onSub:(id)=>openCodec('decode', id) },
-    { t:'编码', alias:'编解码 编码', sub:CODEC_SUB.encode, onSub:(id)=>openCodec('encode', id) },
-    { t:'Hash', alias:'编解码 Hash', sub:CODEC_SUB.hash, onSub:(id)=>openCodec('hash', id) },
-    { t:'HMAC', alias:'编解码 HMAC', sub:CODEC_SUB.hmac, onSub:(id)=>openCodec('hmac', id) },
-    { t:'加密', alias:'编解码 加密', sub:CODEC_SUB.encrypt, onSub:(id)=>openCodec('encrypt', id) },
-    { t:'解密', alias:'编解码 解密', sub:CODEC_SUB.decrypt, onSub:(id)=>openCodec('decrypt', id) },
-    { t:'视图', alias:'编解码 视图', sub:CODEC_SUB.view, onSub:(id)=>openCodec('view', id) },
+    { get t(){ return t('menu.tools.decode'); }, get alias(){ return t('menu.tools.decode'); }, sub:CODEC_SUB.decode, onSub:(id)=>openCodec('decode', id) },
+    { get t(){ return t('menu.tools.encode'); }, get alias(){ return t('menu.tools.encode'); }, sub:CODEC_SUB.encode, onSub:(id)=>openCodec('encode', id) },
+    { t:'Hash', get alias(){ return 'Hash'; }, sub:CODEC_SUB.hash, onSub:(id)=>openCodec('hash', id) },
+    { t:'HMAC', get alias(){ return 'HMAC'; }, sub:CODEC_SUB.hmac, onSub:(id)=>openCodec('hmac', id) },
+    { get t(){ return t('menu.tools.encrypt'); }, get alias(){ return t('menu.tools.encrypt'); }, sub:CODEC_SUB.encrypt, onSub:(id)=>openCodec('encrypt', id) },
+    { get t(){ return t('menu.tools.decrypt'); }, get alias(){ return t('menu.tools.decrypt'); }, sub:CODEC_SUB.decrypt, onSub:(id)=>openCodec('decrypt', id) },
+    { get t(){ return t('menu.tools.view'); }, get alias(){ return t('menu.tools.view'); }, sub:CODEC_SUB.view, onSub:(id)=>openCodec('view', id) },
     { sep:true },
-    { t:'时间戳', act:()=>openToolWindow('devtools', 'ts') },
-    { t:'UUID', act:()=>openToolWindow('devtools', 'uuid') },
-    { t:'正则表达式', act:()=>openToolWindow('devtools', 'regex') },
-    { t:'二维码', act:()=>openQRWindow() },
-    { t:'IP查询', act:()=>openToolWindow('ipquery') },
+    { scId:'tools.timestamp', get t(){ return t('menu.tools.ts'); }, act:()=>openToolWindow('devtools', 'ts') },
+    { scId:'tools.uuid', t:'UUID', act:()=>openToolWindow('devtools', 'uuid') },
+    { scId:'tools.regex', get t(){ return t('menu.tools.regex'); }, act:()=>openToolWindow('devtools', 'regex') },
+    { scId:'tools.qrcode', get t(){ return t('menu.tools.qr'); }, act:()=>openQRWindow() },
+    { scId:'tools.ipquery', get t(){ return t('menu.tools.ipquery'); }, act:()=>openToolWindow('ipquery') },
   ]},
-  view: { label:'视图', items:[
-    { t:'工作台', k:'F1', act:()=>switchToolRail('workbench') },
-    { t:'集合', k:'F2', act:()=>toggleCollectionsPane() },
-    { t:'环境变量', k:'F3', act:()=>toggleEnvsPane() },
-    { t:'历史', k:'F4', act:()=>toggleHistoryPane() },
-    { t:'设备', k:'F5', disabled:true, why:'当前版本只有只读设备列表，没有独立设备面板' },
-    { t:'工具箱', k:'F6', act:()=>openToolWindow('codec') },
+  view: { get label(){ return t('menu.view'); }, items:[
+    { scId:'view.workbench', get t(){ return t('menu.view.workbench'); }, k:'F1', act:()=>switchToolRail('workbench') },
+    { scId:'view.collections', get t(){ return t('menu.view.collections'); }, k:'F2', act:()=>toggleCollectionsPane() },
+    { scId:'view.envs', get t(){ return t('menu.view.envs'); }, k:'F3', act:()=>toggleEnvsPane() },
+    { scId:'view.history', get t(){ return t('menu.view.history'); }, k:'F4', act:()=>toggleHistoryPane() },
+    { scId:'view.devices', get t(){ return t('menu.view.devices'); }, k:'F5', disabled:true, get why(){ return t('menu.view.devices_why'); } },
+    { scId:'view.toolbox', get t(){ return t('menu.view.toolbox'); }, k:'F6', act:()=>openToolWindow('codec') },
     { sep:true },
     // 文案随侧栏状态变化并真正展开/收起
-    { get t(){ return sideBarOpenName() ? '收起侧边栏' : '展开侧边栏'; },
+    { scId:'view.sidebar', get t(){ return t(sideBarOpenName() ? 'menu.view.collapse_sidebar' : 'menu.view.expand_sidebar'); },
       k:'Shift+Ctrl+[', act:()=>toggleSideBar() },
-    { get t(){ return state.layout === 'horizontal' ? '垂直布局' : '水平布局'; },
+    { scId:'view.layout', get t(){ return t(state.layout === 'horizontal' ? 'menu.view.layout_v' : 'menu.view.layout_h'); },
       k:'Shift+Ctrl+]', act:()=>applyLayout(state.layout === 'horizontal' ? 'vertical' : 'horizontal', true) },
-    { t:'禅模式', k:'F11', tick:()=>!!(typeof zenOn !== 'undefined' && zenOn), act:()=>toggleZenMode() },
+    { scId:'view.zen', get t(){ return t('menu.view.zen'); }, k:'F11', tick:()=>!!(typeof zenOn !== 'undefined' && zenOn), act:()=>toggleZenMode() },
     { sep:true },
-    { t:'自定义快捷栏', disabled:true, why:'当前版本没有自定义快捷栏（工具条图标自定义），暂不支持' },
-    { t:'自定义快捷键', act:()=>{ if(typeof openShortcutDrawer==='function') openShortcutDrawer(); } },
+    { scId:'view.quickbar', get t(){ return t('menu.view.quickbar'); }, act:()=>{ if(typeof openQuickBarDlg==='function') openQuickBarDlg(); } },
+    { scId:'view.shortcuts', get t(){ return t('menu.view.shortcuts'); }, act:()=>{ if(typeof openShortcutDrawer==='function') openShortcutDrawer(); } },
     { sep:true },
-    { t:'放大', k:'Ctrl+=', act:()=>zoomStep(1) },
-    { t:'缩小', k:'Ctrl+-', act:()=>zoomStep(-1) },
-    { t:'重置缩放', k:'Ctrl+0', act:()=>zoomReset() },
+    { scId:'view.zoomIn', get t(){ return t('menu.view.zoom_in'); }, k:'Ctrl+=', act:()=>zoomStep(1) },
+    { scId:'view.zoomOut', get t(){ return t('menu.view.zoom_out'); }, k:'Ctrl+-', act:()=>zoomStep(-1) },
+    { scId:'view.zoomReset', get t(){ return t('menu.view.zoom_reset'); }, k:'Ctrl+0', act:()=>zoomReset() },
   ]},
-  debug: { label:'调试', items:[
+  debug: { get label(){ return t('menu.debug'); }, items:[
     // ：原来 act 直接用 menuCfg.capturing 取反，
     // 但该值在首次点开菜单前可能是 undefined ⇒ !undefined = true ⇒ 永远只能「开始」，
     // 抓包中再点也不会暂停。改成**点的时候现取**（/api/proxy/config），拿不到才退回缓存。
-    { t:'运行', k:'Ctrl+G', tick:()=>!!menuCfg().capturing, keepOpen:true,
+    { scId:'debug.capture', get t(){ return t('menu.debug.run'); }, k:'Ctrl+G', tick:()=>!!menuCfg().capturing, keepOpen:true,
       act:()=>{
         const cached = menuCfg().capturing;
         return fetch(CORE + '/api/proxy/config', { cache:'no-store' })
@@ -123,7 +123,7 @@ const MENU_DEFS = {
           })
           .catch(()=> setCapturing(!cached));
       } },
-    { t:'SSL代理', k:'Ctrl+Alt+P', act:()=>openSSLWindowIfSupported() },
+    { scId:'debug.sslWin', get t(){ return t('menu.debug.ssl'); }, k:'Ctrl+Alt+P', act:()=>openSSLWindowIfSupported() },
     { sep:true },
     { get t(){ return ruleSubTitle('mirror'); }, dot:()=>ruleEngineEnabled('mirror'), subSource:()=>ruleSubItems('mirror'), onSub:(id)=>ruleSubAction('mirror', id) },
     { get t(){ return ruleSubTitle('gateway'); }, dot:()=>ruleEngineEnabled('gateway'), subSource:()=>ruleSubItems('gateway'), onSub:(id)=>ruleSubAction('gateway', id) },
@@ -132,66 +132,67 @@ const MENU_DEFS = {
     { get t(){ return ruleSubTitle('script'); }, dot:()=>ruleEngineEnabled('script'), subSource:()=>ruleSubItems('script'), onSub:(id)=>ruleSubAction('script', id) },
     { sep:true },
     { get t(){ return ruleSubTitle('reverseproxy'); }, dot:()=>ruleEngineEnabled('reverseproxy'), subSource:()=>ruleSubItems('reverseproxy'), onSub:(id)=>ruleSubAction('reverseproxy', id) },
-    { t:'访问控制', subSource:()=>accessControlItems(), onSub:(id)=>accessControlAction(id) },
+    { get t(){ return t('menu.debug.access_ctrl'); }, subSource:()=>accessControlItems(), onSub:(id)=>accessControlAction(id) },
     { get t(){ return ruleSubTitle('throttle'); }, dot:()=>ruleEngineEnabled('throttle'), subSource:()=>ruleSubItems('throttle'), onSub:(id)=>ruleSubAction('throttle', id) },
     { get t(){ return ruleSubTitle('hosts'); }, dot:()=>ruleEngineEnabled('hosts'), subSource:()=>ruleSubItems('hosts'), onSub:(id)=>ruleSubAction('hosts', id) },
     // （复核 P1#10）：SPEC §1.4 #11 与 §9.2 定板是**置灰**，
     // 不做成可点二级（可点会让人以为能用）。
-    { t:'报告服务器', disabled:true, why:'报告服务器当前版本未实现（需把 HAR 主动 POST 到用户自建服务）' },
+    { get t(){ return t('menu.debug.report_srv'); }, disabled:true, get why(){ return t('menu.debug.report_srv_why'); } },
     { sep:true },
-    { t:'设备', subSource:()=>deviceSubItems(), onSub:(id)=>deviceSubAction(id) },
-    { t:'DNS缓存', disabled:true, why:'qing 的 DNS 解析走系统解析器、无独立缓存层，此开关收益接近零' },
-    { t:'极速模式', k:'F9', tick:()=>capturePerf === 'low', keepOpen:true, act:()=>toggleTurboMode() },
-    { t:'无痕模式', k:'F10', tick:()=>!!menuCfg().incognito, keepOpen:true, act:()=>toggleIncognito() },
+    { get t(){ return t('menu.view.devices'); }, subSource:()=>deviceSubItems(), onSub:(id)=>deviceSubAction(id) },
+    { get t(){ return t('menu.debug.dns_cache'); }, disabled:true, get why(){ return t('menu.debug.dns_cache_why'); } },
+    { scId:'debug.turbo', get t(){ return t('menu.debug.turbo'); }, k:'F9', tick:()=>capturePerf === 'low', keepOpen:true, act:()=>toggleTurboMode() },
+    { scId:'debug.incognito', get t(){ return t('menu.debug.incognito'); }, k:'F10', tick:()=>!!menuCfg().incognito, keepOpen:true, act:()=>toggleIncognito() },
   ]},
-  proxy: { label:'代理', items:[
-    { t:'系统代理', k:'F12', tick:()=>!!sysProxyOn, act:()=>setSystemProxy(!sysProxyOn) },
-    { t:'自动启用', tick:()=>!!menuCfg().autoDebug, act:()=>toggleAutoDebug() },
+  proxy: { get label(){ return t('menu.proxy'); }, items:[
+    { scId:'proxy.sysproxy', get t(){ return t('menu.proxy.system'); }, k:'F12', tick:()=>!!sysProxyOn, act:()=>setSystemProxy(!sysProxyOn) },
+    { scId:'proxy.autoDebug', get t(){ return t('menu.proxy.auto_enable'); }, tick:()=>!!menuCfg().autoDebug, act:()=>toggleAutoDebug() },
     { sep:true },
-    { t:'修改端口号', act:()=>openPortEditor() },
+    { scId:'proxy.port', get t(){ return t('menu.proxy.edit_port'); }, act:()=>openPortEditor() },
     { sep:true },
-    { t:'Web代理', tick:()=>menuCfg().proxyType !== 'socks5', act:()=>setProxyType('http') },
-    { t:'Socks代理', tick:()=>menuCfg().proxyType === 'socks5', act:()=>setProxyType('socks5') },
+    { get t(){ return t('menu.proxy.web'); }, tick:()=>menuCfg().proxyType !== 'socks5', act:()=>setProxyType('http') },
+    { get t(){ return t('menu.proxy.socks'); }, tick:()=>menuCfg().proxyType === 'socks5', act:()=>setProxyType('socks5') },
     { sep:true },
-    { t:'代理规则', sub:[
+    { id:'proxy_rules', get t(){ return t('menu.proxy.rules'); }, sub:[
         { id:'r1', t:'ip:port' },
         { id:'r2', t:'http=http://ip:port;https=http://ip:port' },
         { id:'r3', t:'http=ip:port;https=ip:port' },
       ], subActive:()=>'r' + (menuCfg().sysProxyRule || 1),
       onSub:(id)=>proxyRuleAction(id) },
-    { t:'配置回环', tick:()=>menuCfg().sysProxyLoopback !== false, act:()=>toggleSysProxyLoopback() },
+    { get t(){ return t('menu.proxy.loopback'); }, tick:()=>menuCfg().sysProxyLoopback !== false, act:()=>toggleSysProxyLoopback() },
     { sep:true },
-    { t:'二级代理', subSource:()=>upstreamProxyItems(), onSub:(id)=>upstreamProxyAction(id) },
+    { get t(){ return t('menu.proxy.upstream'); }, subSource:()=>upstreamProxyItems(), onSub:(id)=>upstreamProxyAction(id) },
   ]},
-  cert: { label:'证书', items:[
+  cert: { get label(){ return t('menu.cert'); }, items:[
     // （用户验收 #3 / 定板）：原来「查看CA证书」和「管理CA证书」
     // 都调 openCertDrawer，是同一个入口的两个名字。合并成一项「管理CA证书」，
     // 位置放到「安装」分组之前（先管理再看/装，符合从总到分的顺序）。
-    { t:'管理CA证书', act:()=>openCertDrawer() },
+    { scId:'cert.manage', get t(){ return t('menu.cert.manage'); }, act:()=>openCertDrawer() },
     { sep:true },
-    { t:'安装CA证书到本机', act:()=>installCertLocal() },
-    { t:'安装CA证书到Android设备', act:()=>installCertAndroid() },
-    { t:'安装CA证书到iOS设备', act:()=>installCertIOS() },
-    { t:'安装CA证书到Firefox浏览器', act:()=>installCertFirefox() },
-    { t:'安装CA证书到Java VM', act:()=>installCertJavaVM() },
+    { id:'cert_local', get t(){ return t('menu.cert.install_local'); }, act:()=>installCertLocal() },
+    { id:'cert_android', get t(){ return t('menu.cert.install_android'); }, act:()=>installCertAndroid() },
+    { id:'cert_ios', get t(){ return t('menu.cert.install_ios'); }, act:()=>installCertIOS() },
+    { id:'cert_ff', get t(){ return t('menu.cert.install_firefox'); }, act:()=>installCertFirefox() },
+    { id:'cert_java', get t(){ return t('menu.cert.install_java'); }, act:()=>installCertJavaVM() },
     { sep:true },
-    { t:'导出CA证书', sub:[
-        { id:'crt', t:'导出CA公钥证书(.crt)' },
-        { id:'pem', t:'导出CA公钥证书(.pem)' },
-        { id:'zero', t:'导出CA公钥证书(.0)' },
+    { id:'cert_export', get t(){ return t('menu.cert.export'); }, sub:[
+        { id:'mobileconfig', get t(){ return t('menu.cert.exp_mobileconfig'); } },
+        { id:'crt', get t(){ return t('menu.cert.exp_crt'); } },
+        { id:'pem', get t(){ return t('menu.cert.exp_pem'); } },
+        { id:'zero', get t(){ return t('menu.cert.exp_zero'); } },
         { sep:true },
-        { id:'p12', t:'导出CA证书(.p12)' },
+        { id:'p12', get t(){ return t('menu.cert.exp_p12'); } },
       ], onSub:(id)=>exportCACert(id) },
     { sep:true },
-    { t:'SSL证书', act:()=>openSSLWindowIfSupported() },
+    { get t(){ return t('menu.cert.ssl'); }, act:()=>openSSLWindowIfSupported() },
   ]},
-  help: { label:'帮助', items:[
-    { t:'快捷键', act:()=>{ if(typeof openShortcutDrawer==='function') openShortcutDrawer(); } },
-    { t:'文档', disabled:true, why:'正在检查文档目录', act:()=>openDocsFolder() },
-    { t:'问题反馈', act:()=>openFeedbackPage() },
+  help: { get label(){ return t('menu.help'); }, items:[
+    { scId:'view.shortcuts', get t(){ return t('menu.help.shortcuts'); }, act:()=>{ if(typeof openShortcutDrawer==='function') openShortcutDrawer(); } },
+    { id:'help_docs', get t(){ return t('menu.help.docs'); }, disabled:true, get why(){ return t('help.docs_checking'); }, act:()=>openDocsFolder() },
+    { scId:'help.feedback', get t(){ return t('menu.help.feedback'); }, act:()=>openFeedbackPage() },
     { sep:true },
-    { t:'关于 qing', act:()=>openAboutDialog() },
-    { t:'检查更新…', act:()=>openUpdateCheckDialog() },
+    { scId:'help.about', get t(){ return t('menu.help.about'); }, act:()=>openAboutDialog() },
+    { scId:'help.update', get t(){ return t('menu.help.check_update'); }, act:()=>openUpdateCheckDialog() },
   ]},
 };
 
@@ -215,14 +216,14 @@ function openRulesDrawer(){ ensureRulesDrawerOpen(); }
 // ---------- 独立工具窗（terminal / codec / devtools / ipquery / curlopt / reverseproxy）----------
 // 桌面壳 Bind 的函数名 → 路由。新增窗口时同步改 core/cmd/desktop/main.go 与 shellapi.Specs。
 const TOOL_WIN_BIND = {
-  terminal:    { fn:'openTerminalWindow',     route:'/terminal',     title:'代理终端' },
-  codec:       { fn:'openCodecWindow',        route:'/codec',        title:'工具箱' },
-  devtools:    { fn:'openDevToolsWindow',     route:'/devtools',     title:'开发小工具' },
-  ipquery:     { fn:'openIPQueryWindow',      route:'/ipquery',      title:'IP 查询' },
-  curlopt:     { fn:'openCurlOptWindow',      route:'/curlopt',      title:'cURL 选项' },
-  reverseproxy:{ fn:'openReverseProxyWindow', route:'/reverseproxy', title:'反向代理' },
-  upstream:    { fn:'openUpstreamWindow',     route:'/upstream',     title:'二级代理' },
-  shortcuts:   { fn:'openShortcutsWindow',    route:'/shortcuts',    title:'快捷键' },
+  terminal:    { fn:'openTerminalWindow',     route:'/terminal',     get title(){ return t('win.title.terminalwin'); } },
+  codec:       { fn:'openCodecWindow',        route:'/codec',        get title(){ return t('win.title.codecwin'); } },
+  devtools:    { fn:'openDevToolsWindow',     route:'/devtools',     get title(){ return t('win.title.devtoolswin'); } },
+  ipquery:     { fn:'openIPQueryWindow',      route:'/ipquery',      get title(){ return t('win.title.ipquerywin'); } },
+  curlopt:     { fn:'openCurlOptWindow',      route:'/curlopt',      get title(){ return t('win.title.curloptwin'); } },
+  reverseproxy:{ fn:'openReverseProxyWindow', route:'/reverseproxy', get title(){ return t('win.title.reverseproxywin'); } },
+  upstream:    { fn:'openUpstreamWindow',     route:'/upstream',     get title(){ return t('win.title.upstreamwin'); } },
+  shortcuts:   { fn:'openShortcutsWindow',    route:'/shortcuts',    get title(){ return t('win.title.shortcutswin'); } },
 };
 
 // openNativeWin 打开 Go 侧裸 Bind 的独立窗口（window.openXxxWindow）。
@@ -230,14 +231,14 @@ const TOOL_WIN_BIND = {
 function openNativeWin(bindName, label){
   const fn = window[bindName];
   if(typeof fn !== 'function'){
-    toast((label || '该') + '窗口需要在桌面端打开');
+    toast(t('win.open_desktop_only', { label: (label || t('win.this_prefix')) }));
     return false;
   }
   try{
     const ok = !!fn();
-    if(!ok) toast('当前环境不支持独立窗口');
+    if(!ok) toast(t('win.no_standalone'));
     return ok;
-  }catch(e){ toast('打开' + (label || '') + '窗口失败：' + (e.message || e)); return false; }
+  }catch(e){ toast(t('win.open_failed_msg', { label: (label || ''), msg: (e.message || e) })); return false; }
 }
 
 // openToolWindow 打开一个工具窗口；tab 用于「一个窗口多个页签」（devtools）。
@@ -255,21 +256,21 @@ function openCodec(op, algo){
 
 function openToolWindow(kind, tab){
   const spec = TOOL_WIN_BIND[kind];
-  if(!spec){ toast('未知工具窗口：' + kind); return false; }
+  if(!spec){ toast(t('win.unknown_tool', { kind: kind })); return false; }
   if(tab){
     // 追加时间戳确保连续两次选择同一算法也能触发已开子窗的 storage 事件
     try{ localStorage.setItem('qing.tool.tab.' + kind, String(tab) + '@' + Date.now()); }catch(e){}
   }
   const fn = window[spec.fn];
   if(typeof fn !== 'function'){
-    toast(spec.title + '窗口需要在桌面端打开');
+    toast(t('win.open_desktop_only', { label: spec.title }));
     return false;
   }
   try{
     const ok = !!fn();
-    if(!ok) toast('当前环境不支持独立窗口');
+    if(!ok) toast(t('win.no_standalone'));
     return ok;
-  }catch(e){ toast('打开' + spec.title + '失败：' + (e.message || e)); return false; }
+  }catch(e){ toast(t('win.open_failed_msg', { label: spec.title, msg: (e.message || e) })); return false; }
 }
 
 // ---------- 文件菜单：新建请求 / 打开 / 最近 ----------
@@ -290,7 +291,7 @@ function openNewRequest(mode){
 // 三个入口共用同一套 DOM，避免维护第二个编辑器（与 rpdOpen 的字段完全一致）。
 function rpdOpenBlank(mode){
   const dlg = document.getElementById('rpdDlg');
-  if(!dlg){ toast('请求编辑器不可用'); return; }
+  if(!dlg){ toast(t('req.editor_unavailable')); return; }
   mode = mode || 'http';
   const isRaw = mode === 'raw';
   const isWs = mode === 'ws';
@@ -309,12 +310,12 @@ function rpdOpenBlank(mode){
   const bt = document.getElementById('rpdBody');
   bt.value = '';
   bt.disabled = isWs;
-  bt.placeholder = isWs ? '（WebSocket 不发送请求体）' : '（无请求体）';
+  bt.placeholder = t(isWs ? 'req.ws_no_body' : 'req.no_body');
   document.getElementById('rpdBodyHint').textContent = isWs
-    ? '请求体：WebSocket 握手不带体'
-    : '请求体（文本）';
+    ? t('req.body_ws_label')
+    : t('req.body_text_label');
   document.getElementById('rpdWarn').textContent = isWs
-    ? 'WebSocket 新建：发出后按握手 + 帧收发处理，暂不支持在编辑器里改帧'
+    ? t('req.ws_note')
     : '';
 
   // 原始报文区：只在 raw 模式显示（DOM 里没有就临时插一个，避免动 HTML 结构）
@@ -325,7 +326,7 @@ function rpdOpenBlank(mode){
       rawBox.id = 'rpdRawBox';
       rawBox.className = 'rpd-row';
       rawBox.innerHTML = '<textarea class="rpd-ta" id="rpdRawText" spellcheck="false" '
-        + 'placeholder="粘贴整段请求报文（例如 POST /api/x HTTP/1.1 换行 Host: a.com 换行换行 {...}）"></textarea>';
+        + 'placeholder="' + esc(t('req.raw_ph')) + '"></textarea>';
       const body = dlg.querySelector('.rpd-body');
       if(body) body.insertBefore(rawBox, body.firstChild);
     }
@@ -388,9 +389,9 @@ function rpdParseRaw(text){
 
 // openFileDialog 打开文件选择框（HAR / .flow 自动识别）。
 function openFileDialog(){
-  if(typeof importFlowsFile !== 'function'){ toast('当前环境不支持导入'); return; }
+  if(typeof importFlowsFile !== 'function'){ toast(t('io.import_unsupported')); return; }
   try{ importFlowsFile('auto'); }
-  catch(e){ toast('打开文件失败：' + (e.message || e)); }
+  catch(e){ toast(t('io.open_failed', { msg: (e.message || e) })); }
 }
 
 // ---------- 最近打开的文件（localStorage，最多 10 条）----------
@@ -417,7 +418,7 @@ function recentFilesPush(path, name){
 }
 function recentFilesClear(){
   try{ localStorage.removeItem(RECENT_FILES_KEY); }catch(e){}
-  toast('已清除最近打开记录');
+  toast(t('recent.cleared'));
 }
 function isAbsPath(p){ return /^(?:[a-zA-Z]:[\\/]|\\\\|\/)/.test(String(p || '')); }
 
@@ -425,12 +426,12 @@ function isAbsPath(p){ return /^(?:[a-zA-Z]:[\\/]|\\\\|\/)/.test(String(p || '')
 // 有真实路径的记录直接可点（按路径重开文件标签）；旧版只有文件名的记录置灰。
 function recentFileItems(){
   const arr = recentFilesLoad();
-  if(!arr.length) return [{ id:'__empty', t:'（暂无记录）', dis:true }, { id:'__clear', t:'清除' }];
+  if(!arr.length) return [{ id:'__empty', t:t('recent.empty'), dis:true }, { id:'__clear', t:t('jank.clear_btn') }];
   const items = arr.map((x, i) => isAbsPath(x.path)
     ? ({ id:'f' + i, t: x.name || x.path })
-    : ({ id:'f' + i, t: x.name || x.path, dis:true, why:'这条记录没有可用的文件路径；请使用「打开文件」重新选择' }));
+    : ({ id:'f' + i, t: x.name || x.path, dis:true, why:t('recent.no_path_why') }));
   items.push({ sep:true });
-  items.push({ id:'__clear', t:'清除' });
+  items.push({ id:'__clear', t:t('jank.clear_btn') });
   return items;
 }
 function openRecentFile(id){
@@ -439,9 +440,9 @@ function openRecentFile(id){
   const idx = parseInt(String(id).replace('f', ''), 10);
   const arr = recentFilesLoad();
   const rec = arr[idx];
-  if(!rec){ toast('记录已失效'); return; }
+  if(!rec){ toast(t('recent.invalid')); return; }
   if(isAbsPath(rec.path)){ openFileTabByPath(rec.path); return; }
-  toast('这条记录没有可用的文件路径，请用「打开文件」重新选择');
+  toast(t('recent.no_path_why'));
 }
 
 // ---------- 从剪贴板打开 ----------
@@ -453,14 +454,14 @@ function openRecentFile(id){
 function openFromClipboard(){
   const done = (text)=>{
     const s = String(text || '').trim();
-    if(!s){ toast('剪贴板是空的'); return; }
+    if(!s){ toast(t('clip.empty')); return; }
     let obj = null;
     if(s[0] === '{' || s[0] === '['){
       try{ obj = JSON.parse(s); }catch(e){ obj = null; }
     }
     if(obj){
-      if(obj.log && Array.isArray(obj.log.entries)){ openMemoryFileTab(s, '剪贴板导入', 'har'); return; }
-      if(obj.format === 'qing.flow/1' || (obj.id && obj.method && obj.url)){ openMemoryFileTab(s, '剪贴板导入', 'flow'); return; }
+      if(obj.log && Array.isArray(obj.log.entries)){ openMemoryFileTab(s, t('clip.import_name'), 'har'); return; }
+      if(obj.format === 'qing.flow/1' || (obj.id && obj.method && obj.url)){ openMemoryFileTab(s, t('clip.import_name'), 'flow'); return; }
     }
     if(/^curl(\.exe)?\s+/i.test(s) && window.QRest && typeof window.QRest.importCurlText === 'function'){
       window.QRest.importCurlText(s);
@@ -471,28 +472,28 @@ function openFromClipboard(){
       openNewRequest('raw');
       return;
     }
-    toast('无法识别剪贴板内容（支持 HAR / .flow / 原始 HTTP 报文）');
+    toast(t('clip.unrecognized'));
   };
   try{
     if(navigator.clipboard && navigator.clipboard.readText){
-      navigator.clipboard.readText().then(done, ()=>toast('读取剪贴板失败（可能没有权限）'));
+      navigator.clipboard.readText().then(done, ()=>toast(t('clip.read_fail')));
       return;
     }
   }catch(e){}
-  toast('当前环境不支持读取剪贴板');
+  toast(t('clip.unsupported'));
 }
 
 // ---------- 关闭 Tab（映射到列表标签）----------
 function closeCurrentTab(){
   const key = state.listTab;
-  if(!key || (String(key).indexOf('batch:') !== 0 && !/^(api|coll|env):/.test(String(key)))){ toast('当前标签不可关闭'); return; }
+  if(!key || (String(key).indexOf('batch:') !== 0 && !/^(api|coll|env):/.test(String(key)))){ toast(t('tab.cannot_close')); return; }
   if(typeof closeListTab === 'function') closeListTab(key);
 }
 function closeAllTabs(){
   const keys = (state.openTabs || []).slice();
-  if(!keys.length){ toast('没有可关闭的标签'); return; }
+  if(!keys.length){ toast(t('tab.none_to_close')); return; }
   keys.forEach(id => { if(typeof closeListTab === 'function') closeListTab('batch:' + id); });
-  toast('已关闭 ' + keys.length + ' 个标签');
+  toast(t('tab.closed_count', { n: keys.length }));
 }
 
 // ---------- 命令面板（主窗覆盖层）----------
@@ -509,10 +510,10 @@ function commandPaletteItems(){
   // · 安装证书到各平台 —— 会改系统/设备信任库。
   // 这些在菜单里照旧保留，只是不进面板。
   const PALETTE_DENY = new Set([
-    '退出 qing', '关闭全部Tab', '关闭全部 Tab',
-    '导出CA证书',
-    '安装CA证书到本机', '安装CA证书到Android设备', '安装CA证书到iOS设备',
-    '安装CA证书到Firefox浏览器', '安装CA证书到Java VM',
+    '退出 qing', '关闭全部Tab', '关闭全部 Tab', // i18n-ignore: legacy menu title match
+    '导出CA证书', // i18n-ignore: legacy menu title match
+    '安装CA证书到本机', '安装CA证书到Android设备', '安装CA证书到iOS设备', // i18n-ignore: legacy menu title match
+    '安装CA证书到Firefox浏览器', '安装CA证书到Java VM', // i18n-ignore: legacy menu title match
   ]);
   Object.keys(MENU_DEFS).forEach(key => {
     const def = MENU_DEFS[key];
@@ -524,7 +525,7 @@ function commandPaletteItems(){
       // ：「代理规则」有**静态 sub** + 破坏性 onSub
       // （proxyRuleAction('r1') 会静默 PUT sysProxyRule=1，改系统代理的 ProxyServer 写法）。
       // 用户只是打关键字回车，不该被改系统代理配置。整条不进面板。
-      if(itTitle === '代理规则') return;
+      if(itTitle === '代理规则' || it.id === 'proxy_rules') return; // i18n-ignore: legacy menu title match
       // （用户验收 #3 实测）：光靠 label 会漏掉用户直觉词 ——
       // 「编解码」是分组名，而条目叫「解码」「编码」，搜「编解码」0 命中；
       // 同理搜「base64」「sha256」也搜不到（那些是二级里的算法名）。
@@ -540,12 +541,12 @@ function commandPaletteItems(){
       if(it.alias) aliases.push(it.alias);
       out.push({
         label: def.label + ' › ' + it.t,
-        key: it.k || '',
+        key: (window.QSC && typeof QSC.menuShortcut === 'function') ? QSC.menuShortcut(key, it) : (it.k || ''),
         aliases: aliases,
         disabled: !!it.disabled,
         why: it.why || '',
         run: () => {
-          if(it.disabled){ toast(it.why || '当前版本不支持'); return; }
+          if(it.disabled){ toast(it.why || t('io.unsupported_version')); return; }
           if(typeof it.act === 'function'){ it.act(); return; }
           // ：带二级的项（解码/编码/Hash/HMAC/加密/解密/视图）
           // 只有 sub + onSub、**没有 act** ⇒ 原来直接 toast「需要在菜单里展开」，
@@ -554,17 +555,18 @@ function commandPaletteItems(){
           if(typeof it.onSub === 'function'){
             const first = (Array.isArray(it.sub) && it.sub.length) ? it.sub[0] : null;
             if(first && first.id) it.onSub(first.id);
-            else toast('该项需要在菜单里展开');
+            else toast(t('cp.expand_in_menu'));
             return;
           }
-          if(typeof it.subSource === 'function'){ toast('该项需要在菜单里展开'); return; }
-          toast('该项需要在菜单里展开');
+          if(typeof it.subSource === 'function'){ toast(t('cp.expand_in_menu')); return; }
+          toast(t('cp.expand_in_menu'));
         },
       });
     });
   });
-  out.push({ label:'设置 › 打开设置', key:'', run:()=>openSettingsWindowIfSupported() });
-  out.push({ label:'设置 › 快捷键', key:'', run:()=>{ if(typeof openShortcutDrawer==='function') openShortcutDrawer(); } });
+  out.push({ label:t('cp.open_settings'), key:(window.QSC ? QSC.getTextPlain('app.settings') : ''), run:()=>openSettingsWindowIfSupported() });
+  out.push({ label:t('cp.quickbar'), key:(window.QSC ? QSC.getTextPlain('view.quickbar') : ''), run:()=>{ if(typeof openQuickBarDlg==='function') openQuickBarDlg(); } });
+  out.push({ label:t('cp.shortcuts'), key:(window.QSC ? QSC.getTextPlain('view.shortcuts') : ''), run:()=>{ if(typeof openShortcutDrawer==='function') openShortcutDrawer(); } });
   return out;
 }
 
@@ -596,8 +598,8 @@ function cmdPaletteRender(){
     // 空查询与「搜了但没命中」给不同提示，否则用户分不清是没输入还是没结果
     const q = _cmdPaletteQuery.trim();
     box.innerHTML = q
-      ? '<div class="cp-empty">没有匹配的项</div>'
-      : '<div class="cp-empty">输入关键字搜索命令（菜单项 / 设置）</div>';
+      ? '<div class="cp-empty">' + esc(t('cp.no_match')) + '</div>'
+      : '<div class="cp-empty">' + esc(t('cp.hint')) + '</div>';
     return;
   }
   box.innerHTML = list.map((it, i) => {
@@ -613,7 +615,7 @@ function cmdPaletteRun(){
   const it = list[_cmdPaletteSel];
   if(!it) return;
   closeCommandPalette();
-  try{ it.run(); }catch(e){ toast('执行失败：' + (e.message || e)); }
+  try{ it.run(); }catch(e){ toast(t('cp.exec_fail', { msg: (e.message || e) })); }
 }
 function openCommandPalette(){
   const ov = document.getElementById('cmdPalette');
@@ -681,7 +683,7 @@ function zoomApply(v, silent){
   }
   // 兜底：宿主不支持时用 CSS zoom（WebView2 与 Chromium 都认）
   try{ document.documentElement.style.zoom = (z === 1) ? '' : String(z); }catch(e){}
-  if(!silent) toast('缩放：' + Math.round(z * 100) + '%');
+  if(!silent) toast(t('view.zoom_toast', { pct: Math.round(z * 100) }));
 }
 function restoreZoom(){
   const z = zoomCurrent();
@@ -777,14 +779,14 @@ function menuCfgRefresh(){
 // 五个规则引擎的形状完全一致：启用/禁用 + 规则清单（带✓）+ 添加规则 + 管理规则。
 // 父项文案随启用状态动态切换（已启用时显示「禁用」），使用 getter 实时计算。
 const RULE_META = {
-  mirror:       { label:'镜像',       win:'/mirror',       addKey:'qing.mirror.add',   shortcut:'Ctrl+Shift+M',     addShortcut:'',            manageShortcut:'' },
-  gateway:      { label:'网关',       win:'/gateway',      addKey:'qing.gw.new',       shortcut:'Ctrl+Shift+G',     addShortcut:'Shift+Alt+G', manageShortcut:'Alt+G' },
-  rewrite:      { label:'重写',       win:'/rewrite',      addKey:'qing.rewrite.add',  shortcut:'Ctrl+Shift+K',     addShortcut:'Shift+Alt+K', manageShortcut:'Alt+K' },
-  breakpoint:   { label:'断点',       win:'/breakpoint',   addKey:'qing.bp.new',       shortcut:'Ctrl+Shift+B',     addShortcut:'Shift+Alt+B', manageShortcut:'Alt+B' },
-  script:       { label:'脚本',       win:'/script',       addKey:'qing.script.add',   shortcut:'Shift+Ctrl+Alt+P', addShortcut:'',            manageShortcut:'' },
-  throttle:     { label:'网络限制',   win:'/throttlewin',  addKey:'qing.throttle.add', shortcut:'Ctrl+Shift+J',     addShortcut:'',            manageShortcut:'' },
-  hosts:        { label:'Hosts 管理', win:'/hostswin',     addKey:'qing.hosts.add',    shortcut:'',                 addShortcut:'',            manageShortcut:'' },
-  reverseproxy: { label:'反向代理',   win:'/reverseproxy', addKey:'qing.rp.add',       shortcut:'',                 addShortcut:'',            manageShortcut:'' },
+  mirror:       { get label(){ return t('rule.label.mirror'); },       win:'/mirror',       addKey:'qing.mirror.add',   shortcut:'Ctrl+Shift+M',     addShortcut:'',            manageShortcut:'' },
+  gateway:      { get label(){ return t('rule.label.gateway'); },       win:'/gateway',      addKey:'qing.gw.new',       shortcut:'Ctrl+Shift+G',     addShortcut:'Shift+Alt+G', manageShortcut:'Alt+G' },
+  rewrite:      { get label(){ return t('rule.label.rewrite'); },       win:'/rewrite',      addKey:'qing.rewrite.add',  shortcut:'Ctrl+Shift+K',     addShortcut:'Shift+Alt+K', manageShortcut:'Alt+K' },
+  breakpoint:   { get label(){ return t('rule.label.breakpoint'); },       win:'/breakpoint',   addKey:'qing.bp.new',       shortcut:'Ctrl+Shift+B',     addShortcut:'Shift+Alt+B', manageShortcut:'Alt+B' },
+  script:       { get label(){ return t('rule.label.script'); },       win:'/script',       addKey:'qing.script.add',   shortcut:'Shift+Ctrl+Alt+P', addShortcut:'',            manageShortcut:'' },
+  throttle:     { get label(){ return t('rule.label.throttle'); },   win:'/throttlewin',  addKey:'qing.throttle.add', shortcut:'Alt+J',            addShortcut:'',            manageShortcut:'' },
+  hosts:        { get label(){ return t('rule.label.hosts'); }, win:'/hostswin',     addKey:'qing.hosts.add',    shortcut:'',                 addShortcut:'',            manageShortcut:'' },
+  reverseproxy: { get label(){ return t('rule.label.reverseproxy'); },   win:'/reverseproxy', addKey:'qing.rp.add',       shortcut:'',                 addShortcut:'',            manageShortcut:'' },
 };
 
 const _ruleEnabledCache = {};
@@ -823,7 +825,7 @@ function ruleSubTitle(kind){
 }
 
 function ruleDisplayName(rl, idx){
-  return (rl && (rl.name || rl.host || rl.urlPattern || rl.pattern || rl.url)) || ('规则' + (idx + 1));
+  return (rl && (rl.name || rl.host || rl.urlPattern || rl.pattern || rl.url)) || t('rule.fallback_n', { n: (idx + 1) });
 }
 
 // ruleSubItems 现读服务端，结构对齐顶栏图标右键菜单：
@@ -894,9 +896,9 @@ async function ruleSubItems(kind){
   _ruleEnabledCache[kind] = !!enabled;
   const out = [];
   const locked = !enabled;
-  const lockedWhy = meta.label + '总开关已禁用，请先启用';
+  const lockedWhy = t('rule.master_disabled', { label: meta.label });
   // 总开关纯文字切换（不打勾），与右上角快捷菜单口径一致
-  out.push({ id:'__toggle', t: enabled ? '禁用' : '启用', k: meta.shortcut || '', keepOpen: true });
+  out.push({ id:'__toggle', t: t(enabled ? 'rule.disable' : 'rule.enable'), k: meta.shortcut || '', keepOpen: true });
   out.push({ sep:true });
 
   let n = 0;
@@ -914,15 +916,15 @@ async function ruleSubItems(kind){
             why: lockedWhy,
             keepOpen: true,
           }))
-        : [{ id:'__empty_f', t:'（该文件夹为空）', dis:true }];
-      out.push({ id:'__folder:' + fi, t:'规则' + n + ': ' + f, dis:locked, why:lockedWhy, sub:subItems });
+        : [{ id:'__empty_f', t:t('rule.empty_folder'), dis:true }];
+      out.push({ id:'__folder:' + fi, t:t('rule.fallback_n', { n: n }) + ': ' + f, dis:locked, why:lockedWhy, sub:subItems });
     });
     rules.forEach((rl, i) => {
       if(rl && rl.folder && folderSet.has(rl.folder)) return;
       n++;
       out.push({
         id: rl.id ? ('rule:' + rl.id) : ('idx:' + i),
-        t: '规则' + n + ': ' + ruleDisplayName(rl, i),
+        t: t('rule.fallback_n', { n: n }) + ': ' + ruleDisplayName(rl, i),
         on: rl.enabled !== false,
         dis: locked,
         why: lockedWhy,
@@ -935,7 +937,7 @@ async function ruleSubItems(kind){
       const on = (kind === 'throttle') ? (i === activeIndex) : (rl.enabled !== false);
       out.push({
         id: (kind !== 'throttle' && rl && rl.id) ? ('rule:' + rl.id) : ('idx:' + i),
-        t: '规则' + n + ': ' + ruleDisplayName(rl, i),
+        t: t('rule.fallback_n', { n: n }) + ': ' + ruleDisplayName(rl, i),
         on: on,
         dis: locked,
         why: lockedWhy,
@@ -943,11 +945,11 @@ async function ruleSubItems(kind){
       });
     });
   }
-  if(!n) out.push({ id:'__empty', t:'（暂无规则）', dis:true });
+  if(!n) out.push({ id:'__empty', t:t('rule.empty_list'), dis:true });
 
   out.push({ sep:true });
-  out.push({ id:'__add', t:'添加规则', k: meta.addShortcut || '' });
-  out.push({ id:'__manage', t:'管理规则', k: meta.manageShortcut || '' });
+  out.push({ id:'__add', t:t('rule.add_rule'), k: meta.addShortcut || '' });
+  out.push({ id:'__manage', t:t('rule.manage_rules'), k: meta.manageShortcut || '' });
   return out;
 }
 
@@ -976,7 +978,7 @@ async function toggleRuleItem(kind, id){
       const pr = await fetch(CORE + '/api/gateway', { method:'PUT', headers:{'Content-Type':'application/json'}, body: JSON.stringify(j) });
       if(!pr.ok) throw new Error('HTTP ' + pr.status);
       notifyRuleMenuChanged();
-      toast((target.enabled ? '已启用「' : '已停用「') + ruleDisplayName(target, 0) + '」');
+      toast(t(target.enabled ? 'rule.enabled_item' : 'rule.disabled_item', { name: ruleDisplayName(target, 0) }));
       return;
     }
     if(kind === 'mirror' || kind === 'script'){
@@ -991,7 +993,7 @@ async function toggleRuleItem(kind, id){
       const pr = await fetch(CORE + '/api/interceptors', { method:'PUT', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ rules: allRules }) });
       if(!pr.ok) throw new Error('HTTP ' + pr.status);
       notifyRuleMenuChanged();
-      toast((target.enabled ? '已启用「' : '已停用「') + ruleDisplayName(target, 0) + '」');
+      toast(t(target.enabled ? 'rule.enabled_item' : 'rule.disabled_item', { name: ruleDisplayName(target, 0) }));
       return;
     }
     if(kind === 'rewrite'){
@@ -1008,7 +1010,7 @@ async function toggleRuleItem(kind, id){
         if(typeof renderRules === 'function') try{ renderRules(); }catch(e){}
       }
       notifyRuleMenuChanged();
-      toast((target.enabled ? '已启用「' : '已停用「') + ruleDisplayName(target, 0) + '」');
+      toast(t(target.enabled ? 'rule.enabled_item' : 'rule.disabled_item', { name: ruleDisplayName(target, 0) }));
       return;
     }
     if(kind === 'breakpoint'){
@@ -1024,7 +1026,7 @@ async function toggleRuleItem(kind, id){
         state.bp.items = j.items;
       }
       notifyRuleMenuChanged();
-      toast((target.enabled ? '已启用「' : '已停用「') + ruleDisplayName(target, 0) + '」');
+      toast(t(target.enabled ? 'rule.enabled_item' : 'rule.disabled_item', { name: ruleDisplayName(target, 0) }));
       return;
     }
     if(kind === 'throttle'){
@@ -1038,7 +1040,7 @@ async function toggleRuleItem(kind, id){
       const pr = await fetch(CORE + '/api/throttle', { method:'PUT', headers:{'Content-Type':'application/json'}, body: JSON.stringify(j) });
       if(!pr.ok) throw new Error('HTTP ' + pr.status);
       notifyRuleMenuChanged();
-      toast((want ? '已启用「' : '已停用「') + ruleDisplayName(profiles[targetIdx], targetIdx) + '」');
+      toast(t(want ? 'rule.enabled_item' : 'rule.disabled_item', { name: ruleDisplayName(profiles[targetIdx], targetIdx) }));
       return;
     }
     if(kind === 'hosts'){
@@ -1051,7 +1053,7 @@ async function toggleRuleItem(kind, id){
       const pr = await fetch(CORE + '/api/hosts', { method:'PUT', headers:{'Content-Type':'application/json'}, body: JSON.stringify(j) });
       if(!pr.ok) throw new Error('HTTP ' + pr.status);
       notifyRuleMenuChanged();
-      toast((target.enabled ? '已启用「' : '已停用「') + ruleDisplayName(target, 0) + '」');
+      toast(t(target.enabled ? 'rule.enabled_item' : 'rule.disabled_item', { name: ruleDisplayName(target, 0) }));
       return;
     }
     if(kind === 'reverseproxy'){
@@ -1064,11 +1066,11 @@ async function toggleRuleItem(kind, id){
       const pr = await fetch(CORE + '/api/reverseproxy', { method:'PUT', headers:{'Content-Type':'application/json'}, body: JSON.stringify(j) });
       if(!pr.ok) throw new Error('HTTP ' + pr.status);
       notifyRuleMenuChanged();
-      toast((target.enabled ? '已启用「' : '已停用「') + ruleDisplayName(target, 0) + '」');
+      toast(t(target.enabled ? 'rule.enabled_item' : 'rule.disabled_item', { name: ruleDisplayName(target, 0) }));
       return;
     }
   }catch(err){
-    toast('切换规则失败：' + (err && err.message || err));
+    toast(t('rule.toggle_fail_msg', { msg: (err && err.message || err) }));
   }
 }
 
@@ -1106,7 +1108,7 @@ function openRuleWindow(kind){
     if(typeof window.openHostsWindow === 'function'){
       try{ if(window.openHostsWindow()) return; }catch(e){}
     }
-    toast('Hosts 管理窗口需要在桌面端打开');
+    toast(t('win.open_desktop_only', { label: t('rule.label.hosts') }));
     return;
   }
   // 断点有既有包装函数；其余规则窗口都是 Go 侧裸 Bind（window.openXxxWindow），
@@ -1119,7 +1121,7 @@ function openRuleWindow(kind){
     rewrite: 'openRewriteWindow',
     throttle: 'openThrottleWindow',
   }[kind];
-  if(!bind){ toast('未知规则类型：' + kind); return; }
+  if(!bind){ toast(t('rule.unknown_kind', { kind: kind })); return; }
   openNativeWin(bind, meta.label);
 }
 
@@ -1131,13 +1133,13 @@ async function toggleRuleEngine(kind){
       const j = await r.json();
       j.enabled = !j.enabled;
       const pr = await fetch(CORE + '/api/gateway', { method:'PUT', headers:{'Content-Type':'application/json'}, body: JSON.stringify(j) });
-      if(!pr.ok){ toast('切换失败：HTTP ' + pr.status); return; }
+      if(!pr.ok){ toast(t('io.switch_failed_msg', { msg: 'HTTP ' + pr.status })); return; }
       state.gwQuickOn = !!j.enabled;
       _ruleEnabledCache.gateway = !!j.enabled;
       // ：同步顶栏（同上，开关类状态必须收敛到图标）
       try{ if(typeof refreshQuickIcons === 'function') refreshQuickIcons(); }catch(e){}
       if(typeof signalCrossWindowSync === 'function') signalCrossWindowSync();
-      toast('网关' + (j.enabled ? '已启用' : '已禁用'));
+      toast(t(j.enabled ? 'rule.state_enabled' : 'rule.state_disabled', { label: t('rule.label.gateway') }));
       return;
     }
     if(kind === 'mirror' || kind === 'script'){
@@ -1148,26 +1150,26 @@ async function toggleRuleEngine(kind){
       const field = kind === 'mirror' ? 'mirrorEnabled' : 'scriptEnabled';
       cfg[field] = !cfg[field];
       const pr = await fetch(CORE + '/api/interceptors', { method:'PUT', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ config: cfg }) });
-      if(!pr.ok){ toast('切换失败：HTTP ' + pr.status); return; }
+      if(!pr.ok){ toast(t('io.switch_failed_msg', { msg: 'HTTP ' + pr.status })); return; }
       _ruleEnabledCache[kind] = !!cfg[field];
       try{
         if(kind === 'mirror'){
           const tbM = document.getElementById('tbMirror');
           if(tbM){
             tbM.classList.toggle('on', !!cfg[field]);
-            tbM.dataset.tip = '镜像' + (cfg[field] ? '已启用' : '已禁用');
+            tbM.dataset.tip = t(cfg[field] ? 'rule.state_enabled' : 'rule.state_disabled', { label: t('rule.label.mirror') });
           }
         } else {
           const tbS = document.getElementById('tbScript');
           if(tbS){
             tbS.classList.toggle('on', !!cfg[field]);
-            tbS.dataset.tip = '脚本' + (cfg[field] ? '已启用' : '已禁用');
+            tbS.dataset.tip = t(cfg[field] ? 'rule.state_enabled' : 'rule.state_disabled', { label: t('rule.label.script') });
           }
         }
         if(typeof refreshQuickIcons === 'function') refreshQuickIcons();
       }catch(e){}
       if(typeof signalCrossWindowSync === 'function') signalCrossWindowSync();
-      toast((kind === 'mirror' ? '镜像' : '脚本') + (cfg[field] ? '已启用' : '已禁用'));
+      toast(t(cfg[field] ? 'rule.state_enabled' : 'rule.state_disabled', { label: t(kind === 'mirror' ? 'rule.label.mirror' : 'rule.label.script') }));
       return;
     }
     if(kind === 'breakpoint'){
@@ -1176,7 +1178,7 @@ async function toggleRuleEngine(kind){
       const j = await r.json();
       j.enabled = !j.enabled;
       const pr = await fetch(CORE + '/api/breakpoints', { method:'PUT', headers:{'Content-Type':'application/json'}, body: JSON.stringify(j) });
-      if(!pr.ok){ toast('切换失败：HTTP ' + pr.status); return; }
+      if(!pr.ok){ toast(t('io.switch_failed_msg', { msg: 'HTTP ' + pr.status })); return; }
       try{
         state.bp = state.bp || {};
         state.bp.enabled = !!j.enabled;
@@ -1184,12 +1186,12 @@ async function toggleRuleEngine(kind){
         const tbB = document.getElementById('tbBreakpoint');
         if(tbB){
           tbB.classList.toggle('on', !!j.enabled);
-          tbB.dataset.tip = '断点' + (j.enabled ? '已启用' : '已禁用');
+          tbB.dataset.tip = t(j.enabled ? 'rule.state_enabled' : 'rule.state_disabled', { label: t('rule.label.breakpoint') });
         }
         if(typeof refreshQuickIcons === 'function') refreshQuickIcons();
       }catch(e){}
       if(typeof signalCrossWindowSync === 'function') signalCrossWindowSync();
-      toast('断点' + (j.enabled ? '已启用' : '已禁用'));
+      toast(t(j.enabled ? 'rule.state_enabled' : 'rule.state_disabled', { label: t('rule.label.breakpoint') }));
       return;
     }
     if(kind === 'throttle'){
@@ -1198,19 +1200,19 @@ async function toggleRuleEngine(kind){
       const j = await r.json();
       j.enabled = !j.enabled;
       const pr = await fetch(CORE + '/api/throttle', { method:'PUT', headers:{'Content-Type':'application/json'}, body: JSON.stringify(j) });
-      if(!pr.ok){ toast('切换失败：HTTP ' + pr.status); return; }
+      if(!pr.ok){ toast(t('io.switch_failed_msg', { msg: 'HTTP ' + pr.status })); return; }
       try{
         state.thEnabled = !!j.enabled;
         _ruleEnabledCache.throttle = !!j.enabled;
         const tbTh = document.getElementById('tbThrottle');
         if(tbTh){
           tbTh.classList.toggle('on', !!j.enabled);
-          tbTh.dataset.tip = j.enabled ? '网速限制已启用' : '网速限制已禁用';
+          tbTh.dataset.tip = t(j.enabled ? 'rule.speed_enabled' : 'rule.speed_disabled');
         }
         if(typeof refreshQuickIcons === 'function') refreshQuickIcons();
       }catch(e){}
       if(typeof signalCrossWindowSync === 'function') signalCrossWindowSync();
-      toast('网络限制' + (j.enabled ? '已启用' : '已禁用'));
+      toast(t(j.enabled ? 'rule.state_enabled' : 'rule.state_disabled', { label: t('rule.label.throttle') }));
       return;
     }
     if(kind === 'hosts'){
@@ -1222,12 +1224,12 @@ async function toggleRuleEngine(kind){
       if(!pr.ok){
         let em = 'HTTP ' + pr.status;
         try{ const ej = await pr.json(); if(ej && (ej.error || ej.message)) em = ej.error || ej.message; }catch(e){}
-        toast('切换失败：' + em);
+        toast(t('io.switch_failed_msg', { msg: em }));
         return;
       }
       _ruleEnabledCache.hosts = !!j.enabled;
       if(typeof signalCrossWindowSync === 'function') signalCrossWindowSync();
-      toast('Hosts 管理' + (j.enabled ? '已启用' : '已禁用'));
+      toast(t(j.enabled ? 'rule.state_enabled' : 'rule.state_disabled', { label: t('rule.label.hosts') }));
       return;
     }
     if(kind === 'reverseproxy'){
@@ -1238,13 +1240,13 @@ async function toggleRuleEngine(kind){
       const pr = await fetch(CORE + '/api/reverseproxy', { method:'PUT', headers:{'Content-Type':'application/json'}, body: JSON.stringify(j) });
       if(!pr.ok) throw new Error('HTTP ' + pr.status);
       const d = await pr.json();
-      if(d && d.ok === false){ toast(d.error || '切换失败'); return; }
+      if(d && d.ok === false){ toast(d.error || t('io.switch_failed')); return; }
       _ruleEnabledCache.reverseproxy = !!j.enabled;
       try{
         if(typeof refreshQuickIcons === 'function') refreshQuickIcons();
       }catch(e){}
       if(typeof signalCrossWindowSync === 'function') signalCrossWindowSync();
-      toast('反向代理' + (j.enabled ? '已启用' : '已禁用'));
+      toast(t(j.enabled ? 'rule.state_enabled' : 'rule.state_disabled', { label: t('rule.label.reverseproxy') }));
       return;
     }
     if(kind === 'rewrite'){
@@ -1256,20 +1258,20 @@ async function toggleRuleEngine(kind){
         method:'PUT', headers:{'Content-Type':'application/json'},
         body: JSON.stringify({ enabled: next }),
       });
-      if(!pr.ok){ toast('切换失败：HTTP ' + pr.status); return; }
+      if(!pr.ok){ toast(t('io.switch_failed_msg', { msg: 'HTTP ' + pr.status })); return; }
       try{
         state.rwEnabled = !!next;
         _ruleEnabledCache.rewrite = !!next;
         const tbR = document.getElementById('tbRewrite');
         if(tbR){
           tbR.classList.toggle('on', !!next);
-          tbR.dataset.tip = '重写' + (next ? '已启用' : '已禁用');
+          tbR.dataset.tip = t(next ? 'rule.state_enabled' : 'rule.state_disabled', { label: t('rule.label.rewrite') });
         }
         if(typeof refreshQuickIcons === 'function') refreshQuickIcons();
       }catch(e){}
       if(typeof signalCrossWindowSync === 'function') signalCrossWindowSync();
-      toast('重写规则' + (next ? '已启用' : '已禁用'));
+      toast(t(next ? 'rule.state_enabled' : 'rule.state_disabled', { label: t('win.title.rewritewin') }));
       return;
     }
-  }catch(e){ toast('切换失败：' + (e.message || e)); }
+  }catch(e){ toast(t('io.switch_failed_msg', { msg: (e.message || e) })); }
 }

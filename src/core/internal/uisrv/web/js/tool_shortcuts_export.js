@@ -36,7 +36,7 @@ const MENU_KEYS = [
   { key:'F2', ctrl:false, shift:false, alt:false, run:()=>toggleCollectionsPane() },
   { key:'F3', ctrl:false, shift:false, alt:false, run:()=>toggleEnvsPane() },
   { key:'F4', ctrl:false, shift:false, alt:false, run:()=>toggleHistoryPane() },
-  { key:'F5', ctrl:false, shift:false, alt:false, run:()=>toast('当前版本只有只读设备列表，没有独立设备面板') },
+  { key:'F5', ctrl:false, shift:false, alt:false, run:()=>toast(QI18N.t('tse.dev_readonly')) },
   { key:'F6', ctrl:false, shift:false, alt:false, run:()=>openToolWindow('codec') },
   // ---- 调试：极速模式 / 无痕模式 ----
   { key:'F9',  ctrl:false, shift:false, alt:false, run:()=>toggleTurboMode() },
@@ -67,73 +67,17 @@ function toggleScriptMaster(){ return toggleRuleEngine('script'); }
 function bindMenuShortcuts(){
   if(window.__menuKeysBound) return;
   window.__menuKeysBound = true;
-
-  document.addEventListener('keydown', (e) => {
-    // 输入框 / 编辑器内一律放行（保留原生编辑键）
-    const ae = document.activeElement;
-    if(ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA' || ae.isContentEditable)) return;
-    // 快捷键录制态由快捷键设置抽屉负责，这里让位
-    if(document.querySelector('#scDisplay.rec')) return;
-    // 弹窗打开时不抢键（Esc / Enter 归弹窗自己）
-    const dlgOpen = document.querySelector('.rpd.show, .overlay.show, #cfmDlg.show');
-    const isFunc = /^F\d+$/.test(e.key);
-
-    const ctrl = e.ctrlKey || e.metaKey;
-    // ：**不能**用 e.key !== b.key 严格比较。
-    // Chromium/WebView2 在 Windows 上，Shift 按下时 e.key 返回 **shifted 值**：
-    // Shift+p → 'P'，Shift+w → 'W'，Shift+o → 'O'，Shift+[ → '{'，Shift+= → '+'
-    // 所以原来 4 条带 Shift 的键全部匹配不上：
-    // Ctrl+Shift+P（命令面板）、Ctrl+Shift+W（关闭全部Tab）、
-    // Shift+Ctrl+O（从剪贴板打开）、Shift+Ctrl+[（侧边栏）
-    // 更糟的是 Ctrl+Shift+P 被既有脚本总开关（用 toLowerCase 比较）抢走，
-    // 于是按「命令面板」实际切了脚本开关 —— 与 SPEC §2 直接冲突。
-    //
-    // 修法：字母统一 toLowerCase 比较；符号补 shifted 别名（[ ↔ {、= ↔ +）。
-    // 只映射「MENU_KEYS 里真实存在」的符号键的 shifted 形态。
-    // 自查：原表把 ')' → '0'、'!' → '1' 等一并映射，
-    // 导致 Ctrl+Shift+0（e.key=')'）归一成 '0'，命中 {key:'0'} 的「重置缩放」——
-    // 用户按的是 Shift 组合，却触发了非 Shift 的命令。误伤比少支持一个符号严重得多。
-    // 现在只保留：[ { ] } = + - _ 这四组（都是 MENU_KEYS 实际用到的）。
-    const SHIFTED_ALIAS = { '{': '[', '}': ']', '+': '=', '_': '-' };
-    const normKey = (k) => {
-      if(k == null) return '';
-      const s = String(k);
-      const base = SHIFTED_ALIAS[s] || s;
-      // 单字符字母统一小写（F1 / F10 这类功能键原样保留）
-      return base.length === 1 ? base.toLowerCase() : base;
-    };
-    const evKey = normKey(e.key);
-    for(const b of MENU_KEYS){
-      if(evKey !== normKey(b.key)) continue;
-      if(!!b.ctrl !== ctrl) continue;
-      if(!!b.shift !== e.shiftKey) continue;
-      if(!!b.alt !== e.altKey) continue;
-      // 弹窗打开时只放行 F 键（缩放 / 模式切换仍可用），其它让给弹窗
-      if(dlgOpen && !isFunc && !(ctrl && (normKey(b.key) === '=' || normKey(b.key) === '-' || normKey(b.key) === '0'))) continue;
-      e.preventDefault();
-      e.stopPropagation();
-      try{ b.run(); }catch(err){ toast('快捷键执行失败：' + (err.message || err)); }
-      return;
-    }
-  }, true);   // 捕获阶段：要先于主 keydown 拿到 Ctrl+- / Ctrl+0
+  if(window.QSC && typeof QSC.init === 'function'){
+    QSC.init();
+  }
 }
 
-// 迁移说明（写进代码而不是只在汇报里说）：
-// Ctrl+- 原来是「上一个 Tab」、Ctrl+0 是「右侧 Tab」、Ctrl+[ / Ctrl+] 是左右切 Tab。
-// 本轮按 SPEC §2 把 Ctrl+- / Ctrl+0 让给缩放，Tab 导航迁到 Alt+← / Alt+→。
-// Ctrl+[ / Ctrl+] 保持原有导航快捷键不变。
 function bindTabNavAltArrows(){
   if(window.__tabNavBound) return;
   window.__tabNavBound = true;
-  document.addEventListener('keydown', (e) => {
-    if(!e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
-    if(e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
-    const ae = document.activeElement;
-    if(ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA' || ae.isContentEditable)) return;
-    e.preventDefault();
-    e.stopPropagation();
-    try{ listTabStep(e.key === 'ArrowRight' ? 1 : -1); }catch(err){}
-  }, true);
+  if(window.QSC && typeof QSC.init === 'function'){
+    QSC.init();
+  }
 }
 
 async function initToolWindows(){
@@ -244,14 +188,14 @@ function bindMenuBarCfgRefresh(){
 async function openRewriteWindowIfSupported(){
   if(REWRITE_WIN) return false;
   if(typeof window.openRewriteWindow !== 'function'){
-    toast('重写规则窗口需要在桌面端打开');
+    toast(QI18N.t('tse.rw_desktop_only'));
     return false;
   }
   try{
     const ok = await window.openRewriteWindow();
-    if(!ok) toast('当前环境不支持独立窗口');
+    if(!ok) toast(QI18N.t('tse.no_standalone_win'));
     return !!ok;
-  }catch(e){ toast('打开重写窗口失败'); return false; }
+  }catch(e){ toast(QI18N.t('tse.open_rw_fail')); return false; }
 }
 // ：单条会话导出「含正文」的 JSON。
 // 列表接口不带正文（历史批次更是只有摘要），所以按 id 拉一次 /api/flow/{id}；
@@ -282,15 +226,15 @@ async function buildFullFlowExportObj(f, exportedAt){
 // 导出含正文 JSON：单选导出单个对象，多选按当前可见顺序拉取完整正文并导出 JSON 数组。
 async function exportFlowJSONFull(){
   const list = (typeof selectedVisibleFlows === 'function') ? selectedVisibleFlows() : (curFlow() ? [curFlow()] : []);
-  if(!list.length){ toast('请先选中一条会话'); return; }
+  if(!list.length){ toast(QI18N.t('tse.pick_one_flow')); return; }
   const nowIso = new Date().toISOString();
   if(list.length === 1){
     const obj = await buildFullFlowExportObj(list[0], nowIso);
     try{
       qingDownload('qing-flow-' + String(obj.id || Date.now()).replace(/[^\w.-]/g, '_') + '.json',
         new Blob([JSON.stringify(obj, null, 2)], {type: 'application/json'}));
-      toast('已导出（含正文）');
-    }catch(e){ toast('导出失败'); }
+      toast(QI18N.t('tse.exported_body'));
+    }catch(e){ toast(QI18N.t('tse.export_fail')); }
     return;
   }
   const arr = [];
@@ -302,8 +246,8 @@ async function exportFlowJSONFull(){
   try{
     qingDownload('qing-flows-' + arr.length + '-' + Date.now() + '.json',
       new Blob([JSON.stringify(arr, null, 2)], {type: 'application/json'}));
-    toast('已导出 ' + arr.length + ' 条 JSON（含正文）');
-  }catch(e){ toast('导出失败'); }
+    toast(QI18N.t('tse.exported_n_json', { n: arr.length }));
+  }catch(e){ toast(QI18N.t('tse.export_fail')); }
 }
 
 function exportFlowsJSON(){
@@ -314,8 +258,8 @@ function exportFlowsJSON(){
     }));
     const blob = new Blob([JSON.stringify(arr, null, 2)], {type:'application/json'});
     qingDownload('qing-flow-' + Date.now() + '.json', blob);
-    toast('已导出 ' + arr.length + ' 条会话');
-  }catch(e){ toast('导出失败'); }
+    toast(QI18N.t('tse.exported_n_flows', { n: arr.length }));
+  }catch(e){ toast(QI18N.t('tse.export_fail')); }
 }
 // ============================================================
 // HAR / .flow 导入导出
@@ -332,30 +276,30 @@ function exportFlowsJSON(){
 
 // exportFlowsFile kind = 'har' | 'flow'
 async function exportFlowsFile(kind){
-  if(!state.coreOnline){ toast('内核未连接，无法导出'); return; }
+  if(!state.coreOnline){ toast(QI18N.t('tse.core_offline_export')); return; }
   // 调试 tab：只送 id，完整数据在内核里。
   if(!isBatchTab()){
     // ：导出只算当前可见的选中项（幽灵选中项导不出去，也不该计入条数）
     const ids = visibleSelectedIds();
-    await exportPayload(kind, { ids }, ids.length ? ('选中 ' + ids.length + ' 条') : '全部');
+    await exportPayload(kind, { ids }, ids.length ? QI18N.t('tse.selected_n', { n: ids.length }) : QI18N.t('tse.all'));
     return;
   }
   // 历史批次 tab：界面手里这批是**摘要**（头与正文在历史库里，列表不下发）。
   // 直接导出列表摘要会丢失请求头与正文，导致 HAR 文件不完整，
   // 所以只送 id + batchId，让内核回历史库逐条取完整件。
   const rows = activeFlows() || [];
-  if(!rows.length){ toast('这个历史批次里没有可导出的会话'); return; }
+  if(!rows.length){ toast(QI18N.t('tse.batch_empty_export')); return; }
   // ：同上，只算可见的选中项
   const _visSel = new Set(visibleSelectedIds());
   const picked = _visSel.size
     ? rows.filter(f => _visSel.has(f.id))
     : rows;
   const ids = picked.map(f => String(f.id || '')).filter(id => id && id.indexOf('url:') !== 0);
-  if(!ids.length){ toast('选中的会话没有可导出的完整数据'); return; }
+  if(!ids.length){ toast(QI18N.t('tse.sel_no_complete')); return; }
   const bid = currentBatchId();
   const payload = (bid && !isFavTabId(bid)) ? { batchId: bid, ids } : { ids };
-  const tip = (picked.length === rows.length) ? ('本批 ' + ids.length + ' 条')
-                                             : ('选中 ' + ids.length + ' 条');
+  const tip = (picked.length === rows.length) ? QI18N.t('tse.batch_n', { n: ids.length })
+                                             : QI18N.t('tse.selected_n', { n: ids.length });
   await exportPayload(kind, payload, tip);
 }
 
@@ -366,7 +310,7 @@ async function exportPayload(kind, payload, tip){
     const res = await coreFetch(CORE + '/api/export/' + kind, {
       method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(payload),
     });
-    if(!res.ok){ toast('导出失败：内核返回 ' + res.status); return; }
+    if(!res.ok){ toast(QI18N.t('tse.export_http_fail', { status: res.status })); return; }
     const text = await res.text();
     // 条数从返回的文档里数 —— 内核按 id 取不到的会话会被跳过，条数可能少于所选
     let n = 0;
@@ -376,8 +320,8 @@ async function exportPayload(kind, payload, tip){
     }catch(e){}
     const blob = new Blob([text], {type:'application/json'});
     qingDownload('qing-' + Date.now() + (kind === 'har' ? '.har' : '.flow'), blob);
-    toast('已导出 ' + n + ' 条会话（' + tip + '）');
-  }catch(e){ toast('导出失败：' + coreErrText(e)); }
+    toast(QI18N.t('tse.exported_n_tip', { n, tip }));
+  }catch(e){ toast(QI18N.t('ssl.export_fail', { msg: coreErrText(e) })); }
 }
 
 // 见 SPEC/ref §10
@@ -391,15 +335,15 @@ function openTabMenu(key, x, y){
   // ：① 内核离线 -> 导出置灰 + 原因；② 批次 tab 下不渲染「清除」
   // （原先会清掉调试会话并强制切回 —— 数据丢失风险，用户定板一并修）。
   const items = [
-    { label:'保存全部（导出 HAR，' + n + ' 条）', attr:{'data-tabact':'saveall'}, always:true,
-      env:c=>c.coreOnline, why:'内核未连接，无法导出' },
-    { label:'清除', attr:{'data-tabact':'clear'}, when:c=>!c.batch, env:c=>c.coreOnline, why:'内核未连接，无法清除' },
+    { label:QI18N.t('tse.save_all_har', { n }), attr:{'data-tabact':'saveall'}, always:true,
+      env:c=>c.coreOnline, why:QI18N.t('tse.core_offline_export') },
+    { label:QI18N.t('tse.clear'), attr:{'data-tabact':'clear'}, when:c=>!c.batch, env:c=>c.coreOnline, why:QI18N.t('tse.core_offline_clear') },
   ];
   const out = menuRender(items, cap, { cls:'item' });
   if(!out.any){ hideTabMenu(); return; }
   let _tabMenuHtml = out.html;
   if(isBatch && isFileTabId(String(key).slice(6))){
-    const _mi = menuRender([{ label:'合并 HAR…', attr:{'data-tabact':'merge'}, always:true, env:c=>c.coreOnline, why:'内核未连接，无法导出' }], cap, { cls:'item' });
+    const _mi = menuRender([{ label:QI18N.t('tse.merge_har'), attr:{'data-tabact':'merge'}, always:true, env:c=>c.coreOnline, why:QI18N.t('tse.core_offline_export') }], cap, { cls:'item' });
     if(_mi.html) _tabMenuHtml += MENU_SEP + _mi.html;
   }
   m.innerHTML = _tabMenuHtml;
@@ -451,7 +395,7 @@ function updateMergeHarState(){
   }
   const ok = document.getElementById('mergeHarOk');
   if(ok && !_mergeHarBusy){
-    if(typeof setBtnDisabled === 'function') setBtnDisabled(ok, on.length === 0, on.length === 0 ? '请先至少勾选一个要合并的文件' : '');
+    if(typeof setBtnDisabled === 'function') setBtnDisabled(ok, on.length === 0, on.length === 0 ? QI18N.t('tse.merge_pick_one') : '');
     else ok.disabled = on.length === 0;
   }
   const hint = document.getElementById('mergeHarHint');
@@ -463,8 +407,8 @@ function updateMergeHarState(){
       return n + v;
     }, 0);
     hint.textContent = on.length
-      ? ('已选 ' + on.length + ' 个文件 · ' + (unknown ? '条数读取中…' : total + ' 条'))
-      : '请至少选择一个文件';
+      ? (unknown ? QI18N.t('tse.merge_sel_loading', { n: on.length }) : QI18N.t('tse.merge_sel_total', { n: on.length, total }))
+      : QI18N.t('tse.pick_one_file');
   }
 }
 // 旧版清单可能没存条数：只在弹窗开着时按顺序补读，读到就立刻刷新那一行。
@@ -482,7 +426,7 @@ function mergeHarFillCounts(cands){
       const row = rows.find(r => r.dataset.mid === c.id);
       if(row){
         const el = row.querySelector('.merge-har-count');
-        if(el) el.textContent = t._loadErr ? '读取失败' : (n + ' 条');
+        if(el) el.textContent = t._loadErr ? QI18N.t('tse.read_fail') : QI18N.t('tm.n_items', { n });
       }
       updateMergeHarState();
     }
@@ -492,7 +436,7 @@ function openMergeHarDlg(key){
   const dlg = $('#mergeHarDlg'), ovl = $('#mergeHarOverlay'), list = $('#mergeHarList');
   if(!dlg || !ovl || !list) return;
   const cands = mergeHarCandidates();
-  if(!cands.length){ toast('没有可合并的文件标签'); return; }
+  if(!cands.length){ toast(QI18N.t('tse.no_merge_tabs')); return; }
   const curId = String(key || '').indexOf('batch:') === 0 ? String(key).slice(6) : '';
   _mergeHarCounts = {};
   list.innerHTML = cands.map(c => {
@@ -501,7 +445,7 @@ function openMergeHarDlg(key){
     return '<label class="merge-har-row" data-mid="' + esc(c.id) + '">'
       + '<input type="checkbox" data-mid="' + esc(c.id) + '"' + (c.id === curId ? ' checked' : '') + '>'
       + '<span class="merge-har-name"' + tip + '>' + esc(c.name) + '</span>'
-      + '<span class="merge-har-count">' + (c.known ? c.count + ' 条' : '读取中…') + '</span>'
+      + '<span class="merge-har-count">' + (c.known ? QI18N.t('tm.n_items', { n: c.count }) : QI18N.t('tse.loading')) + '</span>'
       + '</label>';
   }).join('');
   const all = document.getElementById('mergeHarAll');
@@ -537,7 +481,7 @@ function openMergeHarDlg(key){
     }, true);
   }
   _mergeHarBusy = false;
-  if(ok){ ok.disabled = false; ok.textContent = '合并'; }
+  if(ok){ ok.disabled = false; ok.textContent = QI18N.t('tse.merge_btn'); }
   dlg.classList.add('show');
   ovl.classList.add('show');
   updateMergeHarState();
@@ -560,33 +504,33 @@ function closeMergeHarDlg(){
 async function mergeHarRun(){
   if(_mergeHarBusy) return;
   const ids = mergeHarChecked();
-  if(!ids.length){ toast('请至少选择一个文件'); return; }
+  if(!ids.length){ toast(QI18N.t('tse.pick_one_file')); return; }
   const byId = {};
   mergeHarCandidates().forEach(c => { byId[c.id] = c; });
   const ok = document.getElementById('mergeHarOk');
   const hint = document.getElementById('mergeHarHint');
   const oldText = ok ? ok.textContent : '';
   _mergeHarBusy = true;
-  if(ok){ ok.disabled = true; ok.textContent = '合并中…'; }
-  if(hint) hint.textContent = '正在读取 ' + ids.length + ' 个文件…';
+  if(ok){ ok.disabled = true; ok.textContent = QI18N.t('tse.merging'); }
+  if(hint) hint.textContent = QI18N.t('tse.reading_n_files', { n: ids.length });
   try{
     const docs = [];
     for(const id of ids){
       const c = byId[id] || { name: id };
       const t = await ensureFileTabLoaded(id);
-      if(!t) throw new Error('「' + c.name + '」不存在');
+      if(!t) throw new Error(QI18N.t('tse.file_not_found', { name: c.name }));
       if(t._loadErr) throw new Error('「' + c.name + '」' + t._loadErr);
-      if(t._missing) throw new Error('「' + c.name + '」文件已不存在');
-      if(!Array.isArray(t.flows) || !t.flows.length) throw new Error('「' + c.name + '」没有可导出的会话');
+      if(t._missing) throw new Error(QI18N.t('tse.file_missing', { name: c.name }));
+      if(!Array.isArray(t.flows) || !t.flows.length) throw new Error(QI18N.t('tse.file_no_flows', { name: c.name }));
       const res = await fetch(CORE + '/api/export/har', {
         method:'POST', headers:{'Content-Type':'application/json'},
         body: JSON.stringify({ batchId:id, ids:[] }),
       });
-      if(!res.ok) throw new Error('「' + c.name + '」导出失败（HTTP ' + res.status + '）');
+      if(!res.ok) throw new Error(QI18N.t('tse.file_export_fail', { name: c.name, status: res.status }));
       let doc = null;
       try{ doc = await res.json(); }catch(e){ doc = null; }
       const rows = (doc && doc.log && Array.isArray(doc.log.entries)) ? doc.log.entries : [];
-      if(!rows.length) throw new Error('「' + c.name + '」没有可导出的会话');
+      if(!rows.length) throw new Error(QI18N.t('tse.file_no_flows', { name: c.name }));
       docs.push(doc);
     }
     const entries = [];
@@ -605,15 +549,15 @@ async function mergeHarRun(){
     if(st === 'ok'){
       _mergeHarBusy = false;
       hideMergeHarDlg();
-      toast('已合并 ' + entries.length + ' 条会话（' + ids.length + ' 个文件）');
+      toast(QI18N.t('tse.merged_ok', { n: entries.length, files: ids.length }));
     } else if(st === 'unsupported'){
-      toast('仅桌面版支持导出');
+      toast(QI18N.t('common.desktop_only_export'));
     }
   }catch(e){
-    toast((e && e.message) || '合并失败');
+    toast((e && e.message) || QI18N.t('tse.merge_fail'));
   }finally{
     _mergeHarBusy = false;
-    if(ok){ ok.disabled = false; ok.textContent = oldText || '合并'; }
+    if(ok){ ok.disabled = false; ok.textContent = oldText || QI18N.t('tse.merge_btn'); }
     updateMergeHarState();
   }
 }
@@ -631,8 +575,8 @@ function histToggleStar(id){
   b.star = !b.star;
   renderHistory();
   histPost('/batch/' + encodeURIComponent(id) + '/star', { star: !!b.star }).then(()=>{
-    toast(b.star ? '已添加星标（不会被自动清理）' : '已移除星标');
-  }).catch(()=>{ toast('星标保存失败'); });
+    toast(QI18N.t(b.star ? 'tse.star_added' : 'tse.star_removed'));
+  }).catch(()=>{ toast(QI18N.t('tse.star_save_fail')); });
 }
 
 // ---------- 右键菜单 ----------
@@ -641,12 +585,12 @@ function openHistMenu(bid, x, y){
   if(!m || !b) return;
   const cap = { coreOnline: !!state.coreOnline };
   const items = [
-    { label:'导出', attr:{'data-hact':'export'}, always:true, env:c=>c.coreOnline, why:'内核未连接，无法导出' },
+    { label:QI18N.t('fx.export'), attr:{'data-hact':'export'}, always:true, env:c=>c.coreOnline, why:QI18N.t('tse.core_offline_export') },
     { sep:true },
-    { label:'重命名', attr:{'data-hact':'rename'}, always:true },
-    { label: b.star ? '移除星标' : '添加星标', attr:{'data-hact':'star'}, always:true },
+    { label:QI18N.t('tse.rename'), attr:{'data-hact':'rename'}, always:true },
+    { label: QI18N.t(b.star ? 'tse.star_rm_btn' : 'tse.star_add_btn'), attr:{'data-hact':'star'}, always:true },
     { sep:true },
-    { label:'删除', attr:{'data-hact':'del'}, always:true },
+    { label:QI18N.t('common.delete'), attr:{'data-hact':'del'}, always:true },
   ];
   const out = menuRender(items, cap, { cls:'item' });
   if(!out.any){ hideHistMenu(); return; }
@@ -674,7 +618,7 @@ async function histMenuAct(act, bid){
 function openHistRetMenu(x, y){
   const m = $('#histRetMenu'); if(!m) return;
   const cur = histRetentionDays();
-  const opts = [[3,'3天'],[7,'7天'],[30,'30天'],[0,'永远']];
+  const opts = [[3,QI18N.t('tse.days_n',{n:3})],[7,QI18N.t('tse.days_n',{n:7})],[30,QI18N.t('tse.days_n',{n:30})],[0,QI18N.t('tse.forever')]];
   const out = menuRender(opts.map(([v,label]) => ({
     label: label, tick: v === cur ? '✓' : '', attr: { 'data-hret': v }, always: true,
   })), {}, { cls:'item' });
@@ -693,9 +637,9 @@ function openHistRetMenu(x, y){
     if(removed > 0){
       renderHistory();
       if(typeof renderListTabs === 'function') renderListTabs();
-      toast('已清理 ' + removed + ' 个历史批次');
+      toast(QI18N.t('tse.pruned_n', { n: removed }));
     } else {
-      toast('历史缓存时间：' + (days > 0 ? (days + '天') : '永远'));
+      toast(QI18N.t('tse.retention_set', { val: days > 0 ? QI18N.t('tse.days_n', { n: days }) : QI18N.t('tse.forever') }));
     }
   }));
 }

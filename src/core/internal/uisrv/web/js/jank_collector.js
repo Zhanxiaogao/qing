@@ -255,13 +255,12 @@
       var hint = document.getElementById('jankHint');
       if(hint){
         hint.textContent = j.level === 'detail'
-          ? '详细档已开启：阈值 30ms，日志写得快（上限 30MB，重启后仍生效）'
-          : '轻量档：只记超过 100ms 的卡顿（上限 6MB）';
+          ? t('jank.level_detail')
+          : t('jank.level_lite');
         hint.style.color = j.level === 'detail' ? 'var(--yellow)' : '';
       }
       var meta = document.getElementById('jankMeta');
-      if(meta) meta.textContent = '占用 ' + fmtBytes(j.bytes) + ' / ' + fmtBytes(j.limit) +
-        ' · ' + (j.files || 0) + ' 个文件';
+      if(meta) meta.textContent = t('jank.meta', { used: fmtBytes(j.bytes), limit: fmtBytes(j.limit), files: (j.files || 0) });
     }
 
     function fetchStatus(){
@@ -309,7 +308,7 @@
           if(ok){
             S.level = lv;
             try{ localStorage.setItem('qing.jank.sync', lv + ':' + Date.now()); }catch(e){}
-            if(typeof toast === 'function') toast(lv === 'detail' ? '已切到详细档（重启后仍生效）' : '已切回轻量档');
+            if(typeof toast === 'function') toast(t(lv === 'detail' ? 'jank.switched_detail' : 'jank.switched_lite'));
           }
           fetchStatus();
         }).catch(function(){ fetchStatus(); });
@@ -321,20 +320,20 @@
           method:'POST', headers:{ 'Content-Type':'application/json' },
           body: JSON.stringify({ path: S.path })
         }).then(function(r){ return r.json(); }).then(function(j){
-          if(!j || !j.ok) { if(typeof toast === 'function') toast('仅桌面版支持打开目录'); }
+          if(!j || !j.ok) { if(typeof toast === 'function') toast(t('jank.open_dir_desktop_only')); }
         }).catch(function(){});
       });
       var bClear = document.getElementById('btnJankClear');
       if(bClear) bClear.addEventListener('click', function(){
         if(typeof reConfirm !== 'function') return;
-        reConfirm('清空卡顿日志？清空后会留一行 cleared，记录本次清除的总量。', function(){
+        reConfirm(t('jank.clear_confirm'), function(){
           fetch(P + '/api/jank/clear', { method:'POST', headers:{'Content-Type':'application/json'}, body:'{}' }).then(function(r){ return r.json(); }).then(function(j){
             if(j && j.ok && typeof toast === 'function'){
-              toast('已清空 ' + fmtBytes(j.bytes || 0) + '（' + (j.lines || 0) + ' 行）');
+              toast(t('jank.cleared_msg', { size: fmtBytes(j.bytes || 0), lines: (j.lines || 0) }));
             }
             fetchStatus();
           }).catch(function(){});
-        }, '清空');
+        }, t('jank.clear_btn'));
       });
     }
 

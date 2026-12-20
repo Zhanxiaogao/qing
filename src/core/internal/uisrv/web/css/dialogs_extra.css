@@ -21,7 +21,7 @@
 .bpimgwrap.small .bpimg-el{max-height:200px}
 .bpimgacts{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
 .bpbodyload{display:flex;align-items:center;gap:10px;padding:12px 0;flex-wrap:wrap}
-.bpraw{white-space:pre-wrap;word-break:break-all;max-height:420px;overflow:auto;min-height:120px;margin:0}
+.bpraw{white-space:pre-wrap;word-break:break-all;max-height:420px;overflow:auto;min-height:120px;margin:0;color:var(--k-codefg, var(--fg))}
 /* 大文本闸门 / 纯文本降级 */
 .plain-view{display:block;min-height:100%}
 .plain-pre{margin:0;padding:0;white-space:pre;tab-size:2;font-family:var(--font-mono);font-size:var(--fs-2);line-height:1.6;background:var(--bg);color:var(--k-codefg)}
@@ -266,14 +266,24 @@ body.aiwin .ai-hist-item{background:var(--glass-card-bg, var(--bg2));border-colo
   /* 拖拽分栏时停掉过渡：持续重排期间跑过渡，列宽 / 行高会追不上指针。 */
   body.col-resizing *,body.is-resizing *{transition-duration:0ms !important;animation-duration:0ms !important}
 
-  /* ---- 深浅主题切换：防子控件错拍闪烁隔离 & View Transitions 圆形扩散 ---- */
+  /* ---- 深浅主题切换 & 界面语言切换：防子控件错拍闪烁隔离 & View Transitions 圆形扩散 ---- */
   html.theme-switching,
   html.theme-switching *,
   html.theme-switching *::before,
-  html.theme-switching *::after{
+  html.theme-switching *::after,
+  html.lang-switching,
+  html.lang-switching *,
+  html.lang-switching *::before,
+  html.lang-switching *::after{
     transition-duration:0ms !important;
     transition-delay:0ms !important;
   }
+  /* 切换语言文案变长/变短引起的行高变化，使用全局 --m-fast / --ease-move 平滑过渡而非突兀跳动 */
+  .qlang-height-anim{
+    overflow:hidden;
+    transition:height var(--m-fast) var(--ease-move);
+  }
+  body.motion-reduced .qlang-height-anim{transition:none}
   /* 顶层 View Transitions 伪元素树全程放开指针穿透，防止圆形扩散期间阻断鼠标点击、悬停、滚轮与窗口拖拽 */
   ::view-transition,
   ::view-transition-group(*),
@@ -976,8 +986,14 @@ body.motion-reduced .qrange::-webkit-slider-thumb{transform:none !important;tran
   position:fixed;z-index:calc(var(--z-modal-top) + 12);display:none;min-width:104px;max-width:260px;
   padding:4px;
 }
+.qcombo-pop.wide{max-width:440px}
 .qcombo-pop.on{display:block}
 .qcombo-pop .qsel-scroll{max-height:220px;overflow:auto}
+.qcombo-pop .qsel-item.gw-app-opt{display:flex;align-items:center;gap:6px}
+.qcombo-pop .qsel-item .gw-app-islot{position:relative;width:16px;height:16px;flex:none;display:inline-flex;align-items:center;justify-content:center}
+.qcombo-pop .qsel-item .gw-app-ico{width:16px;height:16px;display:block;border-radius:3px;object-fit:contain}
+.qcombo-pop .qsel-item .gw-app-sub{margin-left:auto;padding-left:10px;color:var(--fg3);font-size:var(--fs-0);font-family:var(--font-mono);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:210px}
+.qcombo-pop .qsel-item.gw-app-empty{color:var(--fg3);cursor:default;pointer-events:none;font-size:var(--fs-1)}
 
 /* ---------- 全局自绘时间选择器（.qtime-btn / .qtime-pop）---------- */
 input.qtime-hidden{display:none}

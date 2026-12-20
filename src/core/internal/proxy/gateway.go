@@ -64,6 +64,7 @@ const (
 	GWRuleIP     = "ip"     // IP / CIDR
 	GWRuleHTTP   = "http"   // HTTP（仅 L7）
 	GWRuleWS     = "ws"     // WebSocket（仅 L7）
+	GWRuleApp    = "app"    // 应用程序（本机进程名 / 手机包名，L4 与 L7 均支持）
 )
 
 // 行为优先级：仅允许 > 绕行 > 屏蔽 > 挂起（官方文档原文）。
@@ -261,15 +262,64 @@ func (s *Server) gatewayActive() bool {
 	return false
 }
 
+// gwAppCandidateMatches 用单条应用模式匹配单个候选名（进程名或包名）。
+// 大小写不敏感；支持 * / ? 通配；并对 .exe 后缀做双向容错（chrome 与 chrome.exe 互认）。
+func gwAppCandidateMatches(pat string, wild bool, cand string) bool {
+	cand = strings.TrimSpace(cand)
+	if pat == "" || cand == "" {
+		return false
+	}
+	lp := strings.ToLower(pat)
+	lc := strings.ToLower(cand)
+	lpNoExe := strings.TrimSuffix(lp, ".exe")
+	lcNoExe := strings.TrimSuffix(lc, ".exe")
+	if wild && strings.ContainsAny(lp, "*?") {
+		if wildcardMatch(lp, lc) {
+			return true
+		}
+		if lcNoExe != "" && lcNoExe != lc && wildcardMatch(lp, lcNoExe) {
+			return true
+		}
+		if lpNoExe != "" && lpNoExe != lp && wildcardMatch(lpNoExe, lc) {
+			return true
+		}
+		if lpNoExe != "" && lpNoExe != lp && lcNoExe != "" && lcNoExe != lc && wildcardMatch(lpNoExe, lcNoExe) {
+			return true
+		}
+		return false
+	}
+	if lp == lc {
+		return true
+	}
+	return lpNoExe != "" && lcNoExe != "" && lpNoExe == lcNoExe
+}
+
+// gwAppMatches 判定单条应用匹配串是否命中本机进程名（appName）或手机包名（appPkg）。
+// 空匹配串永不命中（避免误配空行导致整机流量被绕行或屏蔽）；未知应用（两者皆空）亦永不命中。
+func gwAppMatches(pat string, wild bool, appName, appPkg string) bool {
+	pat = strings.TrimSpace(pat)
+	if pat == "" {
+		return false
+	}
+	if appName != "" && gwAppCandidateMatches(pat, wild, appName) {
+		return true
+	}
+	if appPkg != "" && gwAppCandidateMatches(pat, wild, appPkg) {
+		return true
+	}
+	return false
+}
+
 // gwRuleMatches 判定单条匹配项是否命中。
 //
 // domain：拿**主机名**比（L7 也只用主机名 —— 域名规则不该被路径干扰）
 // ip ：拿**目标 IP** 比，支持 CIDR；主机名不是 IP 时不做 DNS 解析（避免为判定而发 DNS 请求）
+// app ：拿**本机进程名 / 手机包名**比（忽略大小写、支持通配与 .exe 容错，空串不命中）
 // http ：方法 + 整条 URL（复用 patternMatches，含通配与「去查询串再比一次」两条路径）
 // ws ：同 http，但只对 WebSocket 升级流量生效
 //
-// f 为 nil 时（L4 阶段，还没解析出请求）只能走 domain/ip 两种类型。
-func gwRuleMatches(r GatewayRule, ruleType, host string, f *Flow, isWS bool) bool {
+// f 为 nil 时（L4 阶段，还没解析出请求）只能走 domain/ip/app 三种类型。
+func gwRuleMatches(r GatewayRule, ruleType, host, appName, appPkg string, f *Flow, isWS bool) bool {
 	if !r.Enabled {
 		return false
 	}
@@ -278,6 +328,17 @@ func gwRuleMatches(r GatewayRule, ruleType, host string, f *Flow, isWS bool) boo
 	wild := r.Wildcard
 
 	switch ruleType {
+	case GWRuleApp:
+		if f != nil {
+			if appName == "" {
+				appName = f.AppName
+			}
+			if appPkg == "" {
+				appPkg = f.AppPackage
+			}
+		}
+		return gwAppMatches(pat, wild, appName, appPkg)
+
 	case GWRuleIP:
 		if pat == "" {
 			return false
@@ -366,17 +427,17 @@ func stripPort(host string) string {
 }
 
 // gwDecide 在给定层级上做一次判定。layerFilter 为空表示「只看这一层」。
-func (s *Server) gwDecide(layer, host string, f *Flow, isWS bool) GWDecision {
+func (s *Server) gwDecide(layer, host, appName, appPkg string, f *Flow, isWS bool) GWDecision {
 	if !s.gatewayActive() {
 		return GWDecision{}
 	}
 	c := s.GatewayConfig()
-	user := gwDecideEntries(c.Entries, layer, host, f, isWS)
+	user := gwDecideEntries(c.Entries, layer, host, appName, appPkg, f, isWS)
 	// ：AI 独立网关规则后跑，命中即覆盖用户判定（总开关关闭时不生效）。
 	// L4（CONNECT）阶段拿不到 Flow，也就没有来源/设备可判 ⇒ AI 规则只在 L7 生效。
 	if layer == GWLayerL7 && f != nil && s.AIFeatureOn(AIFeatureGateway) {
 		if ai := s.aiGatewayEntries(f); len(ai) > 0 {
-			if d := gwDecideEntries(ai, layer, host, f, isWS); d.Hit {
+			if d := gwDecideEntries(ai, layer, host, appName, appPkg, f, isWS); d.Hit {
 				f.AIRuleHit = true
 				return d
 			}
@@ -385,7 +446,7 @@ func (s *Server) gwDecide(layer, host string, f *Flow, isWS bool) GWDecision {
 	return user
 }
 
-func gwDecideEntries(entries []GatewayEntry, layer, host string, f *Flow, isWS bool) GWDecision {
+func gwDecideEntries(entries []GatewayEntry, layer, host, appName, appPkg string, f *Flow, isWS bool) GWDecision {
 	best := GWDecision{}
 	bestPrio := 1 << 30
 	allowEntries := 0
@@ -401,27 +462,28 @@ func gwDecideEntries(entries []GatewayEntry, layer, host string, f *Flow, isWS b
 		if eLayer != layer {
 			// L4 的 IP/CIDR 规则在 L7 阶段补判一次：CONNECT 的目标通常是域名，
 			// 那一刻拿不到 IP；到请求阶段 f.ServerIP 已解析出来，补判才能让
-			// 「按网段处置」对域名目标也生效。其余 L4 规则（域名）已在 CONNECT 判过，不重复。
-			l4IPAtL7 := layer == GWLayerL7 && eLayer == GWLayerL4 && rt == GWRuleIP
-			// （用户定板）：「绕行 / 仅允许」的 L7 域名、IP 规则在 CONNECT 阶段也生效。
+			// 「按网段处置」对域名目标也生效。L4 的应用规则也在 L7 补判一次，
+			// 使已建立的长连接（keep-alive/H2/H3）在规则刚开启时也能即时生效。
+			l4IPAtL7 := layer == GWLayerL7 && eLayer == GWLayerL4 && (rt == GWRuleIP || rt == GWRuleApp)
+			// （用户定板）：「绕行 / 仅允许」的 L7 域名、IP、应用规则在 CONNECT 阶段也生效。
 			// 原因：证书固定（pinning）的 App 根本走不到请求阶段，只在 CONNECT 留下一行
-			// 「TLS 握手失败」；若绕行只判请求层，用户配了 `*icloud.com*` 绕行却仍满屏是它，
-			// 表现为「网关是个摆设」（实测 402 条）。屏蔽/挂起仍只在请求层判 ——
+			// 「TLS 握手失败」；若绕行只判请求层，用户配了绕行却仍满屏报错，
+			// 表现为「网关是个摆设」。屏蔽/挂起仍只在请求层判 ——
 			// 它们要看到真实的请求（方法/URL）才有意义，且不能把整条连接断掉。
 			l7SkipAtL4 := layer == GWLayerL4 && eLayer == GWLayerL7 &&
-				(rt == GWRuleDomain || rt == GWRuleIP) &&
+				(rt == GWRuleDomain || rt == GWRuleIP || rt == GWRuleApp) &&
 				(e.Action == GWBypass || e.Action == GWAllow)
 			if !l4IPAtL7 && !l7SkipAtL4 {
 				continue
 			}
 		}
-		// ws 规则只在 L7 有意义
+		// ws / http 规则只在 L7 有意义
 		if layer == GWLayerL4 && (rt == GWRuleHTTP || rt == GWRuleWS) {
 			continue
 		}
 		hit := false
 		for _, r := range e.Rules {
-			if gwRuleMatches(r, rt, host, f, isWS) {
+			if gwRuleMatches(r, rt, host, appName, appPkg, f, isWS) {
 				hit = true
 				break
 			}
@@ -477,10 +539,15 @@ func gwDecideEntries(entries []GatewayEntry, layer, host string, f *Flow, isWS b
 	return best
 }
 
-// GatewayL4Decision 在 CONNECT 阶段判定（只有域名 / IP 两类规则可用）。
+// GatewayL4Decision 在 CONNECT 阶段判定（域名 / IP 规则，不含应用归属）。
 // 返回的 Bypass ⇒ 调用方走 blindTunnel（不解密、不上屏）；Block ⇒ 回 403。
 func (s *Server) GatewayL4Decision(host string) GWDecision {
-	return s.gwDecide(GWLayerL4, host, nil, false)
+	return s.gwDecide(GWLayerL4, host, "", "", nil, false)
+}
+
+// GatewayL4DecisionForClient 在 CONNECT / 明文入口 / SOCKS 阶段按「目标 + 发起应用」判定 L4 网关规则。
+func (s *Server) GatewayL4DecisionForClient(host, appName, appPkg string) GWDecision {
+	return s.gwDecide(GWLayerL4, host, appName, appPkg, nil, false)
 }
 
 // GatewayL7Decision 在拿到解密后的请求时判定。
@@ -489,7 +556,7 @@ func (s *Server) GatewayL7Decision(f *Flow, isWS bool) GWDecision {
 	if f == nil {
 		return GWDecision{}
 	}
-	return s.gwDecide(GWLayerL7, f.Host, f, isWS)
+	return s.gwDecide(GWLayerL7, f.Host, f.AppName, f.AppPackage, f, isWS)
 }
 
 // gatewayL4HostPatterns 把网关 L4 的「屏蔽」「仅允许」条目编译成 host 模式列表，
@@ -628,10 +695,10 @@ var (
 	}
 
 	compatRuleTypeToGW = map[int]string{
-		1: GWRuleIP, 2: GWRuleDomain, 3: GWRuleHTTP, 4: GWRuleWS,
+		1: GWRuleIP, 2: GWRuleDomain, 3: GWRuleHTTP, 4: GWRuleWS, 5: GWRuleApp,
 	}
 	gwRuleTypeToCompat = map[string]int{
-		GWRuleIP: 1, GWRuleDomain: 2, GWRuleHTTP: 3, GWRuleWS: 4,
+		GWRuleIP: 1, GWRuleDomain: 2, GWRuleHTTP: 3, GWRuleWS: 4, GWRuleApp: 5,
 	}
 )
 
@@ -778,7 +845,7 @@ func (s *Server) gatewayAppend(entries []GatewayEntry, folders []string, enableM
 			e.Action = GWBypass
 		}
 		switch e.RuleType {
-		case GWRuleDomain, GWRuleIP, GWRuleHTTP, GWRuleWS:
+		case GWRuleDomain, GWRuleIP, GWRuleHTTP, GWRuleWS, GWRuleApp:
 		default:
 			e.RuleType = GWRuleDomain
 		}

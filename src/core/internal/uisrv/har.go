@@ -40,6 +40,7 @@ import (
 	"strings"
 	"time"
 
+	"qing/core/internal/i18n"
 	"qing/core/internal/proxy"
 )
 
@@ -419,7 +420,7 @@ func harToFlows(hf *harFile) ([]*proxy.Flow, []string) {
 	for i := range hf.Log.Entries {
 		e := &hf.Log.Entries[i]
 		if strings.TrimSpace(e.Request.URL) == "" {
-			warnings = append(warnings, fmt.Sprintf("第 %d 条缺少 request.url，已跳过", i+1))
+			warnings = append(warnings, i18n.TActive(i18n.KeyCoreHarWarnNoUrl, "n", i+1))
 			continue
 		}
 		f, w := harEntryToFlow(e, i+1)
@@ -520,7 +521,7 @@ func harEntryToFlow(e *harEntry, seq int) (*proxy.Flow, string) {
 				reqRaw = b
 			} else {
 				reqRaw = []byte(text)
-				warn = fmt.Sprintf("第 %d 条 postData 的 base64 解码失败，已按文本处理", seq)
+				warn = i18n.TActive(i18n.KeyCoreHarWarnPostB64, "n", seq)
 			}
 		} else {
 			reqRaw = []byte(text)
@@ -533,7 +534,7 @@ func harEntryToFlow(e *harEntry, seq int) (*proxy.Flow, string) {
 			} else {
 				respRaw = []byte(c.Text)
 				respEnc = ""
-				warn = fmt.Sprintf("第 %d 条响应体 base64 解码失败，已按文本处理", seq)
+				warn = i18n.TActive(i18n.KeyCoreHarWarnRespB64, "n", seq)
 			}
 		} else {
 			respRaw = []byte(c.Text)
@@ -609,7 +610,7 @@ func flowFileToFlows(raw []byte) ([]*proxy.Flow, error) {
 	var ff flowFile
 	if err := json.Unmarshal(raw, &ff); err == nil {
 		if ff.Type != "" && ff.Type != flowFileType {
-			return nil, fmt.Errorf("文件类型是 %q，不是 %q", ff.Type, flowFileType)
+			return nil, fmt.Errorf("%s", i18n.TActive(i18n.KeyCoreHarBadFlowType, "got", ff.Type, "want", flowFileType))
 		}
 		if ff.Flows != nil {
 			return normalizeImportedFlows(ff.Flows), nil
@@ -619,7 +620,7 @@ func flowFileToFlows(raw []byte) ([]*proxy.Flow, error) {
 	if err2 := json.Unmarshal(raw, &arr); err2 == nil {
 		return normalizeImportedFlows(arr), nil
 	}
-	return nil, fmt.Errorf("不是 qing 的 .flow 文件（既不是对象形态，也不是会话数组形态）")
+	return nil, fmt.Errorf("%s", i18n.TActive(i18n.KeyCoreHarNotFlowFile))
 }
 
 // normalizeImportedFlows 只补齐导入会话的**最小必需**字段，其余一律不猜。
@@ -904,11 +905,11 @@ func (a *Server) handleImportHAR(w http.ResponseWriter, r *http.Request) {
 	}
 	var hf harFile
 	if err := json.Unmarshal(raw, &hf); err != nil {
-		writeJSON(w, 200, map[string]interface{}{"ok": false, "error": "不是合法 JSON：" + err.Error()})
+		writeJSON(w, 200, map[string]interface{}{"ok": false, "error": a.tReq(r, i18n.KeyCoreImpNotJson, "err", err)})
 		return
 	}
 	if len(hf.Log.Entries) == 0 {
-		writeJSON(w, 200, map[string]interface{}{"ok": false, "error": "这个 HAR 里没有 entries（不是 HAR 1.2 文件？）"})
+		writeJSON(w, 200, map[string]interface{}{"ok": false, "error": a.tReq(r, i18n.KeyCoreImpHarNoEntries)})
 		return
 	}
 	flows, warns := harToFlows(&hf)

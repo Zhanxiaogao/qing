@@ -43,7 +43,7 @@ async function qingReveal(path){
       body: JSON.stringify({ path: path }),
     });
     if(!r.ok) throw new Error('HTTP ' + r.status);
-  }catch(e){ toast('打开文件夹失败：' + (e && e.message || e)); }
+  }catch(e){ toast(t('common.open_folder_failed', { msg: (e && e.message || e) })); }
 }
 
 // 返回：'ok' | 'cancel' | 'unsupported' | 'error'
@@ -57,13 +57,13 @@ async function qingSaveFile(name, blob){
   }catch(e){ return 'error'; }
   if(r.status === 501) return 'unsupported';    // 无桌面壳
   let j = null; try{ j = await r.json(); }catch(e){}
-  if(!r.ok){ toast('保存失败：' + ((j && j.error) || ('HTTP ' + r.status))); return 'error'; }
+  if(!r.ok){ toast(t('settings.save_failed_msg', { msg: ((j && j.error) || ('HTTP ' + r.status)) })); return 'error'; }
   if(j && j.canceled) return 'cancel';          // 用户取消：静默
   if(j && j.dir) qingSetSavedir(j.dir);
   _qingLastSaved = (j && j.path) || '';
   if(_qingLastSaved){
-    const label = (window.QPLAT && QPLAT.isMac) ? '在 Finder 中显示' : '打开文件夹';
-    toast('已保存到 ' + _qingLastSaved, {
+    const label = t((window.QPLAT && QPLAT.isMac) ? 'io.reveal_finder' : 'io.open_folder');
+    toast(t('common.saved_to', { path: _qingLastSaved }), {
       act: { label: label, onClick: function(){ qingReveal(_qingLastSaved); } }
     });
   }
@@ -73,7 +73,7 @@ async function qingSaveFile(name, blob){
 async function qingDownload(name, blob){
   if(!(blob instanceof Blob)) blob = new Blob([blob]);
   const st = await qingSaveFile(name, blob);
-  if(st === 'unsupported') toast('仅桌面版支持导出');
+  if(st === 'unsupported') toast(t('io.export_desktop_only'));
   return st;
 }
 
@@ -116,7 +116,7 @@ function hexDumpText(input){
     }
     out.push(off.toString(16).padStart(8, '0') + '  ' + hex.trimEnd() + '  |' + ascii + '|');
   }
-  if(total > HEX_MAX) out.push('…… 仅含前 ' + ((HEX_MAX / 1024) | 0) + 'KB（共 ' + ((total / 1024) | 0) + 'KB）');
+  if(total > HEX_MAX) out.push(t('detail.hex_truncated', { shown: ((HEX_MAX / 1024) | 0), total: ((total / 1024) | 0) }));
   return out.join('\n');
 }
 
@@ -142,11 +142,11 @@ function multipartText(f){
 function decodedBodyText(b64, text, ct){
   const bytes = decBodyBytes(b64, text);
   const codec = bodyCodecOf(ct, text, bytes);
-  if(!codec) return { ok:false, msg:'没有识别出可解码的格式（protobuf / msgpack / GraphQL）' };
+  if(!codec) return { ok:false, msg:t('detail.decode_no_format') };
   try{
     if(codec === 'graphql'){
       const g = graphqlParse(text);
-      if(!g) throw new Error('GraphQL 解析失败');
+      if(!g) throw new Error(t('detail.graphql_parse_fail'));
       const obj = { operationName: g.operationName, query: g.query };
       if(g.variables !== null) obj.variables = g.variables;
       return { ok:true, codec, text: JSON.stringify(obj, null, 2) };
@@ -154,7 +154,7 @@ function decodedBodyText(b64, text, ct){
     const decoded = (codec === 'msgpack') ? mpDecode(bytes).value : pbToPlain(pbDecode(bytes, 0));
     return { ok:true, codec, text: JSON.stringify(decoded, null, 2) };
   }catch(err){
-    return { ok:false, msg:'解码失败：' + String((err && err.message) || err) };
+    return { ok:false, msg:t('detail.decode_failed_msg', { msg: String((err && err.message) || err) }) };
   }
 }
 function currentReqText(f){
@@ -294,7 +294,7 @@ function respFindStep(delta){
   if(st && st.idxs.length){
     st.cur = (st.cur + delta + st.idxs.length) % st.idxs.length;
     const c = document.getElementById('respFindCount');
-    if(c) c.textContent = (st.cur + 1) + '/' + st.idxs.length + '（全文）';
+    if(c) c.textContent = (st.cur + 1) + '/' + st.idxs.length + t('common.fulltext_suffix');
     jumpVirtualMatch(st, root);
     setTimeout(() => markWindowHits(root, state.respFindQ, state.respFindCs, state.respFindRe), 60);
     return;
@@ -354,13 +354,13 @@ function applyRespFind(){
   if(q){
     if(!findRx(q, state.respFindCs, state.respFindRe)){
       markWindowHits(root, '', state.respFindCs, state.respFindRe);   // 复原上一次的高亮
-      if(cntEl) cntEl.textContent = '正则错误';
+      if(cntEl) cntEl.textContent = t('common.regex_error');
       return;
     }
     const st = findVirtualMatches(root, q, state.respFindCs, state.respFindRe);
     if(st && st.idxs.length){
       st.q = q; state._vfindResp = st;
-      if(cntEl) cntEl.textContent = '1/' + st.idxs.length + '（全文）';
+      if(cntEl) cntEl.textContent = '1/' + st.idxs.length + t('common.fulltext_suffix');
       jumpVirtualMatch(st, root);
       setTimeout(() => markWindowHits(root, q, state.respFindCs, state.respFindRe), 60);
       return;
@@ -369,7 +369,7 @@ function applyRespFind(){
   const hits = markWindowHits(root, q, state.respFindCs, state.respFindRe);
   if(state.respFindCur >= hits.length) state.respFindCur = 0;
   hits.forEach((h, i) => h.classList.toggle('cur', i === state.respFindCur));
-  if(cntEl) cntEl.textContent = hits.length ? (state.respFindCur + 1) + '/' + hits.length : (q ? '无结果' : '');
+  if(cntEl) cntEl.textContent = hits.length ? (state.respFindCur + 1) + '/' + hits.length : (q ? t('common.no_results') : '');
   ensureHitVisible(hits[state.respFindCur]);
 }
 
@@ -446,14 +446,14 @@ function renderCertModalOsDocs(){
   const osSteps = $('#certOsSteps');
   if(osSteps){
     osSteps.innerHTML = isMac
-      ? '<ol><li>点击本页上方「一键自动安装证书」，在系统钥匙串弹窗输入登录密码或 Touch ID 确认</li><li>证书会装入「登录」钥匙串并设为受信任根证书</li><li><b>完全退出并重启浏览器</b>后即可抓取 HTTPS</li></ol>'
-      : '<ol><li>双击上方路径中的 <code class="inline">qing-ca.pem</code> 文件</li><li>点击「安装证书」→ 选择「本地计算机」或「当前用户」</li><li>选择「将所有的证书都放入下列存储」→「受信任的根证书颁发机构」</li><li>完成后<b>完全退出并重启浏览器</b>即可抓 HTTPS</li></ol>';
+      ? t('cert.guide_mac_html')
+      : t('cert.guide_win_html');
   }
   const trustSteps = $('#certTrustSteps');
   if(trustSteps){
     trustSteps.innerHTML = isMac
-      ? '<li>确认根证书已装入「登录」钥匙串，且信任设置为「始终信任」</li><li>装好后<b>完全退出并重启浏览器</b>（仅刷新页面不够）</li><li>若仍报错：打开「钥匙串访问 → 登录 → 证书」检查 <code class="inline">qing Root CA</code></li><li>若从极旧版本升级，请先删除旧根证书再重新安装</li>'
-      : '<li>确认根证书已装入「受信任的根证书颁发机构」（而非「个人」或「中间证书」）</li><li>装好后<b>完全退出并重启浏览器</b>（Chrome/Edge 会缓存证书校验结果）</li><li>若仍报错：运行 <code class="inline">certmgr.msc</code> 检查 <code class="inline">qing Root CA</code> 是否存在且未被禁用</li><li>若从极旧版本升级，请先删除旧根证书再重新安装</li>';
+      ? t('cert.ts_mac_html')
+      : t('cert.ts_win_html');
   }
 }
 
@@ -467,27 +467,27 @@ function syncCertModalUI(){
   const banner = $('#certGateBanner');
   const footClose = $('#btnCloseCertFoot');
 
-  const storeText = certStore === 'machine' ? '本地计算机根存储' : (certStore === 'user' ? '当前用户根存储' : (certStore === 'keychain' ? '登录钥匙串' : '系统根存储'));
+  const storeText = t(certStore === 'machine' ? 'cert.store_machine' : (certStore === 'user' ? 'cert.store_user' : (certStore === 'keychain' ? 'cert.store_keychain' : 'cert.store_system')));
   if(certVerified && certInstalled === true){
-    if(badge){ badge.className = 'cert-badge ok'; badge.textContent = '已安装并信任'; }
-    if(title) title.textContent = '本机已安装并信任根 CA 证书';
-    if(sub) sub.textContent = '存储位置：' + storeText + '（如浏览器此前已打开页面仍报证书错误，完全退出并重启浏览器即可生效）';
-    if(installBtn) installBtn.innerHTML = qSvg('ic_bar_shortcut') + ' 重新安装证书';
+    if(badge){ badge.className = 'cert-badge ok'; badge.textContent = t('cert.badge_ok'); }
+    if(title) title.textContent = t('cert.title_ok');
+    if(sub) sub.textContent = t('cert.sub_ok', { store: storeText });
+    if(installBtn) installBtn.innerHTML = qSvg('ic_bar_shortcut') + ' ' + esc(t('cert.btn_reinstall'));
   }else if(certVerified && certInstalled === false){
-    if(badge){ badge.className = 'cert-badge warn'; badge.textContent = '未安装证书'; }
-    if(title) title.textContent = '本机尚未安装根 CA 证书';
-    if(sub) sub.textContent = '未安装证书时开启 HTTPS 解密会导致抓包直接报错';
-    if(installBtn) installBtn.innerHTML = qSvg('ic_bar_shortcut') + ' 一键自动安装证书';
+    if(badge){ badge.className = 'cert-badge warn'; badge.textContent = t('cert.badge_warn'); }
+    if(title) title.textContent = t('cert.title_warn');
+    if(sub) sub.textContent = t('cert.sub_warn');
+    if(installBtn) installBtn.innerHTML = qSvg('ic_bar_shortcut') + ' ' + esc(t('cert.btn_install'));
   }else{
-    if(badge){ badge.className = 'cert-badge unk'; badge.textContent = '状态未知'; }
-    if(title) title.textContent = '未能自动检测证书信任状态';
-    if(sub) sub.textContent = '如尚未安装，请点击下方「一键自动安装证书」';
+    if(badge){ badge.className = 'cert-badge unk'; badge.textContent = t('cert.badge_unk'); }
+    if(title) title.textContent = t('cert.title_unk');
+    if(sub) sub.textContent = t('cert.sub_unk');
   }
 
   if(enableBtn) enableBtn.hidden = !(certInstalled === true && !sslEnabled);
   if(banner) banner.hidden = !(certModalFromGate && certVerified && certInstalled === false);
   if(forceBtn) forceBtn.hidden = !(certModalFromGate && certVerified && certInstalled === false && !sslEnabled);
-  if(footClose) footClose.textContent = (certInstalled === true && sslEnabled) ? '完成' : '关闭';
+  if(footClose) footClose.textContent = t((certInstalled === true && sslEnabled) ? 'common.done' : 'common.close');
 }
 
 function switchCertTab(name, animate){
@@ -516,21 +516,21 @@ async function refreshCertModalData(refreshTrust){
       if($('#certPath')) $('#certPath').textContent = d.path || '-';
       if($('#certPem')) $('#certPem').textContent = d.pem || '';
       if($('#certMetaSubject')) $('#certMetaSubject').textContent = d.subject || 'qing Root CA';
-      if($('#certMetaTrust')) $('#certMetaTrust').textContent = certVerified ? (certInstalled ? ('已信任（' + (certStore || '系统根存储') + '）') : '未安装') : '未知';
-      if($('#certMetaValid')) $('#certMetaValid').textContent = (d.notBefore && d.notAfter) ? (d.notBefore + ' ~ ' + d.notAfter + (d.expired ? '（已过期）' : '')) : '-';
+      if($('#certMetaTrust')) $('#certMetaTrust').textContent = certVerified ? (certInstalled ? t('cert.meta_trusted', { store: (certStore || t('cert.store_system')) }) : t('cert.meta_not_installed')) : t('cert.meta_unknown');
+      if($('#certMetaValid')) $('#certMetaValid').textContent = (d.notBefore && d.notAfter) ? (d.notBefore + ' ~ ' + d.notAfter + (d.expired ? t('cert.meta_expired_suffix') : '')) : '-';
       if($('#certMetaSha1')) $('#certMetaSha1').textContent = d.sha1 || '-';
       if($('#certMetaSha256')) $('#certMetaSha256').textContent = d.sha256 || '-';
       renderDesktopStaleCertBanner(Array.isArray(d.staleCerts) ? d.staleCerts : []);
     }else{ throw new Error('HTTP ' + res.status); }
   }catch(e){
-    if($('#certPath')) $('#certPath').textContent = '（证书信息不可用：' + coreErrText(e) + '）';
-    if($('#certPem')) $('#certPem').textContent = '证书信息不可用：' + coreErrText(e);
+    if($('#certPath')) $('#certPath').textContent = t('cert.info_unavailable_paren', { msg: coreErrText(e) });
+    if($('#certPem')) $('#certPem').textContent = t('cert.info_unavailable', { msg: coreErrText(e) });
   }
   try{
     const nr = await fetch(CORE + '/api/proxy/config', { cache:'no-store' });
     if(nr.ok){
       const c = await nr.json();
-      const ip = c.listenIP && c.listenIP !== '127.0.0.1' ? c.listenIP : '电脑局域网IP';
+      const ip = c.listenIP && c.listenIP !== '127.0.0.1' ? c.listenIP : t('cert.lan_ip_placeholder');
       if($('#lanProxyHint')) $('#lanProxyHint').textContent = ip + ':' + (c.port || 9000);
       const host = (!c.listenIP || c.listenIP === '0.0.0.0') ? '127.0.0.1' : c.listenIP;
       if($('#certProxyHint')) $('#certProxyHint').textContent = host + ':' + (c.port || 9000);
@@ -580,22 +580,22 @@ function renderDesktopStaleCertBanner(staleCerts){
     anchor.insertAdjacentElement('afterend', box);
   }
   const rows = staleCerts.map(c => {
-    const tag = c.expired ? '已过期' : '旧版/重装遗留';
+    const tag = t(c.expired ? 'cert.tag_expired' : 'cert.tag_legacy');
     return '<div class="set-stale-cert-row">'
-      + '<span class="u-ellip-nw">' + esc(c.subject || 'qing Root CA') + ' · 至 ' + esc(c.notAfter || '-') + ' (' + tag + ')</span>'
+      + '<span class="u-ellip-nw">' + esc(c.subject || 'qing Root CA') + t('cert.until_prefix') + esc(c.notAfter || '-') + ' (' + tag + ')</span>'
       + '<span class="u-op75">' + esc((c.thumbprint || '').slice(0, 12)) + '…</span>'
       + '</div>';
   }).join('');
   box.innerHTML =
     '<div class="u-row-between">'
-    + '<strong class="u-orange">检测到 ' + staleCerts.length + ' 张已过期或旧版 qing 根证书</strong>'
-    + '<button class="btn sm danger" id="btnCertCleanupStale" type="button">一键删除旧证书</button>'
+    + '<strong class="u-orange">' + esc(t('cert.stale_detected', { n: staleCerts.length })) + '</strong>'
+    + '<button class="btn sm danger" id="btnCertCleanupStale" type="button">' + esc(t('cert.btn_cleanup_stale')) + '</button>'
     + '</div>' + rows;
   const btn = $('#btnCertCleanupStale');
   if(btn){
     btn.onclick = async () => {
       btn.disabled = true;
-      btn.textContent = '清理中…';
+      btn.textContent = t('cert.cleaning');
       try{
         const r = await coreFetch(CORE + '/api/cert/cleanup', {
           method:'POST',
@@ -604,15 +604,15 @@ function renderDesktopStaleCertBanner(staleCerts){
         });
         const j = await r.json().catch(()=>({}));
         if(r.ok && j.ok){
-          toast(j.message || '已清理旧证书');
+          toast(j.message || t('cert.stale_cleaned'));
           await refreshCertModalData(true);
         }else{
-          toast(j.error || '清理旧证书失败');
+          toast(j.error || t('cert.stale_clean_failed'));
         }
       }catch(e){
-        toast('清理旧证书失败：' + coreErrText(e));
+        toast(t('cert.stale_clean_failed_msg', { msg: coreErrText(e) }));
       }finally{
-        if(btn){ btn.disabled = false; btn.textContent = '一键删除旧证书'; }
+        if(btn){ btn.disabled = false; btn.textContent = t('cert.btn_cleanup_stale'); }
       }
     };
   }
@@ -638,15 +638,15 @@ function bindCertModal(){
   const recheck = $('#btnCertRecheck');
   if(recheck) recheck.onclick = async ()=>{
     const hint = $('#installHint');
-    if(hint){ hint.textContent = '正在重新检测...'; hint.style.color = 'var(--fg3)'; }
+    if(hint){ hint.textContent = t('cert.rechecking'); hint.style.color = 'var(--fg3)'; }
     await refreshCertModalData(true);
     if(hint){
       if(certVerified && certInstalled){
-        hint.textContent = '已确认根证书已安装并信任'; hint.style.color = 'var(--green)';
+        hint.textContent = t('cert.recheck_ok'); hint.style.color = 'var(--green)';
       }else if(certVerified && !certInstalled){
-        hint.textContent = '仍未检测到本机根证书'; hint.style.color = 'var(--orange)';
+        hint.textContent = t('cert.recheck_missing'); hint.style.color = 'var(--orange)';
       }else{
-        hint.textContent = '当前环境无法自动检测证书状态'; hint.style.color = 'var(--fg3)';
+        hint.textContent = t('cert.recheck_unsupported'); hint.style.color = 'var(--fg3)';
       }
     }
   };
@@ -654,7 +654,7 @@ function bindCertModal(){
   const autoBtn = $('#btnAutoInstall');
   if(autoBtn) autoBtn.onclick = async ()=>{
     const hint = $('#installHint');
-    if(hint){ hint.textContent = '正在安装...'; hint.style.color = 'var(--fg3)'; }
+    if(hint){ hint.textContent = t('cert.installing'); hint.style.color = 'var(--fg3)'; }
     try{
       const res = await fetch(CORE + '/api/cert/install', { method:'POST', headers:{'Content-Type':'application/json'}, body:'{}' });
       const d = await res.json();
@@ -669,22 +669,22 @@ function bindCertModal(){
         syncCertModalUI();
         if(hint){
           const msg = sslEnabled
-            ? '证书已安装并已开启 HTTPS 自动解密。如浏览器此前打开过网页仍报证书错误，完全退出并重启浏览器即可生效。'
-            : (esc(d.message || '安装成功') + '。如浏览器仍报证书错误，完全退出并重启浏览器即可生效。');
+            ? t('cert.install_ok_ssl')
+            : t('cert.install_ok_msg', { msg: esc(d.message || t('cert.install_success')) });
           hint.innerHTML = qSvg('ic_state_done') + ' ' + msg;
           hint.style.color = 'var(--green)';
         }
-        toast(sslEnabled ? '证书已安装并开启 HTTPS 自动解密' : '证书已自动安装，如浏览器仍报错请重启浏览器');
+        toast(t(sslEnabled ? 'cert.install_toast_ssl' : 'cert.install_toast'));
       }else{
         if(hint){
-          hint.innerHTML = qSvg('ic_state_error') + ' ' + esc(d.error || '安装失败');
+          hint.innerHTML = qSvg('ic_state_error') + ' ' + esc(d.error || t('cert.install_fail'));
           hint.style.color = 'var(--red)';
         }
         syncCertModalUI();
       }
     }catch(e){
       if(hint){
-        hint.innerHTML = qSvg('ic_state_error') + ' 内核暂时无响应，请稍后重试';
+        hint.innerHTML = qSvg('ic_state_error') + ' ' + t('cert.core_unresponsive');
         hint.style.color = 'var(--red)';
       }
       if(typeof probeOnline === 'function') probeOnline();
@@ -706,14 +706,14 @@ function bindCertModal(){
   const copyPath = $('#btnCertCopyPath');
   if(copyPath) copyPath.onclick = ()=>{
     const txt = ($('#certPath') && $('#certPath').textContent) || '';
-    if(!txt || txt.startsWith('加载')) return;
-    qCopyText(txt, '证书路径已复制');
+    if(!txt || txt.startsWith('加载')) return; // i18n-ignore: legacy loading sentinel
+    qCopyText(txt, t('cert.path_copied'));
   };
   const copyPem = $('#btnCertCopyPem');
   if(copyPem) copyPem.onclick = ()=>{
     const txt = ($('#certPem') && $('#certPem').textContent) || '';
-    if(!txt || txt.startsWith('加载')) return;
-    qCopyText(txt, '证书 PEM 已复制');
+    if(!txt || txt.startsWith('加载')) return; // i18n-ignore: legacy loading sentinel
+    qCopyText(txt, t('cert.pem_copied'));
   };
 
   const qrBtn = $('#btnCertOpenQR');
@@ -727,10 +727,11 @@ function bindCertModal(){
   const dl = async (kind)=>{
     const st = await exportCACert(kind);
     if(dlHint){
-      if(st === 'ok'){ dlHint.textContent = '证书已导出'; dlHint.style.color = 'var(--green)'; }
-      else if(st === 'cancel'){ dlHint.textContent = '已取消保存'; dlHint.style.removeProperty('color'); }
+      if(st === 'ok'){ dlHint.textContent = t('cert.exported'); dlHint.style.color = 'var(--green)'; }
+      else if(st === 'cancel'){ dlHint.textContent = t('cert.save_canceled'); dlHint.style.removeProperty('color'); }
     }
   };
+  if($('#btnDlMobileconfig')) $('#btnDlMobileconfig').onclick = ()=> dl('mobileconfig');
   if($('#btnDlCrt')) $('#btnDlCrt').onclick = ()=> dl('crt');
   if($('#btnDlPem')) $('#btnDlPem').onclick = ()=> dl('pem');
   if($('#btnDlZero')) $('#btnDlZero').onclick = ()=> dl('zero');

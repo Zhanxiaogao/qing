@@ -10,6 +10,7 @@ package uisrv
 // 避免界面因为重新选文件而多出重复标签。内存导入（粘贴文本）用 MemoryOnly 标记。
 
 import (
+	"qing/core/internal/i18n"
 	"crypto/sha1"
 	"encoding/base64"
 	"encoding/hex"
@@ -89,10 +90,10 @@ func (s *importTabStore) OpenPath(idHint, path, nameHint string) (tab *importTab
 		return nil, false, statErr
 	}
 	if st.IsDir() {
-		return nil, false, fmt.Errorf("这是一个文件夹，不是会话文件：%s", path)
+		return nil, false, fmt.Errorf("%s", i18n.TActive(i18n.KeyCoreImpIsDir, "path", path))
 	}
 	if st.Size() > importFileMax {
-		return nil, false, fmt.Errorf("文件超过 %d MB，无法导入", importFileMax>>20)
+		return nil, false, fmt.Errorf("%s", i18n.TActive(i18n.KeyCoreImpFileTooBig, "mb", importFileMax>>20))
 	}
 	raw, readErr := os.ReadFile(path)
 	if readErr != nil {
@@ -149,7 +150,7 @@ func (s *importTabStore) OpenPath(idHint, path, nameHint string) (tab *importTab
 // OpenMemory 把界面直接送来的文本挂成内存标签（不在磁盘上留任何东西）。
 func (s *importTabStore) OpenMemory(text, nameHint, kindHint string) (*importTab, error) {
 	if strings.TrimSpace(text) == "" {
-		return nil, fmt.Errorf("没有可导入的内容")
+		return nil, fmt.Errorf("%s", i18n.TActive(i18n.KeyCoreImpNoContent))
 	}
 	flows, kind, warnings, err := parseImportContent([]byte(text), strings.TrimSpace(kindHint))
 	if err != nil {
@@ -159,7 +160,7 @@ func (s *importTabStore) OpenMemory(text, nameHint, kindHint string) (*importTab
 
 	name := strings.TrimSpace(nameHint)
 	if name == "" {
-		name = "内存导入"
+		name = i18n.TActive(i18n.KeyCoreImpMemName)
 	}
 
 	s.mu.Lock()
@@ -362,10 +363,10 @@ func parseImportContent(raw []byte, hint string) ([]*proxy.Flow, string, []strin
 	if hint == "har" {
 		var hf harFile
 		if err := json.Unmarshal(raw, &hf); err != nil {
-			return nil, "", nil, fmt.Errorf("不是合法 JSON：%v", err)
+			return nil, "", nil, fmt.Errorf("%s", i18n.TActive(i18n.KeyCoreImpNotJson, "err", err))
 		}
 		if len(hf.Log.Entries) == 0 {
-			return nil, "", nil, fmt.Errorf("这个 HAR 里没有 entries（不是 HAR 1.2 文件？）")
+			return nil, "", nil, fmt.Errorf("%s", i18n.TActive(i18n.KeyCoreImpHarNoEntries))
 		}
 		flows, warns := harToFlows(&hf)
 		return flows, "har", warns, nil
@@ -385,7 +386,7 @@ func parseImportContent(raw []byte, hint string) ([]*proxy.Flow, string, []strin
 	if flows, err := flowFileToFlows(raw); err == nil {
 		return flows, "flow", []string{}, nil
 	}
-	return nil, "", nil, fmt.Errorf("无法识别文件内容：既不是含 entries 的 HAR 1.2，也不是 qing 的 .flow 存档")
+	return nil, "", nil, fmt.Errorf("%s", i18n.TActive(i18n.KeyCoreImpUnrecognized))
 }
 
 // liteFlows 复制会话并剥离大正文字段（列表/打开响应只需要元数据）。
@@ -418,7 +419,7 @@ type importTabOpenReq struct {
 
 func (a *Server) handleImportTabOpen(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodPost {
-		writeJSON(w, http.StatusMethodNotAllowed, map[string]any{"ok": false, "error": "只支持 POST"})
+		a.writeAPIError(w, r, http.StatusMethodNotAllowed, "METHOD_NOT_ALLOWED", i18n.KeyCoreErrPostOnly)
 		return
 	}
 	var in importTabOpenReq
@@ -426,7 +427,7 @@ func (a *Server) handleImportTabOpen(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if a.importTabs == nil {
-		writeJSON(w, http.StatusServiceUnavailable, map[string]any{"ok": false, "error": "文件标签服务未初始化"})
+		a.writeAPIError(w, r, http.StatusServiceUnavailable, "FILE_TABS_UNINIT", i18n.KeyCoreErrFileTabsUninit)
 		return
 	}
 	var (
@@ -438,7 +439,7 @@ func (a *Server) handleImportTabOpen(w http.ResponseWriter, r *http.Request) {
 		tab, missing, err = a.importTabs.OpenPath(in.ID, in.Path, in.Name)
 		if missing {
 			writeJSON(w, http.StatusOK, map[string]any{
-				"ok": false, "missing": true, "path": in.Path, "error": "未找到文件：" + in.Path,
+				"ok": false, "missing": true, "path": in.Path, "code": "FILE_NOT_FOUND", "error": a.tReq(r, i18n.KeyCoreErrFileNotFound, "path", in.Path),
 			})
 			return
 		}
@@ -472,7 +473,7 @@ func (a *Server) handleImportTab(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if a.importTabs == nil {
-		writeJSON(w, http.StatusServiceUnavailable, map[string]any{"ok": false, "error": "文件标签服务未初始化"})
+		a.writeAPIError(w, r, http.StatusServiceUnavailable, "FILE_TABS_UNINIT", i18n.KeyCoreErrFileTabsUninit)
 		return
 	}
 	if len(seg) == 1 {
@@ -624,7 +625,7 @@ func (a *Server) handleImportTabBody(w http.ResponseWriter, r *http.Request, id,
 	if strings.EqualFold(strings.TrimSpace(r.URL.Query().Get("side")), "req") {
 		raw := reqRawBytes(f)
 		if len(raw) == 0 {
-			writeJSON(w, http.StatusNotFound, map[string]any{"ok": false, "error": "该会话没有可用的请求体字节"})
+			a.writeAPIError(w, r, http.StatusNotFound, "NO_REQ_BODY_BYTES", i18n.KeyCoreErrNoReqBodyBytes)
 			return
 		}
 		ct := resolvePreviewContentType("", headerValue(f.ReqHeaders, "Content-Type"), f.URL, f.Path)
@@ -640,7 +641,7 @@ func (a *Server) handleImportTabBody(w http.ResponseWriter, r *http.Request, id,
 	if f.RespBodyBase64 != "" {
 		b, err := base64.StdEncoding.DecodeString(f.RespBodyBase64)
 		if err != nil {
-			writeJSON(w, http.StatusUnprocessableEntity, map[string]any{"ok": false, "error": "响应正文 Base64 解码失败"})
+			a.writeAPIError(w, r, http.StatusUnprocessableEntity, "RESP_BASE64_FAIL", i18n.KeyCoreErrRespBase64Fail)
 			return
 		}
 		raw = b

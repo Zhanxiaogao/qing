@@ -1,6 +1,7 @@
 package uisrv
 
 import (
+	"qing/core/internal/i18n"
 	"context"
 	"encoding/json"
 	"fmt"
@@ -387,7 +388,7 @@ func (a *Server) handleMCPTokens(w http.ResponseWriter, r *http.Request) {
 			Enabled *bool `json:"enabled"`
 		}
 		if err := json.NewDecoder(r.Body).Decode(&in); err != nil || in.Enabled == nil {
-			writeJSON(w, 400, map[string]string{"error": "enabled 必填"})
+			writeJSON(w, 400, map[string]string{"error": a.tReq(r, i18n.KeyCoreErrEnabledRequired)})
 			return
 		}
 		if err := a.aiStore.SetMCPTokenEnabled(*in.Enabled); err != nil {
@@ -398,7 +399,7 @@ func (a *Server) handleMCPTokens(w http.ResponseWriter, r *http.Request) {
 	case http.MethodDelete:
 		id := r.URL.Query().Get("id")
 		if id == "" {
-			writeJSON(w, 400, map[string]string{"error": "id 必填"})
+			writeJSON(w, 400, map[string]string{"error": a.tReq(r, i18n.KeyCoreErrIdRequired)})
 			return
 		}
 		if err := a.aiStore.DeleteMCPToken(id); err != nil {
@@ -419,7 +420,7 @@ func (a *Server) handleMCPTokenReveal(w http.ResponseWriter, r *http.Request) {
 	}
 	id := r.URL.Query().Get("id")
 	if id == "" {
-		writeJSON(w, 400, map[string]string{"error": "id 必填"})
+		writeJSON(w, 400, map[string]string{"error": a.tReq(r, i18n.KeyCoreErrIdRequired)})
 		return
 	}
 	plain, err := a.aiStore.RevealMCPToken(id)
@@ -653,7 +654,7 @@ func (a *Server) handleMCPApproval(w http.ResponseWriter, r *http.Request) {
 		}
 		rn := a.mcpApproval.runner.get()
 		if rn == nil {
-			writeJSON(w, 409, map[string]string{"error": "没有正在运行的 MCP 调用"})
+			writeJSON(w, 409, map[string]string{"error": a.tReq(r, i18n.KeyCoreErrMcpNoActiveCall)})
 			return
 		}
 		// 先清掉卡（用户已经看到并处理了），再回 ResolveApproval
@@ -661,7 +662,7 @@ func (a *Server) handleMCPApproval(w http.ResponseWriter, r *http.Request) {
 		if cur != nil && cur.RequestID != in.RequestID {
 			// id 不匹配说明这是个过期卡（比如用户点的是上一张）
 			a.restoreMCPApproval(cur)
-			writeJSON(w, 409, map[string]string{"error": "该审批已失效"})
+			writeJSON(w, 409, map[string]string{"error": a.tReq(r, i18n.KeyCoreErrApprovalExpired)})
 			return
 		}
 		ok := rn.ResolveApproval(in.RequestID, in.Approved, in.Always)
@@ -669,7 +670,7 @@ func (a *Server) handleMCPApproval(w http.ResponseWriter, r *http.Request) {
 			// 410 Gone 而不是 404：这张卡「曾经存在、现在已经没了」——最常见是
 			// 审批已超时作废（见 ai.askApproval 的超时分支，它返回 false 后这张
 			// 请求就从 Runner 的表里删了）。404 会被读成「接口/参数写错」，是无意义报错。
-			writeJSON(w, http.StatusGone, map[string]string{"error": "该审批已超时失效，无需处理"})
+			writeJSON(w, http.StatusGone, map[string]string{"error": a.tReq(r, i18n.KeyCoreErrApprovalTimeout)})
 			return
 		}
 		writeJSON(w, 200, map[string]any{"ok": true})

@@ -20,8 +20,8 @@ function shq(v){
 // copyText 统一的复制出口（带失败提示）。
 function copyText(text, okMsg){
   const t = String(text == null ? '' : text);
-  if(!t){ toast('没有可复制的内容'); return; }
-  return qCopyText(t, okMsg || '已复制');
+  if(!t){ toast(QI18N.t('common.nothing_to_copy')); return; }
+  return qCopyText(t, okMsg || QI18N.t('common.copied'));
 }
 
 // buildCurlCommand 为单条 HTTP(S) 会话生成等价 curl 命令；非 HTTP(S) 返回空串。
@@ -47,8 +47,8 @@ function copyAsCurl(target){
   if(!list.length) return;
   if(list.length === 1){
     const cmd = buildCurlCommand(list[0]);
-    if(!cmd){ toast('该会话没有可复制的 http(s) URL'); return; }
-    copyText(cmd, '已复制 cURL 命令');
+    if(!cmd){ toast(QI18N.t('fg.no_http_url')); return; }
+    copyText(cmd, QI18N.t('fg.copied_curl'));
     return;
   }
   const cmds = [];
@@ -57,8 +57,8 @@ function copyAsCurl(target){
     const cmd = buildCurlCommand(item);
     if(cmd) cmds.push(cmd); else skipped++;
   });
-  if(!cmds.length){ toast('选中的会话没有可复制的 http(s) URL'); return; }
-  const msg = '已复制 ' + cmds.length + ' 条 cURL 命令' + (skipped ? ('（跳过 ' + skipped + ' 条非 HTTP(S)）') : '');
+  if(!cmds.length){ toast(QI18N.t('fg.no_http_url_multi')); return; }
+  const msg = QI18N.t('fg.copied_curl_multi', { n: cmds.length, skipPart: skipped ? QI18N.t('fg.skipped_non_http', { n: skipped }) : '' });
   copyText(cmds.join('\n\n'), msg);
 }
 
@@ -523,7 +523,7 @@ function cgRender(){
 function codegenOpen(f){
   if(!f) return;
   const url = flowURL(f) || f.url || '';
-  if(!/^https?:\/\//i.test(url)){ toast('该会话没有可生成代码的 http(s) 请求'); return; }
+  if(!/^https?:\/\//i.test(url)){ toast(QI18N.t('fg.no_codegen_req')); return; }
   cgState.flow = f;
   const sel = $('#cgLang');
   if(sel){
@@ -557,11 +557,11 @@ function codegenBind(){
   const sel = $('#cgLang');
   if(sel) sel.onchange = function(){ cgState.target = sel.value; cgRender(); };
   const ok = $('#cgOk');
-  if(ok) ok.onclick = function(){ copyText(cgState.code, '已复制代码'); codegenClose(); };
+  if(ok) ok.onclick = function(){ copyText(cgState.code, QI18N.t('fg.copied_code')); codegenClose(); };
   const sv = $('#cgSave'); if(sv) sv.onclick = codegenSave;
   const cc = $('#cgCancel'); if(cc) cc.onclick = codegenClose;
   const ov = $('#cgOverlay'); if(ov) ov.onclick = codegenClose;
-  const tip = '若需要更多语言或网络库，可前往 GitHub 提交需求';
+  const tip = QI18N.t('fg.more_langs_tip');
   const hp = $('#cgInfo'); if(hp) hp.onclick = function(){ toast(tip); };
   // Esc 关闭（只在弹窗开着时接手，避免影响别处）
   document.addEventListener('keydown', function(e){
@@ -652,8 +652,8 @@ function requestIdOf(f){
 // bodyForSummary 摘要里的正文兜底：二进制仍只给说明；**文本不再截断**（2026-11-19 定板）。
 function bodyForSummary(text, contentType, hasBase64){
   const b = String(text == null ? '' : text);
-  if(!b) return hasBase64 ? '（已省略：二进制内容）' : '无';
-  if(bodyOpaqueForSearch(b, contentType)) return '（已省略：二进制内容，' + fmtSize(b.length) + '）';
+  if(!b) return hasBase64 ? QI18N.t('fg.omitted_bin') : QI18N.t('fl.hl_none');
+  if(bodyOpaqueForSearch(b, contentType)) return QI18N.t('fg.omitted_bin_size', { size: fmtSize(b.length) });
   return b;
 }
 
@@ -679,12 +679,12 @@ function summaryLooksBinary(v){
   return /^[A-Za-z0-9+/=\r\n]+$/.test(t) && !/[{}[\]:,"]/.test(t);
 }
 function summaryOmitted(v){
-  return '（已省略：图片/二进制内容，约 ' + fmtSize(String(v == null ? '' : v).length) + '）';
+  return QI18N.t('fg.omitted_img_bin', { size: fmtSize(String(v == null ? '' : v).length) });
 }
 // summaryClipData：data 的统一出口（空 / 图片 / 文本）。
 function summaryClipData(v){
   const t = String(v == null ? '' : v);
-  if(!t) return '无';
+  if(!t) return QI18N.t('fl.hl_none');
   if(summaryLooksBinary(t)) return summaryOmitted(t);
   return t;   // 文本不限长度（2026-11-19 定板）
 }
@@ -798,10 +798,10 @@ function summaryMultipartText(f){
     const nm = /name="([^"]*)"/i.exec(head);
     if(!nm) return;
     const val = p.slice(idx + sep.length).replace(/\r?\n$/, '');
-    if(/filename="/i.test(head)) fileLines.push(nm[1] + '=（文件，' + (truncated ? '≥ ' : '') + fmtSize(val.length) + '）');
+    if(/filename="/i.test(head)) fileLines.push(nm[1] + '=' + QI18N.t('fg.file_entry', { prefix: truncated ? '≥ ' : '', size: fmtSize(val.length) }));
     else textPairs.push([nm[1], bin ? utf8Of(val) : val]);
   });
-  const truncLine = truncated ? '（请求体共 ' + fmtSize(total) + '，已截断：仅解析前 ' + fmtSize(kept) + '）' : '';
+  const truncLine = truncated ? QI18N.t('fg.body_truncated', { total: fmtSize(total), kept: fmtSize(kept) }) : '';
   let jsonData = null;
   for(let i = 0; i < textPairs.length; i++){
     if(String(textPairs[i][0] || '').toLowerCase() === 'data'){
@@ -849,10 +849,10 @@ function summaryRequestText(f){
   const qs = summaryQueryText(f);
   if(qs) return qs;
   const reqSz = Number(f.reqBodySize) || Number(f.reqBodyFileSize) || 0;
-  if(reqSz > 0 && BINARY_CT_RE.test(ct)) return '（已省略：二进制请求体，' + fmtSize(reqSz) + '）';
+  if(reqSz > 0 && BINARY_CT_RE.test(ct)) return QI18N.t('fg.omitted_bin_req', { size: fmtSize(reqSz) });
   if(f.reqBodyOmitted) return bodyOmittedText(f.reqBodyOmitted, reqSz, true);
-  if(reqSz > 0) return '（请求体 ' + fmtSize(reqSz) + ' 未取到：可能超过 64MB 上限或已落盘未加载）';
-  return '无';
+  if(reqSz > 0) return QI18N.t('fg.req_body_unavailable', { size: fmtSize(reqSz) });
+  return QI18N.t('fl.hl_none');
 }
 // summaryResponseText：响应给**完整原始响应体**（2026-11-19 定板：不再只取 data、不再 64KB 截断）；
 // 二进制仍只给一行说明，避免把乱码粘出去。
@@ -864,35 +864,35 @@ function summaryResponseText(f){
   if(!raw){
     // 「按设计不取」（二进制 / 超限）必须说「已省略」，不能写成「取不到」——
     // 否则用户会以为抓包丢数据、跑去重试（复核第三轮）。0 字节 = 真的没有正文。
-    if(size > 0 && (f.respBodyBase64 || BINARY_CT_RE.test(ct))) return '（已省略：二进制内容，' + fmtSize(size) + '）';
+    if(size > 0 && (f.respBodyBase64 || BINARY_CT_RE.test(ct))) return QI18N.t('fg.omitted_bin_size', { size: fmtSize(size) });
     if(f.respBodyOmitted) return bodyOmittedText(f.respBodyOmitted, size, false);
-    if(size > 0) return '（正文 ' + fmtSize(size) + ' 未取到：可能超过 64MB 上限或已落盘未加载）';
-    return '无';
+    if(size > 0) return QI18N.t('fg.body_unavailable', { size: fmtSize(size) });
+    return QI18N.t('fl.hl_none');
   }
-  if(f.respBodyBase64 || bodyOpaqueForSearch(raw, ct)) return '（已省略：二进制内容，' + fmtSize(size) + '）';
+  if(f.respBodyBase64 || bodyOpaqueForSearch(raw, ct)) return QI18N.t('fg.omitted_bin_size', { size: fmtSize(size) });
   return raw;
 }
 // bodyOmittedText：把后端的 omitted 机器码（too_large / binary_type / spool_failed / spool_evicted）
 // 翻成中文并带上大小 —— 用户复制出去的是给人看的摘要，不能出现半截英文（2026-11-19）。
 function bodyOmittedText(reason, size, isReq){
-  const map = { too_large:'正文过大', binary_type:'二进制类型', spool_failed:'落盘失败', spool_evicted:'缓存已被淘汰' };
-  const why = map[String(reason || '')] || String(reason || '未抓取');
-  return '（未抓取' + (isReq ? '请求体' : '正文') + '：' + why + (Number(size) > 0 ? '，共 ' + fmtSize(Number(size)) : '') + '）';
+  const map = { too_large: QI18N.t('fg.reason_too_large'), binary_type: QI18N.t('fg.reason_binary_type'), spool_failed: QI18N.t('fg.reason_spool_failed'), spool_evicted: QI18N.t('fg.reason_spool_evicted') };
+  const why = map[String(reason || '')] || String(reason || QI18N.t('fg.reason_not_captured'));
+  return QI18N.t('fg.not_captured_fmt', { kind: isReq ? QI18N.t('fl.find_req_body') : QI18N.t('fg.body_word'), why: why, sizePart: Number(size) > 0 ? QI18N.t('fg.size_total_part', { size: fmtSize(Number(size)) }) : '' });
 }
 // flowSummaryText 生成「接口摘要」：路径（去参数）+ 请求参数 + 响应结果 + 请求id。
 function flowSummaryText(f){
   if(!f) return '';
-  return '接口路径：' + flowPath(f).split('?')[0] + '\n'
-       + '请求参数：' + summaryRequestText(f) + '\n'
-       + '响应结果：' + summaryResponseText(f) + '\n'
-       + '请求id：' + (requestIdOf(f) || '无');
+  return QI18N.t('fg.sum_path') + flowPath(f).split('?')[0] + '\n'
+       + QI18N.t('fg.sum_req') + summaryRequestText(f) + '\n'
+       + QI18N.t('fg.sum_resp') + summaryResponseText(f) + '\n'
+       + QI18N.t('fg.sum_req_id') + (requestIdOf(f) || QI18N.t('fl.hl_none'));
 }
 
 const COPY_FIELD_LABELS = {
-  url: 'URL', domain: '域名', path: '路径',
-  serverIp: '服务器IP', clientIp: '客户端IP',
-  serverAddr: '服务器地址', clientAddr: '客户端地址',
-  line: '行', remark: '备注', summary: '接口摘要',
+  url: 'URL', get domain(){ return QI18N.t('fx.domain'); }, get path(){ return QI18N.t('fc.path'); },
+  get serverIp(){ return QI18N.t('fc.server_ip'); }, get clientIp(){ return QI18N.t('fl.find_client'); },
+  get serverAddr(){ return QI18N.t('fx.server_addr'); }, get clientAddr(){ return QI18N.t('fx.client_addr'); },
+  get line(){ return QI18N.t('fx.line'); }, get remark(){ return QI18N.t('fl.find_note'); }, get summary(){ return QI18N.t('fx.summary'); },
 };
 const COPY_DEDUPE_FIELDS = new Set(['domain', 'serverIp', 'clientIp', 'serverAddr', 'clientAddr']);
 
@@ -904,7 +904,7 @@ async function copyFlowPart(target, kind){
     .map(h => h[0] + ': ' + h[1]).join('\n');
   if(kind === 'selUrls'){ kind = 'url'; }
   if(list.length > 1){
-    const label = COPY_FIELD_LABELS[kind] || '内容';
+    const label = COPY_FIELD_LABELS[kind] || QI18N.t('fg.content_fallback');
     if(kind === 'summary'){
       const fullList = [];
       const concurrency = 6;
@@ -913,13 +913,13 @@ async function copyFlowPart(target, kind){
         fullList.push(...chunk);
       }
       const blocks = fullList.map(flowSummaryText).filter(Boolean);
-      if(!blocks.length){ toast('选中的会话没有可复制的接口摘要'); return; }
-      copyText(blocks.join('\n\n'), '已复制 ' + blocks.length + ' 条接口摘要');
+      if(!blocks.length){ toast(QI18N.t('fg.no_summary_multi')); return; }
+      copyText(blocks.join('\n\n'), QI18N.t('fg.copied_summary_multi', { n: blocks.length }));
       return;
     }
     if(COPY_FIELD_LABELS[kind]){
       const rawVals = list.map(x => flowCopyField(x, kind)).filter(Boolean);
-      if(!rawVals.length){ toast('选中的会话没有可复制的' + label); return; }
+      if(!rawVals.length){ toast(QI18N.t('fg.no_field_multi', { label: label })); return; }
       let vals = rawVals;
       const dedupe = COPY_DEDUPE_FIELDS.has(kind);
       if(dedupe){
@@ -927,47 +927,47 @@ async function copyFlowPart(target, kind){
         vals = [];
         rawVals.forEach(v => { if(!seen.has(v)){ seen.add(v); vals.push(v); } });
       }
-      const unit = dedupe ? '个' : '条';
-      const suffix = (dedupe && vals.length < rawVals.length) ? '（已去重）' : '';
-      copyText(vals.join('\n'), '已复制 ' + vals.length + ' ' + unit + label + suffix);
+      const unit = '';
+      const suffix = (dedupe && vals.length < rawVals.length) ? QI18N.t('fg.deduped_suffix') : '';
+      copyText(vals.join('\n'), QI18N.t('fg.copied_field_multi', { n: vals.length, label: label, suffix: suffix }));
       return;
     }
   }
   const f = list[0];
-  if(kind === 'url'){ copyText(flowURL(f) || f.url || '', '已复制 URL'); return; }
-  if(kind === 'domain'){ copyText(flowHost(f), '已复制域名'); return; }
-  if(kind === 'path'){ copyText(flowPath(f), '已复制路径'); return; }
-  if(kind === 'serverIp'){ copyText(f.serverIP || '', '已复制服务器IP'); return; }
-  if(kind === 'clientIp'){ copyText(f.clientIP || '', '已复制客户端IP'); return; }
+  if(kind === 'url'){ copyText(flowURL(f) || f.url || '', QI18N.t('fg.copied_label', { label: 'URL' })); return; }
+  if(kind === 'domain'){ copyText(flowHost(f), QI18N.t('fg.copied_label', { label: QI18N.t('fx.domain') })); return; }
+  if(kind === 'path'){ copyText(flowPath(f), QI18N.t('fg.copied_label', { label: QI18N.t('fc.path') })); return; }
+  if(kind === 'serverIp'){ copyText(f.serverIP || '', QI18N.t('fg.copied_label', { label: QI18N.t('fc.server_ip') })); return; }
+  if(kind === 'clientIp'){ copyText(f.clientIP || '', QI18N.t('fg.copied_label', { label: QI18N.t('fl.find_client') })); return; }
   if(kind === 'serverAddr'){
-    copyText(f.serverIP ? f.serverIP + (f.serverPort ? ':' + f.serverPort : '') : '', '已复制服务器地址'); return;
+    copyText(f.serverIP ? f.serverIP + (f.serverPort ? ':' + f.serverPort : '') : '', QI18N.t('fg.copied_label', { label: QI18N.t('fx.server_addr') })); return;
   }
   if(kind === 'clientAddr'){
-    copyText(f.clientAddr || (f.clientIP ? f.clientIP + (f.clientPort ? ':' + f.clientPort : '') : ''), '已复制客户端地址'); return;
+    copyText(f.clientAddr || (f.clientIP ? f.clientIP + (f.clientPort ? ':' + f.clientPort : '') : ''), QI18N.t('fg.copied_label', { label: QI18N.t('fx.client_addr') })); return;
   }
-  if(kind === 'line'){ copyText(flowRowText(f), '已复制行'); return; }
-  if(kind === 'remark'){ copyText(f.remark || '', '已复制备注'); return; }
+  if(kind === 'line'){ copyText(flowRowText(f), QI18N.t('fg.copied_label', { label: QI18N.t('fx.line') })); return; }
+  if(kind === 'remark'){ copyText(f.remark || '', QI18N.t('fg.copied_label', { label: QI18N.t('fl.find_note') })); return; }
   if(kind === 'summary'){
     const full = await flowWithBody(f);
-    copyText(flowSummaryText(full), '已复制接口摘要');
+    copyText(flowSummaryText(full), QI18N.t('fg.copied_label', { label: QI18N.t('fx.summary') }));
     return;
   }
-  if(kind === 'reqHeaders'){ copyText(hdrs(f.reqHeaders), '已复制请求头'); return; }
-  if(kind === 'respHeaders'){ copyText(hdrs(f.respHeaders), '已复制响应头'); return; }
+  if(kind === 'reqHeaders'){ copyText(hdrs(f.reqHeaders), QI18N.t('fg.copied_label', { label: QI18N.t('fl.find_req_header') })); return; }
+  if(kind === 'respHeaders'){ copyText(hdrs(f.respHeaders), QI18N.t('fg.copied_label', { label: QI18N.t('fl.find_resp_header') })); return; }
   const full = await flowWithBody(f);
-  if(kind === 'reqBody'){ copyText(full.reqBody || '', '已复制请求体'); return; }
-  if(kind === 'respBody'){ copyText(full.respBody || '', '已复制响应体'); return; }
+  if(kind === 'reqBody'){ copyText(full.reqBody || '', QI18N.t('fg.copied_label', { label: QI18N.t('fl.find_req_body') })); return; }
+  if(kind === 'respBody'){ copyText(full.respBody || '', QI18N.t('fg.copied_label', { label: QI18N.t('fl.find_resp_body') })); return; }
   if(kind === 'allText'){
     const head = `${String(full.method || 'GET').toUpperCase()} ${flowURL(full) || full.url || ''}\n`;
     const st = full.statusCode ? `HTTP ${full.statusCode} ${statusReasonText(full.statusCode, full.statusText)}\n`.replace(/ \n$/, '\n') : '';
     copyText(
       head
-      + '--- 请求头 ---\n' + hdrs(full.reqHeaders) + '\n\n'
-      + '--- 请求体 ---\n' + (full.reqBody || '') + '\n\n'
+      + QI18N.t('fg.hdr_req_headers') + '\n' + hdrs(full.reqHeaders) + '\n\n'
+      + QI18N.t('fg.hdr_req_body') + '\n' + (full.reqBody || '') + '\n\n'
       + st
-      + '--- 响应头 ---\n' + hdrs(full.respHeaders) + '\n\n'
-      + '--- 响应体 ---\n' + (full.respBody || ''),
-      '已复制全部内容');
+      + QI18N.t('fg.hdr_resp_headers') + '\n' + hdrs(full.respHeaders) + '\n\n'
+      + QI18N.t('fg.hdr_resp_body') + '\n' + (full.respBody || ''),
+      QI18N.t('fg.copied_all'));
   }
 }
 
@@ -975,7 +975,7 @@ async function copyFlowPart(target, kind){
 function runSelectAction(kind){
   const rows = (typeof sortedFlows === 'function' ? sortedFlows() : (state.flows || []))
     .filter(typeof passFilter === 'function' ? passFilter : () => true);
-  if(!rows.length){ toast('列表里没有会话'); return; }
+  if(!rows.length){ toast(QI18N.t('fg.list_no_flows')); return; }
   if(kind === 'all'){ selectAllFlows(); return; }
   if(kind === 'invert'){
     const had = new Set(state.selectedIds || []);
@@ -984,7 +984,7 @@ function runSelectAction(kind){
     state.selectedId = next[0] || null;
     state.selAnchor = next[0] || null;
     paintSelection(); renderDetail(); updateSelCount();
-    toast('已反选 ' + next.length + ' 条');
+    toast(QI18N.t('fg.inverted_n', { n: next.length }));
     return;
   }
   if(kind === 'samehost'){
@@ -998,8 +998,8 @@ function runSelectAction(kind){
     state.selectedId = hit[0] || (picked[0] && picked[0].id) || null;
     state.selAnchor = hit[0] || null;
     paintSelection(); renderDetail(); updateSelCount();
-    const tip = hosts.length === 1 ? ('（' + hosts[0] + '）') : ('（涉及 ' + hosts.length + ' 个域名）');
-    toast('已选中同域名 ' + hit.length + ' 条' + tip);
+    const tip = hosts.length === 1 ? (' (' + hosts[0] + ')') : QI18N.t('fg.same_host_multi', { n: hosts.length });
+    toast(QI18N.t('fg.selected_same_host', { n: hit.length, tip: tip }));
   }
 }
 
@@ -1014,7 +1014,7 @@ async function replayFlowsN(flows, count, delayMs, intervalMs, direct, pool){
   const playable = list.filter(x => replayBlockReason(x) === '');
   const skipped = list.length - playable.length;
   if(!playable.length){
-    toast('选中的会话均不可重发：' + replayBlockReason(list[0]));
+    toast(QI18N.t('fg.none_replayable', { reason: replayBlockReason(list[0]) }));
     return;
   }
   const n = Math.max(1, Math.min(100, parseInt(count, 10) || 1));
@@ -1023,10 +1023,10 @@ async function replayFlowsN(flows, count, delayMs, intervalMs, direct, pool){
   const total = playable.length * n;
   // 总重发次数设上限，避免大批量多选误点高次数把目标服务和内核内存打满。
   if(total > 100){
-    toast('批量重发总次数超过上限（' + playable.length + ' × ' + n + ' = ' + total + '，上限 100 次）');
+    toast(QI18N.t('fg.batch_limit_exceeded', { a: playable.length, b: n, total: total }));
     return;
   }
-  const skipNote = skipped ? ('（跳过 ' + skipped + ' 条不可重发）') : '';
+  const skipNote = skipped ? QI18N.t('fg.skip_unreplayable', { n: skipped }) : '';
   if(n === 1 && d === 0 && iv === 0 && !direct && pool !== false){
     const inBatch = isBatchTab();
     const source = currentBatchId();
@@ -1038,14 +1038,14 @@ async function replayFlowsN(flows, count, delayMs, intervalMs, direct, pool){
       payload = inBatch
         ? { specs: full.map(specFromLocalFlow), concurrency: 4 }
         : { ids: playable.map(x => x.id), concurrency: 4 };
-    }catch(e){ toast('批量重发失败：' + e.message); return; }
+    }catch(e){ toast(QI18N.t('fa.batch_resend_failed', { msg: e.message })); return; }
     try{
       const r = await replayPost('/api/replay-batch', payload);
       const ok = (r && r.ok) || 0, failed = (r && r.failed) || 0;
-      if(!failed){ toast('批量重发完成：成功 ' + ok + ' 条' + skipNote); return; }
+      if(!failed){ toast(QI18N.t('fa.batch_resend_ok', { ok: ok }) + skipNote); return; }
       const reason = ((r && r.results) || []).filter(x => x.error).slice(0, 2).map(x => x.error).join('；');
-      toast('批量重发：成功 ' + ok + ' 条，失败 ' + failed + ' 条' + skipNote + (reason ? (' —— ' + reason) : ''));
-    }catch(e){ toast('批量重发失败：' + coreErrText(e)); }
+      toast(QI18N.t('fa.batch_resend_partial', { ok: ok, failed: failed, reason: reason }) + skipNote);
+    }catch(e){ toast(QI18N.t('fa.batch_resend_failed', { msg: coreErrText(e) })); }
     return;
   }
   let okCount = 0, asyncScheduled = 0, failCount = 0;
@@ -1068,15 +1068,15 @@ async function replayFlowsN(flows, count, delayMs, intervalMs, direct, pool){
     }catch(e){ failCount++; }
   }
   if(asyncScheduled > 0){
-    toast('已开始批量重发 ' + playable.length + ' 条会话 × ' + n + ' 次（共 ' + asyncScheduled + ' 次）'
-      + (failCount ? ('，失败 ' + failCount + ' 条') : '') + skipNote);
+    toast(QI18N.t('fg.batch_resend_started', { flows: playable.length, n: n, total: asyncScheduled, failPart: failCount ? QI18N.t('fg.fail_part', { n: failCount }) : '', skipPart: skipNote })
+      );
     return;
   }
   if(failCount){
-    toast('批量重发：成功 ' + okCount + ' 条，失败 ' + failCount + ' 条' + skipNote);
+    toast(QI18N.t('fg.batch_resend_summary', { ok: okCount, fail: failCount, skipPart: skipNote }));
     return;
   }
-  toast('已批量重发 ' + okCount + ' 条' + skipNote);
+  toast(QI18N.t('fg.batch_resend_done_skip', { ok: okCount, skipPart: skipNote }));
 }
 
 // replayFlowN 按次数重发一条会话。
@@ -1090,7 +1090,7 @@ async function replayFlowN(f, count, delayMs, intervalMs, direct, pool){
   const iv = Math.max(0, Math.min(60000, parseInt(intervalMs, 10) || 0));
   let body;
   try{ body = flowSource(f) && !isFavTabId(flowSource(f)) ? {spec:specFromLocalFlow(await archiveReplayFlow(f))} : {ids:[f.id]}; }
-  catch(e){ toast('重发失败：' + e.message); return; }
+  catch(e){ toast(QI18N.t('fa.resend_failed_msg', { msg: e.message })); return; }
   if(n > 1 || d > 0 || iv > 0){ body.count = n; body.delayMs = d; body.intervalMs = iv; }
   if(direct || pool === false){
     body.spec = Object.assign({}, body.spec || {}, { proxy: direct ? 'direct' : '' });
@@ -1098,13 +1098,13 @@ async function replayFlowN(f, count, delayMs, intervalMs, direct, pool){
   }
   try{
     const r = await replayPost('/api/replay', body);
-    if(!r || !r.ok){ toast('重发失败：' + ((r && r.error) || '未知错误')); return; }
+    if(!r || !r.ok){ toast(QI18N.t('fa.resend_failed_msg', { msg: (r && r.error) || QI18N.t('fa.unknown_error') })); return; }
     if(r.async){
-      toast('已开始重发 ' + r.scheduled + ' 次' + (iv > 0 ? ('，间隔 ' + iv + 'ms') : '') + '，结果会陆续出现在列表里');
+      toast(QI18N.t('fg.resend_scheduled', { n: r.scheduled, ivPart: iv > 0 ? QI18N.t('fg.interval_part', { ms: iv }) : '' }));
       return;
     }
     const nid = r.flow && r.flow.id;
     if(nid){ selectOne(nid); openDetail(); }
-    toast('已重发 1 条' + (nid ? '（' + nid + '）' : ''));
-  }catch(e){ toast('重发失败：' + coreErrText(e)); }
+    toast(QI18N.t('fg.resent_one', { idPart: nid ? ' (' + nid + ')' : '' }));
+  }catch(e){ toast(QI18N.t('fa.resend_failed_msg', { msg: coreErrText(e) })); }
 }

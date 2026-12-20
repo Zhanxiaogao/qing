@@ -28,6 +28,7 @@ import (
 	"qing/core/internal/certmgr"
 	"qing/core/internal/proxy"
 	"qing/core/internal/uisrv"
+	"qing/core/internal/i18n"
 	"qing/core/internal/webprofile"
 )
 
@@ -150,7 +151,7 @@ func main() {
 		// 1) 启动证书管理器
 		cm, err := certmgr.NewManager(certDir)
 		if err != nil {
-			r.err = fmt.Errorf("初始化证书失败: %w", err)
+			r.err = fmt.Errorf("%s: %w", shellT(i18n.KeyShellErrCertInitFail, "err", err), err)
 			ch <- r
 			return
 		}
@@ -325,12 +326,15 @@ func main() {
 	if be.err != nil {
 		finishBootScreen(hwnd)
 		w.Destroy()
-		showFatalError("启动后端失败", be.err)
+		showFatalError(shellT(i18n.KeyShellErrBackendStartFail), be.err)
 		return
 	}
 	api := be.api
 	uiURL := be.uiURL
 	uiServerRef = api
+	api.SetOnLocaleChange(func(effective string) {
+		syncAllChildTitles(effective)
+	})
 	uisrv.RegisterMemStatsProvider("desktop", desktopMemStats)
 	uisrv.SetBreakpointPrewarmHook(func(wantReq, wantResp bool) {
 		syncBreakpointPrewarm(w, hwnd, uiURL, wantReq, wantResp)

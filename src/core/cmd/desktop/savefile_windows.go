@@ -3,6 +3,7 @@
 package main
 
 import (
+	"qing/core/internal/i18n"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -127,18 +128,18 @@ func saveDialog(initialDir, name string) (path string, canceled bool, err error)
 
 	// 过滤器：按扩展名给一条 + 所有文件兜底（每段 \0 分隔，最后双 \0）
 	pattern := "*." + ext
-	label := "文件 (*." + ext + ")"
+	label := shellT(i18n.KeyShellDialogFilterSingleExt, "ext", ext)
 	if ext == "" {
-		pattern, label = "*.*", "所有文件 (*.*)"
+		pattern, label = "*.*", shellT(i18n.KeyShellDialogFilterAll)
 	}
 	var filterU []uint16
-	for _, part := range []string{label, pattern, "所有文件 (*.*)", "*.*"} {
+	for _, part := range []string{label, pattern, shellT(i18n.KeyShellDialogFilterAll), "*.*"} {
 		filterU = appendUTF16(filterU, part)
 		filterU = append(filterU, 0)
 	}
 	filterU = append(filterU, 0) // 双 \0 结尾
 
-	titleU, _ := syscall.UTF16PtrFromString("保存文件")
+	titleU, _ := syscall.UTF16PtrFromString(shellT(i18n.KeyShellDialogSaveFile))
 	dirU, _ := syscall.UTF16PtrFromString(initialDir)
 	defExtU, _ := syscall.UTF16PtrFromString(ext)
 

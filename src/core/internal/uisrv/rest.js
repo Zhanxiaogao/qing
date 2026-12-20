@@ -16,17 +16,18 @@ function openBatchSaveToCollDialog(...a){ return _QR.openBatchSaveToCollDialog.a
 function registerModals(...a){ return _QR.registerModals.apply(this, a); }
 
 const REST_METHODS = ['GET','POST','PUT','PATCH','DELETE','HEAD','OPTIONS','CONNECT','TRACE'];
+const DEFAULT_API_NAME = '新建请求'; // i18n-ignore: default api sentinel
 const ENV_TAGS = [
-  { id:'unset', name:'无颜色', color:'var(--fg3)' },
-  { id:'green', name:'绿色', color:'#22c55e' },
-  { id:'teal', name:'青色', color:'#14b8a6' },
-  { id:'blue', name:'蓝色', color:'#3b82f6' },
-  { id:'indigo', name:'靛蓝', color:'#6366f1' },
-  { id:'yellow', name:'黄色', color:'#eab308' },
-  { id:'orange', name:'橙色', color:'#f97316' },
-  { id:'purple', name:'紫色', color:'#a855f7' },
-  { id:'pink', name:'粉色', color:'#ec4899' },
-  { id:'red', name:'红色', color:'#ef4444' },
+  { id:'unset',  get name(){ return QI18N.t('rs.color_unset'); }, color:'var(--fg3)' },
+  { id:'green',  get name(){ return QI18N.t('fl.hl_green'); }, color:'#22c55e' },
+  { id:'teal',   get name(){ return QI18N.t('fl.hl_teal'); }, color:'#14b8a6' },
+  { id:'blue',   get name(){ return QI18N.t('fl.hl_blue'); }, color:'#3b82f6' },
+  { id:'indigo', get name(){ return QI18N.t('rs.color_indigo'); }, color:'#6366f1' },
+  { id:'yellow', get name(){ return QI18N.t('fl.hl_yellow'); }, color:'#eab308' },
+  { id:'orange', get name(){ return QI18N.t('htmlui.acc_orange'); }, color:'#f97316' },
+  { id:'purple', get name(){ return QI18N.t('htmlui.acc_purple'); }, color:'#a855f7' },
+  { id:'pink',   get name(){ return QI18N.t('htmlui.acc_pink'); }, color:'#ec4899' },
+  { id:'red',    get name(){ return QI18N.t('fl.hl_red'); }, color:'#ef4444' },
 ];
 const COMMON_HEADERS = [
   'Accept','Accept-Encoding','Accept-Language','Authorization','Cache-Control',
@@ -107,11 +108,26 @@ function defaultSettings(){
   }, restState.defaults || {});
 }
 
+function isDefaultApiName(name){
+  const s = String(name || '').trim();
+  return !s || s === DEFAULT_API_NAME || s === QI18N.t('rs.new_req');
+}
+
+function displayTabTitle(t){
+  if(!t) return 'API';
+  if(t.kind === 'env' && t.refId === 'environment-global') return QI18N.t('rs.global_vars');
+  if(t.kind === 'api'){
+    const raw = t.title || (t.api ? t.api.name : '');
+    return isDefaultApiName(raw) ? QI18N.t('rs.new_req') : raw;
+  }
+  return t.title || 'API';
+}
+
 function blankAPI(){
   return {
     id: uid(),
     type: 'api',
-    name: '新建请求',
+    name: DEFAULT_API_NAME,
     method: 'GET',
     url: { base: '', fragment: '', query: [] },
     headers: [],
@@ -131,7 +147,7 @@ function normalizeApiItem(raw){
   const api = cloneObj(raw);
   api.id = api.id || b.id;
   api.type = 'api';
-  api.name = api.name || '新建请求';
+  api.name = api.name || DEFAULT_API_NAME;
   api.method = String(api.method || 'GET').toUpperCase();
   api.url = api.url || { base: '', fragment: '', query: [] };
   api.url.base = api.url.base || '';
@@ -301,7 +317,7 @@ function getTabs(){
     key: t.key,
     rest: true,
     kind: t.kind,
-    label: t.title || (t.api ? t.api.name : 'API'),
+    label: displayTabTitle(t),
     badge: t.kind === 'api' && t.api ? t.api.method : '',
     ico: t.kind === 'coll' ? qSvg('ic_action_folder_collapse', 'qi', 'width="12" height="12"') : (t.kind === 'env' ? qSvg('ic_tab_variable', 'qi', 'width="12" height="12"') : ''),
     dirty: !!t.dirty,
@@ -328,7 +344,7 @@ function newApiTab(mode, prefill){
   const key = 'api:' + uid();
   const tab = {
     key, kind: 'api', refId: api.collectionId ? api.id : '',
-    title: (api.name && api.name !== '新建请求') ? api.name : (api.url.base || '新建请求'),
+    title: !isDefaultApiName(api.name) ? api.name : (api.url.base || DEFAULT_API_NAME),
     dirty: false,
     originApi: cloneObj(api),
     api,
@@ -432,7 +448,7 @@ function openEnvTab(envId){
   const exist = restState.tabs.find(t => t.kind === 'env' && t.refId === envId);
   if(exist){ if(app().setActiveListTab) app().setActiveListTab(exist.key); return; }
   const key = 'env:' + envId;
-  restState.tabs.push({ key, kind: 'env', refId: envId, title: env.id === 'environment-global' ? '全局变量' : env.name, dirty: false });
+  restState.tabs.push({ key, kind: 'env', refId: envId, title: env.id === 'environment-global' ? QI18N.t('rs.global_vars') : env.name, dirty: false });
   scheduleSaveWorkspace();
   if(app().setActiveListTab) app().setActiveListTab(key);
 }
@@ -442,7 +458,8 @@ async function closeTab(key, skipConfirm){
   if(idx < 0) return;
   const tab = restState.tabs[idx];
   if(!skipConfirm && tab.dirty){
-    const ok = await confirmAction('关闭标签页', `「${tab.title || '未命名'}」有未保存的修改，确定直接关闭吗？`, true);
+    const tabDisp = displayTabTitle(tab) || QI18N.t('rl.unnamed');
+    const ok = await confirmAction(QI18N.t('rs.close_tab_title'), QI18N.t('rs.close_tab_dirty_cfm', { title: tabDisp }), true);
     if(!ok) return;
   }
   restState.tabs.splice(idx, 1);
@@ -483,9 +500,9 @@ async function composeFromFlow(f){
       newApiTab('http', res.api);
       return;
     }
-    toast((res && res.error) || '构造 API 会话失败');
+    toast((res && res.error) || QI18N.t('rs.compose_fail'));
   }catch(e){
-    toast('构造 API 会话失败');
+    toast(QI18N.t('rs.compose_fail'));
   }
 }
 
@@ -496,7 +513,7 @@ async function convertFlowToRestApi(f){
     body: JSON.stringify({ id: f.id || '', batchId: info.batchId, flow: info.flow }),
   });
   if(res && res.ok && res.api) return normalizeApiItem(res.api);
-  throw new Error((res && res.error) || '读取会话数据失败');
+  throw new Error((res && res.error) || QI18N.t('rs.read_flow_fail'));
 }
 
 async function saveFlowToCollection(f){
@@ -505,7 +522,7 @@ async function saveFlowToCollection(f){
     const api = await convertFlowToRestApi(f);
     openSaveToCollDialog(api, null);
   }catch(e){
-    toast((e && e.message) || '读取会话数据失败');
+    toast((e && e.message) || QI18N.t('rs.read_flow_fail'));
   }
 }
 
@@ -524,11 +541,11 @@ async function importCurlText(text){
     });
     if(res && res.ok && res.api){
       newApiTab('http', res.api);
-      toast('已从 cURL 导入请求');
+      toast(QI18N.t('rs.curl_imported'));
       return true;
     }
-    toast((res && res.error) || 'cURL 解析失败');
-  }catch(e){ toast('cURL 解析失败'); }
+    toast((res && res.error) || QI18N.t('rs.curl_parse_fail'));
+  }catch(e){ toast(QI18N.t('rs.curl_parse_fail')); }
   return false;
 }
 
@@ -546,7 +563,7 @@ function bindTabBarExtras(){
           localStorage.setItem('qing.newreq.raw', txt);
           newApiTab('raw');
         } else {
-          toast('剪贴板未检测到 cURL 或 HTTP 报文，已新建空白请求');
+          toast(QI18N.t('rs.clip_no_curl_blank'));
           newApiTab('http');
         }
       }catch(err){
@@ -564,9 +581,9 @@ function renderEnvSwitcher(){
   const act = envs.find(e => e.id === restState.envData.activatedId && e.id !== 'environment-global');
   const tag = act ? (ENV_TAGS.find(t => t.id === act.tag) || ENV_TAGS[0]) : ENV_TAGS[0];
   const envDotHtml = `<span class="rest-env-dot" style="background:${act ? tag.color : 'var(--fg3)'}"></span>`; // ssot-allow: 动态环境标签色
-  host.innerHTML = `<button class="rest-env-btn" id="restEnvBtn" type="button" data-tip="切换激活的环境变量">
+  host.innerHTML = `<button class="rest-env-btn" id="restEnvBtn" type="button" data-tip="${esc(QI18N.t('rs.env_switch_tip'))}">
     ${envDotHtml}
-    <span class="rest-env-name">${esc(act ? act.name : '无环境')}</span>
+    <span class="rest-env-name">${esc(act ? act.name : QI18N.t('rs.no_env'))}</span>
     <span class="u-op6">▾</span>
   </button>`;
   q('restEnvBtn').onclick = () => openEnvSwitchMenu(q('restEnvBtn'));
@@ -582,16 +599,17 @@ function openEnvSwitchMenu(anchor){
   }
   const envs = (restState.envData.environments || []).filter(e => e.id !== 'environment-global');
   const actId = restState.envData.activatedId || '';
+  const envSc = (window.QSC && typeof QSC.getText === 'function') ? (QSC.getText('view.envs') || 'F3') : 'F3';
   menu.innerHTML = `
-    <div class="item${!actId ? ' on' : ''}" data-eid=""><span>无环境</span></div>
+    <div class="item${!actId ? ' on' : ''}" data-eid=""><span>${esc(QI18N.t('rs.no_env'))}</span></div>
     ${envs.map(e => {
       const tag = ENV_TAGS.find(t => t.id === e.tag) || ENV_TAGS[0];
-      return `<div class="item${actId === e.id ? ' on' : ''}" data-eid="${esc(e.id)}"><span class="rest-env-dot" style="background:${tag.color}"></span><span>${esc(e.name)}</span></div>`; // ssot-allow: 动态环境标签色
+      return `<div class="item${actId === e.id ? ' on' : ''}" data-eid="${esc(e.id)}"><span class="rest-env-dot" style="background:${tag.color}"></span><span>${esc(e.name)}</span></div>`; // ssot-allow: dynamic env tag color
     }).join('')}
     <div class="sep"></div>
-    <div class="rest-env-tip">作用于发送请求与重放，不影响实时抓包转发</div>
-    <div class="item" data-eid="__global__"><span>管理全局变量…</span></div>
-    <div class="item" data-eid="__manage__"><span>打开环境变量面板 (F3)</span></div>`;
+    <div class="rest-env-tip">${esc(QI18N.t('rs.env_hint'))}</div>
+    <div class="item" data-eid="__global__"><span>${esc(QI18N.t('rs.manage_global_vars'))}</span></div>
+    <div class="item" data-eid="__manage__"><span>${esc(QI18N.t('rs.open_env_pane', { key: envSc }))}</span></div>`;
 
   const r = anchor.getBoundingClientRect();
   showRestMenu('restEnvMenu', menu, r.right - 190, r.bottom + 4, [anchor]);
@@ -719,7 +737,7 @@ function markDirty(tab){
   if(!tab) return;
   tab.dirty = true;
   if(tab.kind === 'api' && tab.api){
-    tab.title = tab.api.name && tab.api.name !== '新建请求' ? tab.api.name : (tab.api.url.base || '新建请求');
+    tab.title = !isDefaultApiName(tab.api.name) ? tab.api.name : (tab.api.url.base || DEFAULT_API_NAME);
     syncReqTabBadges(tab);
   }
   if(app().renderListTabs) app().renderListTabs();
@@ -750,7 +768,7 @@ function getEffectiveVarsDetail(){
   const map = new Map();
   if(globalEnv){
     (globalEnv.variables || []).filter(v => v.enabled && v.name).forEach(v => {
-      map.set(v.name, { name: v.name, value: v.value || '', secret: !!v.secret, source: '全局变量', envId: globalEnv.id });
+      map.set(v.name, { name: v.name, value: v.value || '', secret: !!v.secret, source: QI18N.t('rs.global_vars'), envId: globalEnv.id });
     });
   }
   if(activeEnv){
@@ -760,7 +778,7 @@ function getEffectiveVarsDetail(){
   }
   (restState.builtins || []).forEach(b => {
     if(!map.has(b.name)){
-      map.set(b.name, { name: b.name, value: b.example || b.desc, secret: false, source: '内置动态变量', builtin: true });
+      map.set(b.name, { name: b.name, value: b.example || b.desc, secret: false, source: QI18N.t('rs.builtin_var_src'), builtin: true });
     }
   });
   return map;
@@ -858,36 +876,37 @@ function showVarPreviewAtCaret(inputEl){
   const detail = getEffectiveVarsDetail();
   const info = detail.get(hitName);
   if(info){
-    const displayVal = info.secret ? '••••••••' : (info.value || '(空字符串)');
+    const emptyStr = QI18N.t('rs.empty_str');
+    const displayVal = info.secret ? '••••••••' : (info.value || emptyStr);
     pop.innerHTML = `
       <div class="vp-head"><span>${esc(hitName)}</span><span class="rest-kv-tag">${esc(info.source)}</span></div>
       <div class="vp-val" id="vpValText">${esc(displayVal)}</div>
-      ${info.secret ? `<button class="btn sm" id="vpRevealBtn" type="button">显示原值</button>` : ''}`;
+      ${info.secret ? `<button class="btn sm" id="vpRevealBtn" type="button">${esc(QI18N.t('rs.reveal_val'))}</button>` : ''}`;
     if(q('vpRevealBtn')){
       q('vpRevealBtn').onclick = () => {
-        q('vpValText').textContent = info.value || '(空字符串)';
+        q('vpValText').textContent = info.value || emptyStr;
         q('vpRevealBtn').remove();
       };
     }
   } else {
     const actEnv = (restState.envData.environments || []).find(e => e.id === restState.envData.activatedId && e.id !== 'environment-global');
     pop.innerHTML = `
-      <div class="vp-head"><span class="vp-miss">未定义的变量</span><span>${esc(hitName)}</span></div>
-      <div class="rest-form-hint">请确保变量已在环境中定义并启用，或直接新建：</div>
+      <div class="vp-head"><span class="vp-miss">${esc(QI18N.t('rs.var_undefined'))}</span><span>${esc(hitName)}</span></div>
+      <div class="rest-form-hint">${esc(QI18N.t('rs.var_undefined_hint'))}</div>
       <div class="u-row-6-wrap">
-        ${actEnv ? `<button class="btn sm pri" id="vpAddAct" type="button">添加到「${esc(actEnv.name)}」</button>` : ''}
-        <button class="btn sm" id="vpAddGlobal" type="button">添加到全局变量</button>
+        ${actEnv ? `<button class="btn sm pri" id="vpAddAct" type="button">${esc(QI18N.t('rs.add_to_env', { name: actEnv.name }))}</button>` : ''}
+        <button class="btn sm" id="vpAddGlobal" type="button">${esc(QI18N.t('rs.add_to_global'))}</button>
       </div>`;
     const addTo = async (envId) => {
       hideVarPreview();
-      const v = await openInputModal(`新建变量 ${hitName}`, '变量值', '');
+      const v = await openInputModal(QI18N.t('rs.new_var_title', { name: hitName }), QI18N.t('rs.col_var_val'), '');
       if(v === null) return;
       const target = (restState.envData.environments || []).find(e => e.id === envId);
       if(!target) return;
       target.variables = target.variables || [];
       target.variables.push({ name: hitName, value: v, enabled: true, secret: false });
       const res = await apiFetch('/api/rest/environments', { method:'PUT', body: JSON.stringify(restState.envData) });
-      if(res && res.ok){ restState.envData = res.data; toast(`已添加变量 ${hitName}`); }
+      if(res && res.ok){ restState.envData = res.data; toast(QI18N.t('rs.var_added', { name: hitName })); }
     };
     if(q('vpAddAct')) q('vpAddAct').onclick = () => addTo(actEnv.id);
     if(q('vpAddGlobal')) q('vpAddGlobal').onclick = () => addTo('environment-global');
@@ -995,11 +1014,11 @@ function collectUrlCandidates(kw){
     seen.add(clean);
     out.push({ isUrl: true, name: clean, source: src });
   };
-  (restState.history || []).slice(0, 25).forEach(h => push(h.url, (h.method || 'GET') + ' 历史'));
+  (restState.history || []).slice(0, 25).forEach(h => push(h.url, QI18N.t('rs.url_src_hist', { method: h.method || 'GET' })));
   const walkCol = (nodes) => {
     (nodes || []).forEach(n => {
       if(n.type === 'api' && n.api && n.api.url && n.api.url.base){
-        push(buildUrlFromSpec(n.api.url, true), n.name || '集合');
+        push(buildUrlFromSpec(n.api.url, true), n.name || QI18N.t('menu.view.collections'));
       }
       if(n.items) walkCol(n.items);
     });
@@ -1022,7 +1041,7 @@ function attachUrlAutocomplete(urlIn, tab){
         const clip = (await navigator.clipboard.readText() || '').trim();
         if(/^https?:\/\/\S+$/i.test(clip) && !list.some(x => x.name === clip)){
           if(!kw || clip.toLowerCase().includes(kw)){
-            list.unshift({ isUrl: true, name: clip, source: '剪贴板' });
+            list.unshift({ isUrl: true, name: clip, source: QI18N.t('rs.url_src_clip') });
           }
         }
       }
@@ -1059,6 +1078,30 @@ function attachUrlAutocomplete(urlIn, tab){
   });
 }
 
+function refreshRestLocale(){
+  renderEnvSwitcher();
+  syncVisibleRestSidePanes();
+  const rs = q('restStage');
+  if(rs && !rs.hidden && restState.activeKey){
+    activateTab(restState.activeKey);
+  }
+  if(restState.loaded){
+    apiFetch('/api/rest/environments/builtins').then((builtins) => {
+      if(builtins && Array.isArray(builtins.builtins)){
+        restState.builtins = builtins.builtins;
+        const cur = activeTab();
+        if(rs && !rs.hidden && cur && cur.kind === 'env') renderEnvTab(rs, cur);
+      }
+    }).catch(()=>{});
+  }
+}
+
+if(window.QI18N && typeof window.QI18N.onChange === 'function'){
+  window.QI18N.onChange(() => {
+    try{ refreshRestLocale(); }catch(_e){}
+  });
+}
+
 Object.assign(_QR, {
   REST_METHODS, ENV_TAGS, COMMON_HEADERS, enhanceSelects, restState, app, esc, toast, q,
   uid, apiFetch, defaultSettings, blankAPI, normalizeApiItem, cloneObj, confirmAction,
@@ -1067,6 +1110,7 @@ Object.assign(_QR, {
   openEnvTab, closeTab, composeFromFlow, saveFlowToCollection, saveFlowsToCollection, importCurlText,
   bindTabBarExtras, renderEnvSwitcher, splitUrlToSpec, buildUrlFromSpec, activeTab,
   syncRestReqIndicator, syncRestRespIndicator, syncReqTabBadges, markDirty, activateTab,
-  onLayoutChange, resolveVarsInText, attachVarAutocomplete, attachUrlAutocomplete
+  onLayoutChange, resolveVarsInText, attachVarAutocomplete, attachUrlAutocomplete,
+  isDefaultApiName, displayTabTitle, refreshRestLocale
 });
 })();

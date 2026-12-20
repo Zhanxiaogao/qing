@@ -5,6 +5,8 @@ import (
 	"encoding/json"
 	"net/http"
 	"sync"
+
+	"qing/core/internal/i18n"
 )
 
 // 「另存为」桥。
@@ -61,7 +63,7 @@ func currentSaveFileHook() SaveFileHook {
 // handleSaveFile 见文件头的接口契约。
 func (a *Server) handleSaveFile(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodPost {
-		writeJSON(w, http.StatusMethodNotAllowed, map[string]any{"ok": false, "error": "只支持 POST"})
+		writeJSON(w, http.StatusMethodNotAllowed, map[string]any{"ok": false, "error": a.tReq(r, i18n.KeyCoreErrPostOnly)})
 		return
 	}
 	hook := currentSaveFileHook()
@@ -73,16 +75,16 @@ func (a *Server) handleSaveFile(w http.ResponseWriter, r *http.Request) {
 	var req SaveFileRequest
 	dec := json.NewDecoder(http.MaxBytesReader(w, r.Body, saveFileMaxBody))
 	if err := dec.Decode(&req); err != nil {
-		writeJSON(w, http.StatusBadRequest, map[string]any{"ok": false, "error": "请求体不是合法 JSON（或超过上限）：" + err.Error()})
+		writeJSON(w, http.StatusBadRequest, map[string]any{"ok": false, "error": a.tReq(r, i18n.KeyCoreFlowsInvalidJsonLimit, "err", err)})
 		return
 	}
 	if req.Name == "" {
-		writeJSON(w, http.StatusBadRequest, map[string]any{"ok": false, "error": "缺少文件名"})
+		writeJSON(w, http.StatusBadRequest, map[string]any{"ok": false, "error": a.tReq(r, i18n.KeyCoreFileMissingName)})
 		return
 	}
 	data, err := base64.StdEncoding.DecodeString(req.B64)
 	if err != nil {
-		writeJSON(w, http.StatusBadRequest, map[string]any{"ok": false, "error": "内容不是合法 base64"})
+		writeJSON(w, http.StatusBadRequest, map[string]any{"ok": false, "error": a.tReq(r, i18n.KeyCoreFileBadB64)})
 		return
 	}
 	req.Data = data
