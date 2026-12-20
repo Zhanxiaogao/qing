@@ -207,8 +207,8 @@ test.describe('macOS 快捷键提示格式化与全应用展示', () => {
       (window as unknown as { renderScTable: () => void }).renderScTable();
     });
 
-    const rowKey = (id: string) => page.locator(`[data-scid="${id}"] div`).nth(1).locator('span').first();
-    const hlIds = ['hl.red', 'hl.yellow', 'hl.green', 'hl.blue', 'hl.cyan', 'hl.strike', 'hl.reset'];
+    const rowKey = (id: string) => page.locator(`[data-scid="${id}"] > div`).nth(1).locator('span').first();
+    const hlIds = ['hl.red', 'hl.yellow', 'hl.green', 'hl.blue', 'hl.teal', 'hl.strike', 'hl.clear'];
     await expect(rowKey('flows.clear')).toHaveText(`⇧${S}⌘${S}R`);
     const hlKeysOpt = await Promise.all(hlIds.map((id) => rowKey(id).innerText()));
     expect(hlKeysOpt).toEqual([`⌥${S}1`, `⌥${S}2`, `⌥${S}3`, `⌥${S}4`, `⌥${S}5`, `⌥${S}-`, `⌥${S}0`]);
@@ -239,7 +239,6 @@ test.describe('macOS 快捷键提示格式化与全应用展示', () => {
 
     // 全部重置恢复默认 ⇧\u2009⌘\u2009R 与 ⌥\u20091..0
     await page.locator('#btnResetSc').click();
-    await page.locator('#cfmDlg button').last().click({ timeout: 3000 }).catch(() => {});
     await expect(rowKey('flows.clear')).toHaveText(`⇧${S}⌘${S}R`);
     await expect(rowKey('hl.red')).toHaveText(`⌥${S}1`);
   });
