@@ -582,7 +582,7 @@
       + '<span class="da-side-tag" id="daSideTag">' + esc(QI18N.t('re.dyn_resp')) + '</span>'
       + '<span class="da-applied-badge" id="daAppliedBadge" hidden></span>'
       + '<span class="spacer"></span>'
-      + '<button class="redlg-x" id="daCloseX" type="button" data-tip="' + esc(QI18N.t('common.close_esc')) + '">✕</button>'
+      + '<button class="redlg-x" id="daCloseX" type="button" data-tip="' + esc(window.QPLAT && QPLAT.formatShortcutText ? QPLAT.formatShortcutText(QI18N.t('common.close_esc')) : QI18N.t('common.close_esc')) + '">✕</button>'
       + '</div>'
       + '<div class="da-topbar">'
       + '<div class="da-flow-pick">'

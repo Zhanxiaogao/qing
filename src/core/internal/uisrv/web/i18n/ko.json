@@ -3709,6 +3709,7 @@
   "sc.n_scripts": "스크립트 {n}개",
   "sc.name_req": "이름 *",
   "sc.need_modifier": "F1–F12 외에는 Ctrl / Alt / Shift 중 하나 이상을 포함하세요",
+  "sc.need_modifier_mac": "보조 키(⌘ / ⌥ / ⇧ / ⌃)를 하나 이상 포함하세요(F1–F12는 단독 사용 가능)",
   "sc.new_btn": "새로 만들기",
   "sc.new_fail": "생성 실패: {msg}",
   "sc.new_plus": "+ 새로 만들기",

@@ -3709,6 +3709,7 @@
   "sc.n_scripts": "{n} 個指令碼",
   "sc.name_req": "名稱 *",
   "sc.need_modifier": "除 F1-F12 外，請至少包含 Ctrl / Alt / Shift 中的一個修飾鍵",
+  "sc.need_modifier_mac": "請至少包含 ⌘ / ⌥ / ⇧ / ⌃ 中的一個修飾鍵（F1–F12 可單獨使用）",
   "sc.new_btn": "新增",
   "sc.new_fail": "新增失敗：{msg}",
   "sc.new_plus": "+ 新增",

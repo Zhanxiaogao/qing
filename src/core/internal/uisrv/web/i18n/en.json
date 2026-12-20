@@ -3709,6 +3709,7 @@
   "sc.n_scripts": "{n} scripts",
   "sc.name_req": "Name *",
   "sc.need_modifier": "Include at least one modifier (Ctrl / Alt / Shift) unless using F1–F12",
+  "sc.need_modifier_mac": "Include at least one modifier key: ⌘ / ⌥ / ⇧ / ⌃ (F1–F12 may be used alone)",
   "sc.new_btn": "New",
   "sc.new_fail": "Create failed: {msg}",
   "sc.new_plus": "+ New",

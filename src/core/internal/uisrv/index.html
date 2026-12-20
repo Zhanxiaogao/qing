@@ -209,7 +209,7 @@ document.addEventListener('contextmenu', function (e) { e.preventDefault(); }, f
   <textarea id="termCmd" spellcheck="false"
     placeholder="curl -X POST -H &quot;Content-Type: application/json&quot; -d '{&quot;a&quot;:1}' https://example.com/api"></textarea>
   <pre id="termOut" data-i18n="term.empty">No output yet</pre>
-  <div class="tw-sub" data-i18n="term.help">Supports: -X / -H / -d / -u / -k / --compressed / -F / -I.</div>
+  <div class="tw-sub" data-i18n="term.help" data-sc-text>Supports: -X / -H / -d / -u / -k / --compressed / -F / -I.</div>
 </div>
 
 <!-- 编解码 -->
@@ -1934,7 +1934,7 @@ document.addEventListener('contextmenu', function (e) { e.preventDefault(); }, f
                 <span class="set-item-ico"><svg class="set-ico" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><use href="/web/icons/sprite.svg#ic_bar_shortcut"/></svg></span>
                 <div class="set-item-info">
                   <div class="set-item-title" data-i18n="col.shortcut">快捷键</div>
-                  <div class="set-item-desc" data-i18n-html="htmlui.html_set_sc_hint"><b>Ctrl+F</b> 区域搜索 · <b>Ctrl+A</b> 区域全选 · <b>Del</b> 删除选中 · <b>Ctrl+Shift+R</b> 清空列表</div>
+                  <div class="set-item-desc" data-i18n-html="htmlui.html_set_sc_hint" data-sc-keys><b>Ctrl+F</b> 区域搜索 · <b>Ctrl+A</b> 区域全选 · <b>Del</b> 删除选中 · <b>Ctrl+Shift+R</b> 清空列表</div>
                 </div>
                 <div class="set-item-ctrl">
                   <button class="btn sm" id="setBtnShortcut" type="button" data-i18n="htmlui.set_open_shortcuts">打开快捷键设置</button>

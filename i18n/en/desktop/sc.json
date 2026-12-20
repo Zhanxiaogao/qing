@@ -54,6 +54,7 @@
   "desktop.sc.n_scripts": "{n} scripts",
   "desktop.sc.name_req": "Name *",
   "desktop.sc.need_modifier": "Include at least one modifier (Ctrl / Alt / Shift) unless using F1–F12",
+  "desktop.sc.need_modifier_mac": "Include at least one modifier key: ⌘ / ⌥ / ⇧ / ⌃ (F1–F12 may be used alone)",
   "desktop.sc.new_btn": "New",
   "desktop.sc.new_fail": "Create failed: {msg}",
   "desktop.sc.new_plus": "+ New",

@@ -1001,13 +1001,14 @@ function openCustomMethodsDialog(){
 }
 
 function openSendComboMenu(anchor, tab){
+  const fmtSc = (k) => (window.QPLAT ? QPLAT.formatShortcut(k) : k);
   let menu = q('restSendComboMenu');
   if(!menu){ menu = document.createElement('div'); menu.id = 'restSendComboMenu'; menu.className = 'colmenu'; document.body.appendChild(menu); }
   menu.innerHTML = `
     <div class="item" data-sa="sendall"><span>${esc(QI18N.t('rs.send_all_req'))}</span></div>
     <div class="item" data-sa="cancelall"><span>${esc(QI18N.t('rs.cancel_all_req'))}</span></div>
     <div class="sep"></div>
-    <div class="item" data-sa="savecoll"><span>${esc(QI18N.t('rs.save_to_coll_short'))}</span><span class="sc">Ctrl+S</span></div>`;
+    <div class="item" data-sa="savecoll"><span>${esc(QI18N.t('rs.save_to_coll_short'))}</span><span class="sc">${esc(fmtSc('Ctrl+S'))}</span></div>`;
   const r = anchor.getBoundingClientRect();
   showRestMenu('restSendComboMenu', menu, r.right - 190, r.bottom + 4, [anchor]);
   menu.onclick = (e) => {
@@ -1022,16 +1023,17 @@ function openSendComboMenu(anchor, tab){
 }
 
 function openApiMoreMenu(anchor, tab){
+  const fmtSc = (k) => (window.QPLAT ? QPLAT.formatShortcut(k) : k);
   let menu = q('restMoreMenu');
   if(!menu){ menu = document.createElement('div'); menu.id = 'restMoreMenu'; menu.className = 'colmenu'; document.body.appendChild(menu); }
   menu.innerHTML = `
-    <div class="item" data-ma="impcurl"><span>${esc(QI18N.t('rs.imp_curl_dots'))}</span><span class="sc">Ctrl+I</span></div>
-    <div class="item" data-ma="expcurl"><span>${esc(QI18N.t('rs.exp_curl_dots'))}</span><span class="sc">Ctrl+E</span></div>
-    <div class="item" data-ma="codegen"><span>${esc(QI18N.t('rs.codegen_dots'))}</span><span class="sc">Alt+S</span></div>
+    <div class="item" data-ma="impcurl"><span>${esc(QI18N.t('rs.imp_curl_dots'))}</span><span class="sc">${esc(fmtSc('Ctrl+I'))}</span></div>
+    <div class="item" data-ma="expcurl"><span>${esc(QI18N.t('rs.exp_curl_dots'))}</span><span class="sc">${esc(fmtSc('Ctrl+E'))}</span></div>
+    <div class="item" data-ma="codegen"><span>${esc(QI18N.t('rs.codegen_dots'))}</span><span class="sc">${esc(fmtSc('Alt+S'))}</span></div>
     <div class="sep"></div>
     <div class="item" data-ma="cookies"><span>${esc(QI18N.t('rs.manage_ck_dots'))}</span></div>
     <div class="item" data-ma="dup"><span>${esc(QI18N.t('rs.dup_cur_tab'))}</span></div>
-    <div class="item" data-ma="reset"><span>${esc(QI18N.t('rs.reset_cur_req'))}</span><span class="sc">Ctrl+R</span></div>
+    <div class="item" data-ma="reset"><span>${esc(QI18N.t('rs.reset_cur_req'))}</span><span class="sc">${esc(fmtSc('Ctrl+R'))}</span></div>
     <div class="item" data-ma="clear"><span>${esc(QI18N.t('rs.clear_cur_req'))}</span></div>`;
   const r = anchor.getBoundingClientRect();
   showRestMenu('restMoreMenu', menu, r.right - 200, r.bottom + 4, [anchor]);
@@ -1160,11 +1162,12 @@ function openRestTabMenu(key, x, y, anchor){
   if(!tab) return;
   let menu = q('restTabMenu');
   if(!menu){ menu = document.createElement('div'); menu.id = 'restTabMenu'; menu.className = 'colmenu'; document.body.appendChild(menu); }
+  const fmtSc = (k) => (window.QPLAT ? QPLAT.formatShortcut(k) : k);
   const isApi = tab.kind === 'api';
   menu.innerHTML = `
-    ${isApi ? `<div class="item" data-ta="send"><span>${esc(QI18N.t('rs.send_req'))}</span><span class="sc">Ctrl+Enter</span></div>
+    ${isApi ? `<div class="item" data-ta="send"><span>${esc(QI18N.t('rs.send_req'))}</span><span class="sc">${esc(fmtSc('Ctrl+Enter'))}</span></div>
       <div class="item" data-ta="dup"><span>${esc(QI18N.t('rs.dup_tab'))}</span></div>
-      <div class="item" data-ta="save"><span>${esc(QI18N.t('rs.save_to_coll_short'))}</span><span class="sc">Ctrl+S</span></div>
+      <div class="item" data-ta="save"><span>${esc(QI18N.t('rs.save_to_coll_short'))}</span><span class="sc">${esc(fmtSc('Ctrl+S'))}</span></div>
       <div class="item" data-ta="expcurl"><span>${esc(QI18N.t('rs.exp_curl_dots'))}</span></div>
       <div class="item" data-ta="reset"><span>${esc(QI18N.t('rs.reset_edits'))}</span></div>
       <div class="sep"></div>` : ''}

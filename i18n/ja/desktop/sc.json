@@ -54,6 +54,7 @@
   "desktop.sc.n_scripts": "{n} スクリプト",
   "desktop.sc.name_req": "名前 *",
   "desktop.sc.need_modifier": "F1–F12 以外は Ctrl / Alt / Shift のいずれかを含めてください",
+  "desktop.sc.need_modifier_mac": "修飾キー（⌘ / ⌥ / ⇧ / ⌃）を少なくとも1つ含めてください（F1–F12 は単独可）",
   "desktop.sc.new_btn": "新規",
   "desktop.sc.new_fail": "作成失敗: {msg}",
   "desktop.sc.new_plus": "+ 新規",

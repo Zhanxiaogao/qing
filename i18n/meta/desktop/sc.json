@@ -284,6 +284,9 @@
   "desktop.sc.need_modifier": {
     "desc": "需要包含修饰键"
   },
+  "desktop.sc.need_modifier_mac": {
+    "desc": "macOS 快捷键录制未包含修饰键时的提示文案"
+  },
   "desktop.sc.new_btn": {
     "desc": "Group 3C-1: 新建",
     "platforms": [

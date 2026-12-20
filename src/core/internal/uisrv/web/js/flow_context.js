@@ -73,12 +73,13 @@ function menuRender(items, cap, opt){
     // ：二级菜单父项的行尾箭头 —— 全项目只此一种写法：
     // 有快捷键时输出 `Ctrl+M ›`，没有就只输出 `›`；旧的三种写法（快捷键槽里塞 ▶ / 塞 › / 把 › 拼进 label）已统一到这里。
     // ：箭头 span 的 class 从 `sub` 改成 `chev` —— `sub` 会被 `.colmenu .sub{display:none}`（子菜单面板规则）连带隐藏。
+    const scText = it.sc ? (window.QPLAT ? QPLAT.formatShortcut(it.sc) : it.sc) : '';
     if(it.sub){
       inner += '<span class="tail">'
-        + (it.sc ? '<span class="' + scCls + '">' + menuEsc(it.sc) + '</span>' : '')
+        + (scText ? '<span class="' + scCls + '">' + menuEsc(scText) + '</span>' : '')
         + '<span class="chev">›</span></span>';
-    } else if(it.sc){
-      inner += '<span class="' + scCls + '">' + menuEsc(it.sc) + '</span>';
+    } else if(scText){
+      inner += '<span class="' + scCls + '">' + menuEsc(scText) + '</span>';
     }
     rows.push('<div class="' + cls + (it.cls ? ' ' + it.cls : '') + (dis ? ' ' + disCls : '') + '"' + attrs + '>' + inner + '</div>');
   });
@@ -705,7 +706,8 @@ function openFlowHighlightSub(anchorEl){
   const isRead = flows.length > 0 && flows.every(x => !!x.read);
   // 颜色（Alt+1..5 / Alt+-）→ 标记已阅 → 重置（Alt+0）→ 自动高亮规则。
   const colors = HL_ORDER.filter(k => k !== '');
-  const hot = { red: 'Alt+1', yellow: 'Alt+2', green: 'Alt+3', blue: 'Alt+4', teal: 'Alt+5', strike: 'Alt+-' };
+  const hlKey = (k) => (typeof scHLText === 'function' ? scHLText(k) : (window.QPLAT ? QPLAT.formatShortcut('Alt+' + k) : 'Alt+' + k));
+  const hot = { red: hlKey('1'), yellow: hlKey('2'), green: hlKey('3'), blue: hlKey('4'), teal: hlKey('5'), strike: hlKey('-') };
   const rowHtml = (attr, tick, label, dot, extra) =>
     `<div class="item" ${attr}><span class="tick">${tick}</span>` +
     `<span>${dot ? `<span class="hldot" style="background:${dot}"></span>` : ''}${label}</span>` + // ssot-allow: 动态高亮色点
@@ -716,7 +718,7 @@ function openFlowHighlightSub(anchorEl){
     + '<div class="sep"></div>'
     + rowHtml('data-hlread="1"', isRead ? '✓' : '', QI18N.t('fx.mark_read'), '', '')
     + '<div class="sep"></div>'
-    + rowHtml('data-hlreset="1"', '', QI18N.t('fx.reset'), '', 'Alt+0')
+    + rowHtml('data-hlreset="1"', '', QI18N.t('fx.reset'), '', hlKey('0'))
     // 见 SPEC/ref §10
     // ⚠ 这里不能写成 rowHtml('… class="disabled"')：rowHtml 内部已经产出一个 class="item"，
     // 同一个标签出现两个 class 属性时**第二个会被 HTML 解析器直接忽略**，置灰就静默失效了

@@ -209,14 +209,15 @@ async function imgSave(f){
 // ---------- 查看器：工具条 + 状态机 ----------
 // 9 个按钮（id 与 tooltip 一一对应，断言 assert_respimage 会逐字核对）
 function getImgActsHtml(){
+  const _imgFmtTip = (s) => (window.QPLAT && QPLAT.formatShortcutText ? QPLAT.formatShortcutText(s) : s);
   return `
-          <button class="tb" data-imgact="in"     data-tip="${esc(QI18N.t('dp.img_zoom_out'))} (Alt+-)">${qSvg('ic_action_zoom_out')}</button>
-          <button class="tb" data-imgact="out"    data-tip="${esc(QI18N.t('dp.img_zoom_in'))} (Alt++)">${qSvg('ic_action_zoom_in')}</button>
-          <button class="tb" data-imgact="actual" data-tip="${esc(QI18N.t('dp.img_actual_tip'))} 1:1 (Alt+1)"><span class="img-1to1">1:1</span></button>
-          <button class="tb" data-imgact="fit"    data-tip="${esc(QI18N.t('dp.img_fit_tip'))} (Alt+0)">${qSvg('ic_action_expand')}</button>
-          <button class="tb" data-imgact="rotl"   data-tip="${esc(QI18N.t('dp.img_rot_l'))} (Alt+Shift+R)">${qSvg('ic_action_rotate', 'qi u-flip-x')}</button>
-          <button class="tb" data-imgact="rotr"   data-tip="${esc(QI18N.t('dp.img_rot_r'))} (Alt+R)">${qSvg('ic_action_rotate')}</button>
-          <button class="tb" data-imgact="bound"  data-tip="${esc(QI18N.t('dp.img_bound_tip'))} (Alt+B)">${qSvg('ui_bound')}</button>
+          <button class="tb" data-imgact="in"     data-tip="${esc(_imgFmtTip(QI18N.t('dp.img_zoom_out') + ' (Alt+-)'))}">${qSvg('ic_action_zoom_out')}</button>
+          <button class="tb" data-imgact="out"    data-tip="${esc(_imgFmtTip(QI18N.t('dp.img_zoom_in') + ' (Alt++)'))}">${qSvg('ic_action_zoom_in')}</button>
+          <button class="tb" data-imgact="actual" data-tip="${esc(_imgFmtTip(QI18N.t('dp.img_actual_tip') + ' 1:1 (Alt+1)'))}"><span class="img-1to1">1:1</span></button>
+          <button class="tb" data-imgact="fit"    data-tip="${esc(_imgFmtTip(QI18N.t('dp.img_fit_tip') + ' (Alt+0)'))}">${qSvg('ic_action_expand')}</button>
+          <button class="tb" data-imgact="rotl"   data-tip="${esc(_imgFmtTip(QI18N.t('dp.img_rot_l') + ' (Alt+Shift+R)'))}">${qSvg('ic_action_rotate', 'qi u-flip-x')}</button>
+          <button class="tb" data-imgact="rotr"   data-tip="${esc(_imgFmtTip(QI18N.t('dp.img_rot_r') + ' (Alt+R)'))}">${qSvg('ic_action_rotate')}</button>
+          <button class="tb" data-imgact="bound"  data-tip="${esc(_imgFmtTip(QI18N.t('dp.img_bound_tip') + ' (Alt+B)'))}">${qSvg('ui_bound')}</button>
           <button class="tb" data-imgact="reset"  data-tip="${esc(QI18N.t('dp.img_reset_tip'))}">${qSvg('ic_action_zoom_reset')}</button>
           <button class="tb" data-imgact="save"   data-tip="${esc(QI18N.t('dp.save_as_btn'))}">${qSvg('ic_action_download')}</button>`;
 }

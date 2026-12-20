@@ -224,8 +224,10 @@ function bpToggleRuleQuick(id){
 // 启用 / 规则1..N（带 ✓，可点开关）/ 文件夹 › 子菜单 / 添加断点 / 管理断点）。
 // 与重写共用 .bpmenu.rwctx 的样式（勾选槽 padding 已在 CSS 里固定，加 ✓ 不会挪动文字）。
 function bpCtxHTML(){
-  const item = (act, label, sc, dis) =>
-    '<div class="mi ' + (dis ? 'dis' : '') + '" data-c="' + act + '"><span>' + label + '</span><span class="sc">' + (sc || '') + '</span></div>';
+  const item = (act, label, sc, dis) => {
+    const scText = sc ? (window.QPLAT ? QPLAT.formatShortcut(sc) : sc) : '';
+    return '<div class="mi ' + (dis ? 'dis' : '') + '" data-c="' + act + '"><span>' + label + '</span><span class="sc">' + scText + '</span></div>';
+  };
   const chk = (on) => '<span class="ctxchk">' + (on ? '✓' : '') + '</span>';
   const locked = !(state.bp && state.bp.enabled === true);
   const lockedWhy = locked ? ' data-why="' + esc(QI18N.t('bp.master_off')) + '"' : '';

@@ -226,6 +226,9 @@ var RCTIP = (function(){
       start = match.index + match[0].length;
     }
     span.appendChild(document.createTextNode(txt.slice(start)));
+    if(window.QPLAT && typeof QPLAT.formatShortcutText === 'function' && span.childNodes.length === 1 && span.childNodes[0].nodeType === 3){
+      span.textContent = QPLAT.formatShortcutText(span.textContent);
+    }
     t.appendChild(span);
     if(node.getAttribute && node.getAttribute('data-tip-k')){
       var k = document.createElement('span');

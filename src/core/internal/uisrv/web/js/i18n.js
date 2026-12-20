@@ -561,6 +561,12 @@
     }
     try {
       applyDom(document);
+      if (window.QPLAT && typeof QPLAT.localizeStaticShortcuts === 'function') {
+        QPLAT.localizeStaticShortcuts(document, { refreshRaw: true });
+      }
+      if (window.QSC && typeof QSC.syncHints === 'function') {
+        QSC.syncHints();
+      }
       syncSelectControl();
       for (var i = 0; i < listeners.length; i++) {
         try {

@@ -1067,10 +1067,10 @@ function renderReqHeaders(f){
          <input data-qsearch id="reqHdrFindInput" placeholder="${esc(QI18N.t('common.find_placeholder'))}" spellcheck="false" value="${esc(state.reqHdrFind || '')}">
          <span class="cf-btn${state.reqHdrFindCs ? ' on' : ''}" data-hf="cs" data-tip="${esc(QI18N.t('common.case_sensitive'))}">Aa</span>
          <span class="cf-btn${state.reqHdrFindRe ? ' on' : ''}" data-hf="re" data-tip="${esc(QI18N.t('ds.regex_tip'))}">.*</span>
-         <span class="cf-btn" data-hf="prev" data-tip="${esc(QI18N.t('common.prev_match'))}">${qSvg('ui_arrow_up')}</span>
-         <span class="cf-btn" data-hf="next" data-tip="${esc(QI18N.t('common.next_match'))}">${qSvg('ui_arrow_down')}</span>
+         <span class="cf-btn" data-hf="prev" data-tip="${esc(window.QPLAT && QPLAT.formatShortcutText ? QPLAT.formatShortcutText(QI18N.t('common.prev_match')) : QI18N.t('common.prev_match'))}">${qSvg('ui_arrow_up')}</span>
+         <span class="cf-btn" data-hf="next" data-tip="${esc(window.QPLAT && QPLAT.formatShortcutText ? QPLAT.formatShortcutText(QI18N.t('common.next_match')) : QI18N.t('common.next_match'))}">${qSvg('ui_arrow_down')}</span>
          <span class="cf-count" data-hf="count"></span>
-         <span class="cf-btn" data-hf="close" data-tip="${esc(QI18N.t('common.close_esc'))}">${qSvg('ic_close')}</span>
+         <span class="cf-btn" data-hf="close" data-tip="${esc(window.QPLAT && QPLAT.formatShortcutText ? QPLAT.formatShortcutText(QI18N.t('common.close_esc')) : QI18N.t('common.close_esc'))}">${qSvg('ic_close')}</span>
        </div>` : '';
   let body;
   if(!pairs.length){
@@ -1140,10 +1140,10 @@ function renderRespHdrBlock(f){
          <input data-qsearch id="respHdrFindInput" placeholder="${esc(QI18N.t('common.find_placeholder'))}" spellcheck="false" value="${esc(state.respHdrFind || '')}">
          <span class="cf-btn${state.respHdrFindCs ? ' on' : ''}" data-hf="cs" data-tip="${esc(QI18N.t('common.case_sensitive'))}">Aa</span>
          <span class="cf-btn${state.respHdrFindRe ? ' on' : ''}" data-hf="re" data-tip="${esc(QI18N.t('ds.regex_tip'))}">.*</span>
-         <span class="cf-btn" data-hf="prev" data-tip="${esc(QI18N.t('common.prev_match'))}">${qSvg('ui_arrow_up')}</span>
-         <span class="cf-btn" data-hf="next" data-tip="${esc(QI18N.t('common.next_match'))}">${qSvg('ui_arrow_down')}</span>
+         <span class="cf-btn" data-hf="prev" data-tip="${esc(window.QPLAT && QPLAT.formatShortcutText ? QPLAT.formatShortcutText(QI18N.t('common.prev_match')) : QI18N.t('common.prev_match'))}">${qSvg('ui_arrow_up')}</span>
+         <span class="cf-btn" data-hf="next" data-tip="${esc(window.QPLAT && QPLAT.formatShortcutText ? QPLAT.formatShortcutText(QI18N.t('common.next_match')) : QI18N.t('common.next_match'))}">${qSvg('ui_arrow_down')}</span>
          <span class="cf-count" data-hf="count"></span>
-         <span class="cf-btn" data-hf="close" data-tip="${esc(QI18N.t('common.close_esc'))}">${qSvg('ic_close')}</span>
+         <span class="cf-btn" data-hf="close" data-tip="${esc(window.QPLAT && QPLAT.formatShortcutText ? QPLAT.formatShortcutText(QI18N.t('common.close_esc')) : QI18N.t('common.close_esc'))}">${qSvg('ic_close')}</span>
        </div>` : '';
   let body;
   if(!pairs.length){

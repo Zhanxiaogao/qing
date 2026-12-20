@@ -1413,7 +1413,7 @@ function initShortcutsWindow(){
     if(!sc) return;
     const isF = window.QSC && QSC.isFuncKey(sc.key);
     if(!isF && !sc.ctrl && !sc.alt && !sc.shift && !sc.meta){
-      toast(t('sc.need_modifier'));
+      toast(t((window.QPLAT && QPLAT.isMac) ? 'sc.need_modifier_mac' : 'sc.need_modifier'));
       return;
     }
     const sig = QSC.bindSig(sc);

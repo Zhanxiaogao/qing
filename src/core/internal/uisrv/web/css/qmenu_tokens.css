@@ -70,10 +70,35 @@
    于是 `.colmenu .sub{display:none}` 把列头/会话右键的箭头全藏了。
  ：子选择器写成 `>` —— 二级项现在是 `<label><tail>[sc][chev]</tail>`，
    sc 落在 .tail 里是孙节点，不该再吃这条 margin-left:auto（否则 › 贴不到行尾）。 */
-.menu-drop .md-item .md-key,.md-sub .md-item .md-key,.colmenu .item>.arrow,.bpmenu .mi>.sc,
+.menu-drop .md-item .md-key,.md-sub .md-item .md-key,.colmenu .item>.arrow,.colmenu .item>.sc,.bpmenu .mi>.sc,
 .cmenu .cmi>.sc,.qsmenu .mi>.sc{
   margin-left:auto;flex:0 0 auto;color:var(--fg3);font-size:11.5px;
   font-family:var(--font-mono);letter-spacing:.2px;
+}
+html.plat-mac .menu-drop .md-item .md-key,
+html.plat-mac .md-sub .md-item .md-key,
+html.plat-mac .colmenu .item>.arrow,
+html.plat-mac .colmenu .item>.sc,
+html.plat-mac .bpmenu .mi>.sc,
+html.plat-mac .cmenu .cmi>.sc,
+html.plat-mac .qsmenu .mi>.sc,
+html.plat-mac .tail>.sc,
+html.plat-mac .tail>.arrow,
+html.plat-mac .cp-key,
+html.plat-mac #rcTip .tt-k,
+html.plat-mac .kbd,
+html.plat-mac .set-item-desc b[data-sc-key],
+html.plat-mac .set-item-desc[data-sc-keys] b{
+  font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",var(--font-ui);
+  font-size:12px;
+  font-weight:400;
+  letter-spacing:0;
+  font-variant-numeric:tabular-nums;
+}
+html.plat-mac .set-item-desc b[data-sc-key],
+html.plat-mac .set-item-desc[data-sc-keys] b{
+  font-weight:600;
+  font-size:inherit;
 }
 .md-sub .md-item.has-sub .md-tail{margin-left:auto;display:inline-flex;align-items:center;gap:8px;flex:0 0 auto}
 .menu-drop .md-caret,.md-sub .md-caret,.md-sub .chev,.bpmenu .mi .chev,.colmenu .item .chev,.cmenu .cmi .chev,.qsmenu .mi .chev{color:var(--fg3);font-size:var(--fs-1)}

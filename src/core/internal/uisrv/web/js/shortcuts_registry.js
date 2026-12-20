@@ -88,12 +88,15 @@
     if(!o || typeof o !== 'object') return null;
     const key = normKeyName(o.key);
     if(!key) return EMPTY_BIND();
-    return { ctrl:!!o.ctrl, shift:!!o.shift, alt:!!o.alt, meta:!!o.meta, key };
+    const out = { ctrl:!!o.ctrl, shift:!!o.shift, alt:!!o.alt, meta:!!o.meta, key };
+    if(out.ctrl && o.rawCtrl === true) out.rawCtrl = true;
+    return out;
   }
 
   function bindSig(b){
     if(!b || !b.key) return '';
-    return [b.ctrl?'C':'', b.alt?'A':'', b.shift?'S':'', b.meta?'M':'', normKeyName(b.key)].join(':');
+    const rc = (isMacOS() && b.ctrl && b.rawCtrl === true) ? 'RC' : '';
+    return [b.ctrl?'C':'', rc, b.alt?'A':'', b.shift?'S':'', b.meta?'M':'', normKeyName(b.key)].join(':');
   }
 
   function bindEquals(a, b){
@@ -119,12 +122,16 @@
   function formatBind(b){
     if(!b || !b.key) return '';
     if(isMacOS()){
-      let p = '';
-      if(b.alt) p += '⌥';
-      if(b.shift) p += '⇧';
-      if(b.meta || b.ctrl) p += '⌘';
-      const disp = KEY_DISPLAY[b.key] || (b.key.length === 1 ? b.key.toUpperCase() : b.key);
-      return p + disp;
+      const sep = (window.QPLAT && QPLAT.macSep) || '\u2009';
+      const syms = [];
+      if(b.ctrl && b.rawCtrl === true) syms.push('⌃');
+      if(b.alt) syms.push('⌥');
+      if(b.shift) syms.push('⇧');
+      if(b.meta || (b.ctrl && b.rawCtrl !== true)) syms.push('⌘');
+      let disp = KEY_DISPLAY[b.key] || (b.key.length === 1 ? b.key.toUpperCase() : b.key);
+      if(window.QPLAT && typeof QPLAT.formatShortcut === 'function') disp = QPLAT.formatShortcut(disp);
+      syms.push(disp);
+      return syms.join(sep);
     }
     return formatBindPlain(b);
   }
@@ -437,7 +444,7 @@
     ruleEntry('rule.script.toggle',     'rule.label.script',     'toggle', CSA('p'),()=>{ if(typeof toggleScriptMaster==='function') toggleScriptMaster(); else if(typeof toggleRuleEngine==='function') toggleRuleEngine('script'); }),
     ruleEntry('rule.script.add',        'rule.label.script',     'add',    AS('p'), ()=>toggleRuleAdd('rule.label.script', window.openScriptWindow, 'qing.script.add', String(Date.now()))),
     ruleEntry('rule.script.manage',     'rule.label.script',     'manage', A('p'),  ()=>{ if(typeof window.openScriptWindow==='function') window.openScriptWindow(); else toast(QI18N.t('qsc.no_standalone_win', { kind: QI18N.t('rule.label.script') })); }),
-    ruleEntry('rule.throttle.toggle',   'rule.label.throttle',   'toggle', A('j'),  ()=>{ if(typeof thToggleEnabled==='function') thToggleEnabled(); }),
+    ruleEntry('rule.throttle.toggle',   'rule.label.throttle',   'toggle', CS('j'), ()=>{ if(typeof thToggleEnabled==='function') thToggleEnabled(); }),
     ruleEntry('rule.throttle.add',      'rule.label.throttle',   'add',    EMPTY_BIND(), ()=>{ if(typeof thOpenWindow==='function'){ thOpenWindow(); setTimeout(()=>toggleRuleAdd('rule.label.throttle', null, 'qing.throttle.add', '1'), 250); } }),
     ruleEntry('rule.throttle.manage',   'rule.label.throttle',   'manage', EMPTY_BIND(), ()=>{ if(typeof thOpenWindow==='function') thOpenWindow(); }),
     { id:'rule.hosts.manage',     cat:'debug', get label(){ return QI18N.t('qsc.e.rule_hosts_l'); }, get desc(){ return QI18N.t('qsc.e.rule_hosts_d'); }, def:EMPTY_BIND(), run:()=>{ if(typeof window.openHostsWindow==='function') window.openHostsWindow(); else toast(QI18N.t('qsc.no_standalone_win', { kind: 'Hosts' })); } },
@@ -537,7 +544,9 @@
     const it = ENTRY_BY_ID[id];
     if(!it) return '';
     if(it.readonly) return it.fixedText || '';
-    return formatBindPlain(effectiveBind(id));
+    const b = effectiveBind(id);
+    if(isMacOS() && b && b.ctrl && b.rawCtrl === true) return formatBind(b);
+    return formatBindPlain(b);
   }
 
   function getText(id){
@@ -575,7 +584,7 @@
     if(!ek || ek !== normKeyName(b.key)) return false;
     if(!!b.shift !== !!e.shiftKey) return false;
     if(!!b.alt !== !!e.altKey) return false;
-    if(isMacOS() && b.ctrl && !b.meta){
+    if(isMacOS() && b.ctrl && !b.meta && b.rawCtrl !== true){
       return !!(e.metaKey || e.ctrlKey);
     }
     return !!b.ctrl === !!e.ctrlKey && !!b.meta === !!e.metaKey;
@@ -758,7 +767,9 @@
   function bindFromEvent(e){
     const key = eventToKey(e);
     if(!key) return null;
-    return { ctrl:!!e.ctrlKey, shift:!!e.shiftKey, alt:!!e.altKey, meta:!!e.metaKey, key };
+    const out = { ctrl:!!e.ctrlKey, shift:!!e.shiftKey, alt:!!e.altKey, meta:!!e.metaKey, key };
+    if(isMacOS() && e.ctrlKey) out.rawCtrl = true;
+    return out;
   }
 
   function quickBarHint(btnId){

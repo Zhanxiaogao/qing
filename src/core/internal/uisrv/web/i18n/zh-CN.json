@@ -3709,6 +3709,7 @@
   "sc.n_scripts": "{n} 条脚本",
   "sc.name_req": "名称 *",
   "sc.need_modifier": "除 F1-F12 外，请至少包含 Ctrl / Alt / Shift 中的一个修饰键",
+  "sc.need_modifier_mac": "请至少包含 ⌘ / ⌥ / ⇧ / ⌃ 中的一个修饰键（F1–F12 可单独使用）",
   "sc.new_btn": "新建",
   "sc.new_fail": "新建失败：{msg}",
   "sc.new_plus": "+ 新建",

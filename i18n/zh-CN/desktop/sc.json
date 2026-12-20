@@ -54,6 +54,7 @@
   "desktop.sc.n_scripts": "{n} 条脚本",
   "desktop.sc.name_req": "名称 *",
   "desktop.sc.need_modifier": "除 F1-F12 外，请至少包含 Ctrl / Alt / Shift 中的一个修饰键",
+  "desktop.sc.need_modifier_mac": "请至少包含 ⌘ / ⌥ / ⇧ / ⌃ 中的一个修饰键（F1–F12 可单独使用）",
   "desktop.sc.new_btn": "新建",
   "desktop.sc.new_fail": "新建失败：{msg}",
   "desktop.sc.new_plus": "+ 新建",

@@ -883,7 +883,7 @@ function renderKindBar(){
     + `<span class="qsel-lbl kind-filter-lbl"><span class="kf-name">${esc(QI18N.t('ms.saved_cond'))}</span><span class="kf-sep">·</span><span class="kf-val" data-qfsaved-val="1"></span></span>`
     + `<svg class="qsel-car" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><use href="/web/icons/sprite.svg#ui_chevron_down"/></svg>`
     + `</button></span>`;
-  html += '<button type="button" class="btn sm kind-save-btn" data-qfsave="1" data-tip="' + esc(QI18N.t('ms.save_cond_tip')) + '">' + esc(QI18N.t('ms.save_cond')) + '</button>';
+  html += '<button type="button" class="btn sm kind-save-btn" data-qfsave="1" data-tip="' + esc(window.QPLAT && QPLAT.formatShortcutText ? QPLAT.formatShortcutText(QI18N.t('ms.save_cond_tip')) : QI18N.t('ms.save_cond_tip')) + '">' + esc(QI18N.t('ms.save_cond')) + '</button>';
   html += '</div>';
   bar.innerHTML = html;
   const leftBox = bar.querySelector('.kindbar-left');

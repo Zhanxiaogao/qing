@@ -3709,6 +3709,7 @@
   "sc.n_scripts": "{n} スクリプト",
   "sc.name_req": "名前 *",
   "sc.need_modifier": "F1–F12 以外は Ctrl / Alt / Shift のいずれかを含めてください",
+  "sc.need_modifier_mac": "修飾キー（⌘ / ⌥ / ⇧ / ⌃）を少なくとも1つ含めてください（F1–F12 は単独可）",
   "sc.new_btn": "新規",
   "sc.new_fail": "作成失敗: {msg}",
   "sc.new_plus": "+ 新規",

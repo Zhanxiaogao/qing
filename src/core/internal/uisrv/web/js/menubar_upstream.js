@@ -581,10 +581,13 @@ function cmdPaletteFiltered(){
   // 之前空查询返回全部 60+ 项，看着像一份静态清单，用户以为面板坏了。
   // 现在空查询返回空数组，由 cmdPaletteRender 画一行提示语。
   if(!q) return [];
-  // 搜索域 = label + 快捷键 + 别名（二级算法名 / 分组同义词）
+  // 搜索域 = label + 快捷键（原始与平台格式化后）+ 别名（二级算法名 / 分组同义词）
   return all.filter(it => {
     if(it.label.toLowerCase().indexOf(q) >= 0) return true;
-    if((it.key || '').toLowerCase().indexOf(q) >= 0) return true;
+    const rawKey = it.key || '';
+    if(rawKey.toLowerCase().indexOf(q) >= 0) return true;
+    const fmtKey = rawKey && window.QPLAT ? QPLAT.formatShortcut(rawKey) : rawKey;
+    if(fmtKey.toLowerCase().indexOf(q) >= 0) return true;
     if(Array.isArray(it.aliases) && it.aliases.some(a => String(a).toLowerCase().indexOf(q) >= 0)) return true;
     return false;
   });
@@ -604,7 +607,8 @@ function cmdPaletteRender(){
   }
   box.innerHTML = list.map((it, i) => {
     const cls = 'cp-item' + (i === _cmdPaletteSel ? ' on' : '') + (it.disabled ? ' dis' : '');
-    const k = it.key ? `<span class="cp-key">${esc(it.key)}</span>` : '';
+    const keyText = it.key ? (window.QPLAT ? QPLAT.formatShortcut(it.key) : it.key) : '';
+    const k = keyText ? `<span class="cp-key">${esc(keyText)}</span>` : '';
     return `<button class="${cls}" data-cpi="${i}"><span class="cp-label">${esc(it.label)}</span>${k}</button>`;
   }).join('');
   const on = box.querySelector('.cp-item.on');
