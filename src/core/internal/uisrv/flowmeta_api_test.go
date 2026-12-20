@@ -20,6 +20,7 @@ import (
 	"strings"
 	"testing"
 
+	"qing/core/internal/i18n"
 	"qing/core/internal/proxy"
 )
 
@@ -28,6 +29,7 @@ func jsonReqCT(t *testing.T, srv *Server, method, path, body, contentType string
 	t.Helper()
 	req := httptest.NewRequest(method, path, strings.NewReader(body))
 	req.RemoteAddr = "127.0.0.1:12345"
+	req.Header.Set("Accept-Language", i18n.DefaultLocale)
 	if contentType != "" {
 		req.Header.Set("Content-Type", contentType)
 	}

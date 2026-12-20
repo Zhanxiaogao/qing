@@ -48,6 +48,21 @@ func TestResolveLocaleSystemFallback(t *testing.T) {
 	}
 }
 
+func TestEffectiveSystemLocaleEnvOverride(t *testing.T) {
+	t.Setenv("QING_LOCALE", "en")
+	if got := EffectiveSystemLocale(); got != "en" {
+		t.Fatalf("QING_LOCALE=en got %q, want en", got)
+	}
+	t.Setenv("QING_LOCALE", "zh-CN")
+	if got := EffectiveSystemLocale(); got != "zh-CN" {
+		t.Fatalf("QING_LOCALE=zh-CN got %q, want zh-CN", got)
+	}
+	t.Setenv("QING_LOCALE", "fr-FR")
+	if got := EffectiveSystemLocale(); got != SystemFallbackLocale {
+		t.Fatalf("QING_LOCALE=fr-FR got %q, want %q", got, SystemFallbackLocale)
+	}
+}
+
 func TestFromAcceptLanguage(t *testing.T) {
 	if got := FromAcceptLanguage("fr-FR,ja-JP;q=0.9,en-US;q=0.8"); got != "ja" {
 		t.Fatalf("got %q, want ja", got)

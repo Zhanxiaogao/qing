@@ -16,16 +16,19 @@ import (
 	"strings"
 	"testing"
 
+	"qing/core/internal/i18n"
 	"qing/core/internal/proxy"
 )
 
 // jsonReq 发一个带 application/json 的请求；RemoteAddr 固定为回环，
 // 以便穿过 lanGuard 直达 csrfGuard 与业务处理。
+// 固定 Accept-Language=zh-CN，避免英文 Linux CI 下本地化文案断言随宿主环境漂移。
 func jsonReq(t *testing.T, srv *Server, method, path, body string) *httptest.ResponseRecorder {
 	t.Helper()
 	req := httptest.NewRequest(method, path, strings.NewReader(body))
 	req.RemoteAddr = "127.0.0.1:12345"
 	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("Accept-Language", i18n.DefaultLocale)
 	rec := httptest.NewRecorder()
 	srv.Handler().ServeHTTP(rec, req)
 	return rec
@@ -117,7 +120,8 @@ func TestRulesSave_RejectsInvalidFilter(t *testing.T) {
 		t.Fatalf("非法表达式状态码 = %d，期望 400（body=%s）", rec.Code, rec.Body.String())
 	}
 	msg := rec.Body.String()
-	for _, want := range []string{"第 2 条", "写错的规则", "位置"} {
+	wantPrefix := strings.Split(i18n.TActive(i18n.KeyCoreFltRuleCondErr, "n", 2, "name", "写错的规则", "err", "ERR"), "ERR")[0]
+	for _, want := range []string{wantPrefix, "写错的规则", "位置"} {
 		if !strings.Contains(msg, want) {
 			t.Fatalf("错误信息 %q 未包含 %q（用户需要它来定位）", msg, want)
 		}

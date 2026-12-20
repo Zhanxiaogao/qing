@@ -143,7 +143,13 @@ async function startKernel(qingNewUi: 'all' | '0', tag: 'new' | 'old'): Promise<
     ['-addr', `127.0.0.1:${proxyPort}`, '-api', `127.0.0.1:${apiPort}`, '-certdir', certDir],
     {
       cwd: CORE_DIR,
-      env: { ...process.env, QING_CONFIG_DIR: configDir, QING_NEW_UI: qingNewUi },
+      env: {
+        ...process.env,
+        QING_CONFIG_DIR: configDir,
+        QING_NEW_UI: qingNewUi,
+        QING_LOCALE: process.env.QING_LOCALE || 'zh-CN',
+        LANG: 'zh_CN.UTF-8',
+      },
       stdio: ['ignore', logStream, logStream],
     },
   );

@@ -18,6 +18,7 @@ import (
 	"strings"
 	"testing"
 
+	"qing/core/internal/i18n"
 	"qing/core/internal/proxy"
 )
 
@@ -87,7 +88,7 @@ func TestInterceptors_ValidationRejects(t *testing.T) {
 		{
 			name:    "镜像缺目标地址",
 			payload: `{"rules":[{"id":"1","kind":"mirror","enabled":true,"filter":"~u /api/"}]}`,
-			mustHas: "目标地址",
+			mustHas: i18n.TActive(i18n.KeyCoreExtMirrorNoTarget, "n", 1),
 		},
 		{
 			name:    "镜像目标地址非法",
@@ -102,17 +103,17 @@ func TestInterceptors_ValidationRejects(t *testing.T) {
 		{
 			name:    "脚本缺文件",
 			payload: `{"rules":[{"id":"1","kind":"script","enabled":true,"filter":"~u /api/"}]}`,
-			mustHas: "脚本文件",
+			mustHas: i18n.TActive(i18n.KeyCoreExtScriptNoFile, "n", 1),
 		},
 		{
 			name:    "缺匹配条件",
 			payload: `{"rules":[{"id":"1","kind":"mirror","enabled":true,"target":"http://a.com"}]}`,
-			mustHas: "匹配条件",
+			mustHas: i18n.TActive(i18n.KeyCoreExtNoMatch, "n", 1),
 		},
 		{
 			name:    "匹配条件非法",
 			payload: `{"rules":[{"id":"1","kind":"mirror","enabled":true,"filter":"~zzz 坏","target":"http://a.com"}]}`,
-			mustHas: "非法",
+			mustHas: strings.Split(i18n.TActive(i18n.KeyCoreExtBadCond, "n", 1, "err", "ERR"), "ERR")[0],
 		},
 		{
 			name:    "类型非法",
@@ -164,14 +165,15 @@ func TestInterceptors_ScriptDraftWithoutMatcher(t *testing.T) {
 	}
 
 	// ② 启用 + 空匹配 ⇒ 仍拒绝（否则就是「配了却不生效」的静默规则）
+	wantNoMatch := i18n.TActive(i18n.KeyCoreExtNoMatch, "n", 1)
 	code, body = itcPut(t, srv, `{"rules":[{"id":"s2","kind":"script","enabled":true,"url":"","script":"scripts/s2.py"}]}`)
-	if code != 400 || !strings.Contains(body, "匹配条件") {
+	if code != 400 || !strings.Contains(body, wantNoMatch) {
 		t.Fatalf("启用空匹配应被拒，实际 %d body=%s", code, body)
 	}
 
 	// ③ 镜像即使在停用态也不能空匹配（镜像没有「草稿」语义）
 	code, body = itcPut(t, srv, `{"rules":[{"id":"m1","kind":"mirror","enabled":false,"url":"","target":"http://a.com"}]}`)
-	if code != 400 || !strings.Contains(body, "匹配条件") {
+	if code != 400 || !strings.Contains(body, wantNoMatch) {
 		t.Fatalf("停用镜像空匹配应被拒，实际 %d body=%s", code, body)
 	}
 }

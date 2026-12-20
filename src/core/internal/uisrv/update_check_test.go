@@ -6,6 +6,7 @@ import (
 	"net/http/httptest"
 	"net/url"
 	"qing/core/internal/appver"
+	"qing/core/internal/i18n"
 	"testing"
 )
 
@@ -204,8 +205,9 @@ func TestClassifyAssetAndTranslatedFallback(t *testing.T) {
 		t.Fatalf("windows arm64 without native pkg should fallback to amd64: %+v", winAssets)
 	}
 
-	if lbl := formatDeviceLabel("darwin", "amd64", "arm64", true); lbl != "macOS · arm64（当前运行 amd64 转译）" {
-		t.Fatalf("unexpected translated label: %q", lbl)
+	wantTranslated := i18n.TActive(i18n.KeyCoreUpdRosettaLabel, "os", "macOS", "arch", "arm64", "bin", "amd64")
+	if lbl := formatDeviceLabel("darwin", "amd64", "arm64", true); lbl != wantTranslated {
+		t.Fatalf("unexpected translated label: %q (want %q)", lbl, wantTranslated)
 	}
 	if lbl := formatDeviceLabel("windows", "amd64", "amd64", false); lbl != "Windows · amd64" {
 		t.Fatalf("unexpected native label: %q", lbl)

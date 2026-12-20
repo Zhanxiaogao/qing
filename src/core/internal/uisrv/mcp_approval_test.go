@@ -163,6 +163,7 @@ func TestHandleMCPApproval_HTTP(t *testing.T) {
 	req := httptest.NewRequest(http.MethodPost, "/api/mcp/approval",
 		strings.NewReader(`{"requestId":"nope","approved":true}`))
 	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("Accept-Language", "zh-CN")
 	s.handleMCPApproval(rec, req)
 	if rec.Code == http.StatusOK {
 		t.Fatalf("提交不存在的审批不该返回 200，实际 %d：%s", rec.Code, rec.Body.String())

@@ -6,6 +6,7 @@ import (
 	"embed"
 	"encoding/json"
 	"fmt"
+	"os"
 	"sort"
 	"strconv"
 	"strings"
@@ -119,7 +120,14 @@ func ResolveLocale(mode, systemTag string) string {
 }
 
 // EffectiveSystemLocale 探测当前操作系统语言并归一化（未匹配回退 SystemFallbackLocale）。
+// 若环境变量 QING_LOCALE 非空且不为 system，优先按该值解析（便于 CI / 测试显式控制默认语言）。
 func EffectiveSystemLocale() string {
+	if env := strings.TrimSpace(os.Getenv("QING_LOCALE")); env != "" && !strings.EqualFold(env, ModeSystem) {
+		if loc := NormalizeLocale(env); loc != "" {
+			return loc
+		}
+		return SystemFallbackLocale
+	}
 	if loc := NormalizeLocale(detectSystemLocale()); loc != "" {
 		return loc
 	}

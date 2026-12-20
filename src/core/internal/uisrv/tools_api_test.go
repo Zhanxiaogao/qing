@@ -22,6 +22,8 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+
+	"qing/core/internal/i18n"
 )
 
 func TestCodecTextRoundTrip(t *testing.T) {
@@ -275,13 +277,13 @@ func TestClassifyIPScopeAndCleanInput(t *testing.T) {
 		scope string
 		priv  bool
 	}{
-		{"127.0.0.1", "IPv4", "回环", true},
-		{"10.0.0.1", "IPv4", "内网", true},
-		{"192.168.1.5", "IPv4", "内网", true},
-		{"100.64.0.1", "IPv4", "内网", true},
-		{"8.8.8.8", "IPv4", "公网", false},
-		{"::1", "IPv6", "回环", true},
-		{"2400:3200::1", "IPv6", "公网", false},
+		{"127.0.0.1", "IPv4", i18n.TActive(i18n.KeyCoreIpScopeLoopback), true},
+		{"10.0.0.1", "IPv4", i18n.TActive(i18n.KeyCoreIpScopePrivate), true},
+		{"192.168.1.5", "IPv4", i18n.TActive(i18n.KeyCoreIpScopePrivate), true},
+		{"100.64.0.1", "IPv4", i18n.TActive(i18n.KeyCoreIpScopePrivate), true},
+		{"8.8.8.8", "IPv4", i18n.TActive(i18n.KeyCoreIpScopePublic), false},
+		{"::1", "IPv6", i18n.TActive(i18n.KeyCoreIpScopeLoopback), true},
+		{"2400:3200::1", "IPv6", i18n.TActive(i18n.KeyCoreIpScopePublic), false},
 	}
 	for _, c := range cases {
 		ver, scope, priv := classifyIPScope(net.ParseIP(c.ip))
@@ -341,7 +343,7 @@ func TestHandleIPQueryOnlineCacheAndFallback(t *testing.T) {
 		t.Fatal("brief=1 时不应返回 interfaces")
 	}
 	info := priv["info"].(map[string]any)
-	if info["scope"] != "内网" || info["geoSource"] != "local" {
+	if info["scope"] != i18n.TActive(i18n.KeyCoreIpScopePrivate) || info["geoSource"] != "local" {
 		t.Fatalf("内网 info 异常: %#v", info)
 	}
 
@@ -363,7 +365,7 @@ func TestHandleIPQueryOnlineCacheAndFallback(t *testing.T) {
 	// 联网失败自动降级本地
 	fail := get("/api/ipquery?q=8.8.4.4&brief=1")
 	infoFail := fail["info"].(map[string]any)
-	if infoFail["geoSource"] != "local" || infoFail["geoError"] == "" || infoFail["scope"] != "公网" {
+	if infoFail["geoSource"] != "local" || infoFail["geoError"] == "" || infoFail["scope"] != i18n.TActive(i18n.KeyCoreIpScopePublic) {
 		t.Fatalf("失败应降级为 local 并保留本地分类: %#v", infoFail)
 	}
 }

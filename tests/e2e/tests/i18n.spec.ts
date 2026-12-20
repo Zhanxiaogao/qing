@@ -2,19 +2,34 @@ import { expect, test } from '@playwright/test';
 import { legacyApiBase, newUiApiBase } from '../helpers/uisrv';
 
 test.describe('多语言（i18n）端到端回归', () => {
-  let originalMode = 'system';
+  let originalNewMode = 'system';
+  let originalLegacyMode = 'system';
 
   test.beforeAll(async ({ request }) => {
-    const res = await request.get(`${legacyApiBase()}/api/locale`);
-    expect(res.ok()).toBeTruthy();
-    const body = (await res.json()) as { mode?: string };
-    if (body.mode) originalMode = body.mode;
+    const newRes = await request.get(`${newUiApiBase()}/api/locale`);
+    expect(newRes.ok()).toBeTruthy();
+    const newBody = (await newRes.json()) as { mode?: string };
+    if (newBody.mode) originalNewMode = newBody.mode;
+
+    if (legacyApiBase() !== newUiApiBase()) {
+      const legRes = await request.get(`${legacyApiBase()}/api/locale`);
+      expect(legRes.ok()).toBeTruthy();
+      const legBody = (await legRes.json()) as { mode?: string };
+      if (legBody.mode) originalLegacyMode = legBody.mode;
+    } else {
+      originalLegacyMode = originalNewMode;
+    }
   });
 
   test.afterAll(async ({ request }) => {
-    await request.post(`${legacyApiBase()}/api/locale`, {
-      data: { mode: originalMode },
+    await request.post(`${newUiApiBase()}/api/locale`, {
+      data: { mode: originalNewMode },
     });
+    if (legacyApiBase() !== newUiApiBase()) {
+      await request.post(`${legacyApiBase()}/api/locale`, {
+        data: { mode: originalLegacyMode },
+      });
+    }
   });
 
   test('GET/POST /api/locale 契约与非法值多语种双轨错误', async ({ request }) => {
@@ -46,7 +61,9 @@ test.describe('多语言（i18n）端到端回归', () => {
   });
 
   test('旧设置页切换语言后原地更新 DOM 且同步到新前端 /qr', async ({ browser, request }) => {
-    await request.post(`${legacyApiBase()}/api/locale`, { data: { mode: 'zh-CN' } });
+    // 跨窗口同步依赖同源 storage 事件：旧设置页 /settings 与新前端 /qr 必须同打新前端内核
+    const base = newUiApiBase();
+    await request.post(`${base}/api/locale`, { data: { mode: 'zh-CN' } });
     const ctx = await browser.newContext({ locale: 'zh-CN' });
     try {
       const settingsPage = await ctx.newPage();
@@ -55,8 +72,14 @@ test.describe('多语言（i18n）端到端回归', () => {
       settingsPage.on('pageerror', (e) => errs.push(e.message));
       qrPage.on('pageerror', (e) => errs.push(e.message));
 
-      await settingsPage.goto(`${legacyApiBase()}/settings`);
-      await qrPage.goto(`${newUiApiBase()}/qr`);
+      await settingsPage.goto(`${base}/settings`, { waitUntil: 'load' });
+      await settingsPage.waitForFunction(() => !document.body.classList.contains('booting'), undefined, {
+        timeout: 20_000,
+      });
+      await qrPage.goto(`${base}/qr`, { waitUntil: 'load' });
+      await qrPage.waitForFunction(() => !document.body.classList.contains('booting'), undefined, {
+        timeout: 20_000,
+      });
 
       await settingsPage.locator('#setLocale').selectOption('en', { force: true });
       await expect(settingsPage.locator('html')).toHaveAttribute('lang', 'en');
@@ -68,6 +91,7 @@ test.describe('多语言（i18n）端到端回归', () => {
 
       expect(errs).toEqual([]);
     } finally {
+      await request.post(`${base}/api/locale`, { data: { mode: originalNewMode } });
       await ctx.close();
     }
   });
@@ -75,6 +99,18 @@ test.describe('多语言（i18n）端到端回归', () => {
   test('en-XA 伪本地化冒烟无异常', async ({ page }) => {
     const errs: string[] = [];
     page.on('pageerror', (e) => errs.push(e.message));
+    await page.route('**/api/locale', async (route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          ok: true,
+          mode: 'en-XA',
+          locale: 'en-XA',
+          supported: ['zh-CN', 'zh-TW', 'en', 'ja', 'ko'],
+        }),
+      });
+    });
     await page.addInitScript(() => {
       try {
         localStorage.setItem('qing.locale', 'en-XA');
@@ -83,7 +119,7 @@ test.describe('多语言（i18n）端到端回归', () => {
         /* ignore */
       }
     });
-    await page.goto(`${legacyApiBase()}/`);
+    await page.goto(`${legacyApiBase()}/`, { waitUntil: 'load' });
     await expect(page.locator('html')).toHaveAttribute('lang', 'en-XA');
     const bodyText = await page.locator('body').innerText();
     expect(bodyText).toContain('[');

@@ -15,6 +15,7 @@ import (
 	"testing"
 
 	"qing/core/internal/certmgr"
+	"qing/core/internal/i18n"
 	"qing/core/internal/proxy"
 )
 
@@ -113,22 +114,25 @@ func TestThrottleAPI_DeviceScopeValidation(t *testing.T) {
 		req := httptest.NewRequest(method, path, bytes.NewBufferString(body))
 		req.RemoteAddr = "127.0.0.1:12345"
 		req.Header.Set("Content-Type", "application/json")
+		req.Header.Set("Accept-Language", "zh-CN")
 		w := httptest.NewRecorder()
 		api.Handler().ServeHTTP(w, req)
 		return w
 	}
 
 	// 全局指定设备但没勾任何一台。
+	wantPick := i18n.TActive(i18n.KeyCoreThPickDevice)
 	w := call(http.MethodPut, "/api/throttle", `{"enabled":true,"index":0,"deviceScope":"selected","deviceIds":[],
 		"profiles":[{"id":"p","host":"a.com","mode":"5g"}]}`)
-	if w.Code != http.StatusBadRequest || !strings.Contains(w.Body.String(), "指定设备") {
+	if w.Code != http.StatusBadRequest || !strings.Contains(w.Body.String(), wantPick) {
 		t.Fatalf("全局空白名单应 400 并说明原因，实际 %d %s", w.Code, w.Body.String())
 	}
 
 	// 规则指定设备但没勾任何一台（要带规则下标）。
+	wantRuleMsg := throttleDeviceScopeMsg(0, wantPick)
 	w = call(http.MethodPut, "/api/throttle", `{"enabled":true,"index":0,
 		"profiles":[{"id":"p","host":"a.com","mode":"5g","deviceScope":"selected"}]}`)
-	if w.Code != http.StatusBadRequest || !strings.Contains(w.Body.String(), "第 1 条规则") {
+	if w.Code != http.StatusBadRequest || !strings.Contains(w.Body.String(), wantRuleMsg) {
 		t.Fatalf("规则空白名单应 400 并带下标，实际 %d %s", w.Code, w.Body.String())
 	}
 
