@@ -4,6 +4,7 @@ import '../../state/capture_controller.dart';
 import '../../theme/qing_theme.dart';
 import '../../widgets/qing_ui_kit.dart';
 import 'settings_widgets.dart';
+import '../../l10n/generated/app_localizations.dart';
 
 /// 二级设置页：状态栏快捷磁贴、悬浮窗与系统保活/通知权限。
 class SystemPermissionsSettingsPage extends StatefulWidget {
@@ -26,8 +27,8 @@ class _SystemPermissionsSettingsPageState
     final res = await NativeBridge.requestAddTile();
     if (!mounted) return;
     final msg = res['supported'] == true
-        ? '已弹出系统添加确认（若未弹出可下拉状态栏手动编辑添加「Qing 抓包」）'
-        : (res['message'] as String?) ?? '请下拉状态栏编辑并拖入「Qing 抓包」磁贴';
+        ? AppLocalizations.of(context)!.permissionsTileReqSent
+        : (res['message'] as String?) ?? AppLocalizations.of(context)!.permissionsTileManualFallback;
     messenger.showSnackBar(SnackBar(content: Text(msg)));
   }
 
@@ -38,7 +39,7 @@ class _SystemPermissionsSettingsPageState
     if (res['ok'] != true) {
       messenger.showSnackBar(
         SnackBar(
-          content: Text((res['error'] as String?) ?? '请先在系统设置开启悬浮窗权限'),
+          content: Text((res['error'] as String?) ?? AppLocalizations.of(context)!.permissionsOverlayNeedGrant),
         ),
       );
     }
@@ -54,13 +55,13 @@ class _SystemPermissionsSettingsPageState
         final ctrl = widget.ctrl;
 
         return Scaffold(
-          appBar: AppBar(title: const Text('快捷方式与系统权限')),
+          appBar: AppBar(title: Text(AppLocalizations.of(context)!.permissionsTitle)),
           body: ListView(
             padding: const EdgeInsets.fromLTRB(14, 10, 14, 32),
             children: [
               // 1. 快捷控制入口
               SettingsSectionCard(
-                title: '快捷控制入口',
+                title: AppLocalizations.of(context)!.permissionsSecShortcuts,
                 children: [
                   Padding(
                     padding: const EdgeInsets.fromLTRB(14, 14, 14, 12),
@@ -76,12 +77,12 @@ class _SystemPermissionsSettingsPageState
                               iconSize: 18,
                             ),
                             const SizedBox(width: 10),
-                            const Expanded(
+                            Expanded(
                               child: Text(
-                                '状态栏快捷磁贴',
+                                AppLocalizations.of(context)!.permissionsTileTitle,
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
-                                style: TextStyle(
+                                style: const TextStyle(
                                   fontSize: 14,
                                   fontWeight: FontWeight.w600,
                                 ),
@@ -91,7 +92,7 @@ class _SystemPermissionsSettingsPageState
                         ),
                         const SizedBox(height: 6),
                         Text(
-                          '下拉手机通知栏即可一键开关抓包，副标题实时显示单体或协同状态，长按磁贴可快速进入 App。',
+                          AppLocalizations.of(context)!.permissionsTileDesc,
                           style: TextStyle(
                             fontSize: 12,
                             height: 1.45,
@@ -111,8 +112,8 @@ class _SystemPermissionsSettingsPageState
                               Icons.add_to_home_screen_rounded,
                               size: 18,
                             ),
-                            label: const Text(
-                              '添加「Qing 抓包」到状态栏磁贴',
+                            label: Text(
+                              AppLocalizations.of(context)!.permissionsTileAddBtn,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(fontWeight: FontWeight.w700),
@@ -131,8 +132,8 @@ class _SystemPermissionsSettingsPageState
                       size: 34,
                       iconSize: 18,
                     ),
-                    title: const Text(
-                      '可拖拽抓包悬浮窗',
+                    title: Text(
+                      AppLocalizations.of(context)!.permissionsOverlayTitle,
                       style: TextStyle(
                         fontSize: 14,
                         fontWeight: FontWeight.w600,
@@ -141,9 +142,9 @@ class _SystemPermissionsSettingsPageState
                     subtitle: Text(
                       ctrl.overlayGranted
                           ? (ctrl.overlayRunning
-                              ? '运行中 · 支持实时计数、展开预览与断点红点闪烁'
-                              : '已授权 · 按需开启')
-                          : '按需申请「显示在其他应用上层」权限',
+                              ? AppLocalizations.of(context)!.permissionsOverlaySubRunning
+                              : AppLocalizations.of(context)!.permissionsOverlaySubGranted)
+                          : AppLocalizations.of(context)!.permissionsOverlaySubNeed,
                       style: const TextStyle(fontSize: 12),
                     ),
                     value: ctrl.overlayRunning,
@@ -155,7 +156,7 @@ class _SystemPermissionsSettingsPageState
 
               // 2. 后台保活与通知权限
               SettingsSectionCard(
-                title: '后台保活与通知权限',
+                title: AppLocalizations.of(context)!.permissionsSecBg,
                 children: [
                   SettingsPermissionRow(
                     icon: ctrl.batteryOptEffectivelyOk
@@ -166,29 +167,29 @@ class _SystemPermissionsSettingsPageState
                         : (ctrl.batteryBackgroundRestricted
                             ? const Color(0xFFDC2626)
                             : const Color(0xFFD97706)),
-                    title: '后台防断连（忽略电池优化）',
+                    title: AppLocalizations.of(context)!.permissionsBatteryTitle,
                     statusBadge: ctrl.batteryOptIgnored
-                        ? const QingBadgeTag(
-                            text: '已开启',
-                            color: Color(0xFF16A34A),
+                        ? QingBadgeTag(
+                            text: AppLocalizations.of(context)!.commonEnabled,
+                            color: const Color(0xFF16A34A),
                           )
                         : (ctrl.batteryOptDismissed &&
                                 !ctrl.batteryBackgroundRestricted
-                            ? const QingBadgeTag(
-                                text: '已确认',
-                                color: Color(0xFF16A34A),
+                            ? QingBadgeTag(
+                                text: AppLocalizations.of(context)!.permissionsConfirmed,
+                                color: const Color(0xFF16A34A),
                               )
-                            : const QingBadgeTag(
-                                text: '待配置',
-                                color: Color(0xFFD97706),
+                            : QingBadgeTag(
+                                text: AppLocalizations.of(context)!.settingsPendingConfig,
+                                color: const Color(0xFFD97706),
                               )),
                     subtitle: ctrl.batteryOptIgnored
-                        ? '已加入系统免优化白名单 · 息屏与切应用不易断连'
+                        ? AppLocalizations.of(context)!.permissionsBatterySubWhitelist
                         : (ctrl.batteryBackgroundRestricted
-                            ? '系统已限制后台运行，请解除后台限制并加入免优化白名单'
+                            ? AppLocalizations.of(context)!.permissionsBatterySubRestricted
                             : (ctrl.batteryOptDismissed
-                                ? '已手动确认系统省电放行（部分定制 ROM 不回写标准白名单）'
-                                : '未在系统 Doze 白名单中；若已在系统耗电管理设为无限制可点「已开启」')),
+                                ? AppLocalizations.of(context)!.permissionsBatterySubManual
+                                : AppLocalizations.of(context)!.permissionsBatterySubMissing)),
                     actions: ctrl.batteryOptIgnored
                         ? const []
                         : (ctrl.batteryOptDismissed &&
@@ -200,7 +201,7 @@ class _SystemPermissionsSettingsPageState
                                   ),
                                   onPressed: () =>
                                       ctrl.setBatteryOptDismissed(false),
-                                  child: const Text('恢复提醒'),
+                                  child: Text(AppLocalizations.of(context)!.permissionsRestoreReminder),
                                 ),
                               ]
                             : [
@@ -210,7 +211,7 @@ class _SystemPermissionsSettingsPageState
                                   ),
                                   onPressed: () =>
                                       ctrl.requestIgnoreBatteryOptimizations(),
-                                  child: const Text('去设置'),
+                                  child: Text(AppLocalizations.of(context)!.permissionsGoSettings),
                                 ),
                                 if (!ctrl.batteryBackgroundRestricted)
                                   OutlinedButton(
@@ -219,7 +220,7 @@ class _SystemPermissionsSettingsPageState
                                     ),
                                     onPressed: () =>
                                         ctrl.setBatteryOptDismissed(true),
-                                    child: const Text('已开启'),
+                                    child: Text(AppLocalizations.of(context)!.commonEnabled),
                                   ),
                               ]),
                   ),
@@ -230,16 +231,16 @@ class _SystemPermissionsSettingsPageState
                     iconColor: ctrl.notificationGranted
                         ? const Color(0xFF16A34A)
                         : const Color(0xFFD97706),
-                    title: '前台状态与断点通知权限',
+                    title: AppLocalizations.of(context)!.permissionsNotifTitle,
                     statusBadge: QingBadgeTag(
-                      text: ctrl.notificationGranted ? '已开启' : '未开启',
+                      text: ctrl.notificationGranted ? AppLocalizations.of(context)!.commonEnabled : AppLocalizations.of(context)!.commonDisabled,
                       color: ctrl.notificationGranted
                           ? const Color(0xFF16A34A)
                           : const Color(0xFFD97706),
                     ),
                     subtitle: ctrl.notificationGranted
-                        ? '抓包常驻提醒、断点快捷放行与断流告警正常'
-                        : '未授权通知，后台断点放行与协同断流提醒将被系统静默拦截',
+                        ? AppLocalizations.of(context)!.permissionsNotifSubOn
+                        : AppLocalizations.of(context)!.permissionsNotifSubOff,
                     actions: ctrl.notificationGranted
                         ? const []
                         : [
@@ -248,7 +249,7 @@ class _SystemPermissionsSettingsPageState
                                 visualDensity: VisualDensity.compact,
                               ),
                               onPressed: () => ctrl.openNotificationSettings(),
-                              child: const Text('去开启通知'),
+                              child: Text(AppLocalizations.of(context)!.permissionsNotifEnableBtn),
                             ),
                           ],
                   ),

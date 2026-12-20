@@ -12,6 +12,8 @@ import 'mcp_page.dart';
 import 'rewrite_page.dart';
 import 'ssl_proxying_page.dart';
 import 'throttle_page.dart';
+import '../l10n/generated/app_localizations.dart';
+import '../state/locale_controller.dart';
 
 /// 调试与拦截工作台总入口：
 /// - 单体模式：直接管理手机本地嵌入式内核规则；
@@ -110,7 +112,7 @@ class _ToolsPageState extends State<ToolsPage> {
     if (res['ok'] != true) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text((res['error'] as String?) ?? '请先授予悬浮窗权限'),
+          content: Text((res['error'] as String?) ?? LocaleController.currentL10n.captureListOverlayPermFirst),
         ),
       );
     }
@@ -119,7 +121,7 @@ class _ToolsPageState extends State<ToolsPage> {
   Future<void> _showSyncToLocalSheet() async {
     if (!widget.ctrl.isCollabRulesActive) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('请先在「协同」页配对桌面端后再同步规则')),
+        SnackBar(content: Text(AppLocalizations.of(context)!.toolsNeedPairSync)),
       );
       return;
     }
@@ -129,7 +131,7 @@ class _ToolsPageState extends State<ToolsPage> {
     setState(() => _syncing = false);
     if (bundle == null) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('无法连接桌面端拉取规则，请确认电脑端 qing 已启动')),
+        SnackBar(content: Text(LocaleController.currentL10n.toolsFetchRulesFail)),
       );
       return;
     }
@@ -162,14 +164,14 @@ class _ToolsPageState extends State<ToolsPage> {
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
-                      '同步桌面端规则到本机',
+                    Text(
+                      AppLocalizations.of(ctx)!.toolsSyncDialogTitle,
                       style:
                           TextStyle(fontSize: 16.5, fontWeight: FontWeight.w700),
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      '勾选要保存到手机本地的规则模块，切回单体抓包模式后即可使用。',
+                      AppLocalizations.of(ctx)!.toolsSyncDialogSub,
                       style: TextStyle(
                         fontSize: 12.5,
                         color: Theme.of(ctx).colorScheme.onSurfaceVariant,
@@ -179,28 +181,28 @@ class _ToolsPageState extends State<ToolsPage> {
                     CheckboxListTile(
                       dense: true,
                       contentPadding: EdgeInsets.zero,
-                      title: Text('重写规则 ($deskRwCount 条)'),
+                      title: Text(AppLocalizations.of(ctx)!.toolsSyncRwCount(deskRwCount)),
                       value: syncRw,
                       onChanged: (v) => setModalState(() => syncRw = v ?? false),
                     ),
                     CheckboxListTile(
                       dense: true,
                       contentPadding: EdgeInsets.zero,
-                      title: Text('断点拦截 ($deskBpCount 条)'),
+                      title: Text(AppLocalizations.of(ctx)!.toolsSyncBpCount(deskBpCount)),
                       value: syncBp,
                       onChanged: (v) => setModalState(() => syncBp = v ?? false),
                     ),
                     CheckboxListTile(
                       dense: true,
                       contentPadding: EdgeInsets.zero,
-                      title: Text('网关控制 ($deskGwCount 条)'),
+                      title: Text(AppLocalizations.of(ctx)!.toolsSyncGwCount(deskGwCount)),
                       value: syncGw,
                       onChanged: (v) => setModalState(() => syncGw = v ?? false),
                     ),
                     CheckboxListTile(
                       dense: true,
                       contentPadding: EdgeInsets.zero,
-                      title: Text('网速限制 ($deskThCount 条)'),
+                      title: Text(AppLocalizations.of(ctx)!.toolsSyncThCount(deskThCount)),
                       value: syncTh,
                       onChanged: (v) => setModalState(() => syncTh = v ?? false),
                     ),
@@ -208,7 +210,7 @@ class _ToolsPageState extends State<ToolsPage> {
                       CheckboxListTile(
                         dense: true,
                         contentPadding: EdgeInsets.zero,
-                        title: const Text('自动高亮规则'),
+                        title: Text(AppLocalizations.of(ctx)!.highlightTitle),
                         value: syncAutoHl,
                         onChanged: (v) =>
                             setModalState(() => syncAutoHl = v ?? false),
@@ -217,16 +219,16 @@ class _ToolsPageState extends State<ToolsPage> {
                       CheckboxListTile(
                         dense: true,
                         contentPadding: EdgeInsets.zero,
-                        title: const Text('SSL 代理策略'),
+                        title: Text(AppLocalizations.of(ctx)!.controllerSyncSslDone),
                         value: syncSsl,
                         onChanged: (v) =>
                             setModalState(() => syncSsl = v ?? false),
                       ),
                     const SizedBox(height: 8),
                     QingSegmentedTabs<bool>(
-                      items: const [
-                        (false, '合并追加'),
-                        (true, '覆盖本机'),
+                      items: [
+                        (false, AppLocalizations.of(ctx)!.toolsSyncModeMerge),
+                        (true, AppLocalizations.of(ctx)!.toolsSyncModeReplace),
                       ],
                       selected: overwrite,
                       onChanged: (v) => setModalState(() => overwrite = v),
@@ -244,8 +246,8 @@ class _ToolsPageState extends State<ToolsPage> {
                             ? null
                             : () => Navigator.pop(ctx, true),
                         icon: const Icon(Icons.download_done_rounded),
-                        label: const Text(
-                          '立即同步到本机',
+                        label: Text(
+                          AppLocalizations.of(ctx)!.toolsSyncNowBtn,
                           style: TextStyle(fontWeight: FontWeight.w700),
                         ),
                       ),
@@ -276,8 +278,8 @@ class _ToolsPageState extends State<ToolsPage> {
         SnackBar(
           content: Text(
             res['ok'] == true
-                ? ((res['message'] as String?) ?? '同步成功')
-                : ((res['error'] as String?) ?? '同步失败'),
+                ? ((res['message'] as String?) ?? LocaleController.currentL10n.toolsSyncOk)
+                : ((res['error'] as String?) ?? LocaleController.currentL10n.toolsSyncFail),
           ),
         ),
       );
@@ -306,11 +308,11 @@ class _ToolsPageState extends State<ToolsPage> {
 
         return Scaffold(
           appBar: AppBar(
-            title: const Text('调试与拦截工具'),
+            title: Text(AppLocalizations.of(context)!.toolsTitle),
             actions: [
               if (!isCollab)
                 IconButton(
-                  tooltip: '刷新规则状态',
+                  tooltip: AppLocalizations.of(context)!.toolsRefreshTip,
                   icon: const Icon(Icons.refresh_rounded),
                   onPressed: _refreshSummary,
                 ),
@@ -344,8 +346,8 @@ class _ToolsPageState extends State<ToolsPage> {
                             Expanded(
                               child: Text(
                                 desktopLabel.isNotEmpty
-                                    ? '协同模式 · 由桌面端「$desktopLabel」控制'
-                                    : '协同模式 · 由桌面端统一控制',
+                                    ? AppLocalizations.of(context)!.toolsCollabBannerNamed(desktopLabel)
+                                    : AppLocalizations.of(context)!.toolsCollabBannerAnon,
                                 style: const TextStyle(
                                   fontSize: 13.5,
                                   fontWeight: FontWeight.w700,
@@ -356,7 +358,7 @@ class _ToolsPageState extends State<ToolsPage> {
                         ),
                         const SizedBox(height: 6),
                         Text(
-                          '协同模式下，重写、断点、网关、网速限制全部走桌面端设置，手机端对应项已置灰禁用。',
+                          AppLocalizations.of(context)!.toolsCollabBannerDesc,
                           style: TextStyle(
                             fontSize: 12,
                             color: theme.colorScheme.onSurfaceVariant,
@@ -378,7 +380,7 @@ class _ToolsPageState extends State<ToolsPage> {
                                     )
                                   : const Icon(Icons.save_alt_rounded,
                                       size: 18),
-                              label: const Text('手动同步桌面端规则到本机'),
+                              label: Text(AppLocalizations.of(context)!.toolsManualSyncBtn),
                             ),
                           ),
                         ],
@@ -397,13 +399,13 @@ class _ToolsPageState extends State<ToolsPage> {
                       color: Color(0xFFEF4444),
                     ),
                     title: Text(
-                      '有 $pendingBp 条断点正在挂起等待处理',
+                      AppLocalizations.of(context)!.toolsBpPendingBanner(pendingBp),
                       style: const TextStyle(
                         fontWeight: FontWeight.w700,
                         color: Color(0xFFEF4444),
                       ),
                     ),
-                    subtitle: const Text('点击立即进入断点执行器编辑、放行或中止'),
+                    subtitle: Text(AppLocalizations.of(context)!.toolsBpPendingBannerSub),
                     trailing: const Icon(Icons.chevron_right_rounded),
                     onTap: () => _openAndRefresh(
                       BreakpointPage(ctrl: widget.ctrl, initialTab: 0),
@@ -412,16 +414,16 @@ class _ToolsPageState extends State<ToolsPage> {
                 ),
                 const SizedBox(height: 12),
               ],
-              _sectionLabel(context, '调试工具'),
+              _sectionLabel(context, AppLocalizations.of(context)!.toolsSecDebug),
               const SizedBox(height: 8),
               Card(
                 child: Column(
                   children: [
                     ListTile(
                       leading: _iconBox(accent, Icons.send_rounded),
-                      title: const Text('REST 请求构造器',
+                      title: Text(AppLocalizations.of(context)!.captureListMenuComposer,
                           style: TextStyle(fontWeight: FontWeight.w600)),
-                      subtitle: const Text('手动构造或编辑请求，经内嵌代理发送并即时查看响应'),
+                      subtitle: Text(AppLocalizations.of(context)!.toolsComposerSub),
                       trailing: const Icon(Icons.chevron_right_rounded),
                       onTap: () => _openAndRefresh(
                         ComposerPage(ctrl: widget.ctrl),
@@ -431,9 +433,9 @@ class _ToolsPageState extends State<ToolsPage> {
                     ListTile(
                       leading: _iconBox(
                           const Color(0xFF3B82F6), Icons.history_rounded),
-                      title: const Text('历史记录与归档互通',
+                      title: Text(AppLocalizations.of(context)!.toolsHistoryTitle,
                           style: TextStyle(fontWeight: FontWeight.w600)),
-                      subtitle: const Text('归档快照、星标管理、导出 HAR / .flow 或导入浏览'),
+                      subtitle: Text(AppLocalizations.of(context)!.toolsHistorySub),
                       trailing: const Icon(Icons.chevron_right_rounded),
                       onTap: () => _openAndRefresh(
                         HistoryPage(ctrl: widget.ctrl),
@@ -443,11 +445,11 @@ class _ToolsPageState extends State<ToolsPage> {
                     SwitchListTile(
                       secondary: _iconBox(const Color(0xFF10B981),
                           Icons.picture_in_picture_alt_rounded),
-                      title: const Text('系统悬浮窗',
+                      title: Text(AppLocalizations.of(context)!.toolsOverlayTitle,
                           style: TextStyle(fontWeight: FontWeight.w600)),
                       subtitle: Text(widget.ctrl.overlayRunning
-                          ? '已开启 · 支持拖拽、展开最近请求及断点红点闪烁提醒'
-                          : '按需开启，不启动时零占用'),
+                          ? AppLocalizations.of(context)!.toolsOverlaySubOn
+                          : AppLocalizations.of(context)!.toolsOverlaySubOff),
                       value: widget.ctrl.overlayRunning,
                       onChanged: _toggleOverlay,
                     ),
@@ -458,8 +460,8 @@ class _ToolsPageState extends State<ToolsPage> {
               _sectionLabel(
                 context,
                 isCollab
-                    ? '拦截与网络控制（协同模式下已置灰，只走桌面端设置）'
-                    : '拦截与网络控制（本机嵌入式内核生效）',
+                    ? AppLocalizations.of(context)!.toolsSecInterceptCollab
+                    : AppLocalizations.of(context)!.toolsSecInterceptLocal,
               ),
               const SizedBox(height: 8),
               Opacity(
@@ -471,10 +473,10 @@ class _ToolsPageState extends State<ToolsPage> {
                         context: context,
                         color: const Color(0xFFF59E0B),
                         icon: Icons.auto_fix_high_rounded,
-                        title: '重写规则',
+                        title: AppLocalizations.of(context)!.rewriteTitle,
                         subtitle: isCollab
-                            ? '协同模式下由桌面端统一控制'
-                            : '已配置 $_rwCount 条 · 实时改写请求/响应头、正文或重定向',
+                            ? AppLocalizations.of(context)!.toolsDesktopControlled
+                            : AppLocalizations.of(context)!.toolsRwSub(_rwCount),
                         enabled: _rwEnabled,
                         disabled: isCollab,
                         onToggle: (v) async {
@@ -485,8 +487,8 @@ class _ToolsPageState extends State<ToolsPage> {
                           if (!ok && mounted) {
                             setState(() => _rwEnabled = prev);
                             messenger.showSnackBar(
-                              const SnackBar(
-                                content: Text('保存重写总开关失败，请确认本地内核已就绪'),
+                              SnackBar(
+                                content: Text(LocaleController.currentL10n.toolsRwToggleFail),
                               ),
                             );
                           }
@@ -500,12 +502,12 @@ class _ToolsPageState extends State<ToolsPage> {
                         context: context,
                         color: const Color(0xFFEF4444),
                         icon: Icons.pause_circle_filled_rounded,
-                        title: '断点拦截',
+                        title: AppLocalizations.of(context)!.breakpointTitle,
                         subtitle: isCollab
-                            ? '协同模式下由桌面端统一控制'
+                            ? AppLocalizations.of(context)!.toolsDesktopControlled
                             : (pendingBp > 0
-                                ? '挂起中 $pendingBp 条 · 共 $_bpCount 条规则'
-                                : '已配置 $_bpCount 条 · 支持实时挂起编辑与放行/中止'),
+                                ? AppLocalizations.of(context)!.toolsBpSubPending(pendingBp, _bpCount)
+                                : AppLocalizations.of(context)!.toolsBpSubIdle(_bpCount)),
                         enabled: _bpEnabled,
                         disabled: isCollab,
                         badgeCount: isCollab ? 0 : pendingBp,
@@ -518,9 +520,9 @@ class _ToolsPageState extends State<ToolsPage> {
                             if (!mounted) return;
                             setState(() => _bpEnabled = prev);
                             messenger.showSnackBar(
-                              const SnackBar(
+                              SnackBar(
                                   content: Text(
-                                      '读取断点配置失败，已取消开关修改（防止覆盖既有规则）')),
+                                      LocaleController.currentL10n.toolsBpReadFail)),
                             );
                             return;
                           }
@@ -529,7 +531,7 @@ class _ToolsPageState extends State<ToolsPage> {
                           if (err != null && mounted) {
                             setState(() => _bpEnabled = prev);
                             messenger.showSnackBar(
-                              SnackBar(content: Text('保存断点开关失败：$err')),
+                              SnackBar(content: Text(LocaleController.currentL10n.toolsBpSaveToggleFail(err))),
                             );
                           }
                         },
@@ -545,10 +547,10 @@ class _ToolsPageState extends State<ToolsPage> {
                         context: context,
                         color: const Color(0xFF8B5CF6),
                         icon: Icons.security_rounded,
-                        title: '网关控制',
+                        title: AppLocalizations.of(context)!.gatewayTitle,
                         subtitle: isCollab
-                            ? '协同模式下由桌面端统一控制'
-                            : '已配置 $_gwCount 条 · 域名/IP/HTTP 绕行、屏蔽或挂起超时',
+                            ? AppLocalizations.of(context)!.toolsDesktopControlled
+                            : AppLocalizations.of(context)!.toolsGwSub(_gwCount),
                         enabled: _gwEnabled,
                         disabled: isCollab,
                         onToggle: (v) async {
@@ -560,9 +562,9 @@ class _ToolsPageState extends State<ToolsPage> {
                             if (!mounted) return;
                             setState(() => _gwEnabled = prev);
                             messenger.showSnackBar(
-                              const SnackBar(
+                              SnackBar(
                                   content: Text(
-                                      '读取网关配置失败，已取消开关修改（防止覆盖既有规则）')),
+                                      LocaleController.currentL10n.toolsGwReadFail)),
                             );
                             return;
                           }
@@ -571,7 +573,7 @@ class _ToolsPageState extends State<ToolsPage> {
                           if (err != null && mounted) {
                             setState(() => _gwEnabled = prev);
                             messenger.showSnackBar(
-                              SnackBar(content: Text('保存网关开关失败：$err')),
+                              SnackBar(content: Text(LocaleController.currentL10n.toolsGwSaveToggleFail(err))),
                             );
                           }
                         },
@@ -584,10 +586,10 @@ class _ToolsPageState extends State<ToolsPage> {
                         context: context,
                         color: const Color(0xFF06B6D4),
                         icon: Icons.speed_rounded,
-                        title: '网速限制 / 弱网模拟',
+                        title: AppLocalizations.of(context)!.throttleTitle,
                         subtitle: isCollab
-                            ? '协同模式下由桌面端统一控制'
-                            : '已配置 $_thCount 条 · 2G/3G/弱网/离线预设与接口延迟放行',
+                            ? AppLocalizations.of(context)!.toolsDesktopControlled
+                            : AppLocalizations.of(context)!.toolsThSub(_thCount),
                         enabled: _thEnabled,
                         disabled: isCollab,
                         onToggle: (v) async {
@@ -599,9 +601,9 @@ class _ToolsPageState extends State<ToolsPage> {
                             if (!mounted) return;
                             setState(() => _thEnabled = prev);
                             messenger.showSnackBar(
-                              const SnackBar(
+                              SnackBar(
                                   content: Text(
-                                      '读取网速限制配置失败，已取消开关修改（防止覆盖既有规则）')),
+                                      LocaleController.currentL10n.toolsThReadFail)),
                             );
                             return;
                           }
@@ -610,7 +612,7 @@ class _ToolsPageState extends State<ToolsPage> {
                           if (err != null && mounted) {
                             setState(() => _thEnabled = prev);
                             messenger.showSnackBar(
-                              SnackBar(content: Text('保存网速限制开关失败：$err')),
+                              SnackBar(content: Text(LocaleController.currentL10n.toolsThSaveToggleFail(err))),
                             );
                           }
                         },
@@ -627,16 +629,16 @@ class _ToolsPageState extends State<ToolsPage> {
                               : const Color(0xFFEC4899),
                           Icons.auto_awesome_rounded,
                         ),
-                        title: const Text(
-                          '自动高亮规则',
+                        title: Text(
+                          AppLocalizations.of(context)!.highlightTitle,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(fontWeight: FontWeight.w600),
                         ),
                         subtitle: Text(
                           isCollab
-                              ? '协同模式下由桌面端统一控制'
-                              : '按方法 / 状态码 / 类型 / 拦截器自动为会话上色或划线',
+                              ? AppLocalizations.of(context)!.toolsDesktopControlled
+                              : AppLocalizations.of(context)!.toolsHlSub,
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
                           style: const TextStyle(fontSize: 12),
@@ -657,16 +659,16 @@ class _ToolsPageState extends State<ToolsPage> {
                               : const Color(0xFF14B8A6),
                           Icons.lock_person_outlined,
                         ),
-                        title: const Text(
-                          'SSL 代理与自动绕过',
+                        title: Text(
+                          AppLocalizations.of(context)!.sslProxyingTitle,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(fontWeight: FontWeight.w600),
                         ),
                         subtitle: Text(
                           isCollab
-                              ? '协同模式下由桌面端统一控制'
-                              : '域名包含/排除解密策略与 Pinning 拒认自动绕过表',
+                              ? AppLocalizations.of(context)!.toolsDesktopControlled
+                              : AppLocalizations.of(context)!.toolsSslSub,
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
                           style: const TextStyle(fontSize: 12),
@@ -683,7 +685,7 @@ class _ToolsPageState extends State<ToolsPage> {
                 ),
               ),
               const SizedBox(height: 16),
-              _sectionLabel(context, 'AI 与自动化'),
+              _sectionLabel(context, AppLocalizations.of(context)!.toolsSecAi),
               const SizedBox(height: 8),
               Card(
                 child: ListTile(
@@ -695,9 +697,9 @@ class _ToolsPageState extends State<ToolsPage> {
                   ),
                   title: Row(
                     children: [
-                      const Expanded(
+                      Expanded(
                         child: Text(
-                          'MCP 服务器',
+                          AppLocalizations.of(context)!.toolsMcpTitle,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(fontWeight: FontWeight.w600),
@@ -713,8 +715,8 @@ class _ToolsPageState extends State<ToolsPage> {
                             color: const Color(0xFF10B981).withValues(alpha: 0.16),
                             borderRadius: BorderRadius.circular(6),
                           ),
-                          child: const Text(
-                            '局域网已开',
+                          child: Text(
+                            AppLocalizations.of(context)!.toolsMcpLanOn,
                             style: TextStyle(
                               fontSize: 10,
                               fontWeight: FontWeight.w600,
@@ -726,8 +728,8 @@ class _ToolsPageState extends State<ToolsPage> {
                   ),
                   subtitle: Text(
                     isCollab
-                        ? '协同模式：查看桌面端 MCP 配置与本机端点状态'
-                        : '暴露 18 个抓包/规则 MCP 工具，支持局域网、令牌与 AI 独立配置',
+                        ? AppLocalizations.of(context)!.toolsMcpSubCollab
+                        : AppLocalizations.of(context)!.toolsMcpSubLocal,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(fontSize: 12),

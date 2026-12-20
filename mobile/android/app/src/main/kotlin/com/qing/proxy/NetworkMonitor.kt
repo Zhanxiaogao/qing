@@ -36,6 +36,8 @@ object NetworkMonitor {
 
     private val started = AtomicBoolean(false)
     @Volatile
+    private var appCtx: Context? = null
+    @Volatile
     private var cm: ConnectivityManager? = null
     @Volatile
     private var listener: ((Snapshot) -> Unit)? = null
@@ -74,6 +76,7 @@ object NetworkMonitor {
     }
 
     fun start(ctx: Context) {
+        appCtx = ctx.applicationContext
         val manager = ctx.applicationContext.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
         cm = manager
         if (!started.compareAndSet(false, true)) {
@@ -161,9 +164,9 @@ object NetworkMonitor {
 
     fun hasLanTransport(): Boolean = bestLanNetwork() != null
 
-    fun activeNetworkLabel(): String {
+    fun activeNetworkLabel(ctx: Context? = appCtx): String {
         val list = orderedPhysicalEntries()
-        if (list.isEmpty()) return "无可用网络"
+        if (list.isEmpty()) return if (ctx != null) QingLocaleHelper.getString(ctx, R.string.net_unavailable) else "No Network"
         var hasWifi = false
         var hasEth = false
         var hasCell = false
@@ -173,12 +176,12 @@ object NetworkMonitor {
             if (caps.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR)) hasCell = true
         }
         return when {
-            hasEth && hasWifi -> "有线 + Wi-Fi"
-            hasEth -> "有线网络"
-            hasWifi && hasCell -> "Wi-Fi（局域网优先）"
+            hasEth && hasWifi -> if (ctx != null) QingLocaleHelper.getString(ctx, R.string.net_eth_wifi) else "Ethernet + Wi-Fi"
+            hasEth -> if (ctx != null) QingLocaleHelper.getString(ctx, R.string.net_ethernet) else "Ethernet"
+            hasWifi && hasCell -> if (ctx != null) QingLocaleHelper.getString(ctx, R.string.net_wifi_lan_pref) else "Wi-Fi (LAN preferred)"
             hasWifi -> "Wi-Fi"
-            hasCell -> "移动网络"
-            else -> "已连接网络"
+            hasCell -> if (ctx != null) QingLocaleHelper.getString(ctx, R.string.net_mobile) else "Mobile Data"
+            else -> if (ctx != null) QingLocaleHelper.getString(ctx, R.string.net_connected) else "Connected"
         }
     }
 

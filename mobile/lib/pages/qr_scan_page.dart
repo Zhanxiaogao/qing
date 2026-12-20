@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
+import '../l10n/generated/app_localizations.dart';
 
 class QrScanPage extends StatefulWidget {
   const QrScanPage({super.key});
@@ -14,7 +15,7 @@ class _QrScanPageState extends State<QrScanPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('扫描桌面端 qing 二维码')),
+      appBar: AppBar(title: Text(AppLocalizations.of(context)!.qrTitle)),
       body: Stack(
         children: [
           MobileScanner(
@@ -39,8 +40,8 @@ class _QrScanPageState extends State<QrScanPage> {
                 color: Colors.black.withValues(alpha: 0.7),
                 borderRadius: BorderRadius.circular(12),
               ),
-              child: const Text(
-                '请对准电脑端 qing「手机证书 / 二维码」弹窗，将自动解析 IP 与端口',
+              child: Text(
+                AppLocalizations.of(context)!.qrHint,
                 textAlign: TextAlign.center,
                 style: TextStyle(color: Colors.white, fontSize: 13),
               ),

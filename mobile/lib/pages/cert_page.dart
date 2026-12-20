@@ -5,6 +5,8 @@ import '../core/native_bridge.dart';
 import '../state/capture_controller.dart';
 import '../theme/qing_theme.dart';
 import '../widgets/confirm_dialog.dart';
+import '../l10n/generated/app_localizations.dart';
+import '../state/locale_controller.dart';
 
 /// CA 证书管理页（本机独立根 CA 与多桌面端根 CA 解耦共存）：
 /// - 区块 1：手机本机独立根 CA（专用于独立模式抓包，严格按 SHA-256 指纹校验是否安装生效）
@@ -105,8 +107,8 @@ class _CertPageState extends State<CertPage> with WidgetsBindingObserver {
       }
       _toast(
         ok
-            ? ((res['message'] as String?) ?? '证书模块操作成功')
-            : ((res['error'] as String?) ?? '证书模块操作失败'),
+            ? ((res['message'] as String?) ?? LocaleController.currentL10n.certModOpOk)
+            : ((res['error'] as String?) ?? LocaleController.currentL10n.certModOpFail),
       );
       await _refresh();
     } finally {
@@ -121,8 +123,8 @@ class _CertPageState extends State<CertPage> with WidgetsBindingObserver {
       if (!mounted) return;
       _toast(
         res['ok'] == true
-            ? (res['message'] as String?) ?? '系统级证书安装成功'
-            : (res['error'] as String?) ?? 'Root 安装失败',
+            ? (res['message'] as String?) ?? LocaleController.currentL10n.certSysInstallOk
+            : (res['error'] as String?) ?? LocaleController.currentL10n.certRootInstallFail,
       );
       await _refresh();
     } finally {
@@ -137,8 +139,8 @@ class _CertPageState extends State<CertPage> with WidgetsBindingObserver {
       if (!mounted) return;
       _toast(
         res['ok'] == true
-            ? '已导出本机证书至 ${res['savedPath'] ?? "Download"}，请在系统弹窗中完成安装'
-            : '安装失败：${res['error'] ?? ""}',
+            ? LocaleController.currentL10n.certExportedLocalMsg('${res['savedPath'] ?? 'Download'}')
+            : LocaleController.currentL10n.certInstallFailErr('${res['error'] ?? ""}'),
       );
       await _refresh();
     } finally {
@@ -167,9 +169,9 @@ class _CertPageState extends State<CertPage> with WidgetsBindingObserver {
         ok
             ? ((res['message'] as String?) ??
                 (method == 'user'
-                    ? '已导出「${desk.displayName}」证书，请在系统弹窗完成安装'
-                    : '「${desk.displayName}」证书安装成功'))
-            : ((res['error'] as String?) ?? '安装桌面端证书失败'),
+                    ? LocaleController.currentL10n.certExportedDeskMsg(desk.displayName)
+                    : LocaleController.currentL10n.certInstalledDeskOk(desk.displayName)))
+            : ((res['error'] as String?) ?? LocaleController.currentL10n.certInstallDeskFail),
       );
       await _refresh();
     } finally {
@@ -188,12 +190,12 @@ class _CertPageState extends State<CertPage> with WidgetsBindingObserver {
       if (!mounted) return;
       _toast(
         res['ok'] == true
-            ? ((res['message'] as String?) ?? '已删除证书')
-            : ((res['error'] as String?) ?? '删除失败'),
+            ? ((res['message'] as String?) ?? LocaleController.currentL10n.certDeletedOne)
+            : ((res['error'] as String?) ?? LocaleController.currentL10n.historyDeleteFail),
       );
       await _refresh();
     } catch (e) {
-      if (mounted) _toast('删除证书失败：$e');
+      if (mounted) _toast(LocaleController.currentL10n.certDeleteErr('$e'));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -202,20 +204,20 @@ class _CertPageState extends State<CertPage> with WidgetsBindingObserver {
   Future<void> _confirmDeleteModuleCert(CertEntryInfo c) async {
     final isProtected = (c.isCurrentCA || c.isKnownDesktopCA) && !c.expired;
     final roleDesc = c.isCurrentCA
-        ? '本机当前独立根证书'
+        ? LocaleController.currentL10n.certRoleLocal
         : (c.isKnownDesktopCA
-            ? '已配对桌面端证书（${c.ownerLabel.isNotEmpty ? c.ownerLabel : c.subjectCN}）'
+            ? LocaleController.currentL10n.certRolePairedDesk(c.ownerLabel.isNotEmpty ? c.ownerLabel : c.subjectCN)
             : (c.expired
-                ? '已过期证书'
-                : (c.stale ? '无主旧证' : '第三方证书')));
+                ? LocaleController.currentL10n.certRoleExpired
+                : (c.stale ? LocaleController.currentL10n.certRoleStale : LocaleController.currentL10n.certRoleThirdParty)));
     final msg = isProtected
-        ? '警告：「${c.subjectCN}」(${c.fileName}) 是正在使用的$roleDesc。\n\n强制删除后，对应模式的 HTTPS 解密会立即失效，需要重新安装证书。确定强制删除吗？'
-        : '确定删除证书「${c.subjectCN}」(${c.fileName} · $roleDesc) 吗？此操作将从模块与系统证书目录永久移除该文件。';
+        ? LocaleController.currentL10n.certForceDeleteWarn(c.subjectCN, c.fileName, roleDesc)
+        : LocaleController.currentL10n.certNormalDeleteMsg(c.subjectCN, c.fileName, roleDesc);
     final ok = await showDangerConfirmDialog(
       context,
-      title: isProtected ? '高危操作：强制删除在用根证书' : '删除证书',
+      title: isProtected ? LocaleController.currentL10n.certForceDeleteTitle : LocaleController.currentL10n.certDeleteTitle,
       message: msg,
-      confirmLabel: isProtected ? '强制删除' : '删除',
+      confirmLabel: isProtected ? LocaleController.currentL10n.certForceDeleteBtn : LocaleController.currentL10n.commonDelete,
     );
     if (!ok || !mounted) return;
     await _deleteCerts([c.fileName], force: isProtected);
@@ -223,18 +225,18 @@ class _CertPageState extends State<CertPage> with WidgetsBindingObserver {
 
   Future<void> _confirmCleanStaleCerts(List<CertEntryInfo> targets) async {
     if (targets.isEmpty) {
-      _toast('当前没有可清理的过期或无主旧证');
+      _toast(LocaleController.currentL10n.certNoStale);
       return;
     }
     final ok = await showDangerConfirmDialog(
       context,
-      title: '清理过期与无主旧证',
+      title: AppLocalizations.of(context)!.certCleanStaleTitle,
       content: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            '即将清理以下 ${targets.length} 张过期或无主旧证（本机当前 CA、已配对桌面端 CA 及第三方证书将被保留）：',
+            AppLocalizations.of(context)!.certCleanStaleDesc(targets.length),
             style: const TextStyle(fontSize: 13),
           ),
           const SizedBox(height: 8),
@@ -248,7 +250,7 @@ class _CertPageState extends State<CertPage> with WidgetsBindingObserver {
                       (c) => Padding(
                         padding: const EdgeInsets.only(bottom: 4),
                         child: Text(
-                          '• ${c.subjectCN} (${c.fileName}) · ${c.expired ? "已过期" : "无主旧证"}',
+                          '• ${c.subjectCN} (${c.fileName}) · ${c.expired ? AppLocalizations.of(context)!.certExpiredShort : AppLocalizations.of(context)!.certRoleStale}',
                           style: const TextStyle(
                             fontSize: 12,
                             fontFamily: 'monospace',
@@ -262,7 +264,7 @@ class _CertPageState extends State<CertPage> with WidgetsBindingObserver {
           ),
         ],
       ),
-      confirmLabel: '确认清理',
+      confirmLabel: LocaleController.currentL10n.certConfirmClean,
     );
     if (!ok || !mounted) return;
     await _installModule(action: 'clean_stale');
@@ -279,7 +281,7 @@ class _CertPageState extends State<CertPage> with WidgetsBindingObserver {
       'ksu' => 'KernelSU',
       'apatch' => 'APatch',
       'root' => 'Root',
-      _ => '未检测到 Root',
+      _ => AppLocalizations.of(context)!.certNoRootDetected,
     };
   }
 
@@ -291,10 +293,10 @@ class _CertPageState extends State<CertPage> with WidgetsBindingObserver {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('CA 证书管理'),
+        title: Text(AppLocalizations.of(context)!.certTitle),
         actions: [
           IconButton(
-            tooltip: '重新检测证书状态',
+            tooltip: AppLocalizations.of(context)!.certRefreshStatusTip,
             onPressed: _loading || _busy ? null : () => _refresh(),
             icon: const Icon(Icons.refresh_rounded),
           ),
@@ -359,9 +361,9 @@ class _CertPageState extends State<CertPage> with WidgetsBindingObserver {
             children: [
               const Icon(Icons.restart_alt_rounded, color: Color(0xFF0284C7)),
               const SizedBox(width: 10),
-              const Expanded(
+              Expanded(
                 child: Text(
-                  '证书模块已刷入，重启设备后即可永久生效。',
+                  AppLocalizations.of(context)!.certModuleRebootHint,
                   style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600),
                 ),
               ),
@@ -372,17 +374,17 @@ class _CertPageState extends State<CertPage> with WidgetsBindingObserver {
                     : () async {
                         final ok = await showDangerConfirmDialog(
                           context,
-                          title: '立即重启设备',
-                          message: '确定立即重启设备以激活已刷入的系统证书模块吗？',
-                          confirmLabel: '重启',
+                          title: AppLocalizations.of(context)!.certRebootTitle,
+                          message: AppLocalizations.of(context)!.certRebootMsg,
+                          confirmLabel: AppLocalizations.of(context)!.certRebootBtn,
                         );
                         if (!ok || !mounted) return;
                         final res = await NativeBridge.rebootDevice();
                         if (res['ok'] != true && mounted) {
-                          _toast('请手动重启设备以激活证书模块');
+                          _toast(LocaleController.currentL10n.certManualRebootHint);
                         }
                       },
-                child: const Text('立即重启'),
+                child: Text(AppLocalizations.of(context)!.certRebootTitle),
               ),
             ],
           ),
@@ -403,9 +405,9 @@ class _CertPageState extends State<CertPage> with WidgetsBindingObserver {
             children: [
               const Icon(Icons.warning_amber_rounded, color: warn),
               const SizedBox(width: 10),
-              const Expanded(
+              Expanded(
                 child: Text(
-                  '检测到证书模块目录已存在，但当前系统信任库未挂载生效。请重启设备或点击下方按钮重新热应用。',
+                  AppLocalizations.of(context)!.certModuleNotMounted,
                   style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600),
                 ),
               ),
@@ -422,7 +424,7 @@ class _CertPageState extends State<CertPage> with WidgetsBindingObserver {
       padding: const EdgeInsets.only(bottom: 12),
       child: Card(
         color: err.withValues(alpha: 0.12),
-        child: const Padding(
+        child: Padding(
           padding: EdgeInsets.all(14),
           child: Row(
             children: [
@@ -430,7 +432,7 @@ class _CertPageState extends State<CertPage> with WidgetsBindingObserver {
               SizedBox(width: 10),
               Expanded(
                 child: Text(
-                  '本机独立根 CA 已过期，HTTPS 解密不可用，请重新生成并安装证书。',
+                  AppLocalizations.of(context)!.certLocalExpiredWarn,
                   style: TextStyle(
                     fontSize: 12.5,
                     fontWeight: FontWeight.w600,
@@ -449,8 +451,8 @@ class _CertPageState extends State<CertPage> with WidgetsBindingObserver {
     const green = Color(0xFF16A34A);
     final isDark = theme.brightness == Brightness.dark;
     final viaText = _cert.effectiveVia == 'module'
-        ? '证书模块生效 (${_cert.moduleVersion.isEmpty ? _cert.moduleTargetVersion : _cert.moduleVersion})'
-        : '系统级证书生效（SHA-256 已核验）';
+        ? AppLocalizations.of(context)!.certModuleActiveVer(_cert.moduleVersion.isEmpty ? _cert.moduleTargetVersion : _cert.moduleVersion)
+        : AppLocalizations.of(context)!.certSystemActiveVerified;
 
     return Container(
       padding: const EdgeInsets.all(20),
@@ -497,8 +499,8 @@ class _CertPageState extends State<CertPage> with WidgetsBindingObserver {
                   runSpacing: 4,
                   crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
-                    const Text(
-                      '本机独立证书已就绪',
+                    Text(
+                      AppLocalizations.of(context)!.certLocalReady,
                       style: TextStyle(
                         fontSize: 16.5,
                         fontWeight: FontWeight.w800,
@@ -511,13 +513,13 @@ class _CertPageState extends State<CertPage> with WidgetsBindingObserver {
                         color: green.withValues(alpha: 0.16),
                         borderRadius: BorderRadius.circular(20),
                       ),
-                      child: const Row(
+                      child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           Icon(Icons.verified_rounded, size: 13, color: green),
                           SizedBox(width: 3),
                           Text(
-                            '独立抓包可用',
+                            AppLocalizations.of(context)!.certLocalAvailableTag,
                             style: TextStyle(
                               fontSize: 11,
                               fontWeight: FontWeight.w700,
@@ -540,7 +542,7 @@ class _CertPageState extends State<CertPage> with WidgetsBindingObserver {
                 ),
                 const SizedBox(height: 3),
                 Text(
-                  '手机独立模式恒用本机专属根 CA，与下方桌面端协同证书彼此独立共存、互不覆盖。',
+                  AppLocalizations.of(context)!.certLocalDecoupledNote,
                   style: TextStyle(
                     fontSize: 12,
                     color: theme.colorScheme.onSurfaceVariant,
@@ -570,8 +572,8 @@ class _CertPageState extends State<CertPage> with WidgetsBindingObserver {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text(
-                        '手机本机独立根 CA',
+                      Text(
+                        AppLocalizations.of(context)!.certLocalCardTitle,
                         style: TextStyle(
                           fontSize: 15.5,
                           fontWeight: FontWeight.w700,
@@ -598,17 +600,17 @@ class _CertPageState extends State<CertPage> with WidgetsBindingObserver {
                 color: accent.withValues(alpha: 0.12),
                 borderRadius: BorderRadius.circular(10),
               ),
-              child: const Text(
-                '本机独立根 CA 专用于手机单体模式解密 HTTPS（已与桌面端证书彻底解耦）。若使用证书模块安装，可与多台桌面端根 CA 无缝共存。',
+              child: Text(
+                AppLocalizations.of(context)!.certLocalCardDesc,
                 style: TextStyle(fontSize: 12, height: 1.45),
               ),
             ),
             const SizedBox(height: 12),
-            _statusRow('证书模块（包含本机 CA）', _cert.currentCAInModule),
+            _statusRow(AppLocalizations.of(context)!.certRowModuleHasLocal, _cert.currentCAInModule),
             const SizedBox(height: 6),
-            _statusRow('系统级 CA（SHA-256 核验）', _cert.systemInstalled),
+            _statusRow(AppLocalizations.of(context)!.certRowSystemVerified, _cert.systemInstalled),
             const SizedBox(height: 6),
-            _statusRow('用户级 CA（部分 App 不可信）', _cert.userInstalled),
+            _statusRow(AppLocalizations.of(context)!.certRowUserCa, _cert.userInstalled),
           ],
         ),
       ),
@@ -626,13 +628,13 @@ class _CertPageState extends State<CertPage> with WidgetsBindingObserver {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
-                '已配对桌面端证书（多电脑共存）',
+              Text(
+                AppLocalizations.of(context)!.certPairedDeskSec,
                 style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700),
               ),
               const SizedBox(height: 2),
               Text(
-                '协同抓包时需信任对应电脑根 CA',
+                AppLocalizations.of(context)!.certPairedDeskSub,
                 style: TextStyle(
                   fontSize: 11.5,
                   color: theme.colorScheme.onSurfaceVariant,
@@ -645,10 +647,10 @@ class _CertPageState extends State<CertPage> with WidgetsBindingObserver {
           final ok = d.effectiveInstalled;
           final badgeColor = ok ? green : (d.userInstalled ? warn : theme.colorScheme.outline);
           final badgeText = switch (d.effectiveVia) {
-            'module' => '模块生效',
-            'system' => '系统生效',
-            'user' => '仅用户证',
-            _ => '未安装',
+            'module' => AppLocalizations.of(context)!.certBadgeModule,
+            'system' => AppLocalizations.of(context)!.certBadgeSystem,
+            'user' => AppLocalizations.of(context)!.certBadgeUser,
+            _ => AppLocalizations.of(context)!.certBadgeNotInstalled,
           };
           return Padding(
             padding: const EdgeInsets.only(bottom: 10),
@@ -719,21 +721,21 @@ class _CertPageState extends State<CertPage> with WidgetsBindingObserver {
                                   : () => _installDesktopCert(d, 'module'),
                               icon: const Icon(Icons.extension_rounded, size: 16),
                               label: Text(_cert.moduleInstalled
-                                  ? '热追加到模块(共存)'
-                                  : '刷入模块'),
+                                  ? AppLocalizations.of(context)!.certHotAppendModule
+                                  : AppLocalizations.of(context)!.certFlashModule),
                             ),
                           if (_cert.hasRoot)
                             OutlinedButton(
                               onPressed: _busy
                                   ? null
                                   : () => _installDesktopCert(d, 'system'),
-                              child: const Text('Root 系统直装'),
+                              child: Text(AppLocalizations.of(context)!.certRootSystemBtn),
                             ),
                           OutlinedButton(
                             onPressed: _busy
                                 ? null
                                 : () => _installDesktopCert(d, 'user'),
-                            child: const Text('用户证书'),
+                            child: Text(AppLocalizations.of(context)!.certUserCertBtn),
                           ),
                         ],
                       ),
@@ -768,7 +770,7 @@ class _CertPageState extends State<CertPage> with WidgetsBindingObserver {
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
-                    '发现 ${_cert.staleCerts.length} 张过期或无主失效证书',
+                    AppLocalizations.of(context)!.certStaleBanner(_cert.staleCerts.length),
                     style: const TextStyle(
                       fontSize: 13.5,
                       fontWeight: FontWeight.w700,
@@ -782,10 +784,10 @@ class _CertPageState extends State<CertPage> with WidgetsBindingObserver {
                       : () async {
                           final ok = await showDangerConfirmDialog(
                             context,
-                            title: '清理失效证书',
+                            title: AppLocalizations.of(context)!.certCleanStaleShortTitle,
                             message:
-                                '确定一键删除全部 ${_cert.staleCerts.length} 张过期或无主失效证书吗？',
-                            confirmLabel: '确认清理',
+                                AppLocalizations.of(context)!.certCleanAllStaleMsg(_cert.staleCerts.length),
+                            confirmLabel: LocaleController.currentL10n.certConfirmClean,
                           );
                           if (!ok || !mounted) return;
                           await _deleteCerts(names);
@@ -794,7 +796,7 @@ class _CertPageState extends State<CertPage> with WidgetsBindingObserver {
                     foregroundColor: const Color(0xFFDC2626),
                     padding: const EdgeInsets.symmetric(horizontal: 12),
                   ),
-                  child: const Text('一键清理'),
+                  child: Text(AppLocalizations.of(context)!.certOneTapClean),
                 ),
               ],
             ),
@@ -806,7 +808,7 @@ class _CertPageState extends State<CertPage> with WidgetsBindingObserver {
                   children: [
                     Expanded(
                       child: Text(
-                        '${c.subjectCN} (${c.fileName}) · 至 ${c.notAfter} · ${c.expired ? "已过期" : "无主/旧版遗留"}',
+                        AppLocalizations.of(context)!.certStaleItemMeta(c.subjectCN, c.fileName, c.notAfter, c.expired ? AppLocalizations.of(context)!.certExpiredShort : AppLocalizations.of(context)!.certStaleOrphanTag),
                         style: TextStyle(
                           fontSize: 11.5,
                           color: theme.colorScheme.onSurfaceVariant,
@@ -815,7 +817,7 @@ class _CertPageState extends State<CertPage> with WidgetsBindingObserver {
                     ),
                     IconButton(
                       visualDensity: VisualDensity.compact,
-                      tooltip: '删除此证书',
+                      tooltip: AppLocalizations.of(context)!.certDeleteThisCert,
                       icon: const Icon(
                         Icons.delete_outline_rounded,
                         size: 18,
@@ -838,10 +840,10 @@ class _CertPageState extends State<CertPage> with WidgetsBindingObserver {
   Widget _buildModuleInstallCard(ThemeData theme, Color accent) {
     final modInstalled = _cert.moduleInstalled;
     final btnLabel = !modInstalled
-        ? '一键刷入证书模块并内置本机 CA（${_cert.moduleTargetVersion}）'
+        ? AppLocalizations.of(context)!.certOpt1FlashBtn(_cert.moduleTargetVersion)
         : (_cert.moduleNeedsUpgrade
-            ? '升级证书模块并追加本机 CA'
-            : '免重启热追加本机 CA 到模块（不影响桌面端证书）');
+            ? AppLocalizations.of(context)!.certOpt1UpgradeBtn
+            : AppLocalizations.of(context)!.certOpt1HotAddBtn);
 
     return Card(
       child: Padding(
@@ -851,9 +853,9 @@ class _CertPageState extends State<CertPage> with WidgetsBindingObserver {
           children: [
             Row(
               children: [
-                const Expanded(
+                Expanded(
                   child: Text(
-                    '方案一：证书模块（推荐 · 多证书共存）',
+                    AppLocalizations.of(context)!.certOpt1Title,
                     style:
                         TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
                   ),
@@ -866,7 +868,7 @@ class _CertPageState extends State<CertPage> with WidgetsBindingObserver {
                     borderRadius: BorderRadius.circular(6),
                   ),
                   child: Text(
-                    '永久生效',
+                    AppLocalizations.of(context)!.certPermanentTag,
                     style: TextStyle(
                       fontSize: 10.5,
                       fontWeight: FontWeight.w700,
@@ -881,7 +883,7 @@ class _CertPageState extends State<CertPage> with WidgetsBindingObserver {
             ),
             const SizedBox(height: 6),
             Text(
-              '基于与桌面端一致的 qing-cert-magisk 证书模块，支持同时共存手机独立 CA 与多台桌面端根 CA；刷入重启一次后，后续增删证书全部免重启热生效。',
+              AppLocalizations.of(context)!.certOpt1Desc,
               style: TextStyle(
                 fontSize: 12.5,
                 height: 1.45,
@@ -915,7 +917,7 @@ class _CertPageState extends State<CertPage> with WidgetsBindingObserver {
             if (!_cert.hasRoot) ...[
               const SizedBox(height: 6),
               Text(
-                '提示：未检测到 su 权限时请先在 Magisk/KernelSU/模拟器中授予 Root。',
+                AppLocalizations.of(context)!.certNoSuHint,
                 style: TextStyle(
                   fontSize: 11.5,
                   color: theme.colorScheme.onSurfaceVariant,
@@ -935,13 +937,13 @@ class _CertPageState extends State<CertPage> with WidgetsBindingObserver {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text(
-              '方案二：Root 系统证书直装（免重启临时注入）',
+            Text(
+              AppLocalizations.of(context)!.certOpt2Title,
               style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700),
             ),
             const SizedBox(height: 6),
             Text(
-              '直接向系统证书目录注入本机独立 CA（Android 14+ 自动采用 APEX tmpfs 叠加挂载，无需重启即可生效；适合模拟器快速抓包）。',
+              AppLocalizations.of(context)!.certOpt2Desc,
               style: TextStyle(
                 fontSize: 12.5,
                 height: 1.45,
@@ -956,8 +958,8 @@ class _CertPageState extends State<CertPage> with WidgetsBindingObserver {
                 icon: const Icon(Icons.admin_panel_settings_outlined),
                 label: Text(
                   _cert.hasRoot
-                      ? 'Root 一键注入本机系统证书'
-                      : '尝试 Root 注入（当前未检测到 su）',
+                      ? AppLocalizations.of(context)!.certOpt2BtnReady
+                      : AppLocalizations.of(context)!.certOpt2BtnNoSu,
                 ),
               ),
             ),
@@ -974,13 +976,13 @@ class _CertPageState extends State<CertPage> with WidgetsBindingObserver {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text(
-              '方案三：免 Root 用户级证书',
+            Text(
+              AppLocalizations.of(context)!.certOpt3Title,
               style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700),
             ),
             const SizedBox(height: 6),
             Text(
-              '适用于浏览器与配置了信任用户 CA 的调试版 App。导出本机独立证书至 Download 并拉起系统证书安装器。',
+              AppLocalizations.of(context)!.certOpt3Desc,
               style: TextStyle(
                 fontSize: 12.5,
                 height: 1.45,
@@ -993,7 +995,7 @@ class _CertPageState extends State<CertPage> with WidgetsBindingObserver {
               child: OutlinedButton.icon(
                 onPressed: _busy ? null : _installUser,
                 icon: const Icon(Icons.download_rounded),
-                label: const Text('安装本机用户级证书 (.crt)'),
+                label: Text(AppLocalizations.of(context)!.certOpt3Btn),
               ),
             ),
           ],
@@ -1006,14 +1008,14 @@ class _CertPageState extends State<CertPage> with WidgetsBindingObserver {
     return Card(
       clipBehavior: Clip.antiAlias,
       child: ExpansionTile(
-        title: const Text(
-          '本机证书详情与模块内共存证书',
+        title: Text(
+          AppLocalizations.of(context)!.certDetailsTitle,
           style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
         ),
         subtitle: Text(
           _cert.caHashFile.isNotEmpty
-              ? '${_cert.caHashFile} · 有效期至 ${_cert.caNotAfter.isEmpty ? "-" : _cert.caNotAfter}'
-              : '查看指纹或管理模块内全部证书',
+              ? AppLocalizations.of(context)!.certDetailsSubMeta(_cert.caHashFile, _cert.caNotAfter.isEmpty ? '-' : _cert.caNotAfter)
+              : AppLocalizations.of(context)!.certDetailsSubHint,
           style: TextStyle(
             fontSize: 11.5,
             color: theme.colorScheme.onSurfaceVariant,
@@ -1035,7 +1037,7 @@ class _CertPageState extends State<CertPage> with WidgetsBindingObserver {
                               await widget.ctrl.api.downloadCertP12Base64();
                           if (!mounted) return;
                           if (b64 == null || b64.isEmpty) {
-                            _toast('导出 P12 失败，请确认内核已就绪');
+                            _toast(LocaleController.currentL10n.certExportP12Fail);
                             return;
                           }
                           final res =
@@ -1047,16 +1049,16 @@ class _CertPageState extends State<CertPage> with WidgetsBindingObserver {
                           );
                           if (!mounted) return;
                           _toast(res['ok'] == true
-                              ? '已导出 qing-ca.p12 并拉起分享'
-                              : '导出失败：${res['error'] ?? "未知错误"}');
+                              ? LocaleController.currentL10n.certExportedP12
+                              : LocaleController.currentL10n.captureListExportFailErr('${res['error'] ?? LocaleController.currentL10n.historyUnknownError}'));
                         } catch (e) {
-                          if (mounted) _toast('导出 P12 异常：$e');
+                          if (mounted) _toast(LocaleController.currentL10n.certExportP12Ex('$e'));
                         } finally {
                           if (mounted) setState(() => _busy = false);
                         }
                       },
                 icon: const Icon(Icons.key_rounded, size: 17),
-                label: const Text('导出 P12 证书'),
+                label: Text(AppLocalizations.of(context)!.certExportP12Btn),
               ),
               OutlinedButton.icon(
                 style: OutlinedButton.styleFrom(
@@ -1067,10 +1069,10 @@ class _CertPageState extends State<CertPage> with WidgetsBindingObserver {
                     : () async {
                         final ok = await showDangerConfirmDialog(
                           context,
-                          title: '重新生成本机根 CA',
+                          title: AppLocalizations.of(context)!.certRegenTitle,
                           message:
-                              '重新生成后，旧根 CA 会立即失效，您需要在系统/证书模块中重新安装新证书才能继续解密 HTTPS。确定继续吗？',
-                          confirmLabel: '重新生成',
+                              AppLocalizations.of(context)!.certRegenMsg,
+                          confirmLabel: AppLocalizations.of(context)!.certRegenBtn,
                         );
                         if (!ok || !mounted) return;
                         setState(() => _busy = true);
@@ -1079,12 +1081,12 @@ class _CertPageState extends State<CertPage> with WidgetsBindingObserver {
                         if (!mounted) return;
                         setState(() => _busy = false);
                         _toast(genOk
-                            ? '已重新生成本机根 CA，请重新安装证书'
-                            : '重新生成失败：$err');
+                            ? LocaleController.currentL10n.certRegenOk
+                            : LocaleController.currentL10n.certRegenFail(err));
                         if (genOk) await _refresh();
                       },
                 icon: const Icon(Icons.autorenew_rounded, size: 17),
-                label: const Text('重新生成根 CA'),
+                label: Text(AppLocalizations.of(context)!.certRegenFullBtn),
               ),
             ],
           ),
@@ -1093,7 +1095,7 @@ class _CertPageState extends State<CertPage> with WidgetsBindingObserver {
             InkWell(
               onTap: () {
                 Clipboard.setData(ClipboardData(text: _cert.sha256));
-                _toast('已复制本机独立 CA SHA-256 指纹');
+                _toast(LocaleController.currentL10n.certCopiedSha256);
               },
               child: Container(
                 width: double.infinity,
@@ -1107,13 +1109,13 @@ class _CertPageState extends State<CertPage> with WidgetsBindingObserver {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      '本机系统证书文件名：${_cert.caHashFile}',
+                      AppLocalizations.of(context)!.certSysFileLabel(_cert.caHashFile),
                       style: const TextStyle(
                           fontSize: 12, fontFamily: 'monospace'),
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      'SHA-256（点击复制）：${_cert.sha256}',
+                      AppLocalizations.of(context)!.certSha256TapCopy(_cert.sha256),
                       style: TextStyle(
                         fontSize: 11,
                         fontFamily: 'monospace',
@@ -1129,7 +1131,7 @@ class _CertPageState extends State<CertPage> with WidgetsBindingObserver {
             Row(
               children: [
                 Text(
-                  '模块内共存证书（${_cert.moduleCerts.length}）',
+                  AppLocalizations.of(context)!.certModuleCertsSec(_cert.moduleCerts.length),
                   style: const TextStyle(
                       fontSize: 12.5, fontWeight: FontWeight.w700),
                 ),
@@ -1149,19 +1151,19 @@ class _CertPageState extends State<CertPage> with WidgetsBindingObserver {
                               .toList();
                           _confirmCleanStaleCerts(staleTargets);
                         },
-                  child: const Text('清理无主证书'),
+                  child: Text(AppLocalizations.of(context)!.certCleanOrphanBtn),
                 ),
               ],
             ),
             ..._cert.moduleCerts.map(
               (c) {
                 final tag = c.isCurrentCA
-                    ? '本机独立证书'
+                    ? AppLocalizations.of(context)!.certLocalCaShort
                     : (c.isKnownDesktopCA
                         ? c.ownerLabel
                         : (c.expired
-                            ? '已过期'
-                            : (c.stale ? '无主旧证' : '第三方证书')));
+                            ? AppLocalizations.of(context)!.certExpiredShort
+                            : (c.stale ? LocaleController.currentL10n.certRoleStale : LocaleController.currentL10n.certRoleThirdParty)));
                 final tagColor = c.isCurrentCA
                     ? const Color(0xFF16A34A)
                     : (c.isKnownDesktopCA
@@ -1177,13 +1179,13 @@ class _CertPageState extends State<CertPage> with WidgetsBindingObserver {
                     style: const TextStyle(fontSize: 12.5),
                   ),
                   subtitle: Text(
-                    '有效期至 ${c.notAfter} · $tag',
+                    AppLocalizations.of(context)!.certExpiresTag(c.notAfter, tag),
                     style: TextStyle(fontSize: 11, color: tagColor),
                   ),
                   trailing: IconButton(
                     tooltip: (c.isCurrentCA || c.isKnownDesktopCA) && !c.expired
-                        ? '强制删除在用证书'
-                        : '删除此证书',
+                        ? AppLocalizations.of(context)!.certForceDeleteShort
+                        : AppLocalizations.of(context)!.certDeleteThisCert,
                     icon: const Icon(
                       Icons.delete_outline_rounded,
                       size: 18,
@@ -1214,7 +1216,7 @@ class _CertPageState extends State<CertPage> with WidgetsBindingObserver {
         const SizedBox(width: 8),
         Expanded(child: Text(label, style: const TextStyle(fontSize: 13))),
         Text(
-          ok ? '已就绪' : '未启用',
+          ok ? AppLocalizations.of(context)!.commonReady : AppLocalizations.of(context)!.commonDisabled,
           style: TextStyle(
             fontSize: 12,
             fontWeight: FontWeight.w600,

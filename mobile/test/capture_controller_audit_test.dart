@@ -1,5 +1,7 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:qing_mobile/core/kernel_api.dart';
+import 'package:qing_mobile/state/locale_controller.dart';
 import 'package:qing_mobile/core/native_bridge.dart';
 import 'package:qing_mobile/pages/app_filter_page.dart';
 import 'package:qing_mobile/pages/breakpoint_page.dart';
@@ -30,6 +32,10 @@ FlowItem _makeFlow(String id, {int statusCode = 0, bool pending = true}) {
 }
 
 void main() {
+  setUp(() {
+    LocaleController.updateEffectiveLocale(const Locale('zh'));
+  });
+
   test('C07: 同批包含 start(A)+finish(A) 与 start(B)+finish(A) 不产生重复行', () {
     final ctrl = CaptureController();
     addTearDown(ctrl.dispose);

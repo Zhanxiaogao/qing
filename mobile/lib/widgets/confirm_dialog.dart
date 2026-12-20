@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../l10n/generated/app_localizations.dart';
 
 /// 统一的危险操作二次确认弹窗（对齐协同页移除桌面端弹窗视觉）。
 Future<bool> showDangerConfirmDialog(
@@ -6,8 +7,8 @@ Future<bool> showDangerConfirmDialog(
   required String title,
   String? message,
   Widget? content,
-  String confirmLabel = '删除',
-  String cancelLabel = '取消',
+  String? confirmLabel,
+  String? cancelLabel,
 }) async {
   final ok = await showDialog<bool>(
     context: context,
@@ -17,7 +18,7 @@ Future<bool> showDangerConfirmDialog(
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(ctx, false),
-          child: Text(cancelLabel),
+          child: Text(cancelLabel ?? AppLocalizations.of(ctx)!.commonCancel),
         ),
         FilledButton(
           style: FilledButton.styleFrom(
@@ -25,7 +26,7 @@ Future<bool> showDangerConfirmDialog(
             foregroundColor: Colors.white,
           ),
           onPressed: () => Navigator.pop(ctx, true),
-          child: Text(confirmLabel),
+          child: Text(confirmLabel ?? AppLocalizations.of(ctx)!.commonDelete),
         ),
       ],
     ),
@@ -80,7 +81,7 @@ class RulesLoadErrorView extends StatelessWidget {
             FilledButton.tonalIcon(
               onPressed: onRetry,
               icon: const Icon(Icons.refresh_rounded, size: 18),
-              label: const Text('重新加载'),
+              label: Text(AppLocalizations.of(context)!.commonReload),
             ),
           ],
         ),

@@ -5,6 +5,8 @@ import '../theme/qing_theme.dart';
 import '../widgets/confirm_dialog.dart';
 import '../widgets/glass_nav_bar.dart';
 import 'qr_scan_page.dart';
+import '../l10n/generated/app_localizations.dart';
+import '../state/locale_controller.dart';
 
 class CollabPage extends StatefulWidget {
   final CaptureController ctrl;
@@ -79,7 +81,7 @@ class _CollabPageState extends State<CollabPage> {
     _addrFocus.unfocus();
     final trimmed = rawAddr.trim();
     if (trimmed.isEmpty) {
-      _toast('请输入有效的 IP:端口 或扫描二维码');
+      _toast(LocaleController.currentL10n.collabErrInvalidAddr);
       return;
     }
     final customAlias = _nameCtrl.text.trim();
@@ -123,7 +125,7 @@ class _CollabPageState extends State<CollabPage> {
         if (!_hasExplicitPort(normProxy)) {
           setState(() {
             _testOk = false;
-            _testMessage = '请输入完整代理地址（包含端口，例如 192.168.1.100:8888）';
+            _testMessage = LocaleController.currentL10n.collabErrNeedPort;
           });
           return;
         }
@@ -143,9 +145,9 @@ class _CollabPageState extends State<CollabPage> {
         setState(() {
           _testOk = true;
           _testMessage =
-              '已保存为通用外部代理：$displayName（$normProxy）· 可配合其他支持 HTTP 代理的桌面抓包工具使用，点击「开始抓包」即可转发流量';
+              LocaleController.currentL10n.collabSavedExtMsg(displayName, normProxy);
         });
-        _toast('已保存并切换至外部代理「$displayName」');
+        _toast(LocaleController.currentL10n.collabSavedExtToast(displayName));
         return;
       }
 
@@ -189,10 +191,10 @@ class _CollabPageState extends State<CollabPage> {
       );
       if (certRes['autoInstalled'] == true) {
         certNote = certRes['alreadyInstalled'] == true
-            ? ' · 该电脑根 CA 已在模块中生效'
-            : ' · 已自动热追加该电脑根 CA 至证书模块（免重启，与本机 CA 共存）';
+            ? LocaleController.currentL10n.collabCaActiveNote
+            : LocaleController.currentL10n.collabCaAutoAddedNote;
       } else if (certRes['needsManualInstall'] == true) {
-        certNote = ' · 请前往「证书」页安装该桌面端根 CA 以解密 HTTPS';
+        certNote = LocaleController.currentL10n.collabCaNeedInstallNote;
       }
 
       await _syncAppsNow(controlAddr, silent: true);
@@ -200,18 +202,18 @@ class _CollabPageState extends State<CollabPage> {
 
       final displayName = saved?.displayName ?? defaultName;
       final capHint = capturing
-          ? '桌面端抓包监听运行中'
-          : '桌面端当前未开抓包（点击「开始抓包」将自动尝试开启）';
+          ? LocaleController.currentL10n.collabDeskCapturing
+          : LocaleController.currentL10n.collabDeskStoppedHint;
       setState(() {
         _testOk = true;
-        _testMessage = '已连接 Qing 桌面端：$displayName · $capHint$certNote';
+        _testMessage = LocaleController.currentL10n.collabConnectedDeskMsg(displayName, capHint, certNote);
       });
-      _toast('已保存并切换至「$displayName」');
+      _toast(LocaleController.currentL10n.collabSavedSwitchToast(displayName));
     } catch (e) {
       if (!mounted) return;
       setState(() {
         _testOk = false;
-        _testMessage = '保存失败：$e';
+        _testMessage = '${LocaleController.currentL10n.commonSaveFailedPlain}: $e';
       });
     } finally {
       if (mounted) setState(() => _testing = false);
@@ -227,7 +229,7 @@ class _CollabPageState extends State<CollabPage> {
         _toast(err);
       } else {
         _addrCtrl.text = desk.proxyAddr;
-        _toast('已切换协同目标至「${desk.displayName}」');
+        _toast(LocaleController.currentL10n.collabSwitchedTarget(desk.displayName));
         await _syncAppsNow(desk.effectiveControlAddr, silent: true);
       }
     } finally {
@@ -240,13 +242,13 @@ class _CollabPageState extends State<CollabPage> {
     final result = await showDialog<String>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('自定义桌面端名称'),
+        title: Text(AppLocalizations.of(ctx)!.collabCustomNameTitle),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              '桌面端默认名称：${desk.defaultName.isNotEmpty ? desk.defaultName : desk.proxyAddr}',
+              AppLocalizations.of(ctx)!.collabDefaultNameInfo(desk.defaultName.isNotEmpty ? desk.defaultName : desk.proxyAddr),
               style: TextStyle(
                 fontSize: 12.5,
                 color: Theme.of(ctx).colorScheme.onSurfaceVariant,
@@ -256,9 +258,9 @@ class _CollabPageState extends State<CollabPage> {
             TextField(
               controller: ctrl,
               autofocus: true,
-              decoration: const InputDecoration(
-                labelText: '自定义名称（留空则恢复默认名）',
-                hintText: '例如：公司台式机 / 家里笔记本',
+              decoration: InputDecoration(
+                labelText: AppLocalizations.of(ctx)!.collabCustomNameLabel,
+                hintText: AppLocalizations.of(ctx)!.collabCustomNameHint,
                 isDense: true,
                 border: OutlineInputBorder(),
               ),
@@ -268,16 +270,16 @@ class _CollabPageState extends State<CollabPage> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: const Text('取消'),
+            child: Text(AppLocalizations.of(ctx)!.commonCancel),
           ),
           if (desk.customName.isNotEmpty)
             TextButton(
               onPressed: () => Navigator.pop(ctx, ''),
-              child: const Text('恢复默认'),
+              child: Text(AppLocalizations.of(ctx)!.collabRestoreDefault),
             ),
           FilledButton(
             onPressed: () => Navigator.pop(ctx, ctrl.text.trim()),
-            child: const Text('保存'),
+            child: Text(AppLocalizations.of(ctx)!.commonSave),
           ),
         ],
       ),
@@ -287,16 +289,16 @@ class _CollabPageState extends State<CollabPage> {
     final ok = await widget.ctrl.renameDesktop(desk.id, result);
     if (!mounted) return;
     _toast(ok
-        ? (result.isEmpty ? '已恢复默认名称' : '已重命名为「$result」')
-        : '修改名称失败');
+        ? (result.isEmpty ? LocaleController.currentL10n.collabRestoredDefaultName : LocaleController.currentL10n.historyRenamedTo(result))
+        : LocaleController.currentL10n.collabRenameFail);
   }
 
   Future<void> _deleteDesktopConfirm(DesktopProfile desk) async {
     final ok = await showDangerConfirmDialog(
       context,
-      title: '移除已配对桌面端',
-      message: '确定移除「${desk.displayName}」(${desk.proxyAddr}) 吗？',
-      confirmLabel: '移除',
+      title: AppLocalizations.of(context)!.collabRemoveTitle,
+      message: AppLocalizations.of(context)!.collabRemoveMsg(desk.displayName, desk.proxyAddr),
+      confirmLabel: AppLocalizations.of(context)!.collabRemoveBtn,
     );
     if (!ok || !mounted) return;
     try {
@@ -304,11 +306,11 @@ class _CollabPageState extends State<CollabPage> {
       if (!mounted) return;
       _addrCtrl.text = widget.ctrl.prefs.collabAddr;
       _toast(
-        deleted ? '已移除「${desk.displayName}」' : '移除「${desk.displayName}」失败，请重试',
+        deleted ? LocaleController.currentL10n.collabRemovedOk(desk.displayName) : LocaleController.currentL10n.collabRemovedFail(desk.displayName),
       );
     } catch (e) {
       if (!mounted) return;
-      _toast('移除失败：$e');
+      _toast(LocaleController.currentL10n.collabRemoveErr('$e'));
     }
   }
 
@@ -329,11 +331,11 @@ class _CollabPageState extends State<CollabPage> {
           final icons = res['icons'] ?? 0;
           _toast(
             already
-                ? '桌面端应用与图标已是最新（共 ${res['count'] ?? 0} 项）'
-                : '已同步应用信息至桌面端（推送 $pushed 应用 / $icons 图标）',
+                ? LocaleController.currentL10n.collabAppsUpToDate('${res['count'] ?? 0}')
+                : LocaleController.currentL10n.collabAppsSynced('$pushed', '$icons'),
           );
         } else {
-          _toast('推送失败：${res['error'] ?? ""}');
+          _toast(LocaleController.currentL10n.collabPushFail('${res['error'] ?? ""}'));
         }
       }
     } finally {
@@ -379,10 +381,10 @@ class _CollabPageState extends State<CollabPage> {
 
         return Scaffold(
           appBar: AppBar(
-            title: const Text('协同桌面端 qing'),
+            title: Text(AppLocalizations.of(context)!.collabTitle),
             actions: [
               IconButton(
-                tooltip: '刷新局域网发现',
+                tooltip: AppLocalizations.of(context)!.collabRefreshLanTip,
                 onPressed: _discovering ? null : _discover,
                 icon: _discovering
                     ? const SizedBox(
@@ -416,14 +418,14 @@ class _CollabPageState extends State<CollabPage> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text(
-                        '添加协同 / 外部代理',
+                      Text(
+                        AppLocalizations.of(context)!.collabAddTargetTitle,
                         style: TextStyle(
                             fontSize: 15.5, fontWeight: FontWeight.w700),
                       ),
                       const SizedBox(height: 6),
                       Text(
-                        '无需配对令牌。直接输入 IP:端口（或扫码/局域网发现），自动识别 Qing 桌面端；若为其他支持 HTTP 代理的桌面抓包工具，将自动保存为通用 HTTP 代理。',
+                        AppLocalizations.of(context)!.collabAddTargetDesc,
                         style: TextStyle(
                           fontSize: 12.5,
                           height: 1.45,
@@ -441,8 +443,8 @@ class _CollabPageState extends State<CollabPage> {
                           ),
                           onPressed: _testing ? null : _scanQr,
                           icon: const Icon(Icons.qr_code_scanner_rounded),
-                          label: const Text(
-                            '扫描桌面端二维码添加/连接',
+                          label: Text(
+                            AppLocalizations.of(context)!.collabScanQrBtn,
                             style: TextStyle(fontWeight: FontWeight.w700),
                           ),
                         ),
@@ -454,10 +456,10 @@ class _CollabPageState extends State<CollabPage> {
                             child: TextField(
                               controller: _addrCtrl,
                               focusNode: _addrFocus,
-                              decoration: const InputDecoration(
-                                labelText: '代理地址 (IP:端口)',
+                              decoration: InputDecoration(
+                                labelText: AppLocalizations.of(context)!.collabAddrLabel,
                                 hintText:
-                                    '例如 192.168.1.100:8888 或 192.168.1.10:9000',
+                                    AppLocalizations.of(context)!.collabAddrHint,
                                 isDense: true,
                                 border: OutlineInputBorder(),
                               ),
@@ -475,16 +477,16 @@ class _CollabPageState extends State<CollabPage> {
                                     child: CircularProgressIndicator(
                                         strokeWidth: 2),
                                   )
-                                : const Text('连接并保存'),
+                                : Text(AppLocalizations.of(context)!.collabConnectSaveBtn),
                           ),
                         ],
                       ),
                       const SizedBox(height: 10),
                       TextField(
                         controller: _nameCtrl,
-                        decoration: const InputDecoration(
-                          labelText: '备注名称 (可选)',
-                          hintText: '例如：开发机 / 测试机（留空自动识别或使用 IP:端口）',
+                        decoration: InputDecoration(
+                          labelText: AppLocalizations.of(context)!.collabNoteNameLabel,
+                          hintText: AppLocalizations.of(context)!.collabNoteNameHint,
                           isDense: true,
                           border: OutlineInputBorder(),
                         ),
@@ -522,15 +524,15 @@ class _CollabPageState extends State<CollabPage> {
               // 3. 局域网自动发现
               Row(
                 children: [
-                  const Text(
-                    '局域网 / 宿主机自动发现',
+                  Text(
+                    AppLocalizations.of(context)!.collabLanDiscoveryTitle,
                     style:
                         TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
                   ),
                   const Spacer(),
                   TextButton(
                     onPressed: _discovering ? null : _discover,
-                    child: Text(_discovering ? '搜索中…' : '重新扫描'),
+                    child: Text(_discovering ? AppLocalizations.of(context)!.collabSearching : AppLocalizations.of(context)!.collabRescan),
                   ),
                 ],
               ),
@@ -540,8 +542,8 @@ class _CollabPageState extends State<CollabPage> {
                     padding: const EdgeInsets.all(14),
                     child: Text(
                       _discovering
-                          ? '正在局域网广播发现桌面端 qing…'
-                          : '暂未自动发现桌面端。请确认电脑端 qing 已启动，或直接扫码/手动输入电脑 IP。',
+                          ? AppLocalizations.of(context)!.collabBroadcastingHint
+                          : AppLocalizations.of(context)!.collabNoLanFound,
                       style: TextStyle(
                         fontSize: 12.5,
                         color: theme.colorScheme.onSurfaceVariant,
@@ -558,7 +560,7 @@ class _CollabPageState extends State<CollabPage> {
                         leading: Icon(Icons.computer_rounded, color: accent),
                         title: Text(d.name),
                         subtitle: Text(
-                          '${d.address} · ${d.capturing ? "抓包运行中" : "已就绪(停抓中)"}',
+                          '${d.address} · ${d.capturing ? AppLocalizations.of(context)!.collabDiscStateRun : AppLocalizations.of(context)!.collabDiscStateIdle}',
                         ),
                         trailing: FilledButton.tonal(
                           onPressed: _testing
@@ -568,7 +570,7 @@ class _CollabPageState extends State<CollabPage> {
                                     fallbackName: d.name,
                                     fromDiscovery: true,
                                   ),
-                          child: const Text('连接'),
+                          child: Text(AppLocalizations.of(context)!.collabConnectBtn),
                         ),
                       ),
                     ),
@@ -577,8 +579,8 @@ class _CollabPageState extends State<CollabPage> {
 
               if (paired) ...[
                 const SizedBox(height: 14),
-                const Text(
-                  '当前协同操作',
+                Text(
+                  AppLocalizations.of(context)!.collabCurrentActionsSec,
                   style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
                 ),
                 const SizedBox(height: 8),
@@ -589,10 +591,10 @@ class _CollabPageState extends State<CollabPage> {
                         ListTile(
                           leading: const Icon(Icons.sync_rounded),
                           title: Text(
-                            '重新同步应用与图标至「${prefs.activeDesktopDisplayName}」',
+                            AppLocalizations.of(context)!.collabResyncAppsTitle(prefs.activeDesktopDisplayName),
                           ),
-                          subtitle: const Text(
-                              '已开启自动按需增量同步与本地缓存；点击可强制全量刷新'),
+                          subtitle: Text(
+                              AppLocalizations.of(context)!.collabResyncAppsSub),
                           trailing: _syncing
                               ? const SizedBox(
                                   width: 18,
@@ -614,11 +616,11 @@ class _CollabPageState extends State<CollabPage> {
                         leading: const Icon(Icons.swap_horiz_rounded),
                         title: Text(
                           prefs.mode == 'collaborative'
-                              ? '当前已设为「协同模式」（点击切回单体）'
-                              : '切换为「协同模式」',
+                              ? AppLocalizations.of(context)!.collabToggleCollabOn
+                              : AppLocalizations.of(context)!.collabToggleCollabOff,
                         ),
-                        subtitle: const Text(
-                          '协同模式下拦截与网络控制只走桌面端设置，切回单体自动使用手机本机规则',
+                        subtitle: Text(
+                          AppLocalizations.of(context)!.collabToggleCollabSub,
                         ),
                         onTap: () async {
                           final next = prefs.mode == 'collaborative'
@@ -627,8 +629,8 @@ class _CollabPageState extends State<CollabPage> {
                           await widget.ctrl.updatePrefs({'mode': next});
                           if (!mounted) return;
                           _toast(next == 'collaborative'
-                              ? '已切换至协同模式'
-                              : '已切回单体抓包模式');
+                              ? LocaleController.currentL10n.collabSwitchedCollab
+                              : LocaleController.currentL10n.collabSwitchedStandalone);
                         },
                       ),
                     ],
@@ -657,7 +659,7 @@ class _CollabPageState extends State<CollabPage> {
       if (selected.customName.isNotEmpty &&
           selected.defaultName.isNotEmpty &&
           selected.customName != selected.defaultName)
-        '原名: ${selected.defaultName}',
+        AppLocalizations.of(context)!.collabOrigName(selected.defaultName),
       selected.proxyAddr,
     ];
 
@@ -693,7 +695,7 @@ class _CollabPageState extends State<CollabPage> {
                     crossAxisAlignment: WrapCrossAlignment.center,
                     children: [
                       Text(
-                        '已保存目标（${desktops.length}）',
+                        AppLocalizations.of(context)!.collabSavedTargetsCount(desktops.length),
                         style: const TextStyle(
                           fontSize: 14,
                           fontWeight: FontWeight.w700,
@@ -710,7 +712,7 @@ class _CollabPageState extends State<CollabPage> {
                           borderRadius: BorderRadius.circular(12),
                         ),
                         child: Text(
-                          selected.isQingDesktop ? 'Qing 桌面端' : '外部代理',
+                          selected.isQingDesktop ? AppLocalizations.of(context)!.collabTagQingDesktop : AppLocalizations.of(context)!.collabTagExtProxy,
                           style: TextStyle(
                             fontSize: 10.5,
                             fontWeight: FontWeight.w700,
@@ -729,7 +731,7 @@ class _CollabPageState extends State<CollabPage> {
                             borderRadius: BorderRadius.circular(12),
                           ),
                           child: Text(
-                            '当前启用',
+                            AppLocalizations.of(context)!.collabActiveTag,
                             style: TextStyle(
                               fontSize: 10.5,
                               fontWeight: FontWeight.w700,
@@ -742,7 +744,7 @@ class _CollabPageState extends State<CollabPage> {
                   ),
                 ),
                 IconButton(
-                  tooltip: '自定义名称',
+                  tooltip: AppLocalizations.of(context)!.collabCustomNameTip,
                   visualDensity: VisualDensity.compact,
                   constraints:
                       const BoxConstraints(minWidth: 34, minHeight: 34),
@@ -752,7 +754,7 @@ class _CollabPageState extends State<CollabPage> {
                       _testing ? null : () => _renameDesktopDialog(selected),
                 ),
                 IconButton(
-                  tooltip: '移除桌面端',
+                  tooltip: AppLocalizations.of(context)!.collabRemoveDesktopTip,
                   visualDensity: VisualDensity.compact,
                   constraints:
                       const BoxConstraints(minWidth: 34, minHeight: 34),

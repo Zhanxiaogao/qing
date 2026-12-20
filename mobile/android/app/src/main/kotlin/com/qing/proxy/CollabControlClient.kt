@@ -76,7 +76,7 @@ object CollabControlClient {
         return if (host.contains(':')) "[$host]:$port" else "$host:$port"
     }
 
-    fun requestDesktopStartCapture(controlAddr: String, token: String = ""): WakeupResult {
+    fun requestDesktopStartCapture(controlAddr: String, token: String = "", ctx: Context? = null): WakeupResult {
         val clean = controlAddr.trim()
             .removePrefix("http://")
             .removePrefix("https://")
@@ -84,7 +84,11 @@ object CollabControlClient {
             .substringBefore("?")
             .trim()
         if (clean.isEmpty()) {
-            return WakeupResult(ok = false, error = "桌面端控制地址为空，请先在「协同」页配置目标地址")
+            return WakeupResult(
+                ok = false,
+                error = if (ctx != null) QingLocaleHelper.getString(ctx, R.string.collab_err_empty_ctrl)
+                else "Desktop control address is empty. Configure it in the Collab tab first.",
+            )
         }
         val cleanToken = token.trim()
         return try {
@@ -128,32 +132,42 @@ object CollabControlClient {
                         ok = false,
                         statusCode = 401,
                         needsRePair = true,
-                        error = serverErr.ifEmpty { "桌面端配对令牌已失效或版本不匹配(HTTP 401)，请前往「协同」页重新扫码配对" },
+                        error = serverErr.ifEmpty {
+                            if (ctx != null) QingLocaleHelper.getString(ctx, R.string.collab_err_token_expired_401)
+                            else "Desktop pairing token expired or version mismatch (HTTP 401). Re-pair in the Collab tab."
+                        },
                     )
                     403 -> WakeupResult(
                         ok = false,
                         statusCode = 403,
                         error = if (serverErr.isNotEmpty()) {
-                            "桌面端拒绝访问(HTTP 403)：$serverErr"
+                            if (ctx != null) QingLocaleHelper.getString(ctx, R.string.collab_err_forbidden_detail, serverErr)
+                            else "Desktop denied access (HTTP 403): $serverErr"
                         } else {
-                            "桌面端拒绝访问(HTTP 403)，请确认手机与电脑处于同一局域网"
+                            if (ctx != null) QingLocaleHelper.getString(ctx, R.string.collab_err_forbidden_lan)
+                            else "Desktop denied access (HTTP 403). Make sure both devices are on the same LAN."
                         },
                     )
                     else -> WakeupResult(
                         ok = false,
                         statusCode = code,
                         error = if (serverErr.isNotEmpty()) {
-                            "远程开启桌面端抓包失败(HTTP $code)：$serverErr"
+                            if (ctx != null) QingLocaleHelper.getString(ctx, R.string.collab_err_remote_start_detail, code, serverErr)
+                            else "Failed to start desktop capture remotely (HTTP $code): $serverErr"
                         } else {
-                            "远程开启桌面端抓包失败: HTTP $code"
+                            if (ctx != null) QingLocaleHelper.getString(ctx, R.string.collab_err_remote_start_http, code)
+                            else "Failed to start desktop capture remotely: HTTP $code"
                         },
                     )
                 }
             }
         } catch (e: Exception) {
+            val hint = e.message ?: if (ctx != null) QingLocaleHelper.getString(ctx, R.string.collab_err_check_lan_hint)
+                else "Ensure desktop qing is running on the same LAN"
             WakeupResult(
                 ok = false,
-                error = "无法连接桌面端($clean)：${e.message ?: "请确认桌面端 qing 已启动且处于同一局域网"}",
+                error = if (ctx != null) QingLocaleHelper.getString(ctx, R.string.collab_err_unreachable_fmt, clean, hint)
+                else "Cannot reach desktop ($clean): $hint",
             )
         }
     }
@@ -259,7 +273,7 @@ object CollabControlClient {
     ): WakeupResult {
         val appCtx = ctx.applicationContext
         NetworkMonitor.start(appCtx)
-        val first = requestDesktopStartCapture(controlAddr, token)
+        val first = requestDesktopStartCapture(controlAddr, token, ctx)
         if (first.ok || first.statusCode != 0) {
             if (first.ok && first.proxyPort > 0) {
                 QingPrefs.updateActiveDesktopProxyPort(appCtx, first.proxyPort)
@@ -275,7 +289,7 @@ object CollabControlClient {
             currentControlAddr = controlAddr,
         ) ?: return first
 
-        val retry = requestDesktopStartCapture(found.controlAddr, token)
+        val retry = requestDesktopStartCapture(found.controlAddr, token, ctx)
         if (!retry.ok) {
             return if (retry.statusCode != 0) retry else first
         }
@@ -318,8 +332,8 @@ object CollabControlClient {
 
         val proxyAddr = QingPrefs.getCollabAddr(appCtx).trim()
         if (proxyAddr.isBlank()) {
-            val msg = "尚未配置协同/外部代理地址，请先打开 Qing 在「协同」页设置 IP:端口"
-            notifyFailure(appCtx, "协同启动失败", msg, needsRePair = false)
+            val msg = QingLocaleHelper.getString(appCtx, R.string.collab_err_unconfigured_addr)
+            notifyFailure(appCtx, QingLocaleHelper.getString(appCtx, R.string.collab_title_start_failed), msg, needsRePair = false)
             onComplete?.invoke(false, msg)
             return
         }

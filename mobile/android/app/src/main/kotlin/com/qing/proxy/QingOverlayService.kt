@@ -3,6 +3,7 @@ package com.qing.proxy
 import android.app.Service
 import android.content.Context
 import android.content.Intent
+import android.content.res.Configuration
 import android.graphics.Color
 import android.graphics.PixelFormat
 import android.graphics.Typeface
@@ -83,6 +84,14 @@ class QingOverlayService : Service() {
                 activeInstance?.refreshBpVisual()
             }
         }
+
+        fun refreshLocale(ctx: Context) {
+            if (!isRunning.get()) return
+            activeInstance?.mainHandler?.post {
+                activeInstance?.refreshLocaleTexts()
+                activeInstance?.fetchSnapshotAsync()
+            }
+        }
     }
 
     private lateinit var wm: WindowManager
@@ -96,6 +105,9 @@ class QingOverlayService : Service() {
     private var expandPanel: LinearLayout? = null
     private var recentListBox: LinearLayout? = null
     private var summaryText: TextView? = null
+    private var openChip: TextView? = null
+    private var bpChip: TextView? = null
+    private var closeChip: TextView? = null
 
     private var expanded = false
     private var bpPulseOn = false
@@ -127,6 +139,14 @@ class QingOverlayService : Service() {
     override fun onCreate() {
         super.onCreate()
         wm = getSystemService(Context.WINDOW_SERVICE) as WindowManager
+    }
+
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        if (isRunning.get() && QingPrefs.getAppLocale(this) == "system") {
+            refreshLocaleTexts()
+            fetchSnapshotAsync()
+        }
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -239,7 +259,11 @@ class QingOverlayService : Service() {
         }
 
         val toggle = TextView(this).apply {
-            text = if (QingVpnService.running.get()) "停止" else "抓包"
+            text = if (QingVpnService.running.get()) {
+                QingLocaleHelper.getString(this@QingOverlayService, R.string.overlay_action_stop)
+            } else {
+                QingLocaleHelper.getString(this@QingOverlayService, R.string.overlay_action_capture)
+            }
             textSize = 11f
             setTypeface(typeface, Typeface.BOLD)
             setPadding(dp(8f), dp(3f), dp(8f), dp(3f))
@@ -260,7 +284,7 @@ class QingOverlayService : Service() {
         }
 
         val summary = TextView(this).apply {
-            text = "等待流量进入…"
+            text = QingLocaleHelper.getString(this@QingOverlayService, R.string.overlay_waiting_traffic)
             textSize = 11f
             setTextColor(Color.parseColor("#B8C0CC"))
             maxLines = 1
@@ -300,12 +324,30 @@ class QingOverlayService : Service() {
             }
         }
 
-        actions.addView(makeActionChip("打开 Qing", "#33FFFFFF", Color.WHITE) { openMainApp("") })
-        actions.addView(makeActionChip("断点", "#33EF4444", Color.parseColor("#FCA5A5")) { openMainApp("breakpoint") })
-        actions.addView(makeActionChip("关闭", "#26FFFFFF", Color.parseColor("#CBD5E1")) {
+        val oChip = makeActionChip(
+            QingLocaleHelper.getString(this, R.string.overlay_action_open_app),
+            "#33FFFFFF",
+            Color.WHITE,
+        ) { openMainApp("") }
+        val bChip = makeActionChip(
+            QingLocaleHelper.getString(this, R.string.overlay_action_breakpoint),
+            "#33EF4444",
+            Color.parseColor("#FCA5A5"),
+        ) { openMainApp("breakpoint") }
+        val cChip = makeActionChip(
+            QingLocaleHelper.getString(this, R.string.overlay_action_close),
+            "#26FFFFFF",
+            Color.parseColor("#CBD5E1"),
+        ) {
             removeOverlay()
             stopSelf()
-        })
+        }
+        openChip = oChip
+        bpChip = bChip
+        closeChip = cChip
+        actions.addView(oChip)
+        actions.addView(bChip)
+        actions.addView(cChip)
         panel.addView(actions)
         root.addView(panel)
 
@@ -508,6 +550,12 @@ class QingOverlayService : Service() {
         }
     }
 
+    private fun refreshLocaleTexts() {
+        openChip?.text = QingLocaleHelper.getString(this, R.string.overlay_action_open_app)
+        bpChip?.text = QingLocaleHelper.getString(this, R.string.overlay_action_breakpoint)
+        closeChip?.text = QingLocaleHelper.getString(this, R.string.overlay_action_close)
+    }
+
     private fun refreshVisualState(
         capturing: Boolean,
         flowCount: Int?,
@@ -526,7 +574,7 @@ class QingOverlayService : Service() {
             setColor(dotColor)
         }
 
-        val modeLabel = if (isCollab) "协同" else "Qing"
+        val modeLabel = if (isCollab) QingLocaleHelper.getString(this, R.string.overlay_mode_collab) else "Qing"
         if (flowCount != null) {
             countText?.text = "$modeLabel · $flowCount"
         }
@@ -534,7 +582,11 @@ class QingOverlayService : Service() {
         val accent = currentAccentColor
         val darkInk = isLightColor(accent)
         toggleBtn?.apply {
-            text = if (capturing) "停止" else "开始"
+            text = if (capturing) {
+                QingLocaleHelper.getString(this@QingOverlayService, R.string.overlay_action_stop)
+            } else {
+                QingLocaleHelper.getString(this@QingOverlayService, R.string.overlay_action_start)
+            }
             setTextColor(if (capturing) Color.WHITE else if (darkInk) Color.parseColor("#111318") else Color.WHITE)
             background = GradientDrawable().apply {
                 setColor(if (capturing) Color.parseColor("#E0383E") else accent)
@@ -544,18 +596,19 @@ class QingOverlayService : Service() {
 
         summaryText?.text = if (capturing) {
             if (isCollab) {
+                val addr = QingPrefs.getCollabAddr(this)
                 when (collabState) {
-                    "connecting" -> "正在连接桌面端：${QingPrefs.getCollabAddr(this)}"
-                    "reconnecting" -> "协同重连中：${QingPrefs.getCollabAddr(this)}"
-                    "desktop_stopped" -> "桌面端未开启抓包"
-                    "unreachable", "token_invalid" -> "协同连接异常，请打开主界面检查"
-                    else -> "协同转发：${QingPrefs.getCollabAddr(this)}"
+                    "connecting" -> QingLocaleHelper.getString(this, R.string.overlay_summary_connecting, addr)
+                    "reconnecting" -> QingLocaleHelper.getString(this, R.string.overlay_summary_reconnecting, addr)
+                    "desktop_stopped" -> QingLocaleHelper.getString(this, R.string.overlay_summary_desktop_stopped)
+                    "unreachable", "token_invalid" -> QingLocaleHelper.getString(this, R.string.overlay_summary_collab_error)
+                    else -> QingLocaleHelper.getString(this, R.string.overlay_summary_collab_forwarding, addr)
                 }
             } else {
-                "本地 MITM 抓包中 · 最近会话"
+                QingLocaleHelper.getString(this, R.string.overlay_summary_local_running)
             }
         } else {
-            "抓包未运行 · 点右侧「开始」一键启动"
+            QingLocaleHelper.getString(this, R.string.overlay_summary_idle)
         }
 
         if (expanded) {
@@ -563,13 +616,13 @@ class QingOverlayService : Service() {
                 box.removeAllViews()
                 if (isCollab) {
                     box.addView(TextView(this).apply {
-                        text = "协同模式下流量请在桌面端查看"
+                        text = QingLocaleHelper.getString(this@QingOverlayService, R.string.overlay_recent_collab_hint)
                         textSize = 11f
                         setTextColor(Color.parseColor("#7D8590"))
                     })
                 } else if (recent.isEmpty()) {
                     box.addView(TextView(this).apply {
-                        text = "暂无最近请求"
+                        text = QingLocaleHelper.getString(this@QingOverlayService, R.string.overlay_recent_empty)
                         textSize = 11f
                         setTextColor(Color.parseColor("#7D8590"))
                     })

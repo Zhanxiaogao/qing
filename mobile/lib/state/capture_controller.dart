@@ -5,6 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../core/kernel_api.dart';
 import '../core/kernel_api_ext.dart';
 import '../core/native_bridge.dart';
+import 'locale_controller.dart';
 
 class CaptureController extends ChangeNotifier {
   final KernelApi api = KernelApi();
@@ -118,7 +119,19 @@ class CaptureController extends ChangeNotifier {
 
   // 本地桌面端对齐偏好
   static const _keyAutoMarkRead = 'qing.auto_mark_read';
+  static const _keyAutoSaveHistory = 'qing.auto_save_history';
   bool autoMarkReadOnView = true;
+  bool autoSaveHistory = true;
+
+  // 单次抓包周期自动保存状态（每次开始→停止抓包对应一个批次）
+  bool _wasCapturing = false;
+  String _histCycleId = '';
+  int _histCycleStartedAt = 0;
+  final Set<String> _histSavedIds = <String>{};
+  final Map<String, String> _histSavedWS = <String, String>{};
+  bool _histSaving = false;
+  String? _histPendingEndReason;
+  Timer? _histAutoTimer;
 
   // 组合筛选 / 排序 / Filter 表达式 / 域名树 / 已保存筛选 / Diff 基准
   bool filterExprMode = false;
@@ -367,6 +380,7 @@ class CaptureController extends ChangeNotifier {
     try {
       final sp = await SharedPreferences.getInstance();
       autoMarkReadOnView = sp.getBool(_keyAutoMarkRead) ?? true;
+      autoSaveHistory = sp.getBool(_keyAutoSaveHistory) ?? true;
     } catch (_) {}
     try {
       prefs = await NativeBridge.getPrefs();
@@ -374,20 +388,24 @@ class CaptureController extends ChangeNotifier {
       status = await NativeBridge.ensureCoreStarted();
       _syncPermissionFlagsFromStatus(status);
       api.updateAddr(status.apiAddr);
+      if (status.coreRunning && status.apiAddr.isNotEmpty) {
+        LocaleController.syncLocalKernelLocale(status.apiAddr);
+      }
       if (!status.coreRunning && status.apiAddr.isEmpty) {
-        initError = '本地抓包内核未就绪，请点击重试';
+        initError = LocaleController.currentL10n.controllerKernelNotReadyRetry;
       }
       await refreshOverlayStatus();
       await refreshBatteryOptimizationStatus();
       await refreshNotificationStatus();
     } catch (e) {
-      initError = '初始化本地内核失败：$e';
+      initError = LocaleController.currentL10n.controllerKernelInitFailed('$e');
     }
 
     initializing = false;
     _bumpStatus();
 
     _statusSub = NativeBridge.statusStream().listen((st) {
+      final wasCoreRunning = status.coreRunning;
       final addrChanged = st.apiAddr.isNotEmpty && st.apiAddr != status.apiAddr;
       final collabEndpointChanged =
           (st.collabAddr.isNotEmpty && st.collabAddr != prefs.collabAddr) ||
@@ -407,6 +425,11 @@ class CaptureController extends ChangeNotifier {
       if (addrChanged) {
         api.updateAddr(st.apiAddr);
       }
+      if (st.coreRunning &&
+          st.apiAddr.isNotEmpty &&
+          (!wasCoreRunning || addrChanged)) {
+        LocaleController.syncLocalKernelLocale(st.apiAddr);
+      }
       if (collabEndpointChanged) {
         // 原生自动寻回更新了桌面端 IP/端口时，立即同步 Flutter 侧 prefs 与规则 API 地址。
         unawaited(_refreshPrefsFromNative());
@@ -415,12 +438,14 @@ class CaptureController extends ChangeNotifier {
         onExternalRoute?.call(st.openRoute);
       }
       _bumpStatus();
+      _syncHistoryAutoSaveLifecycle();
     });
 
     await refreshFlows();
     await refreshAppMeta();
     await refreshPendingBreakpoints();
     _startFlowStream();
+    _syncHistoryAutoSaveLifecycle();
 
     final route = await NativeBridge.consumePendingRoute();
     if (route.isNotEmpty) {
@@ -457,6 +482,7 @@ class CaptureController extends ChangeNotifier {
         }
         if (statusDirty) {
           _bumpStatus();
+          _syncHistoryAutoSaveLifecycle();
         }
       } catch (_) {}
     });
@@ -615,7 +641,7 @@ class CaptureController extends ChangeNotifier {
     }
     final ctrlAddr = prefs.effectiveCollabControlAddr;
     if (ctrlAddr.isEmpty) {
-      return '请先在「协同」页添加桌面端地址';
+      return LocaleController.currentL10n.controllerCollabNeedDesktop;
     }
     final token = prefs.collabToken.trim();
 
@@ -635,12 +661,12 @@ class CaptureController extends ChangeNotifier {
       }
       final err = (res['error'] as String?)?.trim().isNotEmpty == true
           ? (res['error'] as String).trim()
-          : '无法连接桌面端或开启桌面端抓包';
-      _setCollabAlert('unreachable', 'Qing 协同重连失败', err);
+          : LocaleController.currentL10n.controllerCollabUnreachable;
+      _setCollabAlert('unreachable', LocaleController.currentL10n.controllerCollabReconnectTitle, err);
       return err;
     } catch (e) {
-      final err = '重连桌面端失败：$e';
-      _setCollabAlert('unreachable', 'Qing 协同重连失败', err);
+      final err = LocaleController.currentL10n.controllerCollabReconnectFailed('$e');
+      _setCollabAlert('unreachable', LocaleController.currentL10n.controllerCollabReconnectTitle, err);
       return err;
     } finally {
       collabReconnecting = false;
@@ -782,15 +808,18 @@ class CaptureController extends ChangeNotifier {
       _syncDesktopApiFromPrefs();
       status = await NativeBridge.ensureCoreStarted();
       api.updateAddr(status.apiAddr);
+      if (status.coreRunning && status.apiAddr.isNotEmpty) {
+        LocaleController.syncLocalKernelLocale(status.apiAddr);
+      }
       if (!status.coreRunning && status.apiAddr.isEmpty) {
-        initError = '本地抓包内核未就绪，请稍后重试';
+        initError = LocaleController.currentL10n.controllerKernelNotReadyLater;
       }
       _syncPermissionFlagsFromStatus(status);
       await refreshOverlayStatus();
       await refreshBatteryOptimizationStatus();
       await refreshNotificationStatus();
     } catch (e) {
-      initError = '初始化本地内核失败：$e';
+      initError = LocaleController.currentL10n.controllerKernelInitFailed('$e');
     } finally {
       initializing = false;
       _bumpStatus();
@@ -816,7 +845,7 @@ class CaptureController extends ChangeNotifier {
       _rebuildIndex();
       _bumpFlows();
     } catch (e) {
-      flowsError = '刷新流量列表失败：$e';
+      flowsError = LocaleController.currentL10n.controllerRefreshFlowsFailed('$e');
       _bumpFlows();
     }
   }
@@ -961,7 +990,7 @@ class CaptureController extends ChangeNotifier {
   }
 
   String labelForPackage(String pkg) {
-    if (pkg.isEmpty) return '未知应用';
+    if (pkg.isEmpty) return LocaleController.currentL10n.controllerUnknownApp;
     return appLabels[pkg] ?? pkg;
   }
 
@@ -982,13 +1011,14 @@ class CaptureController extends ChangeNotifier {
       try {
         await NativeBridge.stopCapture();
         _clearCollabAlert(dismissNotif: true, notify: false);
+        _syncHistoryAutoSaveLifecycle();
         return null;
       } catch (e) {
         status = status.copyWith(capturing: prevCapturing);
         try {
           status = await NativeBridge.getStatus();
         } catch (_) {}
-        return '停止抓包失败：$e';
+        return LocaleController.currentL10n.controllerStopFailed('$e');
       } finally {
         if (mySeq == _toggleOpSeq) {
           _toggleInFlight = false;
@@ -999,7 +1029,7 @@ class CaptureController extends ChangeNotifier {
     }
 
     if (prefs.mode == 'collaborative' && prefs.collabAddr.trim().isEmpty) {
-      return '请先在「协同」页添加桌面端或自定义代理地址';
+      return LocaleController.currentL10n.controllerCollabNeedTarget;
     }
 
     captureBusy = true;
@@ -1033,15 +1063,16 @@ class CaptureController extends ChangeNotifier {
         status = status.copyWith(capturing: false);
         _clearCaptureBusy();
         _bumpStatus();
-        return (res['error'] as String?) ?? '启动抓包失败';
+        return (res['error'] as String?) ?? LocaleController.currentL10n.controllerStartFailed;
       }
       _armCaptureBusyGuard();
+      _syncHistoryAutoSaveLifecycle();
       return null;
     } catch (e) {
       status = status.copyWith(capturing: false);
       _clearCaptureBusy();
       _bumpStatus();
-      return '启动抓包异常：$e';
+      return LocaleController.currentL10n.controllerStartErr('$e');
     }
   }
 
@@ -1096,7 +1127,7 @@ class CaptureController extends ChangeNotifier {
   Future<String?> selectDesktop(String id, {bool switchMode = true}) async {
     final res = await NativeBridge.selectDesktop(id, switchMode: switchMode);
     if (res['ok'] != true) {
-      return (res['error'] as String?) ?? '切换桌面端失败';
+      return (res['error'] as String?) ?? LocaleController.currentL10n.controllerSwitchDesktopFailed;
     }
     if (res['prefs'] is Map) {
       prefs = CapturePrefs.fromMap(res['prefs'] as Map);
@@ -1184,12 +1215,12 @@ class CaptureController extends ChangeNotifier {
     required bool overwrite,
   }) async {
     if (!isCollabRulesActive) {
-      return {'ok': false, 'error': '当前未连接到桌面端协同模式'};
+      return {'ok': false, 'error': LocaleController.currentL10n.controllerSyncNotCollab};
     }
     try {
       final bundle = await desktopApi.fetchCollabRulesBundle();
       if (bundle == null) {
-        return {'ok': false, 'error': '无法拉取桌面端规则，请检查网络连接'};
+        return {'ok': false, 'error': LocaleController.currentL10n.controllerSyncFetchFailed};
       }
       final summary = <String>[];
 
@@ -1200,19 +1231,19 @@ class CaptureController extends ChangeNotifier {
             folders: bundle.rewriteFolders,
           );
           final err = await api.saveRewriteRules(bundle.rewriteRules);
-          if (err != null) return {'ok': false, 'error': '同步重写失败：$err'};
-          summary.add('重写 ${bundle.rewriteRules.length} 条(覆盖)');
+          if (err != null) return {'ok': false, 'error': LocaleController.currentL10n.controllerSyncRewriteErr(err)};
+          summary.add(LocaleController.currentL10n.controllerSyncRewriteReplace(bundle.rewriteRules.length));
         } else {
           final localCfg = await api.fetchRewriteConfigOrNull();
           final local = await api.fetchRewriteRulesOrNull();
           if (localCfg == null || local == null) {
-            return {'ok': false, 'error': '读取本机重写规则失败，已取消合并以免覆盖现有规则'};
+            return {'ok': false, 'error': LocaleController.currentL10n.controllerSyncRewriteReadErr};
           }
           final mergedFolders =
               {...localCfg.folders, ...bundle.rewriteFolders}.toList();
           final cfgOk = await api.saveRewriteConfig(folders: mergedFolders);
           if (!cfgOk) {
-            return {'ok': false, 'error': '保存本机重写文件夹配置失败'};
+            return {'ok': false, 'error': LocaleController.currentL10n.controllerSyncRewriteFolderErr};
           }
           final merged = List<RewriteRule>.from(local);
           final existingKeys = local
@@ -1227,8 +1258,8 @@ class CaptureController extends ChangeNotifier {
             }
           }
           final err = await api.saveRewriteRules(merged);
-          if (err != null) return {'ok': false, 'error': '同步重写失败：$err'};
-          summary.add('重写 +$added 条');
+          if (err != null) return {'ok': false, 'error': LocaleController.currentL10n.controllerSyncRewriteErr(err)};
+          summary.add(LocaleController.currentL10n.controllerSyncRewriteMerge(added));
         }
       }
 
@@ -1238,12 +1269,12 @@ class CaptureController extends ChangeNotifier {
         }
         if (overwrite) {
           final err = await api.saveBreakpoints(bundle.breakpoints);
-          if (err != null) return {'ok': false, 'error': '同步断点失败：$err'};
-          summary.add('断点 ${bundle.breakpoints.items.length} 条(覆盖)');
+          if (err != null) return {'ok': false, 'error': LocaleController.currentL10n.controllerSyncBpErr(err)};
+          summary.add(LocaleController.currentL10n.controllerSyncBpReplace(bundle.breakpoints.items.length));
         } else {
           final local = await api.fetchBreakpointsOrNull();
           if (local == null) {
-            return {'ok': false, 'error': '读取本机断点配置失败，已取消合并以免覆盖现有规则'};
+            return {'ok': false, 'error': LocaleController.currentL10n.controllerSyncBpReadErr};
           }
           final existing = local.items
               .map((e) => e.id.isNotEmpty ? e.id : '${e.name}|${e.urlPattern}')
@@ -1266,20 +1297,20 @@ class CaptureController extends ChangeNotifier {
               items: mergedItems,
             ),
           );
-          if (err != null) return {'ok': false, 'error': '同步断点失败：$err'};
-          summary.add('断点 +$added 条');
+          if (err != null) return {'ok': false, 'error': LocaleController.currentL10n.controllerSyncBpErr(err)};
+          summary.add(LocaleController.currentL10n.controllerSyncBpMerge(added));
         }
       }
 
       if (syncGateway) {
         if (overwrite) {
           final err = await api.saveGateway(bundle.gateway);
-          if (err != null) return {'ok': false, 'error': '同步网关失败：$err'};
-          summary.add('网关 ${bundle.gateway.gateways.length} 条(覆盖)');
+          if (err != null) return {'ok': false, 'error': LocaleController.currentL10n.controllerSyncGwErr(err)};
+          summary.add(LocaleController.currentL10n.controllerSyncGwReplace(bundle.gateway.gateways.length));
         } else {
           final local = await api.fetchGatewayOrNull();
           if (local == null) {
-            return {'ok': false, 'error': '读取本机网关配置失败，已取消合并以免覆盖现有规则'};
+            return {'ok': false, 'error': LocaleController.currentL10n.controllerSyncGwReadErr};
           }
           final existing = local.gateways
               .map((e) => e.id.isNotEmpty ? e.id : '${e.name}|${e.action}')
@@ -1302,20 +1333,20 @@ class CaptureController extends ChangeNotifier {
               suspendSec: local.suspendSec,
             ),
           );
-          if (err != null) return {'ok': false, 'error': '同步网关失败：$err'};
-          summary.add('网关 +$added 条');
+          if (err != null) return {'ok': false, 'error': LocaleController.currentL10n.controllerSyncGwErr(err)};
+          summary.add(LocaleController.currentL10n.controllerSyncGwMerge(added));
         }
       }
 
       if (syncThrottle) {
         if (overwrite) {
           final err = await api.saveThrottle(bundle.throttle);
-          if (err != null) return {'ok': false, 'error': '同步限速失败：$err'};
-          summary.add('限速 ${bundle.throttle.profiles.length} 条(覆盖)');
+          if (err != null) return {'ok': false, 'error': LocaleController.currentL10n.controllerSyncThErr(err)};
+          summary.add(LocaleController.currentL10n.controllerSyncThReplace(bundle.throttle.profiles.length));
         } else {
           final local = await api.fetchThrottleOrNull();
           if (local == null) {
-            return {'ok': false, 'error': '读取本机限速配置失败，已取消合并以免覆盖现有规则'};
+            return {'ok': false, 'error': LocaleController.currentL10n.controllerSyncThReadErr};
           }
           final existing = local.profiles
               .map((e) => e.id.isNotEmpty ? e.id : '${e.name}|${e.host}')
@@ -1338,33 +1369,33 @@ class CaptureController extends ChangeNotifier {
               deviceIds: List<String>.from(local.deviceIds),
             ),
           );
-          if (err != null) return {'ok': false, 'error': '同步限速失败：$err'};
-          summary.add('限速 +$added 条');
+          if (err != null) return {'ok': false, 'error': LocaleController.currentL10n.controllerSyncThErr(err)};
+          summary.add(LocaleController.currentL10n.controllerSyncThMerge(added));
         }
       }
 
       if (syncAutoHighlight && bundle.autoHighlightJson != null) {
         final cfg = AutoHighlightConfigData.fromJson(bundle.autoHighlightJson!);
         final err = await api.saveAutoHighlight(cfg);
-        if (err != null) return {'ok': false, 'error': '同步自动高亮失败：$err'};
-        summary.add('自动高亮');
+        if (err != null) return {'ok': false, 'error': LocaleController.currentL10n.controllerSyncHlErr(err)};
+        summary.add(LocaleController.currentL10n.controllerSyncHlDone);
       }
 
       if (syncSslProxying && bundle.sslProxyingJson != null) {
         final cfg = SSLProxyingConfigData.fromJson(bundle.sslProxyingJson!);
         final err = await api.saveSSLProxying(cfg);
-        if (err != null) return {'ok': false, 'error': '同步 SSL 代理失败：$err'};
-        summary.add('SSL 代理策略');
+        if (err != null) return {'ok': false, 'error': LocaleController.currentL10n.controllerSyncSslErr(err)};
+        summary.add(LocaleController.currentL10n.controllerSyncSslDone);
       }
 
       return {
         'ok': true,
         'message': summary.isEmpty
-            ? '未选择需要同步的规则模块'
-            : '已同步至本机：${summary.join(" · ")}',
+            ? LocaleController.currentL10n.controllerSyncEmpty
+            : LocaleController.currentL10n.controllerSyncDone(summary.join(' · ')),
       };
     } catch (e) {
-      return {'ok': false, 'error': '同步失败：$e'};
+      return {'ok': false, 'error': LocaleController.currentL10n.controllerSyncFailed('$e')};
     }
   }
 
@@ -1383,8 +1414,165 @@ class CaptureController extends ChangeNotifier {
     _pausedOverflow = false;
     _flows.clear();
     _flowIndex.clear();
+    resetHistoryAutoSaveCache();
     _bumpFlows();
     return true;
+  }
+
+  /// 重置当前周期已自动归档的会话 ID 缓存（清空列表、删除批次或清空历史后调用）。
+  void resetHistoryAutoSaveCache() {
+    _histSavedIds.clear();
+    _histSavedWS.clear();
+  }
+
+  void _beginHistCycle() {
+    final now = DateTime.now().millisecondsSinceEpoch;
+    _histCycleId = 'cap-$now';
+    _histCycleStartedAt = now;
+    _histPendingEndReason = null;
+    resetHistoryAutoSaveCache();
+  }
+
+  void _ensureHistAutoTimer() {
+    if (_histAutoTimer != null) return;
+    _histAutoTimer = Timer.periodic(const Duration(seconds: 30), (_) {
+      unawaited(_flushHistoryCycle(LocaleController.currentL10n.controllerHistoryAutoSave));
+    });
+  }
+
+  void _stopHistAutoTimer() {
+    _histAutoTimer?.cancel();
+    _histAutoTimer = null;
+  }
+
+  void _syncHistoryAutoSaveLifecycle() {
+    if (_disposed) return;
+    final standaloneCapturing =
+        status.capturing && prefs.mode != 'collaborative';
+    if (standaloneCapturing && !_wasCapturing) {
+      _wasCapturing = true;
+      if (autoSaveHistory) {
+        _beginHistCycle();
+        _ensureHistAutoTimer();
+      }
+      return;
+    }
+    if (!standaloneCapturing && _wasCapturing) {
+      _wasCapturing = false;
+      _stopHistAutoTimer();
+      if (autoSaveHistory && _histCycleId.isNotEmpty) {
+        unawaited(_flushHistoryCycle(LocaleController.currentL10n.controllerHistoryStopSave, endCycle: true));
+      } else {
+        _histCycleId = '';
+        _histCycleStartedAt = 0;
+        _histPendingEndReason = null;
+      }
+      return;
+    }
+    if (standaloneCapturing && autoSaveHistory) {
+      if (_histCycleId.isEmpty) _beginHistCycle();
+      _ensureHistAutoTimer();
+    } else if (!standaloneCapturing) {
+      _stopHistAutoTimer();
+    }
+  }
+
+  String _wsHistSig(FlowItem f) =>
+      '${f.wsClosed ? 1 : 0}:${f.totalSize}:${f.durationMs}';
+
+  Future<void> _flushHistoryCycle(
+    String reason, {
+    bool endCycle = false,
+  }) async {
+    if (_disposed || !autoSaveHistory || !status.coreRunning) {
+      if (endCycle) {
+        _histCycleId = '';
+        _histCycleStartedAt = 0;
+        _histPendingEndReason = null;
+      }
+      return;
+    }
+    if (_histCycleId.isEmpty) {
+      if (endCycle) return;
+      _beginHistCycle();
+    }
+    if (_histSaving) {
+      if (endCycle) _histPendingEndReason = reason;
+      return;
+    }
+
+    final candidates = <FlowItem>[];
+    for (final f in _flows) {
+      if (f.pending || f.id.isEmpty) continue;
+      if (f.url.isEmpty && f.path.isEmpty) continue;
+      if (f.isWebSocket) {
+        final sig = _wsHistSig(f);
+        if (_histSavedWS[f.id] == sig) continue;
+        candidates.add(f);
+      } else if (!_histSavedIds.contains(f.id)) {
+        candidates.add(f);
+      }
+    }
+
+    final cycleId = _histCycleId;
+    final cycleStart = _histCycleStartedAt;
+    if (candidates.isEmpty) {
+      if (endCycle) {
+        _histCycleId = '';
+        _histCycleStartedAt = 0;
+        _histPendingEndReason = null;
+      }
+      return;
+    }
+
+    _histSaving = true;
+    try {
+      final ids = candidates.map((f) => f.id).toList();
+      final res = await api.saveHistorySnapshot(
+        ids,
+        appRunId: cycleId,
+        startedAt: cycleStart,
+        reason: reason,
+      );
+      if (res['ok'] == true) {
+        for (final f in candidates) {
+          if (f.isWebSocket) {
+            _histSavedWS[f.id] = _wsHistSig(f);
+          } else {
+            _histSavedIds.add(f.id);
+          }
+        }
+      }
+    } catch (_) {
+      // 自动保存失败保持静默，未标记的会话会在下一周期或停抓时重试
+    } finally {
+      _histSaving = false;
+      final pendingEnd = _histPendingEndReason;
+      if (endCycle || pendingEnd != null) {
+        _histPendingEndReason = null;
+        if (pendingEnd != null && !_disposed && _histCycleId == cycleId) {
+          unawaited(_flushHistoryCycle(pendingEnd, endCycle: true));
+        } else if (_histCycleId == cycleId) {
+          _histCycleId = '';
+          _histCycleStartedAt = 0;
+        }
+      }
+    }
+  }
+
+  Future<void> setAutoSaveHistory(bool enabled) async {
+    autoSaveHistory = enabled;
+    if (!enabled) {
+      _stopHistAutoTimer();
+    } else if (status.capturing && prefs.mode != 'collaborative') {
+      if (_histCycleId.isEmpty) _beginHistCycle();
+      _ensureHistAutoTimer();
+    }
+    _bumpStatus();
+    try {
+      final sp = await SharedPreferences.getInstance();
+      await sp.setBool(_keyAutoSaveHistory, enabled);
+    } catch (_) {}
   }
 
   Future<void> setAutoMarkReadOnView(bool enabled) async {
@@ -1747,6 +1935,7 @@ class CaptureController extends ChangeNotifier {
     _iconFlushTimer?.cancel();
     _searchDebounce?.cancel();
     _overlayRefreshTimer?.cancel();
+    _histAutoTimer?.cancel();
     pendingBpNotifier.dispose();
     flowsVersion.dispose();
     statusVersion.dispose();

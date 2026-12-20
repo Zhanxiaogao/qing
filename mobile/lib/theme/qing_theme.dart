@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../l10n/generated/app_localizations.dart';
+import '../state/locale_controller.dart';
 
 class AccentSwatch {
   final String name;
@@ -11,25 +13,31 @@ class AccentSwatch {
 
 /// 与桌面端 qing（src/core/internal/uisrv/index.html）100% 同步的 16 色强调色表，默认琥珀黄 #FCB334。
 const List<AccentSwatch> kQingAccents = [
-  AccentSwatch('默认黄', '#fcb334', Color(0xFFFCB334)),
-  AccentSwatch('黄色', '#ffc726', Color(0xFFFFC726)),
-  AccentSwatch('橙色', '#f7811c', Color(0xFFF7811C)),
-  AccentSwatch('珊瑚色', '#ff7f50', Color(0xFFFF7F50)),
-  AccentSwatch('绿色', '#63ba46', Color(0xFF63BA46)),
-  AccentSwatch('森绿色', '#228b22', Color(0xFF228B22)),
-  AccentSwatch('橄榄色', '#808000', Color(0xFF808000)),
-  AccentSwatch('青色', '#16b2a0', Color(0xFF16B2A0)),
-  AccentSwatch('蓝色', '#057aff', Color(0xFF057AFF)),
-  AccentSwatch('靛青色', '#6064eb', Color(0xFF6064EB)),
-  AccentSwatch('巧克力', '#d2691e', Color(0xFFD2691E)),
-  AccentSwatch('棕色', '#a52a2a', Color(0xFFA52A2A)),
-  AccentSwatch('红色', '#e0383e', Color(0xFFE0383E)),
-  AccentSwatch('紫色', '#963d96', Color(0xFF963D96)),
-  AccentSwatch('粉色', '#f7509e', Color(0xFFF7509E)),
-  AccentSwatch('石墨灰', '#989898', Color(0xFF989898)),
+  AccentSwatch('默认黄', '#fcb334', Color(0xFFFCB334)), // i18n-ignore: swatch id
+  AccentSwatch('黄色', '#ffc726', Color(0xFFFFC726)), // i18n-ignore: swatch id
+  AccentSwatch('橙色', '#f7811c', Color(0xFFF7811C)), // i18n-ignore: swatch id
+  AccentSwatch('珊瑚色', '#ff7f50', Color(0xFFFF7F50)), // i18n-ignore: swatch id
+  AccentSwatch('绿色', '#63ba46', Color(0xFF63BA46)), // i18n-ignore: swatch id
+  AccentSwatch('森绿色', '#228b22', Color(0xFF228B22)), // i18n-ignore: swatch id
+  AccentSwatch('橄榄色', '#808000', Color(0xFF808000)), // i18n-ignore: swatch id
+  AccentSwatch('青色', '#16b2a0', Color(0xFF16B2A0)), // i18n-ignore: swatch id
+  AccentSwatch('蓝色', '#057aff', Color(0xFF057AFF)), // i18n-ignore: swatch id
+  AccentSwatch('靛青色', '#6064eb', Color(0xFF6064EB)), // i18n-ignore: swatch id
+  AccentSwatch('巧克力', '#d2691e', Color(0xFFD2691E)), // i18n-ignore: swatch id
+  AccentSwatch('棕色', '#a52a2a', Color(0xFFA52A2A)), // i18n-ignore: swatch id
+  AccentSwatch('红色', '#e0383e', Color(0xFFE0383E)), // i18n-ignore: swatch id
+  AccentSwatch('紫色', '#963d96', Color(0xFF963D96)), // i18n-ignore: swatch id
+  AccentSwatch('粉色', '#f7509e', Color(0xFFF7509E)), // i18n-ignore: swatch id
+  AccentSwatch('石墨灰', '#989898', Color(0xFF989898)), // i18n-ignore: swatch id
 ];
 
 const Color kDefaultAccentColor = Color(0xFFFCB334);
+
+/// 禁用 RawChip 选中底色 195ms 淡出残影与勾选抽屉 150ms 宽度缩放，防止 Wrap 换行重排时选中态错位闪烁。
+final ChipAnimationStyle kQingChipNoJumpAnimation = ChipAnimationStyle(
+  selectAnimation: AnimationStyle.noAnimation,
+  avatarDrawerAnimation: AnimationStyle.noAnimation,
+);
 
 /// 会话高亮选项（与桌面端及 Go 内核 flowmeta.go 保持完全一致的取值枚举）。
 class FlowHighlightOption {
@@ -54,37 +62,37 @@ class FlowHighlightOption {
 const List<FlowHighlightOption> kFlowHighlightOptions = [
   FlowHighlightOption(
     value: 'red',
-    label: '红色',
+    label: '红色', // i18n-ignore: swatch id
     lightColor: Color(0xFFE53935),
     darkColor: Color(0xFFEF5350),
   ),
   FlowHighlightOption(
     value: 'yellow',
-    label: '黄色',
+    label: '黄色', // i18n-ignore: swatch id
     lightColor: Color(0xFFC98A00),
     darkColor: Color(0xFFFFD54F),
   ),
   FlowHighlightOption(
     value: 'green',
-    label: '绿色',
+    label: '绿色', // i18n-ignore: swatch id
     lightColor: Color(0xFF2E7D32),
     darkColor: Color(0xFF66BB6A),
   ),
   FlowHighlightOption(
     value: 'blue',
-    label: '蓝色',
+    label: '蓝色', // i18n-ignore: swatch id
     lightColor: Color(0xFF1E88E5),
     darkColor: Color(0xFF42A5F5),
   ),
   FlowHighlightOption(
     value: 'teal',
-    label: '青色',
+    label: '青色', // i18n-ignore: swatch id
     lightColor: Color(0xFF00897B),
     darkColor: Color(0xFF26A69A),
   ),
   FlowHighlightOption(
     value: 'strike',
-    label: '划线',
+    label: '划线', // i18n-ignore: swatch id
     lightColor: Color(0xFF78777A),
     darkColor: Color(0xFF9E9DA3),
     isStrike: true,
@@ -103,13 +111,63 @@ Color? flowHighlightColor(String highlight, Brightness brightness) {
 bool isFlowHighlightStrike(String highlight) =>
     highlight.trim().toLowerCase() == 'strike';
 
-String flowHighlightLabel(String highlight) {
-  final h = highlight.trim().toLowerCase();
-  if (h.isEmpty) return '无高亮';
-  for (final opt in kFlowHighlightOptions) {
-    if (opt.value == h) return opt.label;
+/// 返回强调色的本地化展示名称（未命中预设色表时返回 fallback 或「自定义」）。
+String localizedAccentName(
+  AppLocalizations l10n,
+  String hex, {
+  String? fallback,
+}) {
+  switch (hex.trim().toLowerCase()) {
+    case '#fcb334':
+      return l10n.accentDefaultYellow;
+    case '#ffc726':
+      return l10n.accentYellow;
+    case '#f7811c':
+      return l10n.accentOrange;
+    case '#ff7f50':
+      return l10n.accentCoral;
+    case '#63ba46':
+      return l10n.accentGreen;
+    case '#228b22':
+      return l10n.accentForestGreen;
+    case '#808000':
+      return l10n.accentOlive;
+    case '#16b2a0':
+      return l10n.accentTeal;
+    case '#057aff':
+      return l10n.accentBlue;
+    case '#6064eb':
+      return l10n.accentIndigo;
+    case '#d2691e':
+      return l10n.accentChocolate;
+    case '#a52a2a':
+      return l10n.accentBrown;
+    case '#e0383e':
+      return l10n.accentRed;
+    case '#963d96':
+      return l10n.accentPurple;
+    case '#f7509e':
+      return l10n.accentPink;
+    case '#989898':
+      return l10n.accentGraphite;
+    default:
+      return fallback ?? l10n.appearanceAccentCustom;
   }
-  return h;
+}
+
+String flowHighlightLabel(String highlight, [AppLocalizations? localizations]) {
+  final h = highlight.trim().toLowerCase();
+  final l10n = localizations ?? LocaleController.currentL10n;
+  return switch (h) {
+    '' => l10n.flowDetailNone,
+    'red' => l10n.highlightColorRed,
+    'yellow' => l10n.highlightColorYellow,
+    'green' => l10n.highlightColorGreen,
+    'blue' => l10n.highlightColorBlue,
+    'teal' => l10n.highlightColorCyan,
+    'strike' => l10n.highlightColorStrike,
+    _ => h,
+  };
 }
 
 class ThemeController extends ChangeNotifier {
@@ -323,6 +381,7 @@ ThemeData buildQingTheme(Color accent, Brightness brightness) {
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(9)),
       selectedColor: accent,
       checkmarkColor: onAccent,
+      showCheckmark: false,
       side: BorderSide(
         color: isDark ? const Color(0xFF2D3340) : const Color(0xFFDDE1EA),
       ),

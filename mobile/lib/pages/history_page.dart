@@ -7,13 +7,15 @@ import '../state/capture_controller.dart';
 import '../theme/qing_theme.dart';
 import '../widgets/confirm_dialog.dart';
 import '../widgets/glass_nav_bar.dart';
+import '../widgets/history_storage_sheets.dart';
 import '../widgets/qing_ui_kit.dart';
 import 'flow_detail_page.dart';
+import '../l10n/generated/app_localizations.dart';
 
 /// 历史批次与 HAR / `.flow` 归档管理页：
-/// - 将当前会话一键归档为历史批次，支持搜索、星标置顶、重命名与多选批量删除
-/// - 导出当前抓包列表或指定历史批次为标准 HAR 1.2 或桌面端兼容 `.flow` 归档
-/// - 通过 Android SAF 导入 `.har` 或 `.flow` 文件并按条件筛选预览
+/// - 统一展示批次数、总会话数、磁盘占用、自动保存状态、保留策略与存储目录
+/// - 支持快照归档、搜索、星标置顶、重命名、左滑删除、多选批量删除与保留星标清空
+/// - 导出/导入标准 HAR 1.2 或桌面端兼容 `.flow` 归档
 class HistoryPage extends StatefulWidget {
   final CaptureController ctrl;
 
@@ -30,7 +32,13 @@ class _HistoryPageState extends State<HistoryPage> {
 
   List<HistoryBatchItem> _batches = const [];
   int _totalBytes = 0;
+  int _totalFlows = 0;
   int _retentionDays = 3;
+  String _storagePath = '';
+  String _effectiveStoragePath = '';
+  String _internalDir = '';
+  String _externalDir = '';
+  bool _allFilesGranted = true;
   List<FlowItem> _importedFlows = const [];
   String _importedFileName = '';
   bool _loading = true;
@@ -54,12 +62,38 @@ class _HistoryPageState extends State<HistoryPage> {
   Future<void> _loadBatches() async {
     setState(() => _loading = true);
     try {
-      final ov = await widget.ctrl.api.fetchHistoryOverview();
+      final results = await Future.wait<dynamic>([
+        widget.ctrl.api.fetchHistoryOverview(),
+        widget.ctrl.api.fetchProxyConfig(),
+        NativeBridge.getStoragePaths(),
+        widget.ctrl.api.fetchStorageStats(),
+        NativeBridge.hasAllFilesAccess(),
+      ]);
       if (!mounted) return;
+      final ov = results[0] as HistoryOverviewData;
+      final cfg = results[1] as ProxyEngineConfig?;
+      final paths = results[2] as Map<String, String>;
+      final st = results[3] as StorageStatsData?;
+      final allFilesGranted = results[4] as bool;
+      final effectiveBytes = (ov.totalBytes > 0 || ov.batches.isEmpty)
+          ? ov.totalBytes
+          : (st?.historyBytes ?? 0);
       setState(() {
         _batches = ov.batches;
-        _totalBytes = ov.totalBytes;
+        _totalBytes = effectiveBytes;
+        _totalFlows = ov.totalFlows;
         _retentionDays = ov.retentionDays;
+        _internalDir = paths['internalDir'] ?? '';
+        _externalDir = paths['externalDir'] ?? '';
+        _allFilesGranted = allFilesGranted;
+        if (cfg != null) {
+          _storagePath = cfg.storagePath;
+          _effectiveStoragePath = cfg.effectiveStoragePath.isNotEmpty
+              ? cfg.effectiveStoragePath
+              : _parentOfHistoryDir(ov.dir);
+        } else if (ov.dir.isNotEmpty) {
+          _effectiveStoragePath = _parentOfHistoryDir(ov.dir);
+        }
         _selectedIds.removeWhere((id) => !ov.batches.any((b) => b.id == id));
         _loading = false;
       });
@@ -69,114 +103,163 @@ class _HistoryPageState extends State<HistoryPage> {
     }
   }
 
-  Future<void> _openPolicySheet() async {
-    var days = _retentionDays;
+  String _parentOfHistoryDir(String histDir) {
+    final norm =
+        histDir.trim().replaceAll('\\', '/').replaceAll(RegExp(r'/+$'), '');
+    if (norm.endsWith('/history')) {
+      return norm.substring(0, norm.length - '/history'.length);
+    }
+    return histDir.trim();
+  }
+
+  int get _starredCount => _batches.where((b) => b.star).length;
+
+  Future<void> _openRetentionPicker() async {
+    final next = await showHistoryRetentionSheet(
+      context,
+      ctrl: widget.ctrl,
+      currentDays: _retentionDays,
+    );
+    if (next == null || !mounted) return;
+    setState(() => _retentionDays = next);
+    await _loadBatches();
+  }
+
+  Future<void> _openDirectoryPicker() async {
+    final res = await showStorageDirectorySheet(
+      context,
+      ctrl: widget.ctrl,
+      currentStoragePath: _storagePath,
+      effectiveStoragePath: _effectiveStoragePath,
+    );
+    if (res == null || !mounted) return;
+    setState(() {
+      _storagePath = res.storagePath;
+      _effectiveStoragePath = res.effectiveStoragePath;
+    });
+    await _loadBatches();
+  }
+
+  Future<void> _reauthorizeStorage() async {
+    final res = await NativeBridge.requestAllFilesAccess();
+    if (!mounted) return;
+    if (res.granted) {
+      setState(() => _allFilesGranted = true);
+      _toast(AppLocalizations.of(context)!.historyRegranted);
+      await _loadBatches();
+    } else {
+      _toast(
+        res.error.isNotEmpty ? res.error : AppLocalizations.of(context)!.historyRegrantStillNo,
+      );
+    }
+  }
+
+  Future<void> _resetStorageToDefault() async {
+    final confirmed = await showResetDefaultWithoutMigrationDialog(context);
+    if (!confirmed || !mounted) return;
+    setState(() => _busy = true);
+    final res = await widget.ctrl.api.saveStoragePath('', skipMigration: true);
+    if (!mounted) return;
+    setState(() => _busy = false);
+    if (res.ok) {
+      widget.ctrl.resetHistoryAutoSaveCache();
+      setState(() {
+        _storagePath = '';
+        _effectiveStoragePath = res.effectiveStoragePath.isNotEmpty
+            ? res.effectiveStoragePath
+            : _internalDir;
+      });
+      _toast(AppLocalizations.of(context)!.historyStorageSwitchedBackMsg(AppLocalizations.of(context)!.historyStorageDirDefaultShort));
+      await _loadBatches();
+    } else {
+      _toast(res.error.isNotEmpty ? res.error : AppLocalizations.of(context)!.historySwitchDefaultFail);
+    }
+  }
+
+  Future<void> _openCleanupSheet() async {
     await showModalBottomSheet<void>(
       context: context,
+      useSafeArea: true,
       showDragHandle: true,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setSheet) {
-          final accent = Theme.of(ctx).colorScheme.primary;
-          return SafeArea(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 18),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  QingSheetHeader(
-                    title: '历史保留策略与清理',
-                    subtitle: '当前共 ${_batches.length} 个批次 · 占用 ${formatBytesCompact(_totalBytes)}',
-                  ),
-                  const SizedBox(height: 12),
-                  const Text('自动保留天数', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700)),
-                  const SizedBox(height: 8),
-                  Wrap(
-                    spacing: 6,
-                    runSpacing: 6,
-                    children: const [
-                      (1, '1 天'),
-                      (3, '3 天'),
-                      (7, '7 天'),
-                      (30, '30 天'),
-                      (0, '永久保留'),
-                    ].map((opt) {
-                      final sel = days == opt.$1;
-                      return ChoiceChip(
-                        label: Text(
-                          opt.$2,
-                          style: TextStyle(
-                            fontSize: 12,
-                            color: sel ? inkOnAccent(accent) : null,
-                            fontWeight: sel ? FontWeight.w700 : FontWeight.w500,
-                          ),
-                        ),
-                        selected: sel,
-                        selectedColor: accent,
-                        showCheckmark: false,
-                        visualDensity: VisualDensity.compact,
-                        onSelected: (_) async {
-                          final ok = await widget.ctrl.api.saveHistoryRetentionDays(opt.$1);
-                          if (!mounted) return;
-                          if (ok) {
-                            if (ctx.mounted) setSheet(() => days = opt.$1);
-                            setState(() => _retentionDays = opt.$1);
-                          } else {
-                            _toast('保存保留天数失败');
-                          }
-                        },
-                      );
-                    }).toList(),
-                  ),
-                  const SizedBox(height: 16),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: OutlinedButton.icon(
-                          onPressed: () async {
-                            Navigator.pop(ctx);
-                            final n = await widget.ctrl.api.purgeExpiredHistory();
-                            if (!mounted) return;
-                            _toast(n != null ? '已清理 $n 个过期批次' : '清理失败');
-                            await _loadBatches();
-                          },
-                          icon: const Icon(Icons.auto_delete_outlined, size: 17),
-                          label: const Text('清理过期'),
-                        ),
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: FilledButton.icon(
-                          style: FilledButton.styleFrom(
-                            backgroundColor: const Color(0xFFDC2626),
-                            foregroundColor: Colors.white,
-                          ),
-                          onPressed: () async {
-                            Navigator.pop(ctx);
-                            final ok = await showDangerConfirmDialog(
-                              context,
-                              title: '清空全部历史记录',
-                              message: '确定永久清空所有历史批次吗？此操作无法撤销。',
-                              confirmLabel: '全部清空',
-                            );
-                            if (!ok || !mounted) return;
-                            final cleared = await widget.ctrl.api.clearAllHistory();
-                            if (!mounted) return;
-                            _toast(cleared ? '已清空全部历史记录' : '清空失败');
-                            await _loadBatches();
-                          },
-                          icon: const Icon(Icons.delete_forever_outlined, size: 17),
-                          label: const Text('全部清空'),
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
+      builder: (ctx) {
+        final starred = _starredCount;
+        return Padding(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 18),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              QingSheetHeader(
+                title: AppLocalizations.of(ctx)!.historyCleanupTitle,
+                subtitle:
+                    AppLocalizations.of(ctx)!.historyCleanupSub(_batches.length, starred, formatBytesCompact(_totalBytes)),
               ),
-            ),
-          );
-        },
-      ),
+              const SizedBox(height: 8),
+              ListTile(
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                leading: const Icon(Icons.auto_delete_outlined),
+                title: Text(AppLocalizations.of(ctx)!.historyCleanExpiredTitle),
+                subtitle: Text(
+                  _retentionDays <= 0
+                      ? AppLocalizations.of(ctx)!.historyCleanExpiredForever
+                      : AppLocalizations.of(ctx)!.historyCleanExpiredSub(formatHistoryRetentionLabel(_retentionDays)),
+                ),
+                onTap: () async {
+                  Navigator.pop(ctx);
+                  final n = await widget.ctrl.api.purgeExpiredHistory();
+                  if (!mounted) return;
+                  if (n != null && n > 0) {
+                    widget.ctrl.resetHistoryAutoSaveCache();
+                  }
+                  _toast(n != null ? AppLocalizations.of(context)!.historyCleanedCount(n) : AppLocalizations.of(context)!.historyCleanFail);
+                  await _loadBatches();
+                },
+              ),
+              const SizedBox(height: 4),
+              ListTile(
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                leading: const Icon(
+                  Icons.delete_forever_outlined,
+                  color: Color(0xFFDC2626),
+                ),
+                title: Text(
+                  AppLocalizations.of(ctx)!.historyStorageClearTitle,
+                  style: TextStyle(color: Color(0xFFDC2626)),
+                ),
+                subtitle: Text(AppLocalizations.of(ctx)!.historyClearSub),
+                enabled: _batches.isNotEmpty,
+                onTap: () async {
+                  Navigator.pop(ctx);
+                  final keepStar = await showClearHistoryConfirmDialog(
+                    context,
+                    totalCount: _batches.length,
+                    starredCount: starred,
+                  );
+                  if (keepStar == null || !mounted) return;
+                  final res = await widget.ctrl.api
+                      .clearAllHistoryDetailed(keepStar: keepStar);
+                  if (!mounted) return;
+                  if (res.ok) {
+                    widget.ctrl.resetHistoryAutoSaveCache();
+                    _toast(
+                      keepStar && starred > 0
+                          ? AppLocalizations.of(context)!.historyClearedKeepStar(res.removed, starred)
+                          : AppLocalizations.of(context)!.historyClearedAll(res.removed),
+                    );
+                    await _loadBatches();
+                  } else {
+                    _toast(AppLocalizations.of(context)!.historyClearFail(res.error.isEmpty ? AppLocalizations.of(context)!.historyUnknownError : res.error));
+                  }
+                },
+              ),
+            ],
+          ),
+        );
+      },
     );
   }
 
@@ -201,7 +284,7 @@ class _HistoryPageState extends State<HistoryPage> {
   String _formatBatchTitle(HistoryBatchItem b) {
     if (b.name.trim().isNotEmpty) return b.name.trim();
     final ts = b.startedAt > 0 ? b.startedAt : b.endedAt;
-    if (ts <= 0) return '批次 ${b.id}';
+    if (ts <= 0) return AppLocalizations.of(context)!.historyBatchFallback(b.id);
     final dt = DateTime.fromMillisecondsSinceEpoch(ts);
     return '${dt.month.toString().padLeft(2, "0")}-${dt.day.toString().padLeft(2, "0")} '
         '${dt.hour.toString().padLeft(2, "0")}:${dt.minute.toString().padLeft(2, "0")}:${dt.second.toString().padLeft(2, "0")}';
@@ -213,7 +296,7 @@ class _HistoryPageState extends State<HistoryPage> {
         .map((f) => f.id)
         .toList();
     if (ids.isEmpty) {
-      _toast('当前抓包列表没有已完成的会话可保存');
+      _toast(AppLocalizations.of(context)!.historyNoFinishedFlows);
       return;
     }
     setState(() => _busy = true);
@@ -221,10 +304,10 @@ class _HistoryPageState extends State<HistoryPage> {
     if (!mounted) return;
     setState(() => _busy = false);
     if (res['ok'] == true) {
-      _toast('已保存 ${res['added'] ?? ids.length} 条会话到历史记录');
+      _toast(AppLocalizations.of(context)!.historySavedSnapshot('${res['added'] ?? ids.length}'));
       await _loadBatches();
     } else {
-      _toast('保存失败：${res['error'] ?? "未知错误"}');
+      _toast(AppLocalizations.of(context)!.historySaveSnapshotFail('${res['error'] ?? AppLocalizations.of(context)!.historyUnknownError}'));
     }
   }
 
@@ -239,7 +322,7 @@ class _HistoryPageState extends State<HistoryPage> {
     if (!mounted) return;
     if (har == null || har.isEmpty) {
       setState(() => _busy = false);
-      _toast('导出 HAR 失败（列表为空或内核暂不可用）');
+      _toast(AppLocalizations.of(context)!.historyExportHarEmpty);
       return;
     }
     final ts = DateTime.now().millisecondsSinceEpoch;
@@ -253,10 +336,10 @@ class _HistoryPageState extends State<HistoryPage> {
     if (res['ok'] == true) {
       final savedPath = (res['path'] as String?) ?? '';
       _toast(share
-          ? 'HAR 已保存并拉起系统分享'
-          : 'HAR 已保存至 ${savedPath.isEmpty ? "Download/Qing" : savedPath}');
+          ? AppLocalizations.of(context)!.historyHarShared
+          : AppLocalizations.of(context)!.historyHarSavedTo(savedPath.isEmpty ? 'Download/Qing' : savedPath));
     } else {
-      _toast('保存/分享失败：${res['error'] ?? "未知错误"}');
+      _toast(AppLocalizations.of(context)!.historySaveShareFail('${res['error'] ?? AppLocalizations.of(context)!.historyUnknownError}'));
     }
   }
 
@@ -272,7 +355,7 @@ class _HistoryPageState extends State<HistoryPage> {
     if (!mounted) return;
     if (data == null || data.isEmpty) {
       setState(() => _busy = false);
-      _toast('导出 .flow 归档失败（列表为空或内核暂不可用）');
+      _toast(AppLocalizations.of(context)!.historyExportFlowEmpty);
       return;
     }
     final ts = DateTime.now().millisecondsSinceEpoch;
@@ -286,10 +369,10 @@ class _HistoryPageState extends State<HistoryPage> {
     if (res['ok'] == true) {
       final savedPath = (res['path'] as String?) ?? '';
       _toast(share
-          ? '.flow 归档已保存并拉起系统分享'
-          : '.flow 已保存至 ${savedPath.isEmpty ? "Download/Qing" : savedPath}');
+          ? AppLocalizations.of(context)!.historyFlowShared
+          : AppLocalizations.of(context)!.historyFlowSavedTo(savedPath.isEmpty ? 'Download/Qing' : savedPath));
     } else {
-      _toast('保存/分享失败：${res['error'] ?? "未知错误"}');
+      _toast(AppLocalizations.of(context)!.historySaveShareFail('${res['error'] ?? AppLocalizations.of(context)!.historyUnknownError}'));
     }
   }
 
@@ -311,13 +394,13 @@ class _HistoryPageState extends State<HistoryPage> {
             children: [
               QingSheetHeader(
                 title: title,
-                subtitle: '支持标准 HAR 1.2 与桌面端 Qing 完整 .flow 归档',
+                subtitle: AppLocalizations.of(ctx)!.historyExportSheetSub,
               ),
               const SizedBox(height: 10),
               ListTile(
                 leading: const Icon(Icons.share_rounded),
-                title: const Text('导出并分享 HAR 1.2'),
-                subtitle: const Text('通用标准格式，兼容 Chrome DevTools / Charles'),
+                title: Text(AppLocalizations.of(ctx)!.historyExportShareHar),
+                subtitle: Text(AppLocalizations.of(ctx)!.historyExportShareHarSub),
                 onTap: () {
                   Navigator.pop(ctx);
                   _exportHar(
@@ -329,8 +412,8 @@ class _HistoryPageState extends State<HistoryPage> {
               ),
               ListTile(
                 leading: const Icon(Icons.download_rounded),
-                title: const Text('保存 HAR 到 Download/Qing'),
-                subtitle: const Text('直接落盘到本地下载目录'),
+                title: Text(AppLocalizations.of(ctx)!.historySaveHarLocal),
+                subtitle: Text(AppLocalizations.of(ctx)!.historySaveHarLocalSub),
                 onTap: () {
                   Navigator.pop(ctx);
                   _exportHar(
@@ -343,8 +426,8 @@ class _HistoryPageState extends State<HistoryPage> {
               const Divider(height: 1),
               ListTile(
                 leading: const Icon(Icons.inventory_2_outlined),
-                title: const Text('导出并分享 .flow 归档'),
-                subtitle: const Text('保留高亮、备注、WS/SSE 等 Qing 完整元数据'),
+                title: Text(AppLocalizations.of(ctx)!.historyExportShareFlow),
+                subtitle: Text(AppLocalizations.of(ctx)!.historyExportShareFlowSub),
                 onTap: () {
                   Navigator.pop(ctx);
                   _exportFlowArchive(
@@ -356,8 +439,8 @@ class _HistoryPageState extends State<HistoryPage> {
               ),
               ListTile(
                 leading: const Icon(Icons.save_alt_rounded),
-                title: const Text('保存 .flow 到 Download/Qing'),
-                subtitle: const Text('与桌面端 Qing 无损互导'),
+                title: Text(AppLocalizations.of(ctx)!.historySaveFlowLocal),
+                subtitle: Text(AppLocalizations.of(ctx)!.historySaveFlowLocalSub),
                 onTap: () {
                   Navigator.pop(ctx);
                   _exportFlowArchive(
@@ -393,7 +476,7 @@ class _HistoryPageState extends State<HistoryPage> {
     if (picked['ok'] != true) {
       setState(() => _busy = false);
       if (picked['cancelled'] != true) {
-        _toast('读取文件失败：${picked['error'] ?? "未选择文件"}');
+        _toast(AppLocalizations.of(context)!.historyReadFileFail('${picked['error'] ?? AppLocalizations.of(context)!.historyNoFileSelected}'));
       }
       return;
     }
@@ -417,9 +500,9 @@ class _HistoryPageState extends State<HistoryPage> {
       }
     });
     if (out.ok) {
-      _toast('已解析 $name（共 ${out.flows.length} 条会话）');
+      _toast(AppLocalizations.of(context)!.historyParsedFile(name, out.flows.length));
     } else {
-      _toast('导入失败：${out.error}');
+      _toast(AppLocalizations.of(context)!.commonImportFailedErr(out.error));
     }
   }
 
@@ -429,7 +512,7 @@ class _HistoryPageState extends State<HistoryPage> {
     if (ok) {
       await _loadBatches();
     } else {
-      _toast('更新星标失败');
+      _toast(AppLocalizations.of(context)!.historyStarUpdateFail);
     }
   }
 
@@ -440,22 +523,22 @@ class _HistoryPageState extends State<HistoryPage> {
       builder: (ctx) {
         final accent = Theme.of(ctx).colorScheme.primary;
         return AlertDialog(
-          title: const Text(
-            '重命名历史批次',
+          title: Text(
+            AppLocalizations.of(ctx)!.historyRenameTitle,
             style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
           ),
           content: TextField(
             controller: ctrl,
             autofocus: true,
-            decoration: const InputDecoration(
-              labelText: '批次名称',
+            decoration: InputDecoration(
+              labelText: AppLocalizations.of(ctx)!.historyBatchNameLabel,
               border: OutlineInputBorder(),
             ),
           ),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(ctx),
-              child: const Text('取消'),
+              child: Text(AppLocalizations.of(ctx)!.commonCancel),
             ),
             FilledButton(
               style: FilledButton.styleFrom(
@@ -463,7 +546,7 @@ class _HistoryPageState extends State<HistoryPage> {
                 foregroundColor: inkOnAccent(accent),
               ),
               onPressed: () => Navigator.pop(ctx, ctrl.text.trim()),
-              child: const Text('保存'),
+              child: Text(AppLocalizations.of(ctx)!.commonSave),
             ),
           ],
         );
@@ -474,10 +557,10 @@ class _HistoryPageState extends State<HistoryPage> {
     final ok = await widget.ctrl.api.renameHistoryBatch(b.id, next);
     if (!mounted) return;
     if (ok) {
-      _toast('已重命名为「$next」');
+      _toast(AppLocalizations.of(context)!.historyRenamedTo(next));
       await _loadBatches();
     } else {
-      _toast('重命名失败');
+      _toast(AppLocalizations.of(context)!.historyRenameFail);
     }
   }
 
@@ -489,7 +572,7 @@ class _HistoryPageState extends State<HistoryPage> {
     );
     if (!mounted) return;
     if (page == null) {
-      _toast('读取批次失败');
+      _toast(AppLocalizations.of(context)!.historyReadBatchFail);
       return;
     }
     Navigator.of(context).push(
@@ -504,29 +587,78 @@ class _HistoryPageState extends State<HistoryPage> {
           onExport: () => _showExportSheet(
             batchId: batch.id,
             filePrefix: 'qing_history',
-            title: '导出历史批次',
+            title: AppLocalizations.of(context)!.historyExportBatchTitle,
           ),
         ),
       ),
     );
   }
 
+  String _formatBatchTime(HistoryBatchItem b) {
+    final ts = b.startedAt > 0 ? b.startedAt : b.endedAt;
+    if (ts <= 0) return '';
+    final dt = DateTime.fromMillisecondsSinceEpoch(ts);
+    return '${dt.month.toString().padLeft(2, "0")}-${dt.day.toString().padLeft(2, "0")} '
+        '${dt.hour.toString().padLeft(2, "0")}:${dt.minute.toString().padLeft(2, "0")}:${dt.second.toString().padLeft(2, "0")}';
+  }
+
+  String _formatDurationCompact(HistoryBatchItem b) {
+    if (b.startedAt <= 0 || b.endedAt <= b.startedAt) return '';
+    final sec = ((b.endedAt - b.startedAt) / 1000).round();
+    if (sec <= 0) return '';
+    if (sec >= 3600) {
+      final h = sec ~/ 3600;
+      final m = (sec % 3600) ~/ 60;
+      return m > 0 ? '${h}h${m}m' : '${h}h';
+    }
+    if (sec >= 60) {
+      final m = sec ~/ 60;
+      final s = sec % 60;
+      return s > 0 ? '${m}m${s}s' : '${m}m';
+    }
+    return '${sec}s';
+  }
+
+  (String label, Color color)? _batchReasonBadge(String reason) {
+    final r = reason.trim();
+    if (r.isEmpty) return null;
+    if (r == '自动保存' || r == 'auto') { // i18n-ignore: legacy reason key
+      return (AppLocalizations.of(context)!.historyTagAuto, const Color(0xFF0EA5E9));
+    }
+    if (r == '停止抓包') { // i18n-ignore: legacy reason key
+      return (AppLocalizations.of(context)!.historyTagCapture, const Color(0xFF10B981));
+    }
+    if (r == 'manual' || r == '手动快照' || r == '手动收藏') { // i18n-ignore: legacy reason key
+      return (AppLocalizations.of(context)!.historyTagSnapshot, const Color(0xFF8B5CF6));
+    }
+    if (r.length <= 4) {
+      return (r, const Color(0xFF64748B));
+    }
+    return null;
+  }
+
   Future<void> _deleteBatch(HistoryBatchItem batch) async {
+    final ok = await _confirmAndDeleteBatch(batch);
+    if (ok) await _loadBatches();
+  }
+
+  Future<bool> _confirmAndDeleteBatch(HistoryBatchItem batch) async {
     final title = _formatBatchTitle(batch);
     final confirmed = await showDangerConfirmDialog(
       context,
-      title: '删除历史批次',
-      message: '确定删除历史批次「$title」（共 ${batch.count} 条会话）吗？此操作无法撤销。',
+      title: AppLocalizations.of(context)!.historyDeleteBatchTitle,
+      message: AppLocalizations.of(context)!.historyDeleteBatchMsg(title, batch.count),
     );
-    if (!confirmed || !mounted) return;
+    if (!confirmed || !mounted) return false;
     final ok = await widget.ctrl.api.deleteHistoryBatch(batch.id);
-    if (!mounted) return;
+    if (!mounted) return false;
     if (ok) {
-      _toast('已删除历史批次');
-      await _loadBatches();
-    } else {
-      _toast('删除失败');
+      widget.ctrl.resetHistoryAutoSaveCache();
+      _toast(AppLocalizations.of(context)!.historyDeletedBatch);
+      return true;
     }
+    _toast(AppLocalizations.of(context)!.historyDeleteFail);
+    return false;
   }
 
   Future<void> _deleteSelectedBatches() async {
@@ -534,8 +666,8 @@ class _HistoryPageState extends State<HistoryPage> {
     final ids = _selectedIds.toList();
     final confirmed = await showDangerConfirmDialog(
       context,
-      title: '批量删除历史批次',
-      message: '确定永久删除选中的 ${ids.length} 个历史批次吗？此操作无法撤销。',
+      title: AppLocalizations.of(context)!.historyBatchDeleteTitle,
+      message: AppLocalizations.of(context)!.historyBatchDeleteMsg(ids.length),
     );
     if (!confirmed || !mounted) return;
     setState(() => _busy = true);
@@ -546,12 +678,15 @@ class _HistoryPageState extends State<HistoryPage> {
       }
     }
     if (!mounted) return;
+    if (deleted > 0) {
+      widget.ctrl.resetHistoryAutoSaveCache();
+    }
     setState(() {
       _busy = false;
       _selectMode = false;
       _selectedIds.clear();
     });
-    _toast('已删除 $deleted 个历史批次');
+    _toast(AppLocalizations.of(context)!.historyDeletedCount(deleted));
     await _loadBatches();
   }
 
@@ -567,14 +702,32 @@ class _HistoryPageState extends State<HistoryPage> {
     final theme = Theme.of(context);
     final accent = theme.colorScheme.primary;
     final visible = _filteredBatches;
+    final isCollab = widget.ctrl.prefs.mode == 'collaborative';
+    final coreReady = widget.ctrl.status.coreRunning;
+    final locationLabel = friendlyStorageLocationLabel(
+      _effectiveStoragePath,
+      internalDir: _internalDir,
+      externalDir: _externalDir,
+    );
+    final permissionRevoked = coreReady &&
+        _effectiveStoragePath.isNotEmpty &&
+        !isAppOwnedStoragePath(
+          _effectiveStoragePath,
+          internalDir: _internalDir,
+          externalDir: _externalDir,
+        ) &&
+        !_allFilesGranted;
+    final displayFlows = _totalFlows > 0
+        ? _totalFlows
+        : _batches.fold<int>(0, (sum, b) => sum + b.count);
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(_selectMode ? '已选 ${_selectedIds.length} 项' : '历史记录与归档'),
+        title: Text(_selectMode ? AppLocalizations.of(context)!.commonSelectedCount(_selectedIds.length) : AppLocalizations.of(context)!.historyTitle),
         actions: [
           if (_batches.isNotEmpty)
             IconButton(
-              tooltip: _selectMode ? '退出多选' : '批量管理',
+              tooltip: _selectMode ? AppLocalizations.of(context)!.historyExitSelectTip : AppLocalizations.of(context)!.historyBatchManageTip,
               icon: Icon(
                 _selectMode
                     ? Icons.close_rounded
@@ -586,9 +739,9 @@ class _HistoryPageState extends State<HistoryPage> {
               }),
             ),
           IconButton(
-            tooltip: '刷新批次',
+            tooltip: AppLocalizations.of(context)!.historyRefreshBatchesTip,
             icon: const Icon(Icons.refresh_rounded),
-            onPressed: _loadBatches,
+            onPressed: coreReady ? _loadBatches : null,
           ),
         ],
       ),
@@ -596,112 +749,293 @@ class _HistoryPageState extends State<HistoryPage> {
         children: [
           Expanded(
             child: ListView(
-              padding: const EdgeInsets.fromLTRB(12, 10, 12, 20),
+              padding: const EdgeInsets.fromLTRB(14, 10, 14, 24),
               children: [
-                // 1. 快捷操作卡片：快照归档 & HAR/.flow 导入导出
-                Card(
-                  child: Padding(
-                    padding: const EdgeInsets.all(14),
+                // 协同 / 内核状态提示条
+                if (!coreReady) ...[
+                  _HistoryNoticeBanner(
+                    icon: Icons.info_outline_rounded,
+                    color: const Color(0xFFD97706),
+                    text: AppLocalizations.of(context)!.historyCoreStoppedNotice,
+                  ),
+                  const SizedBox(height: 10),
+                ] else if (isCollab) ...[
+                  _HistoryNoticeBanner(
+                    icon: Icons.phone_android_rounded,
+                    color: const Color(0xFF0284C7),
+                    text: AppLocalizations.of(context)!.historyCollabNotice,
+                  ),
+                  const SizedBox(height: 10),
+                ],
+                if (permissionRevoked) ...[
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFD97706).withValues(alpha: 0.11),
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(
+                        color: const Color(0xFFD97706).withValues(alpha: 0.35),
+                      ),
+                    ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Row(
                           children: [
-                            Icon(Icons.import_export_rounded,
-                                color: accent, size: 21),
-                            const SizedBox(width: 8),
-                            const Expanded(
+                            Icon(
+                              Icons.warning_amber_rounded,
+                              size: 17,
+                              color: Color(0xFFD97706),
+                            ),
+                            SizedBox(width: 6),
+                            Expanded(
                               child: Text(
-                                '快照归档与 HAR / .flow 互通',
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
+                                AppLocalizations.of(context)!.historyStorageLostTitle,
                                 style: TextStyle(
-                                  fontSize: 15,
+                                  fontSize: 13.2,
                                   fontWeight: FontWeight.w700,
+                                  color: Color(0xFFB45309),
                                 ),
                               ),
                             ),
                           ],
                         ),
-                        const SizedBox(height: 6),
+                        const SizedBox(height: 4),
                         Text(
-                          '当前抓包列表共 ${widget.ctrl.allFlows.length} 条会话，已归档 ${_batches.length} 批（${formatBytesCompact(_totalBytes)} · 保留${_retentionDays == 0 ? "永久" : "$_retentionDays天"}）。',
+                          AppLocalizations.of(context)!.historyStorageLostSub,
                           style: TextStyle(
-                            fontSize: 12.5,
-                            height: 1.45,
+                            fontSize: 12,
+                            height: 1.38,
                             color: theme.colorScheme.onSurfaceVariant,
                           ),
                         ),
-                        const SizedBox(height: 12),
+                        const SizedBox(height: 9),
                         Wrap(
                           spacing: 8,
-                          runSpacing: 8,
+                          runSpacing: 6,
                           children: [
-                            FilledButton.icon(
-                              style: FilledButton.styleFrom(
-                                backgroundColor: accent,
-                                foregroundColor: inkOnAccent(accent),
-                                visualDensity: VisualDensity.compact,
-                              ),
-                              onPressed: _busy ? null : _saveCurrentToHistory,
-                              icon: const Icon(Icons.save_outlined, size: 17),
-                              label: const Text(
-                                '保存快照',
-                                style: TextStyle(fontWeight: FontWeight.w700),
-                              ),
-                            ),
-                            FilledButton.tonalIcon(
+                            FilledButton.tonal(
                               style: FilledButton.styleFrom(
                                 visualDensity: VisualDensity.compact,
+                                padding:
+                                    const EdgeInsets.symmetric(horizontal: 12),
                               ),
-                              onPressed: _busy || widget.ctrl.allFlows.isEmpty
-                                  ? null
-                                  : () => _showExportSheet(
-                                        filePrefix: 'qing_capture',
-                                        title: '导出当前抓包列表',
-                                      ),
-                              icon: const Icon(Icons.ios_share_rounded,
-                                  size: 17),
-                              label: const Text('导出 HAR / .flow'),
+                              onPressed: _busy ? null : _reauthorizeStorage,
+                              child: Text(
+                                AppLocalizations.of(context)!.historyStorageRegrantBtn,
+                                style: TextStyle(fontSize: 12.2),
+                              ),
                             ),
-                            OutlinedButton.icon(
+                            OutlinedButton(
                               style: OutlinedButton.styleFrom(
                                 visualDensity: VisualDensity.compact,
+                                padding:
+                                    const EdgeInsets.symmetric(horizontal: 12),
                               ),
-                              onPressed: _busy ? null : _importArchiveFile,
-                              icon: const Icon(Icons.file_open_outlined,
-                                  size: 17),
-                              label: const Text('导入文件'),
-                            ),
-                            OutlinedButton.icon(
-                              style: OutlinedButton.styleFrom(
-                                visualDensity: VisualDensity.compact,
+                              onPressed: _busy ? null : _resetStorageToDefault,
+                              child: Text(
+                                AppLocalizations.of(context)!.historyStorageSwitchDefaultBtn,
+                                style: TextStyle(fontSize: 12.2),
                               ),
-                              onPressed: _busy ? null : _openPolicySheet,
-                              icon: const Icon(Icons.cleaning_services_outlined,
-                                  size: 16),
-                              label: const Text('策略与清理'),
                             ),
                           ],
                         ),
                       ],
                     ),
                   ),
+                  const SizedBox(height: 10),
+                ],
+
+                // 1. 统计与策略概览卡
+                Card(
+                  margin: EdgeInsets.zero,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(16),
+                    side: BorderSide(
+                      color: theme.colorScheme.outlineVariant
+                          .withValues(alpha: 0.55),
+                    ),
+                  ),
+                  child: Column(
+                    children: [
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(12, 14, 12, 12),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: _OverviewStatCell(
+                                label: AppLocalizations.of(context)!.historyMetricBatches,
+                                value: '${_batches.length}',
+                                accent: accent,
+                              ),
+                            ),
+                            Container(
+                              width: 1,
+                              height: 30,
+                              color: theme.colorScheme.outlineVariant
+                                  .withValues(alpha: 0.55),
+                            ),
+                            Expanded(
+                              child: _OverviewStatCell(
+                                label: AppLocalizations.of(context)!.historyMetricFlows,
+                                value: '$displayFlows',
+                                accent: accent,
+                              ),
+                            ),
+                            Container(
+                              width: 1,
+                              height: 30,
+                              color: theme.colorScheme.outlineVariant
+                                  .withValues(alpha: 0.55),
+                            ),
+                            Expanded(
+                              child: _OverviewStatCell(
+                                label: AppLocalizations.of(context)!.historyMetricDisk,
+                                value: formatBytesCompact(_totalBytes),
+                                accent: accent,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const Divider(height: 1),
+                      _OverviewSettingRow(
+                        icon: Icons.schedule_rounded,
+                        title: AppLocalizations.of(context)!.historyRetentionTitle,
+                        value: formatHistoryRetentionLabel(_retentionDays),
+                        enabled: coreReady && !_busy,
+                        onTap: _openRetentionPicker,
+                      ),
+                      const Divider(height: 1, indent: 46),
+                      ListenableBuilder(
+                        listenable: widget.ctrl.statusVersion,
+                        builder: (context, _) {
+                          return Padding(
+                            padding: const EdgeInsets.fromLTRB(14, 4, 8, 4),
+                            child: Row(
+                              children: [
+                                Icon(
+                                  Icons.auto_mode_rounded,
+                                  size: 19,
+                                  color: theme.colorScheme.onSurfaceVariant,
+                                ),
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        AppLocalizations.of(context)!.historyAutoSaveTitle,
+                                        style: TextStyle(
+                                          fontSize: 13.5,
+                                          fontWeight: FontWeight.w600,
+                                        ),
+                                      ),
+                                      Text(
+                                        AppLocalizations.of(context)!.historyAutoSaveSub,
+                                        style: TextStyle(
+                                          fontSize: 11.2,
+                                          color: theme
+                                              .colorScheme.onSurfaceVariant,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                Switch(
+                                  value: widget.ctrl.autoSaveHistory,
+                                  onChanged: (v) =>
+                                      widget.ctrl.setAutoSaveHistory(v),
+                                ),
+                              ],
+                            ),
+                          );
+                        },
+                      ),
+                      const Divider(height: 1, indent: 46),
+                      _OverviewSettingRow(
+                        icon: Icons.folder_outlined,
+                        title: AppLocalizations.of(context)!.historyStorageDirTitle(locationLabel),
+                        subtitle: _effectiveStoragePath.isNotEmpty
+                            ? _effectiveStoragePath
+                            : AppLocalizations.of(context)!.historyStorageDirTap,
+                        enabled: coreReady && !_busy,
+                        onTap: _openDirectoryPicker,
+                      ),
+                    ],
+                  ),
                 ),
 
-                // 2. 已导入归档预览入口
+                const SizedBox(height: 12),
+
+                // 2. 整齐等宽快捷操作栏
+                Row(
+                  children: [
+                    Expanded(
+                      child: _QuickActionTile(
+                        icon: Icons.save_outlined,
+                        label: AppLocalizations.of(context)!.historyActionSnapshot,
+                        primary: true,
+                        accent: accent,
+                        enabled: coreReady && !_busy,
+                        onTap: _saveCurrentToHistory,
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: _QuickActionTile(
+                        icon: Icons.ios_share_rounded,
+                        label: AppLocalizations.of(context)!.historyActionExport,
+                        accent: accent,
+                        enabled: coreReady &&
+                            !_busy &&
+                            widget.ctrl.allFlows.isNotEmpty,
+                        onTap: () => _showExportSheet(
+                          filePrefix: 'qing_capture',
+                          title: AppLocalizations.of(context)!.historyExportCurrentTip,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: _QuickActionTile(
+                        icon: Icons.file_open_outlined,
+                        label: AppLocalizations.of(context)!.historyActionImport,
+                        accent: accent,
+                        enabled: coreReady && !_busy,
+                        onTap: _importArchiveFile,
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: _QuickActionTile(
+                        icon: Icons.cleaning_services_outlined,
+                        label: AppLocalizations.of(context)!.historyActionCleanup,
+                        accent: accent,
+                        enabled: coreReady && !_busy,
+                        onTap: _openCleanupSheet,
+                      ),
+                    ),
+                  ],
+                ),
+
+                // 3. 已导入归档预览入口
                 if (_importedFlows.isNotEmpty) ...[
-                  const SizedBox(height: 10),
+                  const SizedBox(height: 12),
                   Card(
+                    margin: EdgeInsets.zero,
                     child: ListTile(
                       leading: CircleAvatar(
                         backgroundColor: accent.withValues(alpha: 0.16),
-                        child: Icon(Icons.folder_open_rounded,
-                            color: readableAccentText(
-                                accent, theme.brightness)),
+                        child: Icon(
+                          Icons.folder_open_rounded,
+                          color: readableAccentText(accent, theme.brightness),
+                        ),
                       ),
                       title: Text(
-                        '已导入：$_importedFileName',
+                        AppLocalizations.of(context)!.historyImportedTitle(_importedFileName),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
@@ -710,7 +1044,7 @@ class _HistoryPageState extends State<HistoryPage> {
                         ),
                       ),
                       subtitle: Text(
-                        '共 ${_importedFlows.length} 条会话 · 点击筛选浏览',
+                        AppLocalizations.of(context)!.historyImportedSub(_importedFlows.length),
                         style: const TextStyle(fontSize: 12),
                       ),
                       trailing: const Icon(Icons.chevron_right_rounded),
@@ -729,19 +1063,27 @@ class _HistoryPageState extends State<HistoryPage> {
                   ),
                 ],
 
-                const SizedBox(height: 14),
+                const SizedBox(height: 16),
                 QingSectionHeader(
-                  title: '本地历史批次 (${visible.length}/${_batches.length})',
+                  title: AppLocalizations.of(context)!.historySecLocalBatches,
+                  trailing: Text(
+                    '${visible.length} / ${_batches.length}',
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontFamily: 'monospace',
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
                 ),
                 const SizedBox(height: 8),
 
                 // 搜索与星标过滤栏
                 QingSearchField(
                   controller: _searchCtrl,
-                  hintText: '搜索批次名称或 ID…',
+                  hintText: AppLocalizations.of(context)!.historySearchBatchHint,
                   onChanged: (v) => setState(() => _searchQuery = v),
                   trailing: FilterChip(
-                    label: const Text('星标', style: TextStyle(fontSize: 12)),
+                    label: Text(AppLocalizations.of(context)!.historyStarChip, style: const TextStyle(fontSize: 12)),
                     avatar: Icon(
                       _onlyStarred
                           ? Icons.star_rounded
@@ -755,10 +1097,10 @@ class _HistoryPageState extends State<HistoryPage> {
                     selectedColor: accent,
                     labelStyle: TextStyle(
                       color: _onlyStarred ? inkOnAccent(accent) : null,
-                      fontWeight:
-                          _onlyStarred ? FontWeight.w700 : FontWeight.w500,
+                      fontWeight: FontWeight.w600,
                     ),
                     showCheckmark: false,
+                    chipAnimationStyle: kQingChipNoJumpAnimation,
                     visualDensity: VisualDensity.compact,
                     onSelected: (v) => setState(() => _onlyStarred = v),
                   ),
@@ -768,73 +1110,48 @@ class _HistoryPageState extends State<HistoryPage> {
                 if (_loading)
                   const Center(
                     child: Padding(
-                      padding: EdgeInsets.all(24),
+                      padding: EdgeInsets.all(28),
                       child: CircularProgressIndicator(),
                     ),
                   )
                 else if (visible.isEmpty)
                   QingEmptyState(
                     icon: Icons.history_rounded,
-                    title: _batches.isEmpty ? '暂无历史批次' : '没有匹配的批次',
+                    title: _batches.isEmpty ? AppLocalizations.of(context)!.historyEmptyBatchesTitle : AppLocalizations.of(context)!.historyNoMatchBatchesTitle,
                     subtitle: _batches.isEmpty
-                        ? '抓包后点击上方「保存快照」即可永久留档，支持重命名与星标置顶。'
-                        : '请尝试清空搜索关键词或取消「星标」筛选。',
+                        ? AppLocalizations.of(context)!.historyEmptyBatchesSub
+                        : AppLocalizations.of(context)!.historyNoMatchBatchesSub,
                     padding: const EdgeInsets.symmetric(
-                      vertical: 28,
+                      vertical: 30,
                       horizontal: 20,
                     ),
                   )
                 else
                   ...visible.map((b) {
                     final label = _formatBatchTitle(b);
-                    final ts = b.startedAt > 0 ? b.startedAt : b.endedAt;
+                    final timeText = _formatBatchTime(b);
+                    final durText = _formatDurationCompact(b);
+                    final badge = _batchReasonBadge(b.reason);
                     final checked = _selectedIds.contains(b.id);
-                    return Card(
-                      margin: const EdgeInsets.only(bottom: 8),
-                      child: ListTile(
-                        dense: true,
-                        contentPadding: const EdgeInsets.fromLTRB(8, 2, 4, 2),
-                        leading: _selectMode
-                            ? Checkbox(
-                                value: checked,
-                                onChanged: (v) => setState(() {
-                                  if (v == true) {
-                                    _selectedIds.add(b.id);
-                                  } else {
-                                    _selectedIds.remove(b.id);
-                                  }
-                                }),
-                              )
-                            : IconButton(
-                                tooltip: b.star ? '取消星标' : '标星置顶',
-                                icon: Icon(
-                                  b.star
-                                      ? Icons.star_rounded
-                                      : Icons.star_border_rounded,
-                                  color: b.star
-                                      ? const Color(0xFFD97706)
-                                      : theme.colorScheme.onSurfaceVariant,
-                                ),
-                                onPressed: () => _toggleStar(b),
-                              ),
-                        title: Text(
-                          label,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            fontSize: 13.5,
-                            fontWeight: FontWeight.w600,
-                          ),
+                    final metaParts = <String>[
+                      AppLocalizations.of(context)!.historyCountItems(b.count),
+                      if (durText.isNotEmpty) durText,
+                      if (timeText.isNotEmpty && timeText != label) timeText,
+                    ];
+
+                    final card = Card(
+                      margin: EdgeInsets.zero,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(14),
+                        side: BorderSide(
+                          color: checked
+                              ? accent.withValues(alpha: 0.72)
+                              : theme.colorScheme.outlineVariant
+                                  .withValues(alpha: 0.45),
                         ),
-                        subtitle: Text(
-                          '${b.count} 条会话${ts > 0 ? ' · ${formatTimeHms(DateTime.fromMillisecondsSinceEpoch(ts))}' : ''} · ${b.id}',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontSize: 11.5,
-                            color: theme.colorScheme.onSurfaceVariant,
-                          ),
-                        ),
+                      ),
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(14),
                         onTap: () {
                           if (_selectMode) {
                             setState(() {
@@ -856,48 +1173,166 @@ class _HistoryPageState extends State<HistoryPage> {
                             });
                           }
                         },
-                        trailing: _selectMode
-                            ? null
-                            : PopupMenuButton<String>(
-                                onSelected: (act) {
-                                  if (act == 'rename') {
-                                    _renameBatch(b);
-                                  } else if (act == 'star') {
-                                    _toggleStar(b);
-                                  } else if (act == 'export') {
-                                    _showExportSheet(
-                                      batchId: b.id,
-                                      filePrefix: 'qing_history',
-                                      title: '导出批次「$label」',
-                                    );
-                                  } else if (act == 'delete') {
-                                    _deleteBatch(b);
-                                  }
-                                },
-                                itemBuilder: (_) => [
-                                  const PopupMenuItem(
-                                    value: 'rename',
-                                    child: Text('重命名'),
+                        child: Padding(
+                          padding: const EdgeInsets.fromLTRB(4, 6, 2, 6),
+                          child: Row(
+                            children: [
+                              if (_selectMode)
+                                Checkbox(
+                                  value: checked,
+                                  onChanged: (v) => setState(() {
+                                    if (v == true) {
+                                      _selectedIds.add(b.id);
+                                    } else {
+                                      _selectedIds.remove(b.id);
+                                    }
+                                  }),
+                                )
+                              else
+                                IconButton(
+                                  tooltip: b.star ? AppLocalizations.of(context)!.historyUnstarTip : AppLocalizations.of(context)!.historyStarTip,
+                                  icon: Icon(
+                                    b.star
+                                        ? Icons.star_rounded
+                                        : Icons.star_border_rounded,
+                                    color: b.star
+                                        ? const Color(0xFFD97706)
+                                        : theme.colorScheme.onSurfaceVariant,
                                   ),
-                                  PopupMenuItem(
-                                    value: 'star',
-                                    child: Text(b.star ? '取消星标' : '标星置顶'),
-                                  ),
-                                  const PopupMenuItem(
-                                    value: 'export',
-                                    child: Text('导出 HAR / .flow'),
-                                  ),
-                                  const PopupMenuDivider(),
-                                  const PopupMenuItem(
-                                    value: 'delete',
-                                    child: Text(
-                                      '删除此批次',
-                                      style:
-                                          TextStyle(color: Color(0xFFDC2626)),
+                                  onPressed: () => _toggleStar(b),
+                                ),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Row(
+                                      children: [
+                                        Flexible(
+                                          child: Text(
+                                            label,
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: const TextStyle(
+                                              fontSize: 13.8,
+                                              fontWeight: FontWeight.w600,
+                                            ),
+                                          ),
+                                        ),
+                                        if (badge != null) ...[
+                                          const SizedBox(width: 6),
+                                          QingBadgeTag(
+                                            text: badge.$1,
+                                            color: badge.$2,
+                                          ),
+                                        ],
+                                      ],
                                     ),
-                                  ),
-                                ],
+                                    const SizedBox(height: 3),
+                                    Text(
+                                      metaParts.join(' · '),
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(
+                                        fontSize: 11.5,
+                                        color:
+                                            theme.colorScheme.onSurfaceVariant,
+                                      ),
+                                    ),
+                                  ],
+                                ),
                               ),
+                              if (!_selectMode)
+                                PopupMenuButton<String>(
+                                  onSelected: (act) {
+                                    if (act == 'rename') {
+                                      _renameBatch(b);
+                                    } else if (act == 'star') {
+                                      _toggleStar(b);
+                                    } else if (act == 'export') {
+                                      _showExportSheet(
+                                        batchId: b.id,
+                                        filePrefix: 'qing_history',
+                                        title: AppLocalizations.of(context)!.historyExportBatchNamed(label),
+                                      );
+                                    } else if (act == 'delete') {
+                                      _deleteBatch(b);
+                                    }
+                                  },
+                                  itemBuilder: (_) => [
+                                    PopupMenuItem(
+                                      value: 'rename',
+                                      child: Text(AppLocalizations.of(context)!.historyMenuRename),
+                                    ),
+                                    PopupMenuItem(
+                                      value: 'star',
+                                      child: Text(b.star ? AppLocalizations.of(context)!.historyUnstarTip : AppLocalizations.of(context)!.historyStarTip),
+                                    ),
+                                    PopupMenuItem(
+                                      value: 'export',
+                                      child: Text(AppLocalizations.of(context)!.historyMenuExportBoth),
+                                    ),
+                                    const PopupMenuDivider(),
+                                    PopupMenuItem(
+                                      value: 'delete',
+                                      child: Text(
+                                        AppLocalizations.of(context)!.historyMenuDeleteBatch,
+                                        style:
+                                            TextStyle(color: Color(0xFFDC2626)),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    );
+
+                    return Padding(
+                      padding: const EdgeInsets.only(bottom: 8),
+                      child: Dismissible(
+                        key: ValueKey('hist_batch_${b.id}'),
+                        direction: _selectMode
+                            ? DismissDirection.none
+                            : DismissDirection.endToStart,
+                        background: Container(
+                          alignment: Alignment.centerRight,
+                          padding: const EdgeInsets.only(right: 18),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFDC2626),
+                            borderRadius: BorderRadius.circular(14),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(
+                                Icons.delete_outline_rounded,
+                                color: Colors.white,
+                                size: 20,
+                              ),
+                              SizedBox(width: 4),
+                              Text(
+                                AppLocalizations.of(context)!.commonDelete,
+                                style: TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        confirmDismiss: (_) => _confirmAndDeleteBatch(b),
+                        onDismissed: (_) {
+                          setState(() {
+                            _batches = _batches
+                                .where((item) => item.id != b.id)
+                                .toList();
+                            _selectedIds.remove(b.id);
+                          });
+                          _loadBatches();
+                        },
+                        child: card,
                       ),
                     );
                   }),
@@ -926,13 +1361,235 @@ class _HistoryPageState extends State<HistoryPage> {
               actions: [
                 QingSelectionAction(
                   icon: Icons.delete_outline_rounded,
-                  label: '批量删除',
+                  label: AppLocalizations.of(context)!.historyBatchDeleteBtn,
                   color: const Color(0xFFDC2626),
                   onTap: _deleteSelectedBatches,
                 ),
               ],
             ),
         ],
+      ),
+    );
+  }
+}
+
+class _HistoryNoticeBanner extends StatelessWidget {
+  final IconData icon;
+  final Color color;
+  final String text;
+
+  const _HistoryNoticeBanner({
+    required this.icon,
+    required this.color,
+    required this.text,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.11),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: color.withValues(alpha: 0.30)),
+      ),
+      child: Row(
+        children: [
+          Icon(icon, size: 17, color: color),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              text,
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+                color: color,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _OverviewStatCell extends StatelessWidget {
+  final String label;
+  final String value;
+  final Color accent;
+
+  const _OverviewStatCell({
+    required this.label,
+    required this.value,
+    required this.accent,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(
+          value,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: TextStyle(
+            fontSize: 17,
+            fontWeight: FontWeight.w800,
+            color: readableAccentText(accent, theme.brightness),
+          ),
+        ),
+        const SizedBox(height: 2),
+        Text(
+          label,
+          style: TextStyle(
+            fontSize: 11.5,
+            color: theme.colorScheme.onSurfaceVariant,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _OverviewSettingRow extends StatelessWidget {
+  final IconData icon;
+  final String title;
+  final String? value;
+  final String? subtitle;
+  final bool enabled;
+  final VoidCallback onTap;
+
+  const _OverviewSettingRow({
+    required this.icon,
+    required this.title,
+    this.value,
+    this.subtitle,
+    required this.enabled,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return InkWell(
+      onTap: enabled ? onTap : null,
+      child: Opacity(
+        opacity: enabled ? 1.0 : 0.5,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+          child: Row(
+            children: [
+              Icon(icon, size: 19, color: theme.colorScheme.onSurfaceVariant),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    if (subtitle != null) ...[
+                      const SizedBox(height: 2),
+                      Text(
+                        subtitle!,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 11.2,
+                          fontFamily: 'monospace',
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+              if (value != null) ...[
+                const SizedBox(width: 8),
+                Text(
+                  value!,
+                  style: TextStyle(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w600,
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ],
+              const SizedBox(width: 2),
+              Icon(
+                Icons.chevron_right_rounded,
+                size: 19,
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _QuickActionTile extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final bool primary;
+  final Color accent;
+  final bool enabled;
+  final VoidCallback onTap;
+
+  const _QuickActionTile({
+    required this.icon,
+    required this.label,
+    this.primary = false,
+    required this.accent,
+    required this.enabled,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final bg = primary
+        ? accent
+        : theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.58);
+    final fg = primary ? inkOnAccent(accent) : theme.colorScheme.onSurface;
+    return Opacity(
+      opacity: enabled ? 1.0 : 0.45,
+      child: Material(
+        color: bg,
+        borderRadius: BorderRadius.circular(13),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(13),
+          onTap: enabled ? onTap : null,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 11, horizontal: 4),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(icon, size: 19, color: fg),
+                const SizedBox(height: 4),
+                Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 11.8,
+                    fontWeight: FontWeight.w700,
+                    color: fg,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
       ),
     );
   }
@@ -1016,7 +1673,7 @@ class _FlowCollectionPageState extends State<_FlowCollectionPage> {
     if (q.isEmpty) {
       setState(() => _serverHitIds = null);
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('请先输入搜索关键词')),
+        SnackBar(content: Text(AppLocalizations.of(context)!.historySearchEmptyWarn)),
       );
       return;
     }
@@ -1037,7 +1694,7 @@ class _FlowCollectionPageState extends State<_FlowCollectionPage> {
         _serverHitIds = res.ids.toSet();
       } else {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('搜索失败：${res.error}')),
+          SnackBar(content: Text(AppLocalizations.of(context)!.historySearchFail(res.error))),
         );
       }
     });
@@ -1079,18 +1736,18 @@ class _FlowCollectionPageState extends State<_FlowCollectionPage> {
                 dense: true,
                 contentPadding: EdgeInsets.zero,
                 leading: const Icon(Icons.sticky_note_2_outlined, size: 20),
-                title: const Text('编辑备注'),
+                title: Text(AppLocalizations.of(context)!.historyEditRemarkTitle),
                 onTap: () async {
                   Navigator.pop(ctx);
                   final rc = TextEditingController(text: f.remark);
                   final next = await showDialog<String>(
                     context: context,
                     builder: (dctx) => AlertDialog(
-                      title: const Text('历史会话备注'),
+                      title: Text(AppLocalizations.of(dctx)!.historyFlowRemarkLabel),
                       content: TextField(controller: rc, autofocus: true, minLines: 2, maxLines: 4),
                       actions: [
-                        TextButton(onPressed: () => Navigator.pop(dctx), child: const Text('取消')),
-                        FilledButton(onPressed: () => Navigator.pop(dctx, rc.text.trim()), child: const Text('保存')),
+                        TextButton(onPressed: () => Navigator.pop(dctx), child: Text(AppLocalizations.of(dctx)!.commonCancel)),
+                        FilledButton(onPressed: () => Navigator.pop(dctx, rc.text.trim()), child: Text(AppLocalizations.of(dctx)!.commonSave)),
                       ],
                     ),
                   );
@@ -1113,13 +1770,13 @@ class _FlowCollectionPageState extends State<_FlowCollectionPage> {
                 dense: true,
                 contentPadding: EdgeInsets.zero,
                 leading: const Icon(Icons.delete_outline_rounded, size: 20, color: Color(0xFFDC2626)),
-                title: const Text('从批次删除', style: TextStyle(color: Color(0xFFDC2626))),
+                title: Text(AppLocalizations.of(context)!.historyDeleteFromBatch, style: const TextStyle(color: Color(0xFFDC2626))),
                 onTap: () async {
                   Navigator.pop(ctx);
                   final ok = await showDangerConfirmDialog(
                     context,
-                    title: '删除历史会话',
-                    message: '确定从当前历史批次中删除此条会话吗？',
+                    title: AppLocalizations.of(context)!.historyDeleteFlowTitle,
+                    message: AppLocalizations.of(context)!.historyDeleteFlowMsg,
                   );
                   if (!ok || !mounted) return;
                   final deleted = await widget.ctrl.api.deleteHistoryFlow(widget.batchId, f.id);
@@ -1173,13 +1830,14 @@ class _FlowCollectionPageState extends State<_FlowCollectionPage> {
             label,
             style: TextStyle(
               fontSize: 11.5,
-              fontWeight: sel ? FontWeight.w700 : FontWeight.w500,
+              fontWeight: FontWeight.w600,
               color: sel ? inkOnAccent(accent) : null,
             ),
           ),
           selected: sel,
           selectedColor: accent,
           showCheckmark: false,
+          chipAnimationStyle: kQingChipNoJumpAnimation,
           visualDensity: VisualDensity.compact,
           onSelected: (_) => setState(() => _filter = key),
         ),
@@ -1195,7 +1853,7 @@ class _FlowCollectionPageState extends State<_FlowCollectionPage> {
         actions: [
           if (widget.onExport != null)
             IconButton(
-              tooltip: '导出归档',
+              tooltip: AppLocalizations.of(context)!.historyExportArchiveTip,
               icon: const Icon(Icons.ios_share_rounded),
               onPressed: widget.onExport,
             ),
@@ -1210,7 +1868,7 @@ class _FlowCollectionPageState extends State<_FlowCollectionPage> {
                 Expanded(
                   child: QingSearchField(
                     controller: _searchCtrl,
-                    hintText: '筛选 URL、域名、状态码或备注…',
+                    hintText: AppLocalizations.of(context)!.historyFilterFlowsHint,
                     onChanged: (v) => setState(() {
                       _query = v;
                       if (v.isEmpty) _serverHitIds = null;
@@ -1220,7 +1878,7 @@ class _FlowCollectionPageState extends State<_FlowCollectionPage> {
                 if (widget.batchId.isNotEmpty) ...[
                   const SizedBox(width: 6),
                   IconButton.filledTonal(
-                    tooltip: '内核深度全文搜索（含头/体）',
+                    tooltip: AppLocalizations.of(context)!.historyDeepSearchTip,
                     onPressed: _serverSearching ? null : _runDeepSearch,
                     icon: _serverSearching
                         ? const SizedBox(
@@ -1240,23 +1898,23 @@ class _FlowCollectionPageState extends State<_FlowCollectionPage> {
               scrollDirection: Axis.horizontal,
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 3),
               children: [
-                chip('all', '全部 (${_items.length})'),
+                chip('all', AppLocalizations.of(context)!.commonAllCount(_items.length)),
                 chip('https', 'HTTPS'),
                 chip('ws', 'WS/SSE'),
                 chip('json', 'JSON'),
                 chip('2xx', '2xx'),
-                chip('err', '4xx/错'),
-                chip('hl', '高亮'),
+                chip('err', AppLocalizations.of(context)!.historyChipErr),
+                chip('hl', AppLocalizations.of(context)!.historyChipHl),
               ],
             ),
           ),
           const Divider(height: 1),
           Expanded(
             child: list.isEmpty
-                ? const QingEmptyState(
+                ? QingEmptyState(
                     icon: Icons.filter_list_off_rounded,
-                    title: '没有符合条件的会话',
-                    subtitle: '请调整关键词或切换上方筛选标签。',
+                    title: AppLocalizations.of(context)!.historyNoFlowMatchTitle,
+                    subtitle: AppLocalizations.of(context)!.historyNoFlowMatchSub,
                     padding: EdgeInsets.all(24),
                   )
                 : ListView.separated(
@@ -1270,8 +1928,8 @@ class _FlowCollectionPageState extends State<_FlowCollectionPage> {
                             child: FilledButton.tonal(
                               onPressed: _loadingMore ? null : _loadMore,
                               child: Text(_loadingMore
-                                  ? '加载中…'
-                                  : '加载更多（已载 ${_items.length}/$_total）'),
+                                  ? AppLocalizations.of(context)!.historyLoading
+                                  : AppLocalizations.of(context)!.historyLoadMore(_items.length, _total)),
                             ),
                           ),
                         );
@@ -1407,7 +2065,7 @@ class _FlowCollectionPageState extends State<_FlowCollectionPage> {
                               if (f.remark.isNotEmpty) ...[
                                 const SizedBox(height: 4),
                                 Text(
-                                  '备注：${f.remark}',
+                                  AppLocalizations.of(context)!.historyRemarkPrefix(f.remark),
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                   style: TextStyle(

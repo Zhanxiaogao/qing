@@ -6,6 +6,7 @@ import '../../state/update_controller.dart';
 import '../../theme/qing_theme.dart';
 import '../../widgets/qing_ui_kit.dart';
 import 'settings_widgets.dart';
+import '../../l10n/generated/app_localizations.dart';
 
 /// 二级设置页：Qing 内核状态、运行指标明细与磁盘缓存诊断。
 class EngineDiagnosticsPage extends StatefulWidget {
@@ -71,24 +72,16 @@ class _EngineDiagnosticsPageState extends State<EngineDiagnosticsPage> {
     final prefs = widget.ctrl.prefs;
     final ver = widget.updateCtrl.appInfo.versionLabel;
     final storageLine = _storageStats != null
-        ? '\n磁盘占用：${formatBytesCompact(_storageStats!.totalBytes)}'
-            '（正文 ${formatBytesCompact(_storageStats!.bodiesBytes)} · 历史 ${formatBytesCompact(_storageStats!.historyBytes)}）'
+        ? AppLocalizations.of(context)!.diagnosticsClipDiskLine(formatBytesCompact(_storageStats!.totalBytes), formatBytesCompact(_storageStats!.bodiesBytes), formatBytesCompact(_storageStats!.historyBytes))
         : '';
     return 'Qing Mobile $ver\n'
-        '运行模式：${prefs.mode == "collaborative" ? "协同模式 (${prefs.collabAddr})" : "本机单体模式"}\n'
-        '内核运行：${status.coreRunning ? "已就绪" : "未启动"}\n'
-        '本地 API：${status.apiAddr}\n'
-        '本地代理：${status.proxyAddr}\n'
-        'TUN 状态：${status.tunRunning ? "运行中" : "已停止"}（活跃 ${status.activeConns} / 累计 ${status.totalConns}）\n'
-        '底层网络：${status.underlyingNetwork.isNotEmpty ? status.underlyingNetwork : "检测中"}\n'
-        '悬浮窗：${widget.ctrl.overlayRunning ? "显示中" : "已关闭"} · 挂起断点：${widget.ctrl.pendingBreakpointCount}'
-        '$storageLine';
+        '${AppLocalizations.of(context)!.diagnosticsClipText(prefs.mode == 'collaborative' ? AppLocalizations.of(context)!.diagnosticsValCollabAddr(prefs.collabAddr) : AppLocalizations.of(context)!.diagnosticsValLocal, status.coreRunning ? AppLocalizations.of(context)!.commonReady : AppLocalizations.of(context)!.commonNotStarted, status.apiAddr, status.proxyAddr, status.tunRunning ? AppLocalizations.of(context)!.commonRunning : AppLocalizations.of(context)!.commonStopped, status.activeConns, status.totalConns, status.underlyingNetwork.isNotEmpty ? status.underlyingNetwork : AppLocalizations.of(context)!.diagnosticsValDetecting, widget.ctrl.overlayRunning ? AppLocalizations.of(context)!.diagnosticsValOverlayOn : AppLocalizations.of(context)!.diagnosticsValOverlayOff, widget.ctrl.pendingBreakpointCount, storageLine)}';
   }
 
   void _copyDiagnostics() {
     Clipboard.setData(ClipboardData(text: _diagnosticSummary()));
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('已复制内核诊断信息')),
+      SnackBar(content: Text(AppLocalizations.of(context)!.diagnosticsCopied)),
     );
   }
 
@@ -108,7 +101,7 @@ class _EngineDiagnosticsPageState extends State<EngineDiagnosticsPage> {
 
         return Scaffold(
           appBar: AppBar(
-            title: const Text('内核状态与诊断'),
+            title: Text(AppLocalizations.of(context)!.diagnosticsTitle),
             actions: [
               if (_loading)
                 const Padding(
@@ -123,12 +116,12 @@ class _EngineDiagnosticsPageState extends State<EngineDiagnosticsPage> {
                 )
               else
                 IconButton(
-                  tooltip: '刷新状态',
+                  tooltip: AppLocalizations.of(context)!.diagnosticsRefreshTip,
                   icon: const Icon(Icons.refresh_rounded),
                   onPressed: coreReady ? _loadStorage : null,
                 ),
               IconButton(
-                tooltip: '复制诊断信息',
+                tooltip: AppLocalizations.of(context)!.diagnosticsCopyTip,
                 icon: const Icon(Icons.copy_rounded),
                 onPressed: _copyDiagnostics,
               ),
@@ -164,8 +157,8 @@ class _EngineDiagnosticsPageState extends State<EngineDiagnosticsPage> {
                                     Flexible(
                                       child: Text(
                                         coreReady
-                                            ? 'Qing 内核已就绪'
-                                            : 'Qing 内核未启动',
+                                            ? AppLocalizations.of(context)!.diagnosticsHeroReady
+                                            : AppLocalizations.of(context)!.diagnosticsHeroStopped,
                                         maxLines: 1,
                                         overflow: TextOverflow.ellipsis,
                                         style: const TextStyle(
@@ -176,7 +169,7 @@ class _EngineDiagnosticsPageState extends State<EngineDiagnosticsPage> {
                                     ),
                                     const SizedBox(width: 8),
                                     QingBadgeTag(
-                                      text: isCollab ? '协同' : '单体',
+                                      text: isCollab ? AppLocalizations.of(context)!.diagnosticsModeCollabShort : AppLocalizations.of(context)!.diagnosticsModeLocalShort,
                                       color: isCollab
                                           ? const Color(0xFF0284C7)
                                           : accent,
@@ -186,8 +179,8 @@ class _EngineDiagnosticsPageState extends State<EngineDiagnosticsPage> {
                                 const SizedBox(height: 3),
                                 Text(
                                   status.tunRunning
-                                      ? 'TUN 转发运行中 · 活跃 ${status.activeConns} 连接'
-                                      : 'TUN 当前未开启 · 累计处理 ${status.totalConns} 连接',
+                                      ? AppLocalizations.of(context)!.diagnosticsHeroTunOn(status.activeConns)
+                                      : AppLocalizations.of(context)!.diagnosticsHeroTunOff(status.totalConns),
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                   style: TextStyle(
@@ -206,7 +199,7 @@ class _EngineDiagnosticsPageState extends State<EngineDiagnosticsPage> {
                         child: FilledButton.tonalIcon(
                           onPressed: _copyDiagnostics,
                           icon: const Icon(Icons.copy_all_rounded, size: 18),
-                          label: const Text('复制完整诊断信息'),
+                          label: Text(AppLocalizations.of(context)!.diagnosticsCopyFullBtn),
                         ),
                       ),
                     ],
@@ -217,54 +210,54 @@ class _EngineDiagnosticsPageState extends State<EngineDiagnosticsPage> {
 
               // 2. 运行指标明细
               SettingsSectionCard(
-                title: '运行指标明细',
+                title: AppLocalizations.of(context)!.diagnosticsSecMetrics,
                 children: [
                   SettingsKeyValueRow(
-                    label: '运行模式',
+                    label: AppLocalizations.of(context)!.diagnosticsLblMode,
                     value: isCollab
                         ? (prefs.collabAddr.isNotEmpty
-                            ? '协同模式 (${prefs.collabAddr})'
-                            : '协同模式')
-                        : '本机单体模式',
+                            ? AppLocalizations.of(context)!.diagnosticsValCollabAddr(prefs.collabAddr)
+                            : AppLocalizations.of(context)!.diagnosticsValCollab)
+                        : AppLocalizations.of(context)!.diagnosticsValLocal,
                   ),
                   SettingsKeyValueRow(
-                    label: '内核状态',
-                    value: coreReady ? '已就绪' : '未启动',
+                    label: AppLocalizations.of(context)!.diagnosticsLblCore,
+                    value: coreReady ? AppLocalizations.of(context)!.commonReady : AppLocalizations.of(context)!.commonNotStarted,
                     valueColor: coreReady ? okColor : idleColor,
                   ),
                   SettingsKeyValueRow(
-                    label: '本地 API',
+                    label: AppLocalizations.of(context)!.diagnosticsLblLocalApi,
                     value: status.apiAddr.isNotEmpty ? status.apiAddr : '-',
                     mono: true,
                   ),
                   SettingsKeyValueRow(
-                    label: '本地代理',
+                    label: AppLocalizations.of(context)!.diagnosticsLblLocalProxy,
                     value: status.proxyAddr.isNotEmpty ? status.proxyAddr : '-',
                     mono: true,
                   ),
                   SettingsKeyValueRow(
-                    label: 'TUN 状态',
-                    value: status.tunRunning ? '运行中' : '已停止',
+                    label: AppLocalizations.of(context)!.diagnosticsLblTun,
+                    value: status.tunRunning ? AppLocalizations.of(context)!.commonRunning : AppLocalizations.of(context)!.commonStopped,
                     valueColor: status.tunRunning ? okColor : null,
                   ),
                   SettingsKeyValueRow(
-                    label: '连接统计',
-                    value: '活跃 ${status.activeConns} / 累计 ${status.totalConns}',
+                    label: AppLocalizations.of(context)!.diagnosticsLblConns,
+                    value: AppLocalizations.of(context)!.diagnosticsValConns(status.activeConns, status.totalConns),
                     mono: true,
                   ),
                   SettingsKeyValueRow(
-                    label: '底层网络',
+                    label: AppLocalizations.of(context)!.diagnosticsLblNet,
                     value: status.underlyingNetwork.isNotEmpty
                         ? status.underlyingNetwork
-                        : '检测中',
+                        : AppLocalizations.of(context)!.diagnosticsValDetecting,
                   ),
                   SettingsKeyValueRow(
-                    label: '系统悬浮窗',
-                    value: widget.ctrl.overlayRunning ? '显示中' : '已关闭',
+                    label: AppLocalizations.of(context)!.diagnosticsLblOverlay,
+                    value: widget.ctrl.overlayRunning ? AppLocalizations.of(context)!.diagnosticsValOverlayOn : AppLocalizations.of(context)!.diagnosticsValOverlayOff,
                   ),
                   SettingsKeyValueRow(
-                    label: '挂起断点',
-                    value: '${widget.ctrl.pendingBreakpointCount} 条',
+                    label: AppLocalizations.of(context)!.diagnosticsLblPendingBp,
+                    value: AppLocalizations.of(context)!.diagnosticsValPendingBp(widget.ctrl.pendingBreakpointCount),
                     valueColor: widget.ctrl.pendingBreakpointCount > 0
                         ? const Color(0xFFDC2626)
                         : null,
@@ -275,7 +268,7 @@ class _EngineDiagnosticsPageState extends State<EngineDiagnosticsPage> {
 
               // 3. 磁盘与缓存占用
               SettingsSectionCard(
-                title: '磁盘与缓存占用',
+                title: AppLocalizations.of(context)!.diagnosticsSecDisk,
                 children: [
                   Padding(
                     padding: const EdgeInsets.all(14),
@@ -295,8 +288,8 @@ class _EngineDiagnosticsPageState extends State<EngineDiagnosticsPage> {
     if (stats == null) {
       return Text(
         widget.ctrl.status.coreRunning
-            ? '暂未获取到磁盘占用统计，可点击右上角刷新重试。'
-            : '本地内核未启动，启动后可查看正文缓存与历史归档占用。',
+            ? AppLocalizations.of(context)!.diagnosticsDiskEmptyCoreOn
+            : AppLocalizations.of(context)!.diagnosticsDiskEmptyCoreOff,
         style: TextStyle(
           fontSize: 12.5,
           height: 1.45,
@@ -316,10 +309,10 @@ class _EngineDiagnosticsPageState extends State<EngineDiagnosticsPage> {
       children: [
         Row(
           children: [
-            const Expanded(
+            Expanded(
               child: Text(
-                '总磁盘占用',
-                style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600),
+                AppLocalizations.of(context)!.diagnosticsDiskTotal,
+                style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600),
               ),
             ),
             Text(
@@ -365,11 +358,11 @@ class _EngineDiagnosticsPageState extends State<EngineDiagnosticsPage> {
         const SizedBox(height: 12),
         Row(
           children: [
-            _legendDot(bodyColor, '正文缓存', formatBytesCompact(stats.bodiesBytes)),
+            _legendDot(bodyColor, AppLocalizations.of(context)!.diagnosticsDiskBodies, formatBytesCompact(stats.bodiesBytes)),
             const SizedBox(width: 16),
             _legendDot(
               historyColor,
-              '历史归档',
+              AppLocalizations.of(context)!.diagnosticsDiskHistory,
               formatBytesCompact(stats.historyBytes),
             ),
           ],

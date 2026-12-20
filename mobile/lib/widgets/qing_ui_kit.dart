@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../core/code_generator.dart';
 import '../theme/qing_theme.dart';
+import '../l10n/generated/app_localizations.dart';
 
 /// 统一的圆角搜索框（内置前缀搜索图标 + 实时清空按钮 + 可选尾随操作按钮）。
 class QingSearchField extends StatelessWidget {
@@ -49,7 +50,7 @@ class QingSearchField extends StatelessWidget {
                   ),
                   suffixIcon: val.text.isNotEmpty
                       ? IconButton(
-                          tooltip: '清空搜索',
+                          tooltip: AppLocalizations.of(context)!.commonClearSearch,
                           icon: const Icon(Icons.clear_rounded, size: 17),
                           onPressed: () {
                             controller.clear();
@@ -125,13 +126,14 @@ class QingFolderBar extends StatelessWidget {
             label,
             style: TextStyle(
               fontSize: 12,
-              fontWeight: sel ? FontWeight.w700 : FontWeight.w500,
+              fontWeight: FontWeight.w600,
               color: sel ? inkOnAccent(accent) : null,
             ),
           ),
           selected: sel,
           selectedColor: accent,
           showCheckmark: false,
+          chipAnimationStyle: kQingChipNoJumpAnimation,
           visualDensity: VisualDensity.compact,
           onSelected: (_) => onSelected(key),
         ),
@@ -144,13 +146,13 @@ class QingFolderBar extends StatelessWidget {
         scrollDirection: Axis.horizontal,
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 3),
         children: [
-          chip('__ALL__', '全部 ($totalCount)'),
-          chip('', '根目录 ($rootCount)'),
+          chip('__ALL__', AppLocalizations.of(context)!.commonAllCount(totalCount)),
+          chip('', AppLocalizations.of(context)!.commonRootCount(rootCount)),
           for (final f in folders) chip(f, '$f (${countOf(f)})'),
           if (onManageFolders != null)
             ActionChip(
               avatar: const Icon(Icons.create_new_folder_outlined, size: 15),
-              label: const Text('管理', style: TextStyle(fontSize: 12)),
+              label: Text(AppLocalizations.of(context)!.commonManage, style: const TextStyle(fontSize: 12)),
               visualDensity: VisualDensity.compact,
               onPressed: onManageFolders,
             ),
@@ -432,10 +434,10 @@ class QingSelectionBar extends StatelessWidget {
                           : Icons.select_all_rounded,
                       size: 18,
                     ),
-                    label: Text(allSel ? '取消全选' : '全选'),
+                    label: Text(allSel ? AppLocalizations.of(context)!.commonDeselectAll : AppLocalizations.of(context)!.commonSelectAll),
                   ),
                   Text(
-                    '已选 $selectedCount 项',
+                    AppLocalizations.of(context)!.commonSelectedCount(selectedCount),
                     style: TextStyle(
                       fontSize: 12.5,
                       fontWeight: FontWeight.w600,
@@ -448,7 +450,7 @@ class QingSelectionBar extends StatelessWidget {
                       visualDensity: VisualDensity.compact,
                     ),
                     onPressed: onExit,
-                    child: const Text('完成'),
+                    child: Text(AppLocalizations.of(context)!.commonDone),
                   ),
                 ],
               ),
@@ -515,7 +517,7 @@ class QingHighlightPicker extends StatelessWidget {
       children: [
         for (final opt in kFlowHighlightOptions)
           Tooltip(
-            message: opt.label,
+            message: flowHighlightLabel(opt.value, AppLocalizations.of(context)),
             child: InkWell(
               borderRadius: BorderRadius.circular(18),
               onTap: () => onPick(norm == opt.value ? '' : opt.value),
@@ -552,7 +554,7 @@ class QingHighlightPicker extends StatelessWidget {
           ),
         if (norm.isNotEmpty)
           ActionChip(
-            label: const Text('清除', style: TextStyle(fontSize: 11.5)),
+            label: Text(AppLocalizations.of(context)!.commonClear, style: const TextStyle(fontSize: 11.5)),
             visualDensity: VisualDensity.compact,
             onPressed: () => onPick(''),
           ),
@@ -570,10 +572,10 @@ Future<void> showCodeGenSheet(
   String body = '',
 }) async {
   var selected = CodeGenTarget.curl;
-  var groupFilter = '全部';
+  var groupFilter = '__ALL__';
   var copied = false;
   final groups = <String>[
-    '全部',
+    '__ALL__',
     ...{for (final t in CodeGenTarget.values) t.group},
   ];
   await showModalBottomSheet<void>(
@@ -586,7 +588,7 @@ Future<void> showCodeGenSheet(
         builder: (ctx, setSheetState) {
           final theme = Theme.of(ctx);
           final accent = theme.colorScheme.primary;
-          final filteredTargets = groupFilter == '全部'
+          final filteredTargets = groupFilter == '__ALL__'
               ? CodeGenTarget.values
               : CodeGenTarget.values
                   .where((t) => t.group == groupFilter)
@@ -614,7 +616,7 @@ Future<void> showCodeGenSheet(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     QingSheetHeader(
-                      title: '生成代码（${CodeGenTarget.values.length} 种）',
+                      title: AppLocalizations.of(ctx)!.uiKitCodeGenTitle(CodeGenTarget.values.length),
                       subtitle: '$method $url',
                       trailing: FilledButton.icon(
                         style: FilledButton.styleFrom(
@@ -638,7 +640,7 @@ Future<void> showCodeGenSheet(
                           copied ? Icons.check_rounded : Icons.copy_rounded,
                           size: 16,
                         ),
-                        label: Text(copied ? '已复制' : '复制'),
+                        label: Text(copied ? AppLocalizations.of(ctx)!.commonCopied : AppLocalizations.of(ctx)!.commonCopy),
                       ),
                     ),
                     const SizedBox(height: 8),
@@ -653,17 +655,17 @@ Future<void> showCodeGenSheet(
                           final isSel = g == groupFilter;
                           return ChoiceChip(
                             label: Text(
-                              g,
+                              g == '__ALL__' ? AppLocalizations.of(ctx)!.commonAll : g,
                               style: TextStyle(
                                 fontSize: 11.5,
-                                fontWeight:
-                                    isSel ? FontWeight.w700 : FontWeight.w500,
+                                fontWeight: FontWeight.w600,
                                 color: isSel ? inkOnAccent(accent) : null,
                               ),
                             ),
                             selected: isSel,
                             selectedColor: accent,
                             showCheckmark: false,
+                            chipAnimationStyle: kQingChipNoJumpAnimation,
                             visualDensity: VisualDensity.compact,
                             onSelected: (_) =>
                                 setSheetState(() => groupFilter = g),
@@ -686,8 +688,7 @@ Future<void> showCodeGenSheet(
                               t.label,
                               style: TextStyle(
                                 fontSize: 11.5,
-                                fontWeight:
-                                    isSel ? FontWeight.w700 : FontWeight.w500,
+                                fontWeight: FontWeight.w600,
                                 color: isSel
                                     ? readableAccentText(
                                         accent,
@@ -699,6 +700,7 @@ Future<void> showCodeGenSheet(
                             selected: isSel,
                             selectedColor: accent.withValues(alpha: 0.16),
                             showCheckmark: false,
+                            chipAnimationStyle: kQingChipNoJumpAnimation,
                             visualDensity: VisualDensity.compact,
                             onSelected: (_) =>
                                 setSheetState(() => selected = t),
@@ -890,7 +892,7 @@ class _QingCodeViewerState extends State<QingCodeViewer> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final clipped = widget.text.length > widget.maxChars
-        ? '${widget.text.substring(0, widget.maxChars)}\n\n…（内容过长，仅展示前 ${(widget.maxChars / 1024).round()}KB）'
+        ? '${widget.text.substring(0, widget.maxChars)}\n\n${AppLocalizations.of(context)!.uiKitTextTruncated((widget.maxChars / 1024).round().toString())}'
         : widget.text;
     final hits = _searchOpen ? _findHits(clipped, _query) : const <(int, int)>[];
     final safeHit = hits.isEmpty ? 0 : _activeHit.clamp(0, hits.length - 1);
@@ -922,7 +924,7 @@ class _QingCodeViewerState extends State<QingCodeViewer> {
                       }),
                       style: const TextStyle(fontSize: 12.5),
                       decoration: InputDecoration(
-                        hintText: '在当前内容中查找…',
+                        hintText: AppLocalizations.of(context)!.uiKitFindInContentHint,
                         isDense: true,
                         contentPadding: const EdgeInsets.symmetric(
                           horizontal: 10,
@@ -931,7 +933,7 @@ class _QingCodeViewerState extends State<QingCodeViewer> {
                         suffixText: _query.trim().isEmpty
                             ? null
                             : (hits.isEmpty
-                                ? '0 项'
+                                ? AppLocalizations.of(context)!.uiKitFindZero
                                 : '${safeHit + 1}/${hits.length}'),
                         suffixStyle: const TextStyle(fontSize: 11),
                       ),
@@ -941,7 +943,7 @@ class _QingCodeViewerState extends State<QingCodeViewer> {
                   const Spacer(),
                 if (_searchOpen && hits.isNotEmpty) ...[
                   IconButton(
-                    tooltip: '上一处',
+                    tooltip: AppLocalizations.of(context)!.uiKitFindPrev,
                     constraints: const BoxConstraints.tightFor(width: 32, height: 32),
                     padding: EdgeInsets.zero,
                     visualDensity: VisualDensity.compact,
@@ -951,7 +953,7 @@ class _QingCodeViewerState extends State<QingCodeViewer> {
                     }),
                   ),
                   IconButton(
-                    tooltip: '下一处',
+                    tooltip: AppLocalizations.of(context)!.uiKitFindNext,
                     constraints: const BoxConstraints.tightFor(width: 32, height: 32),
                     padding: EdgeInsets.zero,
                     visualDensity: VisualDensity.compact,
@@ -963,7 +965,7 @@ class _QingCodeViewerState extends State<QingCodeViewer> {
                   ),
                 ],
                 IconButton(
-                  tooltip: _searchOpen ? '收起查找' : '页内查找',
+                  tooltip: _searchOpen ? AppLocalizations.of(context)!.uiKitFindClose : AppLocalizations.of(context)!.uiKitFindOpen,
                   constraints: const BoxConstraints.tightFor(width: 32, height: 32),
                   padding: EdgeInsets.zero,
                   visualDensity: VisualDensity.compact,
@@ -981,7 +983,7 @@ class _QingCodeViewerState extends State<QingCodeViewer> {
                   }),
                 ),
                 IconButton(
-                  tooltip: _wrap ? '关闭自动换行' : '开启自动换行',
+                  tooltip: _wrap ? AppLocalizations.of(context)!.uiKitWrapDisable : AppLocalizations.of(context)!.uiKitWrapEnable,
                   constraints: const BoxConstraints.tightFor(width: 32, height: 32),
                   padding: EdgeInsets.zero,
                   visualDensity: VisualDensity.compact,
@@ -1057,10 +1059,10 @@ Future<String?> showJsonFormatterDialog(
                                 const JsonEncoder.withIndent('  ').convert(obj);
                             setDlgState(() => errMsg = null);
                           } catch (e) {
-                            setDlgState(() => errMsg = 'JSON 格式错误：$e');
+                            setDlgState(() => errMsg = AppLocalizations.of(ctx)!.uiKitJsonErr('$e'));
                           }
                         },
-                        child: const Text('格式化'),
+                        child: Text(AppLocalizations.of(ctx)!.uiKitFormat),
                       ),
                       const SizedBox(width: 8),
                       OutlinedButton(
@@ -1073,10 +1075,10 @@ Future<String?> showJsonFormatterDialog(
                             ctrl.text = jsonEncode(obj);
                             setDlgState(() => errMsg = null);
                           } catch (e) {
-                            setDlgState(() => errMsg = 'JSON 格式错误：$e');
+                            setDlgState(() => errMsg = AppLocalizations.of(ctx)!.uiKitJsonErr('$e'));
                           }
                         },
-                        child: const Text('压缩为单行'),
+                        child: Text(AppLocalizations.of(ctx)!.uiKitMinify),
                       ),
                     ],
                   ),
@@ -1111,7 +1113,7 @@ Future<String?> showJsonFormatterDialog(
             actions: [
               TextButton(
                 onPressed: () => Navigator.pop(ctx),
-                child: const Text('取消'),
+                child: Text(AppLocalizations.of(ctx)!.commonCancel),
               ),
               FilledButton(
                 style: FilledButton.styleFrom(
@@ -1129,10 +1131,10 @@ Future<String?> showJsonFormatterDialog(
                     final compact = jsonEncode(jsonDecode(raw));
                     Navigator.pop(ctx, compact);
                   } catch (e) {
-                    setDlgState(() => errMsg = '保存前请修正 JSON 语法：$e');
+                    setDlgState(() => errMsg = AppLocalizations.of(ctx)!.uiKitJsonFixBeforeSave('$e'));
                   }
                 },
-                child: const Text('应用'),
+                child: Text(AppLocalizations.of(ctx)!.commonApply),
               ),
             ],
           );
@@ -1202,7 +1204,7 @@ class _QingJsonTreeViewState extends State<QingJsonTreeView> {
     Clipboard.setData(ClipboardData(text: text));
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text('已复制 $label'),
+        content: Text(AppLocalizations.of(context)!.commonCopiedLabel(label)),
         duration: const Duration(seconds: 1),
       ),
     );
@@ -1221,7 +1223,7 @@ class _QingJsonTreeViewState extends State<QingJsonTreeView> {
             ActionChip(
               visualDensity: VisualDensity.compact,
               avatar: const Icon(Icons.unfold_more_rounded, size: 15),
-              label: const Text('展开全部', style: TextStyle(fontSize: 11.5)),
+              label: Text(AppLocalizations.of(context)!.uiKitExpandAll, style: const TextStyle(fontSize: 11.5)),
               onPressed: () => setState(() {
                 _mode = _TreeExpandMode.expandAll;
                 _expanded.clear();
@@ -1231,7 +1233,7 @@ class _QingJsonTreeViewState extends State<QingJsonTreeView> {
             ActionChip(
               visualDensity: VisualDensity.compact,
               avatar: const Icon(Icons.unfold_less_rounded, size: 15),
-              label: const Text('折叠全部', style: TextStyle(fontSize: 11.5)),
+              label: Text(AppLocalizations.of(context)!.uiKitCollapseAll, style: const TextStyle(fontSize: 11.5)),
               onPressed: () => setState(() {
                 _mode = _TreeExpandMode.collapseAll;
                 _expanded.clear();
@@ -1304,7 +1306,7 @@ class _QingJsonTreeViewState extends State<QingJsonTreeView> {
                           ),
                         ),
                       TextSpan(
-                        text: exp ? '{' : '{${val.length} 项}',
+                        text: exp ? '{' : '{${AppLocalizations.of(context)!.uiKitCountItems(val.length)}}',
                         style: TextStyle(
                           fontSize: 12,
                           fontFamily: 'monospace',
@@ -1373,7 +1375,7 @@ class _QingJsonTreeViewState extends State<QingJsonTreeView> {
                           ),
                         ),
                       TextSpan(
-                        text: exp ? '[' : '[${val.length} 项]',
+                        text: exp ? '[' : '[${AppLocalizations.of(context)!.uiKitCountItems(val.length)}]',
                         style: TextStyle(
                           fontSize: 12,
                           fontFamily: 'monospace',
@@ -1473,7 +1475,7 @@ class QingDiffViewer extends StatelessWidget {
         padding: const EdgeInsets.all(16),
         child: Center(
           child: Text(
-            onlyChanges ? '两边内容完全一致，无差异' : '无内容',
+            onlyChanges ? AppLocalizations.of(context)!.uiKitDiffNoChanges : AppLocalizations.of(context)!.commonNoContent,
             style: TextStyle(
               fontSize: 12.5,
               color: theme.colorScheme.onSurfaceVariant,

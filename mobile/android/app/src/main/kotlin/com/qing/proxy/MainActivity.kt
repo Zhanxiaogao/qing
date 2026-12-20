@@ -6,9 +6,11 @@ import android.app.StatusBarManager
 import android.content.ClipData
 import android.content.ComponentName
 import android.content.ContentValues
+import android.content.Context
 import android.content.Intent
 import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
+import android.content.res.Configuration
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.drawable.Icon
@@ -20,6 +22,8 @@ import android.os.Environment
 import android.os.Handler
 import android.os.Looper
 import android.os.PowerManager
+import android.os.storage.StorageManager
+import android.provider.DocumentsContract
 import android.provider.MediaStore
 import android.provider.OpenableColumns
 import android.provider.Settings
@@ -56,6 +60,9 @@ class MainActivity : FlutterActivity() {
         private const val REQ_PICK_BINARY_FILE = 4004
         private const val REQ_BATTERY_OPT = 4005
         private const val REQ_NOTIF_SETTINGS = 4006
+        private const val REQ_PICK_FOLDER = 4007
+        private const val REQ_ALL_FILES_ACCESS = 4008
+        private const val REQ_LEGACY_STORAGE = 4009
 
         const val EXTRA_OPEN_ROUTE = "open_route"
         private const val LATEST_RELEASE_API_URL = "https://api.github.com/repos/qover12/qing/releases/latest"
@@ -73,6 +80,9 @@ class MainActivity : FlutterActivity() {
     private var pendingStartResult: MethodChannel.Result? = null
     private var pendingPickFileResult: MethodChannel.Result? = null
     private var pendingPickBinaryResult: MethodChannel.Result? = null
+    private var pendingPickFolderResult: MethodChannel.Result? = null
+    private var pendingAllFilesResult: MethodChannel.Result? = null
+    private var pendingLegacyStorageResult: MethodChannel.Result? = null
     @Volatile
     private var pendingRoute: String = ""
 
@@ -96,6 +106,16 @@ class MainActivity : FlutterActivity() {
     override fun onResume() {
         super.onResume()
         pushStateSnapshotAsync()
+    }
+
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        if (QingPrefs.getAppLocale(applicationContext) == "system") {
+            QingTileService.requestRefresh(applicationContext)
+            QingOverlayService.refreshLocale(applicationContext)
+            QingVpnService.refreshLocale(applicationContext)
+            pushStateSnapshotAsync()
+        }
     }
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {
@@ -287,7 +307,7 @@ class MainActivity : FlutterActivity() {
                 val switchMode = call.argument<Boolean>("switchMode") ?: true
                 val selected = QingPrefs.selectDesktop(this, id)
                 if (selected == null) {
-                    result.success(mapOf("ok" to false, "error" to "未找到指定桌面端"))
+                    result.success(mapOf("ok" to false, "error" to QingLocaleHelper.getString(applicationContext, R.string.main_err_desktop_not_found)))
                 } else {
                     if (switchMode) {
                         QingPrefs.setMode(this, QingPrefs.MODE_COLLABORATIVE)
@@ -314,7 +334,7 @@ class MainActivity : FlutterActivity() {
                 val customName = call.argument<String>("customName").orEmpty()
                 val updated = QingPrefs.renameDesktop(this, id, customName)
                 if (updated == null) {
-                    result.success(mapOf("ok" to false, "error" to "未找到指定桌面端"))
+                    result.success(mapOf("ok" to false, "error" to QingLocaleHelper.getString(applicationContext, R.string.main_err_desktop_not_found)))
                 } else {
                     QingTileService.requestRefresh(this)
                     QingVpnService.notifyStateChanged(this)
@@ -459,7 +479,7 @@ class MainActivity : FlutterActivity() {
                                 .orEmpty()
                         }
                         if (targetAddr.isBlank()) {
-                            mainHandler.post { result.success(mapOf("ok" to false, "error" to "桌面端控制地址为空")) }
+                            mainHandler.post { result.success(mapOf("ok" to false, "error" to QingLocaleHelper.getString(applicationContext, R.string.main_err_empty_ctrl_addr))) }
                             return@execute
                         }
                         val fetched = CertManager.fetchDesktopCertBundle(targetAddr)
@@ -484,7 +504,7 @@ class MainActivity : FlutterActivity() {
                             )
                             "user" -> {
                                 val safeName = desktopName.ifBlank { "desktop" }.replace(Regex("[^a-zA-Z0-9._-]"), "_")
-                                var outMap: Map<String, Any> = mapOf("ok" to false, "error" to "用户证书安装超时")
+                                var outMap: Map<String, Any> = mapOf("ok" to false, "error" to QingLocaleHelper.getString(applicationContext, R.string.main_err_user_cert_timeout))
                                 val latch = java.util.concurrent.CountDownLatch(1)
                                 mainHandler.post {
                                     try {
@@ -495,7 +515,7 @@ class MainActivity : FlutterActivity() {
                                             "Qing CA (${desktopName.ifBlank { targetAddr }})",
                                         )
                                     } catch (e: Exception) {
-                                        outMap = mapOf("ok" to false, "error" to (e.message ?: "启动系统证书安装失败"))
+                                        outMap = mapOf("ok" to false, "error" to (e.message ?: QingLocaleHelper.getString(applicationContext, R.string.main_err_sys_cert_launch)))
                                     } finally {
                                         latch.countDown()
                                     }
@@ -503,7 +523,7 @@ class MainActivity : FlutterActivity() {
                                 latch.await(10, TimeUnit.SECONDS)
                                 outMap
                             }
-                            else -> mapOf("ok" to false, "error" to "不支持的安装方式: $method")
+                            else -> mapOf("ok" to false, "error" to QingLocaleHelper.getString(applicationContext, R.string.main_err_unsupported_install, method))
                         }
                         mainHandler.post {
                             result.success(
@@ -515,7 +535,7 @@ class MainActivity : FlutterActivity() {
                         }
                     } catch (e: Exception) {
                         mainHandler.post {
-                            result.success(mapOf("ok" to false, "error" to (e.message ?: "获取或安装桌面端证书失败")))
+                            result.success(mapOf("ok" to false, "error" to (e.message ?: QingLocaleHelper.getString(applicationContext, R.string.main_err_fetch_install_cert))))
                         }
                     }
                 }
@@ -550,12 +570,12 @@ class MainActivity : FlutterActivity() {
                             c to b
                         }
                         if (code !in 200..299) {
-                            mainHandler.post { result.success(mapOf("ok" to false, "error" to "签发协同子 CA 失败: HTTP $code $body")) }
+                            mainHandler.post { result.success(mapOf("ok" to false, "error" to QingLocaleHelper.getString(applicationContext, R.string.main_err_issue_subca_http, code, body))) }
                             return@execute
                         }
                         val j = org.json.JSONObject(body)
                         if (!j.optBoolean("ok", false)) {
-                            mainHandler.post { result.success(mapOf("ok" to false, "error" to j.optString("error", "桌面端签发子 CA 失败"))) }
+                            mainHandler.post { result.success(mapOf("ok" to false, "error" to j.optString("error", QingLocaleHelper.getString(applicationContext, R.string.main_err_issue_subca)))) }
                             return@execute
                         }
                         val dName = j.optString("desktopName", desktopName).ifEmpty { desktopName }
@@ -580,7 +600,7 @@ class MainActivity : FlutterActivity() {
                             )
                         }
                     } catch (e: Exception) {
-                        mainHandler.post { result.success(mapOf("ok" to false, "error" to (e.message ?: "同步协同子 CA 失败"))) }
+                        mainHandler.post { result.success(mapOf("ok" to false, "error" to (e.message ?: QingLocaleHelper.getString(applicationContext, R.string.main_err_sync_subca)))) }
                     }
                 }
             }
@@ -597,7 +617,7 @@ class MainActivity : FlutterActivity() {
                             result.success(mapOf("ok" to j.optBoolean("ok", false), "error" to j.optString("error", "")))
                         }
                     } catch (e: Exception) {
-                        mainHandler.post { result.success(mapOf("ok" to false, "error" to (e.message ?: "切换自主证书失败"))) }
+                        mainHandler.post { result.success(mapOf("ok" to false, "error" to (e.message ?: QingLocaleHelper.getString(applicationContext, R.string.main_err_switch_local_ca)))) }
                     }
                 }
             }
@@ -700,7 +720,7 @@ class MainActivity : FlutterActivity() {
             }
 
             "showCollabAlertNotification" -> {
-                val title = call.argument<String>("title") ?: "Qing 协同连接异常"
+                val title = call.argument<String>("title") ?: QingLocaleHelper.getString(applicationContext, R.string.vpn_title_collab_error)
                 val message = call.argument<String>("message") ?: ""
                 val needsRePair = call.argument<Boolean>("needsRePair") ?: false
                 if (message.isNotBlank()) {
@@ -728,7 +748,7 @@ class MainActivity : FlutterActivity() {
                         val knownOwners = HashMap<String, String>()
                         for (d in QingPrefs.getDesktops(applicationContext)) {
                             val dSha = d.caSha256.replace(":", "").uppercase()
-                            if (dSha.isNotEmpty()) knownOwners[dSha] = "桌面端 · ${d.displayName}"
+                            if (dSha.isNotEmpty()) knownOwners[dSha] = QingLocaleHelper.getString(applicationContext, R.string.cert_owner_desktop_fmt, d.displayName)
                         }
                         val res = CertManager.performModuleAction(
                             applicationContext,
@@ -741,7 +761,7 @@ class MainActivity : FlutterActivity() {
                         )
                         mainHandler.post { result.success(res) }
                     } catch (e: Exception) {
-                        mainHandler.post { result.success(mapOf("ok" to false, "error" to (e.message ?: "证书模块操作失败"))) }
+                        mainHandler.post { result.success(mapOf("ok" to false, "error" to (e.message ?: QingLocaleHelper.getString(applicationContext, R.string.main_err_module_op)))) }
                     }
                 }
             }
@@ -756,7 +776,7 @@ class MainActivity : FlutterActivity() {
                     val knownOwners = HashMap<String, String>()
                     for (d in QingPrefs.getDesktops(applicationContext)) {
                         val dSha = d.caSha256.replace(":", "").uppercase()
-                        if (dSha.isNotEmpty()) knownOwners[dSha] = "桌面端 · ${d.displayName}"
+                        if (dSha.isNotEmpty()) knownOwners[dSha] = QingLocaleHelper.getString(applicationContext, R.string.cert_owner_desktop_fmt, d.displayName)
                     }
                     val res = CertManager.deleteStaleCerts(
                         applicationContext,
@@ -792,7 +812,7 @@ class MainActivity : FlutterActivity() {
                             result.success(res)
                         }
                     } catch (e: Exception) {
-                        mainHandler.post { result.success(mapOf("ok" to false, "error" to (e.message ?: "导出证书失败"))) }
+                        mainHandler.post { result.success(mapOf("ok" to false, "error" to (e.message ?: QingLocaleHelper.getString(applicationContext, R.string.main_err_export_cert)))) }
                     }
                 }
             }
@@ -825,7 +845,7 @@ class MainActivity : FlutterActivity() {
                         val res = CertManager.installSystemCertRoot(applicationContext, pem, hashFile)
                         mainHandler.post { result.success(res) }
                     } catch (e: Exception) {
-                        mainHandler.post { result.success(mapOf("ok" to false, "error" to (e.message ?: "Root 安装失败"))) }
+                        mainHandler.post { result.success(mapOf("ok" to false, "error" to (e.message ?: QingLocaleHelper.getString(applicationContext, R.string.main_err_root_install_generic)))) }
                     }
                 }
             }
@@ -834,11 +854,11 @@ class MainActivity : FlutterActivity() {
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                     val sbm = getSystemService(StatusBarManager::class.java)
                     if (sbm == null) {
-                        result.success(mapOf("ok" to false, "supported" to false, "message" to "当前系统不支持快捷磁贴接口，请下拉状态栏手动添加"))
+                        result.success(mapOf("ok" to false, "supported" to false, "message" to QingLocaleHelper.getString(applicationContext, R.string.main_tile_unsupported)))
                     } else {
                         sbm.requestAddTileService(
                             ComponentName(this, QingTileService::class.java),
-                            "Qing 抓包",
+                            QingLocaleHelper.getString(applicationContext, R.string.tile_label),
                             Icon.createWithResource(this, R.drawable.ic_qs_qing),
                             mainExecutor,
                         ) { status ->
@@ -846,7 +866,7 @@ class MainActivity : FlutterActivity() {
                         }
                     }
                 } else {
-                    result.success(mapOf("ok" to true, "supported" to false, "message" to "请下拉系统状态栏，点「编辑」将「Qing 抓包」磁贴拖入快捷面板"))
+                    result.success(mapOf("ok" to true, "supported" to false, "message" to QingLocaleHelper.getString(applicationContext, R.string.main_tile_manual_hint)))
                 }
             }
 
@@ -874,7 +894,7 @@ class MainActivity : FlutterActivity() {
                             "needsPermission" to true,
                             "granted" to false,
                             "running" to false,
-                            "error" to "请在系统设置中开启「显示在其他应用上层」权限后返回再打开悬浮窗",
+                            "error" to QingLocaleHelper.getString(applicationContext, R.string.main_err_overlay_perm),
                         )
                     )
                 } else {
@@ -894,6 +914,19 @@ class MainActivity : FlutterActivity() {
                     QingOverlayService.updateAccent(this, col)
                 }
                 result.success(null)
+            }
+
+            "setAppLocale" -> {
+                val mode = call.argument<String>("mode") ?: "system"
+                QingPrefs.setAppLocale(applicationContext, mode)
+                QingTileService.requestRefresh(applicationContext)
+                QingOverlayService.refreshLocale(applicationContext)
+                QingVpnService.refreshLocale(applicationContext)
+                result.success(null)
+            }
+
+            "getAppLocale" -> {
+                result.success(QingPrefs.getAppLocale(applicationContext))
             }
 
             // ---- M2：HAR / 文本文件导出与分享 ----
@@ -935,13 +968,13 @@ class MainActivity : FlutterActivity() {
                                     clipData = ClipData.newRawUri("", uri)
                                     addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                                 }
-                                startActivity(Intent.createChooser(sendIntent, "分享 $fileName"))
+                                startActivity(Intent.createChooser(sendIntent, QingLocaleHelper.getString(applicationContext, R.string.main_share_file, fileName)))
                             }
                             if (!share && savedPath.isEmpty()) {
                                 result.success(
                                     mapOf(
                                         "ok" to false,
-                                        "error" to "写入下载目录失败，已暂存至 ${cacheFile.absolutePath}",
+                                        "error" to QingLocaleHelper.getString(applicationContext, R.string.main_err_write_downloads_cached, cacheFile.absolutePath),
                                         "path" to cacheFile.absolutePath,
                                     )
                                 )
@@ -956,7 +989,7 @@ class MainActivity : FlutterActivity() {
                         }
                     } catch (e: Exception) {
                         mainHandler.post {
-                            result.success(mapOf("ok" to false, "error" to (e.message ?: "导出失败")))
+                            result.success(mapOf("ok" to false, "error" to (e.message ?: QingLocaleHelper.getString(applicationContext, R.string.main_err_export_failed))))
                         }
                     }
                 }
@@ -991,6 +1024,99 @@ class MainActivity : FlutterActivity() {
             "getAppInfo" -> bgExec.execute {
                 val info = buildAppInfoMap()
                 mainHandler.post { result.success(info) }
+            }
+
+            "getStoragePaths" -> {
+                val internalDir = File(filesDir, "qing_core").absolutePath
+                val extBase = getExternalFilesDir(null)
+                val externalDir = if (extBase != null) File(extBase, "qing_storage").absolutePath else ""
+                result.success(
+                    mapOf(
+                        "internalDir" to internalDir,
+                        "externalDir" to externalDir,
+                    ),
+                )
+            }
+
+            "hasAllFilesAccess" -> {
+                result.success(
+                    mapOf(
+                        "granted" to hasAllFilesAccess(),
+                        "sdkInt" to Build.VERSION.SDK_INT,
+                    ),
+                )
+            }
+
+            "requestAllFilesAccess" -> {
+                if (hasAllFilesAccess()) {
+                    result.success(mapOf("granted" to true, "requested" to false))
+                } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                    pendingAllFilesResult?.success(mapOf("granted" to false, "cancelled" to true))
+                    pendingAllFilesResult = result
+                    val launched = try {
+                        val intent = Intent(
+                            Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION,
+                            Uri.parse("package:$packageName"),
+                        )
+                        @Suppress("DEPRECATION")
+                        startActivityForResult(intent, REQ_ALL_FILES_ACCESS)
+                        true
+                    } catch (_: Exception) {
+                        try {
+                            @Suppress("DEPRECATION")
+                            startActivityForResult(
+                                Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION),
+                                REQ_ALL_FILES_ACCESS,
+                            )
+                            true
+                        } catch (_: Exception) {
+                            false
+                        }
+                    }
+                    if (!launched) {
+                        pendingAllFilesResult = null
+                        result.success(
+                            mapOf(
+                                "granted" to false,
+                                "error" to QingLocaleHelper.getString(applicationContext, R.string.main_err_open_all_files),
+                            ),
+                        )
+                    }
+                } else {
+                    pendingLegacyStorageResult?.success(mapOf("granted" to false, "cancelled" to true))
+                    pendingLegacyStorageResult = result
+                    requestPermissions(
+                        arrayOf(
+                            Manifest.permission.READ_EXTERNAL_STORAGE,
+                            Manifest.permission.WRITE_EXTERNAL_STORAGE,
+                        ),
+                        REQ_LEGACY_STORAGE,
+                    )
+                }
+            }
+
+            "pickStorageFolder" -> {
+                pendingPickFolderResult?.success(mapOf("ok" to false, "cancelled" to true))
+                pendingPickFolderResult = result
+                try {
+                    val intent = Intent(Intent.ACTION_OPEN_DOCUMENT_TREE).apply {
+                        addFlags(
+                            Intent.FLAG_GRANT_READ_URI_PERMISSION or
+                                Intent.FLAG_GRANT_WRITE_URI_PERMISSION,
+                        )
+                        putExtra("android.content.extra.SHOW_ADVANCED", true)
+                    }
+                    @Suppress("DEPRECATION")
+                    startActivityForResult(intent, REQ_PICK_FOLDER)
+                } catch (_: Exception) {
+                    pendingPickFolderResult = null
+                    result.success(
+                        mapOf(
+                            "ok" to false,
+                            "error" to QingLocaleHelper.getString(applicationContext, R.string.main_err_no_dir_picker),
+                        ),
+                    )
+                }
             }
 
             "readNoticeAsset" -> bgExec.execute {
@@ -1113,7 +1239,7 @@ class MainActivity : FlutterActivity() {
                     QingVpnService.startService(this)
                     cb?.success(mapOf("ok" to true, "started" to true))
                 } else {
-                    cb?.success(mapOf("ok" to false, "started" to false, "error" to "用户取消了 VPN 抓包授权"))
+                    cb?.success(mapOf("ok" to false, "started" to false, "error" to QingLocaleHelper.getString(applicationContext, R.string.main_err_vpn_cancelled)))
                 }
             }
             REQ_PICK_FILE -> {
@@ -1143,7 +1269,7 @@ class MainActivity : FlutterActivity() {
                                 if (n < 0) break
                                 total += n
                                 if (total > maxTextBytes) {
-                                    throw IllegalStateException("文件超过 16MB 大小限制")
+                                    throw IllegalStateException(QingLocaleHelper.getString(applicationContext, R.string.main_err_file_too_large))
                                 }
                                 out.write(buf, 0, n)
                             }
@@ -1155,7 +1281,7 @@ class MainActivity : FlutterActivity() {
                         }
                     } catch (e: Exception) {
                         mainHandler.post {
-                            cb?.success(mapOf("ok" to false, "error" to (e.message ?: "读取文件失败")))
+                            cb?.success(mapOf("ok" to false, "error" to (e.message ?: QingLocaleHelper.getString(applicationContext, R.string.main_err_read_file))))
                         }
                     }
                 }
@@ -1163,6 +1289,46 @@ class MainActivity : FlutterActivity() {
             REQ_BATTERY_OPT, REQ_NOTIF_SETTINGS -> {
                 pushStateSnapshotAsync()
                 mainHandler.postDelayed({ pushStateSnapshotAsync() }, 400L)
+            }
+            REQ_ALL_FILES_ACCESS -> {
+                val cb = pendingAllFilesResult
+                pendingAllFilesResult = null
+                // 部分 ROM 即便用户已打开授权开关也返回 RESULT_CANCELED，以系统 API 实测为准。
+                cb?.success(mapOf("granted" to hasAllFilesAccess(), "requested" to true))
+            }
+            REQ_PICK_FOLDER -> {
+                val cb = pendingPickFolderResult
+                pendingPickFolderResult = null
+                if (resultCode != Activity.RESULT_OK || data?.data == null) {
+                    cb?.success(mapOf("ok" to false, "cancelled" to true))
+                    return
+                }
+                val uri = data.data!!
+                val pickedPath = resolveDocumentTreeToPath(uri)
+                if (pickedPath == null) {
+                    cb?.success(
+                        mapOf(
+                            "ok" to false,
+                            "error" to QingLocaleHelper.getString(applicationContext, R.string.main_err_local_dir_only),
+                        ),
+                    )
+                    return
+                }
+                val pickedFile = File(pickedPath)
+                val appendedQing = !pickedFile.name.equals("Qing", ignoreCase = true)
+                val resolvedPath = if (appendedQing) {
+                    File(pickedFile, "Qing").absolutePath
+                } else {
+                    pickedFile.absolutePath
+                }
+                cb?.success(
+                    mapOf(
+                        "ok" to true,
+                        "pickedPath" to pickedFile.absolutePath,
+                        "resolvedPath" to resolvedPath,
+                        "appendedQing" to appendedQing,
+                    ),
+                )
             }
             REQ_PICK_BINARY_FILE -> {
                 val cb = pendingPickBinaryResult
@@ -1191,7 +1357,7 @@ class MainActivity : FlutterActivity() {
                         }
                         if (reportedSize > maxBinBytes) {
                             mainHandler.post {
-                                cb?.success(mapOf("ok" to false, "error" to "文件超过 16MB 大小限制"))
+                                cb?.success(mapOf("ok" to false, "error" to QingLocaleHelper.getString(applicationContext, R.string.main_err_file_too_large)))
                             }
                             return@execute
                         }
@@ -1205,7 +1371,7 @@ class MainActivity : FlutterActivity() {
                                 if (n < 0) break
                                 total += n
                                 if (total > maxBinBytes) {
-                                    throw IllegalStateException("文件超过 16MB 大小限制")
+                                    throw IllegalStateException(QingLocaleHelper.getString(applicationContext, R.string.main_err_file_too_large))
                                 }
                                 out.write(buf, 0, n)
                             }
@@ -1225,7 +1391,7 @@ class MainActivity : FlutterActivity() {
                         }
                     } catch (e: Exception) {
                         mainHandler.post {
-                            cb?.success(mapOf("ok" to false, "error" to (e.message ?: "读取文件失败")))
+                            cb?.success(mapOf("ok" to false, "error" to (e.message ?: QingLocaleHelper.getString(applicationContext, R.string.main_err_read_file))))
                         }
                     }
                 }
@@ -1325,7 +1491,7 @@ class MainActivity : FlutterActivity() {
 
     private fun readNoticeAssetSafe(fileName: String): Map<String, Any> {
         if (fileName !in ALLOWED_NOTICE_FILES) {
-            return mapOf("ok" to false, "error" to "不支持的许可文件")
+            return mapOf("ok" to false, "error" to QingLocaleHelper.getString(applicationContext, R.string.main_err_unsupported_license))
         }
         return try {
             val text = assets.open("notices/$fileName").bufferedReader(Charsets.UTF_8).use {
@@ -1333,7 +1499,7 @@ class MainActivity : FlutterActivity() {
             }
             mapOf("ok" to true, "fileName" to fileName, "content" to text)
         } catch (e: Exception) {
-            mapOf("ok" to false, "error" to (e.message ?: "读取许可文件失败"))
+            mapOf("ok" to false, "error" to (e.message ?: QingLocaleHelper.getString(applicationContext, R.string.main_err_read_license)))
         }
     }
 
@@ -1341,11 +1507,11 @@ class MainActivity : FlutterActivity() {
         val uri = try {
             URI(rawUrl)
         } catch (_: Exception) {
-            return mapOf("ok" to false, "error" to "链接格式无效")
+            return mapOf("ok" to false, "error" to QingLocaleHelper.getString(applicationContext, R.string.main_err_invalid_url))
         }
         val scheme = uri.scheme?.lowercase().orEmpty()
         if (scheme != "https" && scheme != "http") {
-            return mapOf("ok" to false, "error" to "仅支持打开 http/https 链接")
+            return mapOf("ok" to false, "error" to QingLocaleHelper.getString(applicationContext, R.string.main_err_http_url_only))
         }
         return try {
             val intent = Intent(Intent.ACTION_VIEW, Uri.parse(rawUrl)).apply {
@@ -1354,7 +1520,7 @@ class MainActivity : FlutterActivity() {
             startActivity(intent)
             mapOf("ok" to true)
         } catch (e: Exception) {
-            mapOf("ok" to false, "error" to (e.message ?: "未找到可用的浏览器应用"))
+            mapOf("ok" to false, "error" to (e.message ?: QingLocaleHelper.getString(applicationContext, R.string.main_err_no_browser)))
         }
     }
 
@@ -1414,21 +1580,21 @@ class MainActivity : FlutterActivity() {
                     "ok" to false,
                     "statusCode" to code,
                     "rateLimited" to true,
-                    "error" to "GitHub API 访问频率受限（未认证每小时限 60 次），请稍后重试或直接前往 Releases 页面查看",
+                    "error" to QingLocaleHelper.getString(applicationContext, R.string.main_err_github_rate_limit),
                 )
             }
             if (code == HttpURLConnection.HTTP_NOT_FOUND) {
                 return mapOf(
                     "ok" to false,
                     "statusCode" to code,
-                    "error" to "仓库尚未发布正式 Release，请前往 Releases 页面查看",
+                    "error" to QingLocaleHelper.getString(applicationContext, R.string.main_err_github_no_release),
                 )
             }
             if (code != HttpURLConnection.HTTP_OK) {
                 return mapOf(
                     "ok" to false,
                     "statusCode" to code,
-                    "error" to "GitHub 更新服务返回异常状态（HTTP $code），请前往 Releases 页面查看",
+                    "error" to QingLocaleHelper.getString(applicationContext, R.string.main_err_github_http, code),
                 )
             }
             val bytes = conn.inputStream.use { input ->
@@ -1442,7 +1608,7 @@ class MainActivity : FlutterActivity() {
                     if (total > UPDATE_CHECK_MAX_BYTES) {
                         return mapOf(
                             "ok" to false,
-                            "error" to "更新信息响应体超出大小限制",
+                            "error" to QingLocaleHelper.getString(applicationContext, R.string.main_err_github_too_large),
                         )
                     }
                     out.write(buf, 0, n)
@@ -1460,7 +1626,7 @@ class MainActivity : FlutterActivity() {
             val detail = e.message?.takeIf { it.isNotBlank() } ?: e.javaClass.simpleName
             mapOf(
                 "ok" to false,
-                "error" to "无法连接 GitHub 更新服务（$detail），可点击下方按钮直接前往 Releases 页面查看",
+                "error" to QingLocaleHelper.getString(applicationContext, R.string.main_err_github_connect, detail),
             )
         } finally {
             conn?.disconnect()
@@ -1495,6 +1661,75 @@ class MainActivity : FlutterActivity() {
             is Boolean, is Int, is Long, is Double, is String -> v
             is Number -> v.toDouble()
             else -> v.toString()
+        }
+    }
+
+    private fun hasAllFilesAccess(): Boolean {
+        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            Environment.isExternalStorageManager()
+        } else {
+            checkSelfPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE) ==
+                PackageManager.PERMISSION_GRANTED
+        }
+    }
+
+    private fun resolveDocumentTreeToPath(uri: Uri): String? {
+        if (uri.authority != "com.android.externalstorage.documents") {
+            return null
+        }
+        val docId = try {
+            DocumentsContract.getTreeDocumentId(uri)
+        } catch (_: Exception) {
+            return null
+        }
+        val sep = docId.indexOf(':')
+        if (sep <= 0) return null
+        val volumeId = docId.substring(0, sep)
+        val rawRel = docId.substring(sep + 1).replace('\\', '/').trim('/')
+        val safeSegments = rawRel.split('/').filter { it.isNotEmpty() && it != "." }
+        if (safeSegments.any { it == ".." }) return null
+
+        val baseDir: File? = when {
+            volumeId.equals("primary", ignoreCase = true) -> {
+                @Suppress("DEPRECATION")
+                Environment.getExternalStorageDirectory()
+            }
+            volumeId.equals("home", ignoreCase = true) -> {
+                @Suppress("DEPRECATION")
+                File(Environment.getExternalStorageDirectory(), "Documents")
+            }
+            else -> {
+                val sm = getSystemService(Context.STORAGE_SERVICE) as? StorageManager
+                var matched: File? = null
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && sm != null) {
+                    for (vol in sm.storageVolumes) {
+                        if (vol.uuid?.equals(volumeId, ignoreCase = true) == true) {
+                            matched = vol.directory
+                            break
+                        }
+                    }
+                }
+                matched ?: File("/storage/$volumeId").takeIf { it.exists() && it.isDirectory }
+            }
+        }
+        if (baseDir == null) return null
+        var target = baseDir
+        for (seg in safeSegments) {
+            target = File(target, seg)
+        }
+        return target.absolutePath
+    }
+
+    override fun onRequestPermissionsResult(
+        requestCode: Int,
+        permissions: Array<out String>,
+        grantResults: IntArray,
+    ) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == REQ_LEGACY_STORAGE) {
+            val cb = pendingLegacyStorageResult
+            pendingLegacyStorageResult = null
+            cb?.success(mapOf("granted" to hasAllFilesAccess(), "requested" to true))
         }
     }
 

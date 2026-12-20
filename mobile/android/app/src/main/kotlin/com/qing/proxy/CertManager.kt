@@ -76,12 +76,12 @@ object CertManager {
         // 建立已知有效指纹映射表（本机独立 CA + 所有已保存桌面端 CA）
         val knownOwners = HashMap<String, String>()
         if (sha256Compact.isNotEmpty()) {
-            knownOwners[sha256Compact] = "本机独立证书"
+            knownOwners[sha256Compact] = QingLocaleHelper.getString(ctx, R.string.cert_owner_local)
         }
         for (d in knownDesktops) {
             val dSha = d.caSha256.replace(":", "").uppercase(Locale.US)
             if (dSha.isNotEmpty() && !knownOwners.containsKey(dSha)) {
-                knownOwners[dSha] = "桌面端 · ${d.displayName}"
+                knownOwners[dSha] = QingLocaleHelper.getString(ctx, R.string.cert_owner_desktop_fmt, d.displayName)
             }
         }
 
@@ -520,7 +520,7 @@ object CertManager {
         val stale = expired || (isQing && !isCurrent && !isKnownDesktop)
         return mapOf(
             "fileName" to fileName,
-            "subjectCN" to cn.ifEmpty { "未知证书" },
+            "subjectCN" to cn.ifEmpty { "Unknown certificate" },
             "ownerLabel" to ownerLabel,
             "notAfter" to notAfter,
             "sha256" to sha,
@@ -554,7 +554,7 @@ object CertManager {
         knownOwners: Map<String, String> = emptyMap(),
     ): Map<String, Any> {
         if (!checkRootAvailable()) {
-            return mapOf("ok" to false, "error" to "当前设备未检测到 Root 权限（Magisk / KernelSU / APatch）")
+            return mapOf("ok" to false, "error" to QingLocaleHelper.getString(ctx, R.string.cert_err_no_root))
         }
         val act = action.lowercase(Locale.US).ifEmpty { "install" }
         val cleanNames = deleteNames.filter { CERT_FILE_REGEX.matches(it) }
@@ -568,7 +568,7 @@ object CertManager {
             if (curCert != null) computeAndroidCertHash(curCert) else ""
         }
         if (finalHashFile.isBlank() || !CERT_FILE_REGEX.matches(finalHashFile) || pemBytes.isEmpty()) {
-            return mapOf("ok" to false, "error" to "目标 CA 证书无效，请刷新重试")
+            return mapOf("ok" to false, "error" to QingLocaleHelper.getString(ctx, R.string.cert_err_invalid_ca))
         }
         val hash8 = finalHashFile.substringBefore(".")
         val framework = detectRootFramework()
@@ -593,13 +593,13 @@ object CertManager {
         when (act) {
             "install" -> {
                 val zipBytes = buildCertModuleZip(ctx, pemBytes, finalHashFile)
-                    ?: return mapOf("ok" to false, "error" to "打包内置证书模块失败")
+                    ?: return mapOf("ok" to false, "error" to QingLocaleHelper.getString(ctx, R.string.cert_err_pack_module))
                 return flashModuleZip(ctx, zipBytes, framework, finalHashFile)
             }
             "add" -> {
                 if (!modInfo.installed) {
                     val zipBytes = buildCertModuleZip(ctx, pemBytes, finalHashFile)
-                        ?: return mapOf("ok" to false, "error" to "打包内置证书模块失败")
+                        ?: return mapOf("ok" to false, "error" to QingLocaleHelper.getString(ctx, R.string.cert_err_pack_module))
                     return flashModuleZip(ctx, zipBytes, framework, finalHashFile)
                 }
                 if (cleanNames.isNotEmpty()) {
@@ -607,14 +607,14 @@ object CertManager {
                 }
                 val (ok, out) = putTargetCA()
                 return if (ok) {
-                    mapOf("ok" to true, "needsReboot" to false, "message" to "已将证书写入模块并免重启热生效（$finalHashFile）")
+                    mapOf("ok" to true, "needsReboot" to false, "message" to QingLocaleHelper.getString(ctx, R.string.cert_msg_module_hot_added, finalHashFile))
                 } else {
-                    mapOf("ok" to false, "error" to "写入模块证书失败: $out")
+                    mapOf("ok" to false, "error" to QingLocaleHelper.getString(ctx, R.string.cert_err_module_write, out))
                 }
             }
             "clean_stale" -> {
                 if (!modInfo.installed) {
-                    return mapOf("ok" to false, "error" to "证书模块未安装")
+                    return mapOf("ok" to false, "error" to QingLocaleHelper.getString(ctx, R.string.cert_err_module_not_installed))
                 }
                 val staleOnly = modInfo.certs
                     .filter {
@@ -624,7 +624,7 @@ object CertManager {
                     }
                     .mapNotNull { it["fileName"] as? String }
                 if (staleOnly.isEmpty()) {
-                    return mapOf("ok" to true, "needsReboot" to false, "removed" to 0, "message" to "当前没有可清理的过期或无主旧证")
+                    return mapOf("ok" to true, "needsReboot" to false, "removed" to 0, "message" to QingLocaleHelper.getString(ctx, R.string.cert_msg_module_no_stale))
                 }
                 return deleteStaleCerts(ctx, staleOnly, force = true)
             }
@@ -639,18 +639,18 @@ object CertManager {
                 if (!modInfo.installed || forceReinstall || modInfo.versionCode < MODULE_HOTPATCH_MIN_VERSION_CODE) {
                     if (staleOnly.isNotEmpty()) deleteStaleCerts(ctx, staleOnly, force = true)
                     val zipBytes = buildCertModuleZip(ctx, pemBytes, finalHashFile)
-                        ?: return mapOf("ok" to false, "error" to "打包内置证书模块失败")
+                        ?: return mapOf("ok" to false, "error" to QingLocaleHelper.getString(ctx, R.string.cert_err_pack_module))
                     return flashModuleZip(ctx, zipBytes, framework, finalHashFile)
                 }
                 if (staleOnly.isNotEmpty()) deleteStaleCerts(ctx, staleOnly, force = true)
                 val (ok, out) = putTargetCA()
                 return if (ok) {
-                    mapOf("ok" to true, "needsReboot" to false, "message" to "已清理无效旧证书并写入当前 CA（免重启生效）")
+                    mapOf("ok" to true, "needsReboot" to false, "message" to QingLocaleHelper.getString(ctx, R.string.cert_msg_module_cleaned))
                 } else {
-                    mapOf("ok" to false, "error" to "写入模块证书失败: $out")
+                    mapOf("ok" to false, "error" to QingLocaleHelper.getString(ctx, R.string.cert_err_module_write, out))
                 }
             }
-            else -> return mapOf("ok" to false, "error" to "不支持的模块操作: $act")
+            else -> return mapOf("ok" to false, "error" to QingLocaleHelper.getString(ctx, R.string.cert_err_unsupported_module_action, act))
         }
     }
 
@@ -729,7 +729,7 @@ object CertManager {
                 "ok" to true,
                 "autoInstalled" to true,
                 "alreadyInstalled" to true,
-                "message" to "该桌面端根 CA 已在证书模块中生效（${cert.hashFile}）",
+                "message" to QingLocaleHelper.getString(ctx, R.string.cert_msg_desktop_ca_exists, cert.hashFile),
             )
         }
         val res = performModuleAction(ctx, cert.pemBytes, cert.hashFile, action = "add")
@@ -738,14 +738,14 @@ object CertManager {
                 "ok" to true,
                 "autoInstalled" to true,
                 "alreadyInstalled" to false,
-                "message" to "已自动热追加该桌面端根 CA 至证书模块（免重启，与本机 CA 共存）",
+                "message" to QingLocaleHelper.getString(ctx, R.string.cert_msg_desktop_ca_appended),
             )
         } else {
             mapOf(
                 "ok" to true,
                 "autoInstalled" to false,
                 "needsManualInstall" to true,
-                "error" to ((res["error"] as? String) ?: "自动写入模块失败"),
+                "error" to ((res["error"] as? String) ?: QingLocaleHelper.getString(ctx, R.string.cert_err_auto_write_module)),
             )
         }
     }
@@ -758,11 +758,11 @@ object CertManager {
         knownOwners: Map<String, String> = emptyMap(),
     ): Map<String, Any> {
         if (!checkRootAvailable()) {
-            return mapOf("ok" to false, "error" to "需要 Root 权限才能删除系统或模块中的过期证书")
+            return mapOf("ok" to false, "error" to QingLocaleHelper.getString(ctx, R.string.cert_err_root_delete))
         }
         val valid = fileNames.filter { CERT_FILE_REGEX.matches(it) }.distinct()
         if (valid.isEmpty()) {
-            return mapOf("ok" to false, "error" to "未选中可删除的有效证书")
+            return mapOf("ok" to false, "error" to QingLocaleHelper.getString(ctx, R.string.cert_err_no_valid_selected))
         }
         // 非显式强制确认时，拦截对本机当前 CA 与已配对桌面端有效 CA 的误删
         if (!force && (currentPemBytes.isNotEmpty() || knownOwners.isNotEmpty())) {
@@ -774,9 +774,9 @@ object CertManager {
                 val fn = (c["fileName"] as? String).orEmpty()
                 if (fn.isEmpty() || c["expired"] == true) continue
                 if (c["isCurrentCA"] == true) {
-                    protectedByName[fn] = "本机当前根证书"
+                    protectedByName[fn] = QingLocaleHelper.getString(ctx, R.string.cert_owner_local_current)
                 } else if (c["isKnownDesktopCA"] == true) {
-                    val label = (c["ownerLabel"] as? String).orEmpty().ifEmpty { "已配对桌面端证书" }
+                    val label = (c["ownerLabel"] as? String).orEmpty().ifEmpty { QingLocaleHelper.getString(ctx, R.string.cert_owner_desktop_paired) }
                     protectedByName[fn] = label
                 }
             }
@@ -786,7 +786,7 @@ object CertManager {
                 return mapOf(
                     "ok" to false,
                     "blockedProtected" to true,
-                    "error" to "已拦截删除受保护证书：$desc。如需强制删除请在高危确认弹窗中确认",
+                    "error" to QingLocaleHelper.getString(ctx, R.string.cert_err_protected_delete, desc),
                 )
             }
         }
@@ -819,9 +819,9 @@ object CertManager {
             }
         }
         return if (removed > 0) {
-            mapOf("ok" to true, "removed" to removed, "message" to "已删除 $removed 张证书并热生效")
+            mapOf("ok" to true, "removed" to removed, "message" to QingLocaleHelper.getString(ctx, R.string.cert_msg_deleted_count, removed))
         } else {
-            mapOf("ok" to false, "error" to "删除失败：${errors.joinToString("; ")}")
+            mapOf("ok" to false, "error" to QingLocaleHelper.getString(ctx, R.string.cert_err_delete_failed, errors.joinToString("; ")))
         }
     }
 
@@ -888,7 +888,7 @@ object CertManager {
             return mapOf(
                 "ok" to true,
                 "needsReboot" to true,
-                "message" to "证书模块（$MODULE_TARGET_VERSION）已刷入并内置证书（$certFileName），请重启设备后永久生效",
+                "message" to QingLocaleHelper.getString(ctx, R.string.cert_msg_module_flashed, MODULE_TARGET_VERSION, certFileName),
                 "detail" to out.trim(),
             )
         }
@@ -899,10 +899,10 @@ object CertManager {
                 "manualFallback" to true,
                 "needsReboot" to true,
                 "savedPath" to saved,
-                "message" to "未找到 Root 管理器命令行，已将模块包保存至 $saved，请在 Magisk/KernelSU/APatch 中手动刷入并重启",
+                "message" to QingLocaleHelper.getString(ctx, R.string.cert_msg_module_saved_manual, saved),
             )
         }
-        return mapOf("ok" to false, "error" to "刷入证书模块失败(exit=$rc): ${out.trim()}")
+        return mapOf("ok" to false, "error" to QingLocaleHelper.getString(ctx, R.string.cert_err_module_flash, rc, out.trim()))
     }
 
     fun rebootDevice(): Map<String, Any> {
@@ -993,7 +993,7 @@ object CertManager {
             activity.startActivity(intent)
             mapOf("ok" to true, "savedPath" to savedPath, "launchedInstaller" to true)
         } catch (e: Exception) {
-            mapOf("ok" to (savedPath.isNotEmpty()), "savedPath" to savedPath, "error" to (e.message ?: "启动安装器失败"))
+            mapOf("ok" to (savedPath.isNotEmpty()), "savedPath" to savedPath, "error" to (e.message ?: QingLocaleHelper.getString(activity, R.string.cert_err_launch_installer)))
         }
     }
 
@@ -1036,10 +1036,10 @@ object CertManager {
         val cert = parsePemCert(pemBytes)
         val finalHash = hashFileName.ifBlank { if (cert != null) computeAndroidCertHash(cert) else "" }
         if (finalHash.isBlank() || !CERT_FILE_REGEX.matches(finalHash)) {
-            return mapOf("ok" to false, "error" to "证书哈希文件名无效")
+            return mapOf("ok" to false, "error" to QingLocaleHelper.getString(ctx, R.string.cert_err_invalid_hash_name))
         }
         if (!checkRootAvailable()) {
-            return mapOf("ok" to false, "error" to "当前设备未检测到 Root 权限（请在模拟器设置中开启 Root，或改用免 Root 用户证书）")
+            return mapOf("ok" to false, "error" to QingLocaleHelper.getString(ctx, R.string.cert_err_no_root_hint))
         }
         val tmp = File(ctx.cacheDir, finalHash)
         tmp.writeBytes(pemBytes)
@@ -1100,9 +1100,9 @@ object CertManager {
 
         val (code, out) = runRootCommand(script)
         return if (code == 0) {
-            mapOf("ok" to true, "message" to "系统级证书已安装生效（$finalHash）", "detail" to out.trim())
+            mapOf("ok" to true, "message" to QingLocaleHelper.getString(ctx, R.string.cert_msg_system_installed, finalHash), "detail" to out.trim())
         } else {
-            mapOf("ok" to false, "error" to "Root 安装失败(exit=$code): ${out.trim()}")
+            mapOf("ok" to false, "error" to QingLocaleHelper.getString(ctx, R.string.cert_err_root_install, code, out.trim()))
         }
     }
 
@@ -1115,11 +1115,11 @@ object CertManager {
         val pem = NetworkMonitor.executeLanAwareHttp(url, connectTimeoutMs = 5000, readTimeoutMs = 5000) { conn ->
             conn.requestMethod = "GET"
             if (conn.responseCode !in 200..299) {
-                throw IllegalStateException("桌面端证书下载失败: HTTP ${conn.responseCode}")
+                throw IllegalStateException("Failed to download desktop CA: HTTP ${conn.responseCode}")
             }
             conn.inputStream.readBytes()
         }
-        val cert = parsePemCert(pem) ?: throw IllegalStateException("桌面端返回了无效的 PEM 证书")
+        val cert = parsePemCert(pem) ?: throw IllegalStateException("Desktop returned an invalid PEM certificate")
         val sha = certSha256(cert)
         val shaCompact = sha.replace(":", "").uppercase(Locale.US)
         val hashFile = computeAndroidCertHash(cert)

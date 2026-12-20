@@ -150,7 +150,7 @@ object AppSyncManager {
         val appCtx = ctx.applicationContext
         val addr = resolveTargetAddr(appCtx, targetAddr)
         if (addr.isEmpty()) {
-            return mapOf("ok" to false, "error" to "目标地址为空")
+            return mapOf("ok" to false, "error" to QingLocaleHelper.getString(appCtx, R.string.sync_err_empty_target))
         }
 
         val candidates = AppScanner.collectSyncCandidates(appCtx)
@@ -186,7 +186,7 @@ object AppSyncManager {
                     candidates.filter { !syncedSet.contains(it.pkg) }
                 }
                 else -> {
-                    return mapOf("ok" to false, "error" to (diff.error.ifEmpty { "无法连接目标端 $addr" }))
+                    return mapOf("ok" to false, "error" to (diff.error.ifEmpty { QingLocaleHelper.getString(appCtx, R.string.sync_err_unreachable, addr) }))
                 }
             }
         }
@@ -371,7 +371,7 @@ object AppSyncManager {
                 if (!flushBatch()) {
                     return mapOf(
                         "ok" to false,
-                        "error" to lastError.ifEmpty { "推送应用信息失败" },
+                        "error" to lastError.ifEmpty { QingLocaleHelper.getString(ctx, R.string.sync_err_push_failed) },
                         "pushed" to totalPushed,
                         "icons" to totalIcons,
                     )
@@ -391,7 +391,7 @@ object AppSyncManager {
         if (!flushBatch()) {
             return mapOf(
                 "ok" to false,
-                "error" to lastError.ifEmpty { "推送应用信息失败" },
+                "error" to lastError.ifEmpty { QingLocaleHelper.getString(ctx, R.string.sync_err_push_failed) },
                 "pushed" to totalPushed,
                 "icons" to totalIcons,
             )
@@ -453,7 +453,7 @@ object AppSyncManager {
             val instId = j.optString("instanceId", "").trim()
             MissingDiffResult(ok = true, supported = true, missing = out, instanceId = instId)
         } catch (e: Exception) {
-            MissingDiffResult(ok = false, supported = true, error = e.message ?: "连接失败")
+            MissingDiffResult(ok = false, supported = true, error = e.message ?: "Connection failed")
         }
     }
 
@@ -492,7 +492,7 @@ object AppSyncManager {
                 lastErr = "HTTP $code: ${respText.take(160)}"
                 if (code in 400..499) break // 客户端错误无需重试
             } catch (e: Exception) {
-                lastErr = e.message ?: "网络异常"
+                lastErr = e.message ?: "Network error"
             }
             if (attempt == 0) {
                 try {

@@ -1,17 +1,23 @@
 import 'package:flutter/material.dart';
 import '../../core/native_bridge.dart';
+import '../../l10n/generated/app_localizations.dart';
+import '../../state/locale_controller.dart';
 import '../../theme/qing_theme.dart';
 import '../../widgets/glass_nav_bar.dart';
 import '../../widgets/qing_ui_kit.dart';
 import 'settings_widgets.dart';
 
-/// 二级设置页：外观模式与强调色配置。
+/// 二级设置页：外观模式、界面语言与强调色配置（APK 多语言试点页）。
 class AppearanceSettingsPage extends StatefulWidget {
   final ThemeController themeCtrl;
+  final LocaleController? localeCtrl;
+  final String? kernelApiAddr;
 
   const AppearanceSettingsPage({
     super.key,
     required this.themeCtrl,
+    this.localeCtrl,
+    this.kernelApiAddr,
   });
 
   @override
@@ -19,15 +25,34 @@ class AppearanceSettingsPage extends StatefulWidget {
 }
 
 class _AppearanceSettingsPageState extends State<AppearanceSettingsPage> {
-  String _accentName(String hex) {
-    final norm = hex.toLowerCase();
-    for (final sw in kQingAccents) {
-      if (sw.hex == norm) return sw.name;
-    }
-    return '自定义';
+  late Listenable _listenable;
+
+  @override
+  void initState() {
+    super.initState();
+    _listenable = _buildListenable();
   }
 
-  Future<void> _showCustomAccentDialog() async {
+  @override
+  void didUpdateWidget(covariant AppearanceSettingsPage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.themeCtrl != widget.themeCtrl ||
+        oldWidget.localeCtrl != widget.localeCtrl) {
+      _listenable = _buildListenable();
+    }
+  }
+
+  Listenable _buildListenable() {
+    return widget.localeCtrl == null
+        ? widget.themeCtrl
+        : Listenable.merge([widget.themeCtrl, widget.localeCtrl!]);
+  }
+
+  String _accentName(AppLocalizations l10n, String hex) {
+    return localizedAccentName(l10n, hex);
+  }
+
+  Future<void> _showCustomAccentDialog(AppLocalizations l10n) async {
     final ctrl = TextEditingController(text: widget.themeCtrl.accentHex);
     String? errMsg;
     await showDialog<void>(
@@ -36,7 +61,7 @@ class _AppearanceSettingsPageState extends State<AppearanceSettingsPage> {
         builder: (ctx, setDlg) {
           final preview = parseHexColor(ctrl.text);
           return AlertDialog(
-            title: const Text('自定义强调色 (HEX)'),
+            title: Text(l10n.appearanceCustomAccentTitle),
             content: Row(
               children: [
                 Container(
@@ -57,7 +82,7 @@ class _AppearanceSettingsPageState extends State<AppearanceSettingsPage> {
                     autofocus: true,
                     style: const TextStyle(fontFamily: 'monospace'),
                     decoration: InputDecoration(
-                      labelText: '十六进制颜色',
+                      labelText: l10n.appearanceCustomAccentLabel,
                       hintText: '#fcb334',
                       errorText: errMsg,
                       isDense: true,
@@ -70,14 +95,14 @@ class _AppearanceSettingsPageState extends State<AppearanceSettingsPage> {
             actions: [
               TextButton(
                 onPressed: () => Navigator.pop(ctx),
-                child: const Text('取消'),
+                child: Text(l10n.commonCancel),
               ),
               FilledButton(
                 onPressed: () async {
                   final ok = await widget.themeCtrl.setCustomAccentHex(ctrl.text);
                   if (!ok) {
                     if (ctx.mounted) {
-                      setDlg(() => errMsg = '请输入合法 HEX（如 #1e88e5）');
+                      setDlg(() => errMsg = l10n.appearanceCustomAccentError);
                     }
                     return;
                   }
@@ -86,7 +111,7 @@ class _AppearanceSettingsPageState extends State<AppearanceSettingsPage> {
                   );
                   if (ctx.mounted) Navigator.pop(ctx);
                 },
-                child: const Text('应用'),
+                child: Text(l10n.commonApply),
               ),
             ],
           );
@@ -96,24 +121,92 @@ class _AppearanceSettingsPageState extends State<AppearanceSettingsPage> {
     ctrl.dispose();
   }
 
+  Widget _buildLanguageSection(BuildContext context, AppLocalizations l10n, LocaleController localeCtrl) {
+    final theme = Theme.of(context);
+    final accent = widget.themeCtrl.accent;
+    final options = <(String, String)>[
+      ('system', l10n.commonFollowSystem),
+      ...kSupportedLocaleOptions.map((o) => (o.mode, o.nativeName)),
+    ];
+    return SettingsSectionCard(
+      title: l10n.appearanceLanguage,
+      children: [
+        Padding(
+          padding: const EdgeInsets.all(14),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: options.map((entry) {
+                  final mode = entry.$1;
+                  final label = entry.$2;
+                  final selected = localeCtrl.mode == mode;
+                  return ChoiceChip(
+                    key: ValueKey('locale_$mode'),
+                    label: Text(label),
+                    selected: selected,
+                    showCheckmark: false,
+                    chipAnimationStyle: kQingChipNoJumpAnimation,
+                    selectedColor: accent.withValues(alpha: 0.22),
+                    side: BorderSide(
+                      color: selected
+                          ? accent
+                          : theme.colorScheme.outlineVariant,
+                      width: 1.2,
+                    ),
+                    labelStyle: TextStyle(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w600,
+                      color: selected
+                          ? theme.colorScheme.onSurface
+                          : theme.colorScheme.onSurfaceVariant,
+                    ),
+                    onSelected: (_) {
+                      if (selected) return;
+                      localeCtrl.setMode(
+                        mode,
+                        kernelApiAddr: widget.kernelApiAddr,
+                      );
+                    },
+                  );
+                }).toList(),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                l10n.appearanceLanguageHint,
+                style: TextStyle(
+                  fontSize: 12,
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
-      listenable: widget.themeCtrl,
+      listenable: _listenable,
       builder: (context, _) {
+        final l10n = AppLocalizations.of(context)!;
         final theme = Theme.of(context);
         final accent = widget.themeCtrl.accent;
         final accentHex = widget.themeCtrl.accentHex;
-        final accentLabel = _accentName(accentHex);
+        final accentLabel = _accentName(l10n, accentHex);
 
         return Scaffold(
-          appBar: AppBar(title: const Text('外观与主题')),
+          appBar: AppBar(title: Text(l10n.appearanceTitle)),
           body: ListView(
             padding: const EdgeInsets.fromLTRB(14, 10, 14, 32),
             children: [
               // 1. 界面实时预览
               SettingsSectionCard(
-                title: '实时预览',
+                title: l10n.appearancePreview,
                 children: [
                   Padding(
                     padding: const EdgeInsets.all(14),
@@ -176,8 +269,8 @@ class _AppearanceSettingsPageState extends State<AppearanceSettingsPage> {
                                 ),
                                 onPressed: () {},
                                 icon: const Icon(Icons.play_arrow_rounded, size: 17),
-                                label: const Text(
-                                  '强调色按钮效果',
+                                label: Text(
+                                  l10n.appearanceAccentButton,
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                 ),
@@ -192,9 +285,15 @@ class _AppearanceSettingsPageState extends State<AppearanceSettingsPage> {
               ),
               const SizedBox(height: 16),
 
-              // 2. 外观模式
+              // 2. 界面语言
+              if (widget.localeCtrl != null) ...[
+                _buildLanguageSection(context, l10n, widget.localeCtrl!),
+                const SizedBox(height: 16),
+              ],
+
+              // 3. 外观模式
               SettingsSectionCard(
-                title: '外观模式',
+                title: l10n.appearanceThemeMode,
                 children: [
                   Padding(
                     padding: const EdgeInsets.all(14),
@@ -202,17 +301,17 @@ class _AppearanceSettingsPageState extends State<AppearanceSettingsPage> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         QingSegmentedTabs<ThemeMode>(
-                          items: const [
-                            (ThemeMode.system, '跟随系统'),
-                            (ThemeMode.light, '浅色'),
-                            (ThemeMode.dark, '深色'),
+                          items: [
+                            (ThemeMode.system, l10n.commonFollowSystem),
+                            (ThemeMode.light, l10n.appearanceThemeLight),
+                            (ThemeMode.dark, l10n.appearanceThemeDark),
                           ],
                           selected: widget.themeCtrl.themeMode,
                           onChanged: widget.themeCtrl.setThemeMode,
                         ),
                         const SizedBox(height: 8),
                         Text(
-                          '选择「跟随系统」时将自动同步 Android 深浅色模式。',
+                          l10n.appearanceThemeSystemHint,
                           style: TextStyle(
                             fontSize: 12,
                             color: theme.colorScheme.onSurfaceVariant,
@@ -225,9 +324,9 @@ class _AppearanceSettingsPageState extends State<AppearanceSettingsPage> {
               ),
               const SizedBox(height: 16),
 
-              // 3. 主题强调色
+              // 4. 主题强调色
               SettingsSectionCard(
-                title: '主题强调色',
+                title: l10n.appearanceAccentTitle,
                 headerTrailing: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
@@ -262,7 +361,7 @@ class _AppearanceSettingsPageState extends State<AppearanceSettingsPage> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          '默认与桌面端一致为琥珀黄 #FCB334，切换后同步更新悬浮窗配色。',
+                          l10n.appearanceAccentHint,
                           style: TextStyle(
                             fontSize: 12,
                             height: 1.4,
@@ -276,8 +375,13 @@ class _AppearanceSettingsPageState extends State<AppearanceSettingsPage> {
                           children: [
                             ...kQingAccents.map((sw) {
                               final selected = accentHex == sw.hex;
+                              final swName = localizedAccentName(
+                                l10n,
+                                sw.hex,
+                                fallback: sw.name,
+                              );
                               return Tooltip(
-                                message: sw.name,
+                                message: swName,
                                 child: InkWell(
                                   borderRadius: BorderRadius.circular(20),
                                   onTap: () {
@@ -321,10 +425,10 @@ class _AppearanceSettingsPageState extends State<AppearanceSettingsPage> {
                               );
                             }),
                             Tooltip(
-                              message: '自定义强调色 (HEX)',
+                              message: l10n.appearanceCustomAccentTitle,
                               child: InkWell(
                                 borderRadius: BorderRadius.circular(20),
-                                onTap: _showCustomAccentDialog,
+                                onTap: () => _showCustomAccentDialog(l10n),
                                 child: Container(
                                   width: 36,
                                   height: 36,

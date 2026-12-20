@@ -4,6 +4,8 @@ import 'package:flutter/services.dart';
 import '../core/kernel_api.dart';
 import '../core/rewrite_helpers.dart';
 import '../theme/qing_theme.dart';
+import '../l10n/generated/app_localizations.dart';
+import '../state/locale_controller.dart';
 
 /// 动态替换「变量助手」底部抽屉（与桌面端同源后端 API：/api/rewrite/dynamic/inspect & /recent）。
 /// 支持「替换请求·动态请求」与「替换响应·动态响应」，单体与协同模式通用。
@@ -33,8 +35,8 @@ class RewriteDynamicAssistSheet extends StatefulWidget {
 }
 
 class _RewriteDynamicAssistSheetState extends State<RewriteDynamicAssistSheet> {
-  static const _scopes = [
-    ('auto', '自动'),
+  static List<(String, String)> get _scopes => [
+    ('auto', LocaleController.currentL10n.rewriteDynamicAssistAuto),
     ('data', 'req.data'),
     ('json', 'req.json'),
     ('form', 'req.form'),
@@ -42,12 +44,12 @@ class _RewriteDynamicAssistSheetState extends State<RewriteDynamicAssistSheet> {
     ('headers', 'req.headers'),
   ];
 
-  static const _matchLabels = {
-    'exact_value': '值精确命中',
-    'list_item': '列表项命中',
-    'exact_key': '字段名命中',
-    'contains_value': '值包含',
-    'contains_key': '字段包含',
+  static Map<String, String> get _matchLabels => {
+    'exact_value': LocaleController.currentL10n.rewriteDynamicAssistMatchExactValue,
+    'list_item': LocaleController.currentL10n.rewriteDynamicAssistMatchListItem,
+    'exact_key': LocaleController.currentL10n.rewriteDynamicAssistMatchExactKey,
+    'contains_value': LocaleController.currentL10n.rewriteDynamicAssistMatchContainsValue,
+    'contains_key': LocaleController.currentL10n.rewriteDynamicAssistMatchContainsKey,
   };
 
   bool _useRawSample = false;
@@ -163,7 +165,7 @@ class _RewriteDynamicAssistSheetState extends State<RewriteDynamicAssistSheet> {
     if (expr.isEmpty) return;
     final cur = widget.getBodyText();
     final next = cur.isEmpty ? expr : '$cur$expr';
-    widget.onApplyBody(next, '已追加变量 $expr 到正文');
+    widget.onApplyBody(next, AppLocalizations.of(context)!.rewriteDynamicAssistAppendedBody(expr));
     _runInspect();
   }
 
@@ -174,7 +176,7 @@ class _RewriteDynamicAssistSheetState extends State<RewriteDynamicAssistSheet> {
         ? _targetCtrl.text.trim()
         : _selRawValue.trim();
     if (target.isEmpty) {
-      _snack('请先在上方填写要替换的目标值，或选择带值的字段');
+      _snack(AppLocalizations.of(context)!.rewriteDynamicAssistNeedTargetVal);
       return;
     }
     final res = smartReplaceDynamicBody(
@@ -184,10 +186,10 @@ class _RewriteDynamicAssistSheetState extends State<RewriteDynamicAssistSheet> {
       useList: _useList,
     );
     if (res.count <= 0) {
-      _snack('正文中未找到匹配值「$target」，可使用「追加到正文」或复制后手动粘贴');
+      _snack(AppLocalizations.of(context)!.rewriteDynamicAssistTargetNotFound(target));
       return;
     }
-    widget.onApplyBody(res.text, '已智能替换正文中的 ${res.count} 处内容');
+    widget.onApplyBody(res.text, AppLocalizations.of(context)!.rewriteDynamicAssistSmartReplaced(res.count));
     _runInspect();
   }
 
@@ -221,14 +223,14 @@ class _RewriteDynamicAssistSheetState extends State<RewriteDynamicAssistSheet> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          widget.isRequest ? '动态请求 · 变量助手' : '动态响应 · 变量助手',
+                          widget.isRequest ? AppLocalizations.of(context)!.rewriteDynamicAssistTitleReq : AppLocalizations.of(context)!.rewriteDynamicAssistTitleResp,
                           style: const TextStyle(
                             fontSize: 16,
                             fontWeight: FontWeight.w700,
                           ),
                         ),
                         Text(
-                          '同源解析请求样本、反查变量路径并实时试算模板',
+                          AppLocalizations.of(context)!.rewriteDynamicAssistSub,
                           style: TextStyle(
                             fontSize: 11.5,
                             color: theme.colorScheme.onSurfaceVariant,
@@ -238,7 +240,7 @@ class _RewriteDynamicAssistSheetState extends State<RewriteDynamicAssistSheet> {
                     ),
                   ),
                   IconButton(
-                    tooltip: '关闭',
+                    tooltip: AppLocalizations.of(context)!.commonClose,
                     icon: const Icon(Icons.close_rounded),
                     onPressed: () => Navigator.pop(context),
                   ),
@@ -260,8 +262,10 @@ class _RewriteDynamicAssistSheetState extends State<RewriteDynamicAssistSheet> {
                   Row(
                     children: [
                       ChoiceChip(
-                        label: const Text('最近抓包', style: TextStyle(fontSize: 12)),
+                        label: Text(AppLocalizations.of(context)!.rewriteDynamicAssistRecentCaptures, style: const TextStyle(fontSize: 12)),
                         selected: !_useRawSample,
+                        showCheckmark: false,
+                        chipAnimationStyle: kQingChipNoJumpAnimation,
                         visualDensity: VisualDensity.compact,
                         onSelected: (_) {
                           setState(() => _useRawSample = false);
@@ -270,8 +274,10 @@ class _RewriteDynamicAssistSheetState extends State<RewriteDynamicAssistSheet> {
                       ),
                       const SizedBox(width: 8),
                       ChoiceChip(
-                        label: const Text('粘贴请求样本', style: TextStyle(fontSize: 12)),
+                        label: Text(AppLocalizations.of(context)!.rewriteDynamicAssistPasteSample, style: const TextStyle(fontSize: 12)),
                         selected: _useRawSample,
+                        showCheckmark: false,
+                        chipAnimationStyle: kQingChipNoJumpAnimation,
                         visualDensity: VisualDensity.compact,
                         onSelected: (_) {
                           setState(() => _useRawSample = true);
@@ -297,8 +303,8 @@ class _RewriteDynamicAssistSheetState extends State<RewriteDynamicAssistSheet> {
                         Expanded(
                           child: TextField(
                             controller: _recentSearchCtrl,
-                            decoration: const InputDecoration(
-                              hintText: '筛选最近抓包 URL / 方法…',
+                            decoration: InputDecoration(
+                              hintText: AppLocalizations.of(context)!.rewriteDynamicAssistFilterRecentHint,
                               prefixIcon: Icon(Icons.search_rounded, size: 18),
                               isDense: true,
                               border: OutlineInputBorder(),
@@ -308,7 +314,7 @@ class _RewriteDynamicAssistSheetState extends State<RewriteDynamicAssistSheet> {
                         ),
                         const SizedBox(width: 6),
                         IconButton(
-                          tooltip: '刷新抓包列表',
+                          tooltip: AppLocalizations.of(context)!.rewriteDynamicAssistRefreshFlowsTip,
                           onPressed: _loadingRecent ? null : _loadRecent,
                           icon: const Icon(Icons.refresh_rounded, size: 20),
                         ),
@@ -329,7 +335,7 @@ class _RewriteDynamicAssistSheetState extends State<RewriteDynamicAssistSheet> {
                           borderRadius: BorderRadius.circular(10),
                         ),
                         child: Text(
-                          '暂无最近抓包记录，可先发起一次请求或切换到「粘贴请求样本」。',
+                          AppLocalizations.of(context)!.rewriteDynamicAssistNoRecentFlows,
                           style: TextStyle(
                             fontSize: 12,
                             color: theme.colorScheme.onSurfaceVariant,
@@ -388,8 +394,8 @@ class _RewriteDynamicAssistSheetState extends State<RewriteDynamicAssistSheet> {
                                               .withValues(alpha: 0.16),
                                           borderRadius: BorderRadius.circular(4),
                                         ),
-                                        child: const Text(
-                                          '命中规则',
+                                        child: Text(
+                                          AppLocalizations.of(context)!.rewriteDynamicAssistMatchRule,
                                           style: TextStyle(
                                             fontSize: 10,
                                             fontWeight: FontWeight.w700,
@@ -421,8 +427,8 @@ class _RewriteDynamicAssistSheetState extends State<RewriteDynamicAssistSheet> {
                       minLines: 3,
                       maxLines: 6,
                       style: const TextStyle(fontSize: 12, fontFamily: 'monospace'),
-                      decoration: const InputDecoration(
-                        labelText: '粘贴原始请求（HTTP 报文 / JSON / Form / Query / Header）',
+                      decoration: InputDecoration(
+                        labelText: AppLocalizations.of(context)!.rewriteDynamicAssistPasteLabel,
                         hintText: '{"brand":"yt","waybill_no":"YT7624776398813"}',
                         border: OutlineInputBorder(),
                       ),
@@ -438,6 +444,8 @@ class _RewriteDynamicAssistSheetState extends State<RewriteDynamicAssistSheet> {
                             child: ChoiceChip(
                               label: Text(sc.$2, style: const TextStyle(fontSize: 11.5)),
                               selected: _scope == sc.$1,
+                              showCheckmark: false,
+                              chipAnimationStyle: kQingChipNoJumpAnimation,
                               visualDensity: VisualDensity.compact,
                               onSelected: (_) {
                                 setState(() => _scope = sc.$1);
@@ -455,8 +463,8 @@ class _RewriteDynamicAssistSheetState extends State<RewriteDynamicAssistSheet> {
                   TextField(
                     controller: _targetCtrl,
                     decoration: InputDecoration(
-                      labelText: '按目标值 / 字段名反查变量',
-                      hintText: '输入请求中的单号、ID 或字段名…',
+                      labelText: AppLocalizations.of(context)!.rewriteDynamicAssistLookupLabel,
+                      hintText: AppLocalizations.of(context)!.rewriteDynamicAssistLookupHint,
                       prefixIcon: const Icon(Icons.manage_search_rounded, size: 19),
                       suffixIcon: _targetCtrl.text.isNotEmpty
                           ? IconButton(
@@ -506,10 +514,12 @@ class _RewriteDynamicAssistSheetState extends State<RewriteDynamicAssistSheet> {
                                 ),
                                 if (_selListExpr.isNotEmpty)
                                   FilterChip(
-                                    label: const Text('输出数组 | list',
+                                    label: Text(AppLocalizations.of(context)!.rewriteDynamicAssistOutputList,
                                         style: TextStyle(fontSize: 11)),
                                     visualDensity: VisualDensity.compact,
                                     selected: _useList,
+                                    showCheckmark: false,
+                                    chipAnimationStyle: kQingChipNoJumpAnimation,
                                     onSelected: (v) {
                                       setState(() => _useList = v);
                                       _runInspect();
@@ -519,7 +529,7 @@ class _RewriteDynamicAssistSheetState extends State<RewriteDynamicAssistSheet> {
                             ),
                             const SizedBox(height: 4),
                             Text(
-                              '实时取值：${_useList ? _selRenderedList : _selRendered}',
+                              AppLocalizations.of(context)!.rewriteDynamicAssistLiveVal(_useList ? _selRenderedList : _selRendered),
                               maxLines: 2,
                               overflow: TextOverflow.ellipsis,
                               style: const TextStyle(
@@ -540,7 +550,7 @@ class _RewriteDynamicAssistSheetState extends State<RewriteDynamicAssistSheet> {
                                   ),
                                   onPressed: _smartReplaceInBody,
                                   icon: const Icon(Icons.find_replace_rounded, size: 16),
-                                  label: const Text('智能替换正文值',
+                                  label: Text(AppLocalizations.of(context)!.rewriteDynamicAssistSmartReplaceBtn,
                                       style: TextStyle(fontSize: 12)),
                                 ),
                                 FilledButton.tonalIcon(
@@ -549,7 +559,7 @@ class _RewriteDynamicAssistSheetState extends State<RewriteDynamicAssistSheet> {
                                   ),
                                   onPressed: _insertToBody,
                                   icon: const Icon(Icons.add_rounded, size: 16),
-                                  label: const Text('追加到正文',
+                                  label: Text(AppLocalizations.of(context)!.rewriteDynamicAssistAppendBodyBtn,
                                       style: TextStyle(fontSize: 12)),
                                 ),
                                 OutlinedButton.icon(
@@ -558,10 +568,10 @@ class _RewriteDynamicAssistSheetState extends State<RewriteDynamicAssistSheet> {
                                   ),
                                   onPressed: () {
                                     Clipboard.setData(ClipboardData(text: _activeExpr));
-                                    _snack('已复制 $_activeExpr');
+                                    _snack(AppLocalizations.of(context)!.commonCopiedLabel(_activeExpr));
                                   },
                                   icon: const Icon(Icons.copy_rounded, size: 15),
-                                  label: const Text('复制', style: TextStyle(fontSize: 12)),
+                                  label: Text(AppLocalizations.of(context)!.commonCopy, style: const TextStyle(fontSize: 12)),
                                 ),
                               ],
                             ),
@@ -606,8 +616,8 @@ class _RewriteDynamicAssistSheetState extends State<RewriteDynamicAssistSheet> {
                               const SizedBox(width: 6),
                               Text(
                                 res.templateError.isNotEmpty
-                                    ? '模板试算失败'
-                                    : '模板试算通过（同源内核渲染）',
+                                    ? AppLocalizations.of(context)!.rewriteDynamicAssistPreviewFail
+                                    : AppLocalizations.of(context)!.rewriteDynamicAssistPreviewOk,
                                 style: TextStyle(
                                   fontSize: 12,
                                   fontWeight: FontWeight.w700,
@@ -622,7 +632,7 @@ class _RewriteDynamicAssistSheetState extends State<RewriteDynamicAssistSheet> {
                                   visualDensity: VisualDensity.compact,
                                 ),
                                 onPressed: _runInspect,
-                                child: const Text('重新试算',
+                                child: Text(AppLocalizations.of(context)!.rewriteDynamicAssistRetryPreview,
                                     style: TextStyle(fontSize: 11.5)),
                               ),
                             ],
@@ -646,7 +656,7 @@ class _RewriteDynamicAssistSheetState extends State<RewriteDynamicAssistSheet> {
                   if (res != null && res.matches.isNotEmpty) ...[
                     const SizedBox(height: 12),
                     Text(
-                      '反查命中（${res.matches.length} 项，点击选中）',
+                      AppLocalizations.of(context)!.rewriteDynamicAssistMatchesSec(res.matches.length),
                       style: const TextStyle(
                           fontSize: 12.5, fontWeight: FontWeight.w700),
                     ),
@@ -689,7 +699,7 @@ class _RewriteDynamicAssistSheetState extends State<RewriteDynamicAssistSheet> {
                   if (res != null && res.groups.isNotEmpty) ...[
                     const SizedBox(height: 12),
                     Text(
-                      '可用变量树（共 ${res.totalVars} 项，点击选用）',
+                      AppLocalizations.of(context)!.rewriteDynamicAssistVarsTreeSec(res.totalVars),
                       style: const TextStyle(
                           fontSize: 12.5, fontWeight: FontWeight.w700),
                     ),

@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:typed_data';
 import 'kernel_api.dart';
+import '../state/locale_controller.dart';
 
 /// 解析 Cookie 请求头（`a=1; b=2`）为键值列表。
 List<(String name, String value)> parseRequestCookies(
@@ -1368,7 +1369,7 @@ class BreakpointImportOutcome {
 }
 
 String _uniqFullWidthName(String base, bool Function(String) exists) {
-  final clean = base.trim().isEmpty ? '未命名' : base.trim();
+  final clean = base.trim().isEmpty ? LocaleController.currentL10n.commonUnnamed : base.trim();
   if (!exists(clean)) return clean;
   var n = 1;
   while (exists('$clean（$n）')) {
@@ -1387,7 +1388,7 @@ BreakpointImportOutcome importBreakpointsConfigJson({
   try {
     decoded = jsonDecode(rawText);
   } catch (e) {
-    return BreakpointImportOutcome(ok: false, error: '文件不是合法 JSON：$e');
+    return BreakpointImportOutcome(ok: false, error: LocaleController.currentL10n.breakpointImportInvalidJson('$e'));
   }
   List<dynamic>? rawItems;
   List<dynamic> rawFolders = const [];
@@ -1402,7 +1403,7 @@ BreakpointImportOutcome importBreakpointsConfigJson({
     }
   }
   if (rawItems == null) {
-    return const BreakpointImportOutcome(ok: false, error: '文件中未找到断点规则列表');
+    return BreakpointImportOutcome(ok: false, error: LocaleController.currentL10n.breakpointImportNoList);
   }
 
   final nextFolders = List<String>.from(existingFolders);
@@ -1451,7 +1452,7 @@ BreakpointImportOutcome importBreakpointsConfigJson({
   }
 
   if (imported == 0) {
-    return const BreakpointImportOutcome(ok: false, error: '没有可导入的有效断点规则');
+    return BreakpointImportOutcome(ok: false, error: LocaleController.currentL10n.breakpointImportEmpty);
   }
   return BreakpointImportOutcome(
     ok: true,

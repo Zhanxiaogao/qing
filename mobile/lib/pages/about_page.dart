@@ -9,6 +9,8 @@ import '../state/update_controller.dart';
 import '../theme/qing_theme.dart';
 import '../widgets/glass_nav_bar.dart';
 import '../widgets/qing_ui_kit.dart';
+import '../l10n/generated/app_localizations.dart';
+import '../state/locale_controller.dart';
 
 /// 独立二级「关于」页面：
 /// - 展示品牌图标、版本、运行平台、设备型号、Go 内核信息与签名状态；
@@ -59,22 +61,22 @@ class _AboutPageState extends State<AboutPage> {
       'Platform: ${info.platformLabel}',
       'Device: ${info.deviceDisplayName}',
       'Signing: ${info.signingLabel}',
-      'Mode: ${prefs.mode == "collaborative" ? "协同模式 (${prefs.collabAddr})" : "本机单体模式"}',
-      'Core: ${status.coreRunning ? "已就绪" : "未启动"}${goVer.isNotEmpty ? " ($goVer)" : ""}',
-      'TUN: ${status.tunRunning ? "运行中" : "已停止"}（活跃 ${status.activeConns} / 累计 ${status.totalConns}）',
+      'Mode: ${prefs.mode == "collaborative" ? LocaleController.currentL10n.diagnosticsValCollabAddr(prefs.collabAddr) : LocaleController.currentL10n.diagnosticsValLocal}',
+      'Core: ${status.coreRunning ? LocaleController.currentL10n.commonReady : LocaleController.currentL10n.commonNotStarted}${goVer.isNotEmpty ? " ($goVer)" : ""}',
+      'TUN: ${status.tunRunning ? LocaleController.currentL10n.commonRunning : LocaleController.currentL10n.commonStopped} (${LocaleController.currentL10n.diagnosticsValConns(status.activeConns, status.totalConns)})',
       'API: ${status.apiAddr} · Proxy: ${status.proxyAddr}',
-      'Network: ${status.underlyingNetwork.isNotEmpty ? status.underlyingNetwork : "检测中"}',
+      'Network: ${status.underlyingNetwork.isNotEmpty ? status.underlyingNetwork : LocaleController.currentL10n.diagnosticsValDetecting}',
       'License: ${QingAppConstants.licenseName}',
       'Repo: ${QingAppConstants.repoUrl}',
     ];
     return lines.join('\n');
   }
 
-  Future<void> _copyEnvInfo({String message = '已复制版本与环境信息'}) async {
+  Future<void> _copyEnvInfo({String? message}) async {
     await Clipboard.setData(ClipboardData(text: _buildEnvSummary()));
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(message)),
+      SnackBar(content: Text(message ?? LocaleController.currentL10n.aboutCopiedEnv)),
     );
   }
 
@@ -85,17 +87,17 @@ class _AboutPageState extends State<AboutPage> {
     try {
       final res = await NativeBridge.openExternalUrl(url);
       if (res['ok'] == true) return;
-      final err = (res['error'] as String?)?.trim() ?? '无法打开浏览器';
+      final err = (res['error'] as String?)?.trim() ?? LocaleController.currentL10n.aboutCannotOpenBrowser;
       await Clipboard.setData(ClipboardData(text: url));
       if (!mounted) return;
       messenger.showSnackBar(
-        SnackBar(content: Text('$err，已将链接复制到剪贴板')),
+        SnackBar(content: Text(LocaleController.currentL10n.aboutCopiedLinkSuffix(err))),
       );
     } catch (_) {
       await Clipboard.setData(ClipboardData(text: url));
       if (!mounted) return;
       messenger.showSnackBar(
-        const SnackBar(content: Text('无法调用系统浏览器，已将链接复制到剪贴板')),
+        SnackBar(content: Text(LocaleController.currentL10n.aboutNoBrowserCopied)),
       );
     }
   }
@@ -158,24 +160,24 @@ class _AboutPageState extends State<AboutPage> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const QingSheetHeader(
-                title: '问题反馈',
-                subtitle: '提 Issue 时附上环境信息可显著加快定位速度',
+              QingSheetHeader(
+                title: AppLocalizations.of(ctx)!.aboutFeedbackTitle,
+                subtitle: AppLocalizations.of(ctx)!.aboutFeedbackSub,
               ),
               const SizedBox(height: 6),
               ListTile(
                 contentPadding: EdgeInsets.zero,
                 leading: const Icon(Icons.copy_all_rounded),
-                title: const Text('复制环境信息并前往反馈'),
-                subtitle: const Text('自动复制版本、机型、ABI 与内核状态后打开 GitHub Issues'),
+                title: Text(AppLocalizations.of(ctx)!.aboutCopyEnvOpenIssue),
+                subtitle: Text(AppLocalizations.of(ctx)!.aboutCopyEnvOpenIssueSub),
                 onTap: () => Navigator.pop(ctx, 'copy_and_open'),
               ),
               const Divider(height: 1),
               ListTile(
                 contentPadding: EdgeInsets.zero,
                 leading: const Icon(Icons.open_in_new_rounded),
-                title: const Text('直接打开 GitHub Issues'),
-                subtitle: const Text('前往问题与建议模板选择页'),
+                title: Text(AppLocalizations.of(ctx)!.aboutOpenIssuesDirect),
+                subtitle: Text(AppLocalizations.of(ctx)!.aboutOpenIssuesDirectSub),
                 onTap: () => Navigator.pop(ctx, 'open'),
               ),
             ],
@@ -185,7 +187,7 @@ class _AboutPageState extends State<AboutPage> {
     );
     if (!mounted || action == null) return;
     if (action == 'copy_and_open') {
-      await _copyEnvInfo(message: '已复制环境信息，正在打开 GitHub Issues');
+      await _copyEnvInfo(message: LocaleController.currentL10n.aboutCopiedEnvOpening);
     }
     await _openUrl(QingAppConstants.issuesNewUrl);
   }
@@ -229,19 +231,19 @@ class _AboutPageState extends State<AboutPage> {
         final lastRes = widget.updateCtrl.lastResult;
 
         final checkSubtitle = widget.updateCtrl.checking
-            ? '正在查询 GitHub 最新正式版…'
+            ? AppLocalizations.of(context)!.aboutCheckingRelease
             : lastRes == null
-                ? '上次检查：${formatRelativeCheckTime(lastCheck)}'
+                ? AppLocalizations.of(context)!.aboutLastCheck(formatRelativeCheckTime(lastCheck))
                 : lastRes.ok
                     ? (lastRes.hasUpdate
-                        ? '发现新版本 ${formatVersionTag(lastRes.latestVersion)} · ${formatRelativeCheckTime(lastCheck)}'
+                        ? AppLocalizations.of(context)!.aboutNewVerFound(formatVersionTag(lastRes.latestVersion), formatRelativeCheckTime(lastCheck))
                         : lastRes.currentIsDev
-                            ? '当前为开发构建，最新正式版 ${formatVersionTag(lastRes.latestVersion)}'
-                            : '已是最新版本 · ${formatRelativeCheckTime(lastCheck)}')
-                    : '上次检查失败 · 点击重新检查';
+                            ? AppLocalizations.of(context)!.aboutDevBuildLatest(formatVersionTag(lastRes.latestVersion))
+                            : AppLocalizations.of(context)!.aboutUpToDate(formatRelativeCheckTime(lastCheck)))
+                    : AppLocalizations.of(context)!.aboutLastCheckFailed;
 
         return Scaffold(
-          appBar: AppBar(title: const Text('关于')),
+          appBar: AppBar(title: Text(AppLocalizations.of(context)!.aboutTitle)),
           body: ListView(
             padding: const EdgeInsets.fromLTRB(12, 10, 12, 32),
             children: [
@@ -276,7 +278,7 @@ class _AboutPageState extends State<AboutPage> {
                           ),
                           if (hasUpdate)
                             QingBadgeTag(
-                              text: '新版本 $pendingVer',
+                              text: AppLocalizations.of(context)!.settingsNewVersionBadge(pendingVer),
                               color: const Color(0xFFDC2626),
                             ),
                         ],
@@ -320,10 +322,10 @@ class _AboutPageState extends State<AboutPage> {
                                 ),
                           label: Text(
                             widget.updateCtrl.checking
-                                ? '正在检查更新…'
+                                ? AppLocalizations.of(context)!.aboutCheckingBtn
                                 : (hasUpdate
-                                    ? '查看新版本 $pendingVer'
-                                    : '检查更新'),
+                                    ? AppLocalizations.of(context)!.aboutViewNewVer(pendingVer)
+                                    : AppLocalizations.of(context)!.aboutCheckUpdates),
                             style: const TextStyle(fontWeight: FontWeight.w700),
                           ),
                         ),
@@ -359,9 +361,9 @@ class _AboutPageState extends State<AboutPage> {
                         children: [
                           Icon(Icons.devices_rounded, color: accent, size: 19),
                           const SizedBox(width: 8),
-                          const Expanded(
+                          Expanded(
                             child: Text(
-                              '版本与环境信息',
+                              AppLocalizations.of(context)!.aboutEnvCardTitle,
                               style: TextStyle(
                                 fontSize: 14.5,
                                 fontWeight: FontWeight.w700,
@@ -374,36 +376,36 @@ class _AboutPageState extends State<AboutPage> {
                             ),
                             onPressed: _copyEnvInfo,
                             icon: const Icon(Icons.copy_rounded, size: 15),
-                            label: const Text('复制环境'),
+                            label: Text(AppLocalizations.of(context)!.aboutCopyEnvShort),
                           ),
                         ],
                       ),
                       const SizedBox(height: 4),
-                      _MetaRow(label: '当前版本', value: info.versionLabel),
+                      _MetaRow(label: AppLocalizations.of(context)!.aboutLblVersion, value: info.versionLabel),
                       _MetaRow(
-                        label: '应用包名',
+                        label: AppLocalizations.of(context)!.aboutLblPackage,
                         value: info.packageName.isNotEmpty
                             ? info.packageName
                             : 'com.qing.proxy',
                         mono: true,
                       ),
-                      _MetaRow(label: '运行平台', value: info.platformLabel),
-                      _MetaRow(label: '设备型号', value: info.deviceDisplayName),
+                      _MetaRow(label: AppLocalizations.of(context)!.aboutLblPlatform, value: info.platformLabel),
+                      _MetaRow(label: AppLocalizations.of(context)!.aboutLblDevice, value: info.deviceDisplayName),
                       _MetaRow(
-                        label: '运行模式',
+                        label: AppLocalizations.of(context)!.diagnosticsLblMode,
                         value: prefs.mode == 'collaborative'
-                            ? '桌面端协同'
-                            : '本机单体',
+                            ? AppLocalizations.of(context)!.aboutValDesktopCollab
+                            : AppLocalizations.of(context)!.aboutValLocalStandalone,
                       ),
                       _MetaRow(
-                        label: '内核引擎',
+                        label: AppLocalizations.of(context)!.aboutLblCoreEngine,
                         value: status.coreRunning
-                            ? '已就绪${(_healthMeta?.goVersion.isNotEmpty ?? false) ? " · ${_healthMeta!.goVersion}" : ""}'
-                            : '未启动',
+                            ? '${AppLocalizations.of(context)!.commonReady}${(_healthMeta?.goVersion.isNotEmpty ?? false) ? ' · ${_healthMeta!.goVersion}' : ''}'
+                            : AppLocalizations.of(context)!.commonNotStarted,
                         mono: _healthMeta?.goVersion.isNotEmpty ?? false,
                       ),
                       _MetaRow(
-                        label: '签名状态',
+                        label: AppLocalizations.of(context)!.aboutLblSignature,
                         value: info.signingLabel,
                         valueColor: info.signingKind == 'debug'
                             ? (isDark
@@ -411,8 +413,8 @@ class _AboutPageState extends State<AboutPage> {
                                 : const Color(0xFFB45309))
                             : null,
                       ),
-                      const _MetaRow(
-                        label: '开源协议',
+                      _MetaRow(
+                        label: AppLocalizations.of(context)!.aboutLblLicense,
                         value: QingAppConstants.licenseName,
                         showDivider: false,
                       ),
@@ -431,9 +433,9 @@ class _AboutPageState extends State<AboutPage> {
                         Icons.autorenew_rounded,
                         color: accent,
                       ),
-                      title: const Text('启动时自动检查更新'),
-                      subtitle: const Text(
-                        '每 24 小时最多静默检查一次正式版，仅显示提示徽章不弹窗打扰',
+                      title: Text(AppLocalizations.of(context)!.aboutAutoCheckTitle),
+                      subtitle: Text(
+                        AppLocalizations.of(context)!.aboutAutoCheckSub,
                         style: TextStyle(fontSize: 12),
                       ),
                       value: widget.updateCtrl.autoCheckEnabled,
@@ -445,12 +447,12 @@ class _AboutPageState extends State<AboutPage> {
                         dense: true,
                         leading: const Icon(Icons.notifications_paused_outlined),
                         title: Text(
-                          '已忽略版本 ${widget.updateCtrl.ignoredVersion}',
+                          AppLocalizations.of(context)!.aboutIgnoredVerTitle(widget.updateCtrl.ignoredVersion),
                         ),
-                        subtitle: const Text('不再在设置卡片与导航栏显示该版本提醒'),
+                        subtitle: Text(AppLocalizations.of(context)!.aboutIgnoredVerSub),
                         trailing: TextButton(
                           onPressed: widget.updateCtrl.clearIgnoredVersion,
-                          child: const Text('恢复提醒'),
+                          child: Text(AppLocalizations.of(context)!.permissionsRestoreReminder),
                         ),
                       ),
                     ],
@@ -465,7 +467,7 @@ class _AboutPageState extends State<AboutPage> {
                   children: [
                     ListTile(
                       leading: const Icon(Icons.code_rounded),
-                      title: const Text('GitHub 项目主页'),
+                      title: Text(AppLocalizations.of(context)!.aboutGithubHome),
                       subtitle: const Text('github.com/qover12/qing'),
                       trailing: const Icon(Icons.open_in_new_rounded, size: 18),
                       onTap: () => _openUrl(QingAppConstants.repoUrl),
@@ -473,32 +475,32 @@ class _AboutPageState extends State<AboutPage> {
                     const Divider(height: 1),
                     ListTile(
                       leading: const Icon(Icons.new_releases_outlined),
-                      title: const Text('Releases 发行页'),
-                      subtitle: const Text('查看全部历史版本、校验和与多平台安装包'),
+                      title: Text(AppLocalizations.of(context)!.aboutReleasesPage),
+                      subtitle: Text(AppLocalizations.of(context)!.aboutReleasesSub),
                       trailing: const Icon(Icons.open_in_new_rounded, size: 18),
                       onTap: () => _openUrl(QingAppConstants.releasesUrl),
                     ),
                     const Divider(height: 1),
                     ListTile(
                       leading: const Icon(Icons.bug_report_outlined),
-                      title: const Text('问题反馈'),
-                      subtitle: const Text('提交 Bug 报告或功能建议（支持附带环境信息）'),
+                      title: Text(AppLocalizations.of(context)!.aboutFeedbackTitle),
+                      subtitle: Text(AppLocalizations.of(context)!.aboutFeedbackItemSub),
                       trailing: const Icon(Icons.chevron_right_rounded),
                       onTap: _showFeedbackMenu,
                     ),
                     const Divider(height: 1),
                     ListTile(
                       leading: const Icon(Icons.gavel_rounded),
-                      title: const Text('开源许可'),
-                      subtitle: const Text('MIT 协议、第三方组件声明与 Flutter 依赖许可'),
+                      title: Text(AppLocalizations.of(context)!.aboutLicensesTitle),
+                      subtitle: Text(AppLocalizations.of(context)!.aboutLicensesSub),
                       trailing: const Icon(Icons.chevron_right_rounded),
                       onTap: _openLicensesPage,
                     ),
                     const Divider(height: 1),
                     ListTile(
                       leading: const Icon(Icons.privacy_tip_outlined),
-                      title: const Text('隐私与合规说明'),
-                      subtitle: const Text('本地抓包数据说明、无遥测政策与免责声明'),
+                      title: Text(AppLocalizations.of(context)!.aboutPrivacyTitle),
+                      subtitle: Text(AppLocalizations.of(context)!.aboutPrivacySub),
                       trailing: const Icon(Icons.chevron_right_rounded),
                       onTap: _openPrivacyPage,
                     ),
@@ -520,7 +522,7 @@ class _AboutPageState extends State<AboutPage> {
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      '${info.versionLabel} · 仅限合法授权调试使用',
+                      AppLocalizations.of(context)!.aboutFooterTagline(info.versionLabel),
                       style: TextStyle(
                         fontSize: 11,
                         color: theme.colorScheme.onSurfaceVariant
@@ -622,7 +624,7 @@ class _MetaRow extends StatelessWidget {
           onLongPress: () {
             Clipboard.setData(ClipboardData(text: value));
             ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(content: Text('已复制$label：$value')),
+              SnackBar(content: Text(AppLocalizations.of(context)!.aboutCopiedKv(label, value))),
             );
           },
           child: Padding(
@@ -692,19 +694,19 @@ class _UpdateResultSheet extends StatelessWidget {
     if (!result.ok) {
       bannerColor = const Color(0xFFDC2626);
       bannerIcon = Icons.error_outline_rounded;
-      bannerTitle = result.rateLimited ? '请求频率受限' : '检查更新失败';
+      bannerTitle = result.rateLimited ? AppLocalizations.of(context)!.aboutRateLimited : AppLocalizations.of(context)!.aboutCheckFailedTitle;
     } else if (result.hasUpdate) {
       bannerColor = const Color(0xFF16A34A);
       bannerIcon = Icons.system_update_rounded;
-      bannerTitle = '发现新版本 $latestTag';
+      bannerTitle = AppLocalizations.of(context)!.aboutFoundNewVer(latestTag);
     } else if (result.currentIsDev) {
       bannerColor = const Color(0xFFD97706);
       bannerIcon = Icons.science_outlined;
-      bannerTitle = '当前为开发构建 · 最新正式版 $latestTag';
+      bannerTitle = AppLocalizations.of(context)!.aboutDevBuildBadge(latestTag);
     } else {
       bannerColor = const Color(0xFF16A34A);
       bannerIcon = Icons.verified_rounded;
-      bannerTitle = '当前已是最新版本';
+      bannerTitle = AppLocalizations.of(context)!.aboutUpToDateTitle;
     }
 
     final pkgs =
@@ -730,9 +732,9 @@ class _UpdateResultSheet extends StatelessWidget {
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
             child: Row(
               children: [
-                const Expanded(
+                Expanded(
                   child: Text(
-                    '检查更新',
+                    AppLocalizations.of(context)!.aboutCheckUpdates,
                     style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
                   ),
                 ),
@@ -742,7 +744,7 @@ class _UpdateResultSheet extends StatelessWidget {
                   ),
                   onPressed: onRecheck,
                   icon: const Icon(Icons.refresh_rounded, size: 16),
-                  label: const Text('重新检查'),
+                  label: Text(AppLocalizations.of(context)!.aboutRecheck),
                 ),
               ],
             ),
@@ -806,10 +808,10 @@ class _UpdateResultSheet extends StatelessWidget {
                   spacing: 6,
                   runSpacing: 6,
                   children: [
-                    _InfoPill(label: '当前 $curTag'),
-                    if (result.ok) _InfoPill(label: '最新 $latestTag'),
-                    if (pubDate.isNotEmpty) _InfoPill(label: '发布 $pubDate'),
-                    if (primaryAbi.isNotEmpty) _InfoPill(label: '架构 $primaryAbi'),
+                    _InfoPill(label: AppLocalizations.of(context)!.aboutPillCurrent(curTag)),
+                    if (result.ok) _InfoPill(label: AppLocalizations.of(context)!.aboutPillLatest(latestTag)),
+                    if (pubDate.isNotEmpty) _InfoPill(label: AppLocalizations.of(context)!.aboutPillPublished(pubDate)),
+                    if (primaryAbi.isNotEmpty) _InfoPill(label: AppLocalizations.of(context)!.aboutPillAbi(primaryAbi)),
                   ],
                 ),
 
@@ -818,8 +820,8 @@ class _UpdateResultSheet extends StatelessWidget {
                   const SizedBox(height: 16),
                   Text(
                     recPkgs.isNotEmpty
-                        ? '推荐下载（已匹配当前设备架构，通过浏览器下载）'
-                        : '发行产物（未匹配到当前架构专属包）',
+                        ? AppLocalizations.of(context)!.aboutRecDownloads
+                        : AppLocalizations.of(context)!.aboutAllDownloads,
                     style: TextStyle(
                       fontSize: 12.5,
                       fontWeight: FontWeight.w700,
@@ -836,7 +838,7 @@ class _UpdateResultSheet extends StatelessWidget {
                   if (hasUnsignedRec) ...[
                     const SizedBox(height: 4),
                     Text(
-                      '提示：当前产物标注为未签名（unsigned），无法直接覆盖安装正式签名版；安装前请核对签名来源。',
+                      AppLocalizations.of(context)!.aboutUnsignedWarn,
                       style: TextStyle(
                         fontSize: 11.5,
                         height: 1.4,
@@ -854,7 +856,7 @@ class _UpdateResultSheet extends StatelessWidget {
                         tilePadding: EdgeInsets.zero,
                         childrenPadding: const EdgeInsets.only(bottom: 4),
                         title: Text(
-                          '其他平台产物（${otherPkgs.length} 项）',
+                          AppLocalizations.of(context)!.aboutOtherPlatforms(otherPkgs.length),
                           style: TextStyle(
                             fontSize: 12.5,
                             fontWeight: FontWeight.w600,
@@ -883,7 +885,7 @@ class _UpdateResultSheet extends StatelessWidget {
                     crossAxisAlignment: WrapCrossAlignment.center,
                     children: [
                       Text(
-                        '完整性校验',
+                        AppLocalizations.of(context)!.aboutChecksumTitle,
                         style: TextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.w600,
@@ -910,7 +912,7 @@ class _UpdateResultSheet extends StatelessWidget {
                 if (result.ok && result.notes.isNotEmpty) ...[
                   const SizedBox(height: 16),
                   Text(
-                    '更新说明',
+                    AppLocalizations.of(context)!.aboutReleaseNotesTitle,
                     style: TextStyle(
                       fontSize: 12.5,
                       fontWeight: FontWeight.w700,
@@ -960,11 +962,11 @@ class _UpdateResultSheet extends StatelessWidget {
                         Navigator.pop(ctx);
                         ScaffoldMessenger.of(context).showSnackBar(
                           SnackBar(
-                            content: Text('已忽略版本 $latestTag'),
+                            content: Text(AppLocalizations.of(context)!.aboutIgnoredVerTitle(latestTag)),
                           ),
                         );
                       },
-                      child: const Text('忽略此版本'),
+                      child: Text(AppLocalizations.of(context)!.aboutIgnoreVerBtn),
                     ),
                   ),
                   const SizedBox(width: 10),
@@ -984,8 +986,8 @@ class _UpdateResultSheet extends StatelessWidget {
                     icon: const Icon(Icons.open_in_new_rounded, size: 17),
                     label: Text(
                       result.ok && result.hasUpdate
-                          ? '前往 Release 页面'
-                          : '前往 Releases 页面',
+                          ? AppLocalizations.of(context)!.aboutOpenReleaseOne
+                          : AppLocalizations.of(context)!.aboutOpenReleasesAll,
                     ),
                   ),
                 ),
@@ -1078,10 +1080,10 @@ class _AssetDownloadTile extends StatelessWidget {
                   crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
                     if (emphasize)
-                      QingBadgeTag(text: '推荐', color: accent),
+                      QingBadgeTag(text: AppLocalizations.of(context)!.aboutRecommendedBadge, color: accent),
                     if (asset.unsigned)
-                      const QingBadgeTag(
-                        text: '未签名',
+                      QingBadgeTag(
+                        text: AppLocalizations.of(context)!.aboutUnsignedBadge,
                         color: Color(0xFFD97706),
                       ),
                     if (sz.isNotEmpty)
@@ -1107,7 +1109,7 @@ class _AssetDownloadTile extends StatelessWidget {
                 padding: const EdgeInsets.symmetric(horizontal: 12),
               ),
               onPressed: onDownload,
-              child: const Text('下载'),
+              child: Text(AppLocalizations.of(context)!.aboutDownloadBtn),
             )
           else
             OutlinedButton(
@@ -1116,7 +1118,7 @@ class _AssetDownloadTile extends StatelessWidget {
                 padding: const EdgeInsets.symmetric(horizontal: 12),
               ),
               onPressed: onDownload,
-              child: const Text('下载'),
+              child: Text(AppLocalizations.of(context)!.aboutDownloadBtn),
             ),
         ],
       ),
@@ -1537,7 +1539,7 @@ class _LicensesHubPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('开源许可')),
+      appBar: AppBar(title: Text(AppLocalizations.of(context)!.aboutLicensesTitle)),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(12, 10, 12, 24),
         children: [
@@ -1546,8 +1548,8 @@ class _LicensesHubPage extends StatelessWidget {
               children: [
                 ListTile(
                   leading: const Icon(Icons.description_outlined),
-                  title: const Text('项目开源协议（MIT License）'),
-                  subtitle: const Text('读取 APK 内置的 LICENSE 全文'),
+                  title: Text(AppLocalizations.of(context)!.aboutLicMitTitle),
+                  subtitle: Text(AppLocalizations.of(context)!.aboutLicMitSub),
                   trailing: const Icon(Icons.chevron_right_rounded),
                   onTap: () => _openNotice(
                     context,
@@ -1558,21 +1560,21 @@ class _LicensesHubPage extends StatelessWidget {
                 const Divider(height: 1),
                 ListTile(
                   leading: const Icon(Icons.layers_outlined),
-                  title: const Text('第三方开源组件声明'),
-                  subtitle: const Text('读取 APK 内置的 THIRD_PARTY_NOTICES.md'),
+                  title: Text(AppLocalizations.of(context)!.aboutLicThirdTitle),
+                  subtitle: Text(AppLocalizations.of(context)!.aboutLicThirdSub),
                   trailing: const Icon(Icons.chevron_right_rounded),
                   onTap: () => _openNotice(
                     context,
                     'THIRD_PARTY_NOTICES.md',
-                    '第三方开源组件声明',
+                    AppLocalizations.of(context)!.aboutLicThirdTitle,
                     renderMarkdown: true,
                   ),
                 ),
                 const Divider(height: 1),
                 ListTile(
                   leading: const Icon(Icons.flutter_dash_rounded),
-                  title: const Text('Flutter 与 Dart 依赖许可'),
-                  subtitle: const Text('查看框架与社区依赖库的完整授权文本'),
+                  title: Text(AppLocalizations.of(context)!.aboutLicFlutterTitle),
+                  subtitle: Text(AppLocalizations.of(context)!.aboutLicFlutterSub),
                   trailing: const Icon(Icons.chevron_right_rounded),
                   onTap: () {
                     showLicensePage(
@@ -1591,7 +1593,7 @@ class _LicensesHubPage extends StatelessWidget {
           Card(
             child: ListTile(
               leading: const Icon(Icons.open_in_new_rounded),
-              title: const Text('在线查看源代码仓库'),
+              title: Text(AppLocalizations.of(context)!.aboutLicRepoOnline),
               subtitle: const Text('github.com/qover12/qing'),
               onTap: () => onOpenUrl(QingAppConstants.repoUrl),
             ),
@@ -1643,14 +1645,14 @@ class _NoticeAssetViewerPageState extends State<_NoticeAssetViewerPage> {
         });
       } else {
         setState(() {
-          _error = (res['error'] as String?) ?? '未能读取许可文件';
+          _error = (res['error'] as String?) ?? LocaleController.currentL10n.aboutLicReadFail;
           _loading = false;
         });
       }
     } catch (e) {
       if (!mounted) return;
       setState(() {
-        _error = '读取许可文件失败：$e';
+        _error = '${LocaleController.currentL10n.aboutLicReadFail}: $e';
         _loading = false;
       });
     }
@@ -1665,7 +1667,7 @@ class _NoticeAssetViewerPageState extends State<_NoticeAssetViewerPage> {
         actions: [
           if (!_loading && _content.isNotEmpty && widget.renderMarkdown)
             IconButton(
-              tooltip: _markdownMode ? '查看原文' : '排版视图',
+              tooltip: _markdownMode ? AppLocalizations.of(context)!.aboutLicViewRaw : AppLocalizations.of(context)!.aboutLicViewMd,
               icon: Icon(
                 _markdownMode ? Icons.code_rounded : Icons.article_outlined,
               ),
@@ -1673,12 +1675,12 @@ class _NoticeAssetViewerPageState extends State<_NoticeAssetViewerPage> {
             ),
           if (!_loading && _content.isNotEmpty)
             IconButton(
-              tooltip: '复制全文',
+              tooltip: AppLocalizations.of(context)!.aboutLicCopyAll,
               icon: const Icon(Icons.copy_rounded),
               onPressed: () {
                 Clipboard.setData(ClipboardData(text: _content));
                 ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text('已复制许可全文')),
+                  SnackBar(content: Text(AppLocalizations.of(context)!.aboutLicCopiedAll)),
                 );
               },
             ),
@@ -1726,48 +1728,45 @@ class _PrivacyCompliancePage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('隐私与合规说明')),
+      appBar: AppBar(title: Text(AppLocalizations.of(context)!.aboutPrivacyTitle)),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(12, 10, 12, 28),
         children: [
-          const _PolicyCard(
+          _PolicyCard(
             icon: Icons.phonelink_lock_rounded,
-            title: '本地抓包与零上传',
-            body: '本工具的所有流量捕获、HTTPS 解密、规则重写与会话历史默认均在你的设备本地处理与存储，不会向开发者或任何第三方服务器上传抓包内容。在协同模式下，流量仅发送至你主动配对的桌面端地址。',
+            title: AppLocalizations.of(context)!.aboutPrivLocalTitle,
+            body: AppLocalizations.of(context)!.aboutPrivLocalBody,
           ),
           const SizedBox(height: 10),
-          const _PolicyCard(
+          _PolicyCard(
             icon: Icons.analytics_outlined,
-            title: '无遥测与广告',
-            body: '应用不包含任何广告 SDK、行为埋点、崩溃遥测或设备画像上报逻辑。所有运行偏好（主题、强调色、过滤规则、配对信息等）均仅保存在本机应用私有目录中。',
+            title: AppLocalizations.of(context)!.aboutPrivNoTelTitle,
+            body: AppLocalizations.of(context)!.aboutPrivNoTelBody,
           ),
           const SizedBox(height: 10),
-          const _PolicyCard(
+          _PolicyCard(
             icon: Icons.cloud_sync_outlined,
-            title: '检查更新联网说明',
-            body: '仅在启用「启动时自动检查更新」或你手动点击「检查更新」时，应用才会向 GitHub 官方接口（api.github.com）发起一次只读 GET 请求以获取最新正式版信息；不携带任何账号凭据、设备唯一标识或抓包数据。你可随时在「关于」页关闭自动检查。',
+            title: AppLocalizations.of(context)!.aboutPrivUpdTitle,
+            body: AppLocalizations.of(context)!.aboutPrivUpdBody,
           ),
           const SizedBox(height: 10),
-          const _PolicyCard(
+          _PolicyCard(
             icon: Icons.admin_panel_settings_outlined,
-            title: '系统权限用途说明',
-            body: '• VPN 权限：用于本机流量接管与分析；\n'
-                '• 应用列表查询：仅用于「分应用抓包过滤」与展示请求来源应用；\n'
-                '• 相机权限：仅在协同扫码配对桌面端时按需申请；\n'
-                '• 悬浮窗 / 通知权限：仅用于抓包状态展示与断点快捷操作。',
+            title: AppLocalizations.of(context)!.aboutPrivPermTitle,
+            body: AppLocalizations.of(context)!.aboutPrivPermBody,
           ),
           const SizedBox(height: 10),
-          const _PolicyCard(
+          _PolicyCard(
             icon: Icons.balance_rounded,
-            title: '开源许可与免责声明',
-            body: 'Qing 基于 MIT License 开源提供，不对软件的适用性或无缺陷作任何明示或默示担保。请仅在你拥有或获得明确授权的设备、网络与应用上进行调试测试，严禁用于任何违法违规用途。',
+            title: AppLocalizations.of(context)!.aboutPrivDiscTitle,
+            body: AppLocalizations.of(context)!.aboutPrivDiscBody,
           ),
           const SizedBox(height: 12),
           Card(
             child: ListTile(
               leading: const Icon(Icons.open_in_new_rounded),
-              title: const Text('查看项目安全策略（SECURITY.md）'),
-              subtitle: const Text('了解漏洞报告与安全响应流程'),
+              title: Text(AppLocalizations.of(context)!.aboutPrivSecTitle),
+              subtitle: Text(AppLocalizations.of(context)!.aboutPrivSecSub),
               onTap: () => onOpenUrl(
                 '${QingAppConstants.repoUrl}/blob/main/SECURITY.md',
               ),

@@ -8,6 +8,7 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
+import android.content.res.Configuration
 import android.net.ConnectivityManager
 import android.net.IpPrefix
 import android.net.VpnService
@@ -116,44 +117,44 @@ class QingVpnService : VpnService(), QingVpnCallbacks {
 
         private fun handleRemoteCaptureControl(ctx: Context?, action: String): String {
             val c = ctx?.applicationContext
-                ?: return "err:Android 上下文未就绪，请在 App 内手动开关抓包"
+                ?: return "err:Android context not ready. Please toggle capture manually in the app."
             return when (action.trim().lowercase()) {
                 "status" -> {
                     if (running.get()) {
-                        "抓包状态: 进行中（Android VPN 运行中）"
+                        QingLocaleHelper.getString(c, R.string.vpn_ctl_status_running)
                     } else {
-                        "抓包状态: 已暂停（Android VPN 未启动）"
+                        QingLocaleHelper.getString(c, R.string.vpn_ctl_status_paused)
                     }
                 }
                 "pause" -> {
                     if (!running.get()) {
-                        "手机 VPN 抓包当前已处于暂停状态"
+                        QingLocaleHelper.getString(c, R.string.vpn_ctl_already_paused)
                     } else {
                         stopService(c)
-                        "已发起暂停手机 VPN 抓包"
+                        QingLocaleHelper.getString(c, R.string.vpn_ctl_pause_requested)
                     }
                 }
                 "start" -> {
                     if (running.get()) {
-                        "手机 VPN 抓包已在运行中"
+                        QingLocaleHelper.getString(c, R.string.vpn_ctl_already_running)
                     } else {
                         val prep = try {
                             VpnService.prepare(c)
                         } catch (e: Exception) {
-                            return "err:无法检查 VPN 权限：${e.message}"
+                            return QingLocaleHelper.getString(c, R.string.vpn_ctl_check_perm_err, e.message ?: "")
                         }
                         if (prep != null) {
-                            return "err:尚未授予 VPN 权限，请先在手机上打开 Qing 点击开始抓包完成授权"
+                            return QingLocaleHelper.getString(c, R.string.vpn_ctl_no_perm)
                         }
                         try {
                             startService(c)
-                            "已发起开启手机 VPN 抓包"
+                            QingLocaleHelper.getString(c, R.string.vpn_ctl_start_requested)
                         } catch (e: Exception) {
-                            "err:无法拉起后台 VPN 服务（${e.message}），请将 Qing 切到前台后重试"
+                            QingLocaleHelper.getString(c, R.string.vpn_ctl_start_bg_err, e.message ?: "")
                         }
                     }
                 }
-                else -> "err:未知抓包控制动作：$action"
+                else -> QingLocaleHelper.getString(c, R.string.vpn_ctl_unknown_action, action)
             }
         }
 
@@ -175,6 +176,62 @@ class QingVpnService : VpnService(), QingVpnCallbacks {
         fun refreshRuntimeTargetCache(ctx: Context) {
             cachedActiveMode = QingPrefs.getMode(ctx)
             cachedCollabApiAddr = QingPrefs.getCollabApiAddr(ctx).ifEmpty { QingPrefs.getCollabAddr(ctx) }
+        }
+
+        fun ensureNotificationChannels(ctx: Context) {
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
+            try {
+                val appCtx = ctx.applicationContext
+                val nm = appCtx.getSystemService(NotificationManager::class.java) ?: return
+                val ch = NotificationChannel(
+                    CHANNEL_ID,
+                    QingLocaleHelper.getString(appCtx, R.string.vpn_channel_name),
+                    NotificationManager.IMPORTANCE_LOW,
+                ).apply {
+                    description = QingLocaleHelper.getString(appCtx, R.string.vpn_channel_desc)
+                    setShowBadge(false)
+                }
+                nm.createNotificationChannel(ch)
+
+                val bpCh = NotificationChannel(
+                    BP_CHANNEL_ID,
+                    QingLocaleHelper.getString(appCtx, R.string.vpn_bp_channel_name),
+                    NotificationManager.IMPORTANCE_HIGH,
+                ).apply {
+                    description = QingLocaleHelper.getString(appCtx, R.string.vpn_bp_channel_desc)
+                    enableVibration(true)
+                }
+                nm.createNotificationChannel(bpCh)
+
+                val collabCh = NotificationChannel(
+                    COLLAB_ALERT_CHANNEL_ID,
+                    QingLocaleHelper.getString(appCtx, R.string.vpn_collab_channel_name),
+                    NotificationManager.IMPORTANCE_HIGH,
+                ).apply {
+                    description = QingLocaleHelper.getString(appCtx, R.string.vpn_collab_channel_desc)
+                    enableVibration(true)
+                }
+                nm.createNotificationChannel(collabCh)
+            } catch (_: Exception) {
+            }
+        }
+
+        fun refreshLocale(ctx: Context) {
+            val appCtx = ctx.applicationContext
+            ensureNotificationChannels(appCtx)
+            try {
+                val inst = activeServiceInstance
+                if (inst != null && running.get()) {
+                    inst.updateForegroundNotification()
+                }
+            } catch (_: Exception) {
+            }
+            vpnExec.execute {
+                try {
+                    notifyStateChanged(appCtx)
+                } catch (_: Exception) {
+                }
+            }
         }
 
         fun setStateListener(listener: ((Map<String, Any>) -> Unit)?) {
@@ -311,10 +368,10 @@ class QingVpnService : VpnService(), QingVpnCallbacks {
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                     val ch = NotificationChannel(
                         COLLAB_ALERT_CHANNEL_ID,
-                        "Qing 协同连接提醒",
+                        QingLocaleHelper.getString(ctx, R.string.vpn_collab_channel_name),
                         NotificationManager.IMPORTANCE_HIGH,
                     ).apply {
-                        description = "协同模式桌面端断流、停抓或启抓失败时发出提醒"
+                        description = QingLocaleHelper.getString(ctx, R.string.vpn_collab_channel_desc)
                         enableVibration(true)
                     }
                     nm.createNotificationChannel(ch)
@@ -340,7 +397,7 @@ class QingVpnService : VpnService(), QingVpnCallbacks {
                 }
                 builder
                     .setSmallIcon(R.drawable.ic_qs_qing)
-                    .setContentTitle(title.ifBlank { "Qing 协同连接异常" })
+                    .setContentTitle(title.ifBlank { QingLocaleHelper.getString(ctx, R.string.vpn_title_collab_error) })
                     .setContentText(message)
                     .setStyle(Notification.BigTextStyle().bigText(message))
                     .setAutoCancel(true)
@@ -355,7 +412,7 @@ class QingVpnService : VpnService(), QingVpnCallbacks {
                         PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
                     )
                     builder.addAction(
-                        Notification.Action.Builder(null, "一键重连 / 唤起桌面", reconnPi).build()
+                        Notification.Action.Builder(null, QingLocaleHelper.getString(ctx, R.string.vpn_collab_action_reconnect), reconnPi).build()
                     )
                 }
                 nm.notify(COLLAB_ALERT_NOTIF_ID, builder.build())
@@ -457,6 +514,13 @@ class QingVpnService : VpnService(), QingVpnCallbacks {
         connectivityManager = getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
         NetworkMonitor.start(applicationContext)
         createNotificationChannels()
+    }
+
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        if (QingPrefs.getAppLocale(this) == "system") {
+            refreshLocale(this)
+        }
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -685,7 +749,7 @@ class QingVpnService : VpnService(), QingVpnCallbacks {
         when (filterMode) {
             QingPrefs.FILTER_WHITELIST -> {
                 if (filterPkgs.isEmpty()) {
-                    abortStartWithError(gen, "「仅抓选中」模式下未选择任何应用，请至少选择 1 个应用或切换为「全部应用」")
+                    abortStartWithError(gen, QingLocaleHelper.getString(this, R.string.vpn_err_allowlist_empty))
                     return
                 }
                 var added = 0
@@ -700,7 +764,7 @@ class QingVpnService : VpnService(), QingVpnCallbacks {
                 if (added == 0) {
                     // Android VpnService 未调用 addAllowedApplication 时会默认抓取全部应用，
                     // 绝不可在此静默回落，必须中止启动并提示用户重新选择。
-                    abortStartWithError(gen, "「仅抓选中」模式下所选应用均未安装或不可用，请重新选择应用或切换为「全部应用」")
+                    abortStartWithError(gen, QingLocaleHelper.getString(this, R.string.vpn_err_allowlist_unavailable))
                     return
                 }
             }
@@ -733,7 +797,7 @@ class QingVpnService : VpnService(), QingVpnCallbacks {
         }
 
         if (pfd == null) {
-            abortStartWithError(gen, "VPN 接口创建失败，请检查系统 VPN 授权")
+            abortStartWithError(gen, QingLocaleHelper.getString(this, R.string.vpn_err_establish_failed))
             return
         }
         if (lifecycleGen.get() != gen) {
@@ -775,7 +839,7 @@ class QingVpnService : VpnService(), QingVpnCallbacks {
         if (!ok || lifecycleGen.get() != gen) {
             teardownTunOnly()
             if (lifecycleGen.get() == gen) {
-                abortStartWithError(gen, "TUN 协议栈启动失败")
+                abortStartWithError(gen, QingLocaleHelper.getString(this, R.string.vpn_err_tun_failed))
             }
             return
         }
@@ -786,7 +850,7 @@ class QingVpnService : VpnService(), QingVpnCallbacks {
             // Qing 桌面端在首次探活完成前先置为 connecting，避免启动瞬间未连通却误显绿灯「桌面端连接正常」。
             val isQingDesktop = activeDesk == null || activeDesk.isQingDesktop
             collabState = if (isQingDesktop) "connecting" else "connected"
-            collabMessage = if (isQingDesktop) "正在校验桌面端连接状态…" else ""
+            collabMessage = if (isQingDesktop) QingLocaleHelper.getString(this, R.string.vpn_msg_verifying_desktop) else ""
             collabNeedsRePair = false
         } else {
             clearCollabHealthState(this, dismissNotif = true)
@@ -916,8 +980,8 @@ class QingVpnService : VpnService(), QingVpnCallbacks {
                     val detail = if (tunLastErr.isNotEmpty()) "（$tunLastErr）" else ""
                     updateCollabAlert(
                         state = "unreachable",
-                        title = "外部代理转发异常",
-                        message = "外部代理（$proxyAddr）连续转发失败 $consecFailures 次$detail，请确认目标抓包工具已开启监听。",
+                        title = QingLocaleHelper.getString(ctx, R.string.vpn_alert_ext_proxy_title),
+                        message = QingLocaleHelper.getString(ctx, R.string.vpn_alert_ext_proxy_msg, proxyAddr, consecFailures, detail),
                         needsRePair = false,
                         postNotif = true,
                     )
@@ -934,8 +998,8 @@ class QingVpnService : VpnService(), QingVpnCallbacks {
             if (ctrlAddr.isEmpty()) {
                 updateCollabAlert(
                     state = "unreachable",
-                    title = "未配置协同目标",
-                    message = "请前往「协同」页添加桌面端或自定义代理地址。",
+                    title = QingLocaleHelper.getString(ctx, R.string.vpn_alert_no_target_title),
+                    message = QingLocaleHelper.getString(ctx, R.string.vpn_alert_no_target_msg),
                     needsRePair = false,
                     postNotif = true,
                 )
@@ -965,8 +1029,8 @@ class QingVpnService : VpnService(), QingVpnCallbacks {
                 if (wake.needsRePair || wake.statusCode == 401) {
                     updateCollabAlert(
                         state = "token_invalid",
-                        title = "协同连接需要更新",
-                        message = wake.error.ifEmpty { "配对令牌已失效，请前往「协同」页重新扫码配对。" },
+                        title = QingLocaleHelper.getString(ctx, R.string.vpn_alert_reauth_title),
+                        message = wake.error.ifEmpty { QingLocaleHelper.getString(ctx, R.string.vpn_alert_reauth_msg) },
                         needsRePair = true,
                         postNotif = true,
                     )
@@ -1027,8 +1091,8 @@ class QingVpnService : VpnService(), QingVpnCallbacks {
                         if (wake.needsRePair || wake.statusCode == 401) {
                             updateCollabAlert(
                                 state = "token_invalid",
-                                title = "协同连接需要更新",
-                                message = wake.error.ifEmpty { "桌面端配对令牌已失效，请前往「协同」页重新扫码配对。" },
+                                title = QingLocaleHelper.getString(ctx, R.string.vpn_alert_reauth_title),
+                                message = wake.error.ifEmpty { QingLocaleHelper.getString(ctx, R.string.vpn_alert_reauth_desktop_msg) },
                                 needsRePair = true,
                                 postNotif = true,
                             )
@@ -1041,8 +1105,8 @@ class QingVpnService : VpnService(), QingVpnCallbacks {
                     lastDesktopCapturingSeen = false
                     updateCollabAlert(
                         state = "desktop_stopped",
-                        title = "桌面端抓包已关闭",
-                        message = "桌面端当前未开启抓包，手机流量暂时无法转发。点击「一键重连 / 唤起桌面」即可恢复。",
+                        title = QingLocaleHelper.getString(ctx, R.string.vpn_alert_desktop_stopped_title),
+                        message = QingLocaleHelper.getString(ctx, R.string.vpn_alert_desktop_stopped_msg),
                         needsRePair = false,
                         postNotif = true,
                     )
@@ -1064,8 +1128,8 @@ class QingVpnService : VpnService(), QingVpnCallbacks {
                     if (repair.needsRePair || repair.statusCode == 401) {
                         updateCollabAlert(
                             state = "token_invalid",
-                            title = "协同连接需要更新",
-                            message = repair.error.ifEmpty { "桌面端配对令牌已失效，请前往「协同」页重新扫码配对。" },
+                            title = QingLocaleHelper.getString(ctx, R.string.vpn_alert_reauth_title),
+                            message = repair.error.ifEmpty { QingLocaleHelper.getString(ctx, R.string.vpn_alert_reauth_desktop_msg) },
                             needsRePair = true,
                             postNotif = true,
                         )
@@ -1074,8 +1138,8 @@ class QingVpnService : VpnService(), QingVpnCallbacks {
                     val detail = if (tunLastErr.isNotEmpty()) "（$tunLastErr）" else ""
                     updateCollabAlert(
                         state = "unreachable",
-                        title = "Qing 协同转发异常",
-                        message = "桌面端控制口在线，但代理转发连续失败 $consecFailures 次$detail。",
+                        title = QingLocaleHelper.getString(ctx, R.string.vpn_alert_forward_err_title),
+                        message = QingLocaleHelper.getString(ctx, R.string.vpn_alert_forward_err_msg, consecFailures, detail),
                         needsRePair = false,
                         postNotif = true,
                     )
@@ -1095,8 +1159,8 @@ class QingVpnService : VpnService(), QingVpnCallbacks {
             if (!NetworkMonitor.hasLanTransport()) {
                 updateCollabAlert(
                     state = "reconnecting",
-                    title = "等待局域网恢复",
-                    message = "当前未连接 Wi-Fi 或有线局域网，恢复同网后将自动重连桌面端。",
+                    title = QingLocaleHelper.getString(ctx, R.string.vpn_alert_wait_lan_title),
+                    message = QingLocaleHelper.getString(ctx, R.string.vpn_alert_wait_lan_msg),
                     needsRePair = false,
                     postNotif = collabFailStreak >= 2,
                 )
@@ -1138,19 +1202,19 @@ class QingVpnService : VpnService(), QingVpnCallbacks {
 
             val pingErr = pingObj.optString("error", "").trim()
             val detail = tunLastErr.ifEmpty {
-                pingErr.ifEmpty { "请确认电脑端 qing 运行中且与手机处于同一局域网" }
+                pingErr.ifEmpty { QingLocaleHelper.getString(ctx, R.string.collab_err_check_lan_hint) }
             }
             if (collabFailStreak >= 2 || consecFailures >= 2) {
                 updateCollabAlert(
                     state = "unreachable",
-                    title = "Qing 协同连接已断开",
-                    message = "无法连接桌面端（$ctrlAddr）：$detail，后台正在自动重连…",
+                    title = QingLocaleHelper.getString(ctx, R.string.vpn_alert_disconnected_title),
+                    message = QingLocaleHelper.getString(ctx, R.string.vpn_alert_disconnected_msg, ctrlAddr, detail),
                     needsRePair = false,
                     postNotif = true,
                 )
             } else {
                 collabState = "reconnecting"
-                collabMessage = "检测到网络波动，正在自动重连桌面端…"
+                collabMessage = QingLocaleHelper.getString(ctx, R.string.vpn_msg_reconnecting_flap)
                 collabNeedsRePair = false
                 notifyStateChanged(ctx)
             }
@@ -1316,8 +1380,8 @@ class QingVpnService : VpnService(), QingVpnCallbacks {
         url: String,
         ruleName: String,
     ) {
-        val phaseLabel = if (phase == "response") "响应断点" else "请求断点"
-        val title = "断点挂起 · $phaseLabel${if (ruleName.isNotEmpty()) " ($ruleName)" else ""}"
+        val phaseLabel = QingLocaleHelper.getString(this, if (phase == "response") R.string.vpn_bp_phase_resp else R.string.vpn_bp_phase_req)
+        val title = QingLocaleHelper.getString(this, R.string.vpn_bp_title_fmt, phaseLabel, if (ruleName.isNotEmpty()) " ($ruleName)" else "")
         val content = "$method $url"
 
         val openIntent = Intent(this, MainActivity::class.java)
@@ -1356,11 +1420,11 @@ class QingVpnService : VpnService(), QingVpnCallbacks {
             .setSmallIcon(R.drawable.ic_qs_qing)
             .setContentTitle(title)
             .setContentText(content)
-            .setStyle(Notification.BigTextStyle().bigText("$content\n点击可进入编辑，或直接选择下方放行/中止。"))
+            .setStyle(Notification.BigTextStyle().bigText(QingLocaleHelper.getString(this, R.string.vpn_bp_big_text, content)))
             .setAutoCancel(true)
             .setContentIntent(openPi)
-            .addAction(Notification.Action.Builder(null, "原样放行", resumePi).build())
-            .addAction(Notification.Action.Builder(null, "中止请求", abortPi).build())
+            .addAction(Notification.Action.Builder(null, QingLocaleHelper.getString(this, R.string.vpn_bp_action_resume), resumePi).build())
+            .addAction(Notification.Action.Builder(null, QingLocaleHelper.getString(this, R.string.vpn_bp_action_abort), abortPi).build())
             .build()
 
         val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
@@ -1476,28 +1540,7 @@ class QingVpnService : VpnService(), QingVpnCallbacks {
     // ---- 前台通知 & 断点高优通道 ----
 
     private fun createNotificationChannels() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            val nm = getSystemService(NotificationManager::class.java)
-            val ch = NotificationChannel(
-                CHANNEL_ID,
-                "Qing 抓包运行状态",
-                NotificationManager.IMPORTANCE_LOW,
-            ).apply {
-                description = "显示当前抓包模式并提供快捷停止操作"
-                setShowBadge(false)
-            }
-            nm.createNotificationChannel(ch)
-
-            val bpCh = NotificationChannel(
-                BP_CHANNEL_ID,
-                "Qing 断点命中提醒",
-                NotificationManager.IMPORTANCE_HIGH,
-            ).apply {
-                description = "后台命中断点规则时弹出横幅并提供一键放行/中止操作"
-                enableVibration(true)
-            }
-            nm.createNotificationChannel(bpCh)
-        }
+        ensureNotificationChannels(this)
     }
 
     private fun buildNotification(): Notification {
@@ -1507,14 +1550,14 @@ class QingVpnService : VpnService(), QingVpnCallbacks {
         val netLabel = NetworkMonitor.activeNetworkLabel()
         val title = if (mode == QingPrefs.MODE_COLLABORATIVE) {
             when (collabState) {
-                "connecting" -> "Qing 正在连接桌面端…"
-                "reconnecting" -> "Qing 协同重连中"
-                "desktop_stopped" -> "Qing 协同暂停（桌面端未开抓包）"
-                "unreachable", "token_invalid" -> "Qing 协同连接异常"
-                else -> "Qing 协同抓包运行中"
+                "connecting" -> QingLocaleHelper.getString(this, R.string.vpn_title_connecting)
+                "reconnecting" -> QingLocaleHelper.getString(this, R.string.vpn_title_reconnecting)
+                "desktop_stopped" -> QingLocaleHelper.getString(this, R.string.vpn_title_desktop_stopped)
+                "unreachable", "token_invalid" -> QingLocaleHelper.getString(this, R.string.vpn_title_collab_error)
+                else -> QingLocaleHelper.getString(this, R.string.vpn_title_collab_running)
             }
         } else {
-            "Qing 单体抓包运行中"
+            QingLocaleHelper.getString(this, R.string.vpn_title_standalone_running)
         }
         val text = if (mode == QingPrefs.MODE_COLLABORATIVE) {
             val targetLabel = if (displayName.isNotBlank() && displayName != collabAddr) {
@@ -1522,9 +1565,9 @@ class QingVpnService : VpnService(), QingVpnCallbacks {
             } else {
                 collabAddr
             }
-            "[$netLabel] 转发至 $targetLabel"
+            QingLocaleHelper.getString(this, R.string.vpn_text_collab, netLabel, targetLabel)
         } else {
-            "[$netLabel] 本地 MITM 引擎已接管流量"
+            QingLocaleHelper.getString(this, R.string.vpn_text_standalone, netLabel)
         }
 
         val openIntent = Intent(this, MainActivity::class.java)
@@ -1554,7 +1597,7 @@ class QingVpnService : VpnService(), QingVpnCallbacks {
             .addAction(
                 Notification.Action.Builder(
                     null,
-                    "停止抓包",
+                    QingLocaleHelper.getString(this, R.string.vpn_action_stop),
                     stopPi,
                 ).build()
             )
@@ -1569,7 +1612,11 @@ class QingVpnService : VpnService(), QingVpnCallbacks {
                 this, 2, reconnIntent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
             )
             builder.addAction(
-                Notification.Action.Builder(null, "重连桌面", reconnPi).build()
+                Notification.Action.Builder(
+                    null,
+                    QingLocaleHelper.getString(this, R.string.vpn_action_reconnect),
+                    reconnPi,
+                ).build()
             )
         }
         return builder.build()

@@ -5,6 +5,8 @@ import '../state/capture_controller.dart';
 import '../theme/qing_theme.dart';
 import '../widgets/confirm_dialog.dart';
 import '../widgets/qing_ui_kit.dart';
+import '../l10n/generated/app_localizations.dart';
+import '../state/locale_controller.dart';
 
 /// 网关访问控制管理页（与桌面端全量对齐）：
 /// - 实时搜索、文件夹分组与整组启停/排序、多选批量管理、单条重命名/复制/移动/优先级上下移
@@ -34,17 +36,17 @@ class _GatewayPageState extends State<GatewayPage> {
   final Set<String> _selectedIds = <String>{};
   bool _prefillHandled = false;
 
-  static const _actionLabels = {
-    'allow': '仅允许',
-    'bypass': '绕行(不抓包)',
-    'block': '屏蔽(出)',
-    'blockIn': '屏蔽(入)',
-    'suspend': '挂起(出)',
-    'suspendIn': '挂起(入)',
+  static Map<String, String> get _actionLabels => {
+    'allow': LocaleController.currentL10n.gatewayActAllow,
+    'bypass': LocaleController.currentL10n.gatewayActBypass,
+    'block': LocaleController.currentL10n.gatewayActBlockOut,
+    'blockIn': LocaleController.currentL10n.gatewayActBlockIn,
+    'suspend': LocaleController.currentL10n.gatewayActSuspendOut,
+    'suspendIn': LocaleController.currentL10n.gatewayActSuspendIn,
   };
 
-  static const _ruleTypeLabels = {
-    'domain': '域名',
+  static Map<String, String> get _ruleTypeLabels => {
+    'domain': LocaleController.currentL10n.gatewayTypeDomain,
     'ip': 'IP/CIDR',
     'http': 'HTTP',
     'ws': 'WebSocket',
@@ -79,7 +81,7 @@ class _GatewayPageState extends State<GatewayPage> {
         setState(() {
           _loading = false;
           _loaded = false;
-          _loadError = '无法从本地内核读取网关配置，已锁定写入以防覆盖原有规则。';
+          _loadError = LocaleController.currentL10n.gatewayLoadErrLock;
         });
         return;
       }
@@ -107,20 +109,20 @@ class _GatewayPageState extends State<GatewayPage> {
       setState(() {
         _loading = false;
         _loaded = false;
-        _loadError = '读取网关配置异常：$e';
+        _loadError = LocaleController.currentL10n.gatewayLoadErrEx('$e');
       });
     }
   }
 
   Future<bool> _save() async {
     if (!_loaded) {
-      _snack('网关配置尚未成功载入，已禁止写回以防覆盖旧规则');
+      _snack(LocaleController.currentL10n.gatewaySaveBlocked);
       return false;
     }
     final err = await widget.ctrl.rulesApi.saveGateway(_cfg);
     if (!mounted) return err == null;
     if (err != null) {
-      _snack('保存网关配置失败：$err');
+      _snack(LocaleController.currentL10n.gatewaySaveErr(err));
       return false;
     }
     return true;
@@ -130,7 +132,7 @@ class _GatewayPageState extends State<GatewayPage> {
     final raw = await widget.ctrl.rulesApi.exportGatewayConfig(native: true);
     if (!mounted) return;
     if (raw == null || raw.isEmpty) {
-      _snack('导出网关规则失败');
+      _snack(LocaleController.currentL10n.gatewayExportFail);
       return;
     }
     final res = await NativeBridge.exportAndShareFile(
@@ -139,7 +141,7 @@ class _GatewayPageState extends State<GatewayPage> {
       share: true,
     );
     if (!mounted) return;
-    _snack(res['ok'] == true ? '已导出网关规则并调用系统分享' : '导出失败：${res['error']}');
+    _snack(res['ok'] == true ? LocaleController.currentL10n.gatewayExportedShare : LocaleController.currentL10n.captureListExportFailErr('${res['error']}'));
   }
 
   Future<void> _importGateway() async {
@@ -147,7 +149,7 @@ class _GatewayPageState extends State<GatewayPage> {
     if (!mounted) return;
     if (picked['ok'] != true) {
       if (picked['cancelled'] != true) {
-        _snack('读取文件失败：${picked['error'] ?? '未选择文件'}');
+        _snack(LocaleController.currentL10n.historyReadFileFail('${picked['error'] ?? LocaleController.currentL10n.historyNoFileSelected}'));
       }
       return;
     }
@@ -155,10 +157,10 @@ class _GatewayPageState extends State<GatewayPage> {
     final res = await widget.ctrl.rulesApi.importGatewayConfig(content);
     if (!mounted) return;
     if (res['ok'] == true) {
-      _snack('已导入 ${res['added'] ?? 0} 条网关规则');
+      _snack(LocaleController.currentL10n.gatewayImportedCount('${res['added'] ?? 0}'));
       await _load();
     } else {
-      _snack('导入失败：${res['error'] ?? '格式不支持'}');
+      _snack(LocaleController.currentL10n.commonImportFailedErr('${res['error'] ?? LocaleController.currentL10n.throttleUnsupportedFmt}'));
     }
   }
 
@@ -167,20 +169,20 @@ class _GatewayPageState extends State<GatewayPage> {
     final next = await showDialog<String>(
       context: context,
       builder: (dctx) => AlertDialog(
-        title: const Text('重命名网关规则'),
+        title: Text(AppLocalizations.of(dctx)!.gatewayRenameTitle),
         content: TextField(
           controller: ctrl,
           autofocus: true,
-          decoration: const InputDecoration(labelText: '规则名称', isDense: true),
+          decoration: InputDecoration(labelText: AppLocalizations.of(dctx)!.gatewayRuleNameLabel, isDense: true),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dctx),
-            child: const Text('取消'),
+            child: Text(AppLocalizations.of(dctx)!.commonCancel),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(dctx, ctrl.text.trim()),
-            child: const Text('保存'),
+            child: Text(AppLocalizations.of(dctx)!.commonSave),
           ),
         ],
       ),
@@ -195,7 +197,7 @@ class _GatewayPageState extends State<GatewayPage> {
   }
 
   Future<void> _duplicateEntry(GatewayEntryItem g) async {
-    final base = '${g.name.isNotEmpty ? g.name : '网关'} 副本';
+    final base = '${g.name.isNotEmpty ? g.name : LocaleController.currentL10n.gatewayFallbackName}${LocaleController.currentL10n.throttleCopySuffix}';
     var name = base;
     var n = 1;
     while (_cfg.gateways.any((e) => e.name == name)) {
@@ -231,7 +233,7 @@ class _GatewayPageState extends State<GatewayPage> {
     if (!await _save() && mounted) {
       setState(() => _cfg.gateways.remove(cp));
     } else {
-      _snack('已复制副本「$name」');
+      _snack(LocaleController.currentL10n.throttleCopiedNamed(name));
     }
   }
 
@@ -248,14 +250,14 @@ class _GatewayPageState extends State<GatewayPage> {
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
               child: Text(
-                '移动 ${targets.length} 条网关规则到文件夹',
+                AppLocalizations.of(ctx)!.gatewayMoveToFolderTitle(targets.length),
                 style:
                     const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700),
               ),
             ),
             ListTile(
               leading: const Icon(Icons.folder_open_rounded),
-              title: const Text('根目录（未分组）'),
+              title: Text(AppLocalizations.of(ctx)!.gatewayRootUngrouped),
               onTap: () => Navigator.pop(ctx, ''),
             ),
             ..._cfg.folders.map(
@@ -284,7 +286,7 @@ class _GatewayPageState extends State<GatewayPage> {
         }
       });
     } else {
-      _snack('已移动到「${dest.isEmpty ? "根目录" : dest}」');
+      _snack(LocaleController.currentL10n.gatewayMovedTo(dest.isEmpty ? LocaleController.currentL10n.gatewayRootShort : dest));
     }
   }
 
@@ -322,7 +324,7 @@ class _GatewayPageState extends State<GatewayPage> {
         }
       });
     } else {
-      _snack('已${enabled ? "启用" : "停用"} ${targets.length} 条网关规则');
+      _snack(LocaleController.currentL10n.gatewayToggledCount(enabled ? LocaleController.currentL10n.gatewayStateEnable : LocaleController.currentL10n.gatewayStateDisable, targets.length));
     }
   }
 
@@ -332,8 +334,8 @@ class _GatewayPageState extends State<GatewayPage> {
     if (targets.isEmpty) return;
     final ok = await showDangerConfirmDialog(
       context,
-      title: '批量删除网关规则',
-      message: '确定删除已选中的 ${targets.length} 条网关规则吗？此操作无法撤销。',
+      title: AppLocalizations.of(context)!.gatewayBatchDeleteTitle,
+      message: AppLocalizations.of(context)!.gatewayBatchDeleteMsg(targets.length),
     );
     if (!ok || !mounted) return;
     final prev = List<GatewayEntryItem>.from(_cfg.gateways);
@@ -345,7 +347,7 @@ class _GatewayPageState extends State<GatewayPage> {
     if (!await _save() && mounted) {
       setState(() => _cfg.gateways = prev);
     } else {
-      _snack('已删除 ${targets.length} 条网关规则');
+      _snack(LocaleController.currentL10n.gatewayDeletedCount(targets.length));
     }
   }
 
@@ -356,13 +358,13 @@ class _GatewayPageState extends State<GatewayPage> {
     final res = await showDialog<int>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('网关挂起超时时长'),
+        title: Text(AppLocalizations.of(ctx)!.gatewaySuspendTitle),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              '命中「挂起(出/入)」规则时，不中断连接并等待指定秒数以模拟网络超时（默认 60 秒）。',
+              AppLocalizations.of(ctx)!.gatewaySuspendDesc,
               style: TextStyle(
                 fontSize: 12.5,
                 color: Theme.of(ctx).colorScheme.onSurfaceVariant,
@@ -372,9 +374,9 @@ class _GatewayPageState extends State<GatewayPage> {
             TextField(
               controller: ctrl,
               keyboardType: TextInputType.number,
-              decoration: const InputDecoration(
-                labelText: '挂起秒数',
-                suffixText: '秒',
+              decoration: InputDecoration(
+                labelText: AppLocalizations.of(ctx)!.gatewaySuspendSecLabel,
+                suffixText: AppLocalizations.of(ctx)!.gatewayUnitSec,
                 isDense: true,
               ),
             ),
@@ -383,14 +385,14 @@ class _GatewayPageState extends State<GatewayPage> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: const Text('取消'),
+            child: Text(AppLocalizations.of(ctx)!.commonCancel),
           ),
           FilledButton(
             onPressed: () {
               final v = int.tryParse(ctrl.text.trim()) ?? 60;
               Navigator.pop(ctx, v.clamp(1, 600));
             },
-            child: const Text('保存'),
+            child: Text(AppLocalizations.of(ctx)!.commonSave),
           ),
         ],
       ),
@@ -402,7 +404,7 @@ class _GatewayPageState extends State<GatewayPage> {
     final ok = await _save();
     if (!mounted) return;
     if (ok) {
-      _snack('已将网关挂起时长设为 $res 秒');
+      _snack(LocaleController.currentL10n.gatewaySuspendSaved(res));
     } else {
       setState(() => _cfg.suspendSec = prevSec);
     }
@@ -429,9 +431,9 @@ class _GatewayPageState extends State<GatewayPage> {
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const QingSheetHeader(
-                      title: '网关文件夹管理',
-                      subtitle: '支持新建、整组启停、排序、重命名与删除',
+                    QingSheetHeader(
+                      title: AppLocalizations.of(ctx)!.gatewayFoldersTitle,
+                      subtitle: AppLocalizations.of(ctx)!.gatewayFoldersSub,
                     ),
                     const SizedBox(height: 10),
                     Row(
@@ -439,8 +441,8 @@ class _GatewayPageState extends State<GatewayPage> {
                         Expanded(
                           child: TextField(
                             controller: nameCtrl,
-                            decoration: const InputDecoration(
-                              labelText: '新建文件夹名称',
+                            decoration: InputDecoration(
+                              labelText: AppLocalizations.of(ctx)!.gatewayNewFolderLabel,
                               isDense: true,
                             ),
                           ),
@@ -456,7 +458,7 @@ class _GatewayPageState extends State<GatewayPage> {
                             nameCtrl.clear();
                             await _save();
                           },
-                          child: const Text('添加'),
+                          child: Text(AppLocalizations.of(ctx)!.commonAdd),
                         ),
                       ],
                     ),
@@ -465,7 +467,7 @@ class _GatewayPageState extends State<GatewayPage> {
                       Padding(
                         padding: const EdgeInsets.symmetric(vertical: 12),
                         child: Text(
-                          '暂无网关文件夹。',
+                          AppLocalizations.of(ctx)!.gatewayNoFolders,
                           style: TextStyle(
                             fontSize: 12.5,
                             color: Theme.of(ctx).colorScheme.onSurfaceVariant,
@@ -512,14 +514,14 @@ class _GatewayPageState extends State<GatewayPage> {
                                     fontWeight: FontWeight.w600),
                               ),
                               subtitle: Text(
-                                '$enabledCnt / ${members.length} 条启用',
+                                AppLocalizations.of(ctx)!.gatewayFolderEnabledRatio(enabledCnt, members.length),
                                 style: const TextStyle(fontSize: 11.5),
                               ),
                               trailing: Row(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
                                   IconButton(
-                                    tooltip: '上移',
+                                    tooltip: AppLocalizations.of(ctx)!.gatewayMoveUpTip,
                                     visualDensity: VisualDensity.compact,
                                     icon: const Icon(Icons.arrow_upward_rounded,
                                         size: 17),
@@ -539,7 +541,7 @@ class _GatewayPageState extends State<GatewayPage> {
                                           },
                                   ),
                                   IconButton(
-                                    tooltip: '重命名',
+                                    tooltip: AppLocalizations.of(ctx)!.historyMenuRename,
                                     visualDensity: VisualDensity.compact,
                                     icon: const Icon(Icons.edit_outlined,
                                         size: 17),
@@ -548,7 +550,7 @@ class _GatewayPageState extends State<GatewayPage> {
                                       final nn = await showDialog<String>(
                                         context: ctx,
                                         builder: (dctx) => AlertDialog(
-                                          title: const Text('重命名文件夹'),
+                                          title: Text(AppLocalizations.of(dctx)!.gatewayRenameFolderTitle),
                                           content: TextField(
                                             controller: rc,
                                             autofocus: true,
@@ -560,12 +562,12 @@ class _GatewayPageState extends State<GatewayPage> {
                                             TextButton(
                                               onPressed: () =>
                                                   Navigator.pop(dctx),
-                                              child: const Text('取消'),
+                                              child: Text(AppLocalizations.of(ctx)!.commonCancel),
                                             ),
                                             FilledButton(
                                               onPressed: () => Navigator.pop(
                                                   dctx, rc.text.trim()),
-                                              child: const Text('保存'),
+                                              child: Text(AppLocalizations.of(ctx)!.commonSave),
                                             ),
                                           ],
                                         ),
@@ -593,7 +595,7 @@ class _GatewayPageState extends State<GatewayPage> {
                                     },
                                   ),
                                   IconButton(
-                                    tooltip: '删除文件夹',
+                                    tooltip: AppLocalizations.of(ctx)!.gatewayDeleteFolderTip,
                                     visualDensity: VisualDensity.compact,
                                     icon: const Icon(
                                       Icons.delete_outline_rounded,
@@ -711,10 +713,10 @@ class _GatewayPageState extends State<GatewayPage> {
                   _selectedIds.clear();
                 }),
               ),
-              title: Text('已选 ${_selectedIds.length} 条网关'),
+              title: Text(AppLocalizations.of(context)!.gatewaySelectedCount(_selectedIds.length)),
             )
           : AppBar(
-              title: const Text('网关控制'),
+              title: Text(AppLocalizations.of(context)!.gatewayTitle),
               actions: [
                 Switch(
                   value: _cfg.enabled,
@@ -748,17 +750,17 @@ class _GatewayPageState extends State<GatewayPage> {
                     }
                   },
                   itemBuilder: (_) => [
-                    const PopupMenuItem(value: 'folders', child: Text('管理文件夹')),
+                    PopupMenuItem(value: 'folders', child: Text(AppLocalizations.of(context)!.gatewayMenuFolders)),
                     PopupMenuItem(
                       value: 'suspend',
                       child: Text(
-                        '挂起超时 (${_cfg.suspendSec > 0 ? _cfg.suspendSec : 60}s)',
+                        AppLocalizations.of(context)!.gatewayMenuSuspendSec(_cfg.suspendSec > 0 ? _cfg.suspendSec : 60),
                       ),
                     ),
-                    const PopupMenuItem(value: 'select', child: Text('多选批量管理')),
+                    PopupMenuItem(value: 'select', child: Text(AppLocalizations.of(context)!.gatewayMenuBatchManage)),
                     const PopupMenuDivider(),
-                    const PopupMenuItem(value: 'import', child: Text('导入网关配置')),
-                    const PopupMenuItem(value: 'export', child: Text('导出网关配置')),
+                    PopupMenuItem(value: 'import', child: Text(AppLocalizations.of(context)!.gatewayMenuImport)),
+                    PopupMenuItem(value: 'export', child: Text(AppLocalizations.of(context)!.gatewayMenuExport)),
                   ],
                 ),
               ],
@@ -770,7 +772,7 @@ class _GatewayPageState extends State<GatewayPage> {
               foregroundColor: inkOnAccent(accent),
               onPressed: () => _openEditor(),
               icon: const Icon(Icons.add_rounded),
-              label: const Text('新建网关',
+              label: Text(AppLocalizations.of(context)!.captureListNewGateway,
                   style: TextStyle(fontWeight: FontWeight.w700)),
             )
           : null,
@@ -778,8 +780,8 @@ class _GatewayPageState extends State<GatewayPage> {
           ? const Center(child: CircularProgressIndicator())
           : !_loaded
               ? RulesLoadErrorView(
-                  title: '加载网关配置失败',
-                  message: _loadError ?? '请确认本地抓包内核运行正常后重试。',
+                  title: AppLocalizations.of(context)!.gatewayLoadFailTitle,
+                  message: _loadError ?? AppLocalizations.of(context)!.throttleLoadFailSub,
                   onRetry: _load,
                 )
               : Column(
@@ -788,7 +790,7 @@ class _GatewayPageState extends State<GatewayPage> {
                       padding: const EdgeInsets.fromLTRB(14, 10, 14, 4),
                       child: QingSearchField(
                         controller: _searchCtrl,
-                        hintText: '搜索网关名称、域名/IP/URL、动作或文件夹…',
+                        hintText: AppLocalizations.of(context)!.gatewaySearchHint,
                         onChanged: (v) => setState(() => _searchQuery = v),
                       ),
                     ),
@@ -808,11 +810,11 @@ class _GatewayPageState extends State<GatewayPage> {
                           ? QingEmptyState(
                               icon: Icons.security_rounded,
                               title: _cfg.gateways.isEmpty
-                                  ? '暂无网关规则'
-                                  : '没有匹配的网关规则',
+                                  ? AppLocalizations.of(context)!.gatewayEmptyTitle
+                                  : AppLocalizations.of(context)!.gatewayNoMatchTitle,
                               subtitle: _cfg.gateways.isEmpty
-                                  ? '支持 L4/L7 的「仅允许」「绕行」「屏蔽(出/入)」「挂起(出/入)」及域名、IP/CIDR、HTTP、WebSocket 匹配。\n优先级：仅允许 > 绕行 > 屏蔽 > 挂起。'
-                                  : '可尝试清空搜索词或切换文件夹。',
+                                  ? AppLocalizations.of(context)!.gatewayEmptySub
+                                  : AppLocalizations.of(context)!.gatewayNoMatchSub,
                             )
                           : ListView.builder(
                               padding: EdgeInsets.fromLTRB(
@@ -984,9 +986,9 @@ class _GatewayPageState extends State<GatewayPage> {
                                                     final confirmed =
                                                         await showDangerConfirmDialog(
                                                       context,
-                                                      title: '删除网关规则',
+                                                      title: AppLocalizations.of(context)!.gatewayDeleteTitle,
                                                       message:
-                                                          '确定删除网关规则「$title」吗？此操作无法撤销。',
+                                                          AppLocalizations.of(context)!.gatewayDeleteMsg(title),
                                                     );
                                                     if (!confirmed ||
                                                         !mounted) {
@@ -1005,30 +1007,30 @@ class _GatewayPageState extends State<GatewayPage> {
                                                     }
                                                 }
                                               },
-                                              itemBuilder: (_) => const [
+                                              itemBuilder: (_) => [
                                                 PopupMenuItem(
                                                     value: 'edit',
-                                                    child: Text('编辑规则')),
+                                                    child: Text(AppLocalizations.of(context)!.gatewayMenuEdit)),
                                                 PopupMenuItem(
                                                     value: 'rename',
-                                                    child: Text('重命名')),
+                                                    child: Text(AppLocalizations.of(context)!.historyMenuRename)),
                                                 PopupMenuItem(
                                                     value: 'dup',
-                                                    child: Text('复制副本')),
+                                                    child: Text(AppLocalizations.of(context)!.throttleMenuDuplicate)),
                                                 PopupMenuItem(
                                                     value: 'move',
-                                                    child: Text('移动到文件夹')),
+                                                    child: Text(AppLocalizations.of(context)!.gatewayMenuMoveFolder)),
                                                 PopupMenuItem(
                                                     value: 'up',
-                                                    child: Text('上移优先级')),
+                                                    child: Text(AppLocalizations.of(context)!.gatewayMenuMoveUp)),
                                                 PopupMenuItem(
                                                     value: 'down',
-                                                    child: Text('下移优先级')),
+                                                    child: Text(AppLocalizations.of(context)!.gatewayMenuMoveDown)),
                                                 PopupMenuDivider(),
                                                 PopupMenuItem(
                                                   value: 'del',
                                                   child: Text(
-                                                    '删除规则',
+                                                    AppLocalizations.of(context)!.gatewayMenuDelete,
                                                     style: TextStyle(
                                                         color:
                                                             Color(0xFFDC2626)),
@@ -1067,17 +1069,17 @@ class _GatewayPageState extends State<GatewayPage> {
                         actions: [
                           QingSelectionAction(
                             icon: Icons.check_circle_outline_rounded,
-                            label: '启用',
+                            label: AppLocalizations.of(context)!.gatewayStateEnable,
                             onTap: () => _batchSetEnabled(true),
                           ),
                           QingSelectionAction(
                             icon: Icons.pause_circle_outline_rounded,
-                            label: '停用',
+                            label: AppLocalizations.of(context)!.gatewayStateDisable,
                             onTap: () => _batchSetEnabled(false),
                           ),
                           QingSelectionAction(
                             icon: Icons.drive_file_move_outlined,
-                            label: '移动',
+                            label: AppLocalizations.of(context)!.gatewayBarMove,
                             onTap: () => _moveEntriesToFolder(
                               _cfg.gateways
                                   .where((g) => _selectedIds.contains(g.id))
@@ -1086,7 +1088,7 @@ class _GatewayPageState extends State<GatewayPage> {
                           ),
                           QingSelectionAction(
                             icon: Icons.delete_outline_rounded,
-                            label: '删除',
+                            label: AppLocalizations.of(context)!.commonDelete,
                             color: const Color(0xFFDC2626),
                             onTap: _batchDelete,
                           ),
@@ -1149,7 +1151,7 @@ class _GatewayEditorSheetState extends State<_GatewayEditorSheet> {
     }
     _showInList = e?.showInList ?? false;
     _nameCtrl = TextEditingController(
-      text: e?.name ?? (pf != null ? '网关 ${pf.host}' : ''),
+      text: e?.name ?? (pf != null ? LocaleController.currentL10n.gatewayDefaultNamePrefix(pf.host) : ''),
     );
     if (e != null && e.rules.isNotEmpty) {
       _rules = e.rules
@@ -1196,7 +1198,7 @@ class _GatewayEditorSheetState extends State<_GatewayEditorSheet> {
         .toList();
     if (cleaned.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('请至少填写一条域名、IP/CIDR 或 URL 匹配项')),
+        SnackBar(content: Text(AppLocalizations.of(context)!.gatewayErrNeedRule)),
       );
       return;
     }
@@ -1225,13 +1227,14 @@ class _GatewayEditorSheetState extends State<_GatewayEditorSheet> {
         label,
         style: TextStyle(
           fontSize: 12,
-          fontWeight: sel ? FontWeight.w700 : FontWeight.w500,
+          fontWeight: FontWeight.w600,
           color: sel ? inkOnAccent(accent) : null,
         ),
       ),
       selected: sel,
       selectedColor: accent,
       showCheckmark: false,
+      chipAnimationStyle: kQingChipNoJumpAnimation,
       visualDensity: VisualDensity.compact,
       onSelected: (_) => onTap(),
     );
@@ -1255,7 +1258,7 @@ class _GatewayEditorSheetState extends State<_GatewayEditorSheet> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             QingSheetHeader(
-              title: widget.existing == null ? '新建网关规则' : '编辑网关规则',
+              title: widget.existing == null ? AppLocalizations.of(context)!.gatewayEditorNewTitle : AppLocalizations.of(context)!.gatewayEditorEditTitle,
             ),
             const SizedBox(height: 12),
             Row(
@@ -1264,8 +1267,8 @@ class _GatewayEditorSheetState extends State<_GatewayEditorSheet> {
                   flex: 2,
                   child: TextField(
                     controller: _nameCtrl,
-                    decoration: const InputDecoration(
-                      labelText: '规则名称',
+                    decoration: InputDecoration(
+                      labelText: AppLocalizations.of(context)!.gatewayRuleNameLabel,
                       isDense: true,
                     ),
                   ),
@@ -1276,12 +1279,12 @@ class _GatewayEditorSheetState extends State<_GatewayEditorSheet> {
                     child: DropdownButtonFormField<String>(
                       initialValue: _folder,
                       isExpanded: true,
-                      decoration: const InputDecoration(
-                        labelText: '文件夹',
+                      decoration: InputDecoration(
+                        labelText: AppLocalizations.of(context)!.gatewayFolderLabel,
                         isDense: true,
                       ),
                       items: [
-                        const DropdownMenuItem(value: '', child: Text('根目录')),
+                        DropdownMenuItem(value: '', child: Text(AppLocalizations.of(context)!.gatewayRootShort)),
                         ...widget.folders.map((f) => DropdownMenuItem(
                             value: f,
                             child: Text(f, overflow: TextOverflow.ellipsis))),
@@ -1293,15 +1296,15 @@ class _GatewayEditorSheetState extends State<_GatewayEditorSheet> {
               ],
             ),
             const SizedBox(height: 10),
-            const Text('作用层级',
+            Text(AppLocalizations.of(context)!.gatewayLayerLabel,
                 style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700)),
             const SizedBox(height: 6),
             Wrap(
               spacing: 8,
               children: [
-                _chip('应用层 L7', _layer == 'l7',
+                _chip(AppLocalizations.of(context)!.gatewayLayerL7, _layer == 'l7',
                     () => setState(() => _layer = 'l7'), accent),
-                _chip('网络层 L4', _layer == 'l4', () {
+                _chip(AppLocalizations.of(context)!.gatewayLayerL4, _layer == 'l4', () {
                   setState(() {
                     _layer = 'l4';
                     if (_ruleType == 'http' || _ruleType == 'ws') {
@@ -1315,38 +1318,38 @@ class _GatewayEditorSheetState extends State<_GatewayEditorSheet> {
               ],
             ),
             const SizedBox(height: 8),
-            const Text('动作策略',
+            Text(AppLocalizations.of(context)!.gatewayActionPolicyLabel,
                 style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700)),
             const SizedBox(height: 6),
             Wrap(
               spacing: 6,
               runSpacing: 6,
               children: [
-                _chip('仅允许', _action == 'allow',
+                _chip(AppLocalizations.of(context)!.gatewayActAllow, _action == 'allow',
                     () => setState(() => _action = 'allow'), accent),
-                _chip('绕行(不抓包)', _action == 'bypass',
+                _chip(AppLocalizations.of(context)!.gatewayActBypass, _action == 'bypass',
                     () => setState(() => _action = 'bypass'), accent),
-                _chip(_layer == 'l7' ? '屏蔽(出)' : '屏蔽', _action == 'block',
+                _chip(_layer == 'l7' ? AppLocalizations.of(context)!.gatewayActBlockOut : AppLocalizations.of(context)!.gatewayActBlockShort, _action == 'block',
                     () => setState(() => _action = 'block'), accent),
                 if (_layer == 'l7') ...[
-                  _chip('屏蔽(入)', _action == 'blockIn',
+                  _chip(AppLocalizations.of(context)!.gatewayActBlockIn, _action == 'blockIn',
                       () => setState(() => _action = 'blockIn'), accent),
-                  _chip('挂起(出)', _action == 'suspend',
+                  _chip(AppLocalizations.of(context)!.gatewayActSuspendOut, _action == 'suspend',
                       () => setState(() => _action = 'suspend'), accent),
-                  _chip('挂起(入)', _action == 'suspendIn',
+                  _chip(AppLocalizations.of(context)!.gatewayActSuspendIn, _action == 'suspendIn',
                       () => setState(() => _action = 'suspendIn'), accent),
                 ],
               ],
             ),
             const SizedBox(height: 8),
-            const Text('匹配类型',
+            Text(AppLocalizations.of(context)!.gatewayMatchTypeLabel,
                 style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700)),
             const SizedBox(height: 6),
             Wrap(
               spacing: 6,
               runSpacing: 6,
               children: [
-                _chip('域名', _ruleType == 'domain',
+                _chip(AppLocalizations.of(context)!.gatewayTypeDomain, _ruleType == 'domain',
                     () => setState(() => _ruleType = 'domain'), accent),
                 _chip('IP / CIDR', _ruleType == 'ip',
                     () => setState(() => _ruleType = 'ip'), accent),
@@ -1362,7 +1365,7 @@ class _GatewayEditorSheetState extends State<_GatewayEditorSheet> {
             Row(
               children: [
                 Text(
-                  '匹配目标列表（${_rules.length} 项）',
+                  AppLocalizations.of(context)!.gatewayTargetsSec(_rules.length),
                   style: const TextStyle(
                       fontSize: 12.5, fontWeight: FontWeight.w700),
                 ),
@@ -1372,7 +1375,7 @@ class _GatewayEditorSheetState extends State<_GatewayEditorSheet> {
                     _rules.add(GatewayMatchRule(wildcard: true, enabled: true));
                   }),
                   icon: const Icon(Icons.add_rounded, size: 17),
-                  label: const Text('添加匹配项'),
+                  label: Text(AppLocalizations.of(context)!.gatewayAddTarget),
                 ),
               ],
             ),
@@ -1451,7 +1454,7 @@ class _GatewayEditorSheetState extends State<_GatewayEditorSheet> {
                           const SizedBox(width: 6),
                           FilterChip(
                             label: Text(
-                              '通配符 * ?',
+                              AppLocalizations.of(context)!.gatewayWildcardHint,
                               style: TextStyle(
                                 fontSize: 11.5,
                                 color: r.wildcard ? inkOnAccent(accent) : null,
@@ -1473,7 +1476,7 @@ class _GatewayEditorSheetState extends State<_GatewayEditorSheet> {
             if (_action.startsWith('block'))
               SwitchListTile(
                 contentPadding: EdgeInsets.zero,
-                title: const Text('在抓包列表中显示被屏蔽的流量'),
+                title: Text(AppLocalizations.of(context)!.gatewayShowBlocked),
                 value: _showInList,
                 onChanged: (v) => setState(() => _showInList = v),
               ),
@@ -1487,7 +1490,7 @@ class _GatewayEditorSheetState extends State<_GatewayEditorSheet> {
                   padding: const EdgeInsets.symmetric(vertical: 12),
                 ),
                 onPressed: _save,
-                child: const Text('保存网关规则',
+                child: Text(AppLocalizations.of(context)!.gatewaySaveRuleBtn,
                     style: TextStyle(fontWeight: FontWeight.w700)),
               ),
             ),

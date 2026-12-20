@@ -11,6 +11,8 @@ import '../theme/qing_theme.dart';
 import '../widgets/confirm_dialog.dart';
 import '../widgets/glass_nav_bar.dart';
 import '../widgets/qing_ui_kit.dart';
+import '../l10n/generated/app_localizations.dart';
+import '../state/locale_controller.dart';
 
 /// 断点拦截与实时执行器页面（与桌面端对齐）：
 /// - Tab 1「挂起队列」：结构化 Query / Headers / 表单（含表单内嵌 JSON 格式化弹窗）与原始文本切换、
@@ -100,7 +102,7 @@ class _BreakpointPageState extends State<BreakpointPage>
         setState(() {
           _loading = false;
           _loaded = false;
-          _loadError = '无法从本地内核读取断点规则，已锁定写入以防覆盖原有规则。';
+          _loadError = LocaleController.currentL10n.breakpointLoadErrLock;
         });
         return;
       }
@@ -141,7 +143,7 @@ class _BreakpointPageState extends State<BreakpointPage>
       setState(() {
         _loading = false;
         _loaded = false;
-        _loadError = '读取断点配置异常：$e';
+        _loadError = LocaleController.currentL10n.breakpointLoadErrEx('$e');
       });
     }
   }
@@ -160,13 +162,13 @@ class _BreakpointPageState extends State<BreakpointPage>
 
   Future<bool> _saveStore() async {
     if (!_loaded) {
-      _snack('断点配置尚未成功载入，已禁止写回以防覆盖旧规则');
+      _snack(LocaleController.currentL10n.breakpointSaveBlocked);
       return false;
     }
     final err = await widget.ctrl.rulesApi.saveBreakpoints(_store);
     if (!mounted) return err == null;
     if (err != null) {
-      _snack('保存断点配置失败：$err');
+      _snack(LocaleController.currentL10n.breakpointSaveErr(err));
       return false;
     }
     return true;
@@ -192,8 +194,8 @@ class _BreakpointPageState extends State<BreakpointPage>
     if (!mounted) return;
     _snack(
       res['ok'] == true
-          ? '已导出 $count 条断点规则'
-          : '导出失败：${res['error'] ?? '未知错误'}',
+          ? LocaleController.currentL10n.breakpointExportedCount(count)
+          : LocaleController.currentL10n.captureListExportFailErr('${res['error'] ?? LocaleController.currentL10n.historyUnknownError}'),
     );
   }
 
@@ -203,7 +205,7 @@ class _BreakpointPageState extends State<BreakpointPage>
     if (!mounted) return;
     if (picked['ok'] != true) {
       if (picked['cancelled'] != true) {
-        _snack('读取文件失败：${picked['error'] ?? '未选择文件'}');
+        _snack(LocaleController.currentL10n.historyReadFileFail('${picked['error'] ?? LocaleController.currentL10n.historyNoFileSelected}'));
       }
       return;
     }
@@ -214,7 +216,7 @@ class _BreakpointPageState extends State<BreakpointPage>
       existingItems: _store.items,
     );
     if (!out.ok) {
-      _snack('导入失败：${out.error ?? '文件格式不支持'}');
+      _snack(LocaleController.currentL10n.commonImportFailedErr(out.error ?? LocaleController.currentL10n.breakpointFileFmtUnsupported));
       return;
     }
     final prevFolders = List<String>.from(_store.folders);
@@ -231,7 +233,7 @@ class _BreakpointPageState extends State<BreakpointPage>
       });
       return;
     }
-    _snack('已导入 ${out.importedCount} 条断点规则');
+    _snack(LocaleController.currentL10n.breakpointImportedCount(out.importedCount));
   }
 
   // ---- 规则单项 / 批量管理 ----
@@ -241,23 +243,23 @@ class _BreakpointPageState extends State<BreakpointPage>
     final next = await showDialog<String>(
       context: context,
       builder: (dctx) => AlertDialog(
-        title: const Text('重命名断点规则'),
+        title: Text(AppLocalizations.of(dctx)!.breakpointRenameTitle),
         content: TextField(
           controller: ctrl,
           autofocus: true,
-          decoration: const InputDecoration(
-            labelText: '规则名称',
+          decoration: InputDecoration(
+            labelText: AppLocalizations.of(dctx)!.gatewayRuleNameLabel,
             isDense: true,
           ),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dctx),
-            child: const Text('取消'),
+            child: Text(AppLocalizations.of(dctx)!.commonCancel),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(dctx, ctrl.text.trim()),
-            child: const Text('保存'),
+            child: Text(AppLocalizations.of(dctx)!.commonSave),
           ),
         ],
       ),
@@ -272,7 +274,7 @@ class _BreakpointPageState extends State<BreakpointPage>
   }
 
   Future<void> _duplicateRule(BreakpointRule r) async {
-    final base = '${r.name.isNotEmpty ? r.name : '断点'} 副本';
+    final base = '${r.name.isNotEmpty ? r.name : LocaleController.currentL10n.breakpointFallbackName}${LocaleController.currentL10n.throttleCopySuffix}';
     var name = base;
     var n = 1;
     while (_store.items.any((e) => e.name == name)) {
@@ -304,7 +306,7 @@ class _BreakpointPageState extends State<BreakpointPage>
     if (!await _saveStore() && mounted) {
       setState(() => _store.items.remove(cp));
     } else {
-      _snack('已复制副本「$name」');
+      _snack(LocaleController.currentL10n.throttleCopiedNamed(name));
     }
   }
 
@@ -321,14 +323,14 @@ class _BreakpointPageState extends State<BreakpointPage>
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
               child: Text(
-                '移动 ${targets.length} 条规则到文件夹',
+                AppLocalizations.of(ctx)!.breakpointMoveToFolderTitle(targets.length),
                 style:
                     const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700),
               ),
             ),
             ListTile(
               leading: const Icon(Icons.folder_open_rounded),
-              title: const Text('根目录（未分组）'),
+              title: Text(AppLocalizations.of(ctx)!.gatewayRootUngrouped),
               onTap: () => Navigator.pop(ctx, ''),
             ),
             ..._store.folders.map(
@@ -357,7 +359,7 @@ class _BreakpointPageState extends State<BreakpointPage>
         }
       });
     } else {
-      _snack('已移动到「${dest.isEmpty ? "根目录" : dest}」');
+      _snack(LocaleController.currentL10n.gatewayMovedTo(dest.isEmpty ? LocaleController.currentL10n.gatewayRootShort : dest));
     }
   }
 
@@ -395,7 +397,7 @@ class _BreakpointPageState extends State<BreakpointPage>
         }
       });
     } else {
-      _snack('已${enabled ? "启用" : "停用"} ${targets.length} 条断点');
+      _snack(LocaleController.currentL10n.breakpointToggledCount(enabled ? LocaleController.currentL10n.gatewayStateEnable : LocaleController.currentL10n.gatewayStateDisable, targets.length));
     }
   }
 
@@ -405,8 +407,8 @@ class _BreakpointPageState extends State<BreakpointPage>
     if (targets.isEmpty) return;
     final ok = await showDangerConfirmDialog(
       context,
-      title: '批量删除断点规则',
-      message: '确定删除已选中的 ${targets.length} 条断点规则吗？此操作无法撤销。',
+      title: AppLocalizations.of(context)!.breakpointBatchDeleteTitle,
+      message: AppLocalizations.of(context)!.breakpointBatchDeleteMsg(targets.length),
     );
     if (!ok || !mounted) return;
     final prev = List<BreakpointRule>.from(_store.items);
@@ -418,7 +420,7 @@ class _BreakpointPageState extends State<BreakpointPage>
     if (!await _saveStore() && mounted) {
       setState(() => _store.items = prev);
     } else {
-      _snack('已删除 ${targets.length} 条断点规则');
+      _snack(LocaleController.currentL10n.breakpointDeletedCount(targets.length));
     }
   }
 
@@ -429,13 +431,13 @@ class _BreakpointPageState extends State<BreakpointPage>
     final res = await showDialog<int>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('断点默认挂起超时'),
+        title: Text(AppLocalizations.of(ctx)!.breakpointTimeoutTitle),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              '超过该时间未处置的断点将自动原样放行（范围 5~600 秒，填 0 恢复默认 60 秒）。',
+              AppLocalizations.of(ctx)!.breakpointTimeoutDesc,
               style: TextStyle(
                 fontSize: 12.5,
                 color: Theme.of(ctx).colorScheme.onSurfaceVariant,
@@ -445,9 +447,9 @@ class _BreakpointPageState extends State<BreakpointPage>
             TextField(
               controller: ctrl,
               keyboardType: TextInputType.number,
-              decoration: const InputDecoration(
-                labelText: '超时秒数',
-                suffixText: '秒',
+              decoration: InputDecoration(
+                labelText: AppLocalizations.of(ctx)!.breakpointTimeoutSecLabel,
+                suffixText: AppLocalizations.of(ctx)!.gatewayUnitSec,
                 isDense: true,
               ),
             ),
@@ -456,18 +458,18 @@ class _BreakpointPageState extends State<BreakpointPage>
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: const Text('取消'),
+            child: Text(AppLocalizations.of(ctx)!.commonCancel),
           ),
           TextButton(
             onPressed: () => Navigator.pop(ctx, 0),
-            child: const Text('恢复默认(60s)'),
+            child: Text(AppLocalizations.of(ctx)!.breakpointResetDefault60),
           ),
           FilledButton(
             onPressed: () {
               final v = int.tryParse(ctrl.text.trim()) ?? 60;
               Navigator.pop(ctx, v);
             },
-            child: const Text('保存'),
+            child: Text(AppLocalizations.of(ctx)!.commonSave),
           ),
         ],
       ),
@@ -480,7 +482,7 @@ class _BreakpointPageState extends State<BreakpointPage>
       _snack(err);
     } else {
       setState(() => _timeoutSec = res);
-      _snack(res == 0 ? '已恢复默认超时 60 秒' : '已设置断点超时为 $res 秒');
+      _snack(res == 0 ? LocaleController.currentL10n.breakpointTimeoutResetOk : LocaleController.currentL10n.breakpointTimeoutSetOk(res));
     }
   }
 
@@ -505,9 +507,9 @@ class _BreakpointPageState extends State<BreakpointPage>
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const QingSheetHeader(
-                      title: '断点文件夹管理',
-                      subtitle: '支持新建、整组启停、重命名、排序与删除',
+                    QingSheetHeader(
+                      title: AppLocalizations.of(ctx)!.breakpointFoldersTitle,
+                      subtitle: AppLocalizations.of(ctx)!.breakpointFoldersSub,
                     ),
                     const SizedBox(height: 10),
                     Row(
@@ -515,8 +517,8 @@ class _BreakpointPageState extends State<BreakpointPage>
                         Expanded(
                           child: TextField(
                             controller: nameCtrl,
-                            decoration: const InputDecoration(
-                              labelText: '新建文件夹名称',
+                            decoration: InputDecoration(
+                              labelText: AppLocalizations.of(ctx)!.gatewayNewFolderLabel,
                               isDense: true,
                             ),
                           ),
@@ -532,7 +534,7 @@ class _BreakpointPageState extends State<BreakpointPage>
                             nameCtrl.clear();
                             await _saveStore();
                           },
-                          child: const Text('添加'),
+                          child: Text(AppLocalizations.of(ctx)!.commonAdd),
                         ),
                       ],
                     ),
@@ -541,7 +543,7 @@ class _BreakpointPageState extends State<BreakpointPage>
                       Padding(
                         padding: const EdgeInsets.symmetric(vertical: 12),
                         child: Text(
-                          '暂无断点文件夹。',
+                          AppLocalizations.of(ctx)!.breakpointNoFolders,
                           style: TextStyle(
                             fontSize: 12.5,
                             color: Theme.of(ctx).colorScheme.onSurfaceVariant,
@@ -589,14 +591,14 @@ class _BreakpointPageState extends State<BreakpointPage>
                                     fontWeight: FontWeight.w600),
                               ),
                               subtitle: Text(
-                                '$enabledCnt / ${members.length} 条启用',
+                                AppLocalizations.of(ctx)!.gatewayFolderEnabledRatio(enabledCnt, members.length),
                                 style: const TextStyle(fontSize: 11.5),
                               ),
                               trailing: Row(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
                                   IconButton(
-                                    tooltip: '上移',
+                                    tooltip: AppLocalizations.of(ctx)!.gatewayMoveUpTip,
                                     visualDensity: VisualDensity.compact,
                                     icon: const Icon(Icons.arrow_upward_rounded,
                                         size: 17),
@@ -616,7 +618,7 @@ class _BreakpointPageState extends State<BreakpointPage>
                                           },
                                   ),
                                   IconButton(
-                                    tooltip: '重命名',
+                                    tooltip: AppLocalizations.of(ctx)!.historyMenuRename,
                                     visualDensity: VisualDensity.compact,
                                     icon: const Icon(Icons.edit_outlined,
                                         size: 17),
@@ -625,7 +627,7 @@ class _BreakpointPageState extends State<BreakpointPage>
                                       final nn = await showDialog<String>(
                                         context: ctx,
                                         builder: (dctx) => AlertDialog(
-                                          title: const Text('重命名文件夹'),
+                                          title: Text(AppLocalizations.of(dctx)!.gatewayRenameFolderTitle),
                                           content: TextField(
                                             controller: rc,
                                             autofocus: true,
@@ -637,12 +639,12 @@ class _BreakpointPageState extends State<BreakpointPage>
                                             TextButton(
                                               onPressed: () =>
                                                   Navigator.pop(dctx),
-                                              child: const Text('取消'),
+                                              child: Text(AppLocalizations.of(dctx)!.commonCancel),
                                             ),
                                             FilledButton(
                                               onPressed: () => Navigator.pop(
                                                   dctx, rc.text.trim()),
-                                              child: const Text('保存'),
+                                              child: Text(AppLocalizations.of(dctx)!.commonSave),
                                             ),
                                           ],
                                         ),
@@ -670,7 +672,7 @@ class _BreakpointPageState extends State<BreakpointPage>
                                     },
                                   ),
                                   IconButton(
-                                    tooltip: '删除文件夹（规则移回根目录）',
+                                    tooltip: AppLocalizations.of(ctx)!.breakpointDeleteFolderTip,
                                     visualDensity: VisualDensity.compact,
                                     icon: const Icon(
                                       Icons.delete_outline_rounded,
@@ -717,7 +719,7 @@ class _BreakpointPageState extends State<BreakpointPage>
       noEdits: true,
     );
     if (!mounted) return;
-    _snack(err ?? (action == 'abort' ? '已中止该请求' : '已原样放行'));
+    _snack(err ?? (action == 'abort' ? LocaleController.currentL10n.breakpointAbortedOne : LocaleController.currentL10n.breakpointResumedOne));
     await _refreshPending();
   }
 
@@ -727,9 +729,9 @@ class _BreakpointPageState extends State<BreakpointPage>
     if (action == 'abort') {
       final ok = await showDangerConfirmDialog(
         context,
-        title: '全部中止挂起断点',
-        message: '确定中止当前全部 ${snapshot.length} 条挂起请求吗？',
-        confirmLabel: '全部中止',
+        title: AppLocalizations.of(context)!.breakpointAbortAllTitle,
+        message: AppLocalizations.of(context)!.breakpointAbortAllMsg(snapshot.length),
+        confirmLabel: AppLocalizations.of(context)!.breakpointAbortAllBtn,
       );
       if (!ok || !mounted) return;
     }
@@ -743,14 +745,14 @@ class _BreakpointPageState extends State<BreakpointPage>
       if (err == null) okCnt++;
     }
     if (!mounted) return;
-    _snack(action == 'abort' ? '已中止 $okCnt 条挂起断点' : '已原样放行 $okCnt 条挂起断点');
+    _snack(action == 'abort' ? LocaleController.currentL10n.breakpointAbortedCount(okCnt) : LocaleController.currentL10n.breakpointResumedCount(okCnt));
     await _refreshPending();
   }
 
   Future<void> _extend(PendingBreakpointItem p) async {
     final err = await widget.ctrl.rulesApi.extendBreakpoint(p.id);
     if (!mounted) return;
-    _snack(err ?? '已延长挂起时间 +60 秒');
+    _snack(err ?? LocaleController.currentL10n.breakpointExtended60s);
     await _refreshPending();
   }
 
@@ -840,10 +842,10 @@ class _BreakpointPageState extends State<BreakpointPage>
                   _selectedIds.clear();
                 }),
               ),
-              title: Text('已选 ${_selectedIds.length} 条断点'),
+              title: Text(AppLocalizations.of(context)!.breakpointSelectedCount(_selectedIds.length)),
             )
           : AppBar(
-              title: const Text('断点拦截'),
+              title: Text(AppLocalizations.of(context)!.breakpointTitle),
               actions: [
                 Switch(
                   value: _store.enabled,
@@ -879,21 +881,21 @@ class _BreakpointPageState extends State<BreakpointPage>
                     }
                   },
                   itemBuilder: (_) => [
-                    const PopupMenuItem(value: 'folders', child: Text('管理文件夹')),
+                    PopupMenuItem(value: 'folders', child: Text(AppLocalizations.of(context)!.gatewayMenuFolders)),
                     PopupMenuItem(
                       value: 'timeout',
                       child:
-                          Text('挂起超时 (${_timeoutSec > 0 ? _timeoutSec : 60}s)'),
+                          Text(AppLocalizations.of(context)!.breakpointMenuTimeoutSec(_timeoutSec > 0 ? _timeoutSec : 60)),
                     ),
-                    const PopupMenuItem(value: 'select', child: Text('多选批量管理')),
+                    PopupMenuItem(value: 'select', child: Text(AppLocalizations.of(context)!.gatewayMenuBatchManage)),
                     const PopupMenuDivider(),
-                    const PopupMenuItem(
+                    PopupMenuItem(
                       value: 'import',
-                      child: Text('导入断点 (.config)'),
+                      child: Text(AppLocalizations.of(context)!.breakpointMenuImport),
                     ),
-                    const PopupMenuItem(
+                    PopupMenuItem(
                       value: 'export',
-                      child: Text('导出断点 (.config)'),
+                      child: Text(AppLocalizations.of(context)!.breakpointMenuExport),
                     ),
                   ],
                 ),
@@ -901,8 +903,8 @@ class _BreakpointPageState extends State<BreakpointPage>
               bottom: TabBar(
                 controller: _tabCtrl,
                 tabs: [
-                  Tab(text: '挂起队列 (${_pending.length})'),
-                  Tab(text: '断点规则 (${_store.items.length})'),
+                  Tab(text: AppLocalizations.of(context)!.breakpointTabPending(_pending.length)),
+                  Tab(text: AppLocalizations.of(context)!.breakpointTabRules(_store.items.length)),
                 ],
               ),
             ),
@@ -916,7 +918,7 @@ class _BreakpointPageState extends State<BreakpointPage>
                 _openRuleEditor();
               },
               icon: const Icon(Icons.add_rounded),
-              label: const Text('新建断点',
+              label: Text(AppLocalizations.of(context)!.captureListNewBreakpoint,
                   style: TextStyle(fontWeight: FontWeight.w700)),
             )
           : null,
@@ -924,8 +926,8 @@ class _BreakpointPageState extends State<BreakpointPage>
           ? const Center(child: CircularProgressIndicator())
           : !_loaded
               ? RulesLoadErrorView(
-                  title: '加载断点配置失败',
-                  message: _loadError ?? '请确认本地抓包内核运行正常后重试。',
+                  title: AppLocalizations.of(context)!.breakpointLoadFailTitle,
+                  message: _loadError ?? AppLocalizations.of(context)!.throttleLoadFailSub,
                   onRetry: _loadAll,
                 )
               : TabBarView(
@@ -945,9 +947,9 @@ class _BreakpointPageState extends State<BreakpointPage>
     if (_pending.isEmpty && _resolved.isEmpty) {
       return QingEmptyState(
         icon: Icons.pause_circle_outline_rounded,
-        title: _store.enabled ? '当前无挂起断点' : '断点总开关尚未开启',
+        title: _store.enabled ? AppLocalizations.of(context)!.breakpointEmptyNoPending : AppLocalizations.of(context)!.breakpointEmptyMasterOff,
         subtitle:
-            '当前默认挂起超时：${_timeoutSec > 0 ? _timeoutSec : 60} 秒（右上角菜单可调）。\n后台命中断点时自动弹出高优通知并提供放行/中止操作。',
+            AppLocalizations.of(context)!.breakpointEmptyPendingSub(_timeoutSec > 0 ? _timeoutSec : 60),
       );
     }
 
@@ -957,8 +959,8 @@ class _BreakpointPageState extends State<BreakpointPage>
         children: [
           QingEmptyState(
             icon: Icons.pause_circle_outline_rounded,
-            title: _store.enabled ? '当前无挂起断点' : '断点总开关尚未开启',
-            subtitle: '下方可查看最近已处置或已超时失效的断点记录。',
+            title: _store.enabled ? AppLocalizations.of(context)!.breakpointEmptyNoPending : AppLocalizations.of(context)!.breakpointEmptyMasterOff,
+            subtitle: AppLocalizations.of(context)!.breakpointEmptyResolvedHint,
             padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 12),
           ),
           const SizedBox(height: 10),
@@ -975,7 +977,7 @@ class _BreakpointPageState extends State<BreakpointPage>
             child: Row(
               children: [
                 Text(
-                  '共 ${_pending.length} 条等待处置',
+                  AppLocalizations.of(context)!.breakpointWaitingCount(_pending.length),
                   style: TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w600,
@@ -988,7 +990,7 @@ class _BreakpointPageState extends State<BreakpointPage>
                     visualDensity: VisualDensity.compact,
                   ),
                   onPressed: () => _resolveAllPending('resume'),
-                  child: const Text('全部放行', style: TextStyle(fontSize: 12)),
+                  child: Text(AppLocalizations.of(context)!.breakpointResumeAllBtn, style: const TextStyle(fontSize: 12)),
                 ),
                 const SizedBox(width: 6),
                 OutlinedButton(
@@ -997,7 +999,7 @@ class _BreakpointPageState extends State<BreakpointPage>
                     visualDensity: VisualDensity.compact,
                   ),
                   onPressed: () => _resolveAllPending('abort'),
-                  child: const Text('全部中止', style: TextStyle(fontSize: 12)),
+                  child: Text(AppLocalizations.of(context)!.breakpointAbortAllBtn, style: const TextStyle(fontSize: 12)),
                 ),
               ],
             ),
@@ -1029,7 +1031,7 @@ class _BreakpointPageState extends State<BreakpointPage>
                       Row(
                         children: [
                           QingBadgeTag(
-                            text: isReq ? '请求阶段' : '响应 (${p.statusCode})',
+                            text: isReq ? AppLocalizations.of(context)!.breakpointPhaseReq : AppLocalizations.of(context)!.breakpointPhaseResp(p.statusCode),
                             color: isReq
                                 ? const Color(0xFFEF4444)
                                 : const Color(0xFF3B82F6),
@@ -1039,7 +1041,7 @@ class _BreakpointPageState extends State<BreakpointPage>
                             child: Text(
                               p.ruleName.isNotEmpty
                                   ? p.ruleName
-                                  : '断点 #${p.seq}',
+                                  : AppLocalizations.of(context)!.breakpointHitSeqFallback(p.seq),
                               overflow: TextOverflow.ellipsis,
                               style:
                                   const TextStyle(fontWeight: FontWeight.w700),
@@ -1067,7 +1069,7 @@ class _BreakpointPageState extends State<BreakpointPage>
                       if (bodySize > 0 || hasRepl) ...[
                         const SizedBox(height: 4),
                         Text(
-                          '正文：$bodyKind · ${formatBytesCompact(bodySize)}${hasRepl ? " · 已替换文件" : ""}',
+                          AppLocalizations.of(context)!.breakpointBodyMeta(bodyKind, formatBytesCompact(bodySize), hasRepl ? AppLocalizations.of(context)!.breakpointBodyReplacedSuffix : ''),
                           style: TextStyle(
                             fontSize: 11.5,
                             color: hasRepl
@@ -1089,8 +1091,8 @@ class _BreakpointPageState extends State<BreakpointPage>
                             ),
                             onPressed: () => _openPendingEditor(p),
                             icon: const Icon(Icons.edit_rounded, size: 15),
-                            label: const Text(
-                              '编辑并放行',
+                            label: Text(
+                              AppLocalizations.of(context)!.breakpointEditResume,
                               style: TextStyle(
                                 fontSize: 12.5,
                                 fontWeight: FontWeight.w700,
@@ -1102,7 +1104,7 @@ class _BreakpointPageState extends State<BreakpointPage>
                               visualDensity: VisualDensity.compact,
                             ),
                             onPressed: () => _quickResolve(p, 'resume'),
-                            child: const Text('原样放行',
+                            child: Text(AppLocalizations.of(context)!.breakpointResumeRaw,
                                 style: TextStyle(fontSize: 12.5)),
                           ),
                           OutlinedButton(
@@ -1119,7 +1121,7 @@ class _BreakpointPageState extends State<BreakpointPage>
                               visualDensity: VisualDensity.compact,
                             ),
                             onPressed: () => _quickResolve(p, 'abort'),
-                            child: const Text('中止',
+                            child: Text(AppLocalizations.of(context)!.breakpointAbortShort,
                                 style: TextStyle(fontSize: 12.5)),
                           ),
                         ],
@@ -1144,7 +1146,7 @@ class _BreakpointPageState extends State<BreakpointPage>
         dense: true,
         leading: const Icon(Icons.history_rounded, size: 19),
         title: Text(
-          '最近已处置 / 超时失效 (${_resolved.length})',
+          AppLocalizations.of(context)!.breakpointRecentResolvedSec(_resolved.length),
           style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
         ),
         children: [
@@ -1154,9 +1156,9 @@ class _BreakpointPageState extends State<BreakpointPage>
               dense: true,
               leading: QingBadgeTag(
                 text: switch (r.action) {
-                  'resume' => '已放行',
-                  'abort' => '已中止',
-                  'timeout' => '已失效',
+                  'resume' => AppLocalizations.of(context)!.breakpointStateResumed,
+                  'abort' => AppLocalizations.of(context)!.breakpointStateAborted,
+                  'timeout' => AppLocalizations.of(context)!.breakpointStateTimeout,
                   _ => r.action,
                 },
                 color: switch (r.action) {
@@ -1201,7 +1203,7 @@ class _BreakpointPageState extends State<BreakpointPage>
           padding: const EdgeInsets.fromLTRB(14, 10, 14, 4),
           child: QingSearchField(
             controller: _searchCtrl,
-            hintText: '搜索断点名称、URL、表达式或文件夹…',
+            hintText: AppLocalizations.of(context)!.breakpointSearchHint,
             onChanged: (v) => setState(() => _searchQuery = v),
           ),
         ),
@@ -1219,10 +1221,10 @@ class _BreakpointPageState extends State<BreakpointPage>
           child: list.isEmpty
               ? QingEmptyState(
                   icon: Icons.pause_circle_outline_rounded,
-                  title: _store.items.isEmpty ? '暂无断点规则' : '没有匹配的断点规则',
+                  title: _store.items.isEmpty ? AppLocalizations.of(context)!.breakpointEmptyRulesTitle : AppLocalizations.of(context)!.breakpointNoMatchRulesTitle,
                   subtitle: _store.items.isEmpty
-                      ? '点击右下角「新建断点」添加 URL/域名/正则或高级过滤表达式（支持请求、响应或双阶段拦截）。'
-                      : '可尝试清空搜索词或切换文件夹查看。',
+                      ? AppLocalizations.of(context)!.breakpointEmptyRulesSub
+                      : AppLocalizations.of(context)!.breakpointNoMatchRulesSub,
                 )
               : ListView.builder(
                   padding: EdgeInsets.fromLTRB(
@@ -1286,15 +1288,15 @@ class _BreakpointPageState extends State<BreakpointPage>
                                       Row(
                                         children: [
                                           if (r.onRequest) ...[
-                                            const QingBadgeTag(
-                                              text: '请求',
+                                            QingBadgeTag(
+                                              text: AppLocalizations.of(context)!.flowDetailTabRequest,
                                               color: Color(0xFFEF4444),
                                             ),
                                             const SizedBox(width: 4),
                                           ],
                                           if (r.onResponse) ...[
-                                            const QingBadgeTag(
-                                              text: '响应',
+                                            QingBadgeTag(
+                                              text: AppLocalizations.of(context)!.flowDetailTabResponse,
                                               color: Color(0xFF3B82F6),
                                             ),
                                             const SizedBox(width: 6),
@@ -1374,9 +1376,9 @@ class _BreakpointPageState extends State<BreakpointPage>
                                         final confirmed =
                                             await showDangerConfirmDialog(
                                           context,
-                                          title: '删除断点规则',
+                                          title: AppLocalizations.of(context)!.breakpointDeleteTitle,
                                           message:
-                                              '确定删除断点规则「$title」吗？此操作无法撤销。',
+                                              AppLocalizations.of(context)!.breakpointDeleteMsg(title),
                                         );
                                         if (!confirmed || !mounted) return;
                                         final idx = _store.items.indexOf(r);
@@ -1389,24 +1391,24 @@ class _BreakpointPageState extends State<BreakpointPage>
                                         }
                                     }
                                   },
-                                  itemBuilder: (_) => const [
+                                  itemBuilder: (_) => [
                                     PopupMenuItem(
-                                        value: 'edit', child: Text('编辑规则')),
+                                        value: 'edit', child: Text(AppLocalizations.of(context)!.gatewayMenuEdit)),
                                     PopupMenuItem(
-                                        value: 'rename', child: Text('重命名')),
+                                        value: 'rename', child: Text(AppLocalizations.of(context)!.historyMenuRename)),
                                     PopupMenuItem(
-                                        value: 'dup', child: Text('复制副本')),
+                                        value: 'dup', child: Text(AppLocalizations.of(context)!.throttleMenuDuplicate)),
                                     PopupMenuItem(
-                                        value: 'move', child: Text('移动到文件夹')),
+                                        value: 'move', child: Text(AppLocalizations.of(context)!.gatewayMenuMoveFolder)),
                                     PopupMenuItem(
-                                        value: 'up', child: Text('上移优先级')),
+                                        value: 'up', child: Text(AppLocalizations.of(context)!.gatewayMenuMoveUp)),
                                     PopupMenuItem(
-                                        value: 'down', child: Text('下移优先级')),
+                                        value: 'down', child: Text(AppLocalizations.of(context)!.gatewayMenuMoveDown)),
                                     PopupMenuDivider(),
                                     PopupMenuItem(
                                       value: 'del',
                                       child: Text(
-                                        '删除规则',
+                                        AppLocalizations.of(context)!.gatewayMenuDelete,
                                         style:
                                             TextStyle(color: Color(0xFFDC2626)),
                                       ),
@@ -1444,17 +1446,17 @@ class _BreakpointPageState extends State<BreakpointPage>
             actions: [
               QingSelectionAction(
                 icon: Icons.check_circle_outline_rounded,
-                label: '启用',
+                label: AppLocalizations.of(context)!.gatewayStateEnable,
                 onTap: () => _batchSetEnabled(true),
               ),
               QingSelectionAction(
                 icon: Icons.pause_circle_outline_rounded,
-                label: '停用',
+                label: AppLocalizations.of(context)!.gatewayStateDisable,
                 onTap: () => _batchSetEnabled(false),
               ),
               QingSelectionAction(
                 icon: Icons.drive_file_move_outlined,
-                label: '移动',
+                label: AppLocalizations.of(context)!.gatewayBarMove,
                 onTap: () => _moveRulesToFolder(
                   _store.items
                       .where((r) => _selectedIds.contains(r.id))
@@ -1463,12 +1465,12 @@ class _BreakpointPageState extends State<BreakpointPage>
               ),
               QingSelectionAction(
                 icon: Icons.share_rounded,
-                label: '导出',
+                label: AppLocalizations.of(context)!.historyActionExport,
                 onTap: () => _exportRules(onlyIds: _selectedIds),
               ),
               QingSelectionAction(
                 icon: Icons.delete_outline_rounded,
-                label: '删除',
+                label: AppLocalizations.of(context)!.commonDelete,
                 color: const Color(0xFFDC2626),
                 onTap: _batchDeleteRules,
               ),
@@ -1764,7 +1766,7 @@ class _PendingBreakpointSheetState extends State<_PendingBreakpointSheet> {
       _scheduleDraftSync();
     } catch (_) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('当前正文不是合法 JSON')),
+        SnackBar(content: Text(AppLocalizations.of(context)!.breakpointErrInvalidJson)),
       );
     }
   }
@@ -1782,7 +1784,7 @@ class _PendingBreakpointSheetState extends State<_PendingBreakpointSheet> {
         setState(() => _previewText = txt);
       } else {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('拉取正文预览失败（断点可能已超时）')),
+          SnackBar(content: Text(AppLocalizations.of(context)!.breakpointErrPreviewFail)),
         );
       }
     } finally {
@@ -1804,7 +1806,7 @@ class _PendingBreakpointSheetState extends State<_PendingBreakpointSheet> {
         setState(() => _wholeBodyBytes = bytes);
       } else {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('拉取正文字节失败（断点可能已超时）')),
+          SnackBar(content: Text(AppLocalizations.of(context)!.breakpointErrBytesFail)),
         );
       }
     } finally {
@@ -1835,7 +1837,7 @@ class _PendingBreakpointSheetState extends State<_PendingBreakpointSheet> {
       sb.writeln(ascii.toString());
     }
     if (bytes.length > maxBytes) {
-      sb.writeln('…（仅展示前 ${formatBytesCompact(maxBytes)}，共 ${formatBytesCompact(bytes.length)}）');
+      sb.writeln(LocaleController.currentL10n.breakpointHexTrunc(formatBytesCompact(maxBytes), formatBytesCompact(bytes.length)));
     }
     return sb.toString();
   }
@@ -1852,8 +1854,8 @@ class _PendingBreakpointSheetState extends State<_PendingBreakpointSheet> {
       SnackBar(
         content: Text(
           res['ok'] == true
-              ? '已导出 $fileName'
-              : '导出失败：${res['error'] ?? '未知错误'}',
+              ? LocaleController.currentL10n.breakpointExportedFile(fileName)
+              : LocaleController.currentL10n.captureListExportFailErr('${res['error'] ?? LocaleController.currentL10n.historyUnknownError}'),
         ),
       ),
     );
@@ -1873,8 +1875,8 @@ class _PendingBreakpointSheetState extends State<_PendingBreakpointSheet> {
                 child: Image.memory(
                   bytes,
                   fit: BoxFit.contain,
-                  errorBuilder: (_, _, _) => const Text(
-                    '无法解码图片',
+                  errorBuilder: (_, _, _) => Text(
+                    AppLocalizations.of(context)!.flowDetailImageDecodeFail,
                     style: TextStyle(color: Colors.white70),
                   ),
                 ),
@@ -1926,7 +1928,7 @@ class _PendingBreakpointSheetState extends State<_PendingBreakpointSheet> {
         setState(() => _partBytesCache[part.index] = bytes);
       } else {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('拉取分段字节失败（断点可能已超时）')),
+          SnackBar(content: Text(AppLocalizations.of(context)!.breakpointErrPartBytes)),
         );
       }
     } finally {
@@ -1950,7 +1952,7 @@ class _PendingBreakpointSheetState extends State<_PendingBreakpointSheet> {
     if (!mounted) return;
     if (text == null) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('拉取分段文本失败（断点可能已超时）')),
+        SnackBar(content: Text(AppLocalizations.of(context)!.breakpointErrPartText)),
       );
       return;
     }
@@ -1959,7 +1961,7 @@ class _PendingBreakpointSheetState extends State<_PendingBreakpointSheet> {
       context: context,
       builder: (dctx) => AlertDialog(
         title: Text(
-          '编辑分段 #${part.index}${part.name.isNotEmpty ? " (${part.name})" : ""}',
+          AppLocalizations.of(dctx)!.breakpointEditPartTitle(part.index, part.name.isNotEmpty ? ' (${part.name})' : ''),
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
         ),
@@ -1979,11 +1981,11 @@ class _PendingBreakpointSheetState extends State<_PendingBreakpointSheet> {
                     ctrl.text = const JsonEncoder.withIndent('  ').convert(obj);
                   } catch (_) {
                     ScaffoldMessenger.of(dctx).showSnackBar(
-                      const SnackBar(content: Text('当前文本不是合法 JSON')),
+                      SnackBar(content: Text(AppLocalizations.of(dctx)!.breakpointErrTextNotJson)),
                     );
                   }
                 },
-                child: const Text('JSON 格式化', style: TextStyle(fontSize: 11.5)),
+                child: Text(AppLocalizations.of(dctx)!.breakpointJsonFormat, style: const TextStyle(fontSize: 11.5)),
               ),
               const SizedBox(height: 6),
               Flexible(
@@ -2000,11 +2002,11 @@ class _PendingBreakpointSheetState extends State<_PendingBreakpointSheet> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dctx),
-            child: const Text('取消'),
+            child: Text(AppLocalizations.of(dctx)!.commonCancel),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(dctx, ctrl.text),
-            child: const Text('应用替换'),
+            child: Text(AppLocalizations.of(dctx)!.breakpointApplyReplace),
           ),
         ],
       ),
@@ -2036,7 +2038,7 @@ class _PendingBreakpointSheetState extends State<_PendingBreakpointSheet> {
           );
         });
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('已更新分段内容，点击放行后生效')),
+          SnackBar(content: Text(LocaleController.currentL10n.breakpointPartUpdated)),
         );
       }
     } finally {
@@ -2053,7 +2055,7 @@ class _PendingBreakpointSheetState extends State<_PendingBreakpointSheet> {
       if (picked['ok'] != true) {
         if (picked['cancelled'] != true) {
           ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text((picked['error'] as String?) ?? '读取文件失败')),
+            SnackBar(content: Text((picked['error'] as String?) ?? LocaleController.currentL10n.historyReadFileFail(''))),
           );
         }
         return;
@@ -2087,7 +2089,7 @@ class _PendingBreakpointSheetState extends State<_PendingBreakpointSheet> {
           );
         });
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('已将分段 #${part.index} 替换为「$fname」')),
+          SnackBar(content: Text(LocaleController.currentL10n.breakpointPartFileReplaced(part.index, fname))),
         );
       }
     } finally {
@@ -2131,7 +2133,7 @@ class _PendingBreakpointSheetState extends State<_PendingBreakpointSheet> {
       if (picked['ok'] != true) {
         if (picked['cancelled'] != true) {
           ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text((picked['error'] as String?) ?? '读取文件失败')),
+            SnackBar(content: Text((picked['error'] as String?) ?? LocaleController.currentL10n.historyReadFileFail(''))),
           );
         }
         return;
@@ -2159,7 +2161,7 @@ class _PendingBreakpointSheetState extends State<_PendingBreakpointSheet> {
           if (nextBytes != null) _wholeBodyBytes = nextBytes;
         });
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('已将正文替换为文件「$fname」，点击放行后生效')),
+          SnackBar(content: Text(LocaleController.currentL10n.breakpointBodyFileReplaced(fname))),
         );
       }
     } finally {
@@ -2254,16 +2256,16 @@ class _PendingBreakpointSheetState extends State<_PendingBreakpointSheet> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               QingSheetHeader(
-                title: _isReq ? '断点执行器 · 请求阶段' : '断点执行器 · 响应阶段',
+                title: _isReq ? AppLocalizations.of(context)!.breakpointExecTitleReq : AppLocalizations.of(context)!.breakpointExecTitleResp,
                 subtitle: p.ruleName.isNotEmpty ? p.ruleName : p.url,
                 trailing: _buildDraftPill(),
               ),
               const SizedBox(height: 10),
               QingSegmentedTabs<String>(
                 items: [
-                  ('basic', _isReq ? 'URL/参数' : '状态'),
-                  ('headers', _isReq ? '请求头' : '响应头'),
-                  ('body', _isReq ? '请求体' : '响应体'),
+                  ('basic', _isReq ? AppLocalizations.of(context)!.breakpointTabUrlParams : AppLocalizations.of(context)!.breakpointTabStatus),
+                  ('headers', _isReq ? AppLocalizations.of(context)!.captureListFieldReqHeader : AppLocalizations.of(context)!.captureListFieldRespHeader),
+                  ('body', _isReq ? AppLocalizations.of(context)!.captureListFieldReqBody : AppLocalizations.of(context)!.captureListFieldRespBody),
                 ],
                 selected: _tab,
                 onChanged: (v) => setState(() => _tab = v),
@@ -2282,8 +2284,8 @@ class _PendingBreakpointSheetState extends State<_PendingBreakpointSheet> {
                               child: DropdownButtonFormField<String>(
                                 initialValue: _method,
                                 isExpanded: true,
-                                decoration: const InputDecoration(
-                                  labelText: '方法',
+                                decoration: InputDecoration(
+                                  labelText: AppLocalizations.of(context)!.captureListMethodLabel,
                                   isDense: true,
                                 ),
                                 items: _methods
@@ -2312,8 +2314,8 @@ class _PendingBreakpointSheetState extends State<_PendingBreakpointSheet> {
                                   fontSize: 12.5,
                                   fontFamily: 'monospace',
                                 ),
-                                decoration: const InputDecoration(
-                                  labelText: '请求 URL',
+                                decoration: InputDecoration(
+                                  labelText: AppLocalizations.of(context)!.breakpointLblReqUrl,
                                   isDense: true,
                                 ),
                               ),
@@ -2322,20 +2324,20 @@ class _PendingBreakpointSheetState extends State<_PendingBreakpointSheet> {
                         ),
                         const SizedBox(height: 12),
                         QingSectionHeader(
-                          title: 'Query 参数 (${_queryRows.length})',
+                          title: AppLocalizations.of(context)!.flowDetailSecQuery(_queryRows.length),
                           trailing: TextButton.icon(
                             onPressed: () => setState(() {
                               _queryRows.add(_EditableKVRow('', ''));
                             }),
                             icon: const Icon(Icons.add_rounded, size: 16),
-                            label: const Text('添加参数'),
+                            label: Text(AppLocalizations.of(context)!.breakpointAddParam),
                           ),
                         ),
                         if (_queryRows.isEmpty)
                           Padding(
                             padding: const EdgeInsets.symmetric(vertical: 8),
                             child: Text(
-                              '当前 URL 无 Query 参数，点右上角可添加。',
+                              AppLocalizations.of(context)!.breakpointNoQueryParams,
                               style: TextStyle(
                                 fontSize: 12,
                                 color: theme.colorScheme.onSurfaceVariant,
@@ -2370,8 +2372,8 @@ class _PendingBreakpointSheetState extends State<_PendingBreakpointSheet> {
                                   fontSize: 12.5,
                                   fontFamily: 'monospace',
                                 ),
-                                decoration: const InputDecoration(
-                                  labelText: '状态码',
+                                decoration: InputDecoration(
+                                  labelText: AppLocalizations.of(context)!.breakpointLblStatusCode,
                                   isDense: true,
                                 ),
                               ),
@@ -2385,8 +2387,8 @@ class _PendingBreakpointSheetState extends State<_PendingBreakpointSheet> {
                                   fontSize: 12.5,
                                   fontFamily: 'monospace',
                                 ),
-                                decoration: const InputDecoration(
-                                  labelText: '状态短语 (如 OK)',
+                                decoration: InputDecoration(
+                                  labelText: AppLocalizations.of(context)!.breakpointLblStatusPhrase,
                                   isDense: true,
                                 ),
                               ),
@@ -2398,7 +2400,7 @@ class _PendingBreakpointSheetState extends State<_PendingBreakpointSheet> {
                       Row(
                         children: [
                           Text(
-                            '${_isReq ? "请求头" : "响应头"} (${_headersRawMode ? "文本" : _headerRows.length})',
+                            AppLocalizations.of(context)!.breakpointHeadersCountMode(_isReq ? AppLocalizations.of(context)!.captureListFieldReqHeader : AppLocalizations.of(context)!.captureListFieldRespHeader, _headersRawMode ? AppLocalizations.of(context)!.breakpointModeText : '${_headerRows.length}'),
                             style: const TextStyle(
                               fontSize: 13,
                               fontWeight: FontWeight.w700,
@@ -2407,7 +2409,7 @@ class _PendingBreakpointSheetState extends State<_PendingBreakpointSheet> {
                           const Spacer(),
                           TextButton(
                             onPressed: _toggleHeadersMode,
-                            child: Text(_headersRawMode ? '切回键值表' : '原始文本'),
+                            child: Text(_headersRawMode ? AppLocalizations.of(context)!.breakpointSwitchKvTable : AppLocalizations.of(context)!.breakpointSwitchRawText),
                           ),
                           if (!_headersRawMode)
                             TextButton.icon(
@@ -2415,7 +2417,7 @@ class _PendingBreakpointSheetState extends State<_PendingBreakpointSheet> {
                                 () => _headerRows.add(_EditableKVRow('', '')),
                               ),
                               icon: const Icon(Icons.add_rounded, size: 16),
-                              label: const Text('新增'),
+                              label: Text(AppLocalizations.of(context)!.breakpointAddShort),
                             ),
                         ],
                       ),
@@ -2429,8 +2431,8 @@ class _PendingBreakpointSheetState extends State<_PendingBreakpointSheet> {
                             fontSize: 12,
                             fontFamily: 'monospace',
                           ),
-                          decoration: const InputDecoration(
-                            hintText: '每行格式 Key: Value',
+                          decoration: InputDecoration(
+                            hintText: AppLocalizations.of(context)!.breakpointRawHeadersHint,
                           ),
                         )
                       else ...[
@@ -2473,7 +2475,7 @@ class _PendingBreakpointSheetState extends State<_PendingBreakpointSheet> {
                                   const SizedBox(width: 8),
                                   Expanded(
                                     child: Text(
-                                      '已用本地文件替换正文${_replacedFileName.isNotEmpty ? "：$_replacedFileName" : ""}',
+                                      AppLocalizations.of(context)!.breakpointReplacedWithLocalFile(_replacedFileName.isNotEmpty ? '：$_replacedFileName' : ''),
                                       style: const TextStyle(
                                         fontSize: 12,
                                         fontWeight: FontWeight.w600,
@@ -2483,7 +2485,7 @@ class _PendingBreakpointSheetState extends State<_PendingBreakpointSheet> {
                                   ),
                                   TextButton(
                                     onPressed: _clearFileReplacement,
-                                    child: const Text('撤销'),
+                                    child: Text(AppLocalizations.of(context)!.breakpointUndo),
                                   ),
                                 ],
                               ),
@@ -2495,7 +2497,7 @@ class _PendingBreakpointSheetState extends State<_PendingBreakpointSheet> {
                                       _wholeBodyBytes!,
                                       _replacedFileName.isNotEmpty
                                           ? _replacedFileName
-                                          : '替换图片预览',
+                                          : AppLocalizations.of(context)!.breakpointReplaceImagePreview,
                                     ),
                                     child: ConstrainedBox(
                                       constraints:
@@ -2517,7 +2519,7 @@ class _PendingBreakpointSheetState extends State<_PendingBreakpointSheet> {
                           children: [
                             Expanded(
                               child: Text(
-                                'Multipart 分段 (${_parts.length} · ${formatBytesCompact(bodySize)})',
+                                AppLocalizations.of(context)!.breakpointMultipartMeta(_parts.length, formatBytesCompact(bodySize)),
                                 style: const TextStyle(
                                   fontSize: 13,
                                   fontWeight: FontWeight.w700,
@@ -2532,7 +2534,7 @@ class _PendingBreakpointSheetState extends State<_PendingBreakpointSheet> {
                                   _uploadingFile ? null : _replaceBodyWithFile,
                               icon: const Icon(Icons.upload_file_rounded,
                                   size: 16),
-                              label: const Text('整包替换',
+                              label: Text(AppLocalizations.of(context)!.breakpointReplaceWhole,
                                   style: TextStyle(fontSize: 12)),
                             ),
                           ],
@@ -2547,7 +2549,7 @@ class _PendingBreakpointSheetState extends State<_PendingBreakpointSheet> {
                           crossAxisAlignment: WrapCrossAlignment.center,
                           children: [
                             Text(
-                              '${_isReq ? "请求体" : "响应体"} (${formatBytesCompact(bodySize)})',
+                              '${_isReq ? AppLocalizations.of(context)!.captureListFieldReqBody : AppLocalizations.of(context)!.captureListFieldRespBody} (${formatBytesCompact(bodySize)})',
                               style: const TextStyle(
                                 fontSize: 13,
                                 fontWeight: FontWeight.w700,
@@ -2556,7 +2558,7 @@ class _PendingBreakpointSheetState extends State<_PendingBreakpointSheet> {
                             if (_isReq && _bodyInline && !_hasFileReplacement)
                               FilterChip(
                                 label: Text(
-                                  _bodyFormMode ? '表单键值态' : '切为表单键值',
+                                  _bodyFormMode ? AppLocalizations.of(context)!.breakpointFormKvMode : AppLocalizations.of(context)!.breakpointSwitchFormKv,
                                   style: TextStyle(
                                     fontSize: 11.5,
                                     color: _bodyFormMode
@@ -2591,7 +2593,7 @@ class _PendingBreakpointSheetState extends State<_PendingBreakpointSheet> {
                                   visualDensity: VisualDensity.compact,
                                 ),
                                 onPressed: _formatBodyJson,
-                                child: const Text('JSON 格式化',
+                                child: Text(AppLocalizations.of(context)!.breakpointJsonFormat,
                                     style: TextStyle(fontSize: 11.5)),
                               ),
                             TextButton.icon(
@@ -2610,7 +2612,7 @@ class _PendingBreakpointSheetState extends State<_PendingBreakpointSheet> {
                                     )
                                   : const Icon(Icons.upload_file_rounded,
                                       size: 16),
-                              label: const Text('选文件替换',
+                              label: Text(AppLocalizations.of(context)!.breakpointPickFileReplace,
                                   style: TextStyle(fontSize: 12)),
                             ),
                           ],
@@ -2631,7 +2633,7 @@ class _PendingBreakpointSheetState extends State<_PendingBreakpointSheet> {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
-                                  '当前正文为非内联内容（${bodyKind.isEmpty ? "binary" : bodyKind}${bodyCt.isNotEmpty ? " · $bodyCt" : ""}，${formatBytesCompact(bodySize)}）。',
+                                  AppLocalizations.of(context)!.breakpointNonInlineBody(bodyKind.isEmpty ? 'binary' : bodyKind, bodyCt.isNotEmpty ? ' · $bodyCt' : '', formatBytesCompact(bodySize)),
                                   style: const TextStyle(fontSize: 12.5),
                                 ),
                                 if (_isImageBody &&
@@ -2640,7 +2642,7 @@ class _PendingBreakpointSheetState extends State<_PendingBreakpointSheet> {
                                   GestureDetector(
                                     onTap: () => _showImageZoomDialog(
                                       _wholeBodyBytes!,
-                                      '图片预览 (${formatBytesCompact(_wholeBodyBytes!.length)})',
+                                      AppLocalizations.of(context)!.breakpointImagePreviewSize(formatBytesCompact(_wholeBodyBytes!.length)),
                                     ),
                                     child: ClipRRect(
                                       borderRadius: BorderRadius.circular(8),
@@ -2655,10 +2657,10 @@ class _PendingBreakpointSheetState extends State<_PendingBreakpointSheet> {
                                             _wholeBodyBytes!,
                                             fit: BoxFit.contain,
                                             errorBuilder: (_, _, _) =>
-                                                const Padding(
+                                                Padding(
                                               padding: EdgeInsets.all(12),
                                               child: Text(
-                                                '无法解码图片，可尝试 Hex 预览或导出查看。',
+                                                AppLocalizations.of(context)!.breakpointImageDecodeHint,
                                                 style: TextStyle(fontSize: 12),
                                               ),
                                             ),
@@ -2669,7 +2671,7 @@ class _PendingBreakpointSheetState extends State<_PendingBreakpointSheet> {
                                   ),
                                   const SizedBox(height: 4),
                                   Text(
-                                    '轻触图片可全屏双指缩放预览',
+                                    AppLocalizations.of(context)!.breakpointTapZoomImage,
                                     style: TextStyle(
                                       fontSize: 11,
                                       color: theme.colorScheme.onSurfaceVariant,
@@ -2689,8 +2691,8 @@ class _PendingBreakpointSheetState extends State<_PendingBreakpointSheet> {
                                           Icons.visibility_outlined,
                                           size: 16),
                                       label: Text(_loadingPreview
-                                          ? '加载中…'
-                                          : '前 64KB 文本'),
+                                          ? AppLocalizations.of(context)!.historyLoading
+                                          : AppLocalizations.of(context)!.breakpointFirst64kText),
                                     ),
                                     OutlinedButton.icon(
                                       onPressed: _loadingBytes
@@ -2705,7 +2707,7 @@ class _PendingBreakpointSheetState extends State<_PendingBreakpointSheet> {
                                             },
                                       icon: const Icon(Icons.data_object_rounded,
                                           size: 16),
-                                      label: Text(_showHex ? '隐藏 Hex' : 'Hex 预览'),
+                                      label: Text(_showHex ? AppLocalizations.of(context)!.breakpointHideHex : AppLocalizations.of(context)!.breakpointShowHex),
                                     ),
                                     OutlinedButton.icon(
                                       onPressed: _loadingBytes
@@ -2723,7 +2725,7 @@ class _PendingBreakpointSheetState extends State<_PendingBreakpointSheet> {
                                             },
                                       icon: const Icon(Icons.download_rounded,
                                           size: 16),
-                                      label: const Text('导出二进制'),
+                                      label: Text(AppLocalizations.of(context)!.breakpointExportBinary),
                                     ),
                                     FilledButton.tonalIcon(
                                       onPressed: _uploadingFile
@@ -2732,14 +2734,14 @@ class _PendingBreakpointSheetState extends State<_PendingBreakpointSheet> {
                                       icon: const Icon(
                                           Icons.upload_file_rounded,
                                           size: 16),
-                                      label: const Text('用本地文件替换'),
+                                      label: Text(AppLocalizations.of(context)!.breakpointReplaceWithLocal),
                                     ),
                                   ],
                                 ),
                                 if (_previewText != null) ...[
                                   const SizedBox(height: 8),
                                   Text(
-                                    '只读预览（前 64KB，放行不会覆盖原报文）：',
+                                    AppLocalizations.of(context)!.breakpointReadonly64kHint,
                                     style: TextStyle(
                                       fontSize: 11,
                                       fontWeight: FontWeight.w600,
@@ -2798,7 +2800,7 @@ class _PendingBreakpointSheetState extends State<_PendingBreakpointSheet> {
                             children: [
                               Expanded(
                                 child: Text(
-                                  '表单字段 (${_formRows.length}) · 内嵌 JSON 支持弹窗格式化编辑',
+                                  AppLocalizations.of(context)!.breakpointFormFieldsSec(_formRows.length),
                                   style: TextStyle(
                                     fontSize: 11.5,
                                     color: theme.colorScheme.onSurfaceVariant,
@@ -2810,15 +2812,15 @@ class _PendingBreakpointSheetState extends State<_PendingBreakpointSheet> {
                                   () => _formRows.add(_EditableKVRow('', '')),
                                 ),
                                 icon: const Icon(Icons.add_rounded, size: 16),
-                                label: const Text('新增字段'),
+                                label: Text(AppLocalizations.of(context)!.breakpointAddField),
                               ),
                             ],
                           ),
                           for (var i = 0; i < _formRows.length; i++)
                             _buildKVInputRow(
                               row: _formRows[i],
-                              keyHint: '字段名',
-                              valHint: '字段值',
+                              keyHint: AppLocalizations.of(context)!.breakpointKeyHint,
+                              valHint: AppLocalizations.of(context)!.breakpointValHint,
                               showJsonDialogBtn: true,
                               onChanged: () {
                                 setState(() {});
@@ -2858,7 +2860,7 @@ class _PendingBreakpointSheetState extends State<_PendingBreakpointSheet> {
                         foregroundColor: const Color(0xFFEF4444),
                       ),
                       onPressed: _submitting ? null : () => _submit('abort'),
-                      child: const Text('中止请求'),
+                      child: Text(AppLocalizations.of(context)!.breakpointAbortReq),
                     ),
                   ),
                   const SizedBox(width: 10),
@@ -2870,8 +2872,8 @@ class _PendingBreakpointSheetState extends State<_PendingBreakpointSheet> {
                         foregroundColor: inkOnAccent(accent),
                       ),
                       onPressed: _submitting ? null : () => _submit('resume'),
-                      child: const Text(
-                        '应用修改并放行',
+                      child: Text(
+                        AppLocalizations.of(context)!.breakpointApplyResume,
                         style: TextStyle(fontWeight: FontWeight.w700),
                       ),
                     ),
@@ -2888,9 +2890,9 @@ class _PendingBreakpointSheetState extends State<_PendingBreakpointSheet> {
   Widget? _buildDraftPill() {
     if (_draftState.isEmpty) return null;
     final (label, color) = switch (_draftState) {
-      'syncing' => ('同步中…', const Color(0xFF64748B)),
-      'synced' => ('草稿已同步', const Color(0xFF16A34A)),
-      'gone' => ('已超时或已放行', const Color(0xFFD97706)),
+      'syncing' => (AppLocalizations.of(context)!.breakpointSyncing, const Color(0xFF64748B)),
+      'synced' => (AppLocalizations.of(context)!.breakpointSynced, const Color(0xFF16A34A)),
+      'gone' => (AppLocalizations.of(context)!.breakpointGone, const Color(0xFFD97706)),
       _ => ('', Colors.transparent),
     };
     if (label.isEmpty) return null;
@@ -2959,8 +2961,8 @@ class _PendingBreakpointSheetState extends State<_PendingBreakpointSheet> {
                     color: const Color(0xFF16A34A).withValues(alpha: 0.14),
                     borderRadius: BorderRadius.circular(999),
                   ),
-                  child: const Text(
-                    '已替换',
+                  child: Text(
+                    AppLocalizations.of(context)!.breakpointReplacedTag,
                     style: TextStyle(
                       fontSize: 10,
                       fontWeight: FontWeight.w700,
@@ -3004,7 +3006,7 @@ class _PendingBreakpointSheetState extends State<_PendingBreakpointSheet> {
                     visualDensity: VisualDensity.compact,
                   ),
                   onPressed: busy ? null : () => _loadPartBytes(part),
-                  child: const Text('预览图片', style: TextStyle(fontSize: 11.5)),
+                  child: Text(AppLocalizations.of(context)!.breakpointPreviewImg, style: const TextStyle(fontSize: 11.5)),
                 ),
               if (part.isText)
                 OutlinedButton(
@@ -3012,7 +3014,7 @@ class _PendingBreakpointSheetState extends State<_PendingBreakpointSheet> {
                     visualDensity: VisualDensity.compact,
                   ),
                   onPressed: busy ? null : () => _editTextPart(listIndex, part),
-                  child: const Text('编辑文本', style: TextStyle(fontSize: 11.5)),
+                  child: Text(AppLocalizations.of(context)!.breakpointEditText, style: const TextStyle(fontSize: 11.5)),
                 ),
               OutlinedButton(
                 style: OutlinedButton.styleFrom(
@@ -3020,7 +3022,7 @@ class _PendingBreakpointSheetState extends State<_PendingBreakpointSheet> {
                 ),
                 onPressed:
                     busy ? null : () => _replacePartWithFile(listIndex, part),
-                child: const Text('替换文件', style: TextStyle(fontSize: 11.5)),
+                child: Text(AppLocalizations.of(context)!.breakpointReplaceFile, style: const TextStyle(fontSize: 11.5)),
               ),
               OutlinedButton(
                 style: OutlinedButton.styleFrom(
@@ -3038,7 +3040,7 @@ class _PendingBreakpointSheetState extends State<_PendingBreakpointSheet> {
                           await _exportBytes(b, fname, part.contentType);
                         }
                       },
-                child: const Text('导出', style: TextStyle(fontSize: 11.5)),
+                child: Text(AppLocalizations.of(context)!.historyActionExport, style: const TextStyle(fontSize: 11.5)),
               ),
               if (part.replaced)
                 TextButton(
@@ -3049,7 +3051,7 @@ class _PendingBreakpointSheetState extends State<_PendingBreakpointSheet> {
                   onPressed: busy
                       ? null
                       : () => _clearPartReplacement(listIndex, part),
-                  child: const Text('撤销', style: TextStyle(fontSize: 11.5)),
+                  child: Text(AppLocalizations.of(context)!.breakpointUndo, style: const TextStyle(fontSize: 11.5)),
                 ),
             ],
           ),
@@ -3113,7 +3115,7 @@ class _PendingBreakpointSheetState extends State<_PendingBreakpointSheet> {
           ),
           if (showJsonDialogBtn)
             IconButton(
-              tooltip: isJson ? '格式化编辑 JSON' : '作为 JSON 弹窗编辑',
+              tooltip: isJson ? AppLocalizations.of(context)!.breakpointFmtEditJsonTip : AppLocalizations.of(context)!.breakpointEditJsonTip,
               visualDensity: VisualDensity.compact,
               padding: EdgeInsets.zero,
               constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
@@ -3126,7 +3128,7 @@ class _PendingBreakpointSheetState extends State<_PendingBreakpointSheet> {
                 final edited = await showJsonFormatterDialog(
                   context,
                   title:
-                      '编辑表单 JSON「${row.keyCtrl.text.trim().isEmpty ? "字段" : row.keyCtrl.text.trim()}」',
+                      AppLocalizations.of(context)!.breakpointEditFormJsonTitle(row.keyCtrl.text.trim().isEmpty ? AppLocalizations.of(context)!.flowDetailFieldDefault : row.keyCtrl.text.trim()),
                   initialText: row.valCtrl.text,
                 );
                 if (edited != null && mounted) {
@@ -3136,7 +3138,7 @@ class _PendingBreakpointSheetState extends State<_PendingBreakpointSheet> {
               },
             ),
           IconButton(
-            tooltip: '删除此行',
+            tooltip: AppLocalizations.of(context)!.breakpointDeleteRowTip,
             visualDensity: VisualDensity.compact,
             padding: EdgeInsets.zero,
             constraints: const BoxConstraints(minWidth: 30, minHeight: 32),
@@ -3216,7 +3218,7 @@ class _BreakpointRuleSheetState extends State<_BreakpointRuleSheet> {
         ? '*example.com*'
         : (pf.url.contains('?') ? '${pf.url.split('?').first}*' : pf.url);
     _nameCtrl = TextEditingController(
-      text: e?.name ?? (pf != null ? '断点 ${pf.host}${pf.path}' : ''),
+      text: e?.name ?? (pf != null ? LocaleController.currentL10n.breakpointDefaultNamePrefix('${pf.host}${pf.path}') : ''),
     );
     _urlCtrl = TextEditingController(text: e?.urlPattern ?? prefillUrl);
     _filterCtrl = TextEditingController(text: e?.filter ?? '');
@@ -3235,7 +3237,7 @@ class _BreakpointRuleSheetState extends State<_BreakpointRuleSheet> {
     if (expr.isEmpty) {
       setState(() {
         _filterCheckOk = false;
-        _filterCheckMsg = '请输入过滤表达式';
+        _filterCheckMsg = LocaleController.currentL10n.breakpointFilterEnterExpr;
       });
       return;
     }
@@ -3245,7 +3247,7 @@ class _BreakpointRuleSheetState extends State<_BreakpointRuleSheet> {
       if (!mounted) return;
       setState(() {
         _filterCheckOk = err == null;
-        _filterCheckMsg = err ?? '表达式语法校验通过';
+        _filterCheckMsg = err ?? LocaleController.currentL10n.breakpointFilterValidOk;
       });
     } finally {
       if (mounted) setState(() => _validating = false);
@@ -3258,7 +3260,7 @@ class _BreakpointRuleSheetState extends State<_BreakpointRuleSheet> {
     if (_useFilter) {
       if (filterExpr.isEmpty) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('请填写高级过滤表达式')),
+          SnackBar(content: Text(AppLocalizations.of(context)!.breakpointErrNeedFilter)),
         );
         return;
       }
@@ -3270,19 +3272,19 @@ class _BreakpointRuleSheetState extends State<_BreakpointRuleSheet> {
           _filterCheckMsg = err;
         });
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('过滤表达式有误：$err')),
+          SnackBar(content: Text(AppLocalizations.of(context)!.breakpointErrFilterSyntax(err))),
         );
         return;
       }
     } else if (pat.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('请填写 URL 匹配表达式')),
+        SnackBar(content: Text(AppLocalizations.of(context)!.breakpointErrNeedUrlMatch)),
       );
       return;
     }
     if (!_onReq && !_onResp) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('请至少勾选「请求」或「响应」其中一个阶段')),
+        SnackBar(content: Text(AppLocalizations.of(context)!.breakpointErrNeedPhase)),
       );
       return;
     }
@@ -3324,7 +3326,7 @@ class _BreakpointRuleSheetState extends State<_BreakpointRuleSheet> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             QingSheetHeader(
-              title: widget.existing == null ? '新建断点规则' : '编辑断点规则',
+              title: widget.existing == null ? AppLocalizations.of(context)!.breakpointEditorNewTitle : AppLocalizations.of(context)!.breakpointEditorEditTitle,
             ),
             const SizedBox(height: 12),
             Row(
@@ -3333,8 +3335,8 @@ class _BreakpointRuleSheetState extends State<_BreakpointRuleSheet> {
                   flex: 2,
                   child: TextField(
                     controller: _nameCtrl,
-                    decoration: const InputDecoration(
-                      labelText: '规则名称',
+                    decoration: InputDecoration(
+                      labelText: AppLocalizations.of(context)!.gatewayRuleNameLabel,
                       isDense: true,
                     ),
                   ),
@@ -3345,12 +3347,12 @@ class _BreakpointRuleSheetState extends State<_BreakpointRuleSheet> {
                     child: DropdownButtonFormField<String>(
                       initialValue: _folder,
                       isExpanded: true,
-                      decoration: const InputDecoration(
-                        labelText: '文件夹',
+                      decoration: InputDecoration(
+                        labelText: AppLocalizations.of(context)!.gatewayFolderLabel,
                         isDense: true,
                       ),
                       items: [
-                        const DropdownMenuItem(value: '', child: Text('根目录')),
+                        DropdownMenuItem(value: '', child: Text(AppLocalizations.of(context)!.gatewayRootShort)),
                         ...widget.folders.map((f) => DropdownMenuItem(
                             value: f,
                             child: Text(f, overflow: TextOverflow.ellipsis))),
@@ -3363,9 +3365,9 @@ class _BreakpointRuleSheetState extends State<_BreakpointRuleSheet> {
             ),
             const SizedBox(height: 12),
             QingSegmentedTabs<bool>(
-              items: const [
-                (false, '标准 URL 匹配'),
-                (true, '高级过滤表达式'),
+              items: [
+                (false, AppLocalizations.of(context)!.breakpointModeStdUrl),
+                (true, AppLocalizations.of(context)!.breakpointModeAdvFilter),
               ],
               selected: _useFilter,
               onChanged: (v) => setState(() => _useFilter = v),
@@ -3379,8 +3381,8 @@ class _BreakpointRuleSheetState extends State<_BreakpointRuleSheet> {
                     child: DropdownButtonFormField<String>(
                       initialValue: _method,
                       isExpanded: true,
-                      decoration: const InputDecoration(
-                        labelText: '方法',
+                      decoration: InputDecoration(
+                        labelText: AppLocalizations.of(context)!.captureListMethodLabel,
                         isDense: true,
                       ),
                       items: _methods
@@ -3395,15 +3397,15 @@ class _BreakpointRuleSheetState extends State<_BreakpointRuleSheet> {
                     child: DropdownButtonFormField<String>(
                       initialValue: _matchType,
                       isExpanded: true,
-                      decoration: const InputDecoration(
-                        labelText: '匹配维度',
+                      decoration: InputDecoration(
+                        labelText: AppLocalizations.of(context)!.breakpointMatchDimLabel,
                         isDense: true,
                       ),
-                      items: const [
-                        DropdownMenuItem(value: 'any', child: Text('默认(URL)')),
-                        DropdownMenuItem(value: 'url', child: Text('完整 URL')),
-                        DropdownMenuItem(value: 'host', child: Text('仅域名')),
-                        DropdownMenuItem(value: 'regex', child: Text('正则表达式')),
+                      items: [
+                        DropdownMenuItem(value: 'any', child: Text(AppLocalizations.of(context)!.breakpointDimAny)),
+                        DropdownMenuItem(value: 'url', child: Text(AppLocalizations.of(context)!.breakpointDimUrl)),
+                        DropdownMenuItem(value: 'host', child: Text(AppLocalizations.of(context)!.breakpointDimHost)),
+                        DropdownMenuItem(value: 'regex', child: Text(AppLocalizations.of(context)!.breakpointDimRegex)),
                       ],
                       onChanged: (v) =>
                           setState(() => _matchType = v ?? 'any'),
@@ -3415,8 +3417,8 @@ class _BreakpointRuleSheetState extends State<_BreakpointRuleSheet> {
               TextField(
                 controller: _urlCtrl,
                 style: const TextStyle(fontSize: 12.5, fontFamily: 'monospace'),
-                decoration: const InputDecoration(
-                  labelText: 'URL / 域名匹配',
+                decoration: InputDecoration(
+                  labelText: AppLocalizations.of(context)!.breakpointUrlHostMatch,
                   isDense: true,
                 ),
               ),
@@ -3424,7 +3426,7 @@ class _BreakpointRuleSheetState extends State<_BreakpointRuleSheet> {
                 SwitchListTile(
                   dense: true,
                   contentPadding: EdgeInsets.zero,
-                  title: const Text('启用通配符（* / ?）',
+                  title: Text(AppLocalizations.of(context)!.breakpointEnableWildcard,
                       style: TextStyle(fontSize: 12.5)),
                   value: _wildcard,
                   onChanged: (v) => setState(() => _wildcard = v),
@@ -3435,9 +3437,9 @@ class _BreakpointRuleSheetState extends State<_BreakpointRuleSheet> {
                 minLines: 2,
                 maxLines: 4,
                 style: const TextStyle(fontSize: 12, fontFamily: 'monospace'),
-                decoration: const InputDecoration(
-                  labelText: '过滤表达式 (Filter)',
-                  hintText: '例：host == "api.example.com" && path contains "/pay"',
+                decoration: InputDecoration(
+                  labelText: AppLocalizations.of(context)!.breakpointFilterExprLabel,
+                  hintText: AppLocalizations.of(context)!.breakpointFilterExprHint,
                 ),
               ),
               const SizedBox(height: 6),
@@ -3446,7 +3448,7 @@ class _BreakpointRuleSheetState extends State<_BreakpointRuleSheet> {
                   OutlinedButton.icon(
                     onPressed: _validating ? null : _validateFilterExpr,
                     icon: const Icon(Icons.check_circle_outline, size: 16),
-                    label: Text(_validating ? '校验中…' : '校验表达式'),
+                    label: Text(_validating ? AppLocalizations.of(context)!.breakpointValidating : AppLocalizations.of(context)!.breakpointValidateExpr),
                   ),
                   const SizedBox(width: 8),
                   if (_filterCheckMsg != null)
@@ -3468,14 +3470,14 @@ class _BreakpointRuleSheetState extends State<_BreakpointRuleSheet> {
             SwitchListTile(
               dense: true,
               contentPadding: EdgeInsets.zero,
-              title: const Text('拦截请求阶段 (Request)'),
+              title: Text(AppLocalizations.of(context)!.breakpointInterceptReq),
               value: _onReq,
               onChanged: (v) => setState(() => _onReq = v),
             ),
             SwitchListTile(
               dense: true,
               contentPadding: EdgeInsets.zero,
-              title: const Text('拦截响应阶段 (Response)'),
+              title: Text(AppLocalizations.of(context)!.breakpointInterceptResp),
               value: _onResp,
               onChanged: (v) => setState(() => _onResp = v),
             ),
@@ -3489,7 +3491,7 @@ class _BreakpointRuleSheetState extends State<_BreakpointRuleSheet> {
                   padding: const EdgeInsets.symmetric(vertical: 12),
                 ),
                 onPressed: _save,
-                child: const Text('保存断点规则',
+                child: Text(AppLocalizations.of(context)!.breakpointSaveRuleBtn,
                     style: TextStyle(fontWeight: FontWeight.w700)),
               ),
             ),

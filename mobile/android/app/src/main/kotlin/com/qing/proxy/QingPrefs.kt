@@ -29,6 +29,7 @@ object QingPrefs {
     private const val KEY_BATTERY_OPT_DISMISSED = "battery_opt_dismissed"
     private const val KEY_MCP_LAN_ENABLED = "mcp_lan_enabled"
     private const val KEY_MCP_LAN_PORT = "mcp_lan_port"
+    private const val KEY_APP_LOCALE = "app_locale"
 
     const val MODE_STANDALONE = "standalone"
     const val MODE_COLLABORATIVE = "collaborative"
@@ -536,6 +537,13 @@ object QingPrefs {
     fun setMcpLanPort(ctx: Context, port: Int) {
         val p = if (port in 1..65535) port else 19002
         sp(ctx).edit().putInt(KEY_MCP_LAN_PORT, p).apply()
+    }
+
+    fun getAppLocale(ctx: Context): String =
+        sp(ctx).getString(KEY_APP_LOCALE, "system") ?: "system"
+
+    fun setAppLocale(ctx: Context, mode: String) {
+        sp(ctx).edit().putString(KEY_APP_LOCALE, QingLocaleHelper.normalizeMode(mode)).apply()
     }
 
     fun toMap(ctx: Context): Map<String, Any> {

@@ -119,7 +119,7 @@ object AppScanner {
             val ai = pi.applicationInfo
             val isSys = ai != null && (ai.flags and ApplicationInfo.FLAG_SYSTEM) != 0
             val label = when {
-                clean == "android" -> "Android 系统"
+                clean == "android" -> QingLocaleHelper.getString(ctx, R.string.app_android_system)
                 ai != null -> safeLabel(pm, ai)
                 else -> clean
             }
@@ -131,7 +131,7 @@ object AppScanner {
                 hasLauncher = pm.getLaunchIntentForPackage(clean) != null,
             )
         } catch (_: Exception) {
-            val fallbackLabel = if (clean == "android") "Android 系统" else clean
+            val fallbackLabel = if (clean == "android") QingLocaleHelper.getString(ctx, R.string.app_android_system) else clean
             AppRecord(
                 pkg = clean,
                 label = fallbackLabel,

@@ -5,6 +5,8 @@ import '../state/capture_controller.dart';
 import '../theme/qing_theme.dart';
 import '../widgets/confirm_dialog.dart';
 import '../widgets/qing_ui_kit.dart';
+import '../l10n/generated/app_localizations.dart';
+import '../state/locale_controller.dart';
 
 /// 网速限制 / 弱网与延迟模拟管理页（与桌面端全量对齐）：
 /// - 实时搜索 + 顶部内置预设一键快速应用条
@@ -64,7 +66,7 @@ class _ThrottlePageState extends State<ThrottlePage> {
         setState(() {
           _loading = false;
           _loaded = false;
-          _loadError = '无法从本地内核读取限速配置，已锁定写入以防覆盖原有规则。';
+          _loadError = LocaleController.currentL10n.throttleLoadErrLock;
         });
         return;
       }
@@ -93,20 +95,20 @@ class _ThrottlePageState extends State<ThrottlePage> {
       setState(() {
         _loading = false;
         _loaded = false;
-        _loadError = '读取限速配置异常：$e';
+        _loadError = LocaleController.currentL10n.throttleLoadErrEx('$e');
       });
     }
   }
 
   Future<bool> _save() async {
     if (!_loaded) {
-      _snack('限速配置尚未成功载入，已禁止写回以防覆盖旧规则');
+      _snack(LocaleController.currentL10n.throttleSaveBlocked);
       return false;
     }
     final err = await widget.ctrl.rulesApi.saveThrottle(_cfg);
     if (!mounted) return err == null;
     if (err != null) {
-      _snack('保存限速配置失败：$err');
+      _snack(LocaleController.currentL10n.throttleSaveErr(err));
       return false;
     }
     return true;
@@ -127,7 +129,7 @@ class _ThrottlePageState extends State<ThrottlePage> {
       } else {
         newItem = ThrottleProfileItem(
           id: 'th-${DateTime.now().millisecondsSinceEpoch}',
-          name: '全局 · ${pr.name}',
+          name: LocaleController.currentL10n.throttleGlobalPresetName(pr.name),
           host: '*',
           mode: pr.mode,
           match: 'host',
@@ -145,7 +147,7 @@ class _ThrottlePageState extends State<ThrottlePage> {
         _cfg.enabled = prevEn;
       });
     } else if (mounted) {
-      _snack('已立即切换并启用「${pr.name}」弱网预设');
+      _snack(LocaleController.currentL10n.throttlePresetEnabled(pr.name));
     }
   }
 
@@ -153,7 +155,7 @@ class _ThrottlePageState extends State<ThrottlePage> {
     final raw = await widget.ctrl.rulesApi.exportThrottleConfig();
     if (!mounted) return;
     if (raw == null || raw.isEmpty) {
-      _snack('导出限速规则失败');
+      _snack(LocaleController.currentL10n.throttleExportFail);
       return;
     }
     final res = await NativeBridge.exportAndShareFile(
@@ -162,7 +164,7 @@ class _ThrottlePageState extends State<ThrottlePage> {
       share: true,
     );
     if (!mounted) return;
-    _snack(res['ok'] == true ? '已导出限速配置并调用系统分享' : '导出失败：${res['error']}');
+    _snack(res['ok'] == true ? LocaleController.currentL10n.throttleExportedShare : LocaleController.currentL10n.captureListExportFailErr('${res['error']}'));
   }
 
   Future<void> _importThrottle() async {
@@ -170,7 +172,7 @@ class _ThrottlePageState extends State<ThrottlePage> {
     if (!mounted) return;
     if (picked['ok'] != true) {
       if (picked['cancelled'] != true) {
-        _snack('读取文件失败：${picked['error'] ?? '未选择文件'}');
+        _snack(LocaleController.currentL10n.historyReadFileFail('${picked['error'] ?? LocaleController.currentL10n.historyNoFileSelected}'));
       }
       return;
     }
@@ -178,10 +180,10 @@ class _ThrottlePageState extends State<ThrottlePage> {
     final res = await widget.ctrl.rulesApi.importThrottleConfig(content);
     if (!mounted) return;
     if (res['ok'] == true) {
-      _snack('已导入 ${res['profiles'] ?? 0} 条限速方案');
+      _snack(LocaleController.currentL10n.throttleImportedCount('${res['profiles'] ?? 0}'));
       await _load();
     } else {
-      _snack('导入失败：${res['error'] ?? '格式不支持'}');
+      _snack(LocaleController.currentL10n.commonImportFailedErr('${res['error'] ?? LocaleController.currentL10n.throttleUnsupportedFmt}'));
     }
   }
 
@@ -190,20 +192,20 @@ class _ThrottlePageState extends State<ThrottlePage> {
     final next = await showDialog<String>(
       context: context,
       builder: (dctx) => AlertDialog(
-        title: const Text('重命名限速方案'),
+        title: Text(AppLocalizations.of(dctx)!.throttleRenameTitle),
         content: TextField(
           controller: ctrl,
           autofocus: true,
-          decoration: const InputDecoration(labelText: '方案名称', isDense: true),
+          decoration: InputDecoration(labelText: AppLocalizations.of(dctx)!.throttleProfileNameLabel, isDense: true),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dctx),
-            child: const Text('取消'),
+            child: Text(AppLocalizations.of(dctx)!.commonCancel),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(dctx, ctrl.text.trim()),
-            child: const Text('保存'),
+            child: Text(AppLocalizations.of(dctx)!.commonSave),
           ),
         ],
       ),
@@ -218,7 +220,7 @@ class _ThrottlePageState extends State<ThrottlePage> {
   }
 
   Future<void> _duplicateProfile(ThrottleProfileItem p) async {
-    final base = '${p.name.isNotEmpty ? p.name : p.mode} 副本';
+    final base = '${p.name.isNotEmpty ? p.name : p.mode}${LocaleController.currentL10n.throttleCopySuffix}';
     var name = base;
     var n = 1;
     while (_cfg.profiles.any((e) => e.name == name)) {
@@ -270,7 +272,7 @@ class _ThrottlePageState extends State<ThrottlePage> {
         _cfg.index = prevIdx;
       });
     } else {
-      _snack('已复制副本「$name」');
+      _snack(LocaleController.currentL10n.throttleCopiedNamed(name));
     }
   }
 
@@ -280,8 +282,8 @@ class _ThrottlePageState extends State<ThrottlePage> {
     if (targets.isEmpty) return;
     final ok = await showDangerConfirmDialog(
       context,
-      title: '批量删除限速方案',
-      message: '确定删除已选中的 ${targets.length} 条限速方案吗？此操作无法撤销。',
+      title: AppLocalizations.of(context)!.throttleBatchDeleteTitle,
+      message: AppLocalizations.of(context)!.throttleBatchDeleteMsg(targets.length),
     );
     if (!ok || !mounted) return;
     final prevProfiles = List<ThrottleProfileItem>.from(_cfg.profiles);
@@ -303,7 +305,7 @@ class _ThrottlePageState extends State<ThrottlePage> {
         _cfg.index = prevIdx;
       });
     } else {
-      _snack('已删除 ${targets.length} 条限速方案');
+      _snack(LocaleController.currentL10n.throttleDeletedCount(targets.length));
     }
   }
 
@@ -321,20 +323,20 @@ class _ThrottlePageState extends State<ThrottlePage> {
 
   String _modeLabel(ThrottleProfileItem p) {
     if (p.mode == 'delay') {
-      return '延迟放行 · 请求 ${_rangeLabel(p.reqDelayMinMs, p.reqDelayMaxMs)} / 响应 ${_rangeLabel(p.respDelayMinMs, p.respDelayMaxMs)}';
+      return LocaleController.currentL10n.throttleSumDelay(_rangeLabel(p.reqDelayMinMs, p.reqDelayMaxMs), _rangeLabel(p.respDelayMinMs, p.respDelayMaxMs));
     }
     if (p.mode == 'mindur') {
-      return '最小耗时 · ≥ ${_rangeLabel(p.minDurMinMs, p.minDurMaxMs)}';
+      return LocaleController.currentL10n.throttleSumMinDur(_rangeLabel(p.minDurMinMs, p.minDurMaxMs));
     }
     if (p.mode == 'custom') {
       final lossStr = p.loss > 0
-          ? ' · 丢包 ${(p.loss * 100).toStringAsFixed(1)}%'
+          ? LocaleController.currentL10n.throttleLossSuffix((p.loss * 100).toStringAsFixed(1))
           : '';
-      return '自定义 · 上 ${_kbpsRangeLabel(p.upMinKbps, p.upMaxKbps)}(${p.upLatencyMs}ms) / 下 ${_kbpsRangeLabel(p.downMinKbps, p.downMaxKbps)}(${p.downLatencyMs}ms)$lossStr';
+      return LocaleController.currentL10n.throttleSumCustom(_kbpsRangeLabel(p.upMinKbps, p.upMaxKbps), p.upLatencyMs, _kbpsRangeLabel(p.downMinKbps, p.downMaxKbps), p.downLatencyMs, lossStr);
     }
     for (final pr in _presets) {
       if (pr.mode == p.mode) {
-        return '${pr.name} · 下行 ${pr.downMaxKbps.toInt()}kbps · 延迟 ${pr.latencyMs}ms${pr.loss > 0 ? " · 丢包 ${(pr.loss * 100).toStringAsFixed(1)}%" : ""}';
+        return LocaleController.currentL10n.throttleSumPreset(pr.name, pr.downMaxKbps.toInt(), pr.latencyMs, pr.loss > 0 ? LocaleController.currentL10n.throttleLossSuffix((pr.loss * 100).toStringAsFixed(1)) : '');
       }
     }
     return p.mode;
@@ -399,7 +401,7 @@ class _ThrottlePageState extends State<ThrottlePage> {
                 icon: const Icon(Icons.check_rounded),
                 onPressed: () => setState(() => _sortMode = false),
               ),
-              title: const Text('拖拽调整限速方案顺序'),
+              title: Text(AppLocalizations.of(context)!.throttleSortTitle),
             )
           : (_selectMode
               ? AppBar(
@@ -410,10 +412,10 @@ class _ThrottlePageState extends State<ThrottlePage> {
                   _selectedIds.clear();
                 }),
               ),
-              title: Text('已选 ${_selectedIds.length} 条方案'),
+              title: Text(AppLocalizations.of(context)!.throttleSelectedCount(_selectedIds.length)),
             )
           : AppBar(
-              title: const Text('网速限制 / 弱网模拟'),
+              title: Text(AppLocalizations.of(context)!.throttleTitle),
               actions: [
                 Switch(
                   value: _cfg.enabled,
@@ -446,7 +448,7 @@ class _ThrottlePageState extends State<ThrottlePage> {
                         _quickApplyPreset(
                           ThrottlePresetItem(
                             mode: 'offline',
-                            name: '离线（无响应）',
+                            name: LocaleController.currentL10n.throttleOfflineHangName,
                             loss: 1,
                           ),
                         );
@@ -454,7 +456,7 @@ class _ThrottlePageState extends State<ThrottlePage> {
                         _quickApplyPreset(
                           ThrottlePresetItem(
                             mode: 'offline-drop',
-                            name: '离线（断开）',
+                            name: LocaleController.currentL10n.throttleOfflineDropName,
                             loss: 1,
                           ),
                         );
@@ -464,15 +466,15 @@ class _ThrottlePageState extends State<ThrottlePage> {
                         _exportThrottle();
                     }
                   },
-                  itemBuilder: (_) => const [
-                    PopupMenuItem(value: 'offline', child: Text('一键离线（挂起无响应）')),
-                    PopupMenuItem(value: 'offline-drop', child: Text('一键离线（立即断开）')),
+                  itemBuilder: (_) => [
+                    PopupMenuItem(value: 'offline', child: Text(AppLocalizations.of(context)!.throttleMenuOfflineHang)),
+                    PopupMenuItem(value: 'offline-drop', child: Text(AppLocalizations.of(context)!.throttleMenuOfflineDrop)),
                     PopupMenuDivider(),
-                    PopupMenuItem(value: 'sort', child: Text('拖拽排序')),
-                    PopupMenuItem(value: 'select', child: Text('多选批量删除')),
+                    PopupMenuItem(value: 'sort', child: Text(AppLocalizations.of(context)!.throttleMenuSort)),
+                    PopupMenuItem(value: 'select', child: Text(AppLocalizations.of(context)!.throttleMenuBatchDelete)),
                     PopupMenuDivider(),
-                    PopupMenuItem(value: 'import', child: Text('导入限速配置')),
-                    PopupMenuItem(value: 'export', child: Text('导出限速配置')),
+                    PopupMenuItem(value: 'import', child: Text(AppLocalizations.of(context)!.throttleMenuImport)),
+                    PopupMenuItem(value: 'export', child: Text(AppLocalizations.of(context)!.throttleMenuExport)),
                   ],
                 ),
               ],
@@ -484,7 +486,7 @@ class _ThrottlePageState extends State<ThrottlePage> {
               foregroundColor: inkOnAccent(accent),
               onPressed: () => _openEditor(),
               icon: const Icon(Icons.add_rounded),
-              label: const Text('新建限速',
+              label: Text(AppLocalizations.of(context)!.captureListNewThrottle,
                   style: TextStyle(fontWeight: FontWeight.w700)),
             )
           : null,
@@ -492,8 +494,8 @@ class _ThrottlePageState extends State<ThrottlePage> {
           ? const Center(child: CircularProgressIndicator())
           : !_loaded
               ? RulesLoadErrorView(
-                  title: '加载限速配置失败',
-                  message: _loadError ?? '请确认本地抓包内核运行正常后重试。',
+                  title: AppLocalizations.of(context)!.throttleLoadFailTitle,
+                  message: _loadError ?? AppLocalizations.of(context)!.throttleLoadFailSub,
                   onRetry: _load,
                 )
               : Column(
@@ -502,7 +504,7 @@ class _ThrottlePageState extends State<ThrottlePage> {
                       padding: const EdgeInsets.fromLTRB(14, 10, 14, 4),
                       child: QingSearchField(
                         controller: _searchCtrl,
-                        hintText: '搜索限速方案名称、域名、路径或模式…',
+                        hintText: AppLocalizations.of(context)!.throttleSearchHint,
                         onChanged: (v) => setState(() => _searchQuery = v),
                       ),
                     ),
@@ -512,7 +514,7 @@ class _ThrottlePageState extends State<ThrottlePage> {
                         child: Row(
                           children: [
                             Text(
-                              '内置弱网预设（点选立即全局生效）',
+                              AppLocalizations.of(context)!.throttlePresetsSecTitle,
                               style: TextStyle(
                                 fontSize: 11.5,
                                 fontWeight: FontWeight.w700,
@@ -562,11 +564,11 @@ class _ThrottlePageState extends State<ThrottlePage> {
                           ? QingEmptyState(
                               icon: Icons.speed_rounded,
                               title: _cfg.profiles.isEmpty
-                                  ? '暂无限速方案'
-                                  : '没有匹配的限速方案',
+                                  ? AppLocalizations.of(context)!.throttleEmptyTitle
+                                  : AppLocalizations.of(context)!.throttleNoMatchTitle,
                               subtitle: _cfg.profiles.isEmpty
-                                  ? '可点上方内置弱网预设一键启用，或点右下角「新建限速」自定义带宽/丢包/延迟放行与最小耗时。'
-                                  : '可尝试清空搜索词查看全部方案。',
+                                  ? AppLocalizations.of(context)!.throttleEmptySub
+                                  : AppLocalizations.of(context)!.throttleNoMatchSub,
                             )
                           : _sortMode
                               ? ReorderableListView.builder(
@@ -709,8 +711,8 @@ class _ThrottlePageState extends State<ThrottlePage> {
                                                   children: [
                                                     if (active &&
                                                         _cfg.enabled) ...[
-                                                      const QingBadgeTag(
-                                                        text: '生效中',
+                                                      QingBadgeTag(
+                                                        text: AppLocalizations.of(context)!.throttleActiveBadge,
                                                         color:
                                                             Color(0xFF16A34A),
                                                       ),
@@ -738,10 +740,10 @@ class _ThrottlePageState extends State<ThrottlePage> {
                                                 const SizedBox(height: 3),
                                                 Text(
                                                   p.match == 'path'
-                                                      ? '路径：${p.path}'
+                                                      ? AppLocalizations.of(context)!.throttleScopePath(p.path)
                                                       : (p.match == 'url'
-                                                          ? '域名：${p.host} · 路径：${p.path}'
-                                                          : '域名：${p.host}'),
+                                                          ? AppLocalizations.of(context)!.throttleScopeHostPath(p.host, p.path)
+                                                          : AppLocalizations.of(context)!.throttleScopeHost(p.host)),
                                                   maxLines: 1,
                                                   overflow:
                                                       TextOverflow.ellipsis,
@@ -801,9 +803,9 @@ class _ThrottlePageState extends State<ThrottlePage> {
                                                     final confirmed =
                                                         await showDangerConfirmDialog(
                                                       context,
-                                                      title: '删除限速方案',
+                                                      title: AppLocalizations.of(context)!.throttleDeleteTitle,
                                                       message:
-                                                          '确定删除限速方案「$title」吗？此操作无法撤销。',
+                                                          AppLocalizations.of(context)!.throttleDeleteMsg(title),
                                                     );
                                                     if (!confirmed ||
                                                         !mounted) {
@@ -829,24 +831,24 @@ class _ThrottlePageState extends State<ThrottlePage> {
                                                     }
                                                 }
                                               },
-                                              itemBuilder: (_) => const [
+                                              itemBuilder: (_) => [
                                                 PopupMenuItem(
                                                     value: 'activate',
-                                                    child: Text('设为生效并开启')),
+                                                    child: Text(AppLocalizations.of(context)!.throttleMenuSetActive)),
                                                 PopupMenuItem(
                                                     value: 'edit',
-                                                    child: Text('编辑方案')),
+                                                    child: Text(AppLocalizations.of(context)!.throttleMenuEditProfile)),
                                                 PopupMenuItem(
                                                     value: 'rename',
-                                                    child: Text('重命名')),
+                                                    child: Text(AppLocalizations.of(context)!.historyMenuRename)),
                                                 PopupMenuItem(
                                                     value: 'dup',
-                                                    child: Text('复制副本')),
+                                                    child: Text(AppLocalizations.of(context)!.throttleMenuDuplicate)),
                                                 PopupMenuDivider(),
                                                 PopupMenuItem(
                                                   value: 'del',
                                                   child: Text(
-                                                    '删除方案',
+                                                    AppLocalizations.of(context)!.throttleMenuDeleteProfile,
                                                     style: TextStyle(
                                                         color:
                                                             Color(0xFFDC2626)),
@@ -884,7 +886,7 @@ class _ThrottlePageState extends State<ThrottlePage> {
                         actions: [
                           QingSelectionAction(
                             icon: Icons.delete_outline_rounded,
-                            label: '删除所选',
+                            label: AppLocalizations.of(context)!.throttleDeleteSelected,
                             color: const Color(0xFFDC2626),
                             onTap: _batchDelete,
                           ),
@@ -957,7 +959,7 @@ class _ThrottleEditorSheetState extends State<_ThrottleEditorSheet> {
     final cleanPath =
         pf != null ? pf.path.split('?').first : '/api/*';
     _nameCtrl = TextEditingController(
-      text: e?.name ?? (pf != null ? '限速 ${pf.host}' : ''),
+      text: e?.name ?? (pf != null ? LocaleController.currentL10n.throttleDefaultNamePrefix(pf.host) : ''),
     );
     _hostCtrl = TextEditingController(text: e?.host ?? (pf?.host ?? '*'));
     _pathCtrl = TextEditingController(text: e?.path ?? cleanPath);
@@ -1026,16 +1028,16 @@ class _ThrottleEditorSheetState extends State<_ThrottleEditorSheet> {
     final path = _pathCtrl.text.trim();
     if (effectiveMatch == 'path') {
       if (path.isEmpty) {
-        _snack('请填写路径匹配表达式（例：/api/*）');
+        _snack(LocaleController.currentL10n.throttleErrNeedPath);
         return;
       }
     } else if (effectiveMatch == 'url') {
       if (host.isEmpty || path.isEmpty) {
-        _snack('域名+路径组合模式请同时填写域名与路径');
+        _snack(LocaleController.currentL10n.throttleErrNeedBothHostPath);
         return;
       }
     } else if (host.isEmpty) {
-      _snack('请填写域名匹配（支持 * 通配符，* 表示全部）');
+      _snack(LocaleController.currentL10n.throttleErrNeedHost);
       return;
     }
 
@@ -1056,11 +1058,11 @@ class _ThrottleEditorSheetState extends State<_ThrottleEditorSheet> {
             .clamp(minDurLo, 300000);
 
     if (_mode == 'delay' && reqMax <= 0 && respMax <= 0) {
-      _snack('延迟放行模式请至少填写一个大于 0 的毫秒数');
+      _snack(LocaleController.currentL10n.throttleErrNeedDelay);
       return;
     }
     if (_mode == 'mindur' && minDurHi <= 0) {
-      _snack('最小耗时模式请填写大于 0 的毫秒数');
+      _snack(LocaleController.currentL10n.throttleErrNeedMinDur);
       return;
     }
 
@@ -1122,13 +1124,14 @@ class _ThrottleEditorSheetState extends State<_ThrottleEditorSheet> {
         label,
         style: TextStyle(
           fontSize: 12,
-          fontWeight: sel ? FontWeight.w700 : FontWeight.w500,
+          fontWeight: FontWeight.w600,
           color: sel ? inkOnAccent(accent) : null,
         ),
       ),
       selected: sel,
       selectedColor: accent,
       showCheckmark: false,
+      chipAnimationStyle: kQingChipNoJumpAnimation,
       visualDensity: VisualDensity.compact,
       onSelected: (_) => onTap(),
     );
@@ -1138,14 +1141,14 @@ class _ThrottleEditorSheetState extends State<_ThrottleEditorSheet> {
   Widget build(BuildContext context) {
     final accent = Theme.of(context).colorScheme.primary;
     final modeItems = <DropdownMenuItem<String>>[
-      const DropdownMenuItem(value: 'delay', child: Text('延迟放行（请求前/响应前额外等待）')),
-      const DropdownMenuItem(value: 'mindur', child: Text('最小耗时（不足下限时补齐等待）')),
-      const DropdownMenuItem(value: 'custom', child: Text('自定义带宽 / 延迟 / 丢包')),
+      DropdownMenuItem(value: 'delay', child: Text(AppLocalizations.of(context)!.throttleModeDelayDesc)),
+      DropdownMenuItem(value: 'mindur', child: Text(AppLocalizations.of(context)!.throttleModeMinDurDesc)),
+      DropdownMenuItem(value: 'custom', child: Text(AppLocalizations.of(context)!.throttleModeCustomDesc)),
       ...widget.presets.map(
         (p) => DropdownMenuItem(
           value: p.mode,
           child: Text(
-              '${p.name} (${p.downMaxKbps.toInt()}kbps / ${p.latencyMs}ms${p.loss > 0 ? " / 丢包${(p.loss * 100).toStringAsFixed(0)}%" : ""})'),
+              '${p.name} (${p.downMaxKbps.toInt()}kbps / ${p.latencyMs}ms${p.loss > 0 ? AppLocalizations.of(context)!.throttleLossSuffix((p.loss * 100).toStringAsFixed(0)) : ''})'),
         ),
       ),
     ];
@@ -1164,14 +1167,14 @@ class _ThrottleEditorSheetState extends State<_ThrottleEditorSheet> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             QingSheetHeader(
-              title: widget.existing == null ? '新建网速限制方案' : '编辑网速限制方案',
+              title: widget.existing == null ? AppLocalizations.of(context)!.throttleEditorNewTitle : AppLocalizations.of(context)!.throttleEditorEditTitle,
             ),
             const SizedBox(height: 12),
             TextField(
               controller: _nameCtrl,
-              decoration: const InputDecoration(
-                labelText: '方案名称',
-                hintText: '例：弱网测试 / 支付接口最小耗时 2 秒',
+              decoration: InputDecoration(
+                labelText: AppLocalizations.of(context)!.throttleProfileNameLabel,
+                hintText: AppLocalizations.of(context)!.throttleEditorNameHint,
                 isDense: true,
               ),
             ),
@@ -1179,8 +1182,8 @@ class _ThrottleEditorSheetState extends State<_ThrottleEditorSheet> {
             DropdownButtonFormField<String>(
               initialValue: validMode,
               isExpanded: true,
-              decoration: const InputDecoration(
-                labelText: '限速模式',
+              decoration: InputDecoration(
+                labelText: AppLocalizations.of(context)!.throttleEditorModeLabel,
                 isDense: true,
               ),
               items: modeItems,
@@ -1199,11 +1202,11 @@ class _ThrottleEditorSheetState extends State<_ThrottleEditorSheet> {
                 spacing: 6,
                 runSpacing: 6,
                 children: [
-                  _chip('按域名', _match == 'host',
+                  _chip(AppLocalizations.of(context)!.throttleMatchByHost, _match == 'host',
                       () => setState(() => _match = 'host'), accent),
-                  _chip('按路径', _match == 'path',
+                  _chip(AppLocalizations.of(context)!.throttleMatchByPath, _match == 'path',
                       () => setState(() => _match = 'path'), accent),
-                  _chip('域名 + 路径', _match == 'url',
+                  _chip(AppLocalizations.of(context)!.throttleMatchHostPath, _match == 'url',
                       () => setState(() => _match = 'url'), accent),
                 ],
               ),
@@ -1213,8 +1216,8 @@ class _ThrottleEditorSheetState extends State<_ThrottleEditorSheet> {
               TextField(
                 controller: _hostCtrl,
                 style: const TextStyle(fontSize: 12.5, fontFamily: 'monospace'),
-                decoration: const InputDecoration(
-                  labelText: '域名匹配（支持 * ? 通配符，* 表示全部）',
+                decoration: InputDecoration(
+                  labelText: AppLocalizations.of(context)!.throttleHostMatchLabel,
                   isDense: true,
                 ),
               ),
@@ -1225,15 +1228,15 @@ class _ThrottleEditorSheetState extends State<_ThrottleEditorSheet> {
               TextField(
                 controller: _pathCtrl,
                 style: const TextStyle(fontSize: 12.5, fontFamily: 'monospace'),
-                decoration: const InputDecoration(
-                  labelText: '路径匹配（不含查询串，例 /api/v1/*）',
+                decoration: InputDecoration(
+                  labelText: AppLocalizations.of(context)!.throttlePathMatchLabel,
                   isDense: true,
                 ),
               ),
               SwitchListTile(
                 dense: true,
                 contentPadding: EdgeInsets.zero,
-                title: const Text('路径启用通配符（* / ?）',
+                title: Text(AppLocalizations.of(context)!.throttlePathWildcard,
                     style: TextStyle(fontSize: 12.5)),
                 value: _wildcard,
                 onChanged: (v) => setState(() => _wildcard = v),
@@ -1241,7 +1244,7 @@ class _ThrottleEditorSheetState extends State<_ThrottleEditorSheet> {
             ],
             const SizedBox(height: 10),
             if (_mode == 'delay') ...[
-              const Text('请求前延迟区间 (ms)',
+              Text(AppLocalizations.of(context)!.throttleReqDelayRange,
                   style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
               const SizedBox(height: 6),
               Row(
@@ -1250,8 +1253,8 @@ class _ThrottleEditorSheetState extends State<_ThrottleEditorSheet> {
                     child: TextField(
                       controller: _reqDelayMinCtrl,
                       keyboardType: TextInputType.number,
-                      decoration: const InputDecoration(
-                        labelText: '最小 (ms)',
+                      decoration: InputDecoration(
+                        labelText: AppLocalizations.of(context)!.throttleLblMinMs,
                         isDense: true,
                       ),
                     ),
@@ -1261,8 +1264,8 @@ class _ThrottleEditorSheetState extends State<_ThrottleEditorSheet> {
                     child: TextField(
                       controller: _reqDelayMaxCtrl,
                       keyboardType: TextInputType.number,
-                      decoration: const InputDecoration(
-                        labelText: '最大 (ms)',
+                      decoration: InputDecoration(
+                        labelText: AppLocalizations.of(context)!.throttleLblMaxMs,
                         isDense: true,
                       ),
                     ),
@@ -1270,7 +1273,7 @@ class _ThrottleEditorSheetState extends State<_ThrottleEditorSheet> {
                 ],
               ),
               const SizedBox(height: 10),
-              const Text('响应前延迟区间 (ms)',
+              Text(AppLocalizations.of(context)!.throttleRespDelayRange,
                   style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
               const SizedBox(height: 6),
               Row(
@@ -1279,8 +1282,8 @@ class _ThrottleEditorSheetState extends State<_ThrottleEditorSheet> {
                     child: TextField(
                       controller: _respDelayMinCtrl,
                       keyboardType: TextInputType.number,
-                      decoration: const InputDecoration(
-                        labelText: '最小 (ms)',
+                      decoration: InputDecoration(
+                        labelText: AppLocalizations.of(context)!.throttleLblMinMs,
                         isDense: true,
                       ),
                     ),
@@ -1290,8 +1293,8 @@ class _ThrottleEditorSheetState extends State<_ThrottleEditorSheet> {
                     child: TextField(
                       controller: _respDelayMaxCtrl,
                       keyboardType: TextInputType.number,
-                      decoration: const InputDecoration(
-                        labelText: '最大 (ms)',
+                      decoration: InputDecoration(
+                        labelText: AppLocalizations.of(context)!.throttleLblMaxMs,
                         isDense: true,
                       ),
                     ),
@@ -1299,7 +1302,7 @@ class _ThrottleEditorSheetState extends State<_ThrottleEditorSheet> {
                 ],
               ),
             ] else if (_mode == 'mindur') ...[
-              const Text('请求最小总耗时区间 (ms)',
+              Text(AppLocalizations.of(context)!.throttleMinDurRange,
                   style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
               const SizedBox(height: 6),
               Row(
@@ -1308,8 +1311,8 @@ class _ThrottleEditorSheetState extends State<_ThrottleEditorSheet> {
                     child: TextField(
                       controller: _minDurMinCtrl,
                       keyboardType: TextInputType.number,
-                      decoration: const InputDecoration(
-                        labelText: '最小下限 (ms)',
+                      decoration: InputDecoration(
+                        labelText: AppLocalizations.of(context)!.throttleLblMinFloorMs,
                         isDense: true,
                       ),
                     ),
@@ -1319,8 +1322,8 @@ class _ThrottleEditorSheetState extends State<_ThrottleEditorSheet> {
                     child: TextField(
                       controller: _minDurMaxCtrl,
                       keyboardType: TextInputType.number,
-                      decoration: const InputDecoration(
-                        labelText: '最大下限 (ms)',
+                      decoration: InputDecoration(
+                        labelText: AppLocalizations.of(context)!.throttleLblMaxFloorMs,
                         isDense: true,
                       ),
                     ),
@@ -1328,7 +1331,7 @@ class _ThrottleEditorSheetState extends State<_ThrottleEditorSheet> {
                 ],
               ),
             ] else if (_mode == 'custom') ...[
-              const Text('上行带宽与延迟',
+              Text(AppLocalizations.of(context)!.throttleUpBandLat,
                   style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
               const SizedBox(height: 6),
               Row(
@@ -1337,8 +1340,8 @@ class _ThrottleEditorSheetState extends State<_ThrottleEditorSheet> {
                     child: TextField(
                       controller: _upMinKbpsCtrl,
                       keyboardType: TextInputType.number,
-                      decoration: const InputDecoration(
-                        labelText: '最小 kbps',
+                      decoration: InputDecoration(
+                        labelText: AppLocalizations.of(context)!.throttleLblMinKbps,
                         isDense: true,
                       ),
                     ),
@@ -1348,8 +1351,8 @@ class _ThrottleEditorSheetState extends State<_ThrottleEditorSheet> {
                     child: TextField(
                       controller: _upMaxKbpsCtrl,
                       keyboardType: TextInputType.number,
-                      decoration: const InputDecoration(
-                        labelText: '最大 kbps',
+                      decoration: InputDecoration(
+                        labelText: AppLocalizations.of(context)!.throttleLblMaxKbps,
                         isDense: true,
                       ),
                     ),
@@ -1359,8 +1362,8 @@ class _ThrottleEditorSheetState extends State<_ThrottleEditorSheet> {
                     child: TextField(
                       controller: _upLatencyCtrl,
                       keyboardType: TextInputType.number,
-                      decoration: const InputDecoration(
-                        labelText: '延迟 ms',
+                      decoration: InputDecoration(
+                        labelText: AppLocalizations.of(context)!.throttleLblLatMs,
                         isDense: true,
                       ),
                     ),
@@ -1368,7 +1371,7 @@ class _ThrottleEditorSheetState extends State<_ThrottleEditorSheet> {
                 ],
               ),
               const SizedBox(height: 10),
-              const Text('下行带宽与延迟',
+              Text(AppLocalizations.of(context)!.throttleDownBandLat,
                   style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
               const SizedBox(height: 6),
               Row(
@@ -1377,8 +1380,8 @@ class _ThrottleEditorSheetState extends State<_ThrottleEditorSheet> {
                     child: TextField(
                       controller: _downMinKbpsCtrl,
                       keyboardType: TextInputType.number,
-                      decoration: const InputDecoration(
-                        labelText: '最小 kbps',
+                      decoration: InputDecoration(
+                        labelText: AppLocalizations.of(context)!.throttleLblMinKbps,
                         isDense: true,
                       ),
                     ),
@@ -1388,8 +1391,8 @@ class _ThrottleEditorSheetState extends State<_ThrottleEditorSheet> {
                     child: TextField(
                       controller: _downMaxKbpsCtrl,
                       keyboardType: TextInputType.number,
-                      decoration: const InputDecoration(
-                        labelText: '最大 kbps',
+                      decoration: InputDecoration(
+                        labelText: AppLocalizations.of(context)!.throttleLblMaxKbps,
                         isDense: true,
                       ),
                     ),
@@ -1399,8 +1402,8 @@ class _ThrottleEditorSheetState extends State<_ThrottleEditorSheet> {
                     child: TextField(
                       controller: _downLatencyCtrl,
                       keyboardType: TextInputType.number,
-                      decoration: const InputDecoration(
-                        labelText: '延迟 ms',
+                      decoration: InputDecoration(
+                        labelText: AppLocalizations.of(context)!.throttleLblLatMs,
                         isDense: true,
                       ),
                     ),
@@ -1412,8 +1415,8 @@ class _ThrottleEditorSheetState extends State<_ThrottleEditorSheet> {
                 controller: _lossPctCtrl,
                 keyboardType:
                     const TextInputType.numberWithOptions(decimal: true),
-                decoration: const InputDecoration(
-                  labelText: '请求丢包率 (0~100%)',
+                decoration: InputDecoration(
+                  labelText: AppLocalizations.of(context)!.throttleLblLossPct,
                   suffixText: '%',
                   isDense: true,
                 ),
@@ -1429,7 +1432,7 @@ class _ThrottleEditorSheetState extends State<_ThrottleEditorSheet> {
                   padding: const EdgeInsets.symmetric(vertical: 12),
                 ),
                 onPressed: _save,
-                child: const Text('保存限速方案',
+                child: Text(AppLocalizations.of(context)!.throttleSaveProfileBtn,
                     style: TextStyle(fontWeight: FontWeight.w700)),
               ),
             ),

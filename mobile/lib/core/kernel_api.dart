@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
+import '../state/locale_controller.dart';
 
 class FlowEarlyHint {
   final int code;
@@ -705,6 +706,8 @@ class ProxyEngineConfig {
   final bool antiCache;
   final bool sslInsecure;
   final bool incognito;
+  final String storagePath;
+  final String effectiveStoragePath;
 
   const ProxyEngineConfig({
     this.autoDecrypt = true,
@@ -715,6 +718,8 @@ class ProxyEngineConfig {
     this.antiCache = false,
     this.sslInsecure = true,
     this.incognito = false,
+    this.storagePath = '',
+    this.effectiveStoragePath = '',
   });
 
   factory ProxyEngineConfig.fromJson(Map<String, dynamic> j) =>
@@ -727,6 +732,8 @@ class ProxyEngineConfig {
         antiCache: j['anticache'] == true,
         sslInsecure: j['sslInsecure'] != false,
         incognito: j['incognito'] == true,
+        storagePath: (j['storagePath'] ?? '').toString(),
+        effectiveStoragePath: (j['effectiveStoragePath'] ?? '').toString(),
       );
 }
 
@@ -903,41 +910,41 @@ class RewriteModifyOp {
   String get summaryText {
     final flags = '${regex ? ' .*' : ''}${caseSensitive ? ' Aa' : ''}';
     if (scope == 'query') {
-      if (action == 'set') return '设置参数 $key=$value';
+      if (action == 'set') return LocaleController.currentL10n.rewriteModSetParam(key, value);
       if (action == 'replace') {
-        return '替换参数 ${key.isNotEmpty ? '$key: ' : ''}$pattern -> $replace$flags';
+        return LocaleController.currentL10n.rewriteModReplaceParam(key.isNotEmpty ? '$key: ' : '', pattern, replace, flags);
       }
       if (action == 'remove') {
-        return '删除参数 $key${value.isNotEmpty ? '=$value' : ''}';
+        return LocaleController.currentL10n.rewriteModRemoveParam(key, value.isNotEmpty ? '=$value' : '');
       }
     } else if (scope == 'header') {
-      if (action == 'set') return '设置头部 $key: $value';
+      if (action == 'set') return LocaleController.currentL10n.rewriteModSetHeader(key, value);
       if (action == 'replace') {
-        return '替换头部 $key: $pattern -> $replace$flags';
+        return LocaleController.currentL10n.rewriteModReplaceHeader(key, pattern, replace, flags);
       }
       if (action == 'remove') {
-        return '删除头部 $key${value.isNotEmpty ? ': $value' : ''}';
+        return LocaleController.currentL10n.rewriteModRemoveHeader(key, value.isNotEmpty ? ': $value' : '');
       }
     } else if (scope == 'body') {
       if (action == 'jsonSet') {
         return 'JSON $key = ${valueType == 'null' ? 'null' : value}';
       }
-      if (action == 'jsonRemove') return '删除 JSON $key';
-      if (action == 'formSet') return '表单 $key = $value';
+      if (action == 'jsonRemove') return LocaleController.currentL10n.rewriteModJsonRemove(key);
+      if (action == 'formSet') return LocaleController.currentL10n.rewriteModFormSet(key, value);
       if (action == 'formReplace') {
-        return '替换表单 $key: $pattern -> $replace$flags';
+        return LocaleController.currentL10n.rewriteModFormReplace(key, pattern, replace, flags);
       }
       if (action == 'formRemove') {
-        return '删除表单 $key${value.isNotEmpty ? '=$value' : ''}';
+        return LocaleController.currentL10n.rewriteModFormRemove(key, value.isNotEmpty ? '=$value' : '');
       }
       if (action == 'formJsonSet') {
-        return '表单[$field] JSON $key = ${valueType == 'null' ? 'null' : value}';
+        return LocaleController.currentL10n.rewriteModFormJsonSet(field, key, valueType == 'null' ? 'null' : value);
       }
       if (action == 'formJsonRemove') {
-        return '删除表单[$field] JSON $key';
+        return LocaleController.currentL10n.rewriteModFormJsonRemove(field, key);
       }
       if (action == 'textReplace') {
-        return '替换正文 $pattern -> $replace$flags';
+        return LocaleController.currentL10n.rewriteModBodyReplace(pattern, replace, flags);
       }
     }
     return '$scope/$action';
@@ -1201,12 +1208,12 @@ class RewriteRule {
   }
 
   String get typeBadgeLabel => switch (type) {
-        'replaceRequest' => '替换请求',
-        'replaceResponse' => '替换响应',
-        'redirect' => '重定向',
-        'modifyRequest' => '修改请求',
-        'modifyResponse' => '修改响应',
-        _ => kind == 'request' ? '请求(旧)' : '响应(旧)',
+        'replaceRequest' => LocaleController.currentL10n.rewriteTypeReplaceReq,
+        'replaceResponse' => LocaleController.currentL10n.rewriteTypeReplaceResp,
+        'redirect' => LocaleController.currentL10n.rewriteTypeRedirect,
+        'modifyRequest' => LocaleController.currentL10n.rewriteTypeModifyReq,
+        'modifyResponse' => LocaleController.currentL10n.rewriteTypeModifyResp,
+        _ => kind == 'request' ? LocaleController.currentL10n.rewriteTypeLegacyReq : LocaleController.currentL10n.rewriteTypeLegacyResp,
       };
 
   factory RewriteRule.fromJson(Map<String, dynamic> j) {
@@ -1325,7 +1332,7 @@ class RewriteRule {
   }
 
   String get matchSummary {
-    if (filter.trim().isNotEmpty) return '过滤: $filter';
+    if (filter.trim().isNotEmpty) return LocaleController.currentL10n.rewriteFilterSummary(filter);
     final m = method.isEmpty ? 'ANY' : method;
     final mt = matchType.isNotEmpty && matchType != 'any' ? '[$matchType] ' : '';
     return '$m $mt$urlPattern';
@@ -1349,78 +1356,78 @@ class RewriteRule {
 
   String get summaryText {
     if (type == 'redirect') {
-      final ex = redirectExclude.isNotEmpty ? ' (排除 $redirectExclude)' : '';
-      final ph = preserveHost ? ' · 保留Host' : '';
-      return '重定向 → $redirectTo$ph$ex';
+      final ex = redirectExclude.isNotEmpty ? LocaleController.currentL10n.rewriteSumExclude(redirectExclude) : '';
+      final ph = preserveHost ? LocaleController.currentL10n.rewriteSumPreserveHost : '';
+      return LocaleController.currentL10n.rewriteSumRedirect(redirectTo, ph, ex);
     }
     if (type == 'replaceRequest') {
       final parts = <String>[];
       if (_partActive(statusOn, '$reqMethod$reqPath')) {
         final line = '${reqMethod.isEmpty ? '' : '$reqMethod '}$reqPath'.trim();
-        parts.add('请求行 ${line.isEmpty ? '—' : line}');
+        parts.add(LocaleController.currentL10n.rewriteSumReqLine(line.isEmpty ? '—' : line));
       }
       if (_partActive(headersOn, headersValue)) {
         final cnt = headersValue
             .split('\n')
             .where((x) => x.trim().isNotEmpty)
             .length;
-        parts.add(cnt > 0 ? '请求头 $cnt 条' : '请求头 清空');
+        parts.add(cnt > 0 ? LocaleController.currentL10n.rewriteSumReqHeadersCnt(cnt) : LocaleController.currentL10n.rewriteSumReqHeadersClear);
       }
       if (_partActive(bodyOn, bodyValue)) {
         final bt = switch (bodyType) {
-          'file' => '文件正文',
-          'empty' => '空正文',
-          'dynamic' => '动态请求模板',
-          _ => bodyValue.isEmpty ? '置空请求体' : '请求体 ${bodyValue.length} 字符',
+          'file' => LocaleController.currentL10n.rewriteSumFileBody,
+          'empty' => LocaleController.currentL10n.rewriteSumEmptyBody,
+          'dynamic' => LocaleController.currentL10n.rewriteSumDynReqTpl,
+          _ => bodyValue.isEmpty ? LocaleController.currentL10n.rewriteSumClearReqBody : LocaleController.currentL10n.rewriteSumReqBodyChars(bodyValue.length),
         };
         parts.add(bt);
       }
-      return '替换请求(${parts.isEmpty ? '未启用项' : parts.join(' / ')})';
+      return LocaleController.currentL10n.rewriteSumReplaceReqWrap(parts.isEmpty ? LocaleController.currentL10n.rewriteSumNoEnabledParts : parts.join(' / '));
     }
     if (type == 'replaceResponse') {
       final parts = <String>[];
       if (_partActive(statusOn, statusValue)) {
-        parts.add('状态 ${statusValue.isEmpty ? '—' : statusValue}');
+        parts.add(LocaleController.currentL10n.rewriteSumStatus(statusValue.isEmpty ? '—' : statusValue));
       }
       if (_partActive(headersOn, headersValue)) {
         final cnt = headersValue
             .split('\n')
             .where((x) => x.trim().isNotEmpty)
             .length;
-        parts.add(cnt > 0 ? '响应头 $cnt 条' : '响应头 清空');
+        parts.add(cnt > 0 ? LocaleController.currentL10n.rewriteSumRespHeadersCnt(cnt) : LocaleController.currentL10n.rewriteSumRespHeadersClear);
       }
       if (_partActive(bodyOn, bodyValue)) {
         final bt = switch (bodyType) {
-          'file' => '本地文件',
-          'empty' => '空响应体',
-          'dynamic' => '动态响应模板',
-          _ => bodyValue.isEmpty ? '置空响应体' : '响应体 ${bodyValue.length} 字符',
+          'file' => LocaleController.currentL10n.rewriteSumLocalFile,
+          'empty' => LocaleController.currentL10n.rewriteSumEmptyRespBody,
+          'dynamic' => LocaleController.currentL10n.rewriteSumDynRespTpl,
+          _ => bodyValue.isEmpty ? LocaleController.currentL10n.rewriteSumClearRespBody : LocaleController.currentL10n.rewriteSumRespBodyChars(bodyValue.length),
         };
         parts.add(bt);
       }
-      return '替换响应(${parts.isEmpty ? '未启用项' : parts.join(' / ')})';
+      return LocaleController.currentL10n.rewriteSumReplaceRespWrap(parts.isEmpty ? LocaleController.currentL10n.rewriteSumNoEnabledParts : parts.join(' / '));
     }
     if (type == 'modifyRequest' || type == 'modifyResponse') {
       final activeMods = mods
           .where((m) => m.enabled && !m.isBlank && isModScopeActive(m.scope))
           .toList();
-      final label = type == 'modifyRequest' ? '修改请求' : '修改响应';
-      if (activeMods.isEmpty) return '$label · 未启用有效操作';
+      final label = type == 'modifyRequest' ? LocaleController.currentL10n.rewriteTypeModifyReq : LocaleController.currentL10n.rewriteTypeModifyResp;
+      if (activeMods.isEmpty) return LocaleController.currentL10n.rewriteSumModEmpty(label);
       final preview = activeMods.take(2).map((m) => m.summaryText).join(' · ');
-      return '$label · ${activeMods.length} 项 · $preview';
+      return LocaleController.currentL10n.rewriteSumModCount(label, activeMods.length, preview);
     }
-    final side = kind == 'request' ? '请求' : '响应';
+    final side = kind == 'request' ? LocaleController.currentL10n.rewriteSideReq : LocaleController.currentL10n.rewriteSideResp;
     switch (target) {
       case 'header':
-        return '$side头 $op $headerName${op == 'remove' ? '' : ': $value'}';
+        return LocaleController.currentL10n.rewriteSumLegacyHeader(side, op, headerName, op == 'remove' ? '' : ': $value');
       case 'status':
-        return '响应状态码 → $value';
+        return LocaleController.currentL10n.rewriteSumLegacyStatus(value);
       case 'url':
-        return '请求 URL → $value';
+        return LocaleController.currentL10n.rewriteSumLegacyUrl(value);
       default:
         return bodyMatch.isEmpty
-            ? '覆盖$side体'
-            : '替换$side体 "$bodyMatch" → "$bodyReplace"';
+            ? LocaleController.currentL10n.rewriteSumLegacyOverwriteBody(side)
+            : LocaleController.currentL10n.rewriteSumLegacyReplaceBody(side, bodyMatch, bodyReplace);
     }
   }
 }
@@ -1916,7 +1923,7 @@ class BreakpointRule {
   });
 
   String get matchSummary {
-    if (filter.trim().isNotEmpty) return '过滤: $filter';
+    if (filter.trim().isNotEmpty) return LocaleController.currentL10n.rewriteFilterSummary(filter);
     final m = method.isEmpty ? 'ANY' : method;
     final mt = matchType.isNotEmpty && matchType != 'any' ? '[$matchType] ' : '';
     return '$m $mt$urlPattern';
@@ -2694,6 +2701,10 @@ class KernelApi {
     final mapped = _mapPath(path);
     final uri = Uri.parse('$baseUrl$mapped');
     final req = await _client.openUrl(method, uri);
+    req.headers.set(
+      HttpHeaders.acceptLanguageHeader,
+      LocaleController.effectiveLocaleCode,
+    );
     if (collabMode && collabToken.isNotEmpty) {
       req.headers.set('X-Qing-Collab-Token', collabToken);
     }
@@ -2899,15 +2910,22 @@ class KernelApi {
     return FlowItem.fromJson(m);
   }
 
-  Future<Map<String, dynamic>> saveHistorySnapshot(List<String> flowIds) async {
+  Future<Map<String, dynamic>> saveHistorySnapshot(
+    List<String> flowIds, {
+    String appRunId = '',
+    int startedAt = 0,
+    String reason = 'manual',
+  }) async {
     final now = DateTime.now().millisecondsSinceEpoch;
+    final runId = appRunId.isNotEmpty ? appRunId : 'mobile-$now';
+    final startTs = startedAt > 0 ? startedAt : now;
     final (code, body) = await _request(
       'POST',
       '/api/history/save',
       jsonBody: {
-        'appRunId': 'mobile-$now',
-        'startedAt': now,
-        'reason': 'manual',
+        'appRunId': runId,
+        'startedAt': startTs,
+        'reason': reason,
         'ids': flowIds,
       },
     );
@@ -2951,7 +2969,7 @@ class KernelApi {
       if (m['ok'] != true) {
         return HarImportOutcome(
           ok: false,
-          error: (m['error'] ?? '导入失败').toString(),
+          error: (m['error'] ?? LocaleController.currentL10n.commonImportFailed).toString(),
         );
       }
       final flows = ((m['flows'] as List?) ?? const [])
@@ -3026,9 +3044,9 @@ class KernelApi {
     try {
       final m = jsonDecode(body) as Map<String, dynamic>;
       if (code == 200 && m['ok'] == true) return m;
-      return {'ok': false, 'error': (m['error'] ?? '上传失败 (HTTP $code)').toString()};
+      return {'ok': false, 'error': (m['error'] ?? LocaleController.currentL10n.commonUploadFailedHttp(code)).toString()};
     } catch (_) {
-      return {'ok': false, 'error': body.trim().isEmpty ? '上传失败 (HTTP $code)' : body.trim()};
+      return {'ok': false, 'error': body.trim().isEmpty ? LocaleController.currentL10n.commonUploadFailedHttp(code) : body.trim()};
     }
   }
 
@@ -3042,9 +3060,9 @@ class KernelApi {
     try {
       final m = jsonDecode(body) as Map<String, dynamic>;
       if (code == 200 && m['ok'] == true) return null;
-      return (m['error'] ?? '表达式无效').toString();
+      return (m['error'] ?? LocaleController.currentL10n.kernelApiInvalidExpr).toString();
     } catch (_) {
-      return code == 200 ? null : '校验失败 (HTTP $code)';
+      return code == 200 ? null : LocaleController.currentL10n.kernelApiValidateFailedHttp(code);
     }
   }
 
@@ -3075,9 +3093,9 @@ class KernelApi {
         jsonBody: rules.map((e) => e.toJson()).toList(),
       );
       if (code == 200) return null;
-      return body.trim().isEmpty ? '保存失败 (HTTP $code)' : body.trim();
+      return body.trim().isEmpty ? LocaleController.currentL10n.commonSaveFailedHttp(code) : body.trim();
     } catch (e) {
-      return '网络异常：$e';
+      return LocaleController.currentL10n.commonNetworkErr('$e');
     }
   }
 
@@ -3142,14 +3160,14 @@ class KernelApi {
       if (code != 200) {
         return DynamicInspectResult(
           ok: false,
-          error: body.trim().isEmpty ? '解析失败 (HTTP $code)' : body.trim(),
+          error: body.trim().isEmpty ? LocaleController.currentL10n.commonParseFailedHttp(code) : body.trim(),
         );
       }
       return DynamicInspectResult.fromJson(
         jsonDecode(body) as Map<String, dynamic>,
       );
     } catch (e) {
-      return DynamicInspectResult(ok: false, error: '请求失败：$e');
+      return DynamicInspectResult(ok: false, error: LocaleController.currentL10n.commonReqFailedErr('$e'));
     }
   }
 
@@ -3173,14 +3191,14 @@ class KernelApi {
       if (code != 200) {
         return ModifyInspectResult(
           ok: false,
-          error: body.trim().isEmpty ? '解析失败 (HTTP $code)' : body.trim(),
+          error: body.trim().isEmpty ? LocaleController.currentL10n.commonParseFailedHttp(code) : body.trim(),
         );
       }
       return ModifyInspectResult.fromJson(
         jsonDecode(body) as Map<String, dynamic>,
       );
     } catch (e) {
-      return ModifyInspectResult(ok: false, error: '请求失败：$e');
+      return ModifyInspectResult(ok: false, error: LocaleController.currentL10n.commonReqFailedErr('$e'));
     }
   }
 
@@ -3206,14 +3224,14 @@ class KernelApi {
       if (code != 200) {
         return ModifyPreviewResult(
           ok: false,
-          error: body.trim().isEmpty ? '试算失败 (HTTP $code)' : body.trim(),
+          error: body.trim().isEmpty ? LocaleController.currentL10n.kernelApiPreviewFailedHttp(code) : body.trim(),
         );
       }
       return ModifyPreviewResult.fromJson(
         jsonDecode(body) as Map<String, dynamic>,
       );
     } catch (e) {
-      return ModifyPreviewResult(ok: false, error: '试算失败：$e');
+      return ModifyPreviewResult(ok: false, error: LocaleController.currentL10n.kernelApiPreviewFailedErr('$e'));
     }
   }
 
@@ -3243,9 +3261,9 @@ class KernelApi {
         jsonBody: data.toJson(),
       );
       if (code == 200) return null;
-      return body.trim().isEmpty ? '保存失败 (HTTP $code)' : body.trim();
+      return body.trim().isEmpty ? LocaleController.currentL10n.commonSaveFailedHttp(code) : body.trim();
     } catch (e) {
-      return '网络异常：$e';
+      return LocaleController.currentL10n.commonNetworkErr('$e');
     }
   }
 
@@ -3295,7 +3313,7 @@ class KernelApi {
       final m = jsonDecode(body) as Map<String, dynamic>;
       return (m['message'] ?? body).toString();
     } catch (_) {
-      return body.trim().isEmpty ? '处理失败 (HTTP $code)' : body.trim();
+      return body.trim().isEmpty ? LocaleController.currentL10n.kernelApiActionFailedHttp(code) : body.trim();
     }
   }
 
@@ -3310,7 +3328,7 @@ class KernelApi {
       final m = jsonDecode(body) as Map<String, dynamic>;
       return (m['message'] ?? body).toString();
     } catch (_) {
-      return '延长失败 (HTTP $code)';
+      return LocaleController.currentL10n.kernelApiExtendFailedHttp(code);
     }
   }
 
@@ -3336,7 +3354,7 @@ class KernelApi {
       final m = jsonDecode(body) as Map<String, dynamic>;
       return (m['error'] ?? m['message'] ?? body).toString();
     } catch (_) {
-      return body.trim().isEmpty ? '保存超时失败 (HTTP $code)' : body.trim();
+      return body.trim().isEmpty ? LocaleController.currentL10n.kernelApiSaveTimeoutFailedHttp(code) : body.trim();
     }
   }
 
@@ -3362,7 +3380,7 @@ class KernelApi {
       final m = jsonDecode(body) as Map<String, dynamic>;
       return (m['message'] ?? m['error'] ?? body).toString();
     } catch (_) {
-      return body.trim().isEmpty ? '替换文件失败 (HTTP $code)' : body.trim();
+      return body.trim().isEmpty ? LocaleController.currentL10n.kernelApiReplaceFileFailedHttp(code) : body.trim();
     }
   }
 
@@ -3381,7 +3399,7 @@ class KernelApi {
       final m = jsonDecode(body) as Map<String, dynamic>;
       return (m['message'] ?? body).toString();
     } catch (_) {
-      return '撤销替换失败 (HTTP $code)';
+      return LocaleController.currentL10n.kernelApiUndoReplaceFailedHttp(code);
     }
   }
 
@@ -3412,6 +3430,10 @@ class KernelApi {
       );
       final uri = Uri.parse('$baseUrl$mapped');
       final req = await client.getUrl(uri);
+      req.headers.set(
+        HttpHeaders.acceptLanguageHeader,
+        LocaleController.effectiveLocaleCode,
+      );
       if (collabMode && collabToken.isNotEmpty) {
         req.headers.set('X-Qing-Collab-Token', collabToken);
       }
@@ -3452,9 +3474,9 @@ class KernelApi {
         jsonBody: cfg.toJson(),
       );
       if (code == 200) return null;
-      return body.trim().isEmpty ? '保存失败 (HTTP $code)' : body.trim();
+      return body.trim().isEmpty ? LocaleController.currentL10n.commonSaveFailedHttp(code) : body.trim();
     } catch (e) {
-      return '网络异常：$e';
+      return LocaleController.currentL10n.commonNetworkErr('$e');
     }
   }
 
@@ -3499,10 +3521,10 @@ class KernelApi {
         final m = jsonDecode(body) as Map<String, dynamic>;
         return (m['message'] ?? body).toString();
       } catch (_) {
-        return body.trim().isEmpty ? '保存失败 (HTTP $code)' : body.trim();
+        return body.trim().isEmpty ? LocaleController.currentL10n.commonSaveFailedHttp(code) : body.trim();
       }
     } catch (e) {
-      return '网络异常：$e';
+      return LocaleController.currentL10n.commonNetworkErr('$e');
     }
   }
 
@@ -3532,10 +3554,10 @@ class KernelApi {
       }
       return {
         'ok': false,
-        'error': (m['message'] ?? m['error'] ?? '导入失败 (HTTP $code)').toString(),
+        'error': (m['message'] ?? m['error'] ?? LocaleController.currentL10n.commonImportFailedHttp(code)).toString(),
       };
     } catch (e) {
-      return {'ok': false, 'error': '导入失败：$e'};
+      return {'ok': false, 'error': LocaleController.currentL10n.commonImportFailedErr('$e')};
     }
   }
 
@@ -3562,10 +3584,10 @@ class KernelApi {
       }
       return {
         'ok': false,
-        'error': (m['message'] ?? m['error'] ?? '导入失败 (HTTP $code)').toString(),
+        'error': (m['message'] ?? m['error'] ?? LocaleController.currentL10n.commonImportFailedHttp(code)).toString(),
       };
     } catch (e) {
-      return {'ok': false, 'error': '导入失败：$e'};
+      return {'ok': false, 'error': LocaleController.currentL10n.commonImportFailedErr('$e')};
     }
   }
 
@@ -3595,7 +3617,7 @@ class KernelApi {
       final uri = Uri(path: '/api/flows/search', queryParameters: qs);
       final (code, body) = await _request('GET', uri.toString());
       if (code != 200) {
-        return FlowSearchResult(error: '搜索失败 (HTTP $code)');
+        return FlowSearchResult(error: LocaleController.currentL10n.kernelApiSearchFailedHttp(code));
       }
       final m = jsonDecode(body) as Map<String, dynamic>;
       return FlowSearchResult(
@@ -3605,7 +3627,7 @@ class KernelApi {
         truncated: m['truncated'] == true,
       );
     } catch (e) {
-      return FlowSearchResult(error: '搜索异常：$e');
+      return FlowSearchResult(error: LocaleController.currentL10n.kernelApiSearchErr('$e'));
     }
   }
 
@@ -3648,12 +3670,12 @@ class KernelApi {
       if (code == 200) return null;
       try {
         final m = jsonDecode(body) as Map<String, dynamic>;
-        return (m['error'] ?? '保存备注失败').toString();
+        return (m['error'] ?? LocaleController.currentL10n.kernelApiSaveNoteFailed).toString();
       } catch (_) {
-        return '保存备注失败 (HTTP $code)';
+        return LocaleController.currentL10n.kernelApiSaveNoteFailedHttp(code);
       }
     } catch (e) {
-      return '网络异常：$e';
+      return LocaleController.currentL10n.commonNetworkErr('$e');
     }
   }
 
@@ -3783,7 +3805,7 @@ class KernelApi {
       if (m['ok'] != true) {
         return HarImportOutcome(
           ok: false,
-          error: (m['error'] ?? '解析 .flow 失败').toString(),
+          error: (m['error'] ?? LocaleController.currentL10n.kernelApiParseFlowFailed).toString(),
         );
       }
       final flows = ((m['flows'] as List?) ?? const [])
@@ -3809,7 +3831,7 @@ class KernelApi {
       if (code != 200 || m['ok'] != true || m['api'] is! Map<String, dynamic>) {
         return RestParsedRequest(
           ok: false,
-          error: (m['error'] ?? '解析 cURL 失败').toString(),
+          error: (m['error'] ?? LocaleController.currentL10n.kernelApiParseCurlFailed).toString(),
         );
       }
       final api = m['api'] as Map<String, dynamic>;
@@ -3873,7 +3895,7 @@ class KernelApi {
         rawApi: Map<String, dynamic>.from(api),
       );
     } catch (e) {
-      return RestParsedRequest(ok: false, error: '解析 cURL 异常：$e');
+      return RestParsedRequest(ok: false, error: LocaleController.currentL10n.kernelApiParseCurlErr('$e'));
     }
   }
 
@@ -3943,6 +3965,10 @@ class KernelApi {
           final uri = Uri.parse('$baseUrl/api/flows/stream');
           final req = await sseClient!.getUrl(uri);
           req.headers.set(HttpHeaders.acceptHeader, 'text/event-stream');
+          req.headers.set(
+            HttpHeaders.acceptLanguageHeader,
+            LocaleController.effectiveLocaleCode,
+          );
           final resp = await req.close();
           if (resp.statusCode == 200) {
             if (connectedOnce) {

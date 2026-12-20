@@ -2,12 +2,15 @@ import 'package:flutter/material.dart';
 import '../core/kernel_api.dart';
 import '../core/kernel_api_ext.dart';
 import '../state/capture_controller.dart';
+import '../state/locale_controller.dart';
 import '../state/update_controller.dart';
 import '../theme/qing_theme.dart';
 import '../widgets/glass_nav_bar.dart';
 import '../widgets/qing_ui_kit.dart';
 import 'about_page.dart';
 import 'app_filter_page.dart';
+import 'history_page.dart';
+import '../widgets/history_storage_sheets.dart';
 import 'settings/appearance_settings_page.dart';
 import 'settings/capture_settings_page.dart';
 import 'settings/engine_diagnostics_page.dart';
@@ -15,18 +18,21 @@ import 'settings/network_settings_page.dart';
 import 'settings/settings_widgets.dart';
 import 'settings/system_permissions_settings_page.dart';
 import 'upstream_proxy_page.dart';
+import '../l10n/generated/app_localizations.dart';
 
 /// 一级「设置」导航目录页：
 /// 仅在后台保活/通知权限缺失时置顶提醒条，其余配置按功能域直达二级页面。
 class SettingsPage extends StatefulWidget {
   final CaptureController ctrl;
   final ThemeController themeCtrl;
+  final LocaleController? localeCtrl;
   final UpdateController? updateCtrl;
 
   const SettingsPage({
     super.key,
     required this.ctrl,
     required this.themeCtrl,
+    this.localeCtrl,
     this.updateCtrl,
   });
 
@@ -43,6 +49,7 @@ class _SettingsPageState extends State<SettingsPage> {
   bool _autoDecrypt = true;
   bool _h2Enabled = true;
   bool _incognito = false;
+  int _retentionDays = 3;
   StorageStatsData? _storageStats;
   bool _lastCoreRunning = false;
 
@@ -86,13 +93,18 @@ class _SettingsPageState extends State<SettingsPage> {
         widget.ctrl.api.fetchProxyConfig(),
         widget.ctrl.api.fetchAutoDecrypt(),
         widget.ctrl.api.fetchStorageStats(),
+        widget.ctrl.api.fetchHistoryOverview(),
       ]);
       if (!mounted) return;
       final cfg = results[0] as ProxyEngineConfig?;
       final ad = results[1] as bool?;
       final storage = results[2] as StorageStatsData?;
+      final hist = results[3] as HistoryOverviewData?;
       setState(() {
         _storageStats = storage;
+        if (hist != null) {
+          _retentionDays = hist.retentionDays;
+        }
         if (cfg != null) {
           _engineReady = true;
           _autoDecrypt = ad ?? cfg.autoDecrypt;
@@ -117,80 +129,86 @@ class _SettingsPageState extends State<SettingsPage> {
   }
 
   String _themeModeLabel(ThemeMode mode) => switch (mode) {
-        ThemeMode.light => '浅色',
-        ThemeMode.dark => '深色',
-        ThemeMode.system => '跟随系统',
+        ThemeMode.light => AppLocalizations.of(context)!.appearanceThemeLight,
+        ThemeMode.dark => AppLocalizations.of(context)!.appearanceThemeDark,
+        ThemeMode.system => AppLocalizations.of(context)!.commonFollowSystem,
       };
 
   String _accentName(String hex) {
-    final norm = hex.toLowerCase();
-    for (final sw in kQingAccents) {
-      if (sw.hex == norm) return sw.name;
-    }
-    return '自定义';
+    return localizedAccentName(AppLocalizations.of(context)!, hex);
   }
 
   String _captureSummary() {
     if (!widget.ctrl.status.coreRunning) {
-      return '内核未启动 · 仅本地偏好可调';
+      return AppLocalizations.of(context)!.settingsSubCoreNotStartedLocal;
     }
     if (!_engineReady) {
-      return '内核已就绪 · 点击配置 HTTPS 与协议选项';
+      return AppLocalizations.of(context)!.settingsSubCoreReadyProto;
     }
     final parts = <String>[
-      _autoDecrypt ? 'HTTPS 解密已开' : 'HTTPS 解密已关',
+      _autoDecrypt ? AppLocalizations.of(context)!.settingsSubHttpsOn : AppLocalizations.of(context)!.settingsSubHttpsOff,
       if (_h2Enabled) 'HTTP/2',
-      if (_incognito) '无痕',
+      if (_incognito) AppLocalizations.of(context)!.settingsSubIncognito,
     ];
     return parts.join(' · ');
   }
 
   String _networkSummary() {
     final prefs = widget.ctrl.prefs;
-    final quicPart = prefs.blockQuic ? '屏蔽 QUIC 已开' : 'QUIC 放行';
+    final quicPart = prefs.blockQuic ? AppLocalizations.of(context)!.settingsSubQuicBlockOn : AppLocalizations.of(context)!.settingsSubQuicAllow;
     final dnsPart =
-        prefs.dnsServer.trim().isEmpty ? 'DNS 跟随系统' : 'DNS ${prefs.dnsServer.trim()}';
+        prefs.dnsServer.trim().isEmpty ? AppLocalizations.of(context)!.settingsSubDnsSystem : 'DNS ${prefs.dnsServer.trim()}';
     return '$quicPart · $dnsPart';
   }
 
   String _appFilterSummary() {
     final prefs = widget.ctrl.prefs;
-    if (prefs.filterMode == 'all') return '当前：全部应用';
-    final modeLabel = prefs.filterMode == 'whitelist' ? '白名单' : '黑名单';
-    return '$modeLabel（${prefs.filterPackages.length} 个应用）';
+    if (prefs.filterMode == 'all') return AppLocalizations.of(context)!.settingsSubFilterAll;
+    final modeLabel = prefs.filterMode == 'whitelist' ? AppLocalizations.of(context)!.settingsSubWhitelist : AppLocalizations.of(context)!.settingsSubBlacklist;
+    return AppLocalizations.of(context)!.settingsSubFilterCount(modeLabel, prefs.filterPackages.length);
   }
 
   String _upstreamSummary() {
     final u = widget.ctrl.prefs.upstreamProxy.trim();
-    return u.isEmpty ? '当前直连 · 点击配置预设与分流' : u;
+    return u.isEmpty ? AppLocalizations.of(context)!.settingsSubUpstreamDirect : u;
+  }
+
+  String _historySummary() {
+    if (!widget.ctrl.status.coreRunning) {
+      return AppLocalizations.of(context)!.settingsSubHistoryDefault;
+    }
+    final sizePart = _storageStats != null
+        ? AppLocalizations.of(context)!.settingsSubHistorySize(formatBytesCompact(_storageStats!.historyBytes))
+        : '';
+    return AppLocalizations.of(context)!.settingsSubHistoryRetention(formatHistoryRetentionLabel(_retentionDays), sizePart);
   }
 
   String _permissionsSummary() {
     final overlayText = widget.ctrl.overlayRunning
-        ? '悬浮窗运行中'
-        : (widget.ctrl.overlayGranted ? '悬浮窗已授权' : '悬浮窗未开启');
-    return '快捷磁贴 · $overlayText';
+        ? AppLocalizations.of(context)!.settingsSubOverlayRunning
+        : (widget.ctrl.overlayGranted ? AppLocalizations.of(context)!.settingsSubOverlayGranted : AppLocalizations.of(context)!.settingsSubOverlayOff);
+    return AppLocalizations.of(context)!.settingsSubShortcutTile(overlayText);
   }
 
   String _permissionAlertTitle() {
     final needBattery = !widget.ctrl.batteryOptEffectivelyOk;
     final needNotif = !widget.ctrl.notificationGranted;
-    if (needBattery && needNotif) return '后台防断连与通知权限待配置';
-    if (needBattery) return '后台防断连权限待配置';
-    return '前台状态与断点通知未开启';
+    if (needBattery && needNotif) return AppLocalizations.of(context)!.settingsSubPermBoth;
+    if (needBattery) return AppLocalizations.of(context)!.settingsSubPermBattery;
+    return AppLocalizations.of(context)!.settingsSubPermNotif;
   }
 
   String _engineSummary() {
     final status = widget.ctrl.status;
     if (!status.coreRunning) {
-      return '未启动 · 查看运行状态与诊断信息';
+      return AppLocalizations.of(context)!.settingsSubDiagStopped;
     }
     if (_storageStats != null) {
-      return '已就绪 · 磁盘占用 ${formatBytesCompact(_storageStats!.totalBytes)}';
+      return AppLocalizations.of(context)!.settingsSubDiagDisk(formatBytesCompact(_storageStats!.totalBytes));
     }
     return status.tunRunning
-        ? '已就绪 · TUN 运行中（${status.activeConns} 活跃）'
-        : '已就绪 · 点击查看指标与复制诊断';
+        ? AppLocalizations.of(context)!.settingsSubDiagTunActive(status.activeConns)
+        : AppLocalizations.of(context)!.settingsSubDiagReady;
   }
 
   @override
@@ -207,7 +225,7 @@ class _SettingsPageState extends State<SettingsPage> {
         final coreReady = ctrl.status.coreRunning;
 
         return Scaffold(
-          appBar: AppBar(title: const Text('设置')),
+          appBar: AppBar(title: Text(AppLocalizations.of(context)!.settingsTitle)),
           body: ListView(
             padding: const EdgeInsets.fromLTRB(14, 10, 14, 108),
             children: [
@@ -217,8 +235,8 @@ class _SettingsPageState extends State<SettingsPage> {
                   color: const Color(0xFFD97706),
                   icon: Icons.warning_amber_rounded,
                   title: _permissionAlertTitle(),
-                  subtitle: '建议开启以防息屏断连或漏收后台断点通知，点击立即前往配置',
-                  actionLabel: '去配置',
+                  subtitle: AppLocalizations.of(context)!.settingsBannerSub,
+                  actionLabel: AppLocalizations.of(context)!.settingsBannerAction,
                   onTap: () => _pushAndRefresh(
                     SystemPermissionsSettingsPage(ctrl: ctrl),
                   ),
@@ -228,13 +246,13 @@ class _SettingsPageState extends State<SettingsPage> {
 
               // 1. 抓包与网络
               SettingsSectionCard(
-                title: '抓包与网络',
+                title: AppLocalizations.of(context)!.settingsSecCaptureNet,
                 dividerIndent: 64,
                 children: [
                   SettingsNavTile(
                     iconColor: const Color(0xFFF59E0B),
                     icon: Icons.tune_rounded,
-                    title: '抓包与协议',
+                    title: AppLocalizations.of(context)!.settingsItemCaptureProto,
                     subtitle: _captureSummary(),
                     onTap: () => _pushAndRefresh(
                       CaptureSettingsPage(ctrl: ctrl),
@@ -243,7 +261,7 @@ class _SettingsPageState extends State<SettingsPage> {
                   SettingsNavTile(
                     iconColor: const Color(0xFF0EA5E9),
                     icon: Icons.dns_rounded,
-                    title: '网络与 DNS',
+                    title: AppLocalizations.of(context)!.settingsItemNetDns,
                     subtitle: _networkSummary(),
                     onTap: () => _pushAndRefresh(
                       NetworkSettingsPage(ctrl: ctrl),
@@ -252,7 +270,7 @@ class _SettingsPageState extends State<SettingsPage> {
                   SettingsNavTile(
                     iconColor: const Color(0xFF8B5CF6),
                     icon: Icons.apps_rounded,
-                    title: '分应用抓包过滤',
+                    title: AppLocalizations.of(context)!.settingsItemAppFilter,
                     subtitle: _appFilterSummary(),
                     onTap: () => _pushAndRefresh(
                       AppFilterPage(ctrl: ctrl),
@@ -261,10 +279,19 @@ class _SettingsPageState extends State<SettingsPage> {
                   SettingsNavTile(
                     iconColor: const Color(0xFF14B8A6),
                     icon: Icons.route_rounded,
-                    title: '上游代理与预设',
+                    title: AppLocalizations.of(context)!.settingsItemUpstream,
                     subtitle: _upstreamSummary(),
                     onTap: () => _pushAndRefresh(
                       UpstreamProxyPage(ctrl: ctrl),
+                    ),
+                  ),
+                  SettingsNavTile(
+                    iconColor: const Color(0xFF3B82F6),
+                    icon: Icons.history_rounded,
+                    title: AppLocalizations.of(context)!.settingsItemHistoryStorage,
+                    subtitle: _historySummary(),
+                    onTap: () => _pushAndRefresh(
+                      HistoryPage(ctrl: ctrl),
                     ),
                   ),
                 ],
@@ -273,13 +300,13 @@ class _SettingsPageState extends State<SettingsPage> {
 
               // 2. 体验与系统
               SettingsSectionCard(
-                title: '体验与系统',
+                title: AppLocalizations.of(context)!.settingsSecExpSys,
                 dividerIndent: 64,
                 children: [
                   SettingsNavTile(
                     iconColor: const Color(0xFFEC4899),
                     icon: Icons.palette_outlined,
-                    title: '外观与主题',
+                    title: AppLocalizations.of(context)!.settingsItemAppearance,
                     subtitle:
                         '${_themeModeLabel(widget.themeCtrl.themeMode)} · ${_accentName(widget.themeCtrl.accentHex)}',
                     trailingExtra: Container(
@@ -295,16 +322,22 @@ class _SettingsPageState extends State<SettingsPage> {
                       ),
                     ),
                     onTap: () => _pushAndRefresh(
-                      AppearanceSettingsPage(themeCtrl: widget.themeCtrl),
+                      AppearanceSettingsPage(
+                        themeCtrl: widget.themeCtrl,
+                        localeCtrl: widget.localeCtrl,
+                        kernelApiAddr: widget.ctrl.status.coreRunning
+                            ? widget.ctrl.status.apiAddr
+                            : null,
+                      ),
                     ),
                   ),
                   SettingsNavTile(
                     iconColor: const Color(0xFF10B981),
                     icon: Icons.dashboard_customize_rounded,
-                    title: '快捷方式与系统权限',
+                    title: AppLocalizations.of(context)!.settingsItemShortcutsPerm,
                     subtitle: _permissionsSummary(),
                     trailingExtra: QingBadgeTag(
-                      text: permsOk ? '已就绪' : '待配置',
+                      text: permsOk ? AppLocalizations.of(context)!.commonReady : AppLocalizations.of(context)!.settingsPendingConfig,
                       color: permsOk
                           ? const Color(0xFF16A34A)
                           : const Color(0xFFD97706),
@@ -319,13 +352,13 @@ class _SettingsPageState extends State<SettingsPage> {
 
               // 3. 状态与关于
               SettingsSectionCard(
-                title: '状态与关于',
+                title: AppLocalizations.of(context)!.settingsSecStatusAbout,
                 dividerIndent: 64,
                 children: [
                   SettingsNavTile(
                     iconColor: const Color(0xFF3B82F6),
                     icon: Icons.monitor_heart_outlined,
-                    title: '内核状态与诊断',
+                    title: AppLocalizations.of(context)!.settingsItemDiag,
                     subtitle: _engineSummary(),
                     trailingExtra: Container(
                       width: 9,
@@ -353,16 +386,16 @@ class _SettingsPageState extends State<SettingsPage> {
                       return SettingsNavTile(
                         iconColor: accent,
                         icon: Icons.info_outline_rounded,
-                        title: '关于 Qing 抓包工具',
+                        title: AppLocalizations.of(context)!.settingsItemAbout,
                         titleBadge: hasUpdate
                             ? QingBadgeTag(
-                                text: '新版本 $pendingVer',
+                                text: AppLocalizations.of(context)!.settingsNewVersionBadge(pendingVer),
                                 color: const Color(0xFFDC2626),
                               )
                             : null,
                         subtitle: hasUpdate
-                            ? '当前 $verLabel · 可升级至 $pendingVer'
-                            : '版本 $verLabel',
+                            ? AppLocalizations.of(context)!.settingsVersionUpgradable(verLabel, pendingVer)
+                            : AppLocalizations.of(context)!.settingsVersionLabel(verLabel),
                         onTap: () => _pushAndRefresh(
                           AboutPage(
                             ctrl: ctrl,

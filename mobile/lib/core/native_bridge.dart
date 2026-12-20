@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'package:flutter/services.dart';
+import '../state/locale_controller.dart';
 
 class CaptureStatus {
   final bool capturing;
@@ -444,7 +445,7 @@ class CertEntryInfo {
   factory CertEntryInfo.fromMap(Map<dynamic, dynamic> m) {
     return CertEntryInfo(
       fileName: (m['fileName'] as String?) ?? '',
-      subjectCN: (m['subjectCN'] as String?) ?? '未知证书',
+      subjectCN: (m['subjectCN'] as String?) ?? LocaleController.currentL10n.nativeUnknownCert,
       ownerLabel: (m['ownerLabel'] as String?) ?? '',
       notAfter: (m['notAfter'] as String?) ?? '',
       sha256: (m['sha256'] as String?) ?? '',
@@ -644,7 +645,7 @@ class AppMetadata {
   String get deviceDisplayName {
     final m = model.trim();
     final mfr = manufacturer.trim();
-    if (m.isEmpty) return mfr.isEmpty ? 'Android 设备' : mfr;
+    if (m.isEmpty) return mfr.isEmpty ? LocaleController.currentL10n.nativeAndroidDevice : mfr;
     if (mfr.isEmpty || m.toLowerCase().startsWith(mfr.toLowerCase())) return m;
     return '$mfr $m';
   }
@@ -664,11 +665,11 @@ class AppMetadata {
   String get signingLabel {
     switch (signingKind) {
       case 'release':
-        return '正式签名';
+        return LocaleController.currentL10n.nativeSigRelease;
       case 'debug':
-        return '调试签名';
+        return LocaleController.currentL10n.nativeSigDebug;
       default:
-        return isDebuggable ? '调试构建' : '未知';
+        return isDebuggable ? LocaleController.currentL10n.nativeBuildDebug : LocaleController.currentL10n.commonUnknown;
     }
   }
 
@@ -845,7 +846,7 @@ class NativeBridge {
 
   static Future<Map<String, dynamic>> pingDesktop(String addr) async {
     final raw = await _ch.invokeMethod<String>('pingDesktop', {'addr': addr});
-    if (raw == null || raw.isEmpty) return {'ok': false, 'error': '无响应'};
+    if (raw == null || raw.isEmpty) return {'ok': false, 'error': LocaleController.currentL10n.commonNoResponse};
     return jsonDecode(raw) as Map<String, dynamic>;
   }
 
@@ -996,6 +997,21 @@ class NativeBridge {
     } catch (_) {}
   }
 
+  static Future<void> setAppLocale(String mode) async {
+    try {
+      await _ch.invokeMethod('setAppLocale', {'mode': mode});
+    } catch (_) {}
+  }
+
+  static Future<String> getAppLocale() async {
+    try {
+      final res = await _ch.invokeMethod<String>('getAppLocale');
+      return res ?? 'system';
+    } catch (_) {
+      return 'system';
+    }
+  }
+
   static Future<Map<String, dynamic>> exportAndShareFile({
     required String fileName,
     required String content,
@@ -1115,6 +1131,73 @@ class NativeBridge {
   static Future<AppMetadata> getAppInfo() async {
     final res = await _ch.invokeMethod<Map>('getAppInfo');
     return AppMetadata.fromMap(res ?? const {});
+  }
+
+  static Future<Map<String, String>> getStoragePaths() async {
+    try {
+      final res = await _ch.invokeMethod<Map>('getStoragePaths');
+      return {
+        'internalDir': (res?['internalDir'] as String?) ?? '',
+        'externalDir': (res?['externalDir'] as String?) ?? '',
+      };
+    } catch (_) {
+      return const {'internalDir': '', 'externalDir': ''};
+    }
+  }
+
+  static Future<bool> hasAllFilesAccess() async {
+    try {
+      final res = await _ch.invokeMethod<Map>('hasAllFilesAccess');
+      return res?['granted'] == true;
+    } catch (_) {
+      // 非 Android 原生环境（如 Widget 测试）不误报权限失效。
+      return true;
+    }
+  }
+
+  static Future<({bool granted, bool cancelled, String error})>
+      requestAllFilesAccess() async {
+    try {
+      final res = await _ch.invokeMethod<Map>('requestAllFilesAccess');
+      return (
+        granted: res?['granted'] == true,
+        cancelled: res?['cancelled'] == true,
+        error: (res?['error'] as String?) ?? '',
+      );
+    } catch (e) {
+      return (granted: false, cancelled: false, error: '$e');
+    }
+  }
+
+  static Future<
+      ({
+        bool ok,
+        bool cancelled,
+        String pickedPath,
+        String resolvedPath,
+        bool appendedQing,
+        String error,
+      })> pickStorageFolder() async {
+    try {
+      final res = await _ch.invokeMethod<Map>('pickStorageFolder');
+      return (
+        ok: res?['ok'] == true,
+        cancelled: res?['cancelled'] == true,
+        pickedPath: (res?['pickedPath'] as String?) ?? '',
+        resolvedPath: (res?['resolvedPath'] as String?) ?? '',
+        appendedQing: res?['appendedQing'] == true,
+        error: (res?['error'] as String?) ?? '',
+      );
+    } catch (e) {
+      return (
+        ok: false,
+        cancelled: false,
+        pickedPath: '',
+        resolvedPath: '',
+        appendedQing: false,
+        error: '$e',
+      );
+    }
   }
 
   static Future<Map<String, dynamic>> readNoticeAsset(String fileName) async {

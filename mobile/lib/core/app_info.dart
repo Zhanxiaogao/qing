@@ -4,11 +4,13 @@
 /// `src/core/internal/uisrv/update_check.go` 一致的仓库真源和判定规则。
 library;
 
+import '../state/locale_controller.dart';
+
 class QingAppConstants {
   QingAppConstants._();
 
   static const String appName = 'Qing';
-  static const String appTagline = '开源跨平台 HTTP/HTTPS 抓包与网络调试工具';
+  static String get appTagline => LocaleController.currentL10n.appTagline;
   static const String repoOwner = 'qover12';
   static const String repoName = 'qing';
   static const String licenseName = 'MIT License';
@@ -443,7 +445,7 @@ class UpdateCheckResult {
       final rateLimited =
           res['rateLimited'] == true || statusCode == 403 || statusCode == 429;
       final err = (res['error'] as String?)?.trim() ??
-          '检查更新失败，请稍后重试或直接前往 Releases 页面查看';
+          LocaleController.currentL10n.updateCheckFailed;
       return UpdateCheckResult(
         ok: false,
         error: err,
@@ -458,7 +460,7 @@ class UpdateCheckResult {
     if (payload is! Map) {
       return UpdateCheckResult(
         ok: false,
-        error: '更新响应格式无效，请稍后重试',
+        error: LocaleController.currentL10n.updateInvalidResp,
         currentVersion: currentVersion,
         currentIsDev: Semver.parse(currentVersion) == null,
         checkedAt: checkedAt,
@@ -471,7 +473,7 @@ class UpdateCheckResult {
     if (draft || prerelease || tag.isEmpty) {
       return UpdateCheckResult(
         ok: false,
-        error: '未找到可用的正式发行版，请前往 Releases 页面查看',
+        error: LocaleController.currentL10n.updateNoRelease,
         currentVersion: currentVersion,
         currentIsDev: Semver.parse(currentVersion) == null,
         checkedAt: checkedAt,
@@ -518,13 +520,13 @@ String formatPublishedDate(String iso) {
 
 /// 格式化最近检查时间为简洁中文相对文案。
 String formatRelativeCheckTime(DateTime? dt, {DateTime? now}) {
-  if (dt == null) return '尚未检查';
+  if (dt == null) return LocaleController.currentL10n.timeNeverChecked;
   final ref = now ?? DateTime.now();
   final diff = ref.difference(dt);
-  if (diff.isNegative || diff.inMinutes < 1) return '刚刚';
-  if (diff.inMinutes < 60) return '${diff.inMinutes} 分钟前';
-  if (diff.inHours < 24) return '${diff.inHours} 小时前';
-  if (diff.inDays < 30) return '${diff.inDays} 天前';
+  if (diff.isNegative || diff.inMinutes < 1) return LocaleController.currentL10n.timeJustNow;
+  if (diff.inMinutes < 60) return LocaleController.currentL10n.timeMinutesAgo(diff.inMinutes);
+  if (diff.inHours < 24) return LocaleController.currentL10n.timeHoursAgo(diff.inHours);
+  if (diff.inDays < 30) return LocaleController.currentL10n.timeDaysAgo(diff.inDays);
   final y = dt.year.toString().padLeft(4, '0');
   final m = dt.month.toString().padLeft(2, '0');
   final d = dt.day.toString().padLeft(2, '0');

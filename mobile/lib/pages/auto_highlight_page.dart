@@ -4,6 +4,7 @@ import '../core/kernel_api_ext.dart';
 import '../state/capture_controller.dart';
 import '../theme/qing_theme.dart';
 import '../widgets/qing_ui_kit.dart';
+import '../l10n/generated/app_localizations.dart';
 
 /// 自动高亮规则管理页（对齐桌面端 `/api/autohighlight`）：
 /// - 6 色 + 划线按优先级（红 > 黄 > 绿 > 蓝 > 青 > 划线）命中即停
@@ -34,16 +35,16 @@ class _AutoHighlightPageState extends State<AutoHighlightPage> {
     'HTML',
     'CSS',
     'JavaScript',
-    '表单',
-    '图片',
-    '视频',
-    '音频',
-    '字体',
-    '纯文本',
-    '二进制',
+    '表单', // i18n-ignore: protocol key
+    '图片', // i18n-ignore: protocol key
+    '视频', // i18n-ignore: protocol key
+    '音频', // i18n-ignore: protocol key
+    '字体', // i18n-ignore: protocol key
+    '纯文本', // i18n-ignore: protocol key
+    '二进制', // i18n-ignore: protocol key
     'Protobuf',
   ];
-  static const _interceptors = ['镜像', '网关', '重写', '断点', '脚本'];
+  static const _interceptors = ['镜像', '网关', '重写', '断点', '脚本']; // i18n-ignore: protocol key
 
   AutoHighlightConfigData _cfg = AutoHighlightConfigData();
   bool _loading = true;
@@ -69,7 +70,7 @@ class _AutoHighlightPageState extends State<AutoHighlightPage> {
       setState(() {
         _loading = false;
         _loaded = false;
-        _loadError = '读取自动高亮规则失败，已锁定保存以防覆盖旧配置。';
+        _loadError = AppLocalizations.of(context)!.highlightLoadErrLock;
       });
       return;
     }
@@ -88,14 +89,14 @@ class _AutoHighlightPageState extends State<AutoHighlightPage> {
     setState(() => _saving = false);
     if (err != null) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('保存失败：$err')),
+        SnackBar(content: Text('${AppLocalizations.of(context)!.commonSaveFailedPlain}: $err')),
       );
       return false;
     }
     unawaited(widget.ctrl.syncFlowsSnapshot());
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('已保存自动高亮规则并回溯应用'),
+      SnackBar(
+        content: Text(AppLocalizations.of(context)!.highlightSavedApplied),
         duration: Duration(seconds: 1),
       ),
     );
@@ -125,7 +126,7 @@ class _AutoHighlightPageState extends State<AutoHighlightPage> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('自动高亮规则'),
+        title: Text(AppLocalizations.of(context)!.highlightTitle),
         actions: [
           if (_loaded)
             Switch(
@@ -143,7 +144,7 @@ class _AutoHighlightPageState extends State<AutoHighlightPage> {
             ),
           if (_loaded)
             IconButton(
-              tooltip: '保存并回溯应用',
+              tooltip: AppLocalizations.of(context)!.highlightSaveApplyTip,
               onPressed: _saving ? null : _save,
               icon: _saving
                   ? const SizedBox(
@@ -160,13 +161,13 @@ class _AutoHighlightPageState extends State<AutoHighlightPage> {
           : !_loaded
               ? QingEmptyState(
                   icon: Icons.error_outline_rounded,
-                  title: '加载自动高亮失败',
-                  subtitle: _loadError ?? '请确认本地抓包内核运行正常。',
+                  title: AppLocalizations.of(context)!.highlightLoadFailTitle,
+                  subtitle: _loadError ?? AppLocalizations.of(context)!.highlightLoadFailSub,
                   actions: [
                     FilledButton.tonalIcon(
                       onPressed: _load,
                       icon: const Icon(Icons.refresh_rounded, size: 18),
-                      label: const Text('重试'),
+                      label: Text(AppLocalizations.of(context)!.commonRetry),
                     ),
                   ],
                 )
@@ -177,7 +178,7 @@ class _AutoHighlightPageState extends State<AutoHighlightPage> {
                       child: Padding(
                         padding: const EdgeInsets.all(12),
                         child: Text(
-                          '按优先级顺序匹配（红 > 黄 > 绿 > 蓝 > 青 > 划线），命中即停。四类条件之间为「与」，同一类内多选为「或」。保存后自动回溯，不会覆盖手动高亮。',
+                          AppLocalizations.of(context)!.highlightDesc,
                           style: TextStyle(
                             fontSize: 12.2,
                             height: 1.45,
@@ -208,17 +209,17 @@ class _AutoHighlightPageState extends State<AutoHighlightPage> {
                                 ),
                               ),
                               label: Text(
-                                '${opt.label}${hasRule ? " ●" : ""}',
+                                '${flowHighlightLabel(opt.value, AppLocalizations.of(context))}${hasRule ? " ●" : ""}',
                                 style: TextStyle(
                                   fontSize: 12,
-                                  fontWeight:
-                                      sel ? FontWeight.w700 : FontWeight.w500,
+                                  fontWeight: FontWeight.w600,
                                   color: sel ? inkOnAccent(accent) : null,
                                 ),
                               ),
                               selected: sel,
                               selectedColor: accent,
                               showCheckmark: false,
+                              chipAnimationStyle: kQingChipNoJumpAnimation,
                               visualDensity: VisualDensity.compact,
                               onSelected: (_) =>
                                   setState(() => _activeColor = opt.value),
@@ -229,7 +230,7 @@ class _AutoHighlightPageState extends State<AutoHighlightPage> {
                     ),
                     const SizedBox(height: 10),
                     _buildCategoryCard(
-                      title: '请求方法 (Method)',
+                      title: AppLocalizations.of(context)!.highlightSecMethod,
                       options: _methods,
                       selected: activeRule.method,
                       pick: (r) => r.method,
@@ -237,7 +238,7 @@ class _AutoHighlightPageState extends State<AutoHighlightPage> {
                     ),
                     const SizedBox(height: 10),
                     _buildCategoryCard(
-                      title: '状态码 (Status)',
+                      title: AppLocalizations.of(context)!.highlightSecStatus,
                       options: _statuses,
                       selected: activeRule.status,
                       pick: (r) => r.status,
@@ -245,19 +246,37 @@ class _AutoHighlightPageState extends State<AutoHighlightPage> {
                     ),
                     const SizedBox(height: 10),
                     _buildCategoryCard(
-                      title: '响应类型 (Content-Type)',
+                      title: AppLocalizations.of(context)!.highlightSecContentType,
                       options: _types,
                       selected: activeRule.type,
                       pick: (r) => r.type,
                       accent: accent,
+                      labelOf: (v) => switch (v) {
+                        '表单' => AppLocalizations.of(context)!.highlightTypeForm, // i18n-ignore: protocol key
+                        '图片' => AppLocalizations.of(context)!.highlightTypeImage, // i18n-ignore: protocol key
+                        '视频' => AppLocalizations.of(context)!.highlightTypeVideo, // i18n-ignore: protocol key
+                        '音频' => AppLocalizations.of(context)!.highlightTypeAudio, // i18n-ignore: protocol key
+                        '字体' => AppLocalizations.of(context)!.highlightTypeFont, // i18n-ignore: protocol key
+                        '纯文本' => AppLocalizations.of(context)!.highlightTypeText, // i18n-ignore: protocol key
+                        '二进制' => AppLocalizations.of(context)!.highlightTypeBinary, // i18n-ignore: protocol key
+                        _ => v,
+                      },
                     ),
                     const SizedBox(height: 10),
                     _buildCategoryCard(
-                      title: '命中拦截器 (Interceptor)',
+                      title: AppLocalizations.of(context)!.highlightSecInterceptor,
                       options: _interceptors,
                       selected: activeRule.interceptor,
                       pick: (r) => r.interceptor,
                       accent: accent,
+                      labelOf: (v) => switch (v) {
+                        '镜像' => AppLocalizations.of(context)!.flowDetailHitMirror, // i18n-ignore: protocol key
+                        '网关' => AppLocalizations.of(context)!.flowDetailHitGate, // i18n-ignore: protocol key
+                        '重写' => AppLocalizations.of(context)!.flowDetailHitRewrite, // i18n-ignore: protocol key
+                        '断点' => AppLocalizations.of(context)!.flowDetailHitBreakpoint, // i18n-ignore: protocol key
+                        '脚本' => AppLocalizations.of(context)!.flowDetailHitScript, // i18n-ignore: protocol key
+                        _ => v,
+                      },
                     ),
                     const SizedBox(height: 14),
                     Row(
@@ -276,7 +295,7 @@ class _AutoHighlightPageState extends State<AutoHighlightPage> {
                                   },
                             icon: const Icon(Icons.cleaning_services_outlined, size: 17),
                             label: Text(
-                              '清空${flowHighlightLabel(_activeColor)}',
+                              AppLocalizations.of(context)!.highlightClearColor(flowHighlightLabel(_activeColor)),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                             ),
@@ -292,7 +311,7 @@ class _AutoHighlightPageState extends State<AutoHighlightPage> {
                             ),
                             onPressed: _saving ? null : _save,
                             icon: const Icon(Icons.save_rounded, size: 17),
-                            label: const Text('保存并应用'),
+                            label: Text(AppLocalizations.of(context)!.highlightSaveApplyBtn),
                           ),
                         ),
                       ],
@@ -308,6 +327,7 @@ class _AutoHighlightPageState extends State<AutoHighlightPage> {
     required List<String> selected,
     required List<String> Function(AutoHighlightRule) pick,
     required Color accent,
+    String Function(String)? labelOf,
   }) {
     return Card(
       child: Padding(
@@ -326,16 +346,17 @@ class _AutoHighlightPageState extends State<AutoHighlightPage> {
                 final sel = selected.contains(opt);
                 return FilterChip(
                   label: Text(
-                    opt,
+                    labelOf != null ? labelOf(opt) : opt,
                     style: TextStyle(
                       fontSize: 11.8,
-                      fontWeight: sel ? FontWeight.w700 : FontWeight.w500,
+                      fontWeight: FontWeight.w600,
                       color: sel ? inkOnAccent(accent) : null,
                     ),
                   ),
                   selected: sel,
                   selectedColor: accent,
                   showCheckmark: false,
+                  chipAnimationStyle: kQingChipNoJumpAnimation,
                   visualDensity: VisualDensity.compact,
                   onSelected: (_) => _toggleVal(_activeColor, pick, opt),
                 );

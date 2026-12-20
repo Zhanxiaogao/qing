@@ -110,18 +110,20 @@ class GlassFloatingNavBar extends StatelessWidget {
                 child: LayoutBuilder(
                   builder: (context, constraints) {
                     final count = items.length;
+                    if (count == 0) return const SizedBox.shrink();
+                    final safeIdx = selectedIndex.clamp(0, count - 1);
                     final slotWidth = constraints.maxWidth / count;
                     final alignX = count <= 1
                         ? 0.0
-                        : -1.0 + (2.0 * selectedIndex / (count - 1));
+                        : -1.0 + (2.0 * safeIdx / (count - 1));
 
                     return Stack(
                       children: [
-                        // 液态滑动毛玻璃高亮胶囊
+                        // 液态滑动毛玻璃高亮胶囊（使用 easeOutCubic 避免首尾 Tab 边缘过冲裁剪）
                         AnimatedAlign(
-                          duration: const Duration(milliseconds: 300),
-                          curve: Curves.easeOutBack,
-                          alignment: Alignment(alignX, 0),
+                          duration: const Duration(milliseconds: 260),
+                          curve: Curves.easeOutCubic,
+                          alignment: AlignmentDirectional(alignX, 0),
                           child: Container(
                             width: slotWidth,
                             height: double.infinity,
@@ -150,12 +152,12 @@ class GlassFloatingNavBar extends StatelessWidget {
                         Row(
                           children: List.generate(count, (idx) {
                             final item = items[idx];
-                            final selected = idx == selectedIndex;
+                            final selected = idx == safeIdx;
                             return Expanded(
                               child: GestureDetector(
                                 behavior: HitTestBehavior.opaque,
                                 onTap: () {
-                                  if (idx != selectedIndex) {
+                                  if (idx != safeIdx) {
                                     HapticFeedback.selectionClick();
                                     onSelected(idx);
                                   }
@@ -249,12 +251,14 @@ class QingSegmentedTabs<T> extends StatelessWidget {
   final List<(T value, String label)> items;
   final T selected;
   final ValueChanged<T> onChanged;
+  final Set<T> disabledValues;
 
   const QingSegmentedTabs({
     super.key,
     required this.items,
     required this.selected,
     required this.onChanged,
+    this.disabledValues = const {},
   });
 
   @override
@@ -263,8 +267,8 @@ class QingSegmentedTabs<T> extends StatelessWidget {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
     final accent = theme.colorScheme.primary;
-    final selectedIdx =
-        items.indexWhere((e) => e.$1 == selected).clamp(0, items.length - 1);
+    final rawIdx = items.indexWhere((e) => e.$1 == selected);
+    final selectedIdx = (rawIdx < 0 ? 0 : rawIdx).clamp(0, items.length - 1);
     final alignX = items.length <= 1
         ? 0.0
         : -1.0 + (2.0 * selectedIdx / (items.length - 1));
@@ -290,7 +294,7 @@ class QingSegmentedTabs<T> extends StatelessWidget {
               AnimatedAlign(
                 duration: const Duration(milliseconds: 240),
                 curve: Curves.easeOutCubic,
-                alignment: Alignment(alignX, 0),
+                alignment: AlignmentDirectional(alignX, 0),
                 child: Container(
                   width: slotWidth,
                   height: double.infinity,
@@ -310,20 +314,26 @@ class QingSegmentedTabs<T> extends StatelessWidget {
               Row(
                 children: items.map((entry) {
                   final isSel = entry.$1 == selected;
+                  final isDisabled = disabledValues.contains(entry.$1);
                   final fg = isSel
                       ? (accent.computeLuminance() > 0.42
                           ? const Color(0xFF1A1610)
                           : Colors.white)
-                      : theme.colorScheme.onSurfaceVariant;
+                      : isDisabled
+                          ? theme.colorScheme.onSurfaceVariant
+                              .withValues(alpha: 0.38)
+                          : theme.colorScheme.onSurfaceVariant;
                   return Expanded(
                     child: GestureDetector(
                       behavior: HitTestBehavior.opaque,
-                      onTap: () {
-                        if (!isSel) {
-                          HapticFeedback.selectionClick();
-                          onChanged(entry.$1);
-                        }
-                      },
+                      onTap: isDisabled
+                          ? null
+                          : () {
+                              if (!isSel) {
+                                HapticFeedback.selectionClick();
+                                onChanged(entry.$1);
+                              }
+                            },
                       child: Center(
                         child: AnimatedDefaultTextStyle(
                           duration: const Duration(milliseconds: 180),

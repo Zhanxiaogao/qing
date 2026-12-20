@@ -17,6 +17,8 @@ import 'flow_diff_page.dart';
 import 'gateway_page.dart';
 import 'rewrite_page.dart';
 import 'throttle_page.dart';
+import '../l10n/generated/app_localizations.dart';
+import '../state/locale_controller.dart';
 
 class FlowDetailPage extends StatefulWidget {
   final FlowItem flowSummary;
@@ -55,8 +57,8 @@ class FlowDetailPage extends StatefulWidget {
         ? (byteLen >= 1024
             ? '${(byteLen / 1024).toStringAsFixed(1)} KB ($byteLen B)'
             : '$byteLen B')
-        : '未知大小';
-    return '<二进制正文 · $sizeLabel · Base64 长度 ${base64Text.length}，请切换至「$tabLabel」页签以 Hex 或图片方式查看>';
+        : LocaleController.currentL10n.flowDetailUnknownSize;
+    return LocaleController.currentL10n.flowDetailBinaryBodyHint(sizeLabel, base64Text.length, tabLabel);
   }
 
   /// 解析当前正文视图下点击「复制」应写入剪贴板的内容与提示文案。
@@ -70,20 +72,20 @@ class FlowDetailPage extends StatefulWidget {
       if (bodyBase64.isNotEmpty) {
         final decoded = tryDecodeBase64(bodyBase64);
         if (decoded != null) {
-          return (hexFormatter(decoded), '已复制 Hex 正文');
+          return (hexFormatter(decoded), LocaleController.currentL10n.flowDetailCopiedHex);
         }
-        return (bodyBase64, '已复制 Base64 正文');
+        return (bodyBase64, LocaleController.currentL10n.flowDetailCopiedBase64);
       }
       if (bodyText.isNotEmpty) {
-        return (hexFormatter(utf8.encode(bodyText)), '已复制 Hex 正文');
+        return (hexFormatter(utf8.encode(bodyText)), LocaleController.currentL10n.flowDetailCopiedHex);
       }
       return null;
     }
     if (bodyText.isNotEmpty) {
-      return (bodyText, '已复制正文');
+      return (bodyText, LocaleController.currentL10n.flowDetailCopiedBody);
     }
     if (bodyBase64.isNotEmpty) {
-      return (bodyBase64, '已复制 Base64 正文');
+      return (bodyBase64, LocaleController.currentL10n.flowDetailCopiedBase64);
     }
     return null;
   }
@@ -125,7 +127,7 @@ class _FlowDetailPageState extends State<FlowDetailPage> {
       });
       if (d == null) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('未找到完整详情，当前基于摘要展示')),
+          SnackBar(content: Text(AppLocalizations.of(context)!.flowDetailSummaryFallback)),
         );
       }
     } catch (e) {
@@ -135,7 +137,7 @@ class _FlowDetailPageState extends State<FlowDetailPage> {
         _loading = false;
       });
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('加载详情失败：$e')),
+        SnackBar(content: Text(AppLocalizations.of(context)!.flowDetailLoadDetailErr('$e'))),
       );
     }
   }
@@ -177,7 +179,7 @@ class _FlowDetailPageState extends State<FlowDetailPage> {
     });
     if (txt == null && mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('拉取完整解码正文失败（可能正文未落盘或已被清理）')),
+        SnackBar(content: Text(AppLocalizations.of(context)!.flowDetailLoadFullBodyFail)),
       );
     }
   }
@@ -213,7 +215,7 @@ class _FlowDetailPageState extends State<FlowDetailPage> {
     if (!mounted) return;
     if (caughtErr != null || out == null) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('重发失败：${caughtErr ?? "未知错误"}')),
+        SnackBar(content: Text(AppLocalizations.of(context)!.captureListReplayFail('${caughtErr ?? AppLocalizations.of(context)!.historyUnknownError}'))),
       );
       return;
     }
@@ -223,9 +225,9 @@ class _FlowDetailPageState extends State<FlowDetailPage> {
       final nav = Navigator.of(context);
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('重发成功：${nf.statusCode} · ${nf.durationMs}ms'),
+          content: Text(AppLocalizations.of(context)!.flowDetailReplayOkDetail(nf.statusCode, nf.durationMs)),
           action: SnackBarAction(
-            label: '查看',
+            label: AppLocalizations.of(context)!.flowDetailView,
             onPressed: () {
               if (!nav.mounted) return;
               nav.push(
@@ -239,7 +241,7 @@ class _FlowDetailPageState extends State<FlowDetailPage> {
       );
     } else {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('重发失败：${out.error}')),
+        SnackBar(content: Text(AppLocalizations.of(context)!.captureListReplayFail(out.error))),
       );
     }
   }
@@ -253,7 +255,7 @@ class _FlowDetailPageState extends State<FlowDetailPage> {
     if (!mounted) return;
     if (har == null || har.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('导出 HAR 失败（仅支持导出实时库或历史批次中的会话）')),
+        SnackBar(content: Text(AppLocalizations.of(context)!.flowDetailExportHarOnlyLive)),
       );
       return;
     }
@@ -266,7 +268,7 @@ class _FlowDetailPageState extends State<FlowDetailPage> {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(
-          res['ok'] == true ? '已导出 HAR 并调用系统分享' : '导出失败：${res['error']}',
+          res['ok'] == true ? AppLocalizations.of(context)!.flowDetailExportedHarShare : AppLocalizations.of(context)!.captureListExportFailErr('${res['error']}'),
         ),
       ),
     );
@@ -281,7 +283,7 @@ class _FlowDetailPageState extends State<FlowDetailPage> {
     if (!mounted) return;
     if (data == null || data.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('导出 .flow 失败（仅支持实时库或历史批次会话）')),
+        SnackBar(content: Text(AppLocalizations.of(context)!.flowDetailExportFlowOnlyLive)),
       );
       return;
     }
@@ -294,7 +296,7 @@ class _FlowDetailPageState extends State<FlowDetailPage> {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(
-          res['ok'] == true ? '已导出 .flow 并调用系统分享' : '导出失败：${res['error']}',
+          res['ok'] == true ? AppLocalizations.of(context)!.flowDetailExportedFlowShare : AppLocalizations.of(context)!.captureListExportFailErr('${res['error']}'),
         ),
       ),
     );
@@ -305,7 +307,7 @@ class _FlowDetailPageState extends State<FlowDetailPage> {
         extractJwtFromHeadersOrBody(f.respHeaders, f.respBody);
     if (jwt == null) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('当前会话头或正文中未检测到 JWT')),
+        SnackBar(content: Text(AppLocalizations.of(context)!.flowDetailNoJwtFound)),
       );
       return;
     }
@@ -324,10 +326,10 @@ class _FlowDetailPageState extends State<FlowDetailPage> {
           padding: const EdgeInsets.fromLTRB(16, 0, 16, 20),
           children: [
             QingSheetHeader(
-              title: 'JWT 解码结果',
+              title: AppLocalizations.of(ctx)!.flowDetailJwtResultTitle,
               subtitle: jwt.expiresAt != null
-                  ? '${jwt.isExpired ? "已过期" : "有效"} · 过期时间 ${jwt.expiresAt!.toLocal().toString().split(".").first}'
-                  : '无 exp 过期字段',
+                  ? AppLocalizations.of(ctx)!.flowDetailJwtExpSub(jwt.isExpired ? AppLocalizations.of(ctx)!.flowDetailJwtExpired : AppLocalizations.of(ctx)!.flowDetailJwtValid, jwt.expiresAt!.toLocal().toString().split('.').first)
+                  : AppLocalizations.of(ctx)!.flowDetailJwtNoExp,
             ),
             const SizedBox(height: 10),
             const QingSectionHeader(title: 'Header'),
@@ -374,12 +376,12 @@ class _FlowDetailPageState extends State<FlowDetailPage> {
         final dec = tryDecodeMessagePack(bytes);
         if (dec != null) result = {'ok': true, 'value': dec};
       }
-      result ??= {'ok': false, 'error': '无法按 MessagePack 解码'};
+      result ??= {'ok': false, 'error': AppLocalizations.of(context)!.flowDetailMsgPackErr};
     }
     if (!context.mounted) return;
     final pretty = result != null
         ? const JsonEncoder.withIndent('  ').convert(result)
-        : '解码失败或无数据';
+        : AppLocalizations.of(context)!.flowDetailDecodeErrEmpty;
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
@@ -395,8 +397,8 @@ class _FlowDetailPageState extends State<FlowDetailPage> {
           padding: const EdgeInsets.fromLTRB(16, 0, 16, 20),
           children: [
             QingSheetHeader(
-              title: '${kind.toUpperCase()} 解码结果',
-              subtitle: side == 'req' ? '请求体' : '响应体',
+              title: AppLocalizations.of(ctx)!.flowDetailDecodeResultTitle(kind.toUpperCase()),
+              subtitle: side == 'req' ? AppLocalizations.of(ctx)!.flowDiffTabReqBody : AppLocalizations.of(ctx)!.flowDiffTabRespBody,
               trailing: kind == 'proto'
                   ? TextButton.icon(
                       onPressed: () {
@@ -428,7 +430,7 @@ class _FlowDetailPageState extends State<FlowDetailPage> {
       context: context,
       builder: (dctx) => AlertDialog(
         scrollable: true,
-        title: const Text('管理 .proto Schema 配置'),
+        title: Text(AppLocalizations.of(dctx)!.flowDetailProtoCfgTitle),
         content: SizedBox(
           width: double.maxFinite,
           child: TextField(
@@ -436,15 +438,15 @@ class _FlowDetailPageState extends State<FlowDetailPage> {
             minLines: 8,
             maxLines: 16,
             style: const TextStyle(fontSize: 12, fontFamily: 'monospace'),
-            decoration: const InputDecoration(
-              hintText: 'JSON 格式的 /api/proto/config 配置',
+            decoration: InputDecoration(
+              hintText: AppLocalizations.of(dctx)!.flowDetailProtoCfgHint,
               border: OutlineInputBorder(),
             ),
           ),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(dctx), child: const Text('取消')),
-          FilledButton(onPressed: () => Navigator.pop(dctx, ctrl.text.trim()), child: const Text('保存')),
+          TextButton(onPressed: () => Navigator.pop(dctx), child: Text(AppLocalizations.of(dctx)!.commonCancel)),
+          FilledButton(onPressed: () => Navigator.pop(dctx, ctrl.text.trim()), child: Text(AppLocalizations.of(dctx)!.commonSave)),
         ],
       ),
     );
@@ -455,12 +457,12 @@ class _FlowDetailPageState extends State<FlowDetailPage> {
       final (ok, err) = await widget.ctrl.api.saveProtoConfig(map);
       if (!context.mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(ok ? '已保存 .proto Schema 配置' : '保存失败：$err')),
+        SnackBar(content: Text(ok ? AppLocalizations.of(context)!.flowDetailProtoCfgSaved : AppLocalizations.of(context)!.commonSaveFailedPlain)),
       );
     } catch (e) {
       if (!context.mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('JSON 格式错误：$e')),
+        SnackBar(content: Text(AppLocalizations.of(context)!.uiKitJsonErr('$e'))),
       );
     }
   }
@@ -471,30 +473,30 @@ class _FlowDetailPageState extends State<FlowDetailPage> {
     final result = await showDialog<String>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('会话备注'),
+        title: Text(AppLocalizations.of(ctx)!.flowDetailNoteTitle),
         content: TextField(
           controller: editCtrl,
           autofocus: true,
           minLines: 2,
           maxLines: 5,
-          decoration: const InputDecoration(
-            hintText: '输入备注，留空可清除',
+          decoration: InputDecoration(
+            hintText: AppLocalizations.of(ctx)!.flowDetailNoteHint,
             border: OutlineInputBorder(),
           ),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: const Text('取消'),
+            child: Text(AppLocalizations.of(ctx)!.commonCancel),
           ),
           if (f.remark.isNotEmpty)
             TextButton(
               onPressed: () => Navigator.pop(ctx, ''),
-              child: const Text('清除'),
+              child: Text(AppLocalizations.of(ctx)!.commonClear),
             ),
           FilledButton(
             onPressed: () => Navigator.pop(ctx, editCtrl.text.trim()),
-            child: const Text('保存'),
+            child: Text(AppLocalizations.of(ctx)!.commonSave),
           ),
         ],
       ),
@@ -508,7 +510,7 @@ class _FlowDetailPageState extends State<FlowDetailPage> {
     } else {
       setState(() => _detail = f.copyWith(remark: result));
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(result.isEmpty ? '已清除备注' : '备注已保存')),
+        SnackBar(content: Text(result.isEmpty ? AppLocalizations.of(context)!.captureListNoteCleared : AppLocalizations.of(context)!.captureListNoteSaved)),
       );
     }
   }
@@ -525,9 +527,9 @@ class _FlowDetailPageState extends State<FlowDetailPage> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const QingSheetHeader(
-                title: '设置会话高亮',
-                subtitle: '高亮颜色将同步到列表与桌面端规则体系',
+              QingSheetHeader(
+                title: AppLocalizations.of(ctx)!.flowDetailHighlightTitle,
+                subtitle: AppLocalizations.of(ctx)!.flowDetailHighlightSub,
               ),
               const SizedBox(height: 14),
               QingHighlightPicker(
@@ -556,7 +558,7 @@ class _FlowDetailPageState extends State<FlowDetailPage> {
             backgroundColor: Colors.black,
             foregroundColor: Colors.white,
             title: Text(
-              _flow.respContentType.isNotEmpty ? _flow.respContentType : '图片预览',
+              _flow.respContentType.isNotEmpty ? _flow.respContentType : AppLocalizations.of(context)!.flowDetailImagePreview,
             ),
           ),
           body: Center(
@@ -586,14 +588,14 @@ class _FlowDetailPageState extends State<FlowDetailPage> {
     final hasTcp = !hasWs && !hasSse && !hasDns && f.scheme.toLowerCase() == 'tcp';
 
     final tabs = <Tab>[
-      const Tab(text: '总览'),
-      if (hasWs) const Tab(text: '消息(WS)'),
-      if (hasSse) const Tab(text: '事件(SSE)'),
+      Tab(text: AppLocalizations.of(context)!.flowDetailTabOverview),
+      if (hasWs) Tab(text: AppLocalizations.of(context)!.flowDetailTabWs),
+      if (hasSse) Tab(text: AppLocalizations.of(context)!.flowDetailTabSse),
       if (hasDns) const Tab(text: 'DNS'),
       if (hasTcp) const Tab(text: 'TCP'),
-      const Tab(text: '请求'),
-      const Tab(text: '响应'),
-      const Tab(text: '原始'),
+      Tab(text: AppLocalizations.of(context)!.flowDetailTabRequest),
+      Tab(text: AppLocalizations.of(context)!.flowDetailTabResponse),
+      Tab(text: AppLocalizations.of(context)!.flowDetailTabRaw),
     ];
 
     final views = <Widget>[
@@ -681,7 +683,7 @@ class _FlowDetailPageState extends State<FlowDetailPage> {
           ),
           actions: [
             IconButton(
-              tooltip: '一键重发',
+              tooltip: AppLocalizations.of(context)!.flowDetailReplayTip,
               visualDensity: VisualDensity.compact,
               constraints: const BoxConstraints.tightFor(width: 38, height: 38),
               icon: _replaying
@@ -694,7 +696,7 @@ class _FlowDetailPageState extends State<FlowDetailPage> {
               onPressed: _replaying ? null : _replayOnce,
             ),
             IconButton(
-              tooltip: '编辑并重发',
+              tooltip: AppLocalizations.of(context)!.flowDetailEditReplayTip,
               visualDensity: VisualDensity.compact,
               constraints: const BoxConstraints.tightFor(width: 38, height: 38),
               icon: const Icon(Icons.edit_note_rounded, size: 21),
@@ -720,9 +722,9 @@ class _FlowDetailPageState extends State<FlowDetailPage> {
                       body: f.reqBody,
                     );
                   case 'curl':
-                    _copyText(context, KernelApi.buildCurl(f), '已复制 cURL 命令');
+                    _copyText(context, KernelApi.buildCurl(f), AppLocalizations.of(context)!.flowDetailCopiedCurl);
                   case 'url':
-                    _copyText(context, f.url, '已复制完整 URL');
+                    _copyText(context, f.url, AppLocalizations.of(context)!.captureListCopiedFullUrl);
                   case 'har':
                     _exportSingleHar();
                   case 'flow_export':
@@ -742,8 +744,8 @@ class _FlowDetailPageState extends State<FlowDetailPage> {
                     } else {
                       widget.ctrl.setDiffAnchor(f.id);
                       ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(
-                          content: Text('已设为对比基准，请在另一条会话选择「与基准对比」'),
+                        SnackBar(
+                          content: Text(AppLocalizations.of(context)!.flowDetailDiffBaseSetTip),
                         ),
                       );
                     }
@@ -781,30 +783,30 @@ class _FlowDetailPageState extends State<FlowDetailPage> {
               },
               itemBuilder: (_) => [
                 if (!widget.preloadedFull) ...[
-                  const PopupMenuItem(value: 'highlight', child: Text('高亮标色')),
-                  const PopupMenuItem(value: 'remark', child: Text('编辑备注')),
+                  PopupMenuItem(value: 'highlight', child: Text(AppLocalizations.of(context)!.flowDetailMenuHighlight)),
+                  PopupMenuItem(value: 'remark', child: Text(AppLocalizations.of(context)!.historyEditRemarkTitle)),
                   const PopupMenuDivider(),
                 ],
-                const PopupMenuItem(value: 'codegen', child: Text('生成代码（21 种语言）')),
-                const PopupMenuItem(value: 'curl', child: Text('复制 cURL 命令')),
-                const PopupMenuItem(value: 'url', child: Text('复制完整 URL')),
-                const PopupMenuItem(value: 'jwt', child: Text('检测并解码 JWT')),
+                PopupMenuItem(value: 'codegen', child: Text(AppLocalizations.of(context)!.flowDetailMenuCodeGen21)),
+                PopupMenuItem(value: 'curl', child: Text(AppLocalizations.of(context)!.flowDetailMenuCopyCurl)),
+                PopupMenuItem(value: 'url', child: Text(AppLocalizations.of(context)!.captureListCopyFullUrl)),
+                PopupMenuItem(value: 'jwt', child: Text(AppLocalizations.of(context)!.flowDetailMenuJwt)),
                 PopupMenuItem(
                   value: 'diff_anchor',
                   child: Text(
                     widget.ctrl.diffAnchorId.isNotEmpty &&
                             widget.ctrl.diffAnchorId != f.id
-                        ? '与对比基准 Diff'
-                        : '设为对比基准',
+                        ? AppLocalizations.of(context)!.captureListDiffWithBase
+                        : AppLocalizations.of(context)!.captureListSetDiffBase,
                   ),
                 ),
-                const PopupMenuItem(value: 'har', child: Text('导出单条 HAR 分享')),
-                const PopupMenuItem(value: 'flow_export', child: Text('导出单条 .flow 归档')),
+                PopupMenuItem(value: 'har', child: Text(AppLocalizations.of(context)!.flowDetailMenuExportHar)),
+                PopupMenuItem(value: 'flow_export', child: Text(AppLocalizations.of(context)!.flowDetailMenuExportFlow)),
                 const PopupMenuDivider(),
-                const PopupMenuItem(value: 'new_rw', child: Text('以此创建重写规则')),
-                const PopupMenuItem(value: 'new_bp', child: Text('以此创建断点规则')),
-                const PopupMenuItem(value: 'new_gw', child: Text('以此创建网关规则')),
-                const PopupMenuItem(value: 'new_th', child: Text('以此创建限速规则')),
+                PopupMenuItem(value: 'new_rw', child: Text(AppLocalizations.of(context)!.flowDetailMenuNewRw)),
+                PopupMenuItem(value: 'new_bp', child: Text(AppLocalizations.of(context)!.flowDetailMenuNewBp)),
+                PopupMenuItem(value: 'new_gw', child: Text(AppLocalizations.of(context)!.flowDetailMenuNewGw)),
+                PopupMenuItem(value: 'new_th', child: Text(AppLocalizations.of(context)!.flowDetailMenuNewTh)),
               ],
             ),
           ],
@@ -831,57 +833,57 @@ class _FlowDetailPageState extends State<FlowDetailPage> {
 
     final rows = <(String, String)>[
       ('URL', f.url),
-      ('请求方法', f.method),
+      (AppLocalizations.of(context)!.flowDetailAttrMethod, f.method),
       (
-        '状态码',
+        AppLocalizations.of(context)!.flowDetailAttrStatus,
         f.statusCode > 0
             ? '${f.statusCode} ${f.statusText}'
-            : (f.error.isNotEmpty ? '失败: ${f.error}' : '进行中')
+            : (f.error.isNotEmpty ? AppLocalizations.of(context)!.flowDetailAttrFailed(f.error) : AppLocalizations.of(context)!.flowDetailAttrInProgress)
       ),
-      ('协议', '${f.scheme.toUpperCase()} / ${f.protocol}'),
-      if (f.time != null) ('发起时间', f.time!.toString().split('.').first),
+      (AppLocalizations.of(context)!.flowDetailAttrProtocol, '${f.scheme.toUpperCase()} / ${f.protocol}'),
+      if (f.time != null) (AppLocalizations.of(context)!.flowDetailAttrTime, f.time!.toString().split('.').first),
       (
-        '应用',
+        AppLocalizations.of(context)!.flowDetailAttrApp,
         f.appPackage.isNotEmpty
             ? '${widget.ctrl.labelForPackage(f.appPackage)} (${f.appPackage})'
-            : (f.appName.isNotEmpty ? f.appName : '未知应用')
+            : (f.appName.isNotEmpty ? f.appName : AppLocalizations.of(context)!.controllerUnknownApp)
       ),
       (
-        '服务器地址',
+        AppLocalizations.of(context)!.flowDetailAttrServerAddr,
         f.serverIP.isNotEmpty
             ? '${f.serverIP}${f.serverPort > 0 ? ":${f.serverPort}" : ""}'
             : f.host
       ),
       if (f.clientIP.isNotEmpty)
         (
-          '客户端地址',
+          AppLocalizations.of(context)!.flowDetailAttrClientAddr,
           '${f.clientIP}${f.clientPort > 0 ? ":${f.clientPort}" : ""}'
         ),
       if (f.connId > 0 || f.streamId > 0)
-        ('连接 / 流 ID', 'Conn #${f.connId} · Stream #${f.streamId}'),
-      ('响应类型', f.respContentType.isEmpty ? '-' : f.respContentType),
-      if (f.reqContentType.isNotEmpty) ('请求类型', f.reqContentType),
+        (AppLocalizations.of(context)!.flowDetailAttrConnStream, 'Conn #${f.connId} · Stream #${f.streamId}'),
+      (AppLocalizations.of(context)!.flowDetailAttrRespType, f.respContentType.isEmpty ? '-' : f.respContentType),
+      if (f.reqContentType.isNotEmpty) (AppLocalizations.of(context)!.flowDetailAttrReqType, f.reqContentType),
       (
-        '请求大小',
+        AppLocalizations.of(context)!.flowDetailAttrReqSize,
         f.reqHeadersSize > 0
-            ? '${formatBytesCompact(f.reqSize)} (头 ${formatBytesCompact(f.reqHeadersSize)} + 体 ${formatBytesCompact(f.reqBodySize)})'
+            ? AppLocalizations.of(context)!.flowDetailAttrSizeBreakdown(formatBytesCompact(f.reqSize), formatBytesCompact(f.reqHeadersSize), formatBytesCompact(f.reqBodySize))
             : formatBytesCompact(f.reqSize)
       ),
       (
-        '响应大小',
+        AppLocalizations.of(context)!.flowDetailAttrRespSize,
         f.respHeadersSize > 0
-            ? '${formatBytesCompact(f.respSize)} (头 ${formatBytesCompact(f.respHeadersSize)} + 体 ${formatBytesCompact(f.respBodySize)})'
+            ? AppLocalizations.of(context)!.flowDetailAttrSizeBreakdown(formatBytesCompact(f.respSize), formatBytesCompact(f.respHeadersSize), formatBytesCompact(f.respBodySize))
             : formatBytesCompact(f.respSize)
       ),
-      if (f.totalSize > 0) ('传输总量', formatBytesCompact(f.totalSize)),
-      ('总耗时', '${f.durationMs} ms'),
-      if (f.replayed) ('来源标记', '重发请求'),
+      if (f.totalSize > 0) (AppLocalizations.of(context)!.flowDetailAttrTotalSize, formatBytesCompact(f.totalSize)),
+      (AppLocalizations.of(context)!.flowDetailAttrDuration, '${f.durationMs} ms'),
+      if (f.replayed) (AppLocalizations.of(context)!.flowDetailAttrSource, AppLocalizations.of(context)!.flowDetailAttrReplayed),
       if (f.gatewayAction.isNotEmpty)
         (
-          '网关处置',
+          AppLocalizations.of(context)!.flowDetailAttrGateway,
           '${f.gatewayAction}${f.gatewayRule.isNotEmpty ? " (${f.gatewayRule})" : ""}'
         ),
-      if (f.error.isNotEmpty) ('错误信息', f.error),
+      if (f.error.isNotEmpty) (AppLocalizations.of(context)!.flowDetailAttrError, f.error),
     ];
 
     return ListView(
@@ -941,11 +943,11 @@ class _FlowDetailPageState extends State<FlowDetailPage> {
                 const SizedBox(height: 10),
                 Row(
                   children: [
-                    _statPill(context, '耗时', '${f.durationMs} ms'),
+                    _statPill(context, AppLocalizations.of(context)!.flowDetailStatDuration, '${f.durationMs} ms'),
                     const SizedBox(width: 8),
-                    _statPill(context, '请求', formatBytesCompact(f.reqSize)),
+                    _statPill(context, AppLocalizations.of(context)!.flowDetailTabRequest, formatBytesCompact(f.reqSize)),
                     const SizedBox(width: 8),
-                    _statPill(context, '响应', formatBytesCompact(f.respSize)),
+                    _statPill(context, AppLocalizations.of(context)!.flowDetailTabResponse, formatBytesCompact(f.respSize)),
                   ],
                 ),
                 if (!widget.preloadedFull) ...[
@@ -962,7 +964,7 @@ class _FlowDetailPageState extends State<FlowDetailPage> {
                         icon: const Icon(Icons.palette_outlined, size: 15),
                         label: Text(
                           f.highlight.isEmpty
-                              ? '高亮标色'
+                              ? AppLocalizations.of(context)!.flowDetailMenuHighlight
                               : flowHighlightLabel(f.highlight),
                           style: const TextStyle(fontSize: 12),
                         ),
@@ -974,7 +976,7 @@ class _FlowDetailPageState extends State<FlowDetailPage> {
                         onPressed: _editRemark,
                         icon: const Icon(Icons.sticky_note_2_outlined, size: 15),
                         label: Text(
-                          f.remark.isEmpty ? '添加备注' : '编辑备注',
+                          f.remark.isEmpty ? AppLocalizations.of(context)!.captureListAddNote : AppLocalizations.of(context)!.historyEditRemarkTitle,
                           style: const TextStyle(fontSize: 12),
                         ),
                       ),
@@ -998,8 +1000,8 @@ class _FlowDetailPageState extends State<FlowDetailPage> {
                 size: 20,
                 color: readableAccentText(accent, theme.brightness),
               ),
-              title: const Text(
-                '备注',
+              title: Text(
+                AppLocalizations.of(context)!.captureListFieldRemark,
                 style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
               ),
               subtitle: SelectableText(
@@ -1019,7 +1021,7 @@ class _FlowDetailPageState extends State<FlowDetailPage> {
         // 时间线可视化
         if (f.reqStartMs > 0 && f.respEndMs > f.reqStartMs) ...[
           const SizedBox(height: 14),
-          const QingSectionHeader(title: '耗时分布'),
+          QingSectionHeader(title: AppLocalizations.of(context)!.flowDetailSecTiming),
           const SizedBox(height: 6),
           _buildTimingCard(context, f),
         ],
@@ -1027,7 +1029,7 @@ class _FlowDetailPageState extends State<FlowDetailPage> {
         // 拦截器命中明细
         if (activeHits.isNotEmpty) ...[
           const SizedBox(height: 14),
-          QingSectionHeader(title: '拦截器命中 (${activeHits.length})'),
+          QingSectionHeader(title: AppLocalizations.of(context)!.flowDetailSecHits(activeHits.length)),
           const SizedBox(height: 6),
           Card(
             child: Column(
@@ -1052,7 +1054,7 @@ class _FlowDetailPageState extends State<FlowDetailPage> {
                       ),
                     ),
                     trailing: Text(
-                      '命中 ${activeHits[i].count} 次',
+                      AppLocalizations.of(context)!.flowDetailHitCount(activeHits[i].count),
                       style: TextStyle(
                         fontSize: 11.5,
                         color: theme.colorScheme.onSurfaceVariant,
@@ -1068,7 +1070,7 @@ class _FlowDetailPageState extends State<FlowDetailPage> {
         // 控制台提示 (Notes)
         if (f.notes.isNotEmpty) ...[
           const SizedBox(height: 14),
-          QingSectionHeader(title: '控制台提示 (${f.notes.length})'),
+          QingSectionHeader(title: AppLocalizations.of(context)!.flowDetailSecNotes(f.notes.length)),
           const SizedBox(height: 6),
           Card(
             color: const Color(0xFFD97706).withValues(alpha: 0.08),
@@ -1095,14 +1097,14 @@ class _FlowDetailPageState extends State<FlowDetailPage> {
         // TLS / 证书信息
         if (f.tls != null) ...[
           const SizedBox(height: 14),
-          const QingSectionHeader(title: 'TLS 与服务端证书'),
+          QingSectionHeader(title: AppLocalizations.of(context)!.flowDetailSecTls),
           const SizedBox(height: 6),
           _buildTlsCard(context, f.tls!),
         ],
 
         // 基础属性明细
         const SizedBox(height: 14),
-        const QingSectionHeader(title: '基础属性'),
+        QingSectionHeader(title: AppLocalizations.of(context)!.flowDetailSecAttrs),
         const SizedBox(height: 6),
         Card(
           child: Column(
@@ -1111,7 +1113,7 @@ class _FlowDetailPageState extends State<FlowDetailPage> {
                 if (i > 0) const Divider(),
                 InkWell(
                   onTap: () =>
-                      _copyText(context, rows[i].$2, '已复制 ${rows[i].$1}'),
+                      _copyText(context, rows[i].$2, AppLocalizations.of(context)!.commonCopiedLabel(rows[i].$1)),
                   child: Padding(
                     padding: const EdgeInsets.symmetric(
                       horizontal: 12,
@@ -1233,9 +1235,9 @@ class _FlowDetailPageState extends State<FlowDetailPage> {
               spacing: 14,
               runSpacing: 4,
               children: [
-                _legendDot('请求发送 ${sendMs}ms', const Color(0xFF3B82F6)),
-                _legendDot('等待首包 ${waitMs}ms', const Color(0xFFF59E0B)),
-                _legendDot('接收响应 ${recvMs}ms', const Color(0xFF10B981)),
+                _legendDot(AppLocalizations.of(context)!.flowDetailTimeSend(sendMs), const Color(0xFF3B82F6)),
+                _legendDot(AppLocalizations.of(context)!.flowDetailTimeWait(waitMs), const Color(0xFFF59E0B)),
+                _legendDot(AppLocalizations.of(context)!.flowDetailTimeRecv(recvMs), const Color(0xFF10B981)),
               ],
             ),
           ],
@@ -1261,30 +1263,30 @@ class _FlowDetailPageState extends State<FlowDetailPage> {
 
   Widget _buildTlsCard(BuildContext context, FlowTlsInfo tls) {
     final pairs = <List<String>>[
-      if (tls.version.isNotEmpty) ['TLS 版本', tls.version],
-      if (tls.cipherSuite.isNotEmpty) ['加密套件', tls.cipherSuite],
+      if (tls.version.isNotEmpty) [AppLocalizations.of(context)!.flowDetailTlsVersion, tls.version],
+      if (tls.cipherSuite.isNotEmpty) [AppLocalizations.of(context)!.flowDetailTlsCipher, tls.cipherSuite],
       if (tls.alpn.isNotEmpty) ['ALPN', tls.alpn],
       if (tls.serverName.isNotEmpty) ['SNI', tls.serverName],
       if (tls.serverCert != null && tls.serverCert!.commonName.isNotEmpty)
-        ['站点证书 CN', tls.serverCert!.commonName],
+        [AppLocalizations.of(context)!.flowDetailTlsCn, tls.serverCert!.commonName],
       if (tls.serverCert != null &&
           tls.serverCert!.issuerCommonName.isNotEmpty)
-        ['颁发机构', tls.serverCert!.issuerCommonName],
+        [AppLocalizations.of(context)!.flowDetailTlsIssuer, tls.serverCert!.issuerCommonName],
       if (tls.serverCert != null && tls.serverCert!.notAfter.isNotEmpty)
-        ['有效期至', tls.serverCert!.notAfter],
-      if (tls.certWarning.isNotEmpty) ['证书提示', tls.certWarning],
-      if (tls.handshakeError.isNotEmpty) ['握手错误', tls.handshakeError],
+        [AppLocalizations.of(context)!.flowDetailTlsNotAfter, tls.serverCert!.notAfter],
+      if (tls.certWarning.isNotEmpty) [AppLocalizations.of(context)!.flowDetailTlsWarning, tls.certWarning],
+      if (tls.handshakeError.isNotEmpty) [AppLocalizations.of(context)!.flowDetailTlsHandshakeErr, tls.handshakeError],
     ];
-    return _kvTable(context, pairs, copyLabel: 'TLS 信息');
+    return _kvTable(context, pairs, copyLabel: AppLocalizations.of(context)!.flowDetailTlsCopyLabel);
   }
 
   String _interceptorKindLabel(String kind) => switch (kind) {
-        'rewrite' => '重写',
-        'breakpoint' => '断点',
-        'gate' => '网关',
-        'mapLocal' => '本地映射',
-        'mirror' => '镜像',
-        'script' => '脚本',
+        'rewrite' => LocaleController.currentL10n.flowDetailHitRewrite,
+        'breakpoint' => LocaleController.currentL10n.flowDetailHitBreakpoint,
+        'gate' => LocaleController.currentL10n.flowDetailHitGate,
+        'mapLocal' => LocaleController.currentL10n.flowDetailHitMapLocal,
+        'mirror' => LocaleController.currentL10n.flowDetailHitMirror,
+        'script' => LocaleController.currentL10n.flowDetailHitScript,
         _ => kind,
       };
 
@@ -1300,7 +1302,7 @@ class _FlowDetailPageState extends State<FlowDetailPage> {
       padding: const EdgeInsets.fromLTRB(14, 12, 14, 28),
       children: [
         if (queryParams.isNotEmpty) ...[
-          QingSectionHeader(title: 'Query 参数 (${queryParams.length})'),
+          QingSectionHeader(title: AppLocalizations.of(context)!.flowDetailSecQuery(queryParams.length)),
           const SizedBox(height: 6),
           _kvTable(
             context,
@@ -1308,7 +1310,7 @@ class _FlowDetailPageState extends State<FlowDetailPage> {
               for (final e in queryParams.entries)
                 for (final v in e.value) [e.key, v],
             ],
-            copyLabel: 'Query 参数',
+            copyLabel: AppLocalizations.of(context)!.flowDetailQueryLabel,
           ),
           const SizedBox(height: 16),
         ],
@@ -1322,25 +1324,25 @@ class _FlowDetailPageState extends State<FlowDetailPage> {
           ),
           const SizedBox(height: 16),
         ],
-        QingSectionHeader(title: '请求头 (${f.reqHeaders.length})'),
+        QingSectionHeader(title: AppLocalizations.of(context)!.flowDetailSecReqHeaders(f.reqHeaders.length)),
         const SizedBox(height: 6),
-        _kvTable(context, f.reqHeaders, copyLabel: '请求头'),
+        _kvTable(context, f.reqHeaders, copyLabel: AppLocalizations.of(context)!.captureListFieldReqHeader),
         if (formEntries.isNotEmpty) ...[
           const SizedBox(height: 16),
-          QingSectionHeader(title: 'Form 表单解析 (${formEntries.length})'),
+          QingSectionHeader(title: AppLocalizations.of(context)!.flowDetailSecForm(formEntries.length)),
           const SizedBox(height: 6),
           _buildFormTable(context, formEntries),
         ],
         if (f.reqTrailers.isNotEmpty) ...[
           const SizedBox(height: 16),
-          QingSectionHeader(title: '请求尾部 Trailers (${f.reqTrailers.length})'),
+          QingSectionHeader(title: AppLocalizations.of(context)!.flowDetailSecReqTrailers(f.reqTrailers.length)),
           const SizedBox(height: 6),
           _kvTable(context, f.reqTrailers, copyLabel: 'Trailer'),
         ],
         const SizedBox(height: 16),
         _buildBodySection(
           context,
-          title: '请求体 (${formatBytesCompact(f.reqSize)})',
+          title: AppLocalizations.of(context)!.flowDetailSecReqBody(formatBytesCompact(f.reqSize)),
           bodyText: f.reqBody,
           bodyBase64: f.effectiveReqBodyBase64,
           contentType: f.reqContentType,
@@ -1361,7 +1363,7 @@ class _FlowDetailPageState extends State<FlowDetailPage> {
       padding: const EdgeInsets.fromLTRB(14, 12, 14, 28),
       children: [
         if (f.earlyHints.isNotEmpty) ...[
-          QingSectionHeader(title: '早期提示 Early Hints (${f.earlyHints.length})'),
+          QingSectionHeader(title: AppLocalizations.of(context)!.flowDetailSecEarlyHints(f.earlyHints.length)),
           const SizedBox(height: 6),
           for (final eh in f.earlyHints) ...[
             Card(
@@ -1420,7 +1422,7 @@ class _FlowDetailPageState extends State<FlowDetailPage> {
                     onTap: () => _copyText(
                       context,
                       '${setCookies[i].name}=${setCookies[i].value}',
-                      '已复制 Cookie',
+                      AppLocalizations.of(context)!.flowDetailCopiedCookie,
                     ),
                   ),
                 ],
@@ -1429,19 +1431,19 @@ class _FlowDetailPageState extends State<FlowDetailPage> {
           ),
           const SizedBox(height: 16),
         ],
-        QingSectionHeader(title: '响应头 (${f.respHeaders.length})'),
+        QingSectionHeader(title: AppLocalizations.of(context)!.flowDetailSecRespHeaders(f.respHeaders.length)),
         const SizedBox(height: 6),
-        _kvTable(context, f.respHeaders, copyLabel: '响应头'),
+        _kvTable(context, f.respHeaders, copyLabel: AppLocalizations.of(context)!.captureListFieldRespHeader),
         if (f.respTrailers.isNotEmpty) ...[
           const SizedBox(height: 16),
-          QingSectionHeader(title: '响应尾部 Trailers (${f.respTrailers.length})'),
+          QingSectionHeader(title: AppLocalizations.of(context)!.flowDetailSecRespTrailers(f.respTrailers.length)),
           const SizedBox(height: 6),
           _kvTable(context, f.respTrailers, copyLabel: 'Trailer'),
         ],
         const SizedBox(height: 16),
         _buildBodySection(
           context,
-          title: '响应体 (${formatBytesCompact(f.respSize)})',
+          title: AppLocalizations.of(context)!.flowDetailSecRespBody(formatBytesCompact(f.respSize)),
           bodyText: f.respBody,
           bodyBase64: f.respBodyBase64,
           contentType: f.respContentType,
@@ -1470,7 +1472,7 @@ class _FlowDetailPageState extends State<FlowDetailPage> {
               onTap: () => _copyText(
                 context,
                 '${entries[i].key}=${entries[i].value}',
-                '已复制表单字段',
+                AppLocalizations.of(context)!.flowDetailCopiedFormField,
               ),
               child: Padding(
                 padding:
@@ -1493,8 +1495,8 @@ class _FlowDetailPageState extends State<FlowDetailPage> {
                           ),
                           if (entries[i].isJson) ...[
                             const SizedBox(height: 3),
-                            const QingBadgeTag(
-                              text: '内嵌 JSON',
+                            QingBadgeTag(
+                              text: AppLocalizations.of(context)!.flowDetailEmbeddedJson,
                               color: Color(0xFF0EA5E9),
                             ),
                           ],
@@ -1513,7 +1515,7 @@ class _FlowDetailPageState extends State<FlowDetailPage> {
                     ),
                     if (entries[i].isJson)
                       IconButton(
-                        tooltip: '格式化查看 JSON',
+                        tooltip: AppLocalizations.of(context)!.flowDetailFmtJsonTip,
                         visualDensity: VisualDensity.compact,
                         icon: Icon(
                           Icons.data_object_rounded,
@@ -1541,17 +1543,17 @@ class _FlowDetailPageState extends State<FlowDetailPage> {
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
                                     QingSheetHeader(
-                                      title: '表单字段「${entries[i].key}」',
-                                      subtitle: '内嵌 JSON 格式化预览',
+                                      title: AppLocalizations.of(ctx)!.flowDetailFormFieldTitle(entries[i].key),
+                                      subtitle: AppLocalizations.of(ctx)!.flowDetailEmbeddedJsonSub,
                                       trailing: TextButton.icon(
                                         onPressed: () => _copyText(
                                           context,
                                           pretty,
-                                          '已复制 JSON',
+                                          AppLocalizations.of(ctx)!.flowDetailCopiedJson,
                                         ),
                                         icon: const Icon(Icons.copy_rounded,
                                             size: 16),
-                                        label: const Text('复制'),
+                                        label: Text(AppLocalizations.of(context)!.commonCopy),
                                       ),
                                     ),
                                     const SizedBox(height: 8),
@@ -1602,7 +1604,7 @@ class _FlowDetailPageState extends State<FlowDetailPage> {
         FlowDetailPage.formatBinaryRawPlaceholder(
           base64Text: f.effectiveReqBodyBase64,
           declaredSize: f.reqSize,
-          tabLabel: '请求',
+          tabLabel: AppLocalizations.of(context)!.flowDetailTabRequest,
         ),
       );
     }
@@ -1622,7 +1624,7 @@ class _FlowDetailPageState extends State<FlowDetailPage> {
         FlowDetailPage.formatBinaryRawPlaceholder(
           base64Text: f.respBodyBase64,
           declaredSize: f.respSize,
-          tabLabel: '响应',
+          tabLabel: AppLocalizations.of(context)!.flowDetailTabResponse,
         ),
       );
     }
@@ -1631,23 +1633,23 @@ class _FlowDetailPageState extends State<FlowDetailPage> {
       padding: const EdgeInsets.fromLTRB(14, 12, 14, 28),
       children: [
         QingSectionHeader(
-          title: '原始请求报文',
+          title: AppLocalizations.of(context)!.flowDetailRawReqTitle,
           trailing: TextButton.icon(
             onPressed: () =>
-                _copyText(context, reqRaw.toString(), '已复制原始请求'),
+                _copyText(context, reqRaw.toString(), AppLocalizations.of(context)!.flowDetailCopiedRawReq),
             icon: const Icon(Icons.copy_rounded, size: 15),
-            label: const Text('复制'),
+            label: Text(AppLocalizations.of(context)!.commonCopy),
           ),
         ),
         QingCodeViewer(text: reqRaw.toString()),
         const SizedBox(height: 16),
         QingSectionHeader(
-          title: '原始响应报文',
+          title: AppLocalizations.of(context)!.flowDetailRawRespTitle,
           trailing: TextButton.icon(
             onPressed: () =>
-                _copyText(context, respRaw.toString(), '已复制原始响应'),
+                _copyText(context, respRaw.toString(), AppLocalizations.of(context)!.flowDetailCopiedRawResp),
             icon: const Icon(Icons.copy_rounded, size: 15),
-            label: const Text('复制'),
+            label: Text(AppLocalizations.of(context)!.commonCopy),
           ),
         ),
         QingCodeViewer(text: respRaw.toString()),
@@ -1695,7 +1697,7 @@ class _FlowDetailPageState extends State<FlowDetailPage> {
                     }
                   },
                   icon: const Icon(Icons.copy_rounded, size: 15),
-                  label: const Text('复制'),
+                  label: Text(AppLocalizations.of(context)!.commonCopy),
                 )
               : null,
         ),
@@ -1709,9 +1711,9 @@ class _FlowDetailPageState extends State<FlowDetailPage> {
             ),
             child: Row(
               children: [
-                const Expanded(
+                Expanded(
                   child: Text(
-                    '当前正文较大，已按轻量模式截断预览。',
+                    AppLocalizations.of(context)!.flowDetailBodyTruncatedHint,
                     style: TextStyle(fontSize: 12),
                   ),
                 ),
@@ -1720,7 +1722,7 @@ class _FlowDetailPageState extends State<FlowDetailPage> {
                     visualDensity: VisualDensity.compact,
                   ),
                   onPressed: loadingFull ? null : onLoadFull,
-                  child: Text(loadingFull ? '加载中…' : '加载完整正文'),
+                  child: Text(loadingFull ? AppLocalizations.of(context)!.historyLoading : AppLocalizations.of(context)!.flowDetailLoadFullBody),
                 ),
               ],
             ),
@@ -1730,7 +1732,7 @@ class _FlowDetailPageState extends State<FlowDetailPage> {
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 12),
             child: Text(
-              '无正文内容',
+              AppLocalizations.of(context)!.flowDetailNoBody,
               style: TextStyle(color: theme.colorScheme.onSurfaceVariant),
             ),
           )
@@ -1740,17 +1742,17 @@ class _FlowDetailPageState extends State<FlowDetailPage> {
             spacing: 6,
             runSpacing: 4,
             children: [
-              _modeChip(context, 'auto', '自动/JSON', viewMode, onViewChange),
+              _modeChip(context, 'auto', AppLocalizations.of(context)!.flowDetailModeAutoJson, viewMode, onViewChange),
               if (isJsonText)
-                _modeChip(context, 'tree', 'JSON 树', viewMode, onViewChange),
-              _modeChip(context, 'text', '纯文本', viewMode, onViewChange),
+                _modeChip(context, 'tree', AppLocalizations.of(context)!.flowDetailModeJsonTree, viewMode, onViewChange),
+              _modeChip(context, 'text', AppLocalizations.of(context)!.flowDetailModeText, viewMode, onViewChange),
               _modeChip(context, 'hex', 'Hex', viewMode, onViewChange),
               if (isMultipartContentType(contentType))
                 _modeChip(context, 'multipart', 'Multipart', viewMode, onViewChange),
               if (tryParseGraphQL(contentType, bodyText) != null)
                 _modeChip(context, 'graphql', 'GraphQL', viewMode, onViewChange),
               if (isImage)
-                _modeChip(context, 'image', '图片', viewMode, onViewChange),
+                _modeChip(context, 'image', AppLocalizations.of(context)!.captureListTypeImage, viewMode, onViewChange),
               if (bodyBase64.isNotEmpty && !isImage) ...[
                 ActionChip(
                   label: const Text('Proto', style: TextStyle(fontSize: 11.5)),
@@ -1758,7 +1760,7 @@ class _FlowDetailPageState extends State<FlowDetailPage> {
                   onPressed: () => _showRemoteDecodeSheet(
                     context,
                     kind: 'proto',
-                    side: title.startsWith('请求') ? 'req' : 'resp',
+                    side: title.startsWith(AppLocalizations.of(context)!.flowDetailSecReqBody('').split('(').first.trim()) ? 'req' : 'resp',
                     contentType: contentType,
                     bodyBase64: bodyBase64,
                   ),
@@ -1769,7 +1771,7 @@ class _FlowDetailPageState extends State<FlowDetailPage> {
                   onPressed: () => _showRemoteDecodeSheet(
                     context,
                     kind: 'cbor',
-                    side: title.startsWith('请求') ? 'req' : 'resp',
+                    side: title.startsWith(AppLocalizations.of(context)!.flowDetailSecReqBody('').split('(').first.trim()) ? 'req' : 'resp',
                     contentType: contentType,
                     bodyBase64: bodyBase64,
                   ),
@@ -1780,7 +1782,7 @@ class _FlowDetailPageState extends State<FlowDetailPage> {
                   onPressed: () => _showRemoteDecodeSheet(
                     context,
                     kind: 'msgpack',
-                    side: title.startsWith('请求') ? 'req' : 'resp',
+                    side: title.startsWith(AppLocalizations.of(context)!.flowDetailSecReqBody('').split('(').first.trim()) ? 'req' : 'resp',
                     contentType: contentType,
                     bodyBase64: bodyBase64,
                   ),
@@ -1806,8 +1808,8 @@ class _FlowDetailPageState extends State<FlowDetailPage> {
                 bodyBase64: bodyBase64,
               );
               if (parts.isEmpty) {
-                return const QingCodeViewer(
-                  text: '无法解析 Multipart 分片内容',
+                return QingCodeViewer(
+                  text: AppLocalizations.of(context)!.flowDetailMultipartErr,
                   showSearchToggle: false,
                 );
               }
@@ -1826,13 +1828,13 @@ class _FlowDetailPageState extends State<FlowDetailPage> {
                               runSpacing: 4,
                               children: [
                                 QingBadgeTag(
-                                  text: pt.name.isEmpty ? '<未命名>' : pt.name,
+                                  text: pt.name.isEmpty ? '<${AppLocalizations.of(context)!.commonUnnamed}>' : pt.name,
                                   color: theme.colorScheme.primary,
                                   mono: true,
                                 ),
                                 if (pt.isFile)
                                   QingBadgeTag(
-                                    text: '文件: ${pt.fileName}',
+                                    text: AppLocalizations.of(context)!.flowDetailMultipartFile(pt.fileName),
                                     color: const Color(0xFF0EA5E9),
                                   ),
                                 QingBadgeTag(
@@ -1891,7 +1893,7 @@ class _FlowDetailPageState extends State<FlowDetailPage> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        '${contentType.isNotEmpty ? "$contentType · " : ""}${formatBytesCompact(decodedBytes.length)}（点击图片可放大缩放）',
+                        AppLocalizations.of(context)!.flowDetailImageMetaHint(contentType.isNotEmpty ? '$contentType · ' : '', formatBytesCompact(decodedBytes.length)),
                         style: TextStyle(
                           fontSize: 11.5,
                           color: theme.colorScheme.onSurfaceVariant,
@@ -1905,20 +1907,20 @@ class _FlowDetailPageState extends State<FlowDetailPage> {
                           child: Image.memory(
                             decodedBytes,
                             fit: BoxFit.contain,
-                            errorBuilder: (_, _, _) => const Text('图片解码失败'),
+                            errorBuilder: (_, _, _) => Text(AppLocalizations.of(context)!.flowDetailImageDecodeFail),
                           ),
                         ),
                       ),
                     ],
                   )
-                : const QingCodeViewer(
-                    text: '图片 Base64 数据无效或已截断，无法解码展示',
+                : QingCodeViewer(
+                    text: AppLocalizations.of(context)!.flowDetailImageB64Invalid,
                     showSearchToggle: false,
                   )
           else if (viewMode == 'hex')
             bodyBase64.isNotEmpty && decodedBytes == null
-                ? const QingCodeViewer(
-                    text: '二进制 Base64 数据无效或已截断，无法生成 Hex 视图',
+                ? QingCodeViewer(
+                    text: AppLocalizations.of(context)!.flowDetailBinB64Invalid,
                     showSearchToggle: false,
                   )
                 : QingCodeViewer(
@@ -1928,8 +1930,8 @@ class _FlowDetailPageState extends State<FlowDetailPage> {
           else if (bodyText.isEmpty && bodyBase64.isNotEmpty)
             QingCodeViewer(
               text: decodedBytes != null
-                  ? '二进制正文（共 ${decodedBytes.length} B），无纯文本表示。\n请切换至「Hex」${isImage ? "或「图片」" : ""}视图查看，或点击右上角「复制」获取 Base64 原文。'
-                  : '二进制正文（Base64 数据无效或已截断，长度 ${bodyBase64.length}），无法按文本解码。',
+                  ? AppLocalizations.of(context)!.flowDetailBinNoTextHint(decodedBytes.length, isImage ? AppLocalizations.of(context)!.flowDetailOrImageView : '')
+                  : AppLocalizations.of(context)!.flowDetailBinInvalidTextHint(bodyBase64.length),
               showSearchToggle: false,
             )
           else
@@ -1956,13 +1958,14 @@ class _FlowDetailPageState extends State<FlowDetailPage> {
         label,
         style: TextStyle(
           fontSize: 11.5,
-          fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+          fontWeight: FontWeight.w600,
           color: selected ? inkOnAccent(accent) : null,
         ),
       ),
       selected: selected,
       selectedColor: accent,
       showCheckmark: false,
+      chipAnimationStyle: kQingChipNoJumpAnimation,
       visualDensity: VisualDensity.compact,
       onSelected: (_) => onTap(value),
     );
@@ -1971,11 +1974,11 @@ class _FlowDetailPageState extends State<FlowDetailPage> {
   Widget _kvTable(
     BuildContext context,
     List<List<String>> pairs, {
-    String copyLabel = '字段',
+    String? copyLabel,
   }) {
     if (pairs.isEmpty) {
       return Text(
-        '无',
+        AppLocalizations.of(context)!.flowDetailNone,
         style:
             TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant),
       );
@@ -1989,7 +1992,7 @@ class _FlowDetailPageState extends State<FlowDetailPage> {
               onTap: () => _copyText(
                 context,
                 '${pairs[i][0]}: ${pairs[i][1]}',
-                '已复制$copyLabel',
+                AppLocalizations.of(context)!.commonCopiedLabel(copyLabel ?? AppLocalizations.of(context)!.flowDetailFieldDefault),
               ),
               child: Padding(
                 padding:
@@ -2060,7 +2063,7 @@ class _FlowDetailPageState extends State<FlowDetailPage> {
       sb.writeln();
     }
     if (bytes.length > limit) {
-      sb.writeln('…（共 ${bytes.length} 字节，仅展示前 4KB）');
+      sb.writeln(AppLocalizations.of(context)!.flowDetailHexTruncated(bytes.length));
     }
     return sb.toString();
   }

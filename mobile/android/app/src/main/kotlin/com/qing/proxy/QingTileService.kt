@@ -108,15 +108,23 @@ class QingTileService : TileService() {
         val displayName = QingPrefs.getActiveDesktopDisplayName(this)
 
         tile.state = if (isActive) Tile.STATE_ACTIVE else Tile.STATE_INACTIVE
-        tile.label = "Qing 抓包"
+        tile.label = QingLocaleHelper.getString(this, R.string.tile_label)
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            val fallbackDesktop = QingLocaleHelper.getString(this, R.string.tile_desktop_fallback)
             tile.subtitle = when {
-                isActive && mode == QingPrefs.MODE_COLLABORATIVE -> "协同: ${displayName.ifBlank { "桌面端" }}"
-                isActive -> "单体抓包中"
+                isActive && mode == QingPrefs.MODE_COLLABORATIVE ->
+                    QingLocaleHelper.getString(this, R.string.tile_sub_collab_active, displayName.ifBlank { fallbackDesktop })
+                isActive ->
+                    QingLocaleHelper.getString(this, R.string.tile_sub_standalone_active)
                 mode == QingPrefs.MODE_COLLABORATIVE ->
-                    if (displayName.isNotBlank()) "未运行 · $displayName" else "未运行 · 协同"
-                else -> "未运行 · 单体"
+                    if (displayName.isNotBlank()) {
+                        QingLocaleHelper.getString(this, R.string.tile_sub_collab_idle_named, displayName)
+                    } else {
+                        QingLocaleHelper.getString(this, R.string.tile_sub_collab_idle)
+                    }
+                else ->
+                    QingLocaleHelper.getString(this, R.string.tile_sub_standalone_idle)
             }
         }
         tile.updateTile()

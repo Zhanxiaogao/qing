@@ -58,7 +58,7 @@ object QingKeystoreCipher {
         if (cipherB64.isEmpty()) return ""
         return synchronized(lock) {
             val raw = Base64.decode(cipherB64, Base64.NO_WRAP)
-            require(raw.size > GCM_IV_LEN) { "密文长度无效" }
+            require(raw.size > GCM_IV_LEN) { "Invalid ciphertext length" }
             val iv = raw.copyOfRange(0, GCM_IV_LEN)
             val body = raw.copyOfRange(GCM_IV_LEN, raw.size)
             val cipher = Cipher.getInstance(TRANSFORMATION)

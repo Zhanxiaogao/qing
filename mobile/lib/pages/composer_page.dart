@@ -12,6 +12,8 @@ import '../theme/qing_theme.dart';
 import '../widgets/confirm_dialog.dart';
 import '../widgets/glass_nav_bar.dart';
 import '../widgets/qing_ui_kit.dart';
+import '../l10n/generated/app_localizations.dart';
+import '../state/locale_controller.dart';
 
 class _KvRow {
   final TextEditingController keyCtrl;
@@ -87,7 +89,7 @@ class _RestResult {
     if (res == null) {
       return _RestResult(
         ok: false,
-        error: (resp['error'] ?? '请求失败').toString(),
+        error: (resp['error'] ?? LocaleController.currentL10n.composerReqFailed).toString(),
       );
     }
     final rawHeaders = (res['headers'] as List?) ?? const [];
@@ -262,12 +264,12 @@ class _ComposerPageState extends State<ComposerPage> {
                 .toList();
             return {
               'id': 'api_${m['id'] ?? now}',
-              'name': (m['name'] ?? m['url'] ?? '收藏请求').toString(),
+              'name': (m['name'] ?? m['url'] ?? LocaleController.currentL10n.composerFavoriteFallback).toString(),
               'type': 'api',
               'api': {
                 'id': 'api_${m['id'] ?? now}',
                 'type': 'api',
-                'name': (m['name'] ?? m['url'] ?? '收藏请求').toString(),
+                'name': (m['name'] ?? m['url'] ?? LocaleController.currentL10n.composerFavoriteFallback).toString(),
                 'method': (m['method'] ?? 'GET').toString(),
                 'url': {'base': (m['url'] ?? '').toString()},
                 'headers': rawHeaders,
@@ -281,7 +283,7 @@ class _ComposerPageState extends State<ComposerPage> {
           }).toList();
           final migrated = {
             'id': 'col_legacy_migrated',
-            'name': '旧版迁移收藏',
+            'name': LocaleController.currentL10n.composerLegacyMigrated,
             'type': 'collection',
             'items': apiNodes,
           };
@@ -473,7 +475,7 @@ class _ComposerPageState extends State<ComposerPage> {
     }
     final url = _urlCtrl.text.trim();
     if (url.isEmpty) {
-      _toast('请先输入请求 URL');
+      _toast(LocaleController.currentL10n.composerNeedUrl);
       return;
     }
     final reqId = 'mob_${DateTime.now().microsecondsSinceEpoch}';
@@ -504,7 +506,7 @@ class _ComposerPageState extends State<ComposerPage> {
   Future<void> _batchSendDialog() async {
     if (_sending) return;
     if (_urlCtrl.text.trim().isEmpty) {
-      _toast('请先填写请求 URL');
+      _toast(LocaleController.currentL10n.composerNeedUrl);
       return;
     }
     var count = 5;
@@ -512,24 +514,24 @@ class _ComposerPageState extends State<ComposerPage> {
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setDlg) => AlertDialog(
-          title: const Text('批量发送请求'),
+          title: Text(AppLocalizations.of(ctx)!.composerBatchTitle),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text('连续发送当前请求 $count 次，统计成功率与平均耗时。'),
+              Text(AppLocalizations.of(ctx)!.composerBatchDesc(count)),
               Slider(
                 min: 2,
                 max: 20,
                 divisions: 18,
                 value: count.toDouble(),
-                label: '$count 次',
+                label: AppLocalizations.of(ctx)!.composerBatchTimes(count),
                 onChanged: (v) => setDlg(() => count = v.round()),
               ),
             ],
           ),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('取消')),
-            FilledButton(onPressed: () => Navigator.pop(ctx, count), child: const Text('开始发送')),
+            TextButton(onPressed: () => Navigator.pop(ctx), child: Text(AppLocalizations.of(ctx)!.commonCancel)),
+            FilledButton(onPressed: () => Navigator.pop(ctx, count), child: Text(AppLocalizations.of(ctx)!.composerStartSend)),
           ],
         ),
       ),
@@ -561,7 +563,7 @@ class _ComposerPageState extends State<ComposerPage> {
       if (last != null) _result = last;
     });
     final avg = doneCount > 0 ? (totalMs / doneCount).round() : 0;
-    _toast('批量发送完成：$okCount/$doneCount 成功 · 平均 ${avg}ms');
+    _toast(LocaleController.currentL10n.composerBatchDone(okCount, doneCount, avg));
     unawaited(widget.ctrl.syncFlowsSnapshot());
   }
 
@@ -682,7 +684,7 @@ class _ComposerPageState extends State<ComposerPage> {
     final cmd = await showDialog<String>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('导入 cURL 命令'),
+        title: Text(AppLocalizations.of(ctx)!.composerImportCurlTitle),
         content: TextField(
           controller: ctrl,
           minLines: 4,
@@ -694,8 +696,8 @@ class _ComposerPageState extends State<ComposerPage> {
           ),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('取消')),
-          FilledButton(onPressed: () => Navigator.pop(ctx, ctrl.text.trim()), child: const Text('解析填充')),
+          TextButton(onPressed: () => Navigator.pop(ctx), child: Text(AppLocalizations.of(ctx)!.commonCancel)),
+          FilledButton(onPressed: () => Navigator.pop(ctx, ctrl.text.trim()), child: Text(AppLocalizations.of(ctx)!.composerParseFill)),
         ],
       ),
     );
@@ -704,7 +706,7 @@ class _ComposerPageState extends State<ComposerPage> {
     final p = await widget.ctrl.api.parseRestCurl(cmd);
     if (!mounted) return;
     if (!p.ok) {
-      _toast(p.error.isNotEmpty ? p.error : '解析 cURL 失败');
+      _toast(p.error.isNotEmpty ? p.error : LocaleController.currentL10n.kernelApiParseCurlFailed);
       return;
     }
     if (p.rawApi != null) {
@@ -722,7 +724,7 @@ class _ComposerPageState extends State<ComposerPage> {
         },
       });
     }
-    _toast('已导入 cURL');
+    _toast(LocaleController.currentL10n.composerImportedCurl);
   }
 
   Future<void> _showCollectionsAndHistorySheet() async {
@@ -752,15 +754,15 @@ class _ComposerPageState extends State<ComposerPage> {
             final name = await showDialog<String>(
               context: ctx,
               builder: (dctx) => AlertDialog(
-                title: const Text('保存当前请求到集合'),
+                title: Text(AppLocalizations.of(dctx)!.composerSaveToColTitle),
                 content: TextField(
                   controller: nameCtrl,
                   autofocus: true,
-                  decoration: const InputDecoration(labelText: '请求名称', isDense: true),
+                  decoration: InputDecoration(labelText: AppLocalizations.of(dctx)!.composerReqNameLabel, isDense: true),
                 ),
                 actions: [
-                  TextButton(onPressed: () => Navigator.pop(dctx), child: const Text('取消')),
-                  FilledButton(onPressed: () => Navigator.pop(dctx, nameCtrl.text.trim()), child: const Text('保存')),
+                  TextButton(onPressed: () => Navigator.pop(dctx), child: Text(AppLocalizations.of(dctx)!.commonCancel)),
+                  FilledButton(onPressed: () => Navigator.pop(dctx, nameCtrl.text.trim()), child: Text(AppLocalizations.of(dctx)!.commonSave)),
                 ],
               ),
             );
@@ -777,7 +779,7 @@ class _ComposerPageState extends State<ComposerPage> {
               cols = [
                 {
                   'id': 'col_default',
-                  'name': '默认集合',
+                  'name': LocaleController.currentL10n.composerDefaultColName,
                   'type': 'collection',
                   'items': [node],
                 },
@@ -791,7 +793,7 @@ class _ComposerPageState extends State<ComposerPage> {
             }
             await widget.ctrl.api.saveRestCollections(cols);
             await reload();
-            _toast('已保存到集合「$name」');
+            _toast(LocaleController.currentL10n.composerSavedToCol(name));
           }
 
           Future<void> importCollectionFile() async {
@@ -801,10 +803,10 @@ class _ComposerPageState extends State<ComposerPage> {
             final fileName = (picked['name'] as String?) ?? 'imported';
             final res = await widget.ctrl.api.importRestCollection(content, name: fileName);
             if (res['ok'] == true) {
-              _toast('导入集合成功');
+              _toast(LocaleController.currentL10n.composerImportColOk);
               await reload();
             } else {
-              _toast('导入失败：${res['error'] ?? "格式不支持"}');
+              _toast(LocaleController.currentL10n.commonImportFailedErr('${res['error'] ?? LocaleController.currentL10n.throttleUnsupportedFmt}'));
             }
           }
 
@@ -818,18 +820,18 @@ class _ComposerPageState extends State<ComposerPage> {
               child: Column(
                 children: [
                   QingSheetHeader(
-                    title: '集合与历史',
-                    subtitle: '数据直连内核 /api/rest 持久化存储',
+                    title: AppLocalizations.of(ctx)!.composerColHistoryTitle,
+                    subtitle: AppLocalizations.of(ctx)!.composerColHistorySub,
                     trailing: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         IconButton(
-                          tooltip: '导入 Postman / OpenAPI / Qing 集合',
+                          tooltip: AppLocalizations.of(ctx)!.composerImportColTip,
                           icon: const Icon(Icons.file_open_outlined, size: 19),
                           onPressed: importCollectionFile,
                         ),
                         IconButton(
-                          tooltip: '保存当前请求',
+                          tooltip: AppLocalizations.of(ctx)!.composerSaveCurrentTip,
                           icon: Icon(Icons.bookmark_add_outlined, size: 20, color: accent),
                           onPressed: saveCurrentToCol,
                         ),
@@ -839,8 +841,8 @@ class _ComposerPageState extends State<ComposerPage> {
                   const SizedBox(height: 8),
                   QingSegmentedTabs<String>(
                     items: [
-                      ('collections', '集合 (${cols.length})'),
-                      ('history', '历史 (${hist.length})'),
+                      ('collections', AppLocalizations.of(ctx)!.composerTabCols(cols.length)),
+                      ('history', AppLocalizations.of(ctx)!.composerTabHist(hist.length)),
                     ],
                     selected: tab,
                     onChanged: (v) => setSheet(() => tab = v),
@@ -849,10 +851,10 @@ class _ComposerPageState extends State<ComposerPage> {
                   Expanded(
                     child: tab == 'collections'
                         ? (cols.isEmpty
-                            ? const QingEmptyState(
+                            ? QingEmptyState(
                                 icon: Icons.folder_open_rounded,
-                                title: '暂无请求集合',
-                                subtitle: '点击右上角书签图标保存当前请求，或导入 Postman/OpenAPI 文件。',
+                                title: AppLocalizations.of(ctx)!.composerNoColsTitle,
+                                subtitle: AppLocalizations.of(ctx)!.composerNoColsSub,
                               )
                             : ListView(
                                 controller: sc,
@@ -863,7 +865,7 @@ class _ComposerPageState extends State<ComposerPage> {
                                     child: ExpansionTile(
                                       initiallyExpanded: true,
                                       title: Text(
-                                        '${col['name'] ?? "集合"} (${items.length})',
+                                        '${col['name'] ?? AppLocalizations.of(ctx)!.composerColFallback} (${items.length})',
                                         style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700),
                                       ),
                                       children: items.map((it) {
@@ -892,10 +894,10 @@ class _ComposerPageState extends State<ComposerPage> {
                                 }).toList(),
                               ))
                         : (hist.isEmpty
-                            ? const QingEmptyState(
+                            ? QingEmptyState(
                                 icon: Icons.history_rounded,
-                                title: '暂无发送历史',
-                                subtitle: '发送请求后会自动写入内核历史。',
+                                title: AppLocalizations.of(ctx)!.composerNoHistTitle,
+                                subtitle: AppLocalizations.of(ctx)!.composerNoHistSub,
                               )
                             : Column(
                                 children: [
@@ -906,7 +908,7 @@ class _ComposerPageState extends State<ComposerPage> {
                                         await widget.ctrl.api.clearRestHistory();
                                         await reload();
                                       },
-                                      child: const Text('清空历史'),
+                                      child: Text(AppLocalizations.of(ctx)!.composerClearHistory),
                                     ),
                                   ),
                                   Expanded(
@@ -981,20 +983,20 @@ class _ComposerPageState extends State<ComposerPage> {
             final ok = await showDialog<bool>(
               context: ctx,
               builder: (dctx) => AlertDialog(
-                title: const Text('新建环境变量集合'),
+                title: Text(AppLocalizations.of(dctx)!.composerNewEnvTitle),
                 content: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    TextField(controller: nameCtrl, decoration: const InputDecoration(labelText: '环境名（如 测试/生产）', isDense: true)),
+                    TextField(controller: nameCtrl, decoration: InputDecoration(labelText: AppLocalizations.of(dctx)!.composerEnvNameLabel, isDense: true)),
                     const SizedBox(height: 8),
-                    TextField(controller: kCtrl, decoration: const InputDecoration(labelText: '初始变量名', isDense: true)),
+                    TextField(controller: kCtrl, decoration: InputDecoration(labelText: AppLocalizations.of(dctx)!.composerInitVarKey, isDense: true)),
                     const SizedBox(height: 8),
-                    TextField(controller: vCtrl, decoration: const InputDecoration(labelText: '初始变量值', isDense: true)),
+                    TextField(controller: vCtrl, decoration: InputDecoration(labelText: AppLocalizations.of(dctx)!.composerInitVarVal, isDense: true)),
                   ],
                 ),
                 actions: [
-                  TextButton(onPressed: () => Navigator.pop(dctx, false), child: const Text('取消')),
-                  FilledButton(onPressed: () => Navigator.pop(dctx, true), child: const Text('创建')),
+                  TextButton(onPressed: () => Navigator.pop(dctx, false), child: Text(AppLocalizations.of(dctx)!.commonCancel)),
+                  FilledButton(onPressed: () => Navigator.pop(dctx, true), child: Text(AppLocalizations.of(dctx)!.composerCreateBtn)),
                 ],
               ),
             );
@@ -1030,12 +1032,12 @@ class _ComposerPageState extends State<ComposerPage> {
               padding: const EdgeInsets.fromLTRB(16, 0, 16, 20),
               children: [
                 QingSheetHeader(
-                  title: '环境变量（{{var}}）',
-                  subtitle: '点击切换当前激活环境',
+                  title: AppLocalizations.of(ctx)!.composerEnvTitle,
+                  subtitle: AppLocalizations.of(ctx)!.composerEnvSub,
                   trailing: TextButton.icon(
                     onPressed: addEnv,
                     icon: const Icon(Icons.add_rounded, size: 17),
-                    label: const Text('新建环境'),
+                    label: Text(AppLocalizations.of(ctx)!.composerNewEnvBtn),
                   ),
                 ),
                 const SizedBox(height: 8),
@@ -1051,7 +1053,7 @@ class _ComposerPageState extends State<ComposerPage> {
                       ),
                       title: Text('${env['name'] ?? env['id']}'),
                       subtitle: Text(
-                        '${((env['variables'] as List?) ?? const []).length} 个变量',
+                        AppLocalizations.of(ctx)!.composerVarCount(((env['variables'] as List?) ?? const []).length),
                         style: const TextStyle(fontSize: 11.5),
                       ),
                       onTap: () async {
@@ -1065,7 +1067,7 @@ class _ComposerPageState extends State<ComposerPage> {
                   ),
                 if (builtins.isNotEmpty) ...[
                   const SizedBox(height: 10),
-                  const QingSectionHeader(title: '内置动态变量'),
+                  QingSectionHeader(title: AppLocalizations.of(ctx)!.composerBuiltinDynVars),
                   const SizedBox(height: 6),
                   Wrap(
                     spacing: 6,
@@ -1077,7 +1079,7 @@ class _ComposerPageState extends State<ComposerPage> {
                         label: Text('{{$name}}', style: const TextStyle(fontSize: 11.5, fontFamily: 'monospace')),
                         onPressed: () {
                           Clipboard.setData(ClipboardData(text: '{{$name}}'));
-                          _toast('已复制 {{$name}}');
+                          _toast(LocaleController.currentL10n.commonCopiedLabel('{{$name}}'));
                         },
                       );
                     }).toList(),
@@ -1111,15 +1113,15 @@ class _ComposerPageState extends State<ComposerPage> {
               children: [
                 QingSheetHeader(
                   title: 'Cookie Jar (${cookies.length})',
-                  subtitle: 'REST 引擎自动携带与更新的 Cookie',
+                  subtitle: AppLocalizations.of(ctx)!.composerCookieJarSub,
                   trailing: cookies.isEmpty
                       ? null
                       : TextButton(
                           onPressed: () async {
                             final ok = await showDangerConfirmDialog(
                               ctx,
-                              title: '清空 Cookie Jar',
-                              message: '确定清空全部已保存的 REST Cookie 吗？',
+                              title: AppLocalizations.of(ctx)!.composerClearCookiesTitle,
+                              message: AppLocalizations.of(ctx)!.composerClearCookiesMsg,
                             );
                             if (ok) {
                               await widget.ctrl.api.saveRestCookies([]);
@@ -1127,16 +1129,16 @@ class _ComposerPageState extends State<ComposerPage> {
                               setSheet(() {});
                             }
                           },
-                          child: const Text('清空'),
+                          child: Text(AppLocalizations.of(ctx)!.commonClear),
                         ),
                 ),
                 const SizedBox(height: 8),
                 Expanded(
                   child: cookies.isEmpty
-                      ? const QingEmptyState(
+                      ? QingEmptyState(
                           icon: Icons.cookie_outlined,
-                          title: '暂无 Cookie',
-                          subtitle: '发送带 Set-Cookie 响应的请求后会自动记录。',
+                          title: AppLocalizations.of(ctx)!.composerNoCookiesTitle,
+                          subtitle: AppLocalizations.of(ctx)!.composerNoCookiesSub,
                         )
                       : ListView.separated(
                           controller: sc,
@@ -1188,10 +1190,10 @@ class _ComposerPageState extends State<ComposerPage> {
         title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text('REST 构造器'),
+            Text(AppLocalizations.of(context)!.composerTitle),
             if (_activeEnvName.isNotEmpty)
               Text(
-                '当前环境：$_activeEnvName',
+                AppLocalizations.of(context)!.composerCurrentEnv(_activeEnvName),
                 style: TextStyle(
                   fontSize: 11,
                   color: readableAccentText(accent, theme.brightness),
@@ -1201,12 +1203,12 @@ class _ComposerPageState extends State<ComposerPage> {
         ),
         actions: [
           IconButton(
-            tooltip: '集合与历史',
+            tooltip: AppLocalizations.of(context)!.composerColHistoryTitle,
             icon: const Icon(Icons.folder_copy_outlined, size: 20),
             onPressed: _showCollectionsAndHistorySheet,
           ),
           IconButton(
-            tooltip: '环境变量',
+            tooltip: AppLocalizations.of(context)!.composerEnvTip,
             icon: const Icon(Icons.layers_outlined, size: 20),
             onPressed: _showEnvironmentsSheet,
           ),
@@ -1229,11 +1231,11 @@ class _ComposerPageState extends State<ComposerPage> {
                   );
               }
             },
-            itemBuilder: (_) => const [
+            itemBuilder: (_) => [
               PopupMenuItem(value: 'cookies', child: Text('Cookie Jar')),
-              PopupMenuItem(value: 'curl', child: Text('导入 cURL 命令')),
-              PopupMenuItem(value: 'batch', child: Text('批量发送 N 次')),
-              PopupMenuItem(value: 'codegen', child: Text('生成代码（21 种语言）')),
+              PopupMenuItem(value: 'curl', child: Text(AppLocalizations.of(context)!.composerImportCurlTitle)),
+              PopupMenuItem(value: 'batch', child: Text(AppLocalizations.of(context)!.composerMenuBatchN)),
+              PopupMenuItem(value: 'codegen', child: Text(AppLocalizations.of(context)!.flowDetailMenuCodeGen21)),
             ],
           ),
         ],
@@ -1283,8 +1285,8 @@ class _ComposerPageState extends State<ComposerPage> {
                         child: TextField(
                           controller: _urlCtrl,
                           style: const TextStyle(fontSize: 12.5, fontFamily: 'monospace'),
-                          decoration: const InputDecoration(
-                            hintText: 'https://api.example.com/v1（支持 {{var}}）',
+                          decoration: InputDecoration(
+                            hintText: AppLocalizations.of(context)!.composerUrlHint,
                             isDense: true,
                           ),
                         ),
@@ -1296,8 +1298,8 @@ class _ComposerPageState extends State<ComposerPage> {
                     children: [
                       Expanded(
                         child: QingSegmentedTabs<String>(
-                          items: const [
-                            ('auto', '自动'),
+                          items: [
+                            ('auto', AppLocalizations.of(context)!.rewriteDynamicAssistAuto),
                             ('http1', 'H1'),
                             ('http2', 'H2'),
                           ],
@@ -1318,7 +1320,7 @@ class _ComposerPageState extends State<ComposerPage> {
                           size: 17,
                         ),
                         label: Text(
-                          _sending ? '取消' : '发送',
+                          _sending ? AppLocalizations.of(context)!.commonCancel : AppLocalizations.of(context)!.wsSendBtn,
                           style: const TextStyle(fontWeight: FontWeight.w700),
                         ),
                       ),
@@ -1333,10 +1335,10 @@ class _ComposerPageState extends State<ComposerPage> {
           // 请求编辑区 4 分段
           QingSegmentedTabs<String>(
             items: [
-              ('params', '参数(${_params.length})'),
-              ('headers', '头(${_headers.length})'),
-              ('auth', '鉴权'),
-              ('body', '正文'),
+              ('params', AppLocalizations.of(context)!.composerParamsTab(_params.length)),
+              ('headers', AppLocalizations.of(context)!.composerHeadersTab(_headers.length)),
+              ('auth', AppLocalizations.of(context)!.composerAuthTab),
+              ('body', AppLocalizations.of(context)!.composerBodyTab),
             ],
             selected: _reqTab,
             onChanged: (v) => setState(() => _reqTab = v),
@@ -1346,8 +1348,8 @@ class _ComposerPageState extends State<ComposerPage> {
             child: Padding(
               padding: const EdgeInsets.all(12),
               child: switch (_reqTab) {
-                'params' => _buildKvEditor(_params, onChange: _syncUrlFromParams, addLabel: '添加参数'),
-                'headers' => _buildKvEditor(_headers, addLabel: '添加请求头'),
+                'params' => _buildKvEditor(_params, onChange: _syncUrlFromParams, addLabel: AppLocalizations.of(context)!.breakpointAddParam),
+                'headers' => _buildKvEditor(_headers, addLabel: AppLocalizations.of(context)!.composerAddHeaders),
                 'auth' => _buildAuthEditor(),
                 _ => _buildBodyEditor(accent),
               },
@@ -1442,8 +1444,8 @@ class _ComposerPageState extends State<ComposerPage> {
         Wrap(
           spacing: 6,
           runSpacing: 6,
-          children: const [
-            ('none', '无鉴权'),
+          children: [
+            ('none', AppLocalizations.of(context)!.composerAuthNone),
             ('bearer', 'Bearer Token'),
             ('basic', 'Basic Auth'),
             ('apikey', 'API Key'),
@@ -1462,41 +1464,41 @@ class _ComposerPageState extends State<ComposerPage> {
           TextField(
             controller: _bearerCtrl,
             style: const TextStyle(fontSize: 12.5, fontFamily: 'monospace'),
-            decoration: const InputDecoration(
-              labelText: 'Token（支持 {{token}} 变量）',
+            decoration: InputDecoration(
+              labelText: AppLocalizations.of(context)!.composerBearerHint,
               isDense: true,
             ),
           )
         else if (_authMode == 'basic') ...[
           TextField(
             controller: _basicUserCtrl,
-            decoration: const InputDecoration(labelText: '用户名', isDense: true),
+            decoration: InputDecoration(labelText: AppLocalizations.of(context)!.composerUsername, isDense: true),
           ),
           const SizedBox(height: 8),
           TextField(
             controller: _basicPassCtrl,
             obscureText: true,
-            decoration: const InputDecoration(labelText: '密码', isDense: true),
+            decoration: InputDecoration(labelText: AppLocalizations.of(context)!.composerPassword, isDense: true),
           ),
         ] else if (_authMode == 'apikey') ...[
           QingSegmentedTabs<int>(
-            items: const [(0, '放入 Header'), (1, '放入 Query')],
+            items: [(0, AppLocalizations.of(context)!.composerApiKeyInHeader), (1, AppLocalizations.of(context)!.composerApiKeyInQuery)],
             selected: _apiKeyTarget,
             onChanged: (v) => setState(() => _apiKeyTarget = v),
           ),
           const SizedBox(height: 8),
           TextField(
             controller: _apiKeyNameCtrl,
-            decoration: const InputDecoration(labelText: 'Key 名（如 X-API-Key）', isDense: true),
+            decoration: InputDecoration(labelText: AppLocalizations.of(context)!.composerApiKeyName, isDense: true),
           ),
           const SizedBox(height: 8),
           TextField(
             controller: _apiKeyValCtrl,
-            decoration: const InputDecoration(labelText: 'Key 值', isDense: true),
+            decoration: InputDecoration(labelText: AppLocalizations.of(context)!.composerApiKeyVal, isDense: true),
           ),
         ] else
           Text(
-            '当前未启用额外鉴权头',
+            AppLocalizations.of(context)!.composerNoExtraAuth,
             style: TextStyle(fontSize: 12, color: Theme.of(context).colorScheme.onSurfaceVariant),
           ),
       ],
@@ -1510,8 +1512,8 @@ class _ComposerPageState extends State<ComposerPage> {
         Wrap(
           spacing: 6,
           runSpacing: 6,
-          children: const [
-            ('none', '无'),
+          children: [
+            ('none', AppLocalizations.of(context)!.composerNone),
             ('json', 'JSON'),
             ('urlencode', 'Form'),
             ('multipart', 'Multipart'),
@@ -1525,12 +1527,13 @@ class _ComposerPageState extends State<ComposerPage> {
                 style: TextStyle(
                   fontSize: 11.5,
                   color: sel ? inkOnAccent(accent) : null,
-                  fontWeight: sel ? FontWeight.w700 : FontWeight.w500,
+                  fontWeight: FontWeight.w600,
                 ),
               ),
               selected: sel,
               selectedColor: accent,
               showCheckmark: false,
+              chipAnimationStyle: kQingChipNoJumpAnimation,
               visualDensity: VisualDensity.compact,
               onSelected: (_) => setState(() => _bodyMode = e.$1),
             );
@@ -1538,9 +1541,9 @@ class _ComposerPageState extends State<ComposerPage> {
         ),
         const SizedBox(height: 10),
         if (_bodyMode == 'none')
-          const Text('当前请求不发送 Body', style: TextStyle(fontSize: 12))
+          Text(AppLocalizations.of(context)!.composerNoBodySent, style: const TextStyle(fontSize: 12))
         else if (_bodyMode == 'urlencode')
-          _buildKvEditor(_formRows, addLabel: '添加表单字段')
+          _buildKvEditor(_formRows, addLabel: AppLocalizations.of(context)!.rewriteAddFormField)
         else if (_bodyMode == 'multipart')
           Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -1556,12 +1559,12 @@ class _ComposerPageState extends State<ComposerPage> {
                             child: TextField(
                               controller: _mpRows[i].nameCtrl,
                               style: const TextStyle(fontSize: 12, fontFamily: 'monospace'),
-                              decoration: const InputDecoration(hintText: '字段名', isDense: true),
+                              decoration: InputDecoration(hintText: AppLocalizations.of(context)!.breakpointKeyHint, isDense: true),
                             ),
                           ),
                           const SizedBox(width: 6),
                           ChoiceChip(
-                            label: Text(_mpRows[i].isFile ? '文件' : '文本', style: const TextStyle(fontSize: 11)),
+                            label: Text(_mpRows[i].isFile ? AppLocalizations.of(context)!.composerFileTag : AppLocalizations.of(context)!.rewriteBodyModeText, style: const TextStyle(fontSize: 11)),
                             selected: _mpRows[i].isFile,
                             showCheckmark: false,
                             visualDensity: VisualDensity.compact,
@@ -1585,7 +1588,7 @@ class _ComposerPageState extends State<ComposerPage> {
                           children: [
                             Expanded(
                               child: Text(
-                                _mpRows[i].fileName.isEmpty ? '未选择文件' : _mpRows[i].fileName,
+                                _mpRows[i].fileName.isEmpty ? AppLocalizations.of(context)!.composerNoFilePicked : _mpRows[i].fileName,
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: const TextStyle(fontSize: 11.8),
@@ -1601,7 +1604,7 @@ class _ComposerPageState extends State<ComposerPage> {
                                   });
                                 }
                               },
-                              child: const Text('选择文件'),
+                              child: Text(AppLocalizations.of(context)!.rewritePickFileBtn),
                             ),
                           ],
                         )
@@ -1609,7 +1612,7 @@ class _ComposerPageState extends State<ComposerPage> {
                         TextField(
                           controller: _mpRows[i].valCtrl,
                           style: const TextStyle(fontSize: 12, fontFamily: 'monospace'),
-                          decoration: const InputDecoration(hintText: '字段值', isDense: true),
+                          decoration: InputDecoration(hintText: AppLocalizations.of(context)!.breakpointValHint, isDense: true),
                         ),
                     ],
                   ),
@@ -1617,7 +1620,7 @@ class _ComposerPageState extends State<ComposerPage> {
               TextButton.icon(
                 onPressed: () => setState(() => _mpRows.add(_MultipartRow())),
                 icon: const Icon(Icons.add_rounded, size: 17),
-                label: const Text('添加 Multipart 分片'),
+                label: Text(AppLocalizations.of(context)!.composerAddMultipart),
               ),
             ],
           )
@@ -1626,7 +1629,7 @@ class _ComposerPageState extends State<ComposerPage> {
             children: [
               Expanded(
                 child: Text(
-                  _binaryFileName.isEmpty ? '未选择二进制文件' : _binaryFileName,
+                  _binaryFileName.isEmpty ? AppLocalizations.of(context)!.composerNoBinPicked : _binaryFileName,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                 ),
@@ -1642,7 +1645,7 @@ class _ComposerPageState extends State<ComposerPage> {
                   }
                 },
                 icon: const Icon(Icons.attach_file_rounded, size: 17),
-                label: const Text('选择文件'),
+                label: Text(AppLocalizations.of(context)!.rewritePickFileBtn),
               ),
             ],
           )
@@ -1656,10 +1659,10 @@ class _ComposerPageState extends State<ComposerPage> {
                     _bodyCtrl.text = const JsonEncoder.withIndent('  ')
                         .convert(jsonDecode(_bodyCtrl.text.trim()));
                   } catch (_) {
-                    _toast('JSON 语法有误');
+                    _toast(LocaleController.currentL10n.composerJsonSyntaxErr);
                   }
                 },
-                child: const Text('格式化 JSON'),
+                child: Text(AppLocalizations.of(context)!.breakpointJsonFormat),
               ),
             ),
           TextField(
@@ -1667,8 +1670,8 @@ class _ComposerPageState extends State<ComposerPage> {
             minLines: 4,
             maxLines: 12,
             style: const TextStyle(fontSize: 12.2, fontFamily: 'monospace'),
-            decoration: const InputDecoration(
-              hintText: '输入请求体内容…',
+            decoration: InputDecoration(
+              hintText: AppLocalizations.of(context)!.composerBodyInputHint,
               alignLabelWithHint: true,
             ),
           ),
@@ -1702,7 +1705,7 @@ class _ComposerPageState extends State<ComposerPage> {
               children: [
                 QingBadgeTag(
                   text: res.cancelled
-                      ? '已取消'
+                      ? AppLocalizations.of(context)!.composerCancelled
                       : (res.statusCode > 0 ? '${res.statusCode} ${res.statusText}'.trim() : 'ERROR'),
                   color: sCol,
                 ),
@@ -1719,8 +1722,8 @@ class _ComposerPageState extends State<ComposerPage> {
               const SizedBox(height: 8),
               QingSegmentedTabs<String>(
                 items: [
-                  ('body', '响应体'),
-                  ('headers', '响应头(${res.headers.length})'),
+                  ('body', AppLocalizations.of(context)!.composerRespBodyTab),
+                  ('headers', AppLocalizations.of(context)!.composerRespHeadersTab(res.headers.length)),
                   ('cookies', 'Cookies(${setCookies.length})'),
                 ],
                 selected: _respTab,
@@ -1738,7 +1741,7 @@ class _ComposerPageState extends State<ComposerPage> {
                   )
               else if (_respTab == 'cookies')
                 setCookies.isEmpty
-                    ? const Text('无 Set-Cookie 响应头', style: TextStyle(fontSize: 12))
+                    ? Text(AppLocalizations.of(context)!.composerNoSetCookie, style: const TextStyle(fontSize: 12))
                     : Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: setCookies
@@ -1756,7 +1759,7 @@ class _ComposerPageState extends State<ComposerPage> {
                   spacing: 6,
                   children: [
                     ChoiceChip(
-                      label: const Text('格式化', style: TextStyle(fontSize: 11)),
+                      label: Text(AppLocalizations.of(context)!.uiKitFormat, style: const TextStyle(fontSize: 11)),
                       selected: _respBodyView == 'pretty',
                       showCheckmark: false,
                       visualDensity: VisualDensity.compact,
@@ -1764,7 +1767,7 @@ class _ComposerPageState extends State<ComposerPage> {
                     ),
                     if (isJson)
                       ChoiceChip(
-                        label: const Text('JSON 树', style: TextStyle(fontSize: 11)),
+                        label: Text(AppLocalizations.of(context)!.flowDetailModeJsonTree, style: const TextStyle(fontSize: 11)),
                         selected: _respBodyView == 'tree',
                         showCheckmark: false,
                         visualDensity: VisualDensity.compact,
@@ -1772,7 +1775,7 @@ class _ComposerPageState extends State<ComposerPage> {
                       ),
                     if (isImg)
                       ChoiceChip(
-                        label: const Text('图片', style: TextStyle(fontSize: 11)),
+                        label: Text(AppLocalizations.of(context)!.captureListTypeImage, style: const TextStyle(fontSize: 11)),
                         selected: _respBodyView == 'image',
                         showCheckmark: false,
                         visualDensity: VisualDensity.compact,
@@ -1792,7 +1795,7 @@ class _ComposerPageState extends State<ComposerPage> {
                   QingCodeViewer(
                     text: isJson
                         ? const JsonEncoder.withIndent('  ').convert(jsonDecode(res.body.trim()))
-                        : (res.body.isEmpty ? '<空响应体>' : res.body),
+                        : (res.body.isEmpty ? AppLocalizations.of(context)!.composerEmptyRespBody : res.body),
                     jsonHighlight: isJson,
                   ),
               ],

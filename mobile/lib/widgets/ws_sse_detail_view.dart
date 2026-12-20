@@ -8,6 +8,7 @@ import '../core/kernel_api_ext.dart';
 import '../theme/qing_theme.dart';
 import 'glass_nav_bar.dart';
 import 'qing_ui_kit.dart';
+import '../l10n/generated/app_localizations.dart';
 
 /// WebSocket 实时消息页签（对齐桌面端最新「对话气泡 / 列表」双视图、隐藏心跳、6 行折叠与二进制/Close 帧解析）。
 class WsMessagesTabView extends StatefulWidget {
@@ -171,11 +172,11 @@ class _WsMessagesTabViewState extends State<WsMessagesTabView> {
       _sendCtrl.clear();
       _fetchIncremental();
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('已注入发送 WebSocket 帧'), duration: Duration(seconds: 1)),
+        SnackBar(content: Text(AppLocalizations.of(context)!.wsInjected), duration: const Duration(seconds: 1)),
       );
     } else {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('发送失败：$err')),
+        SnackBar(content: Text(AppLocalizations.of(context)!.wsSendFailed(err))),
       );
     }
   }
@@ -191,7 +192,7 @@ class _WsMessagesTabViewState extends State<WsMessagesTabView> {
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text(ok ? (_holdOn ? '已开启 WS 帧拦截' : '已关闭 WS 帧拦截') : '设置失败：$err'),
+        content: Text(ok ? (_holdOn ? AppLocalizations.of(context)!.wsHoldOn : AppLocalizations.of(context)!.wsHoldOff) : AppLocalizations.of(context)!.wsSetFailed(err)),
         duration: const Duration(seconds: 1),
       ),
     );
@@ -207,11 +208,11 @@ class _WsMessagesTabViewState extends State<WsMessagesTabView> {
     if (!mounted) return;
     if (gone) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('该挂起帧已超时或已被处置')),
+        SnackBar(content: Text(AppLocalizations.of(context)!.wsHoldExpired)),
       );
     } else if (!ok) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('操作失败：$err')),
+        SnackBar(content: Text(AppLocalizations.of(context)!.wsOpFailed(err))),
       );
     }
     _fetchIncremental();
@@ -247,8 +248,8 @@ class _WsMessagesTabViewState extends State<WsMessagesTabView> {
                   Expanded(
                     child: Text(
                       _holdOn
-                          ? 'WS 主动发帧 & 拦截（拦截中${_holds.isNotEmpty ? " · ${_holds.length} 帧挂起" : ""}）'
-                          : 'WS 主动发帧 & 拦截',
+                          ? AppLocalizations.of(context)!.wsPanelTitleActive(_holds.isNotEmpty ? AppLocalizations.of(context)!.wsPendingSuffix(_holds.length) : '')
+                          : AppLocalizations.of(context)!.wsPanelTitle,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
@@ -276,14 +277,14 @@ class _WsMessagesTabViewState extends State<WsMessagesTabView> {
                     crossAxisAlignment: WrapCrossAlignment.center,
                     children: [
                       ChoiceChip(
-                        label: const Text('发往服务端 ↑', style: TextStyle(fontSize: 11)),
+                        label: Text(AppLocalizations.of(context)!.wsDirToServer, style: const TextStyle(fontSize: 11)),
                         selected: _sendDir == 'up',
                         showCheckmark: false,
                         visualDensity: VisualDensity.compact,
                         onSelected: (_) => setState(() => _sendDir = 'up'),
                       ),
                       ChoiceChip(
-                        label: const Text('下发客户端 ↓', style: TextStyle(fontSize: 11)),
+                        label: Text(AppLocalizations.of(context)!.wsDirToClient, style: const TextStyle(fontSize: 11)),
                         selected: _sendDir == 'down',
                         showCheckmark: false,
                         visualDensity: VisualDensity.compact,
@@ -315,7 +316,7 @@ class _WsMessagesTabViewState extends State<WsMessagesTabView> {
                           minLines: 1,
                           style: const TextStyle(fontSize: 12, fontFamily: 'monospace'),
                           decoration: InputDecoration(
-                            hintText: _sendKind == 'text' ? '输入要发送的文本/JSON 帧…' : '输入 Base64 二进制帧…',
+                            hintText: _sendKind == 'text' ? AppLocalizations.of(context)!.wsHintTextFrame : AppLocalizations.of(context)!.wsHintBase64Frame,
                             isDense: true,
                           ),
                         ),
@@ -329,7 +330,7 @@ class _WsMessagesTabViewState extends State<WsMessagesTabView> {
                           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                         ),
                         onPressed: _open && !_sending ? _sendWsFrame : null,
-                        child: Text(_sending ? '…' : '发送'),
+                        child: Text(_sending ? '…' : AppLocalizations.of(context)!.wsSendBtn),
                       ),
                     ],
                   ),
@@ -340,7 +341,7 @@ class _WsMessagesTabViewState extends State<WsMessagesTabView> {
                     crossAxisAlignment: WrapCrossAlignment.center,
                     children: [
                       FilterChip(
-                        label: const Text('拦截挂起', style: TextStyle(fontSize: 11)),
+                        label: Text(AppLocalizations.of(context)!.wsHoldToggle, style: const TextStyle(fontSize: 11)),
                         selected: _holdOn,
                         showCheckmark: false,
                         visualDensity: VisualDensity.compact,
@@ -350,7 +351,7 @@ class _WsMessagesTabViewState extends State<WsMessagesTabView> {
                         },
                       ),
                       FilterChip(
-                        label: const Text('上行 ↑', style: TextStyle(fontSize: 11)),
+                        label: Text(AppLocalizations.of(context)!.wsDirUp, style: const TextStyle(fontSize: 11)),
                         selected: _holdUp,
                         showCheckmark: false,
                         visualDensity: VisualDensity.compact,
@@ -360,7 +361,7 @@ class _WsMessagesTabViewState extends State<WsMessagesTabView> {
                         },
                       ),
                       FilterChip(
-                        label: const Text('下行 ↓', style: TextStyle(fontSize: 11)),
+                        label: Text(AppLocalizations.of(context)!.wsDirDown, style: const TextStyle(fontSize: 11)),
                         selected: _holdDown,
                         showCheckmark: false,
                         visualDensity: VisualDensity.compact,
@@ -401,7 +402,7 @@ class _WsMessagesTabViewState extends State<WsMessagesTabView> {
           ? 'CLOSE (${m.closeCode}) ${m.closeReason}'
           : 'CLOSE (${m.closeCode})';
     }
-    return m.text.isNotEmpty ? 'CLOSE · ${m.text}' : 'CLOSE 连接关闭';
+    return m.text.isNotEmpty ? 'CLOSE · ${m.text}' : AppLocalizations.of(context)!.wsCloseDefault;
   }
 
   String _prettyText(String raw) {
@@ -437,7 +438,7 @@ class _WsMessagesTabViewState extends State<WsMessagesTabView> {
         sb.writeln();
       }
       if (bytes.length > limit) {
-        sb.writeln('…（共 ${bytes.length} B，仅预览前 1KB）');
+        sb.writeln(AppLocalizations.of(context)!.wsHexTruncated(bytes.length));
       }
       return sb.toString();
     } catch (_) {
@@ -471,21 +472,21 @@ class _WsMessagesTabViewState extends State<WsMessagesTabView> {
             children: [
               QingSheetHeader(
                 title:
-                    '#${m.seq} · ${m.isOutbound ? "发送 ↑" : "接收 ↓"} · ${m.kind.toUpperCase()}',
+                    '#${m.seq} · ${m.isOutbound ? AppLocalizations.of(context)!.wsDirSentLabel : AppLocalizations.of(context)!.wsDirRecvLabel} · ${m.kind.toUpperCase()}',
                 subtitle:
-                    '${formatBytesCompact(m.size)}${m.ts > 0 ? " · ${formatTimeHms(DateTime.fromMillisecondsSinceEpoch(m.ts))}" : ""}${m.zipped ? " · 已解压" : ""}',
+                    '${formatBytesCompact(m.size)}${m.ts > 0 ? " · ${formatTimeHms(DateTime.fromMillisecondsSinceEpoch(m.ts))}" : ""}${m.zipped ? AppLocalizations.of(context)!.wsZippedTag : ''}',
                 trailing: TextButton.icon(
                   onPressed: () {
                     Clipboard.setData(ClipboardData(text: displayText));
                     ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(
-                        content: Text('已复制消息内容'),
+                      SnackBar(
+                        content: Text(AppLocalizations.of(context)!.wsCopiedMsg),
                         duration: Duration(seconds: 1),
                       ),
                     );
                   },
                   icon: const Icon(Icons.copy_rounded, size: 16),
-                  label: const Text('复制'),
+                  label: Text(AppLocalizations.of(context)!.commonCopy),
                 ),
               ),
               const SizedBox(height: 10),
@@ -493,7 +494,7 @@ class _WsMessagesTabViewState extends State<WsMessagesTabView> {
                 child: SingleChildScrollView(
                   controller: scrollCtrl,
                   child: QingCodeViewer(
-                    text: displayText.isEmpty ? '<空载荷>' : displayText,
+                    text: displayText.isEmpty ? AppLocalizations.of(context)!.wsEmptyPayload : displayText,
                     jsonHighlight: isJson,
                   ),
                 ),
@@ -537,7 +538,7 @@ class _WsMessagesTabViewState extends State<WsMessagesTabView> {
                   const SizedBox(width: 6),
                   Expanded(
                     child: Text(
-                      '${_open ? "连接活跃" : "连接已关闭"} · 共 $_total 帧${_dropped > 0 ? " (已淘汰 $_dropped)" : ""}',
+                      AppLocalizations.of(context)!.wsStatusSummary(_open ? AppLocalizations.of(context)!.wsConnOpen : AppLocalizations.of(context)!.wsConnClosed, _total, _dropped > 0 ? AppLocalizations.of(context)!.wsDroppedSuffix(_dropped) : ''),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
@@ -550,9 +551,9 @@ class _WsMessagesTabViewState extends State<WsMessagesTabView> {
                   SizedBox(
                     width: 144,
                     child: QingSegmentedTabs<String>(
-                      items: const [
-                        ('chat', '对话气泡'),
-                        ('list', '列表'),
+                      items: [
+                        ('chat', AppLocalizations.of(context)!.wsViewChat),
+                        ('list', AppLocalizations.of(context)!.wsViewList),
                       ],
                       selected: _viewMode,
                       onChanged: _setViewMode,
@@ -563,7 +564,7 @@ class _WsMessagesTabViewState extends State<WsMessagesTabView> {
               const SizedBox(height: 8),
               QingSearchField(
                 controller: _searchCtrl,
-                hintText: '搜索 WebSocket 消息内容…',
+                hintText: AppLocalizations.of(context)!.wsSearchHint,
                 onChanged: (v) => setState(() => _query = v),
               ),
               const SizedBox(height: 6),
@@ -572,10 +573,10 @@ class _WsMessagesTabViewState extends State<WsMessagesTabView> {
                 child: ListView(
                   scrollDirection: Axis.horizontal,
                   children: [
-                    for (final e in const [
-                      ('all', '全部'),
-                      ('up', '仅发送 ↑'),
-                      ('down', '仅接收 ↓'),
+                    for (final e in [
+                      ('all', AppLocalizations.of(context)!.commonAll),
+                      ('up', AppLocalizations.of(context)!.wsFilterUpOnly),
+                      ('down', AppLocalizations.of(context)!.wsFilterDownOnly),
                     ])
                       Padding(
                         padding: const EdgeInsets.only(right: 6),
@@ -584,9 +585,7 @@ class _WsMessagesTabViewState extends State<WsMessagesTabView> {
                             e.$2,
                             style: TextStyle(
                               fontSize: 11.5,
-                              fontWeight: _dirFilter == e.$1
-                                  ? FontWeight.w700
-                                  : FontWeight.w500,
+                              fontWeight: FontWeight.w600,
                               color: _dirFilter == e.$1
                                   ? inkOnAccent(accent)
                                   : null,
@@ -595,13 +594,14 @@ class _WsMessagesTabViewState extends State<WsMessagesTabView> {
                           selected: _dirFilter == e.$1,
                           selectedColor: accent,
                           showCheckmark: false,
+                          chipAnimationStyle: kQingChipNoJumpAnimation,
                           visualDensity: VisualDensity.compact,
                           onSelected: (_) => setState(() => _dirFilter = e.$1),
                         ),
                       ),
                     FilterChip(
                       label: Text(
-                        '隐藏心跳 (PING/PONG)',
+                        AppLocalizations.of(context)!.wsHideHeartbeat,
                         style: TextStyle(
                           fontSize: 11.5,
                           color: _hideHeartbeat ? inkOnAccent(accent) : null,
@@ -629,7 +629,7 @@ class _WsMessagesTabViewState extends State<WsMessagesTabView> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  '挂起拦截中 (${_holds.length} 帧)',
+                  AppLocalizations.of(context)!.wsHoldBannerTitle(_holds.length),
                   style: const TextStyle(
                     fontSize: 11.5,
                     fontWeight: FontWeight.w700,
@@ -653,12 +653,12 @@ class _WsMessagesTabViewState extends State<WsMessagesTabView> {
                         TextButton(
                           style: TextButton.styleFrom(visualDensity: VisualDensity.compact),
                           onPressed: () => _resolveHold(h, 'allow'),
-                          child: const Text('放行', style: TextStyle(fontSize: 11.5)),
+                          child: Text(AppLocalizations.of(context)!.wsActionForward, style: const TextStyle(fontSize: 11.5)),
                         ),
                         TextButton(
                           style: TextButton.styleFrom(visualDensity: VisualDensity.compact),
                           onPressed: () => _resolveHold(h, 'drop'),
-                          child: const Text('丢弃', style: TextStyle(fontSize: 11.5, color: Color(0xFFDC2626))),
+                          child: Text(AppLocalizations.of(context)!.wsActionDrop, style: const TextStyle(fontSize: 11.5, color: Color(0xFFDC2626))),
                         ),
                       ],
                     ),
@@ -670,10 +670,10 @@ class _WsMessagesTabViewState extends State<WsMessagesTabView> {
           child: list.isEmpty
               ? QingEmptyState(
                   icon: Icons.swap_horiz_rounded,
-                  title: _messages.isEmpty ? '暂无 WebSocket 消息帧' : '没有匹配当前筛选的消息',
+                  title: _messages.isEmpty ? AppLocalizations.of(context)!.wsEmptyTitle : AppLocalizations.of(context)!.wsNoMatchTitle,
                   subtitle: _messages.isEmpty
-                      ? '连接建立后收发的消息将自动按增量实时展示在这里。'
-                      : '可尝试清空搜索词或取消心跳/方向过滤。',
+                      ? AppLocalizations.of(context)!.wsEmptySub
+                      : AppLocalizations.of(context)!.wsNoMatchSub,
                 )
               : ListView.builder(
                   padding: const EdgeInsets.fromLTRB(12, 10, 12, 24),
@@ -742,9 +742,9 @@ class _WsMessagesTabViewState extends State<WsMessagesTabView> {
 
     final rawText = m.kind == 'binary'
         ? (m.rawB64.isNotEmpty
-            ? '[二进制帧 · ${formatBytesCompact(m.size)}] 点击查看 Hex'
-            : '[二进制帧 · ${formatBytesCompact(m.size)}]')
-        : (m.text.isEmpty ? '<空消息>' : m.text);
+            ? AppLocalizations.of(context)!.wsBinaryFrameTapHex(formatBytesCompact(m.size))
+            : AppLocalizations.of(context)!.wsBinaryFrameSize(formatBytesCompact(m.size)))
+        : (m.text.isEmpty ? AppLocalizations.of(context)!.wsEmptyMessage : m.text);
     final expanded = _expandedSeqs.contains(m.seq);
     final isLong = rawText.length > 260 || '\n'.allMatches(rawText).length >= 6;
 
@@ -788,7 +788,7 @@ class _WsMessagesTabViewState extends State<WsMessagesTabView> {
                       ),
                       const SizedBox(width: 4),
                       Text(
-                        out ? '发送' : '接收',
+                        out ? AppLocalizations.of(context)!.wsDirSentShort : AppLocalizations.of(context)!.wsDirRecvShort,
                         style: TextStyle(
                           fontSize: 11,
                           fontWeight: FontWeight.w700,
@@ -852,7 +852,7 @@ class _WsMessagesTabViewState extends State<WsMessagesTabView> {
                           });
                         },
                         child: Text(
-                          expanded ? '收起' : '展开全文',
+                          expanded ? AppLocalizations.of(context)!.wsCollapse : AppLocalizations.of(context)!.wsExpandFull,
                           style: const TextStyle(fontSize: 11.5),
                         ),
                       ),
@@ -874,7 +874,7 @@ class _WsMessagesTabViewState extends State<WsMessagesTabView> {
     final preview = m.kind == 'close'
         ? _formatCloseText(m)
         : (m.kind == 'binary'
-            ? '[二进制 · ${formatBytesCompact(m.size)}]'
+            ? AppLocalizations.of(context)!.wsBinaryShort(formatBytesCompact(m.size))
             : m.text.replaceAll('\n', ' '));
 
     return Card(
@@ -888,7 +888,7 @@ class _WsMessagesTabViewState extends State<WsMessagesTabView> {
           color: dirCol,
         ),
         title: Text(
-          preview.isEmpty ? '<空消息>' : preview,
+          preview.isEmpty ? AppLocalizations.of(context)!.wsEmptyMessage : preview,
           maxLines: 2,
           overflow: TextOverflow.ellipsis,
           style: const TextStyle(fontSize: 12.2, fontFamily: 'monospace'),
@@ -1026,7 +1026,7 @@ class _SseEventsTabViewState extends State<SseEventsTabView> {
                   const SizedBox(width: 6),
                   Expanded(
                     child: Text(
-                      '${_open ? "事件流接收中" : "事件流已结束"} · 共 $_total 条事件',
+                      AppLocalizations.of(context)!.sseStatusSummary(_open ? AppLocalizations.of(context)!.sseStateOpen : AppLocalizations.of(context)!.sseStateClosed, _total),
                       style: TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w600,
@@ -1043,18 +1043,18 @@ class _SseEventsTabViewState extends State<SseEventsTabView> {
                         final joined = _events.map((e) => e.data).join('\n');
                         Clipboard.setData(ClipboardData(text: joined));
                         ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(content: Text('已复制全部 SSE 事件数据')),
+                          SnackBar(content: Text(AppLocalizations.of(context)!.sseCopiedAll)),
                         );
                       },
                       icon: const Icon(Icons.copy_all_rounded, size: 16),
-                      label: const Text('复制全部'),
+                      label: Text(AppLocalizations.of(context)!.sseCopyAllBtn),
                     ),
                 ],
               ),
               const SizedBox(height: 6),
               QingSearchField(
                 controller: _searchCtrl,
-                hintText: '搜索事件类型、ID 或 Data 内容…',
+                hintText: AppLocalizations.of(context)!.sseSearchHint,
                 onChanged: (v) => setState(() => _query = v),
               ),
             ],
@@ -1065,8 +1065,8 @@ class _SseEventsTabViewState extends State<SseEventsTabView> {
           child: filtered.isEmpty
               ? QingEmptyState(
                   icon: Icons.stream_rounded,
-                  title: _events.isEmpty ? '暂无 SSE 事件' : '没有匹配的 SSE 事件',
-                  subtitle: '服务端推送的 text/event-stream 事件将逐条解析展示。',
+                  title: _events.isEmpty ? AppLocalizations.of(context)!.sseEmptyTitle : AppLocalizations.of(context)!.sseNoMatchTitle,
+                  subtitle: AppLocalizations.of(context)!.sseEmptySub,
                 )
               : ListView.builder(
                   padding: const EdgeInsets.fromLTRB(12, 8, 12, 24),
@@ -1124,7 +1124,7 @@ class _SseEventsTabViewState extends State<SseEventsTabView> {
                                 ],
                                 const Spacer(),
                                 IconButton(
-                                  tooltip: '复制此事件',
+                                  tooltip: AppLocalizations.of(context)!.sseCopyEventTip,
                                   visualDensity: VisualDensity.compact,
                                   icon: const Icon(Icons.copy_rounded, size: 15),
                                   onPressed: () {
@@ -1132,8 +1132,8 @@ class _SseEventsTabViewState extends State<SseEventsTabView> {
                                       ClipboardData(text: pretty),
                                     );
                                     ScaffoldMessenger.of(context).showSnackBar(
-                                      const SnackBar(
-                                        content: Text('已复制事件内容'),
+                                      SnackBar(
+                                        content: Text(AppLocalizations.of(context)!.sseCopiedEvent),
                                         duration: Duration(seconds: 1),
                                       ),
                                     );
@@ -1143,7 +1143,7 @@ class _SseEventsTabViewState extends State<SseEventsTabView> {
                             ),
                             const SizedBox(height: 6),
                             QingCodeViewer(
-                              text: pretty.isEmpty ? '<空数据>' : pretty,
+                              text: pretty.isEmpty ? AppLocalizations.of(context)!.wsEmptyData : pretty,
                               jsonHighlight: isJson,
                               showSearchToggle: false,
                             ),
@@ -1202,21 +1202,21 @@ class _DnsDetailTabViewState extends State<DnsDetailTabView> {
   Widget build(BuildContext context) {
     if (_loading) return const Center(child: CircularProgressIndicator());
     if (_data == null) {
-      return const QingEmptyState(
+      return QingEmptyState(
         icon: Icons.dns_outlined,
-        title: '暂无可解析的 DNS 报文',
-        subtitle: '仅支持标准 DNS 或 DoH 二进制查询/响应。',
+        title: AppLocalizations.of(context)!.dnsEmptyTitle,
+        subtitle: AppLocalizations.of(context)!.dnsEmptySub,
       );
     }
     final pretty = const JsonEncoder.withIndent('  ').convert(_data);
     return ListView(
       padding: const EdgeInsets.fromLTRB(12, 10, 12, 24),
       children: [
-        const QingSectionHeader(title: 'DNS 解析详情'),
+        QingSectionHeader(title: AppLocalizations.of(context)!.dnsSecDetail),
         const SizedBox(height: 6),
         QingJsonTreeView(data: _data, initialExpandDepth: 3),
         const SizedBox(height: 12),
-        const QingSectionHeader(title: '原始 JSON'),
+        QingSectionHeader(title: AppLocalizations.of(context)!.dnsSecRawJson),
         const SizedBox(height: 6),
         QingCodeViewer(text: pretty, jsonHighlight: true),
       ],
@@ -1267,10 +1267,10 @@ class _TcpMessagesTabViewState extends State<TcpMessagesTabView> {
   Widget build(BuildContext context) {
     if (_loading) return const Center(child: CircularProgressIndicator());
     if (_data == null) {
-      return const QingEmptyState(
+      return QingEmptyState(
         icon: Icons.cable_rounded,
-        title: '暂无 TCP 消息流',
-        subtitle: '未捕获到原始 TCP 数据分段。',
+        title: AppLocalizations.of(context)!.tcpEmptyTitle,
+        subtitle: AppLocalizations.of(context)!.tcpEmptySub,
       );
     }
     final proto =
@@ -1288,7 +1288,7 @@ class _TcpMessagesTabViewState extends State<TcpMessagesTabView> {
             children: [
               if (proto.isNotEmpty)
                 QingBadgeTag(
-                    text: '嗅探协议: $proto', color: const Color(0xFF0EA5E9)),
+                    text: AppLocalizations.of(context)!.tcpSniffedProto(proto), color: const Color(0xFF0EA5E9)),
               if (summary.isNotEmpty)
                 Text(
                   summary,
@@ -1302,10 +1302,10 @@ class _TcpMessagesTabViewState extends State<TcpMessagesTabView> {
           const SizedBox(height: 8),
         ],
         if (msgs.isEmpty)
-          const QingEmptyState(
+          QingEmptyState(
             icon: Icons.cable_rounded,
-            title: '暂无 TCP 分段消息',
-            subtitle: '会话尚未传输数据。',
+            title: AppLocalizations.of(context)!.tcpNoSegTitle,
+            subtitle: AppLocalizations.of(context)!.tcpNoSegSub,
           )
         else
           for (final raw in msgs)

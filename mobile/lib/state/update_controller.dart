@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../core/app_info.dart';
 import '../core/native_bridge.dart';
+import 'locale_controller.dart';
 
 /// 应用元信息与检查更新状态控制器。
 ///
@@ -197,7 +198,7 @@ class UpdateController extends ChangeNotifier {
     } catch (e) {
       final fallback = UpdateCheckResult(
         ok: false,
-        error: '检查更新失败：$e',
+        error: LocaleController.currentL10n.updateCheckFailedErr('$e'),
         currentVersion:
             appInfo.versionName.isNotEmpty ? appInfo.versionName : 'dev',
         currentIsDev: Semver.parse(appInfo.versionName) == null,

@@ -5,6 +5,7 @@ import '../theme/qing_theme.dart';
 import '../widgets/confirm_dialog.dart';
 import '../widgets/glass_nav_bar.dart';
 import '../widgets/qing_ui_kit.dart';
+import '../l10n/generated/app_localizations.dart';
 
 /// 上游代理预设与分流管理页（对齐桌面端 `/api/upstream/*` & `/api/proxy/config`）。
 class UpstreamProxyPage extends StatefulWidget {
@@ -86,14 +87,14 @@ class _UpstreamProxyPageState extends State<UpstreamProxyPage> {
     });
     await widget.ctrl.updatePrefs({'upstreamProxy': _enabled ? url : ''});
     if (!mounted) return;
-    _snack(ok ? '已保存上游代理配置' : '保存失败，请确认内核已就绪');
+    _snack(ok ? AppLocalizations.of(context)!.upstreamSaved : AppLocalizations.of(context)!.historyStorageSaveNeedCore);
     if (ok) await _load();
   }
 
   Future<void> _testNow() async {
     final u = _urlCtrl.text.trim();
     if (u.isEmpty) {
-      _snack('请先填写上游代理地址');
+      _snack(AppLocalizations.of(context)!.upstreamNeedAddr);
       return;
     }
     setState(() {
@@ -108,8 +109,8 @@ class _UpstreamProxyPageState extends State<UpstreamProxyPage> {
       _testing = false;
       _testOk = ok;
       _testResult = ok
-          ? '连接正常${latency != null ? "（延迟 ${latency}ms）" : ""}'
-          : '连接失败：${res['error'] ?? "无法连接"}';
+          ? AppLocalizations.of(context)!.upstreamTestOk(latency != null ? AppLocalizations.of(context)!.upstreamLatencySuffix(latency) : '')
+          : AppLocalizations.of(context)!.upstreamTestFail('${res['error'] ?? AppLocalizations.of(context)!.upstreamUnreachable}');
     });
   }
 
@@ -123,28 +124,28 @@ class _UpstreamProxyPageState extends State<UpstreamProxyPage> {
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setDlgState) => AlertDialog(
-          title: Text(existing == null ? '新建上游预设' : '编辑上游预设'),
+          title: Text(existing == null ? AppLocalizations.of(ctx)!.upstreamNewPreset : AppLocalizations.of(ctx)!.upstreamEditPreset),
           content: SingleChildScrollView(
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
                 TextField(
                   controller: nameCtrl,
-                  decoration: const InputDecoration(labelText: '预设名称', isDense: true),
+                  decoration: InputDecoration(labelText: AppLocalizations.of(ctx)!.upstreamPresetName, isDense: true),
                 ),
                 const SizedBox(height: 10),
                 TextField(
                   controller: uCtrl,
                   style: const TextStyle(fontSize: 12.5, fontFamily: 'monospace'),
-                  decoration: const InputDecoration(
-                    labelText: '代理地址',
+                  decoration: InputDecoration(
+                    labelText: AppLocalizations.of(ctx)!.upstreamProxyAddr,
                     hintText: 'http://192.168.1.5:7890',
                     isDense: true,
                   ),
                 ),
                 const SizedBox(height: 10),
                 QingSegmentedTabs<String>(
-                  items: const [('allow', '仅命中走上游'), ('bypass', '命中绕开上游')],
+                  items: [('allow', AppLocalizations.of(ctx)!.upstreamModeAllow), ('bypass', AppLocalizations.of(ctx)!.upstreamModeBypass)],
                   selected: mode,
                   onChanged: (v) => setDlgState(() => mode = v),
                 ),
@@ -154,8 +155,8 @@ class _UpstreamProxyPageState extends State<UpstreamProxyPage> {
                   minLines: 2,
                   maxLines: 5,
                   style: const TextStyle(fontSize: 12, fontFamily: 'monospace'),
-                  decoration: const InputDecoration(
-                    labelText: '域名分流规则（留空表示全部走上游）',
+                  decoration: InputDecoration(
+                    labelText: AppLocalizations.of(ctx)!.upstreamRulesHintEmptyAll,
                     hintText: '*.google.com\n*.github.com',
                   ),
                 ),
@@ -163,7 +164,7 @@ class _UpstreamProxyPageState extends State<UpstreamProxyPage> {
             ),
           ),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('取消')),
+            TextButton(onPressed: () => Navigator.pop(ctx), child: Text(AppLocalizations.of(ctx)!.commonCancel)),
             FilledButton(
               onPressed: () {
                 if (nameCtrl.text.trim().isEmpty || uCtrl.text.trim().isEmpty) return;
@@ -178,7 +179,7 @@ class _UpstreamProxyPageState extends State<UpstreamProxyPage> {
                   ),
                 );
               },
-              child: const Text('保存'),
+              child: Text(AppLocalizations.of(ctx)!.commonSave),
             ),
           ],
         ),
@@ -209,7 +210,7 @@ class _UpstreamProxyPageState extends State<UpstreamProxyPage> {
     final accent = Theme.of(context).colorScheme.primary;
     return Scaffold(
       appBar: AppBar(
-        title: const Text('上游代理与预设'),
+        title: Text(AppLocalizations.of(context)!.upstreamTitle),
         actions: [
           Switch(
             value: _enabled,
@@ -219,7 +220,7 @@ class _UpstreamProxyPageState extends State<UpstreamProxyPage> {
             },
           ),
           IconButton(
-            tooltip: '保存配置',
+            tooltip: AppLocalizations.of(context)!.upstreamSaveConfigTip,
             icon: const Icon(Icons.check_rounded),
             onPressed: _save,
           ),
@@ -241,10 +242,10 @@ class _UpstreamProxyPageState extends State<UpstreamProxyPage> {
                             Expanded(
                               child: Text(
                                 switch (_status.state) {
-                                  'ok' => '上游代理运行正常',
-                                  'degraded' => '上游代理不可达（已降级直连）',
-                                  'failed' => '上游代理连接失败（严格模式）',
-                                  _ => '当前直连（未启用上游代理）',
+                                  'ok' => AppLocalizations.of(context)!.upstreamStateOk,
+                                  'degraded' => AppLocalizations.of(context)!.upstreamStateDegraded,
+                                  'failed' => AppLocalizations.of(context)!.upstreamStateFailed,
+                                  _ => AppLocalizations.of(context)!.upstreamStateDirect,
                                 },
                                 style: TextStyle(
                                   fontSize: 14,
@@ -264,7 +265,7 @@ class _UpstreamProxyPageState extends State<UpstreamProxyPage> {
                                   await widget.ctrl.api.retryUpstreamProxy();
                                   if (mounted) await _load();
                                 },
-                                child: const Text('重试连接'),
+                                child: Text(AppLocalizations.of(context)!.upstreamRetryConnect),
                               ),
                           ],
                         ),
@@ -272,17 +273,17 @@ class _UpstreamProxyPageState extends State<UpstreamProxyPage> {
                         TextField(
                           controller: _urlCtrl,
                           style: const TextStyle(fontSize: 13, fontFamily: 'monospace'),
-                          decoration: const InputDecoration(
-                            labelText: '上游代理地址 (HTTP / SOCKS5)',
+                          decoration: InputDecoration(
+                            labelText: AppLocalizations.of(context)!.upstreamProxyAddrProto,
                             hintText: 'http://192.168.1.5:7890',
                             isDense: true,
                           ),
                         ),
                         const SizedBox(height: 10),
                         QingSegmentedTabs<String>(
-                          items: const [
-                            ('allow', '仅命中走上游'),
-                            ('bypass', '命中绕开上游'),
+                          items: [
+                            ('allow', AppLocalizations.of(context)!.upstreamModeAllow),
+                            ('bypass', AppLocalizations.of(context)!.upstreamModeBypass),
                           ],
                           selected: _mode,
                           onChanged: (v) => setState(() => _mode = v),
@@ -295,8 +296,8 @@ class _UpstreamProxyPageState extends State<UpstreamProxyPage> {
                           style: const TextStyle(fontSize: 12, fontFamily: 'monospace'),
                           decoration: InputDecoration(
                             labelText: _mode == 'allow'
-                                ? '走上游的域名规则（留空 = 全部走上游）'
-                                : '绕开上游直连的域名规则（每行一条）',
+                                ? AppLocalizations.of(context)!.upstreamRulesAllowLabel
+                                : AppLocalizations.of(context)!.upstreamRulesBypassLabel,
                             hintText: '*.google.com\n*.github.com',
                           ),
                         ),
@@ -304,14 +305,14 @@ class _UpstreamProxyPageState extends State<UpstreamProxyPage> {
                         SwitchListTile(
                           contentPadding: EdgeInsets.zero,
                           dense: true,
-                          title: const Text('绕过局域网与回环地址'),
+                          title: Text(AppLocalizations.of(context)!.upstreamBypassLan),
                           value: _bypassLocal,
                           onChanged: (v) => setState(() => _bypassLocal = v),
                         ),
                         SwitchListTile(
                           contentPadding: EdgeInsets.zero,
                           dense: true,
-                          title: const Text('上游不可用时自动回退直连'),
+                          title: Text(AppLocalizations.of(context)!.upstreamFallbackDirect),
                           value: _fallbackDirect,
                           onChanged: (v) => setState(() => _fallbackDirect = v),
                         ),
@@ -352,7 +353,7 @@ class _UpstreamProxyPageState extends State<UpstreamProxyPage> {
                                       child: CircularProgressIndicator(strokeWidth: 2),
                                     )
                                   : const Icon(Icons.network_check_rounded, size: 17),
-                              label: const Text('测试连通性'),
+                              label: Text(AppLocalizations.of(context)!.upstreamTestBtn),
                             ),
                             FilledButton.icon(
                               style: FilledButton.styleFrom(
@@ -361,7 +362,7 @@ class _UpstreamProxyPageState extends State<UpstreamProxyPage> {
                               ),
                               onPressed: _save,
                               icon: const Icon(Icons.save_rounded, size: 17),
-                              label: const Text('保存并应用'),
+                              label: Text(AppLocalizations.of(context)!.highlightSaveApplyBtn),
                             ),
                           ],
                         ),
@@ -371,19 +372,19 @@ class _UpstreamProxyPageState extends State<UpstreamProxyPage> {
                 ),
                 const SizedBox(height: 14),
                 QingSectionHeader(
-                  title: '常用预设 (${_presets.length})',
+                  title: AppLocalizations.of(context)!.upstreamPresetsSec(_presets.length),
                   trailing: TextButton.icon(
                     onPressed: () => _openPresetEditor(),
                     icon: const Icon(Icons.add_rounded, size: 17),
-                    label: const Text('新增预设'),
+                    label: Text(AppLocalizations.of(context)!.upstreamAddPreset),
                   ),
                 ),
                 const SizedBox(height: 6),
                 if (_presets.isEmpty)
-                  const QingEmptyState(
+                  QingEmptyState(
                     icon: Icons.bookmarks_outlined,
-                    title: '暂无上游预设',
-                    subtitle: '可将常用代理服务器保存为预设，一键切换。',
+                    title: AppLocalizations.of(context)!.upstreamEmptyTitle,
+                    subtitle: AppLocalizations.of(context)!.upstreamEmptySub,
                     padding: EdgeInsets.symmetric(vertical: 24, horizontal: 16),
                   )
                 else
@@ -404,7 +405,7 @@ class _UpstreamProxyPageState extends State<UpstreamProxyPage> {
                           style: const TextStyle(fontWeight: FontWeight.w600),
                         ),
                         subtitle: Text(
-                          '${p.url} · ${p.mode == "rules" ? "分流" : "全局"}',
+                          '${p.url} · ${p.mode == "rules" ? AppLocalizations.of(context)!.upstreamTagRules : AppLocalizations.of(context)!.upstreamTagGlobal}',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: const TextStyle(fontSize: 11.8, fontFamily: 'monospace'),
@@ -426,8 +427,8 @@ class _UpstreamProxyPageState extends State<UpstreamProxyPage> {
                             } else if (act == 'del') {
                               final ok = await showDangerConfirmDialog(
                                 context,
-                                title: '删除预设',
-                                message: '确定删除上游预设「${p.name}」吗？',
+                                title: AppLocalizations.of(context)!.upstreamDeleteTitle,
+                                message: AppLocalizations.of(context)!.upstreamDeleteMsg(p.name),
                               );
                               if (ok && mounted) {
                                 setState(() {
@@ -438,11 +439,11 @@ class _UpstreamProxyPageState extends State<UpstreamProxyPage> {
                               }
                             }
                           },
-                          itemBuilder: (_) => const [
-                            PopupMenuItem(value: 'edit', child: Text('编辑')),
+                          itemBuilder: (_) => [
+                            PopupMenuItem(value: 'edit', child: Text(AppLocalizations.of(context)!.commonEdit)),
                             PopupMenuItem(
                               value: 'del',
-                              child: Text('删除', style: TextStyle(color: Color(0xFFDC2626))),
+                              child: Text(AppLocalizations.of(context)!.commonDelete, style: const TextStyle(color: Color(0xFFDC2626))),
                             ),
                           ],
                         ),

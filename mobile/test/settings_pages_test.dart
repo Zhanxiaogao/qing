@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:qing_mobile/l10n/generated/app_localizations.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -11,6 +12,7 @@ import 'package:qing_mobile/pages/settings_page.dart';
 import 'package:qing_mobile/state/capture_controller.dart';
 import 'package:qing_mobile/state/update_controller.dart';
 import 'package:qing_mobile/theme/qing_theme.dart';
+import 'package:qing_mobile/widgets/glass_nav_bar.dart';
 
 const _nativeChannel = MethodChannel('com.qing.proxy/native');
 
@@ -92,6 +94,9 @@ void main() {
     try {
       await tester.pumpWidget(
         MaterialApp(
+          locale: const Locale('zh'),
+          supportedLocales: AppLocalizations.supportedLocales,
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
           debugShowCheckedModeBanner: false,
           theme: buildQingTheme(kDefaultAccentColor, brightness),
           home: page,
@@ -176,6 +181,9 @@ void main() {
 
       await tester.pumpWidget(
         MaterialApp(
+          locale: const Locale('zh'),
+          supportedLocales: AppLocalizations.supportedLocales,
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
           theme: buildQingTheme(kDefaultAccentColor, Brightness.light),
           home: SettingsPage(ctrl: ctrl, themeCtrl: themeCtrl),
         ),
@@ -187,7 +195,7 @@ void main() {
       expect(find.byType(CaptureSettingsPage), findsOneWidget);
       expect(find.text('基础抓包与阅读'), findsOneWidget);
 
-      await tester.pageBack();
+      await tester.tap(find.byType(BackButton));
       await tester.pumpAndSettle();
       expect(find.byType(SettingsPage), findsOneWidget);
 
@@ -240,6 +248,9 @@ void main() {
 
       await tester.pumpWidget(
         MaterialApp(
+          locale: const Locale('zh'),
+          supportedLocales: AppLocalizations.supportedLocales,
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
           theme: buildQingTheme(kDefaultAccentColor, Brightness.light),
           home: AppearanceSettingsPage(themeCtrl: themeCtrl),
         ),
@@ -263,6 +274,9 @@ void main() {
 
       await tester.pumpWidget(
         MaterialApp(
+          locale: const Locale('zh'),
+          supportedLocales: AppLocalizations.supportedLocales,
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
           theme: buildQingTheme(kDefaultAccentColor, Brightness.light),
           home: NetworkSettingsPage(ctrl: ctrl),
         ),
@@ -272,6 +286,77 @@ void main() {
       await tester.tap(find.text('阿里 223.5.5.5'));
       await tester.pump(const Duration(milliseconds: 200));
       expect(lastSavedPrefs?['dnsServer'], '223.5.5.5');
+    });
+
+    testWidgets('主题全局关闭 Chip 勾选动画，QingSegmentedTabs 与 GlassFloatingNavBar 动画行为稳健', (tester) async {
+      final lightTheme = buildQingTheme(kDefaultAccentColor, Brightness.light);
+      final darkTheme = buildQingTheme(kDefaultAccentColor, Brightness.dark);
+      expect(lightTheme.chipTheme.showCheckmark, isFalse);
+      expect(darkTheme.chipTheme.showCheckmark, isFalse);
+
+      String currentMode = 'local';
+      int currentNav = 0;
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: lightTheme,
+          home: StatefulBuilder(
+            builder: (context, setState) => Scaffold(
+              body: Column(
+                children: [
+                  QingSegmentedTabs<String>(
+                    items: const [
+                      ('local', 'Local'),
+                      ('lan', 'LAN'),
+                      ('adb', 'ADB'),
+                    ],
+                    selected: currentMode,
+                    disabledValues: const {'lan'},
+                    onChanged: (v) => setState(() => currentMode = v),
+                  ),
+                ],
+              ),
+              bottomNavigationBar: GlassFloatingNavBar(
+                selectedIndex: currentNav,
+                onSelected: (idx) => setState(() => currentNav = idx),
+                items: const [
+                  GlassNavItem(
+                    icon: Icons.radar_outlined,
+                    selectedIcon: Icons.radar_rounded,
+                    label: 'Capture',
+                  ),
+                  GlassNavItem(
+                    icon: Icons.settings_outlined,
+                    selectedIcon: Icons.settings_rounded,
+                    label: 'Settings',
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // 禁用的 LAN 项不可触发切换
+      await tester.tap(find.text('LAN'));
+      await tester.pump();
+      expect(currentMode, 'local');
+
+      // 可用的 ADB 项正常切换
+      await tester.tap(find.text('ADB'));
+      await tester.pump();
+      expect(currentMode, 'adb');
+
+      // 验证 GlassFloatingNavBar 不再使用过冲曲线 easeOutBack
+      final navAlign = tester.widget<AnimatedAlign>(
+        find.descendant(
+          of: find.byType(GlassFloatingNavBar),
+          matching: find.byType(AnimatedAlign),
+        ),
+      );
+      expect(navAlign.curve, Curves.easeOutCubic);
+      expect(navAlign.alignment, isA<AlignmentDirectional>());
     });
   });
 }

@@ -25,6 +25,7 @@ import 'package:qing_mobile/pages/upstream_proxy_page.dart';
 import 'package:qing_mobile/state/capture_controller.dart';
 import 'package:qing_mobile/widgets/qing_ui_kit.dart';
 import 'package:qing_mobile/theme/qing_theme.dart';
+import 'package:qing_mobile/l10n/generated/app_localizations.dart';
 
 const _nativeChannel = MethodChannel('com.qing.proxy/native');
 
@@ -640,6 +641,9 @@ void main() {
     testWidgets('QingJsonTreeView 折叠全部真正收起根节点', (tester) async {
       await tester.pumpWidget(
         MaterialApp(
+          locale: const Locale('zh'),
+          supportedLocales: AppLocalizations.supportedLocales,
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
           home: Scaffold(
             body: SingleChildScrollView(
               child: QingJsonTreeView(
@@ -678,6 +682,9 @@ void main() {
         final theme = buildQingTheme(accent, brightness);
         await tester.pumpWidget(
           MaterialApp(
+          locale: const Locale('zh'),
+          supportedLocales: AppLocalizations.supportedLocales,
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
             debugShowCheckedModeBanner: false,
             theme: theme,
             home: page,

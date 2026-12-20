@@ -8,6 +8,8 @@ import '../theme/qing_theme.dart';
 import '../widgets/confirm_dialog.dart';
 import '../widgets/rewrite_dynamic_assist_sheet.dart';
 import '../widgets/rewrite_modify_assist_sheet.dart';
+import '../l10n/generated/app_localizations.dart';
+import '../state/locale_controller.dart';
 
 /// 重写规则管理页（与桌面端全量对齐）：
 /// - 实时搜索（名称 / URL / Filter / 重定向目标 / 文件夹）
@@ -66,7 +68,7 @@ class _RewritePageState extends State<RewritePage> {
         setState(() {
           _loading = false;
           _loaded = false;
-          _loadError = '无法从本地内核读取重写规则，已锁定写入以防覆盖已有规则。';
+          _loadError = LocaleController.currentL10n.rewriteLoadErrLock;
         });
         return;
       }
@@ -94,7 +96,7 @@ class _RewritePageState extends State<RewritePage> {
       setState(() {
         _loading = false;
         _loaded = false;
-        _loadError = '读取重写规则异常：$e';
+        _loadError = LocaleController.currentL10n.rewriteLoadErrEx('$e');
       });
     }
   }
@@ -106,7 +108,7 @@ class _RewritePageState extends State<RewritePage> {
 
   Future<void> _toggleGlobal(bool v) async {
     if (!_loaded) {
-      _snack('重写配置尚未成功载入，请先刷新后重试');
+      _snack(LocaleController.currentL10n.rewriteNotLoadedRefresh);
       return;
     }
     final prev = _cfg.enabled;
@@ -114,15 +116,15 @@ class _RewritePageState extends State<RewritePage> {
     final ok = await widget.ctrl.rulesApi.saveRewriteConfig(enabled: v);
     if (!ok && mounted) {
       setState(() => _cfg.enabled = prev);
-      _snack('保存重写总开关失败');
+      _snack(LocaleController.currentL10n.rewriteSaveMasterFail);
     } else if (mounted) {
-      _snack(v ? '重写已启用' : '重写已禁用');
+      _snack(v ? LocaleController.currentL10n.rewriteMasterOn : LocaleController.currentL10n.rewriteMasterOff);
     }
   }
 
   Future<bool> _persistConfig() async {
     if (!_loaded) {
-      _snack('重写配置尚未成功载入，已取消写回');
+      _snack(LocaleController.currentL10n.rewriteNotLoadedCancelled);
       return false;
     }
     final ok = await widget.ctrl.rulesApi.saveRewriteConfig(
@@ -130,20 +132,20 @@ class _RewritePageState extends State<RewritePage> {
       folders: _cfg.folders,
     );
     if (!ok && mounted) {
-      _snack('保存重写配置失败');
+      _snack(LocaleController.currentL10n.rewriteSaveCfgFail);
     }
     return ok;
   }
 
   Future<bool> _persistRules() async {
     if (!_loaded) {
-      _snack('重写规则尚未成功载入，已取消保存以防覆盖原有规则');
+      _snack(LocaleController.currentL10n.rewriteNotLoadedCancelled);
       return false;
     }
     final err = await widget.ctrl.rulesApi.saveRewriteRules(_rules);
     if (!mounted) return err == null;
     if (err != null) {
-      _snack('保存重写规则失败：$err');
+      _snack(LocaleController.currentL10n.rewriteSaveRuleErr(err));
       return false;
     }
     return true;
@@ -177,9 +179,9 @@ class _RewritePageState extends State<RewritePage> {
     );
     if (!mounted) return;
     if (res['ok'] == true) {
-      _snack('已导出 $count 条重写规则（$outName）');
+      _snack(LocaleController.currentL10n.rewriteExportedCountName(count, outName));
     } else {
-      _snack('导出失败：${res['error'] ?? '未知错误'}');
+      _snack(LocaleController.currentL10n.captureListExportFailErr('${res['error'] ?? LocaleController.currentL10n.historyUnknownError}'));
     }
   }
 
@@ -189,7 +191,7 @@ class _RewritePageState extends State<RewritePage> {
     if (!mounted) return;
     if (picked['ok'] != true) {
       if (picked['cancelled'] != true) {
-        _snack('读取文件失败：${picked['error'] ?? '未选择文件'}');
+        _snack(LocaleController.currentL10n.historyReadFileFail('${picked['error'] ?? LocaleController.currentL10n.historyNoFileSelected}'));
       }
       return;
     }
@@ -200,7 +202,7 @@ class _RewritePageState extends State<RewritePage> {
       existingRules: _rules,
     );
     if (!outcome.ok) {
-      _snack('导入失败：${outcome.error ?? '文件格式不支持'}');
+      _snack(LocaleController.currentL10n.commonImportFailedErr(outcome.error ?? LocaleController.currentL10n.breakpointFileFmtUnsupported));
       return;
     }
     final prevFolders = List<String>.from(_cfg.folders);
@@ -220,7 +222,7 @@ class _RewritePageState extends State<RewritePage> {
       }
       return;
     }
-    _snack('已导入 ${outcome.importedCount} 条重写规则');
+    _snack(LocaleController.currentL10n.rewriteImportedCount(outcome.importedCount));
   }
 
   // ---- 单条与批量操作 ----
@@ -230,12 +232,12 @@ class _RewritePageState extends State<RewritePage> {
     final next = await showDialog<String>(
       context: context,
       builder: (dctx) => AlertDialog(
-        title: const Text('重命名规则'),
+        title: Text(AppLocalizations.of(dctx)!.rewriteRenameTitle),
         content: TextField(
           controller: ctrl,
           autofocus: true,
-          decoration: const InputDecoration(
-            labelText: '规则名称',
+          decoration: InputDecoration(
+            labelText: AppLocalizations.of(dctx)!.gatewayRuleNameLabel,
             isDense: true,
             border: OutlineInputBorder(),
           ),
@@ -243,11 +245,11 @@ class _RewritePageState extends State<RewritePage> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dctx),
-            child: const Text('取消'),
+            child: Text(AppLocalizations.of(dctx)!.commonCancel),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(dctx, ctrl.text.trim()),
-            child: const Text('保存'),
+            child: Text(AppLocalizations.of(dctx)!.commonSave),
           ),
         ],
       ),
@@ -260,12 +262,12 @@ class _RewritePageState extends State<RewritePage> {
     if (!ok && mounted) {
       setState(() => r.name = prev);
     } else {
-      _snack('已重命名为「$next」');
+      _snack(LocaleController.currentL10n.historyRenamedTo(next));
     }
   }
 
   Future<void> _duplicateRule(RewriteRule r) async {
-    final baseName = '${r.name.isNotEmpty ? r.name : '规则'} 副本';
+    final baseName = '${r.name.isNotEmpty ? r.name : LocaleController.currentL10n.rewriteFallbackRuleName}${LocaleController.currentL10n.throttleCopySuffix}';
     final uniq = uniqRewriteName(
       baseName,
       (x) => _rules.any((e) => e.name == x),
@@ -286,7 +288,7 @@ class _RewritePageState extends State<RewritePage> {
     if (!ok && mounted) {
       setState(() => _rules.remove(cp));
     } else {
-      _snack('已复制副本「$uniq」');
+      _snack(LocaleController.currentL10n.throttleCopiedNamed(uniq));
     }
   }
 
@@ -303,14 +305,14 @@ class _RewritePageState extends State<RewritePage> {
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
               child: Text(
-                '移动 ${targets.length} 条规则到文件夹',
+                AppLocalizations.of(ctx)!.breakpointMoveToFolderTitle(targets.length),
                 style:
                     const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700),
               ),
             ),
             ListTile(
               leading: const Icon(Icons.home_outlined),
-              title: const Text('根目录'),
+              title: Text(AppLocalizations.of(ctx)!.gatewayRootShort),
               onTap: () => Navigator.pop(ctx, ''),
             ),
             ..._cfg.folders.map((f) => ListTile(
@@ -338,7 +340,7 @@ class _RewritePageState extends State<RewritePage> {
         }
       });
     } else {
-      _snack(dest.isEmpty ? '已移回根目录' : '已移动到「$dest」');
+      _snack(dest.isEmpty ? LocaleController.currentL10n.rewriteMovedBackRoot : LocaleController.currentL10n.gatewayMovedTo(dest));
     }
   }
 
@@ -351,7 +353,7 @@ class _RewritePageState extends State<RewritePage> {
       dir: dir,
     );
     if (!moved) {
-      _snack(dir < 0 ? '已在同分组最顶部' : '已在同分组最底部');
+      _snack(dir < 0 ? LocaleController.currentL10n.rewriteAlreadyTop : LocaleController.currentL10n.rewriteAlreadyBottom);
       return;
     }
     setState(() {});
@@ -364,11 +366,11 @@ class _RewritePageState extends State<RewritePage> {
   Future<void> _deleteRules(List<RewriteRule> targets) async {
     if (targets.isEmpty) return;
     final msg = targets.length == 1
-        ? '确定永久删除重写规则「${targets.first.name.isNotEmpty ? targets.first.name : targets.first.summaryText}」吗？此操作无法撤销。'
-        : '确定永久删除选中的 ${targets.length} 条重写规则吗？此操作无法撤销。';
+        ? LocaleController.currentL10n.rewriteDeleteOneMsg(targets.first.name.isNotEmpty ? targets.first.name : targets.first.summaryText)
+        : LocaleController.currentL10n.rewriteDeleteManyMsg(targets.length);
     final confirmed = await showDangerConfirmDialog(
       context,
-      title: '删除重写规则',
+      title: LocaleController.currentL10n.rewriteDeleteTitle,
       message: msg,
     );
     if (!confirmed || !mounted) return;
@@ -383,7 +385,7 @@ class _RewritePageState extends State<RewritePage> {
     if (!ok && mounted) {
       setState(() => _rules = prev);
     } else {
-      _snack('已删除 ${targets.length} 条规则');
+      _snack(LocaleController.currentL10n.rewriteDeletedCount(targets.length));
     }
   }
 
@@ -404,7 +406,7 @@ class _RewritePageState extends State<RewritePage> {
         }
       });
     } else {
-      _snack('已${on ? '启用' : '停用'} ${targets.length} 条规则');
+      _snack(LocaleController.currentL10n.rewriteToggledCount(on ? LocaleController.currentL10n.gatewayStateEnable : LocaleController.currentL10n.gatewayStateDisable, targets.length));
     }
   }
 
@@ -415,7 +417,7 @@ class _RewritePageState extends State<RewritePage> {
         .where((r) => effectiveRewriteFolder(r, _cfg.folders) == folder)
         .toList();
     if (targets.isEmpty) {
-      _snack('该文件夹里暂无规则');
+      _snack(LocaleController.currentL10n.rewriteFolderEmpty);
       return;
     }
     final prev = {for (final r in targets) r.id: r.enabled};
@@ -432,7 +434,7 @@ class _RewritePageState extends State<RewritePage> {
         }
       });
     } else {
-      _snack('已${on ? '启用' : '停用'}「$folder」下的 ${targets.length} 条规则');
+      _snack(LocaleController.currentL10n.rewriteFolderToggled(on ? LocaleController.currentL10n.gatewayStateEnable : LocaleController.currentL10n.gatewayStateDisable, folder, targets.length));
     }
   }
 
@@ -457,8 +459,8 @@ class _RewritePageState extends State<RewritePage> {
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
-                      '重写规则文件夹',
+                    Text(
+                      AppLocalizations.of(ctx)!.rewriteFoldersTitle,
                       style:
                           TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
                     ),
@@ -468,8 +470,8 @@ class _RewritePageState extends State<RewritePage> {
                         Expanded(
                           child: TextField(
                             controller: nameCtrl,
-                            decoration: const InputDecoration(
-                              labelText: '新建文件夹名称',
+                            decoration: InputDecoration(
+                              labelText: AppLocalizations.of(ctx)!.gatewayNewFolderLabel,
                               isDense: true,
                               border: OutlineInputBorder(),
                             ),
@@ -481,7 +483,7 @@ class _RewritePageState extends State<RewritePage> {
                             final n = nameCtrl.text.trim();
                             if (n.isEmpty) return;
                             if (_cfg.folders.contains(n)) {
-                              _snack('同名文件夹已存在');
+                              _snack(LocaleController.currentL10n.rewriteFolderExists);
                               return;
                             }
                             setState(() => _cfg.folders = [..._cfg.folders, n]);
@@ -489,7 +491,7 @@ class _RewritePageState extends State<RewritePage> {
                             nameCtrl.clear();
                             await _persistConfig();
                           },
-                          child: const Text('添加'),
+                          child: Text(AppLocalizations.of(ctx)!.commonAdd),
                         ),
                       ],
                     ),
@@ -498,7 +500,7 @@ class _RewritePageState extends State<RewritePage> {
                       Padding(
                         padding: const EdgeInsets.symmetric(vertical: 12),
                         child: Text(
-                          '暂无文件夹，可在上方新建用于分组管理重写规则。',
+                          AppLocalizations.of(ctx)!.rewriteNoFoldersHint,
                           style: TextStyle(
                             fontSize: 12.5,
                             color: Theme.of(ctx).colorScheme.onSurfaceVariant,
@@ -544,7 +546,7 @@ class _RewritePageState extends State<RewritePage> {
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
                                   IconButton(
-                                    tooltip: '上移',
+                                    tooltip: AppLocalizations.of(ctx)!.gatewayMoveUpTip,
                                     icon: const Icon(
                                         Icons.arrow_upward_rounded,
                                         size: 17),
@@ -562,7 +564,7 @@ class _RewritePageState extends State<RewritePage> {
                                           },
                                   ),
                                   IconButton(
-                                    tooltip: '下移',
+                                    tooltip: AppLocalizations.of(ctx)!.rewriteMoveDownTip,
                                     icon: const Icon(
                                         Icons.arrow_downward_rounded,
                                         size: 17),
@@ -580,7 +582,7 @@ class _RewritePageState extends State<RewritePage> {
                                           },
                                   ),
                                   IconButton(
-                                    tooltip: '重命名',
+                                    tooltip: AppLocalizations.of(ctx)!.historyMenuRename,
                                     icon: const Icon(Icons.edit_outlined,
                                         size: 17),
                                     onPressed: () async {
@@ -589,7 +591,7 @@ class _RewritePageState extends State<RewritePage> {
                                       final nn = await showDialog<String>(
                                         context: ctx,
                                         builder: (dctx) => AlertDialog(
-                                          title: const Text('重命名文件夹'),
+                                          title: Text(AppLocalizations.of(dctx)!.gatewayRenameFolderTitle),
                                           content: TextField(
                                             controller: rc,
                                             autofocus: true,
@@ -602,12 +604,12 @@ class _RewritePageState extends State<RewritePage> {
                                             TextButton(
                                               onPressed: () =>
                                                   Navigator.pop(dctx),
-                                              child: const Text('取消'),
+                                              child: Text(AppLocalizations.of(dctx)!.commonCancel),
                                             ),
                                             FilledButton(
                                               onPressed: () => Navigator.pop(
                                                   dctx, rc.text.trim()),
-                                              child: const Text('保存'),
+                                              child: Text(AppLocalizations.of(dctx)!.commonSave),
                                             ),
                                           ],
                                         ),
@@ -636,19 +638,19 @@ class _RewritePageState extends State<RewritePage> {
                                     },
                                   ),
                                   IconButton(
-                                    tooltip: '删除文件夹',
+                                    tooltip: AppLocalizations.of(ctx)!.gatewayDeleteFolderTip,
                                     icon: const Icon(
                                         Icons.delete_outline_rounded,
                                         size: 17,
                                         color: Color(0xFFDC2626)),
                                     onPressed: () async {
                                       final deleteMsg = inFolder.isNotEmpty
-                                          ? '确定删除文件夹「$f」及其下的 ${inFolder.length} 条规则吗？删除后无法恢复。'
-                                          : '确定删除空文件夹「$f」吗？';
+                                          ? LocaleController.currentL10n.rewriteDeleteFolderNonEmpty(f, inFolder.length)
+                                          : LocaleController.currentL10n.rewriteDeleteFolderEmpty(f);
                                       final okDel =
                                           await showDangerConfirmDialog(
                                         ctx,
-                                        title: '删除文件夹',
+                                        title: LocaleController.currentL10n.rewriteDeleteFolderTitle,
                                         message: deleteMsg,
                                       );
                                       if (!okDel) return;
@@ -718,7 +720,7 @@ class _RewritePageState extends State<RewritePage> {
     if (!ok && mounted) {
       setState(() => _rules = prev);
     } else if (mounted) {
-      _snack(existing == null ? '规则已添加' : '规则已保存');
+      _snack(existing == null ? LocaleController.currentL10n.rewriteRuleAdded : LocaleController.currentL10n.rewriteRuleSaved);
     }
   }
 
@@ -742,11 +744,11 @@ class _RewritePageState extends State<RewritePage> {
     return Scaffold(
       appBar: AppBar(
         title: _selectMode
-            ? Text('已选 ${_selectedIds.length} 项')
-            : const Text('重写规则'),
+            ? Text(AppLocalizations.of(context)!.commonSelectedCount(_selectedIds.length))
+            : Text(AppLocalizations.of(context)!.rewriteTitle),
         leading: _selectMode
             ? IconButton(
-                tooltip: '退出多选',
+                tooltip: AppLocalizations.of(context)!.historyExitSelectTip,
                 icon: const Icon(Icons.close_rounded),
                 onPressed: () => setState(() {
                   _selectMode = false;
@@ -757,7 +759,7 @@ class _RewritePageState extends State<RewritePage> {
         actions: _selectMode
             ? [
                 IconButton(
-                  tooltip: '全选当前列表',
+                  tooltip: AppLocalizations.of(context)!.rewriteSelectAllCurrent,
                   icon: const Icon(Icons.select_all_rounded),
                   onPressed: () => setState(() {
                     if (_selectedIds.length == list.length && list.isNotEmpty) {
@@ -782,15 +784,15 @@ class _RewritePageState extends State<RewritePage> {
                     }
                     if (act == 'delete') await _deleteRules(selectedRules);
                   },
-                  itemBuilder: (_) => const [
-                    PopupMenuItem(value: 'enable', child: Text('批量启用')),
-                    PopupMenuItem(value: 'disable', child: Text('批量停用')),
-                    PopupMenuItem(value: 'move', child: Text('移动到文件夹…')),
-                    PopupMenuItem(value: 'export', child: Text('导出选中 (.config)')),
+                  itemBuilder: (_) => [
+                    PopupMenuItem(value: 'enable', child: Text(AppLocalizations.of(context)!.rewriteBatchEnable)),
+                    PopupMenuItem(value: 'disable', child: Text(AppLocalizations.of(context)!.rewriteBatchDisable)),
+                    PopupMenuItem(value: 'move', child: Text(AppLocalizations.of(context)!.rewriteBatchMoveMenu)),
+                    PopupMenuItem(value: 'export', child: Text(AppLocalizations.of(context)!.rewriteBatchExportMenu)),
                     PopupMenuDivider(),
                     PopupMenuItem(
                       value: 'delete',
-                      child: Text('批量删除',
+                      child: Text(AppLocalizations.of(context)!.rewriteBatchDeleteMenu,
                           style: TextStyle(color: Color(0xFFDC2626))),
                     ),
                   ],
@@ -798,7 +800,7 @@ class _RewritePageState extends State<RewritePage> {
               ]
             : [
                 IconButton(
-                  tooltip: '管理文件夹',
+                  tooltip: AppLocalizations.of(context)!.gatewayMenuFolders,
                   icon: const Icon(Icons.create_new_folder_outlined),
                   onPressed: _loaded ? _openFolderManager : null,
                 ),
@@ -819,12 +821,12 @@ class _RewritePageState extends State<RewritePage> {
                     }
                     if (act == 'refresh') await _load();
                   },
-                  itemBuilder: (_) => const [
-                    PopupMenuItem(value: 'import', child: Text('导入规则 (.config)')),
-                    PopupMenuItem(value: 'export', child: Text('导出全部 (.config)')),
-                    PopupMenuItem(value: 'select', child: Text('批量选择管理')),
+                  itemBuilder: (_) => [
+                    PopupMenuItem(value: 'import', child: Text(AppLocalizations.of(context)!.rewriteMenuImport)),
+                    PopupMenuItem(value: 'export', child: Text(AppLocalizations.of(context)!.rewriteMenuExportAll)),
+                    PopupMenuItem(value: 'select', child: Text(AppLocalizations.of(context)!.rewriteMenuBatchSelect)),
                     PopupMenuDivider(),
-                    PopupMenuItem(value: 'refresh', child: Text('重新载入')),
+                    PopupMenuItem(value: 'refresh', child: Text(AppLocalizations.of(context)!.rewriteMenuReload)),
                   ],
                 ),
               ],
@@ -836,7 +838,7 @@ class _RewritePageState extends State<RewritePage> {
               foregroundColor: inkOnAccent(accent),
               onPressed: () => _openEditor(),
               icon: const Icon(Icons.add_rounded),
-              label: const Text('新建规则',
+              label: Text(AppLocalizations.of(context)!.rewriteNewRuleBtn,
                   style: TextStyle(fontWeight: FontWeight.w700)),
             )
           : null,
@@ -844,8 +846,8 @@ class _RewritePageState extends State<RewritePage> {
           ? const Center(child: CircularProgressIndicator())
           : !_loaded
               ? RulesLoadErrorView(
-                  title: '加载重写规则失败',
-                  message: _loadError ?? '请确认本地抓包内核运行正常后重试。',
+                  title: AppLocalizations.of(context)!.rewriteLoadFailTitle,
+                  message: _loadError ?? AppLocalizations.of(context)!.throttleLoadFailSub,
                   onRetry: _load,
                 )
               : Column(
@@ -856,12 +858,12 @@ class _RewritePageState extends State<RewritePage> {
                       child: TextField(
                         controller: _searchCtrl,
                         decoration: InputDecoration(
-                          hintText: '搜索规则名称 / URL / 过滤表达式 / 文件夹…',
+                          hintText: AppLocalizations.of(context)!.rewriteSearchHint,
                           prefixIcon:
                               const Icon(Icons.search_rounded, size: 19),
                           suffixIcon: _searchQuery.isNotEmpty
                               ? IconButton(
-                                  tooltip: '清除搜索',
+                                  tooltip: AppLocalizations.of(context)!.commonClearSearch,
                                   icon: const Icon(Icons.clear_rounded,
                                       size: 18),
                                   onPressed: () {
@@ -900,7 +902,7 @@ class _RewritePageState extends State<RewritePage> {
                             const SizedBox(width: 8),
                             Expanded(
                               child: Text(
-                                '重写总开关已禁用，下方规则暂不生效（仍可编辑与启停）。',
+                                AppLocalizations.of(context)!.rewriteMasterOffBanner,
                                 style: TextStyle(
                                   fontSize: 12,
                                   color: theme.colorScheme.onSurfaceVariant,
@@ -919,10 +921,10 @@ class _RewritePageState extends State<RewritePage> {
                           padding: const EdgeInsets.symmetric(
                               horizontal: 14, vertical: 4),
                           children: [
-                            _folderChip('__ALL__', '全部 (${_rules.length})'),
+                            _folderChip('__ALL__', AppLocalizations.of(context)!.commonAllCount(_rules.length)),
                             _folderChip(
                               '',
-                              '根目录 (${_rules.where((r) => effectiveRewriteFolder(r, _cfg.folders).isEmpty).length})',
+                              AppLocalizations.of(context)!.commonRootCount(_rules.where((r) => effectiveRewriteFolder(r, _cfg.folders).isEmpty).length),
                             ),
                             ..._cfg.folders.map((f) {
                               final inF = _rules
@@ -945,8 +947,8 @@ class _RewritePageState extends State<RewritePage> {
                                 padding: const EdgeInsets.all(28),
                                 child: Text(
                                   _searchQuery.trim().isNotEmpty
-                                      ? '没有匹配「${_searchQuery.trim()}」的重写规则。'
-                                      : '暂无重写规则。\n支持「替换请求 / 替换响应 / 重定向 / 修改请求 / 修改响应」全部 5 种桌面端重写类型、变量助手、修改助手与 .config 导入导出。',
+                                      ? AppLocalizations.of(context)!.rewriteNoMatchQuery(_searchQuery.trim())
+                                      : AppLocalizations.of(context)!.rewriteEmptySub,
                                   textAlign: TextAlign.center,
                                   style: TextStyle(
                                     fontSize: 13.5,
@@ -1093,19 +1095,19 @@ class _RewritePageState extends State<RewritePage> {
                           await _deleteRules([r]);
                       }
                     },
-                    itemBuilder: (_) => const [
-                      PopupMenuItem(value: 'edit', child: Text('编辑')),
-                      PopupMenuItem(value: 'rename', child: Text('重命名')),
-                      PopupMenuItem(value: 'dup', child: Text('复制副本')),
-                      PopupMenuItem(value: 'move', child: Text('移动到文件夹…')),
+                    itemBuilder: (_) => [
+                      PopupMenuItem(value: 'edit', child: Text(AppLocalizations.of(context)!.commonEdit)),
+                      PopupMenuItem(value: 'rename', child: Text(AppLocalizations.of(context)!.historyMenuRename)),
+                      PopupMenuItem(value: 'dup', child: Text(AppLocalizations.of(context)!.throttleMenuDuplicate)),
+                      PopupMenuItem(value: 'move', child: Text(AppLocalizations.of(context)!.rewriteBatchMoveMenu)),
                       PopupMenuDivider(),
-                      PopupMenuItem(value: 'up', child: Text('上移优先级')),
-                      PopupMenuItem(value: 'down', child: Text('下移优先级')),
-                      PopupMenuItem(value: 'export', child: Text('导出此规则 (.config)')),
+                      PopupMenuItem(value: 'up', child: Text(AppLocalizations.of(context)!.gatewayMenuMoveUp)),
+                      PopupMenuItem(value: 'down', child: Text(AppLocalizations.of(context)!.gatewayMenuMoveDown)),
+                      PopupMenuItem(value: 'export', child: Text(AppLocalizations.of(context)!.rewriteMenuExportOne)),
                       PopupMenuDivider(),
                       PopupMenuItem(
                         value: 'del',
-                        child: Text('删除',
+                        child: Text(AppLocalizations.of(context)!.commonDelete,
                             style: TextStyle(color: Color(0xFFDC2626))),
                       ),
                     ],
@@ -1154,13 +1156,14 @@ class _RewritePageState extends State<RewritePage> {
           label,
           style: TextStyle(
             fontSize: 12,
-            fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+            fontWeight: FontWeight.w600,
             color: selected ? inkOnAccent(accent) : null,
           ),
         ),
         selected: selected,
         selectedColor: accent,
         showCheckmark: false,
+        chipAnimationStyle: kQingChipNoJumpAnimation,
         visualDensity: VisualDensity.compact,
         onSelected: (_) => setState(() => _selectedFolder = key),
       ),
@@ -1199,22 +1202,22 @@ class _RewriteEditorSheetState extends State<_RewriteEditorSheet> {
     'OPTIONS',
   ];
 
-  static const _typeDefs = [
-    ('replaceResponse', '替换响应'),
-    ('replaceRequest', '替换请求'),
-    ('redirect', '重定向'),
-    ('modifyResponse', '修改响应'),
-    ('modifyRequest', '修改请求'),
+  static List<(String, String)> get _typeDefs => [
+    ('replaceResponse', LocaleController.currentL10n.rewriteTypeReplaceResp),
+    ('replaceRequest', LocaleController.currentL10n.rewriteTypeReplaceReq),
+    ('redirect', LocaleController.currentL10n.rewriteTypeRedirect),
+    ('modifyResponse', LocaleController.currentL10n.rewriteTypeModifyResp),
+    ('modifyRequest', LocaleController.currentL10n.rewriteTypeModifyReq),
   ];
 
-  static const _bodyTypeOpts = [
-    ('text', '文本'),
+  static List<(String, String)> get _bodyTypeOpts => [
+    ('text', LocaleController.currentL10n.rewriteBodyModeText),
     ('json', 'JSON'),
     ('xml', 'XML'),
     ('html', 'HTML'),
-    ('empty', '空正文'),
-    ('file', '本地文件'),
-    ('dynamic', '动态模板'),
+    ('empty', LocaleController.currentL10n.rewriteBodyModeEmpty),
+    ('file', LocaleController.currentL10n.rewriteBodyModeFile),
+    ('dynamic', LocaleController.currentL10n.rewriteBodyModeDyn),
   ];
 
   late String _type;
@@ -1292,7 +1295,7 @@ class _RewriteEditorSheetState extends State<_RewriteEditorSheet> {
         ? '*'
         : (pf.url.contains('?') ? '${pf.url.split('?').first}*' : pf.url);
     _nameCtrl = TextEditingController(
-      text: e?.name ?? (pf != null ? '重写 ${pf.host}${pf.path}' : ''),
+      text: e?.name ?? (pf != null ? LocaleController.currentL10n.rewriteDefaultNamePrefix('${pf.host}${pf.path}') : ''),
     );
     _urlCtrl = TextEditingController(text: e?.urlPattern ?? prefillUrl);
     _filterCtrl = TextEditingController(text: e?.filter ?? '');
@@ -1402,7 +1405,7 @@ class _RewriteEditorSheetState extends State<_RewriteEditorSheet> {
     if (expr.isEmpty) {
       setState(() {
         _filterCheckOk = false;
-        _filterCheckMsg = '请输入过滤表达式';
+        _filterCheckMsg = LocaleController.currentL10n.breakpointFilterEnterExpr;
       });
       return;
     }
@@ -1412,7 +1415,7 @@ class _RewriteEditorSheetState extends State<_RewriteEditorSheet> {
       if (!mounted) return;
       setState(() {
         _filterCheckOk = err == null;
-        _filterCheckMsg = err ?? '表达式语法校验通过';
+        _filterCheckMsg = err ?? LocaleController.currentL10n.breakpointFilterValidOk;
       });
     } finally {
       if (mounted) setState(() => _validating = false);
@@ -1426,7 +1429,7 @@ class _RewriteEditorSheetState extends State<_RewriteEditorSheet> {
       if (!mounted) return;
       if (picked['ok'] != true) {
         if (picked['cancelled'] != true) {
-          _snack((picked['error'] as String?) ?? '读取文件失败');
+          _snack((picked['error'] as String?) ?? LocaleController.currentL10n.historyReadFileFail(''));
         }
         return;
       }
@@ -1441,9 +1444,9 @@ class _RewriteEditorSheetState extends State<_RewriteEditorSheet> {
           _bodyOn = true;
           _bodyType = 'file';
         });
-        _snack('文件已上传至内核并关联路径（${up['name']} · ${up['size']} B）');
+        _snack(LocaleController.currentL10n.rewriteFileUploaded('${up['name']}', '${up['size']}'));
       } else {
-        _snack((up['error'] as String?) ?? '上传文件失败');
+        _snack((up['error'] as String?) ?? LocaleController.currentL10n.rewriteFileUploadFail);
       }
     } finally {
       if (mounted) setState(() => _uploading = false);
@@ -1455,7 +1458,7 @@ class _RewriteEditorSheetState extends State<_RewriteEditorSheet> {
     if (!mounted) return;
     final parsed = parseClipboardHeaders(data?.text ?? '');
     if (parsed.isEmpty) {
-      _snack('剪贴板中未识别到有效 Header（支持 Name: Value 或 JSON）');
+      _snack(LocaleController.currentL10n.rewriteClipNoHeaders);
       return;
     }
     setState(() {
@@ -1466,18 +1469,18 @@ class _RewriteEditorSheetState extends State<_RewriteEditorSheet> {
       }
       _headerRows.addAll(parsed);
     });
-    _snack('已粘贴 ${parsed.length} 条头部');
+    _snack(LocaleController.currentL10n.rewritePastedHeaders(parsed.length));
   }
 
   Future<void> _copyHeadersToClipboard() async {
     final nonEmpty =
         _headerRows.where((r) => r.name.trim().isNotEmpty).toList();
     if (nonEmpty.isEmpty) {
-      _snack('当前没有可复制的头部');
+      _snack(LocaleController.currentL10n.rewriteNoHeadersToCopy);
       return;
     }
     await Clipboard.setData(ClipboardData(text: serializeHeaderRows(nonEmpty)));
-    if (mounted) _snack('已复制 ${nonEmpty.length} 条头部');
+    if (mounted) _snack(LocaleController.currentL10n.rewriteCopiedHeaders(nonEmpty.length));
   }
 
   Future<void> _openDynamicAssist() async {
@@ -1548,11 +1551,11 @@ class _RewriteEditorSheetState extends State<_RewriteEditorSheet> {
           height: 420,
           child: Column(
             children: [
-              const Padding(
+              Padding(
                 padding: EdgeInsets.fromLTRB(16, 4, 16, 8),
                 child: Align(
                   alignment: Alignment.centerLeft,
-                  child: Text('选择 HTTP 状态码',
+                  child: Text(AppLocalizations.of(ctx)!.rewritePickHttpStatus,
                       style: TextStyle(
                           fontSize: 15.5, fontWeight: FontWeight.w700)),
                 ),
@@ -1590,7 +1593,7 @@ class _RewriteEditorSheetState extends State<_RewriteEditorSheet> {
     final pat = _urlCtrl.text.trim();
     if (_useFilter) {
       if (filterExpr.isEmpty) {
-        _snack('请填写过滤表达式，或切回标准 URL 匹配');
+        _snack(LocaleController.currentL10n.rewriteErrNeedFilterOrStd);
         return;
       }
       final err = await widget.api.validateFilter(filterExpr);
@@ -1600,36 +1603,36 @@ class _RewriteEditorSheetState extends State<_RewriteEditorSheet> {
           _filterCheckOk = false;
           _filterCheckMsg = err;
         });
-        _snack('过滤表达式有误：$err');
+        _snack(LocaleController.currentL10n.breakpointErrFilterSyntax(err));
         return;
       }
     } else if (pat.isEmpty) {
-      _snack('请填写 URL 匹配规则');
+      _snack(LocaleController.currentL10n.rewriteErrNeedUrlRule);
       return;
     }
 
     if (_type == 'redirect' && _redirectToCtrl.text.trim().isEmpty) {
-      _snack('请填写重定向目标 URL（例如 https://new.example.com/*）');
+      _snack(LocaleController.currentL10n.rewriteErrNeedRedirectTo);
       return;
     }
 
     if (_isReplaceType) {
-      final side = _type == 'replaceRequest' ? '请求' : '响应';
+      final side = _type == 'replaceRequest' ? LocaleController.currentL10n.rewriteSideReq : LocaleController.currentL10n.rewriteSideResp;
       if (!_lineOn && !_headersOn && !_bodyOn) {
-        _snack('请至少启用一项：$side行 / $side头 / $side体');
+        _snack(LocaleController.currentL10n.rewriteErrEnableOnePart(side));
         return;
       }
       if (_type == 'replaceResponse' && _lineOn) {
         final code = int.tryParse(_statusCtrl.text.trim());
         if (code == null || code < 100 || code > 599) {
           setState(() => _replaceTab = 'line');
-          _snack('响应状态码需为 100~599 之间的整数');
+          _snack(LocaleController.currentL10n.rewriteErrStatusRange);
           return;
         }
       }
       if (_bodyOn && _bodyType == 'file' && _bodyCtrl.text.trim().isEmpty) {
         setState(() => _replaceTab = 'body');
-        _snack('请选择或填写本地文件路径');
+        _snack(LocaleController.currentL10n.rewriteErrNeedFilePath);
         return;
       }
       if (_bodyOn && _bodyType == 'dynamic') {
@@ -1658,7 +1661,7 @@ class _RewriteEditorSheetState extends State<_RewriteEditorSheet> {
         if (vr.errorScope != null) {
           setState(() => _modTab = vr.errorScope!);
         }
-        _snack(vr.error ?? '请检查修改操作项');
+        _snack(vr.error ?? LocaleController.currentL10n.rewriteErrCheckMods);
         return;
       }
       finalMods = vr.mods;
@@ -1739,7 +1742,7 @@ class _RewriteEditorSheetState extends State<_RewriteEditorSheet> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              widget.existing == null ? '新建重写规则' : '编辑重写规则',
+              widget.existing == null ? AppLocalizations.of(context)!.rewriteEditorNewTitle : AppLocalizations.of(context)!.rewriteEditorEditTitle,
               style:
                   const TextStyle(fontSize: 16.5, fontWeight: FontWeight.w700),
             ),
@@ -1752,9 +1755,9 @@ class _RewriteEditorSheetState extends State<_RewriteEditorSheet> {
                   flex: 2,
                   child: TextField(
                     controller: _nameCtrl,
-                    decoration: const InputDecoration(
-                      labelText: '规则名称',
-                      hintText: '例：Mock 用户信息接口',
+                    decoration: InputDecoration(
+                      labelText: AppLocalizations.of(context)!.gatewayRuleNameLabel,
+                      hintText: AppLocalizations.of(context)!.rewriteEditorNameHint,
                       isDense: true,
                       border: OutlineInputBorder(),
                     ),
@@ -1766,13 +1769,13 @@ class _RewriteEditorSheetState extends State<_RewriteEditorSheet> {
                     child: DropdownButtonFormField<String>(
                       initialValue: _folder,
                       isExpanded: true,
-                      decoration: const InputDecoration(
-                        labelText: '文件夹',
+                      decoration: InputDecoration(
+                        labelText: AppLocalizations.of(context)!.gatewayFolderLabel,
                         isDense: true,
                         border: OutlineInputBorder(),
                       ),
                       items: [
-                        const DropdownMenuItem(value: '', child: Text('根目录')),
+                        DropdownMenuItem(value: '', child: Text(AppLocalizations.of(context)!.gatewayRootShort)),
                         ...widget.folders.map((f) => DropdownMenuItem(
                             value: f,
                             child: Text(f, overflow: TextOverflow.ellipsis))),
@@ -1786,7 +1789,7 @@ class _RewriteEditorSheetState extends State<_RewriteEditorSheet> {
             const SizedBox(height: 12),
 
             // 5 大重写类型选择器
-            const Text('重写类型',
+            Text(AppLocalizations.of(context)!.rewriteEditorTypeLabel,
                 style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700)),
             const SizedBox(height: 6),
             Wrap(
@@ -1796,6 +1799,8 @@ class _RewriteEditorSheetState extends State<_RewriteEditorSheet> {
                 ..._typeDefs.map((t) => ChoiceChip(
                       label: Text(t.$2, style: const TextStyle(fontSize: 12)),
                       selected: _type == t.$1,
+                      showCheckmark: false,
+                      chipAnimationStyle: kQingChipNoJumpAnimation,
                       onSelected: (_) => setState(() {
                         _type = t.$1;
                         if (_type == 'modifyResponse' && _modTab == 'query') {
@@ -1805,8 +1810,10 @@ class _RewriteEditorSheetState extends State<_RewriteEditorSheet> {
                     )),
                 if (widget.existing != null && widget.existing!.type.isEmpty)
                   ChoiceChip(
-                    label: const Text('旧单目标', style: TextStyle(fontSize: 12)),
+                    label: Text(AppLocalizations.of(context)!.rewriteLegacySingleTarget, style: const TextStyle(fontSize: 12)),
                     selected: _type.isEmpty,
+                    showCheckmark: false,
+                    chipAnimationStyle: kQingChipNoJumpAnimation,
                     onSelected: (_) => setState(() => _type = ''),
                   ),
               ],
@@ -1816,20 +1823,24 @@ class _RewriteEditorSheetState extends State<_RewriteEditorSheet> {
             // 匹配条件
             Row(
               children: [
-                const Text('匹配条件',
+                Text(AppLocalizations.of(context)!.rewriteMatchCondLabel,
                     style:
                         TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700)),
                 const Spacer(),
                 ChoiceChip(
-                  label: const Text('标准匹配', style: TextStyle(fontSize: 11.5)),
+                  label: Text(AppLocalizations.of(context)!.rewriteMatchStdBtn, style: const TextStyle(fontSize: 11.5)),
                   selected: !_useFilter,
+                  showCheckmark: false,
+                  chipAnimationStyle: kQingChipNoJumpAnimation,
                   visualDensity: VisualDensity.compact,
                   onSelected: (_) => setState(() => _useFilter = false),
                 ),
                 const SizedBox(width: 6),
                 ChoiceChip(
-                  label: const Text('高级表达式', style: TextStyle(fontSize: 11.5)),
+                  label: Text(AppLocalizations.of(context)!.rewriteMatchAdvBtn, style: const TextStyle(fontSize: 11.5)),
                   selected: _useFilter,
+                  showCheckmark: false,
+                  chipAnimationStyle: kQingChipNoJumpAnimation,
                   visualDensity: VisualDensity.compact,
                   onSelected: (_) => setState(() => _useFilter = true),
                 ),
@@ -1844,8 +1855,8 @@ class _RewriteEditorSheetState extends State<_RewriteEditorSheet> {
                     child: DropdownButtonFormField<String>(
                       initialValue: _method,
                       isExpanded: true,
-                      decoration: const InputDecoration(
-                        labelText: '方法',
+                      decoration: InputDecoration(
+                        labelText: AppLocalizations.of(context)!.captureListMethodLabel,
                         isDense: true,
                         border: OutlineInputBorder(),
                       ),
@@ -1861,16 +1872,16 @@ class _RewriteEditorSheetState extends State<_RewriteEditorSheet> {
                     child: DropdownButtonFormField<String>(
                       initialValue: _matchType,
                       isExpanded: true,
-                      decoration: const InputDecoration(
-                        labelText: '匹配维度',
+                      decoration: InputDecoration(
+                        labelText: AppLocalizations.of(context)!.breakpointMatchDimLabel,
                         isDense: true,
                         border: OutlineInputBorder(),
                       ),
-                      items: const [
-                        DropdownMenuItem(value: 'any', child: Text('默认(URL)')),
-                        DropdownMenuItem(value: 'url', child: Text('完整 URL')),
-                        DropdownMenuItem(value: 'host', child: Text('仅域名')),
-                        DropdownMenuItem(value: 'regex', child: Text('正则表达式')),
+                      items: [
+                        DropdownMenuItem(value: 'any', child: Text(AppLocalizations.of(context)!.breakpointDimAny)),
+                        DropdownMenuItem(value: 'url', child: Text(AppLocalizations.of(context)!.breakpointDimUrl)),
+                        DropdownMenuItem(value: 'host', child: Text(AppLocalizations.of(context)!.breakpointDimHost)),
+                        DropdownMenuItem(value: 'regex', child: Text(AppLocalizations.of(context)!.breakpointDimRegex)),
                       ],
                       onChanged: (v) =>
                           setState(() => _matchType = v ?? 'any'),
@@ -1882,8 +1893,8 @@ class _RewriteEditorSheetState extends State<_RewriteEditorSheet> {
               TextField(
                 controller: _urlCtrl,
                 style: const TextStyle(fontSize: 12.5, fontFamily: 'monospace'),
-                decoration: const InputDecoration(
-                  labelText: 'URL / 域名匹配表达式',
+                decoration: InputDecoration(
+                  labelText: AppLocalizations.of(context)!.rewriteUrlMatchExpr,
                   hintText: '*api.example.com/v1/*',
                   isDense: true,
                   border: OutlineInputBorder(),
@@ -1893,7 +1904,7 @@ class _RewriteEditorSheetState extends State<_RewriteEditorSheet> {
                 SwitchListTile(
                   dense: true,
                   contentPadding: EdgeInsets.zero,
-                  title: const Text('启用通配符（* 任意字符，? 单字符）',
+                  title: Text(AppLocalizations.of(context)!.rewriteWildcardHelp,
                       style: TextStyle(fontSize: 12.5)),
                   value: _wildcard,
                   onChanged: (v) => setState(() => _wildcard = v),
@@ -1904,9 +1915,9 @@ class _RewriteEditorSheetState extends State<_RewriteEditorSheet> {
                 minLines: 2,
                 maxLines: 4,
                 style: const TextStyle(fontSize: 12, fontFamily: 'monospace'),
-                decoration: const InputDecoration(
-                  labelText: '过滤表达式 (Filter)',
-                  hintText: '例：host == "api.example.com" && method == "POST"',
+                decoration: InputDecoration(
+                  labelText: AppLocalizations.of(context)!.breakpointFilterExprLabel,
+                  hintText: AppLocalizations.of(context)!.rewriteFilterHint,
                   border: OutlineInputBorder(),
                 ),
               ),
@@ -1916,7 +1927,7 @@ class _RewriteEditorSheetState extends State<_RewriteEditorSheet> {
                   OutlinedButton.icon(
                     onPressed: _validating ? null : _validateFilterExpr,
                     icon: const Icon(Icons.check_circle_outline, size: 16),
-                    label: Text(_validating ? '校验中…' : '校验表达式'),
+                    label: Text(_validating ? AppLocalizations.of(context)!.breakpointValidating : AppLocalizations.of(context)!.breakpointValidateExpr),
                   ),
                   const SizedBox(width: 8),
                   if (_filterCheckMsg != null)
@@ -1960,7 +1971,7 @@ class _RewriteEditorSheetState extends State<_RewriteEditorSheet> {
                   padding: const EdgeInsets.symmetric(vertical: 12),
                 ),
                 onPressed: _save,
-                child: Text(widget.existing == null ? '添加规则' : '保存规则',
+                child: Text(widget.existing == null ? AppLocalizations.of(context)!.rewriteAddRuleBtn : AppLocalizations.of(context)!.rewriteSaveRuleBtn,
                     style: const TextStyle(fontWeight: FontWeight.w700)),
               ),
             ),
@@ -1977,8 +1988,8 @@ class _RewriteEditorSheetState extends State<_RewriteEditorSheet> {
         TextField(
           controller: _redirectToCtrl,
           style: const TextStyle(fontSize: 12.5, fontFamily: 'monospace'),
-          decoration: const InputDecoration(
-            labelText: '重定向目标 URL（以 /* 结尾自动拼接子路径与参数）',
+          decoration: InputDecoration(
+            labelText: AppLocalizations.of(context)!.rewriteRedirectToLabel,
             hintText: 'https://staging.example.com/*',
             isDense: true,
             border: OutlineInputBorder(),
@@ -1988,8 +1999,8 @@ class _RewriteEditorSheetState extends State<_RewriteEditorSheet> {
         TextField(
           controller: _redirectExcludeCtrl,
           style: const TextStyle(fontSize: 12.5, fontFamily: 'monospace'),
-          decoration: const InputDecoration(
-            labelText: '排除 URL（可选，支持 * 通配）',
+          decoration: InputDecoration(
+            labelText: AppLocalizations.of(context)!.rewriteRedirectExLabel,
             hintText: '*health*',
             isDense: true,
             border: OutlineInputBorder(),
@@ -1998,7 +2009,7 @@ class _RewriteEditorSheetState extends State<_RewriteEditorSheet> {
         SwitchListTile(
           dense: true,
           contentPadding: EdgeInsets.zero,
-          title: const Text('保留原始 Host 请求头 (preserveHost)',
+          title: Text(AppLocalizations.of(context)!.rewritePreserveHost,
               style: TextStyle(fontSize: 12.5)),
           value: _preserveHost,
           onChanged: (v) => setState(() => _preserveHost = v),
@@ -2023,6 +2034,8 @@ class _RewriteEditorSheetState extends State<_RewriteEditorSheet> {
         style: const TextStyle(fontSize: 12),
       ),
       selected: selected,
+      showCheckmark: false,
+      chipAnimationStyle: kQingChipNoJumpAnimation,
       visualDensity: VisualDensity.compact,
       onSelected: (_) => onTap(),
     );
@@ -2030,7 +2043,7 @@ class _RewriteEditorSheetState extends State<_RewriteEditorSheet> {
 
   Widget _buildReplaceSection(
       {required bool isRequest, required Color accent}) {
-    final side = isRequest ? '请求' : '响应';
+    final side = isRequest ? AppLocalizations.of(context)!.rewriteSideReq : AppLocalizations.of(context)!.rewriteSideResp;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -2038,19 +2051,19 @@ class _RewriteEditorSheetState extends State<_RewriteEditorSheet> {
           spacing: 6,
           children: [
             _partTabChip(
-              label: '$side行',
+              label: AppLocalizations.of(context)!.rewritePartLine(side),
               selected: _replaceTab == 'line',
               activeDot: _lineOn,
               onTap: () => setState(() => _replaceTab = 'line'),
             ),
             _partTabChip(
-              label: '$side头',
+              label: AppLocalizations.of(context)!.rewritePartHeaders(side),
               selected: _replaceTab == 'header',
               activeDot: _headersOn,
               onTap: () => setState(() => _replaceTab = 'header'),
             ),
             _partTabChip(
-              label: '$side体',
+              label: AppLocalizations.of(context)!.rewritePartBody(side),
               selected: _replaceTab == 'body',
               activeDot: _bodyOn,
               onTap: () => setState(() => _replaceTab = 'body'),
@@ -2063,7 +2076,7 @@ class _RewriteEditorSheetState extends State<_RewriteEditorSheet> {
           SwitchListTile(
             dense: true,
             contentPadding: EdgeInsets.zero,
-            title: Text('启用替换$side行',
+            title: Text(AppLocalizations.of(context)!.rewriteEnableReplaceLine(side),
                 style: const TextStyle(
                     fontSize: 13.5, fontWeight: FontWeight.w700)),
             value: _lineOn,
@@ -2079,14 +2092,14 @@ class _RewriteEditorSheetState extends State<_RewriteEditorSheet> {
                       initialValue:
                           _methods.contains(_reqMethod) ? _reqMethod : '',
                       isExpanded: true,
-                      decoration: const InputDecoration(
-                        labelText: '新方法',
+                      decoration: InputDecoration(
+                        labelText: AppLocalizations.of(context)!.rewriteNewMethod,
                         isDense: true,
                         border: OutlineInputBorder(),
                       ),
                       items: _methods
                           .map((m) => DropdownMenuItem(
-                              value: m, child: Text(m.isEmpty ? '保持' : m)))
+                              value: m, child: Text(m.isEmpty ? AppLocalizations.of(context)!.rewriteKeep : m)))
                           .toList(),
                       onChanged: (v) => setState(() => _reqMethod = v ?? ''),
                     ),
@@ -2097,8 +2110,8 @@ class _RewriteEditorSheetState extends State<_RewriteEditorSheet> {
                       controller: _reqPathCtrl,
                       style: const TextStyle(
                           fontSize: 12.5, fontFamily: 'monospace'),
-                      decoration: const InputDecoration(
-                        labelText: '新路径（可含查询串，留空保持）',
+                      decoration: InputDecoration(
+                        labelText: AppLocalizations.of(context)!.rewriteNewPath,
                         hintText: '/api/v2/test?debug=1',
                         isDense: true,
                         border: OutlineInputBorder(),
@@ -2114,8 +2127,8 @@ class _RewriteEditorSheetState extends State<_RewriteEditorSheet> {
                     child: TextField(
                       controller: _statusCtrl,
                       keyboardType: TextInputType.number,
-                      decoration: const InputDecoration(
-                        labelText: '响应状态码 (100~599)',
+                      decoration: InputDecoration(
+                        labelText: AppLocalizations.of(context)!.rewriteRespStatusRange,
                         isDense: true,
                         border: OutlineInputBorder(),
                       ),
@@ -2124,7 +2137,7 @@ class _RewriteEditorSheetState extends State<_RewriteEditorSheet> {
                   const SizedBox(width: 8),
                   OutlinedButton(
                     onPressed: _openStatusPicker,
-                    child: const Text('全部状态码'),
+                    child: Text(AppLocalizations.of(context)!.rewriteAllStatusCodes),
                   ),
                 ],
               ),
@@ -2158,7 +2171,7 @@ class _RewriteEditorSheetState extends State<_RewriteEditorSheet> {
           SwitchListTile(
             dense: true,
             contentPadding: EdgeInsets.zero,
-            title: Text('启用替换$side头（整体替换，留空即清空全部头）',
+            title: Text(AppLocalizations.of(context)!.rewriteEnableReplaceHeaders(side),
                 style: const TextStyle(
                     fontSize: 13.5, fontWeight: FontWeight.w700)),
             value: _headersOn,
@@ -2180,28 +2193,28 @@ class _RewriteEditorSheetState extends State<_RewriteEditorSheet> {
                   onPressed: () =>
                       setState(() => _headerRows.add(RewriteHeaderRow())),
                   icon: const Icon(Icons.add_rounded, size: 16),
-                  label: Text('添加$side头', style: const TextStyle(fontSize: 12)),
+                  label: Text(AppLocalizations.of(context)!.rewriteAddSideHeader(side), style: const TextStyle(fontSize: 12)),
                 ),
                 OutlinedButton.icon(
                   style: OutlinedButton.styleFrom(
                       visualDensity: VisualDensity.compact),
                   onPressed: _pasteHeadersFromClipboard,
                   icon: const Icon(Icons.content_paste_rounded, size: 15),
-                  label: const Text('粘贴', style: TextStyle(fontSize: 12)),
+                  label: Text(AppLocalizations.of(context)!.rewritePaste, style: const TextStyle(fontSize: 12)),
                 ),
                 OutlinedButton.icon(
                   style: OutlinedButton.styleFrom(
                       visualDensity: VisualDensity.compact),
                   onPressed: _copyHeadersToClipboard,
                   icon: const Icon(Icons.copy_rounded, size: 15),
-                  label: const Text('复制', style: TextStyle(fontSize: 12)),
+                  label: Text(AppLocalizations.of(context)!.commonCopy, style: const TextStyle(fontSize: 12)),
                 ),
               ],
             ),
             const SizedBox(height: 8),
             if (_headerRows.isEmpty)
               Text(
-                '当前列表为空，保存后将清空全部$side头（Content-Length 自动重算）。',
+                AppLocalizations.of(context)!.rewriteEmptyHeadersWarn(side),
                 style: TextStyle(
                   fontSize: 12,
                   color: Theme.of(context).colorScheme.onSurfaceVariant,
@@ -2222,8 +2235,8 @@ class _RewriteEditorSheetState extends State<_RewriteEditorSheet> {
                           onChanged: (v) => row.name = v,
                           style: const TextStyle(
                               fontSize: 12, fontFamily: 'monospace'),
-                          decoration: const InputDecoration(
-                            labelText: 'Header 名称',
+                          decoration: InputDecoration(
+                            labelText: AppLocalizations.of(context)!.rewriteHeaderName,
                             isDense: true,
                             border: OutlineInputBorder(),
                           ),
@@ -2238,15 +2251,15 @@ class _RewriteEditorSheetState extends State<_RewriteEditorSheet> {
                           onChanged: (v) => row.value = v,
                           style: const TextStyle(
                               fontSize: 12, fontFamily: 'monospace'),
-                          decoration: const InputDecoration(
-                            labelText: 'Header 值',
+                          decoration: InputDecoration(
+                            labelText: AppLocalizations.of(context)!.rewriteHeaderValue,
                             isDense: true,
                             border: OutlineInputBorder(),
                           ),
                         ),
                       ),
                       IconButton(
-                        tooltip: '删除此行',
+                        tooltip: AppLocalizations.of(context)!.breakpointDeleteRowTip,
                         icon: const Icon(Icons.close_rounded, size: 18),
                         onPressed: () =>
                             setState(() => _headerRows.removeAt(i)),
@@ -2260,7 +2273,7 @@ class _RewriteEditorSheetState extends State<_RewriteEditorSheet> {
           SwitchListTile(
             dense: true,
             contentPadding: EdgeInsets.zero,
-            title: Text('启用替换$side体',
+            title: Text(AppLocalizations.of(context)!.rewriteEnableReplaceBody(side),
                 style: const TextStyle(
                     fontSize: 13.5, fontWeight: FontWeight.w700)),
             value: _bodyOn,
@@ -2272,12 +2285,14 @@ class _RewriteEditorSheetState extends State<_RewriteEditorSheet> {
               runSpacing: 6,
               children: _bodyTypeOpts.map((opt) {
                 final label = opt.$1 == 'dynamic'
-                    ? (isRequest ? '动态请求' : '动态响应')
+                    ? (isRequest ? AppLocalizations.of(context)!.rewriteDynSideReq : AppLocalizations.of(context)!.rewriteDynSideResp)
                     : opt.$2;
                 return ChoiceChip(
                   label: Text(label, style: const TextStyle(fontSize: 12)),
                   visualDensity: VisualDensity.compact,
                   selected: _bodyType == opt.$1,
+                  showCheckmark: false,
+                  chipAnimationStyle: kQingChipNoJumpAnimation,
                   onSelected: (_) => setState(() => _bodyType = opt.$1),
                 );
               }).toList(),
@@ -2285,7 +2300,7 @@ class _RewriteEditorSheetState extends State<_RewriteEditorSheet> {
             const SizedBox(height: 8),
             if (_bodyType == 'empty')
               Text(
-                '命中后将把$side体替换为空内容（0 字节）。',
+                AppLocalizations.of(context)!.rewriteEmptyBodyWarn(side),
                 style: TextStyle(
                   fontSize: 12,
                   color: Theme.of(context).colorScheme.onSurfaceVariant,
@@ -2299,8 +2314,8 @@ class _RewriteEditorSheetState extends State<_RewriteEditorSheet> {
                       controller: _bodyCtrl,
                       style: const TextStyle(
                           fontSize: 12, fontFamily: 'monospace'),
-                      decoration: const InputDecoration(
-                        labelText: '本地文件路径（上传后自动填入）',
+                      decoration: InputDecoration(
+                        labelText: AppLocalizations.of(context)!.rewriteLocalFileLabel,
                         isDense: true,
                         border: OutlineInputBorder(),
                       ),
@@ -2316,13 +2331,13 @@ class _RewriteEditorSheetState extends State<_RewriteEditorSheet> {
                             child: CircularProgressIndicator(strokeWidth: 2),
                           )
                         : const Icon(Icons.upload_file_rounded, size: 17),
-                    label: const Text('选文件'),
+                    label: Text(AppLocalizations.of(context)!.rewritePickFileBtn),
                   ),
                 ],
               ),
               const SizedBox(height: 4),
               Text(
-                '协同模式下会自动将手机选中的文件上传至桌面端配置目录并关联绝对路径。',
+                AppLocalizations.of(context)!.rewriteCollabUploadTip,
                 style: TextStyle(
                   fontSize: 11.5,
                   color: Theme.of(context).colorScheme.onSurfaceVariant,
@@ -2338,12 +2353,12 @@ class _RewriteEditorSheetState extends State<_RewriteEditorSheet> {
                       onPressed: _openDynamicAssist,
                       icon: const Icon(Icons.auto_fix_high_rounded, size: 16),
                       label:
-                          const Text('变量助手', style: TextStyle(fontSize: 12)),
+                          Text(AppLocalizations.of(context)!.rewriteVarHelperBtn, style: const TextStyle(fontSize: 12)),
                     ),
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
-                        '合法 JSON 模板；支持 | list 输出数组',
+                        AppLocalizations.of(context)!.rewriteDynTplHint,
                         style: TextStyle(
                           fontSize: 11.5,
                           color: Theme.of(context).colorScheme.onSurfaceVariant,
@@ -2354,7 +2369,7 @@ class _RewriteEditorSheetState extends State<_RewriteEditorSheet> {
                 ),
                 const SizedBox(height: 6),
                 Text(
-                  '支持变量：{{req.data.*}}、{{req.json.*}}、{{req.form.*}}、{{req.query.*}}、{{req.headers.*}}、{{req.method}}、{{req.path}}、{{req.url}}、{{req.body}}',
+                  AppLocalizations.of(context)!.rewriteDynVarsSupported,
                   style: TextStyle(
                     fontSize: 11,
                     color: accent,
@@ -2370,8 +2385,8 @@ class _RewriteEditorSheetState extends State<_RewriteEditorSheet> {
                 style: const TextStyle(fontSize: 12, fontFamily: 'monospace'),
                 decoration: InputDecoration(
                   labelText: _bodyType == 'dynamic'
-                      ? (isRequest ? '动态请求 JSON 模板' : '动态响应 JSON 模板')
-                      : '$side体内容（留空 = 置空$side体）',
+                      ? (isRequest ? AppLocalizations.of(context)!.rewriteDynReqTplLabel : AppLocalizations.of(context)!.rewriteDynRespTplLabel)
+                      : AppLocalizations.of(context)!.rewriteSideBodyContentLabel(side),
                   hintText: _bodyType == 'dynamic'
                       ? '{"code":0,"success":{{req.data.waybill_no | list}}}'
                       : '{"code":0,"msg":"mock ok"}',
@@ -2409,10 +2424,10 @@ class _RewriteEditorSheetState extends State<_RewriteEditorSheet> {
 
   Widget _buildModifySection(
       {required bool isRequest, required Color accent}) {
-    final side = isRequest ? '请求' : '响应';
+    final side = isRequest ? AppLocalizations.of(context)!.rewriteSideReq : AppLocalizations.of(context)!.rewriteSideResp;
     final tabs = isRequest
-        ? [('query', '参数'), ('header', '请求头'), ('body', '请求体')]
-        : [('header', '响应头'), ('body', '响应体')];
+        ? [('query', AppLocalizations.of(context)!.rewriteModifyAssistScopeParam), ('header', AppLocalizations.of(context)!.rewriteModifyAssistScopeReqHeader), ('body', AppLocalizations.of(context)!.rewriteModifyAssistScopeReqBody)]
+        : [('header', AppLocalizations.of(context)!.rewriteModifyAssistScopeRespHeader), ('body', AppLocalizations.of(context)!.rewriteModifyAssistScopeRespBody)];
     if (!tabs.any((t) => t.$1 == _modTab)) {
       _modTab = tabs.first.$1;
     }
@@ -2442,9 +2457,9 @@ class _RewriteEditorSheetState extends State<_RewriteEditorSheet> {
     }
 
     final scopeTitle = switch (_modTab) {
-      'query' => 'URL 查询参数',
-      'header' => '$side头',
-      _ => '$side体',
+      'query' => AppLocalizations.of(context)!.rewriteUrlQueryParams,
+      'header' => AppLocalizations.of(context)!.rewritePartHeaders(side),
+      _ => AppLocalizations.of(context)!.rewritePartBody(side),
     };
 
     return Column(
@@ -2473,7 +2488,7 @@ class _RewriteEditorSheetState extends State<_RewriteEditorSheet> {
               ),
               onPressed: _openModifyAssist,
               icon: const Icon(Icons.tune_rounded, size: 16),
-              label: const Text('修改助手', style: TextStyle(fontSize: 12)),
+              label: Text(AppLocalizations.of(context)!.rewriteModHelperBtn, style: const TextStyle(fontSize: 12)),
             ),
           ],
         ),
@@ -2481,7 +2496,7 @@ class _RewriteEditorSheetState extends State<_RewriteEditorSheet> {
         SwitchListTile(
           dense: true,
           contentPadding: EdgeInsets.zero,
-          title: Text('启用修改$scopeTitle',
+          title: Text(AppLocalizations.of(context)!.rewriteEnableModScope(scopeTitle),
               style:
                   const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700)),
           value: scopeOn,
@@ -2492,7 +2507,7 @@ class _RewriteEditorSheetState extends State<_RewriteEditorSheet> {
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 8),
             child: Text(
-              '此部位修改未启用，开启上方开关或点「修改助手」从抓包点选字段。',
+              AppLocalizations.of(context)!.rewriteModScopeDisabledHint,
               style: TextStyle(
                 fontSize: 12,
                 color: Theme.of(context).colorScheme.onSurfaceVariant,
@@ -2512,7 +2527,7 @@ class _RewriteEditorSheetState extends State<_RewriteEditorSheet> {
                           RewriteModifyOp.blankForScope('body',
                               action: 'jsonSet'))),
                       icon: const Icon(Icons.data_object_rounded, size: 16),
-                      label: const Text('添加 JSON 字段',
+                      label: Text(AppLocalizations.of(context)!.rewriteAddJsonField,
                           style: TextStyle(fontSize: 12)),
                     ),
                     if (_type == 'modifyRequest') ...[
@@ -2523,7 +2538,7 @@ class _RewriteEditorSheetState extends State<_RewriteEditorSheet> {
                             RewriteModifyOp.blankForScope('body',
                                 action: 'formSet'))),
                         icon: const Icon(Icons.view_list_rounded, size: 16),
-                        label: const Text('添加表单字段',
+                        label: Text(AppLocalizations.of(context)!.rewriteAddFormField,
                             style: TextStyle(fontSize: 12)),
                       ),
                       FilledButton.tonalIcon(
@@ -2533,7 +2548,7 @@ class _RewriteEditorSheetState extends State<_RewriteEditorSheet> {
                             RewriteModifyOp.blankForScope('body',
                                 action: 'formJsonSet'))),
                         icon: const Icon(Icons.schema_outlined, size: 16),
-                        label: const Text('表单内嵌 JSON',
+                        label: Text(AppLocalizations.of(context)!.flowDetailEmbeddedJson,
                             style: TextStyle(fontSize: 12)),
                       ),
                     ],
@@ -2544,7 +2559,7 @@ class _RewriteEditorSheetState extends State<_RewriteEditorSheet> {
                           RewriteModifyOp.blankForScope('body',
                               action: 'textReplace'))),
                       icon: const Icon(Icons.find_replace_rounded, size: 16),
-                      label: const Text('添加文本/正则替换',
+                      label: Text(AppLocalizations.of(context)!.rewriteAddTextReplace,
                           style: TextStyle(fontSize: 12)),
                     ),
                   ]
@@ -2556,7 +2571,7 @@ class _RewriteEditorSheetState extends State<_RewriteEditorSheet> {
                           RewriteModifyOp.blankForScope(_modTab,
                               action: 'set'))),
                       icon: const Icon(Icons.add_rounded, size: 16),
-                      label: Text('添加$scopeTitle项',
+                      label: Text(AppLocalizations.of(context)!.rewriteAddScopeItem(scopeTitle),
                           style: const TextStyle(fontSize: 12)),
                     ),
                   ],
@@ -2564,7 +2579,7 @@ class _RewriteEditorSheetState extends State<_RewriteEditorSheet> {
           const SizedBox(height: 8),
           if (scopedEntries.isEmpty)
             Text(
-              '暂无$scopeTitle修改项，点击上方按钮添加。',
+              AppLocalizations.of(context)!.rewriteNoModItemsHint(scopeTitle),
               style: TextStyle(
                 fontSize: 12,
                 color: Theme.of(context).colorScheme.onSurfaceVariant,
@@ -2606,25 +2621,25 @@ class _RewriteEditorSheetState extends State<_RewriteEditorSheet> {
     final isReqRule = _type == 'modifyRequest';
     final actionOpts = isBody
         ? (isReqRule
-            ? const [
-                ('jsonSet', 'JSON 设置值'),
-                ('jsonRemove', 'JSON 删除'),
-                ('formSet', '表单设置字段'),
-                ('formReplace', '表单替换字段值'),
-                ('formRemove', '表单删除字段'),
-                ('formJsonSet', '表单内嵌 JSON 设置'),
-                ('formJsonRemove', '表单内嵌 JSON 删除'),
-                ('textReplace', '文本/正则替换'),
+            ? [
+                ('jsonSet', AppLocalizations.of(context)!.rewriteModifyAssistActJsonSet),
+                ('jsonRemove', AppLocalizations.of(context)!.rewriteModifyAssistActJsonRemove),
+                ('formSet', AppLocalizations.of(context)!.rewriteModifyAssistActFormSet),
+                ('formReplace', AppLocalizations.of(context)!.rewriteModifyAssistActFormReplace),
+                ('formRemove', AppLocalizations.of(context)!.rewriteModifyAssistActFormRemove),
+                ('formJsonSet', AppLocalizations.of(context)!.rewriteModifyAssistActFormJsonSet),
+                ('formJsonRemove', AppLocalizations.of(context)!.rewriteModifyAssistActFormJsonRemove),
+                ('textReplace', AppLocalizations.of(context)!.rewriteModifyAssistActTextReplace),
               ]
-            : const [
-                ('jsonSet', 'JSON 设置值'),
-                ('jsonRemove', 'JSON 删除'),
-                ('textReplace', '文本/正则替换'),
+            : [
+                ('jsonSet', AppLocalizations.of(context)!.rewriteModifyAssistActJsonSet),
+                ('jsonRemove', AppLocalizations.of(context)!.rewriteModifyAssistActJsonRemove),
+                ('textReplace', AppLocalizations.of(context)!.rewriteModifyAssistActTextReplace),
               ])
-        : const [
-            ('set', '设置（覆盖/新增）'),
-            ('replace', '局部替换'),
-            ('remove', '删除'),
+        : [
+            ('set', AppLocalizations.of(context)!.rewriteActSetOverwrite),
+            ('replace', AppLocalizations.of(context)!.rewriteModifyAssistActReplace),
+            ('remove', AppLocalizations.of(context)!.rewriteModifyAssistActRemove),
           ];
     final validAct = actionOpts.any((a) => a.$1 == op.action)
         ? op.action
@@ -2674,25 +2689,25 @@ class _RewriteEditorSheetState extends State<_RewriteEditorSheet> {
                     ),
                   ),
                   IconButton(
-                    tooltip: '上移',
+                    tooltip: AppLocalizations.of(context)!.gatewayMoveUpTip,
                     visualDensity: VisualDensity.compact,
                     icon: const Icon(Icons.arrow_upward_rounded, size: 17),
                     onPressed: onMoveUp,
                   ),
                   IconButton(
-                    tooltip: '下移',
+                    tooltip: AppLocalizations.of(context)!.rewriteMoveDownTip,
                     visualDensity: VisualDensity.compact,
                     icon: const Icon(Icons.arrow_downward_rounded, size: 17),
                     onPressed: onMoveDown,
                   ),
                   IconButton(
-                    tooltip: '复制一行',
+                    tooltip: AppLocalizations.of(context)!.rewriteDupRowTip,
                     visualDensity: VisualDensity.compact,
                     icon: const Icon(Icons.copy_rounded, size: 16),
                     onPressed: onDup,
                   ),
                   IconButton(
-                    tooltip: '删除此操作',
+                    tooltip: AppLocalizations.of(context)!.rewriteDeleteOpTip,
                     visualDensity: VisualDensity.compact,
                     icon: const Icon(Icons.delete_outline_rounded, size: 18),
                     onPressed: onDel,
@@ -2712,8 +2727,8 @@ class _RewriteEditorSheetState extends State<_RewriteEditorSheet> {
                         fontSize: 12,
                         fontFamily: 'monospace',
                       ),
-                      decoration: const InputDecoration(
-                        labelText: '外层表单字段名（如 data / payload / devDetail）',
+                      decoration: InputDecoration(
+                        labelText: AppLocalizations.of(context)!.rewriteOuterFormHintFull,
                         isDense: true,
                         border: OutlineInputBorder(),
                       ),
@@ -2728,8 +2743,8 @@ class _RewriteEditorSheetState extends State<_RewriteEditorSheet> {
                         const TextStyle(fontSize: 12, fontFamily: 'monospace'),
                     decoration: InputDecoration(
                       labelText: op.action == 'formJsonSet'
-                          ? '表单内嵌 JSON 路径（如 user.isVip 或 items[*].flag）'
-                          : 'JSON 路径（如 data.user.isVip 或 data.list[*].status）',
+                          ? AppLocalizations.of(context)!.rewriteModifyAssistLblFormJsonPath
+                          : AppLocalizations.of(context)!.rewriteJsonPathHintFull,
                       isDense: true,
                       border: const OutlineInputBorder(),
                     ),
@@ -2750,15 +2765,15 @@ class _RewriteEditorSheetState extends State<_RewriteEditorSheet> {
                               ? op.valueType
                               : 'string',
                           isExpanded: true,
-                          decoration: const InputDecoration(
-                            labelText: '值类型',
+                          decoration: InputDecoration(
+                            labelText: AppLocalizations.of(context)!.rewriteModifyAssistLblValueType,
                             isDense: true,
                             border: OutlineInputBorder(),
                           ),
-                          items: const [
-                            DropdownMenuItem(value: 'string', child: Text('字符串')),
-                            DropdownMenuItem(value: 'number', child: Text('数字')),
-                            DropdownMenuItem(value: 'boolean', child: Text('布尔')),
+                          items: [
+                            DropdownMenuItem(value: 'string', child: Text(AppLocalizations.of(context)!.rewriteModifyAssistTypeString)),
+                            DropdownMenuItem(value: 'number', child: Text(AppLocalizations.of(context)!.rewriteModifyAssistTypeNumber)),
+                            DropdownMenuItem(value: 'boolean', child: Text(AppLocalizations.of(context)!.rewriteModifyAssistTypeBool)),
                             DropdownMenuItem(value: 'null', child: Text('null')),
                             DropdownMenuItem(value: 'json', child: Text('JSON')),
                           ],
@@ -2783,8 +2798,8 @@ class _RewriteEditorSheetState extends State<_RewriteEditorSheet> {
                                     op.value.toLowerCase() == 'false'
                                         ? 'false'
                                         : 'true',
-                                decoration: const InputDecoration(
-                                  labelText: '目标值',
+                                decoration: InputDecoration(
+                                  labelText: AppLocalizations.of(context)!.rewriteModifyAssistLblTargetVal,
                                   isDense: true,
                                   border: OutlineInputBorder(),
                                 ),
@@ -2810,10 +2825,10 @@ class _RewriteEditorSheetState extends State<_RewriteEditorSheet> {
                                     fontSize: 12, fontFamily: 'monospace'),
                                 decoration: InputDecoration(
                                   labelText: switch (op.valueType) {
-                                    'null' => '固定为 null',
-                                    'number' => '数字（如 100 或 9.9）',
-                                    'json' => '合法 JSON（如 {"a":1}）',
-                                    _ => '目标字符串值',
+                                    'null' => AppLocalizations.of(context)!.rewriteModifyAssistLblNullFixed,
+                                    'number' => AppLocalizations.of(context)!.rewriteNumHint,
+                                    'json' => AppLocalizations.of(context)!.rewriteValidJsonHint,
+                                    _ => AppLocalizations.of(context)!.rewriteTargetStrHint,
                                   },
                                   isDense: true,
                                   border: const OutlineInputBorder(),
@@ -2826,7 +2841,7 @@ class _RewriteEditorSheetState extends State<_RewriteEditorSheet> {
                     dense: true,
                     contentPadding: EdgeInsets.zero,
                     value: op.createMissing,
-                    title: const Text('字段不存在时自动新增',
+                    title: Text(AppLocalizations.of(context)!.rewriteCreateMissingShort,
                         style: TextStyle(fontSize: 12)),
                     onChanged: (v) =>
                         setState(() => op.createMissing = v ?? true),
@@ -2842,8 +2857,8 @@ class _RewriteEditorSheetState extends State<_RewriteEditorSheet> {
                         fontSize: 12,
                         fontFamily: 'monospace',
                       ),
-                      decoration: const InputDecoration(
-                        labelText: '外层表单字段名（如 data / payload）',
+                      decoration: InputDecoration(
+                        labelText: AppLocalizations.of(context)!.rewriteModifyAssistLblOuterForm,
                         isDense: true,
                         border: OutlineInputBorder(),
                       ),
@@ -2856,8 +2871,8 @@ class _RewriteEditorSheetState extends State<_RewriteEditorSheet> {
                     onChanged: (v) => op.key = v,
                     style:
                         const TextStyle(fontSize: 12, fontFamily: 'monospace'),
-                    decoration: const InputDecoration(
-                      labelText: '要删除的 JSON 路径（如 data.debug 或 data.list[*].secret）',
+                    decoration: InputDecoration(
+                      labelText: AppLocalizations.of(context)!.rewriteJsonPathDelHint,
                       isDense: true,
                       border: OutlineInputBorder(),
                     ),
@@ -2870,8 +2885,8 @@ class _RewriteEditorSheetState extends State<_RewriteEditorSheet> {
                     onChanged: (v) => op.key = v,
                     style:
                         const TextStyle(fontSize: 12, fontFamily: 'monospace'),
-                    decoration: const InputDecoration(
-                      labelText: '表单字段名（x-www-form-urlencoded）',
+                    decoration: InputDecoration(
+                      labelText: AppLocalizations.of(context)!.rewriteFormFieldUrlEnc,
                       isDense: true,
                       border: OutlineInputBorder(),
                     ),
@@ -2887,8 +2902,8 @@ class _RewriteEditorSheetState extends State<_RewriteEditorSheet> {
                         const TextStyle(fontSize: 12, fontFamily: 'monospace'),
                     decoration: InputDecoration(
                       labelText: op.action == 'formRemove'
-                          ? '条件值（留空 = 无条件删除该表单字段）'
-                          : '目标表单值（自动保留其余字段原字节）',
+                          ? AppLocalizations.of(context)!.rewriteFormDelCond
+                          : AppLocalizations.of(context)!.rewriteFormSetHint,
                       isDense: true,
                       border: const OutlineInputBorder(),
                     ),
@@ -2903,8 +2918,8 @@ class _RewriteEditorSheetState extends State<_RewriteEditorSheet> {
                         fontSize: 12,
                         fontFamily: 'monospace',
                       ),
-                      decoration: const InputDecoration(
-                        labelText: '目标表单字段名（必填）',
+                      decoration: InputDecoration(
+                        labelText: AppLocalizations.of(context)!.rewriteTargetFormReq,
                         isDense: true,
                         border: OutlineInputBorder(),
                       ),
@@ -2919,8 +2934,8 @@ class _RewriteEditorSheetState extends State<_RewriteEditorSheet> {
                     onChanged: (v) => op.pattern = v,
                     style:
                         const TextStyle(fontSize: 12, fontFamily: 'monospace'),
-                    decoration: const InputDecoration(
-                      labelText: '查找内容 / 正则表达式（支持多行）',
+                    decoration: InputDecoration(
+                      labelText: AppLocalizations.of(context)!.rewriteFindRegexMultiline,
                       isDense: true,
                       border: OutlineInputBorder(),
                     ),
@@ -2934,8 +2949,8 @@ class _RewriteEditorSheetState extends State<_RewriteEditorSheet> {
                     onChanged: (v) => op.replace = v,
                     style:
                         const TextStyle(fontSize: 12, fontFamily: 'monospace'),
-                    decoration: const InputDecoration(
-                      labelText: '替换为（留空=删除，正则支持 \$1 / \$0）',
+                    decoration: InputDecoration(
+                      labelText: AppLocalizations.of(context)!.rewriteReplaceEmptyDel,
                       isDense: true,
                       border: OutlineInputBorder(),
                     ),
@@ -2945,17 +2960,21 @@ class _RewriteEditorSheetState extends State<_RewriteEditorSheet> {
                     spacing: 8,
                     children: [
                       FilterChip(
-                        label: const Text('正则 .*',
+                        label: Text(AppLocalizations.of(context)!.captureListMatchRegex,
                             style: TextStyle(fontSize: 11.5)),
                         visualDensity: VisualDensity.compact,
                         selected: op.regex,
+                        showCheckmark: false,
+                        chipAnimationStyle: kQingChipNoJumpAnimation,
                         onSelected: (v) => setState(() => op.regex = v),
                       ),
                       FilterChip(
-                        label: const Text('区分大小写 Aa',
+                        label: Text(AppLocalizations.of(context)!.captureListCaseSensitive,
                             style: TextStyle(fontSize: 11.5)),
                         visualDensity: VisualDensity.compact,
                         selected: op.caseSensitive,
+                        showCheckmark: false,
+                        chipAnimationStyle: kQingChipNoJumpAnimation,
                         onSelected: (v) => setState(() => op.caseSensitive = v),
                       ),
                     ],
@@ -2972,8 +2991,8 @@ class _RewriteEditorSheetState extends State<_RewriteEditorSheet> {
                         const TextStyle(fontSize: 12, fontFamily: 'monospace'),
                     decoration: InputDecoration(
                       labelText: op.scope == 'query'
-                          ? '参数名（如 env）'
-                          : '头部名（如 Authorization）',
+                          ? AppLocalizations.of(context)!.rewriteParamEx
+                          : AppLocalizations.of(context)!.rewriteHeaderEx,
                       isDense: true,
                       border: const OutlineInputBorder(),
                     ),
@@ -2987,8 +3006,8 @@ class _RewriteEditorSheetState extends State<_RewriteEditorSheet> {
                         const TextStyle(fontSize: 12, fontFamily: 'monospace'),
                     decoration: InputDecoration(
                       labelText: op.action == 'remove'
-                          ? '条件值（留空 = 无条件删除）'
-                          : '目标值（存在即覆盖，不存在即新增）',
+                          ? AppLocalizations.of(context)!.rewriteModifyAssistLblRemoveCond
+                          : AppLocalizations.of(context)!.rewriteModifyAssistLblSetValHint,
                       isDense: true,
                       border: const OutlineInputBorder(),
                     ),
@@ -3002,8 +3021,8 @@ class _RewriteEditorSheetState extends State<_RewriteEditorSheet> {
                         const TextStyle(fontSize: 12, fontFamily: 'monospace'),
                     decoration: InputDecoration(
                       labelText: op.scope == 'query'
-                          ? '参数名（留空 = 替换整条查询串）'
-                          : '头部名（必填）',
+                          ? AppLocalizations.of(context)!.rewriteParamAllOpt
+                          : AppLocalizations.of(context)!.rewriteModifyAssistLblHeaderReq,
                       isDense: true,
                       border: const OutlineInputBorder(),
                     ),
@@ -3015,8 +3034,8 @@ class _RewriteEditorSheetState extends State<_RewriteEditorSheet> {
                     onChanged: (v) => op.pattern = v,
                     style:
                         const TextStyle(fontSize: 12, fontFamily: 'monospace'),
-                    decoration: const InputDecoration(
-                      labelText: '匹配文本 / 正则',
+                    decoration: InputDecoration(
+                      labelText: AppLocalizations.of(context)!.rewriteMatchTextRegex,
                       isDense: true,
                       border: OutlineInputBorder(),
                     ),
@@ -3028,8 +3047,8 @@ class _RewriteEditorSheetState extends State<_RewriteEditorSheet> {
                     onChanged: (v) => op.replace = v,
                     style:
                         const TextStyle(fontSize: 12, fontFamily: 'monospace'),
-                    decoration: const InputDecoration(
-                      labelText: '替换为（正则支持 \$1 / \$0）',
+                    decoration: InputDecoration(
+                      labelText: AppLocalizations.of(context)!.rewriteModifyAssistLblReplaceWith,
                       isDense: true,
                       border: OutlineInputBorder(),
                     ),
@@ -3039,17 +3058,21 @@ class _RewriteEditorSheetState extends State<_RewriteEditorSheet> {
                     spacing: 8,
                     children: [
                       FilterChip(
-                        label: const Text('正则 .*',
+                        label: Text(AppLocalizations.of(context)!.captureListMatchRegex,
                             style: TextStyle(fontSize: 11.5)),
                         visualDensity: VisualDensity.compact,
                         selected: op.regex,
+                        showCheckmark: false,
+                        chipAnimationStyle: kQingChipNoJumpAnimation,
                         onSelected: (v) => setState(() => op.regex = v),
                       ),
                       FilterChip(
-                        label: const Text('区分大小写 Aa',
+                        label: Text(AppLocalizations.of(context)!.captureListCaseSensitive,
                             style: TextStyle(fontSize: 11.5)),
                         visualDensity: VisualDensity.compact,
                         selected: op.caseSensitive,
+                        showCheckmark: false,
+                        chipAnimationStyle: kQingChipNoJumpAnimation,
                         onSelected: (v) => setState(() => op.caseSensitive = v),
                       ),
                     ],
@@ -3071,13 +3094,17 @@ class _RewriteEditorSheetState extends State<_RewriteEditorSheet> {
           spacing: 8,
           children: [
             ChoiceChip(
-              label: const Text('修改响应'),
+              label: Text(AppLocalizations.of(context)!.rewriteTypeModifyResp),
               selected: _legacyKind == 'response',
+              showCheckmark: false,
+              chipAnimationStyle: kQingChipNoJumpAnimation,
               onSelected: (_) => setState(() => _legacyKind = 'response'),
             ),
             ChoiceChip(
-              label: const Text('修改请求'),
+              label: Text(AppLocalizations.of(context)!.rewriteTypeModifyReq),
               selected: _legacyKind == 'request',
+              showCheckmark: false,
+              chipAnimationStyle: kQingChipNoJumpAnimation,
               onSelected: (_) => setState(() => _legacyKind = 'request'),
             ),
           ],
@@ -3087,25 +3114,33 @@ class _RewriteEditorSheetState extends State<_RewriteEditorSheet> {
           spacing: 8,
           children: [
             ChoiceChip(
-              label: const Text('正文 Body'),
+              label: Text(AppLocalizations.of(context)!.rewriteLegacyBody),
               selected: _legacyTarget == 'body',
+              showCheckmark: false,
+              chipAnimationStyle: kQingChipNoJumpAnimation,
               onSelected: (_) => setState(() => _legacyTarget = 'body'),
             ),
             ChoiceChip(
-              label: const Text('头部 Header'),
+              label: Text(AppLocalizations.of(context)!.rewriteLegacyHeader),
               selected: _legacyTarget == 'header',
+              showCheckmark: false,
+              chipAnimationStyle: kQingChipNoJumpAnimation,
               onSelected: (_) => setState(() => _legacyTarget = 'header'),
             ),
             if (_legacyKind == 'response')
               ChoiceChip(
-                label: const Text('状态码 Status'),
+                label: Text(AppLocalizations.of(context)!.rewriteLegacyStatus),
                 selected: _legacyTarget == 'status',
+                showCheckmark: false,
+                chipAnimationStyle: kQingChipNoJumpAnimation,
                 onSelected: (_) => setState(() => _legacyTarget = 'status'),
               ),
             if (_legacyKind == 'request')
               ChoiceChip(
-                label: const Text('重定向 URL'),
+                label: Text(AppLocalizations.of(context)!.rewriteLegacyRedirect),
                 selected: _legacyTarget == 'url',
+                showCheckmark: false,
+                chipAnimationStyle: kQingChipNoJumpAnimation,
                 onSelected: (_) => setState(() => _legacyTarget = 'url'),
               ),
           ],
@@ -3116,9 +3151,9 @@ class _RewriteEditorSheetState extends State<_RewriteEditorSheet> {
             children: [
               DropdownButton<String>(
                 value: _legacyOp == 'remove' ? 'remove' : 'set',
-                items: const [
-                  DropdownMenuItem(value: 'set', child: Text('设置/覆盖')),
-                  DropdownMenuItem(value: 'remove', child: Text('删除头')),
+                items: [
+                  DropdownMenuItem(value: 'set', child: Text(AppLocalizations.of(context)!.rewriteLegacySetOverwrite)),
+                  DropdownMenuItem(value: 'remove', child: Text(AppLocalizations.of(context)!.rewriteLegacyRemoveHeader)),
                 ],
                 onChanged: (v) => setState(() => _legacyOp = v ?? 'set'),
               ),
@@ -3126,8 +3161,8 @@ class _RewriteEditorSheetState extends State<_RewriteEditorSheet> {
               Expanded(
                 child: TextField(
                   controller: _legacyHeaderCtrl,
-                  decoration: const InputDecoration(
-                    labelText: 'Header 名称',
+                  decoration: InputDecoration(
+                    labelText: AppLocalizations.of(context)!.rewriteHeaderName,
                     isDense: true,
                     border: OutlineInputBorder(),
                   ),
@@ -3139,8 +3174,8 @@ class _RewriteEditorSheetState extends State<_RewriteEditorSheet> {
             const SizedBox(height: 8),
             TextField(
               controller: _legacyValCtrl,
-              decoration: const InputDecoration(
-                labelText: 'Header 值',
+              decoration: InputDecoration(
+                labelText: AppLocalizations.of(context)!.rewriteHeaderValue,
                 isDense: true,
                 border: OutlineInputBorder(),
               ),
@@ -3149,8 +3184,8 @@ class _RewriteEditorSheetState extends State<_RewriteEditorSheet> {
         ] else if (_legacyTarget == 'body') ...[
           TextField(
             controller: _legacyBodyMatchCtrl,
-            decoration: const InputDecoration(
-              labelText: '查找文本（留空则整段覆盖正文）',
+            decoration: InputDecoration(
+              labelText: AppLocalizations.of(context)!.rewriteLegacyFindOverwrite,
               isDense: true,
               border: OutlineInputBorder(),
             ),
@@ -3160,8 +3195,8 @@ class _RewriteEditorSheetState extends State<_RewriteEditorSheet> {
             controller: _legacyBodyReplaceCtrl,
             minLines: 2,
             maxLines: 5,
-            decoration: const InputDecoration(
-              labelText: '替换为',
+            decoration: InputDecoration(
+              labelText: AppLocalizations.of(context)!.rewriteLegacyReplaceWith,
               border: OutlineInputBorder(),
             ),
           ),
@@ -3169,7 +3204,7 @@ class _RewriteEditorSheetState extends State<_RewriteEditorSheet> {
           TextField(
             controller: _legacyValCtrl,
             decoration: InputDecoration(
-              labelText: _legacyTarget == 'status' ? '目标状态码' : '目标 URL',
+              labelText: _legacyTarget == 'status' ? AppLocalizations.of(context)!.rewriteLegacyTargetStatus : AppLocalizations.of(context)!.rewriteLegacyTargetUrl,
               isDense: true,
               border: const OutlineInputBorder(),
             ),

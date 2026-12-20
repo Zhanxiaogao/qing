@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 import 'kernel_api.dart';
+import '../state/locale_controller.dart';
 
 // ===========================================================================
 // 1. 自动高亮规则模型 (/api/autohighlight)
@@ -390,7 +391,7 @@ class SavedFilterPreset {
       expr = parts.join(' ');
     }
     return SavedFilterPreset(
-      name: (j['name'] ?? '未命名筛选').toString(),
+      name: (j['name'] ?? LocaleController.currentL10n.filterUnnamed).toString(),
       expression: expr,
       raw: j,
     );
@@ -452,6 +453,7 @@ class HistoryOverviewData {
   final List<HistoryBatchItem> batches;
   final int totalBytes;
   final int totalBatches;
+  final int totalFlows;
   final int retentionDays;
   final String dir;
 
@@ -459,6 +461,7 @@ class HistoryOverviewData {
     this.batches = const [],
     this.totalBytes = 0,
     this.totalBatches = 0,
+    this.totalFlows = 0,
     this.retentionDays = 3,
     this.dir = '',
   });
@@ -925,6 +928,10 @@ extension KernelApiDesktopExt on KernelApi {
       ..findProxy = (_) => 'DIRECT';
     try {
       final req = await client.getUrl(Uri.parse('$baseUrl/api/cert/p12'));
+      req.headers.set(
+        HttpHeaders.acceptLanguageHeader,
+        LocaleController.effectiveLocaleCode,
+      );
       final resp = await req.close();
       if (resp.statusCode != 200) return null;
       final bytes = await resp.fold<List<int>>([], (a, b) => a..addAll(b));
@@ -996,6 +1003,8 @@ extension KernelApiDesktopExt on KernelApi {
       batches: batches,
       totalBytes: (stats['bytes'] as num?)?.toInt() ?? 0,
       totalBatches: (stats['batches'] as num?)?.toInt() ?? batches.length,
+      totalFlows: (stats['flows'] as num?)?.toInt() ??
+          batches.fold<int>(0, (sum, b) => sum + b.count),
       retentionDays: (cfg['retentionDays'] as num?)?.toInt() ?? 3,
       dir: (cfg['dir'] ?? '').toString(),
     );
@@ -1097,16 +1106,79 @@ extension KernelApiDesktopExt on KernelApi {
     }
   }
 
-  Future<bool> saveHistoryRetentionDays(int days) async {
+  Future<({bool ok, int removed, String error})> updateHistoryRetentionDays(
+    int days,
+  ) async {
     try {
-      final (code, _) = await sendRaw(
+      final (code, body) = await sendRaw(
         'POST',
         '/api/history/config',
-        jsonBody: {'retentionDays': days},
+        jsonBody: {'retentionDays': days < 0 ? 0 : days},
       );
-      return code == 200;
-    } catch (_) {
-      return false;
+      if (code != 200) {
+        return (ok: false, removed: 0, error: _errOf(body, code));
+      }
+      final m = jsonDecode(body) as Map<String, dynamic>;
+      return (
+        ok: true,
+        removed: (m['removed'] as num?)?.toInt() ?? 0,
+        error: '',
+      );
+    } catch (e) {
+      return (ok: false, removed: 0, error: '$e');
+    }
+  }
+
+  Future<bool> saveHistoryRetentionDays(int days) async =>
+      (await updateHistoryRetentionDays(days)).ok;
+
+  Future<
+      ({
+        bool ok,
+        String error,
+        String effectiveStoragePath,
+        bool removedOld,
+        String removeOldWarn,
+      })> saveStoragePath(
+    String storagePath, {
+    bool removeOldStorage = false,
+    bool skipMigration = false,
+  }) async {
+    try {
+      final (code, body) = await sendRaw(
+        'POST',
+        '/api/proxy/config',
+        jsonBody: {
+          'storagePath': storagePath.trim(),
+          if (removeOldStorage && !skipMigration) 'removeOldStorage': true,
+          if (skipMigration) 'skipMigration': true,
+        },
+      );
+      if (code != 200) {
+        return (
+          ok: false,
+          error: _errOf(body, code),
+          effectiveStoragePath: '',
+          removedOld: false,
+          removeOldWarn: '',
+        );
+      }
+      final m = jsonDecode(body) as Map<String, dynamic>;
+      return (
+        ok: true,
+        error: '',
+        effectiveStoragePath: (m['effectiveStoragePath'] ?? '').toString(),
+        removedOld: m['removedOldStorage'] == true,
+        removeOldWarn: (m['removeOldWarn'] ?? '').toString(),
+      );
+    } catch (e) {
+      return (
+        ok: false,
+        error: '$e',
+        effectiveStoragePath: '',
+        removedOld: false,
+        removeOldWarn: '',
+      );
     }
   }
 
@@ -1123,14 +1195,29 @@ extension KernelApiDesktopExt on KernelApi {
     }
   }
 
-  Future<bool> clearAllHistory() async {
+  Future<({bool ok, int removed, String error})> clearAllHistoryDetailed({
+    bool keepStar = true,
+  }) async {
     try {
-      final (code, _) = await sendRaw('POST', '/api/history/clear');
-      return code == 200;
-    } catch (_) {
-      return false;
+      final path =
+          keepStar ? '/api/history/clear?keepStar=1' : '/api/history/clear';
+      final (code, body) = await sendRaw('DELETE', path);
+      if (code != 200) {
+        return (ok: false, removed: 0, error: _errOf(body, code));
+      }
+      final m = jsonDecode(body) as Map<String, dynamic>;
+      return (
+        ok: true,
+        removed: (m['removed'] as num?)?.toInt() ?? 0,
+        error: '',
+      );
+    } catch (e) {
+      return (ok: false, removed: 0, error: '$e');
     }
   }
+
+  Future<bool> clearAllHistory({bool keepStar = true}) async =>
+      (await clearAllHistoryDetailed(keepStar: keepStar)).ok;
 
   Future<bool> deleteHistoryFlow(String batchId, String flowId) async {
     try {
@@ -1184,7 +1271,7 @@ extension KernelApiDesktopExt on KernelApi {
           'error': decoded?['error'] ?? _errOf(body, code),
         };
       }
-      return decoded ?? {'ok': false, 'error': '响应格式异常'};
+      return decoded ?? {'ok': false, 'error': LocaleController.currentL10n.commonInvalidRespFormat};
     } catch (e) {
       return {'ok': false, 'error': '$e'};
     }

@@ -5,6 +5,7 @@ import '../core/kernel_api.dart';
 import '../state/capture_controller.dart';
 import '../theme/qing_theme.dart';
 import '../widgets/qing_ui_kit.dart';
+import '../l10n/generated/app_localizations.dart';
 
 /// 双会话对比（Diff）页面：总览 / 请求头 / 请求体 / 响应头 / 响应体。
 class FlowDiffPage extends StatefulWidget {
@@ -69,7 +70,7 @@ class _FlowDiffPageState extends State<FlowDiffPage> {
       setState(() {
         _left = widget.leftSummary;
         _right = widget.rightSummary;
-        _loadError = '加载会话详情失败：$e';
+        _loadError = AppLocalizations.of(context)!.flowDiffLoadErr('$e');
         _loading = false;
       });
     }
@@ -88,10 +89,10 @@ class _FlowDiffPageState extends State<FlowDiffPage> {
     final sz = isReq ? f.reqBodySize : f.respBodySize;
     if (raw.isEmpty) {
       if (b64.isNotEmpty) {
-        return '[二进制内容 · 约 ${formatBytesCompact(sz > 0 ? sz : (b64.length * 3) ~/ 4)}]';
+        return AppLocalizations.of(context)!.flowDiffBinaryPlaceholder(formatBytesCompact(sz > 0 ? sz : (b64.length * 3) ~/ 4));
       }
       if (lite) {
-        return '[摘要态未载入正文 · 请在详情页加载完整正文后对比]';
+        return AppLocalizations.of(context)!.flowDiffSummaryOnlyPlaceholder;
       }
       return '';
     }
@@ -157,15 +158,15 @@ class _FlowDiffPageState extends State<FlowDiffPage> {
       length: 5,
       child: Scaffold(
         appBar: AppBar(
-          title: const Text('会话对比 (Diff)'),
+          title: Text(AppLocalizations.of(context)!.flowDiffTitle),
           actions: [
             IconButton(
-              tooltip: '交换 A/B',
+              tooltip: AppLocalizations.of(context)!.flowDiffSwapTip,
               icon: const Icon(Icons.swap_vert_rounded, size: 21),
               onPressed: () => setState(() => _swapped = !_swapped),
             ),
             IconButton(
-              tooltip: _onlyChanges ? '显示全部行' : '仅看差异行',
+              tooltip: _onlyChanges ? AppLocalizations.of(context)!.flowDiffShowAllLines : AppLocalizations.of(context)!.flowDiffOnlyChanges,
               icon: Icon(
                 _onlyChanges
                     ? Icons.difference_rounded
@@ -175,7 +176,7 @@ class _FlowDiffPageState extends State<FlowDiffPage> {
               onPressed: () => setState(() => _onlyChanges = !_onlyChanges),
             ),
             IconButton(
-              tooltip: _formatJson ? '关闭 JSON 格式化' : '开启 JSON 格式化',
+              tooltip: _formatJson ? AppLocalizations.of(context)!.flowDiffDisableJsonFmt : AppLocalizations.of(context)!.flowDiffEnableJsonFmt,
               icon: Icon(
                 Icons.data_object_rounded,
                 color: _formatJson ? accent : null,
@@ -190,11 +191,11 @@ class _FlowDiffPageState extends State<FlowDiffPage> {
             isScrollable: true,
             tabAlignment: TabAlignment.start,
             tabs: [
-              Tab(text: tabLabel('总览', dOverview)),
-              Tab(text: tabLabel('请求头', dReqH)),
-              Tab(text: tabLabel('请求体', dReqB)),
-              Tab(text: tabLabel('响应头', dRespH)),
-              Tab(text: tabLabel('响应体', dRespB)),
+              Tab(text: tabLabel(AppLocalizations.of(context)!.flowDiffTabOverview, dOverview)),
+              Tab(text: tabLabel(AppLocalizations.of(context)!.flowDiffTabReqHeaders, dReqH)),
+              Tab(text: tabLabel(AppLocalizations.of(context)!.flowDiffTabReqBody, dReqB)),
+              Tab(text: tabLabel(AppLocalizations.of(context)!.flowDiffTabRespHeaders, dRespH)),
+              Tab(text: tabLabel(AppLocalizations.of(context)!.flowDiffTabRespBody, dRespB)),
             ],
           ),
         ),
@@ -222,7 +223,7 @@ class _FlowDiffPageState extends State<FlowDiffPage> {
                           Expanded(
                             child: Text(
                               _loadError ??
-                                  '${_leftMissing && _rightMissing ? "两侧" : (_leftMissing ? "A 基准" : "B 对比")}完整详情未找到，当前基于摘要展示。',
+                                  AppLocalizations.of(context)!.flowDiffMissingFullBanner(_leftMissing && _rightMissing ? AppLocalizations.of(context)!.flowDiffSideBoth : (_leftMissing ? AppLocalizations.of(context)!.flowDiffSideA : AppLocalizations.of(context)!.flowDiffSideB)),
                               style: const TextStyle(
                                 fontSize: 11.5,
                                 color: Color(0xFFD97706),
@@ -234,7 +235,7 @@ class _FlowDiffPageState extends State<FlowDiffPage> {
                               visualDensity: VisualDensity.compact,
                             ),
                             onPressed: _loadBoth,
-                            child: const Text('重试',
+                            child: Text(AppLocalizations.of(context)!.commonRetry,
                                 style: TextStyle(fontSize: 11.5)),
                           ),
                         ],
@@ -264,11 +265,11 @@ class _FlowDiffPageState extends State<FlowDiffPage> {
                   Expanded(
                     child: TabBarView(
                       children: [
-                        _buildDiffTab('URL / 方法 / 状态 / 耗时 / 大小', dOverview),
-                        _buildDiffTab('请求头对比', dReqH),
-                        _buildDiffTab('请求体对比', dReqB),
-                        _buildDiffTab('响应头对比', dRespH),
-                        _buildDiffTab('响应体对比', dRespB),
+                        _buildDiffTab(AppLocalizations.of(context)!.flowDiffHeadOverview, dOverview),
+                        _buildDiffTab(AppLocalizations.of(context)!.flowDiffHeadReqHeaders, dReqH),
+                        _buildDiffTab(AppLocalizations.of(context)!.flowDiffHeadReqBody, dReqB),
+                        _buildDiffTab(AppLocalizations.of(context)!.flowDiffHeadRespHeaders, dRespH),
+                        _buildDiffTab(AppLocalizations.of(context)!.flowDiffHeadRespBody, dRespB),
                       ],
                     ),
                   ),

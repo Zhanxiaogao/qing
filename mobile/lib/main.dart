@@ -7,15 +7,18 @@ import 'pages/collab_page.dart';
 import 'pages/settings_page.dart';
 import 'pages/tools_page.dart';
 import 'state/capture_controller.dart';
+import 'state/locale_controller.dart';
 import 'state/update_controller.dart';
+import 'l10n/generated/app_localizations.dart';
 import 'theme/qing_theme.dart';
 import 'widgets/glass_nav_bar.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final themeCtrl = ThemeController();
-  await themeCtrl.load();
-  runApp(QingMobileApp(themeCtrl: themeCtrl));
+  final localeCtrl = LocaleController();
+  await Future.wait([themeCtrl.load(), localeCtrl.load()]);
+  runApp(QingMobileApp(themeCtrl: themeCtrl, localeCtrl: localeCtrl));
 }
 
 /// 全局路由焦点守卫：
@@ -59,8 +62,13 @@ class _UnfocusOnRouteChangeObserver extends NavigatorObserver {
 
 class QingMobileApp extends StatefulWidget {
   final ThemeController themeCtrl;
+  final LocaleController localeCtrl;
 
-  const QingMobileApp({super.key, required this.themeCtrl});
+  const QingMobileApp({
+    super.key,
+    required this.themeCtrl,
+    required this.localeCtrl,
+  });
 
   @override
   State<QingMobileApp> createState() => _QingMobileAppState();
@@ -97,6 +105,22 @@ class _QingMobileAppState extends State<QingMobileApp>
     }
   }
 
+  @override
+  void didChangeLocales(List<Locale>? locales) {
+    super.didChangeLocales(locales);
+    if (widget.localeCtrl.mode == 'system') {
+      final resolved = LocaleController.resolveSupportedLocales(locales);
+      LocaleController.updateEffectiveLocale(resolved);
+      if (_captureCtrl.status.coreRunning &&
+          _captureCtrl.status.apiAddr.isNotEmpty) {
+        LocaleController.syncLocalKernelLocale(
+          _captureCtrl.status.apiAddr,
+          mode: 'system',
+        );
+      }
+    }
+  }
+
   void _handleExternalRoute(String route) {
     if (route == 'breakpoint') {
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -128,9 +152,9 @@ class _QingMobileAppState extends State<QingMobileApp>
 
   @override
   Widget build(BuildContext context) {
-    // 顶层 MaterialApp 仅订阅主题变更，彻底与高频抓包流解耦
+    // 顶层 MaterialApp 仅订阅主题与语言变更，彻底与高频抓包流解耦
     return ListenableBuilder(
-      listenable: widget.themeCtrl,
+      listenable: Listenable.merge([widget.themeCtrl, widget.localeCtrl]),
       builder: (context, _) {
         final accent = widget.themeCtrl.accent;
         _ensureThemes(accent);
@@ -140,12 +164,22 @@ class _QingMobileAppState extends State<QingMobileApp>
           navigatorObservers: [_routeObserver],
           title: 'Qing',
           debugShowCheckedModeBanner: false,
+          locale: widget.localeCtrl.toFlutterLocale(),
+          supportedLocales: AppLocalizations.supportedLocales,
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          localeListResolutionCallback: (deviceLocales, _) {
+            final resolved =
+                LocaleController.resolveSupportedLocales(deviceLocales);
+            LocaleController.updateEffectiveLocale(resolved);
+            return resolved;
+          },
           themeMode: widget.themeCtrl.themeMode,
           theme: _lightTheme,
           darkTheme: _darkTheme,
           home: _MainShell(
             captureCtrl: _captureCtrl,
             themeCtrl: widget.themeCtrl,
+            localeCtrl: widget.localeCtrl,
             updateCtrl: _updateCtrl,
           ),
         );
@@ -157,11 +191,13 @@ class _QingMobileAppState extends State<QingMobileApp>
 class _MainShell extends StatefulWidget {
   final CaptureController captureCtrl;
   final ThemeController themeCtrl;
+  final LocaleController localeCtrl;
   final UpdateController updateCtrl;
 
   const _MainShell({
     required this.captureCtrl,
     required this.themeCtrl,
+    required this.localeCtrl,
     required this.updateCtrl,
   });
 
@@ -199,6 +235,7 @@ class _MainShellState extends State<_MainShell> {
             SettingsPage(
               ctrl: widget.captureCtrl,
               themeCtrl: widget.themeCtrl,
+              localeCtrl: widget.localeCtrl,
               updateCtrl: widget.updateCtrl,
             ),
           ],
@@ -209,6 +246,7 @@ class _MainShellState extends State<_MainShell> {
             widget.updateCtrl.badgeVersionNotifier,
           ]),
           builder: (context, _) {
+            final l10n = AppLocalizations.of(context)!;
             final pendingBp = widget.captureCtrl.pendingBpNotifier.value;
             final hasUpdateDot =
                 widget.updateCtrl.badgeVersionNotifier.value.isNotEmpty;
@@ -216,31 +254,31 @@ class _MainShellState extends State<_MainShell> {
               selectedIndex: _tabIndex,
               onSelected: _switchTab,
               items: [
-                const GlassNavItem(
+                GlassNavItem(
                   icon: Icons.radar_outlined,
                   selectedIcon: Icons.radar_rounded,
-                  label: '抓包',
+                  label: l10n.navCapture,
                 ),
                 GlassNavItem(
                   icon: Icons.construction_outlined,
                   selectedIcon: Icons.construction_rounded,
-                  label: '工具',
+                  label: l10n.navTools,
                   badgeCount: pendingBp,
                 ),
-                const GlassNavItem(
+                GlassNavItem(
                   icon: Icons.desktop_windows_outlined,
                   selectedIcon: Icons.desktop_windows_rounded,
-                  label: '协同',
+                  label: l10n.navCollab,
                 ),
-                const GlassNavItem(
+                GlassNavItem(
                   icon: Icons.verified_user_outlined,
                   selectedIcon: Icons.verified_user_rounded,
-                  label: '证书',
+                  label: l10n.navCert,
                 ),
                 GlassNavItem(
                   icon: Icons.settings_outlined,
                   selectedIcon: Icons.settings_rounded,
-                  label: '设置',
+                  label: l10n.navSettings,
                   showDot: hasUpdateDot,
                 ),
               ],

@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'kernel_api.dart';
+import '../state/locale_controller.dart';
 
 /// 与桌面端 RE_STATUS_TEXT 对齐的常用 HTTP 状态码表。
 const Map<int, String> kRewriteStatusTexts = {
@@ -145,15 +146,15 @@ List<RewriteHeaderRow> parseClipboardHeaders(String text) {
 
 /// 校验动态请求/动态响应 JSON 模板（与桌面端同源口径：占位符替换成 null 后校验 JSON 语法）。
 String? validateDynamicTemplateJson(String template, {bool isRequest = false}) {
-  final side = isRequest ? '动态请求' : '动态响应';
+  final side = isRequest ? LocaleController.currentL10n.rewriteDynSideReq : LocaleController.currentL10n.rewriteDynSideResp;
   final trimmed = template.trim();
-  if (trimmed.isEmpty) return '$side模板不能为空';
+  if (trimmed.isEmpty) return LocaleController.currentL10n.rewriteErrDynTplEmpty(side);
   final probe = trimmed.replaceAll(RegExp(r'\{\{[^{}]*\}\}'), 'null');
   try {
     jsonDecode(probe);
     return null;
   } catch (_) {
-    return '$side模板不是合法 JSON（占位符 {{req.xxx}} 除外）';
+    return LocaleController.currentL10n.rewriteErrDynTplJson(side);
   }
 }
 
@@ -193,7 +194,7 @@ ModifyOpsValidationResult validateAndCleanModifyOps({
   if (!(isReq ? (queryOn || headersOn || bodyOn) : (headersOn || bodyOn))) {
     return ModifyOpsValidationResult(
       ok: false,
-      error: isReq ? '请至少启用一项：参数 / 请求头 / 请求体' : '请至少启用一项：响应头 / 响应体',
+      error: isReq ? LocaleController.currentL10n.rewriteErrEnableOneReq : LocaleController.currentL10n.rewriteErrEnableOneResp,
     );
   }
 
@@ -215,12 +216,12 @@ ModifyOpsValidationResult validateAndCleanModifyOps({
     final rep = m.replace;
 
     if (m.scope == 'query' || m.scope == 'header') {
-      final sideName = m.scope == 'query' ? '参数' : '头部';
+      final sideName = m.scope == 'query' ? LocaleController.currentL10n.rewriteScopeQuery : LocaleController.currentL10n.rewriteScopeHeader;
       if (m.action == 'set' || m.action == 'remove') {
         if (key.isEmpty) {
           return ModifyOpsValidationResult(
             ok: false,
-            error: '请填写$sideName名称',
+            error: LocaleController.currentL10n.rewriteErrEnterScopeName(sideName),
             errorScope: m.scope,
             errorIndex: i,
           );
@@ -229,7 +230,7 @@ ModifyOpsValidationResult validateAndCleanModifyOps({
         if (m.scope == 'header' && key.isEmpty) {
           return ModifyOpsValidationResult(
             ok: false,
-            error: '请填写要局部替换的头部名称',
+            error: LocaleController.currentL10n.rewriteErrEnterReplaceHeader,
             errorScope: m.scope,
             errorIndex: i,
           );
@@ -237,7 +238,7 @@ ModifyOpsValidationResult validateAndCleanModifyOps({
         if (pat.isEmpty) {
           return ModifyOpsValidationResult(
             ok: false,
-            error: '请填写$sideName「匹配」内容',
+            error: LocaleController.currentL10n.rewriteErrEnterMatch(sideName),
             errorScope: m.scope,
             errorIndex: i,
           );
@@ -249,7 +250,7 @@ ModifyOpsValidationResult validateAndCleanModifyOps({
         if (key.isEmpty) {
           return ModifyOpsValidationResult(
             ok: false,
-            error: '请填写 JSON 字段路径（如 data.user.isVip）',
+            error: LocaleController.currentL10n.rewriteErrEnterJsonPath,
             errorScope: 'body',
             errorIndex: i,
           );
@@ -260,7 +261,7 @@ ModifyOpsValidationResult validateAndCleanModifyOps({
               (val.trim().isEmpty || num.tryParse(val.trim()) == null)) {
             return ModifyOpsValidationResult(
               ok: false,
-              error: 'JSON 路径「$key」的数字值不合法',
+              error: LocaleController.currentL10n.rewriteErrJsonPathNum(key),
               errorScope: 'body',
               errorIndex: i,
             );
@@ -271,7 +272,7 @@ ModifyOpsValidationResult validateAndCleanModifyOps({
             } catch (_) {
               return ModifyOpsValidationResult(
                 ok: false,
-                error: 'JSON 路径「$key」的 JSON 值语法有误',
+                error: LocaleController.currentL10n.rewriteErrJsonPathSyntax(key),
                 errorScope: 'body',
                 errorIndex: i,
               );
@@ -284,7 +285,7 @@ ModifyOpsValidationResult validateAndCleanModifyOps({
         if (key.isEmpty) {
           return ModifyOpsValidationResult(
             ok: false,
-            error: '请填写表单字段名',
+            error: LocaleController.currentL10n.rewriteErrEnterFormField,
             errorScope: 'body',
             errorIndex: i,
           );
@@ -292,7 +293,7 @@ ModifyOpsValidationResult validateAndCleanModifyOps({
         if (m.action == 'formReplace' && pat.isEmpty) {
           return ModifyOpsValidationResult(
             ok: false,
-            error: '请填写表单字段「$key」要替换的匹配文本',
+            error: LocaleController.currentL10n.rewriteErrEnterFormMatch(key),
             errorScope: 'body',
             errorIndex: i,
           );
@@ -301,7 +302,7 @@ ModifyOpsValidationResult validateAndCleanModifyOps({
         if (fieldName.isEmpty) {
           return ModifyOpsValidationResult(
             ok: false,
-            error: '请填写外层表单字段名（如 data / payload）',
+            error: LocaleController.currentL10n.rewriteErrEnterOuterFormField,
             errorScope: 'body',
             errorIndex: i,
           );
@@ -309,7 +310,7 @@ ModifyOpsValidationResult validateAndCleanModifyOps({
         if (key.isEmpty) {
           return ModifyOpsValidationResult(
             ok: false,
-            error: '请填写表单字段「$fieldName」内的 JSON 路径',
+            error: LocaleController.currentL10n.rewriteErrEnterInnerJsonPath(fieldName),
             errorScope: 'body',
             errorIndex: i,
           );
@@ -320,7 +321,7 @@ ModifyOpsValidationResult validateAndCleanModifyOps({
               (val.trim().isEmpty || num.tryParse(val.trim()) == null)) {
             return ModifyOpsValidationResult(
               ok: false,
-              error: '表单[$fieldName] JSON 路径「$key」的数字值不合法',
+              error: LocaleController.currentL10n.rewriteErrFormJsonNum(fieldName, key),
               errorScope: 'body',
               errorIndex: i,
             );
@@ -331,7 +332,7 @@ ModifyOpsValidationResult validateAndCleanModifyOps({
             } catch (_) {
               return ModifyOpsValidationResult(
                 ok: false,
-                error: '表单[$fieldName] JSON 路径「$key」的 JSON 值语法有误',
+                error: LocaleController.currentL10n.rewriteErrFormJsonSyntax(fieldName, key),
                 errorScope: 'body',
                 errorIndex: i,
               );
@@ -342,7 +343,7 @@ ModifyOpsValidationResult validateAndCleanModifyOps({
         if (pat.isEmpty) {
           return ModifyOpsValidationResult(
             ok: false,
-            error: '请填写正文替换的「查找」内容',
+            error: LocaleController.currentL10n.rewriteErrEnterBodyFind,
             errorScope: 'body',
             errorIndex: i,
           );
@@ -374,9 +375,9 @@ ModifyOpsValidationResult validateAndCleanModifyOps({
   }
 
   if (cleanedEnabled.isEmpty) {
-    return const ModifyOpsValidationResult(
+    return ModifyOpsValidationResult(
       ok: false,
-      error: '请至少在已启用的页签中添加一条有效的修改规则',
+      error: LocaleController.currentL10n.rewriteErrAddOneMod,
     );
   }
 
@@ -518,7 +519,7 @@ RewriteImportOutcome importRewriteConfigJson({
   try {
     decoded = jsonDecode(rawText);
   } catch (_) {
-    return const RewriteImportOutcome(ok: false, error: '文件不是合法 JSON');
+    return RewriteImportOutcome(ok: false, error: LocaleController.currentL10n.rewriteErrInvalidJsonFile);
   }
 
   List<dynamic>? rawItems;
@@ -535,7 +536,7 @@ RewriteImportOutcome importRewriteConfigJson({
     }
   }
   if (rawItems == null) {
-    return const RewriteImportOutcome(ok: false, error: '文件里没有重写规则');
+    return RewriteImportOutcome(ok: false, error: LocaleController.currentL10n.rewriteErrNoRulesInFile);
   }
 
   final nextFolders = List<String>.from(existingFolders);

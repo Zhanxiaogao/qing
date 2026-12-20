@@ -18,6 +18,8 @@ import 'gateway_page.dart';
 import 'history_page.dart';
 import 'rewrite_page.dart';
 import 'throttle_page.dart';
+import '../l10n/generated/app_localizations.dart';
+import '../state/locale_controller.dart';
 
 class CaptureListPage extends StatefulWidget {
   final CaptureController ctrl;
@@ -42,20 +44,20 @@ class _CaptureListPageState extends State<CaptureListPage> {
   bool _selectMode = false;
   final Set<String> _selectedIds = <String>{};
 
-  static const _searchFields = <(String, String)>[
-    ('all', '全部字段'),
-    ('url', 'URL / 路径'),
-    ('reqHeader', '请求头'),
-    ('reqBody', '请求体'),
-    ('respHeader', '响应头'),
-    ('respBody', '响应体'),
-    ('remark', '备注'),
+  static List<(String, String)> get _searchFields => <(String, String)>[
+    ('all', LocaleController.currentL10n.captureListFieldAll),
+    ('url', LocaleController.currentL10n.captureListFieldUrl),
+    ('reqHeader', LocaleController.currentL10n.captureListFieldReqHeader),
+    ('reqBody', LocaleController.currentL10n.captureListFieldReqBody),
+    ('respHeader', LocaleController.currentL10n.captureListFieldRespHeader),
+    ('respBody', LocaleController.currentL10n.captureListFieldRespBody),
+    ('remark', LocaleController.currentL10n.captureListFieldRemark),
   ];
 
-  static const _searchOps = <(String, String)>[
-    ('contains', '包含'),
-    ('regex', '正则 .*'),
-    ('wildcard', '通配 * ?'),
+  static List<(String, String)> get _searchOps => <(String, String)>[
+    ('contains', LocaleController.currentL10n.captureListMatchContains),
+    ('regex', LocaleController.currentL10n.captureListMatchRegex),
+    ('wildcard', LocaleController.currentL10n.captureListMatchWildcard),
   ];
 
   static const _httpMethods = [
@@ -113,30 +115,30 @@ class _CaptureListPageState extends State<CaptureListPage> {
     final result = await showDialog<String>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Text(ids.length > 1 ? '批量编辑备注 (${ids.length} 条)' : '编辑会话备注'),
+        title: Text(ids.length > 1 ? AppLocalizations.of(ctx)!.captureListBatchEditNoteTitle(ids.length) : AppLocalizations.of(ctx)!.captureListEditNoteTitle),
         content: TextField(
           controller: editCtrl,
           autofocus: true,
           minLines: 2,
           maxLines: 4,
-          decoration: const InputDecoration(
-            hintText: '输入备注内容，留空可清除备注',
+          decoration: InputDecoration(
+            hintText: AppLocalizations.of(ctx)!.captureListEditNoteHint,
             border: OutlineInputBorder(),
           ),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: const Text('取消'),
+            child: Text(AppLocalizations.of(ctx)!.commonCancel),
           ),
           if (currentRemark.isNotEmpty)
             TextButton(
               onPressed: () => Navigator.pop(ctx, ''),
-              child: const Text('清除'),
+              child: Text(AppLocalizations.of(ctx)!.commonClear),
             ),
           FilledButton(
             onPressed: () => Navigator.pop(ctx, editCtrl.text.trim()),
-            child: const Text('保存'),
+            child: Text(AppLocalizations.of(ctx)!.commonSave),
           ),
         ],
       ),
@@ -145,7 +147,7 @@ class _CaptureListPageState extends State<CaptureListPage> {
     if (result == null || !mounted) return;
     final err = await ctrl.setFlowsRemark(ids, result);
     if (!mounted) return;
-    _snack(err ?? (result.isEmpty ? '已清除备注' : '已保存备注'));
+    _snack(err ?? (result.isEmpty ? AppLocalizations.of(context)!.captureListNoteCleared : AppLocalizations.of(context)!.captureListNoteSaved));
   }
 
   Future<void> _batchHighlightDialog(List<String> ids) async {
@@ -160,8 +162,8 @@ class _CaptureListPageState extends State<CaptureListPage> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               QingSheetHeader(
-                title: '批量设置高亮',
-                subtitle: '将应用于已选中的 ${ids.length} 条会话',
+                title: AppLocalizations.of(ctx)!.captureListBatchHighlightTitle,
+                subtitle: AppLocalizations.of(ctx)!.captureListBatchHighlightSub(ids.length),
               ),
               const SizedBox(height: 14),
               QingHighlightPicker(
@@ -173,7 +175,7 @@ class _CaptureListPageState extends State<CaptureListPage> {
                 alignment: Alignment.centerRight,
                 child: TextButton(
                   onPressed: () => Navigator.pop(ctx, ''),
-                  child: const Text('清除所选高亮'),
+                  child: Text(AppLocalizations.of(ctx)!.captureListClearSelHighlight),
                 ),
               ),
             ],
@@ -185,15 +187,15 @@ class _CaptureListPageState extends State<CaptureListPage> {
     final ok = await ctrl.setFlowsHighlight(ids, picked);
     if (!mounted) return;
     _snack(ok
-        ? (picked.isEmpty ? '已清除高亮' : '已标记为${flowHighlightLabel(picked)}')
-        : '设置高亮失败');
+        ? (picked.isEmpty ? AppLocalizations.of(context)!.captureListHighlightCleared : AppLocalizations.of(context)!.captureListHighlightMarked(flowHighlightLabel(picked)))
+        : AppLocalizations.of(context)!.captureListHighlightFail);
   }
 
   Future<void> _exportFlowsHar(List<String> ids, String filePrefix) async {
     final har = await ctrl.api.exportHarJson(ids: ids);
     if (!mounted) return;
     if (har == null || har.isEmpty) {
-      _snack('导出 HAR 失败');
+      _snack(AppLocalizations.of(context)!.captureListExportHarFail);
       return;
     }
     final ts = DateTime.now().millisecondsSinceEpoch;
@@ -204,7 +206,7 @@ class _CaptureListPageState extends State<CaptureListPage> {
     );
     if (!mounted) return;
     _snack(
-      res['ok'] == true ? '已导出 ${ids.length} 条会话 HAR 并拉起分享' : '导出失败：${res['error']}',
+      res['ok'] == true ? AppLocalizations.of(context)!.captureListExportedHarShared(ids.length) : AppLocalizations.of(context)!.captureListExportFailErr('${res['error']}'),
     );
   }
 
@@ -212,7 +214,7 @@ class _CaptureListPageState extends State<CaptureListPage> {
     final data = await ctrl.api.exportFlowArchive(ids: ids);
     if (!mounted) return;
     if (data == null || data.isEmpty) {
-      _snack('导出 .flow 归档失败');
+      _snack(AppLocalizations.of(context)!.captureListExportFlowFail);
       return;
     }
     final ts = DateTime.now().millisecondsSinceEpoch;
@@ -223,7 +225,7 @@ class _CaptureListPageState extends State<CaptureListPage> {
     );
     if (!mounted) return;
     _snack(
-      res['ok'] == true ? '已导出 ${ids.length} 条 .flow 归档并拉起分享' : '导出失败：${res['error']}',
+      res['ok'] == true ? AppLocalizations.of(context)!.captureListExportedFlowShared(ids.length) : AppLocalizations.of(context)!.captureListExportFailErr('${res['error']}'),
     );
   }
 
@@ -237,8 +239,8 @@ class _CaptureListPageState extends State<CaptureListPage> {
           children: [
             ListTile(
               leading: const Icon(Icons.share_rounded),
-              title: Text('导出 HAR 1.2（${ids.length} 条）'),
-              subtitle: const Text('通用标准格式'),
+              title: Text(AppLocalizations.of(ctx)!.captureListExportHarTitleCount(ids.length)),
+              subtitle: Text(AppLocalizations.of(ctx)!.captureListExportHarSub),
               onTap: () {
                 Navigator.pop(ctx);
                 _exportFlowsHar(ids, prefix);
@@ -246,8 +248,8 @@ class _CaptureListPageState extends State<CaptureListPage> {
             ),
             ListTile(
               leading: const Icon(Icons.inventory_2_outlined),
-              title: Text('导出 .flow 归档（${ids.length} 条）'),
-              subtitle: const Text('保留高亮、备注、WS/SSE 元数据'),
+              title: Text(AppLocalizations.of(ctx)!.captureListExportFlowTitleCount(ids.length)),
+              subtitle: Text(AppLocalizations.of(ctx)!.captureListExportFlowSub),
               onTap: () {
                 Navigator.pop(ctx);
                 _exportFlowsArchive(ids, prefix);
@@ -299,12 +301,13 @@ class _CaptureListPageState extends State<CaptureListPage> {
                         style: TextStyle(
                           fontSize: 11.5,
                           color: sel ? inkOnAccent(accent) : null,
-                          fontWeight: sel ? FontWeight.w700 : FontWeight.w500,
+                          fontWeight: FontWeight.w600,
                         ),
                       ),
                       selected: sel,
                       selectedColor: accent,
                       showCheckmark: false,
+                      chipAnimationStyle: kQingChipNoJumpAnimation,
                       visualDensity: VisualDensity.compact,
                       onSelected: (v) => setSheetState(() {
                         if (v) {
@@ -337,8 +340,8 @@ class _CaptureListPageState extends State<CaptureListPage> {
                 controller: sc,
                 children: [
                   QingSheetHeader(
-                    title: '组合筛选与排序',
-                    subtitle: '支持多维组合过滤与同步桌面端保存筛选',
+                    title: AppLocalizations.of(ctx)!.captureListComboTitle,
+                    subtitle: AppLocalizations.of(ctx)!.captureListComboSub,
                     trailing: TextButton(
                       onPressed: () {
                         setSheetState(() {
@@ -348,11 +351,11 @@ class _CaptureListPageState extends State<CaptureListPage> {
                           sort = 'time_desc';
                         });
                       },
-                      child: const Text('重置'),
+                      child: Text(AppLocalizations.of(ctx)!.captureListReset),
                     ),
                   ),
                   const SizedBox(height: 10),
-                  chipRow('协议（多选）', const [
+                  chipRow(AppLocalizations.of(ctx)!.captureListSecProtocol, const [
                     ('https', 'HTTPS'),
                     ('http', 'HTTP'),
                     ('ws', 'WS'),
@@ -360,35 +363,35 @@ class _CaptureListPageState extends State<CaptureListPage> {
                     ('dns', 'DNS'),
                     ('tcp', 'TCP'),
                   ], protos),
-                  chipRow('内容类型（多选）', const [
+                  chipRow(AppLocalizations.of(ctx)!.captureListSecContentType, [
                     ('json', 'JSON'),
                     ('html', 'HTML'),
                     ('js', 'JS'),
                     ('css', 'CSS'),
-                    ('image', '图片'),
-                    ('form', '表单'),
+                    ('image', AppLocalizations.of(ctx)!.captureListTypeImage),
+                    ('form', AppLocalizations.of(ctx)!.captureListTypeForm),
                     ('xml', 'XML'),
-                    ('binary', '二进制/Proto'),
+                    ('binary', AppLocalizations.of(ctx)!.captureListTypeBinary),
                   ], cts),
-                  chipRow('状态码段（多选）', const [
+                  chipRow(AppLocalizations.of(ctx)!.captureListSecStatus, [
                     ('1xx', '1xx'),
                     ('2xx', '2xx'),
                     ('3xx', '3xx'),
                     ('4xx', '4xx'),
                     ('5xx', '5xx'),
-                    ('err', '异常/错误'),
+                    ('err', AppLocalizations.of(ctx)!.captureListStatusErr),
                   ], sts),
-                  const Text('排序方式', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700)),
+                  Text(AppLocalizations.of(ctx)!.captureListSecSort, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700)),
                   const SizedBox(height: 6),
                   Wrap(
                     spacing: 6,
                     runSpacing: 6,
-                    children: const [
-                      ('time_desc', '时间倒序'),
-                      ('time_asc', '时间正序'),
-                      ('duration_desc', '耗时降序'),
-                      ('size_desc', '大小降序'),
-                      ('status_desc', '状态码降序'),
+                    children: [
+                      ('time_desc', AppLocalizations.of(ctx)!.captureListSortTimeDesc),
+                      ('time_asc', AppLocalizations.of(ctx)!.captureListSortTimeAsc),
+                      ('duration_desc', AppLocalizations.of(ctx)!.captureListSortDurDesc),
+                      ('size_desc', AppLocalizations.of(ctx)!.captureListSortSizeDesc),
+                      ('status_desc', AppLocalizations.of(ctx)!.captureListSortStatusDesc),
                     ].map((e) {
                       final sel = sort == e.$1;
                       return ChoiceChip(
@@ -397,12 +400,13 @@ class _CaptureListPageState extends State<CaptureListPage> {
                           style: TextStyle(
                             fontSize: 11.5,
                             color: sel ? inkOnAccent(accent) : null,
-                            fontWeight: sel ? FontWeight.w700 : FontWeight.w500,
+                            fontWeight: FontWeight.w600,
                           ),
                         ),
                         selected: sel,
                         selectedColor: accent,
                         showCheckmark: false,
+                        chipAnimationStyle: kQingChipNoJumpAnimation,
                         visualDensity: VisualDensity.compact,
                         onSelected: (_) => setSheetState(() => sort = e.$1),
                       );
@@ -425,11 +429,11 @@ class _CaptureListPageState extends State<CaptureListPage> {
                         );
                         Navigator.pop(ctx);
                       },
-                      child: const Text('应用筛选与排序', style: TextStyle(fontWeight: FontWeight.w700)),
+                      child: Text(AppLocalizations.of(ctx)!.captureListApplyFilterSort, style: const TextStyle(fontWeight: FontWeight.w700)),
                     ),
                   ),
                   const Divider(height: 24),
-                  const Text('已保存筛选条件（/api/listui）', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700)),
+                  Text(AppLocalizations.of(ctx)!.captureListSavedFiltersTitle, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700)),
                   const SizedBox(height: 8),
                   Row(
                     children: [
@@ -437,8 +441,8 @@ class _CaptureListPageState extends State<CaptureListPage> {
                         child: TextField(
                           controller: saveNameCtrl,
                           style: const TextStyle(fontSize: 12.5),
-                          decoration: const InputDecoration(
-                            hintText: '输入名称保存当前搜索词/表达式',
+                          decoration: InputDecoration(
+                            hintText: AppLocalizations.of(ctx)!.captureListSavedFilterNameHint,
                             isDense: true,
                           ),
                         ),
@@ -449,7 +453,7 @@ class _CaptureListPageState extends State<CaptureListPage> {
                           final name = saveNameCtrl.text.trim();
                           final expr = _searchCtrl.text.trim();
                           if (name.isEmpty || expr.isEmpty) {
-                            _snack('请先填写名称和顶部搜索关键词');
+                            _snack(AppLocalizations.of(context)!.captureListSavedFilterNeedBoth);
                             return;
                           }
                           final ok = await ctrl.saveCurrentFilterPreset(name, expr);
@@ -459,14 +463,14 @@ class _CaptureListPageState extends State<CaptureListPage> {
                             setSheetState(() {});
                           }
                         },
-                        child: const Text('保存'),
+                        child: Text(AppLocalizations.of(ctx)!.commonSave),
                       ),
                     ],
                   ),
                   const SizedBox(height: 8),
                   if (ctrl.savedFilters.isEmpty)
                     Text(
-                      '暂无已保存条件',
+                      AppLocalizations.of(ctx)!.captureListNoSavedFilters,
                       style: TextStyle(
                         fontSize: 12,
                         color: Theme.of(ctx).colorScheme.onSurfaceVariant,
@@ -505,20 +509,20 @@ class _CaptureListPageState extends State<CaptureListPage> {
     final res = await ctrl.api.saveHistorySnapshot(ids);
     if (!mounted) return;
     if (res['ok'] == true) {
-      _snack('已归档 ${res['added'] ?? ids.length} 条会话到历史记录');
+      _snack(AppLocalizations.of(context)!.captureListArchivedCount('${res['added'] ?? ids.length}'));
       _exitSelectMode();
     } else {
-      _snack('归档失败：${res['error'] ?? '未知错误'}');
+      _snack(AppLocalizations.of(context)!.captureListArchiveFail('${res['error'] ?? AppLocalizations.of(context)!.historyUnknownError}'));
     }
   }
 
   Future<void> _deleteSelectedFlows(List<String> ids) async {
     final confirmed = await showDangerConfirmDialog(
       context,
-      title: ids.length > 1 ? '批量删除会话' : '删除此条会话',
+      title: ids.length > 1 ? AppLocalizations.of(context)!.captureListBatchDeleteTitle : AppLocalizations.of(context)!.captureListSingleDeleteTitle,
       message: ids.length > 1
-          ? '确定删除已选中的 ${ids.length} 条抓包会话吗？此操作无法撤销。'
-          : '确定删除该条抓包会话吗？此操作无法撤销。',
+          ? AppLocalizations.of(context)!.captureListBatchDeleteMsg(ids.length)
+          : AppLocalizations.of(context)!.captureListSingleDeleteMsg,
     );
     if (!confirmed || !mounted) return;
     final n = await ctrl.deleteFlowsByIds(ids);
@@ -527,7 +531,7 @@ class _CaptureListPageState extends State<CaptureListPage> {
       _selectedIds.removeAll(ids);
       if (_selectedIds.isEmpty) _selectMode = false;
     });
-    _snack(n > 0 ? '已删除 $n 条会话' : '删除失败');
+    _snack(n > 0 ? AppLocalizations.of(context)!.captureListDeletedFlowsCount(n) : AppLocalizations.of(context)!.historyDeleteFail);
   }
 
   Future<void> _openAdvancedSearchSheet() async {
@@ -560,11 +564,11 @@ class _CaptureListPageState extends State<CaptureListPage> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       QingSheetHeader(
-                        title: '内核全文搜索',
-                        subtitle: '支持深度检索请求/响应头与正文、正则与排除匹配',
+                        title: AppLocalizations.of(ctx)!.captureListDeepSearchTitle,
+                        subtitle: AppLocalizations.of(ctx)!.captureListDeepSearchSub,
                         trailing: TextButton(
                           onPressed: () => Navigator.pop(ctx, 'reset'),
-                          child: const Text('重置'),
+                          child: Text(AppLocalizations.of(ctx)!.captureListReset),
                         ),
                       ),
                       const SizedBox(height: 12),
@@ -572,15 +576,15 @@ class _CaptureListPageState extends State<CaptureListPage> {
                         controller: kwCtrl,
                         autofocus: kwCtrl.text.isEmpty,
                         style: const TextStyle(fontSize: 13.5),
-                        decoration: const InputDecoration(
-                          labelText: '搜索关键词 / 正则 / 通配符',
-                          hintText: '例如 token、userId、^https://api\\.',
+                        decoration: InputDecoration(
+                          labelText: AppLocalizations.of(ctx)!.captureListDeepSearchLabel,
+                          hintText: AppLocalizations.of(ctx)!.captureListDeepSearchHint,
                           isDense: true,
                         ),
                       ),
                       const SizedBox(height: 12),
-                      const Text(
-                        '搜索范围',
+                      Text(
+                        AppLocalizations.of(ctx)!.captureListSearchScope,
                         style: TextStyle(
                           fontSize: 12.5,
                           fontWeight: FontWeight.w700,
@@ -598,13 +602,13 @@ class _CaptureListPageState extends State<CaptureListPage> {
                               style: TextStyle(
                                 fontSize: 12,
                                 color: sel ? inkOnAccent(accent) : null,
-                                fontWeight:
-                                    sel ? FontWeight.w700 : FontWeight.w500,
+                                fontWeight: FontWeight.w600,
                               ),
                             ),
                             selected: sel,
                             selectedColor: accent,
                             showCheckmark: false,
+                            chipAnimationStyle: kQingChipNoJumpAnimation,
                             visualDensity: VisualDensity.compact,
                             onSelected: (_) =>
                                 setSheetState(() => field = entry.$1),
@@ -612,8 +616,8 @@ class _CaptureListPageState extends State<CaptureListPage> {
                         }).toList(),
                       ),
                       const SizedBox(height: 12),
-                      const Text(
-                        '匹配方式',
+                      Text(
+                        AppLocalizations.of(ctx)!.captureListSearchMatchMode,
                         style: TextStyle(
                           fontSize: 12.5,
                           fontWeight: FontWeight.w700,
@@ -632,13 +636,13 @@ class _CaptureListPageState extends State<CaptureListPage> {
                                 style: TextStyle(
                                   fontSize: 12,
                                   color: sel ? inkOnAccent(accent) : null,
-                                  fontWeight:
-                                      sel ? FontWeight.w700 : FontWeight.w500,
+                                  fontWeight: FontWeight.w600,
                                 ),
                               ),
                               selected: sel,
                               selectedColor: accent,
                               showCheckmark: false,
+                              chipAnimationStyle: kQingChipNoJumpAnimation,
                               visualDensity: VisualDensity.compact,
                               onSelected: (_) =>
                                   setSheetState(() => op = entry.$1),
@@ -646,7 +650,7 @@ class _CaptureListPageState extends State<CaptureListPage> {
                           }),
                           FilterChip(
                             label: Text(
-                              '区分大小写 Aa',
+                              AppLocalizations.of(ctx)!.captureListCaseSensitive,
                               style: TextStyle(
                                 fontSize: 12,
                                 color: cs ? inkOnAccent(accent) : null,
@@ -660,7 +664,7 @@ class _CaptureListPageState extends State<CaptureListPage> {
                           ),
                           FilterChip(
                             label: Text(
-                              '排除匹配 !',
+                              AppLocalizations.of(ctx)!.captureListNegateMatch,
                               style: TextStyle(
                                 fontSize: 12,
                                 color: negate ? inkOnAccent(accent) : null,
@@ -685,8 +689,8 @@ class _CaptureListPageState extends State<CaptureListPage> {
                           ),
                           onPressed: () => Navigator.pop(ctx, 'apply'),
                           icon: const Icon(Icons.manage_search_rounded, size: 19),
-                          label: const Text(
-                            '立即全文检索',
+                          label: Text(
+                            AppLocalizations.of(ctx)!.captureListRunDeepSearch,
                             style: TextStyle(fontWeight: FontWeight.w700),
                           ),
                         ),
@@ -742,11 +746,11 @@ class _CaptureListPageState extends State<CaptureListPage> {
           appBar: _selectMode && !isCollab
               ? AppBar(
                   leading: IconButton(
-                    tooltip: '退出多选',
+                    tooltip: AppLocalizations.of(context)!.historyExitSelectTip,
                     icon: const Icon(Icons.close_rounded),
                     onPressed: _exitSelectMode,
                   ),
-                  title: Text('已选 ${_selectedIds.length} 条会话'),
+                  title: Text(AppLocalizations.of(context)!.captureListSelectedFlowsCount(_selectedIds.length)),
                 )
               : AppBar(
                   titleSpacing: 12,
@@ -782,8 +786,8 @@ class _CaptureListPageState extends State<CaptureListPage> {
                           Flexible(
                             child: Text(
                               isCollab
-                                  ? '协同 · ${ctrl.prefs.activeDesktopDisplayName.isEmpty ? "未配对" : ctrl.prefs.activeDesktopDisplayName}'
-                                  : '单体抓包',
+                                  ? AppLocalizations.of(context)!.captureListModeCollabTitle(ctrl.prefs.activeDesktopDisplayName.isEmpty ? AppLocalizations.of(context)!.captureListModeUnpaired : ctrl.prefs.activeDesktopDisplayName)
+                                  : AppLocalizations.of(context)!.captureListModeStandaloneTitle,
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(
                                 fontSize: 13.5,
@@ -801,7 +805,13 @@ class _CaptureListPageState extends State<CaptureListPage> {
                   ),
                   actions: [
                     IconButton(
-                      tooltip: ctrl.overlayRunning ? '关闭悬浮窗' : '打开悬浮窗',
+                      tooltip: AppLocalizations.of(context)!.historyTitle,
+                      onPressed: () =>
+                          _pushSecondary(HistoryPage(ctrl: ctrl)),
+                      icon: const Icon(Icons.history_rounded, size: 22),
+                    ),
+                    IconButton(
+                      tooltip: ctrl.overlayRunning ? AppLocalizations.of(context)!.captureListOverlayCloseTip : AppLocalizations.of(context)!.captureListOverlayOpenTip,
                       onPressed: () async {
                         final res =
                             await ctrl.setOverlayEnabled(!ctrl.overlayRunning);
@@ -810,7 +820,7 @@ class _CaptureListPageState extends State<CaptureListPage> {
                           ScaffoldMessenger.of(context).showSnackBar(
                             SnackBar(
                               content: Text(
-                                (res['error'] as String?) ?? '请先授予悬浮窗权限',
+                                (res['error'] as String?) ?? AppLocalizations.of(context)!.captureListOverlayPermFirst,
                               ),
                             ),
                           );
@@ -823,7 +833,7 @@ class _CaptureListPageState extends State<CaptureListPage> {
                       ),
                     ),
                     IconButton(
-                      tooltip: '分应用抓包过滤',
+                      tooltip: AppLocalizations.of(context)!.captureListAppFilterTip,
                       onPressed: () =>
                           _pushSecondary(AppFilterPage(ctrl: ctrl)),
                       icon: Badge(
@@ -855,64 +865,64 @@ class _CaptureListPageState extends State<CaptureListPage> {
                                   .map((f) => f.id)
                                   .toList();
                               if (ids.isEmpty) {
-                                _snack('当前列表已全部标为已阅');
+                                _snack(AppLocalizations.of(context)!.captureListAllMarkedRead);
                               } else {
                                 await ctrl.setFlowsRead(ids, true);
-                                _snack('已将 ${ids.length} 条会话标为已阅');
+                                _snack(LocaleController.currentL10n.captureListMarkedReadCount(ids.length));
                               }
                             case 'clear':
                               final ok = await showDangerConfirmDialog(
                                 context,
-                                title: '清空当前流量列表',
+                                title: AppLocalizations.of(context)!.captureListClearListTitle,
                                 message:
-                                    '确定清空当前全部已捕获流量（共 ${ctrl.allFlows.length} 条）吗？此操作无法撤销。',
-                                confirmLabel: '清空',
+                                    AppLocalizations.of(context)!.captureListClearListMsg(ctrl.allFlows.length),
+                                confirmLabel: AppLocalizations.of(context)!.commonClear,
                               );
                               if (!ok || !context.mounted) return;
                               final cleared = await ctrl.clearFlows();
                               if (!cleared && context.mounted) {
                                 ScaffoldMessenger.of(context).showSnackBar(
-                                  const SnackBar(
-                                    content: Text('清空列表失败，请确认本地内核已就绪'),
+                                  SnackBar(
+                                    content: Text(AppLocalizations.of(context)!.captureListClearListFail),
                                   ),
                                 );
                               }
                           }
                         },
                         itemBuilder: (_) => [
-                          const PopupMenuItem(
+                          PopupMenuItem(
                             value: 'select',
-                            child: Text('多选批量操作'),
+                            child: Text(AppLocalizations.of(context)!.captureListMenuBatchSelect),
                           ),
                           PopupMenuItem(
                             value: 'tree',
-                            child: Text(ctrl.groupByDomain ? '切换为平铺列表' : '切换为域名树视图'),
+                            child: Text(ctrl.groupByDomain ? AppLocalizations.of(context)!.captureListMenuFlatList : AppLocalizations.of(context)!.captureListMenuDomainTree),
                           ),
-                          const PopupMenuItem(
+                          PopupMenuItem(
                             value: 'autohl',
-                            child: Text('自动高亮规则'),
+                            child: Text(AppLocalizations.of(context)!.captureListMenuAutoHighlight),
                           ),
-                          const PopupMenuItem(
+                          PopupMenuItem(
                             value: 'composer',
-                            child: Text('REST 请求构造器'),
+                            child: Text(AppLocalizations.of(context)!.captureListMenuComposer),
                           ),
-                          const PopupMenuItem(
+                          PopupMenuItem(
                             value: 'history',
-                            child: Text('历史记录与 HAR'),
+                            child: Text(AppLocalizations.of(context)!.captureListMenuHistoryHar),
                           ),
                           PopupMenuItem(
                             value: 'pause',
-                            child: Text(ctrl.pausedUi ? '恢复列表刷新' : '暂停列表刷新'),
+                            child: Text(ctrl.pausedUi ? AppLocalizations.of(context)!.captureListMenuResumeUi : AppLocalizations.of(context)!.captureListMenuPauseUi),
                           ),
-                          const PopupMenuItem(
+                          PopupMenuItem(
                             value: 'read_all',
-                            child: Text('当前列表全部标为已阅'),
+                            child: Text(AppLocalizations.of(context)!.captureListMenuMarkAllRead),
                           ),
                           const PopupMenuDivider(),
-                          const PopupMenuItem(
+                          PopupMenuItem(
                             value: 'clear',
                             child: Text(
-                              '清空当前列表',
+                              AppLocalizations.of(context)!.captureListMenuClearList,
                               style: TextStyle(color: Color(0xFFDC2626)),
                             ),
                           ),
@@ -940,7 +950,14 @@ class _CaptureListPageState extends State<CaptureListPage> {
                         ScaffoldMessenger.of(context).showSnackBar(
                           SnackBar(content: Text(err)),
                         );
-                        if (err.contains('协同')) {
+                        if (ctrl.prefs.mode == 'collaborative' &&
+                            (err == AppLocalizations.of(context)!.controllerCollabNeedTarget ||
+                                err.contains('协同') || // i18n-ignore: multi-locale error match
+                                err.contains('協同') || // i18n-ignore: multi-locale error match
+                                err.contains('協作') || // i18n-ignore: multi-locale error match
+                                err.toLowerCase().contains('collab') ||
+                                err.contains('連携') || // i18n-ignore: multi-locale error match
+                                err.contains('협업'))) {
                           widget.onOpenCollabTab();
                         }
                       }
@@ -977,7 +994,7 @@ class _CaptureListPageState extends State<CaptureListPage> {
                       const SizedBox(width: 8),
                       Expanded(
                         child: Text(
-                          '断点挂起中（$pendingBp 条），点击立即处理',
+                          AppLocalizations.of(context)!.captureListBpBannerPending(pendingBp),
                           style: const TextStyle(
                             color: Colors.white,
                             fontSize: 12.5,
@@ -1009,8 +1026,8 @@ class _CaptureListPageState extends State<CaptureListPage> {
                     Expanded(
                       child: Text(
                         ctrl.pausedBufferCount > 0
-                            ? '已暂停刷新 · 已缓冲 ${ctrl.pausedBufferCount} 条${ctrl.pausedOverflow ? "（已达上限）" : ""}'
-                            : '列表实时刷新已暂停（新流量仍在后台记录）',
+                            ? AppLocalizations.of(context)!.captureListPausedBannerBuffered(ctrl.pausedBufferCount, ctrl.pausedOverflow ? AppLocalizations.of(context)!.captureListPausedOverflow : '')
+                            : AppLocalizations.of(context)!.captureListPausedBannerIdle,
                         style: const TextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.w600,
@@ -1018,8 +1035,8 @@ class _CaptureListPageState extends State<CaptureListPage> {
                         ),
                       ),
                     ),
-                    const Text(
-                      '恢复',
+                    Text(
+                      AppLocalizations.of(context)!.captureListResume,
                       style: TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w700,
@@ -1049,8 +1066,8 @@ class _CaptureListPageState extends State<CaptureListPage> {
                             controller: _searchCtrl,
                             focusNode: _searchFocus,
                             hintText: ctrl.filterExprMode
-                                ? '表达式：host:api method:POST status:>=400'
-                                : '搜索 URL、域名、方法、状态码、备注或应用名…',
+                                ? AppLocalizations.of(context)!.captureListFilterExprHint
+                                : AppLocalizations.of(context)!.captureListSearchHint,
                             onChanged: ctrl.setSearchQuery,
                             onSubmitted: (_) {
                               if (!ctrl.filterExprMode) ctrl.runServerSearch();
@@ -1060,8 +1077,8 @@ class _CaptureListPageState extends State<CaptureListPage> {
                         const SizedBox(width: 6),
                         IconButton.filledTonal(
                           tooltip: ctrl.filterExprMode
-                              ? '切换回普通搜索'
-                              : '切换 Filter 表达式',
+                              ? AppLocalizations.of(context)!.captureListSwitchNormalSearchTip
+                              : AppLocalizations.of(context)!.captureListSwitchFilterExprTip,
                           style: IconButton.styleFrom(
                             backgroundColor:
                                 ctrl.filterExprMode ? accent : null,
@@ -1076,13 +1093,13 @@ class _CaptureListPageState extends State<CaptureListPage> {
                           onPressed: () {
                             ctrl.setFilterExprMode(!ctrl.filterExprMode);
                             _snack(ctrl.filterExprMode
-                                ? '已切至 Filter 表达式模式（支持 host:/method:/status:/path:/type:/app:/-取反）'
-                                : '已切回普通关键词搜索');
+                                ? AppLocalizations.of(context)!.captureListSwitchedFilterExpr
+                                : AppLocalizations.of(context)!.captureListSwitchedNormalSearch);
                           },
                         ),
                         const SizedBox(width: 4),
                         IconButton.filledTonal(
-                          tooltip: '内核全文搜索（头/体/正则）',
+                          tooltip: AppLocalizations.of(context)!.captureListDeepSearchTip,
                           style: IconButton.styleFrom(
                             backgroundColor: (ctrl.serverSearchActive ||
                                     ctrl.hasAdvancedSearchOptions)
@@ -1139,14 +1156,9 @@ class _CaptureListPageState extends State<CaptureListPage> {
                             Expanded(
                               child: Text(
                                 ctrl.serverSearchBusy
-                                    ? '正在内核深度检索…'
+                                    ? AppLocalizations.of(context)!.captureListDeepSearching
                                     : (ctrl.serverSearchError ??
-                                        '全文检索：${_searchFieldLabel(ctrl.searchField)}'
-                                            '${ctrl.searchOp != "contains" ? " · ${ctrl.searchOp}" : ""}'
-                                            '${ctrl.searchCaseSensitive ? " · Aa" : ""}'
-                                            '${ctrl.searchNegate ? " · 排除" : ""}'
-                                            ' · 命中 ${flows.length} 条'
-                                            '${ctrl.serverSearchTruncated ? "（已截断）" : ""}'),
+                                        AppLocalizations.of(context)!.captureListDeepSearchSummary(_searchFieldLabel(ctrl.searchField), '${ctrl.searchOp != "contains" ? " · ${ctrl.searchOp}" : ""}${ctrl.searchCaseSensitive ? " · Aa" : ""}${ctrl.searchNegate ? AppLocalizations.of(context)!.captureListSearchNegateTag : ""}', flows.length, ctrl.serverSearchTruncated ? AppLocalizations.of(context)!.captureListSearchTruncTag : '')),
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: const TextStyle(fontSize: 11.5),
@@ -1164,7 +1176,7 @@ class _CaptureListPageState extends State<CaptureListPage> {
                                 ctrl.applySearchQueryImmediately('');
                                 ctrl.clearAdvancedSearch();
                               },
-                              child: const Text('清除',
+                              child: Text(AppLocalizations.of(context)!.commonClear,
                                   style: TextStyle(fontSize: 11.5)),
                             ),
                           ],
@@ -1180,7 +1192,7 @@ class _CaptureListPageState extends State<CaptureListPage> {
                         _filterChip(
                           context,
                           'all',
-                          '全部 (${ctrl.allFlows.length})',
+                          AppLocalizations.of(context)!.commonAllCount(ctrl.allFlows.length),
                         ),
                         _filterChip(context, 'https', 'HTTPS'),
                         _filterChip(context, 'http', 'HTTP'),
@@ -1189,16 +1201,16 @@ class _CaptureListPageState extends State<CaptureListPage> {
                         _filterChip(context, 'json', 'JSON'),
                         _filterChip(context, '2xx', '2xx'),
                         _filterChip(context, '3xx', '3xx'),
-                        _filterChip(context, 'err', '错误/4xx+'),
-                        _filterChip(context, 'intercepted', '已拦截'),
-                        _filterChip(context, 'highlighted', '高亮/备注'),
+                        _filterChip(context, 'err', AppLocalizations.of(context)!.captureListChipErr),
+                        _filterChip(context, 'intercepted', AppLocalizations.of(context)!.captureListChipIntercepted),
+                        _filterChip(context, 'highlighted', AppLocalizations.of(context)!.captureListChipHighlighted),
                         Padding(
                           padding: const EdgeInsets.only(right: 6),
                           child: ActionChip(
                             label: Text(
                               ctrl.activeComboFilterCount > 0
-                                  ? '筛选/排序 (${ctrl.activeComboFilterCount})'
-                                  : '筛选/排序',
+                                  ? AppLocalizations.of(context)!.captureListFilterSortCount(ctrl.activeComboFilterCount)
+                                  : AppLocalizations.of(context)!.captureListFilterSort,
                               style: TextStyle(
                                 fontSize: 12,
                                 fontWeight: ctrl.activeComboFilterCount > 0
@@ -1227,7 +1239,7 @@ class _CaptureListPageState extends State<CaptureListPage> {
                           child: ActionChip(
                             label: Text(
                               ctrl.methodFilter.isEmpty
-                                  ? '方法'
+                                  ? AppLocalizations.of(context)!.captureListMethodLabel
                                   : ctrl.methodFilter,
                               style: TextStyle(
                                 fontSize: 12,
@@ -1258,7 +1270,7 @@ class _CaptureListPageState extends State<CaptureListPage> {
                             child: ActionChip(
                               label: Text(
                                 ctrl.appFilterPkg.isEmpty
-                                    ? '按应用'
+                                    ? AppLocalizations.of(context)!.captureListByAppLabel
                                     : ctrl.labelForPackage(ctrl.appFilterPkg),
                                 style: TextStyle(
                                   fontSize: 12,
@@ -1340,7 +1352,7 @@ class _CaptureListPageState extends State<CaptureListPage> {
                                             if (errCount > 0) ...[
                                               const SizedBox(width: 4),
                                               QingBadgeTag(
-                                                text: '$errCount 错',
+                                                text: AppLocalizations.of(context)!.captureListErrCountBadge(errCount),
                                                 color: const Color(0xFFDC2626),
                                                 mono: true,
                                               ),
@@ -1473,7 +1485,7 @@ class _CaptureListPageState extends State<CaptureListPage> {
                           if (_selectedIds.length == 2)
                             QingSelectionAction(
                               icon: Icons.difference_rounded,
-                              label: '对比',
+                              label: AppLocalizations.of(context)!.captureListBarDiff,
                               onTap: () {
                                 final pair = _selectedIds
                                     .map((id) => ctrl.flowByIdLocal(id))
@@ -1488,35 +1500,35 @@ class _CaptureListPageState extends State<CaptureListPage> {
                                     ),
                                   );
                                 } else {
-                                  _snack('所选会话已不存在，无法对比');
+                                  _snack(AppLocalizations.of(context)!.captureListDiffMissing);
                                 }
                               },
                             ),
                           QingSelectionAction(
                             icon: Icons.palette_outlined,
-                            label: '高亮',
+                            label: AppLocalizations.of(context)!.captureListBarHighlight,
                             onTap: () => _batchHighlightDialog(
                               _selectedIds.toList(),
                             ),
                           ),
                           QingSelectionAction(
                             icon: Icons.mark_email_read_outlined,
-                            label: '标已阅',
+                            label: AppLocalizations.of(context)!.captureListBarMarkRead,
                             onTap: () async {
                               final ids = _selectedIds.toList();
                               await ctrl.setFlowsRead(ids, true);
-                              _snack('已标记 ${ids.length} 条为已阅');
+                              _snack(LocaleController.currentL10n.captureListMarkedReadCount(ids.length));
                             },
                           ),
                           QingSelectionAction(
                             icon: Icons.save_outlined,
-                            label: '存历史',
+                            label: AppLocalizations.of(context)!.captureListBarSaveHistory,
                             onTap: () =>
                                 _saveSelectedToHistory(_selectedIds.toList()),
                           ),
                           QingSelectionAction(
                             icon: Icons.ios_share_rounded,
-                            label: '导出',
+                            label: AppLocalizations.of(context)!.historyActionExport,
                             onTap: () => _showExportFormatPicker(
                               _selectedIds.toList(),
                               'qing_selected',
@@ -1524,7 +1536,7 @@ class _CaptureListPageState extends State<CaptureListPage> {
                           ),
                           QingSelectionAction(
                             icon: Icons.delete_outline_rounded,
-                            label: '删除',
+                            label: AppLocalizations.of(context)!.commonDelete,
                             color: const Color(0xFFDC2626),
                             onTap: () =>
                                 _deleteSelectedFlows(_selectedIds.toList()),
@@ -1562,7 +1574,7 @@ class _CaptureListPageState extends State<CaptureListPage> {
                 ),
                 const SizedBox(height: 12),
                 Text(
-                  '高亮标记',
+                  AppLocalizations.of(ctx)!.captureListMenuHighlightTitle,
                   style: TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w700,
@@ -1576,13 +1588,13 @@ class _CaptureListPageState extends State<CaptureListPage> {
                     Navigator.pop(ctx);
                     await ctrl.setFlowsHighlight([f.id], val);
                     _snack(val.isEmpty
-                        ? '已清除高亮'
-                        : '已标记为${flowHighlightLabel(val)}');
+                        ? LocaleController.currentL10n.captureListHighlightCleared
+                        : LocaleController.currentL10n.captureListHighlightMarked(flowHighlightLabel(val)));
                   },
                 ),
                 const SizedBox(height: 12),
                 Text(
-                  '快捷创建规则（自动预填 URL / 域名）',
+                  AppLocalizations.of(ctx)!.captureListQuickRuleHeader,
                   style: TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w700,
@@ -1600,7 +1612,7 @@ class _CaptureListPageState extends State<CaptureListPage> {
                         size: 16,
                         color: Color(0xFFF59E0B),
                       ),
-                      label: const Text('新建重写', style: TextStyle(fontSize: 12)),
+                      label: Text(AppLocalizations.of(ctx)!.captureListNewRewrite, style: const TextStyle(fontSize: 12)),
                       visualDensity: VisualDensity.compact,
                       onPressed: () {
                         Navigator.pop(ctx);
@@ -1613,7 +1625,7 @@ class _CaptureListPageState extends State<CaptureListPage> {
                         size: 16,
                         color: Color(0xFFEF4444),
                       ),
-                      label: const Text('新建断点', style: TextStyle(fontSize: 12)),
+                      label: Text(AppLocalizations.of(ctx)!.captureListNewBreakpoint, style: const TextStyle(fontSize: 12)),
                       visualDensity: VisualDensity.compact,
                       onPressed: () {
                         Navigator.pop(ctx);
@@ -1632,7 +1644,7 @@ class _CaptureListPageState extends State<CaptureListPage> {
                         size: 16,
                         color: Color(0xFF8B5CF6),
                       ),
-                      label: const Text('新建网关', style: TextStyle(fontSize: 12)),
+                      label: Text(AppLocalizations.of(ctx)!.captureListNewGateway, style: const TextStyle(fontSize: 12)),
                       visualDensity: VisualDensity.compact,
                       onPressed: () {
                         Navigator.pop(ctx);
@@ -1645,7 +1657,7 @@ class _CaptureListPageState extends State<CaptureListPage> {
                         size: 16,
                         color: Color(0xFF06B6D4),
                       ),
-                      label: const Text('新建限速', style: TextStyle(fontSize: 12)),
+                      label: Text(AppLocalizations.of(ctx)!.captureListNewThrottle, style: const TextStyle(fontSize: 12)),
                       visualDensity: VisualDensity.compact,
                       onPressed: () {
                         Navigator.pop(ctx);
@@ -1662,22 +1674,22 @@ class _CaptureListPageState extends State<CaptureListPage> {
                   dense: true,
                   contentPadding: EdgeInsets.zero,
                   leading: const Icon(Icons.replay_rounded, size: 20),
-                  title: const Text('一键重发此请求'),
+                  title: Text(AppLocalizations.of(ctx)!.captureListReplayNow),
                   onTap: () async {
                     Navigator.pop(ctx);
                     final res = await ctrl.api.replayById(f.id);
                     unawaited(ctrl.syncFlowsSnapshot());
                     if (!context.mounted) return;
                     _snack(res.ok
-                        ? '重发成功 (${res.flow?.statusCode ?? 200})'
-                        : '重发失败：${res.error}');
+                        ? AppLocalizations.of(context)!.captureListReplayOk(res.flow?.statusCode ?? 200)
+                        : AppLocalizations.of(context)!.captureListReplayFail(res.error));
                   },
                 ),
                 ListTile(
                   dense: true,
                   contentPadding: EdgeInsets.zero,
                   leading: const Icon(Icons.edit_note_rounded, size: 20),
-                  title: const Text('编辑并重发 (Composer)'),
+                  title: Text(AppLocalizations.of(ctx)!.captureListEditReplay),
                   onTap: () async {
                     Navigator.pop(ctx);
                     final full = await ctrl.api.fetchFlowDetail(f.id);
@@ -1691,7 +1703,7 @@ class _CaptureListPageState extends State<CaptureListPage> {
                   dense: true,
                   contentPadding: EdgeInsets.zero,
                   leading: const Icon(Icons.sticky_note_2_outlined, size: 20),
-                  title: Text(f.remark.isEmpty ? '添加备注' : '编辑备注'),
+                  title: Text(f.remark.isEmpty ? AppLocalizations.of(ctx)!.captureListAddNote : AppLocalizations.of(ctx)!.historyEditRemarkTitle),
                   subtitle: f.remark.isNotEmpty
                       ? Text(
                           f.remark,
@@ -1713,7 +1725,7 @@ class _CaptureListPageState extends State<CaptureListPage> {
                         : Icons.mark_email_read_outlined,
                     size: 20,
                   ),
-                  title: Text(f.read ? '取消已阅标记' : '标记为已阅'),
+                  title: Text(f.read ? AppLocalizations.of(ctx)!.captureListUnmarkRead : AppLocalizations.of(ctx)!.captureListMarkRead),
                   onTap: () async {
                     Navigator.pop(ctx);
                     await ctrl.setFlowsRead([f.id], !f.read);
@@ -1723,7 +1735,7 @@ class _CaptureListPageState extends State<CaptureListPage> {
                   dense: true,
                   contentPadding: EdgeInsets.zero,
                   leading: const Icon(Icons.code_rounded, size: 20),
-                  title: const Text('生成多语言代码 (cURL / Python / Go / JS)'),
+                  title: Text(AppLocalizations.of(ctx)!.captureListGenCodeMenu),
                   onTap: () async {
                     Navigator.pop(ctx);
                     final full = await ctrl.api.fetchFlowDetail(f.id) ?? f;
@@ -1741,11 +1753,11 @@ class _CaptureListPageState extends State<CaptureListPage> {
                   dense: true,
                   contentPadding: EdgeInsets.zero,
                   leading: const Icon(Icons.copy_rounded, size: 20),
-                  title: const Text('复制完整 URL'),
+                  title: Text(AppLocalizations.of(ctx)!.captureListCopyFullUrl),
                   onTap: () {
                     Navigator.pop(ctx);
                     Clipboard.setData(ClipboardData(text: f.url));
-                    _snack('已复制完整 URL');
+                    _snack(AppLocalizations.of(context)!.captureListCopiedFullUrl);
                   },
                 ),
                 ListTile(
@@ -1754,8 +1766,8 @@ class _CaptureListPageState extends State<CaptureListPage> {
                   leading: const Icon(Icons.difference_rounded, size: 20),
                   title: Text(
                     ctrl.diffAnchorId.isNotEmpty && ctrl.diffAnchorId != f.id
-                        ? '与对比基准 Diff'
-                        : '设为对比基准',
+                        ? AppLocalizations.of(ctx)!.captureListDiffWithBase
+                        : AppLocalizations.of(ctx)!.captureListSetDiffBase,
                   ),
                   onTap: () {
                     Navigator.pop(ctx);
@@ -1770,7 +1782,7 @@ class _CaptureListPageState extends State<CaptureListPage> {
                       );
                     } else {
                       ctrl.setDiffAnchor(f.id);
-                      _snack('已设为对比基准，长按另一条会话选择「与对比基准 Diff」');
+                      _snack(AppLocalizations.of(context)!.captureListDiffBaseSetTip);
                     }
                   },
                 ),
@@ -1778,7 +1790,7 @@ class _CaptureListPageState extends State<CaptureListPage> {
                   dense: true,
                   contentPadding: EdgeInsets.zero,
                   leading: const Icon(Icons.ios_share_rounded, size: 20),
-                  title: const Text('导出单条 HAR / .flow'),
+                  title: Text(AppLocalizations.of(ctx)!.captureListExportSingleMenu),
                   onTap: () {
                     Navigator.pop(ctx);
                     _showExportFormatPicker([f.id], 'qing_flow_${f.id}');
@@ -1788,7 +1800,7 @@ class _CaptureListPageState extends State<CaptureListPage> {
                   dense: true,
                   contentPadding: EdgeInsets.zero,
                   leading: const Icon(Icons.checklist_rounded, size: 20),
-                  title: const Text('进入多选批量操作'),
+                  title: Text(AppLocalizations.of(ctx)!.captureListEnterBatchMenu),
                   onTap: () {
                     Navigator.pop(ctx);
                     _enterSelectMode(f.id);
@@ -1802,8 +1814,8 @@ class _CaptureListPageState extends State<CaptureListPage> {
                     size: 20,
                     color: Color(0xFFDC2626),
                   ),
-                  title: const Text(
-                    '删除此条会话',
+                  title: Text(
+                    AppLocalizations.of(ctx)!.captureListSingleDeleteTitle,
                     style: TextStyle(color: Color(0xFFDC2626)),
                   ),
                   onTap: () {
@@ -1829,7 +1841,7 @@ class _CaptureListPageState extends State<CaptureListPage> {
           children: _httpMethods.map((m) {
             return ListTile(
               title: Text(
-                m.isEmpty ? '全部方法' : m,
+                m.isEmpty ? AppLocalizations.of(ctx)!.captureListAllMethods : m,
                 style: TextStyle(
                   fontWeight: FontWeight.w700,
                   color: m.isEmpty ? null : methodColor(m),
@@ -1859,13 +1871,14 @@ class _CaptureListPageState extends State<CaptureListPage> {
           label,
           style: TextStyle(
             fontSize: 12,
-            fontWeight: selected ? FontWeight.w700 : FontWeight.w400,
+            fontWeight: FontWeight.w600,
             color: selected ? inkOnAccent(accent) : null,
           ),
         ),
         selected: selected,
         selectedColor: accent,
         showCheckmark: false,
+        chipAnimationStyle: kQingChipNoJumpAnimation,
         visualDensity: VisualDensity.compact,
         onSelected: (_) => ctrl.setQuickFilter(value),
       ),
@@ -1878,7 +1891,7 @@ class _CaptureListPageState extends State<CaptureListPage> {
     if (errMsg != null && errMsg.isNotEmpty) {
       return QingEmptyState(
         icon: Icons.error_outline_rounded,
-        title: ctrl.initError != null ? '本地内核启动异常' : '流量列表刷新失败',
+        title: ctrl.initError != null ? AppLocalizations.of(context)!.captureListKernelStartErr : AppLocalizations.of(context)!.captureListRefreshListErr,
         subtitle: errMsg,
         actions: [
           FilledButton.tonalIcon(
@@ -1890,7 +1903,7 @@ class _CaptureListPageState extends State<CaptureListPage> {
               }
             },
             icon: const Icon(Icons.refresh_rounded, size: 18),
-            label: Text(ctrl.initError != null ? '重新启动内核' : '重新刷新'),
+            label: Text(ctrl.initError != null ? AppLocalizations.of(context)!.captureListRestartKernel : AppLocalizations.of(context)!.captureListRerefresh),
           ),
         ],
       );
@@ -1898,8 +1911,8 @@ class _CaptureListPageState extends State<CaptureListPage> {
     if (ctrl.allFlows.isNotEmpty) {
       return QingEmptyState(
         icon: Icons.filter_list_off_rounded,
-        title: '没有匹配当前筛选条件的会话',
-        subtitle: '当前共捕获 ${ctrl.allFlows.length} 条会话，可尝试清空搜索词或重置筛选条件。',
+        title: AppLocalizations.of(context)!.captureListNoMatchTitle,
+        subtitle: AppLocalizations.of(context)!.captureListNoMatchSub(ctrl.allFlows.length),
         actions: [
           OutlinedButton.icon(
             onPressed: () {
@@ -1908,27 +1921,27 @@ class _CaptureListPageState extends State<CaptureListPage> {
               ctrl.applySearchQueryImmediately('');
             },
             icon: const Icon(Icons.restart_alt_rounded, size: 18),
-            label: const Text('重置全部筛选'),
+            label: Text(AppLocalizations.of(context)!.captureListResetAllFilters),
           ),
         ],
       );
     }
     return QingEmptyState(
       icon: capturing ? Icons.radar_rounded : Icons.shield_outlined,
-      title: capturing ? '正在监听流量，等待请求进入…' : '点击右下角「开始抓包」或下拉状态栏磁贴',
+      title: capturing ? AppLocalizations.of(context)!.captureListEmptyListeningTitle : AppLocalizations.of(context)!.captureListEmptyIdleTitle,
       subtitle: capturing
-          ? '打开任意浏览器或目标 App 发起请求即可实时显示。\n若 HTTPS 无法解密，请先在「证书」页安装根 CA。'
-          : '支持免 Root 单体抓包、桌面端 qing 协同转发，以及状态栏快捷磁贴一键启停。',
+          ? AppLocalizations.of(context)!.captureListEmptyListeningSub
+          : AppLocalizations.of(context)!.captureListEmptyIdleSub,
       actions: [
         OutlinedButton.icon(
           onPressed: widget.onOpenCertTab,
           icon: const Icon(Icons.verified_user_outlined, size: 17),
-          label: const Text('证书管理'),
+          label: Text(AppLocalizations.of(context)!.captureListCertMgmtBtn),
         ),
         OutlinedButton.icon(
           onPressed: widget.onOpenCollabTab,
           icon: const Icon(Icons.desktop_windows_outlined, size: 17),
-          label: const Text('协同桌面端'),
+          label: Text(AppLocalizations.of(context)!.captureListCollabDesktopBtn),
         ),
       ],
     );
@@ -1948,10 +1961,10 @@ class _CaptureListPageState extends State<CaptureListPage> {
       _ => const Color(0xFFDC2626),
     };
     final alertTitle = switch (ctrl.collabAlertKind) {
-      'reconnecting' => '正在自动重连桌面端…',
-      'desktop_stopped' => '桌面端抓包已关闭',
-      'token_invalid' => '协同连接需要更新',
-      _ => isQingTarget ? '协同连接已断开' : '外部代理转发异常',
+      'reconnecting' => AppLocalizations.of(context)!.captureListCollabReconnecting,
+      'desktop_stopped' => AppLocalizations.of(context)!.captureListCollabStopped,
+      'token_invalid' => AppLocalizations.of(context)!.captureListCollabTokenInvalid,
+      _ => isQingTarget ? AppLocalizations.of(context)!.captureListCollabDisconnected : AppLocalizations.of(context)!.captureListExtProxyErr,
     };
     final alertIcon = switch (ctrl.collabAlertKind) {
       'reconnecting' => Icons.sync_rounded,
@@ -2017,7 +2030,7 @@ class _CaptureListPageState extends State<CaptureListPage> {
                           onPressed: widget.onOpenCollabTab,
                           icon: const Icon(Icons.qr_code_scanner_rounded,
                               size: 18),
-                          label: const Text('前往重新扫码配对'),
+                          label: Text(AppLocalizations.of(context)!.captureListGoRePairBtn),
                         )
                       else
                         FilledButton.icon(
@@ -2034,7 +2047,7 @@ class _CaptureListPageState extends State<CaptureListPage> {
                                   ScaffoldMessenger.of(context).showSnackBar(
                                     SnackBar(
                                       content: Text(
-                                        err ?? '已恢复与桌面端协同抓包',
+                                        err ?? AppLocalizations.of(context)!.captureListCollabRestored,
                                       ),
                                     ),
                                   );
@@ -2051,15 +2064,15 @@ class _CaptureListPageState extends State<CaptureListPage> {
                               : const Icon(Icons.refresh_rounded, size: 18),
                           label: Text(
                             ctrl.collabReconnecting
-                                ? '正在重连…'
-                                : '一键重连 / 唤起桌面',
+                                ? AppLocalizations.of(context)!.captureListReconnectingShort
+                                : AppLocalizations.of(context)!.captureListReconnectWakeBtn,
                           ),
                         ),
                       OutlinedButton.icon(
                         onPressed: widget.onOpenCollabTab,
                         icon: const Icon(Icons.desktop_windows_outlined,
                             size: 17),
-                        label: const Text('管理桌面端'),
+                        label: Text(AppLocalizations.of(context)!.captureListManageDesktopBtn),
                       ),
                     ],
                   ),
@@ -2098,11 +2111,11 @@ class _CaptureListPageState extends State<CaptureListPage> {
                           Text(
                             running
                                 ? (hasAlert
-                                    ? '协同转发异常（待恢复）'
+                                    ? AppLocalizations.of(context)!.captureListCollabForwardErr
                                     : (isQingTarget
-                                        ? '正在协同转发至桌面端'
-                                        : '正在转发至外部代理'))
-                                : (isQingTarget ? '协同模式就绪' : '外部代理就绪'),
+                                        ? AppLocalizations.of(context)!.captureListCollabForwarding
+                                        : AppLocalizations.of(context)!.captureListExtForwarding))
+                                : (isQingTarget ? AppLocalizations.of(context)!.captureListCollabReady : AppLocalizations.of(context)!.captureListExtReady),
                             style: const TextStyle(
                               fontSize: 16,
                               fontWeight: FontWeight.w700,
@@ -2116,7 +2129,7 @@ class _CaptureListPageState extends State<CaptureListPage> {
                                             ctrl.prefs.collabAddr
                                     ? '${ctrl.prefs.activeDesktopDisplayName} · ${ctrl.prefs.collabAddr}'
                                     : ctrl.prefs.collabAddr)
-                                : '尚未配置协同 / 外部代理地址',
+                                : AppLocalizations.of(context)!.captureListCollabNotConfigured,
                             style: TextStyle(
                               fontSize: 13,
                               color: theme.colorScheme.onSurfaceVariant,
@@ -2145,7 +2158,7 @@ class _CaptureListPageState extends State<CaptureListPage> {
                       const SizedBox(width: 6),
                       Expanded(
                         child: Text(
-                          '${ctrl.status.underlyingNetwork.isNotEmpty ? "${ctrl.status.underlyingNetwork} · " : ""}${ctrl.isCollabConnecting ? "正在校验桌面端连接状态…" : (isQingTarget ? "桌面端连接正常 · 后台自动守护中" : "外部代理转发运行中（不探测目标在线状态）")}',
+                          '${ctrl.status.underlyingNetwork.isNotEmpty ? "${ctrl.status.underlyingNetwork} · " : ""}${ctrl.isCollabConnecting ? AppLocalizations.of(context)!.captureListEmptyListeningTitle : (isQingTarget ? AppLocalizations.of(context)!.captureListCollabHealthy : AppLocalizations.of(context)!.captureListExtHealthy)}',
                           style: TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.w600,
@@ -2161,7 +2174,7 @@ class _CaptureListPageState extends State<CaptureListPage> {
                 if (ctrl.status.lastError.isNotEmpty && !running) ...[
                   const SizedBox(height: 10),
                   Text(
-                    '上次启动异常：${ctrl.status.lastError}',
+                    AppLocalizations.of(context)!.captureListLastStartErr(ctrl.status.lastError),
                     style: TextStyle(
                       fontSize: 12,
                       color: theme.colorScheme.error,
@@ -2197,8 +2210,8 @@ class _CaptureListPageState extends State<CaptureListPage> {
                             Expanded(
                               child: Text(
                                 ctrl.batteryBackgroundRestricted
-                                    ? '系统已限制后台运行，请解除后台限制并开启「忽略电池优化」'
-                                    : '建议开启「忽略电池优化」，防止切后台或息屏时 VPN 被系统省电断开',
+                                    ? AppLocalizations.of(context)!.captureListBatteryBannerRestricted
+                                    : AppLocalizations.of(context)!.captureListBatteryBannerNormal,
                                 style: const TextStyle(
                                   fontSize: 11.8,
                                   height: 1.38,
@@ -2224,7 +2237,7 @@ class _CaptureListPageState extends State<CaptureListPage> {
                                 ),
                                 onPressed: () =>
                                     ctrl.setBatteryOptDismissed(true),
-                                child: const Text('已开启'),
+                                child: Text(AppLocalizations.of(context)!.commonEnabled),
                               ),
                             const SizedBox(width: 4),
                             FilledButton.tonal(
@@ -2238,7 +2251,7 @@ class _CaptureListPageState extends State<CaptureListPage> {
                               ),
                               onPressed: () =>
                                   ctrl.requestIgnoreBatteryOptimizations(),
-                              child: const Text('去设置',
+                              child: Text(AppLocalizations.of(context)!.permissionsGoSettings,
                                   style: TextStyle(fontSize: 12)),
                             ),
                           ],
@@ -2249,7 +2262,7 @@ class _CaptureListPageState extends State<CaptureListPage> {
                 ],
                 const SizedBox(height: 14),
                 Text(
-                  '协同模式下，手机流量经本地 TUN 携带真实应用包名直达桌面端 qing；即使电脑端当前未开抓包，点击「开始抓包」也会自动通知桌面端开启。',
+                  AppLocalizations.of(context)!.captureListCollabExplain,
                   style: TextStyle(
                     fontSize: 12.5,
                     height: 1.5,
@@ -2264,12 +2277,12 @@ class _CaptureListPageState extends State<CaptureListPage> {
                     FilledButton.tonalIcon(
                       onPressed: widget.onOpenCollabTab,
                       icon: const Icon(Icons.qr_code_scanner_rounded, size: 18),
-                      label: Text(paired ? '切换 / 管理桌面端' : '前往配对桌面端'),
+                      label: Text(paired ? AppLocalizations.of(context)!.captureListSwitchManageDesktop : AppLocalizations.of(context)!.captureListGoPairDesktop),
                     ),
                     OutlinedButton.icon(
                       onPressed: widget.onOpenCertTab,
                       icon: const Icon(Icons.verified_user_outlined, size: 18),
-                      label: const Text('CA 证书管理'),
+                      label: Text(AppLocalizations.of(context)!.captureListCaCertMgmt),
                     ),
                   ],
                 ),
@@ -2299,15 +2312,15 @@ class _CaptureListPageState extends State<CaptureListPage> {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
-                  '选择运行模式与协同桌面端',
+                Text(
+                  AppLocalizations.of(ctx)!.captureListPickModeTitle,
                   style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
                 ),
                 const SizedBox(height: 10),
                 ListTile(
                   leading: const Icon(Icons.smartphone_rounded),
-                  title: const Text('单体抓包模式'),
-                  subtitle: const Text('手机本机独立根 CA 解密，列表实时展示与分析'),
+                  title: Text(AppLocalizations.of(ctx)!.captureListModeStandaloneFull),
+                  subtitle: Text(AppLocalizations.of(ctx)!.captureListModeStandaloneSub),
                   trailing: mode == 'standalone'
                       ? Icon(Icons.check_circle_rounded, color: primary)
                       : null,
@@ -2322,8 +2335,8 @@ class _CaptureListPageState extends State<CaptureListPage> {
                 if (desktops.isEmpty)
                   ListTile(
                     leading: const Icon(Icons.desktop_windows_rounded),
-                    title: const Text('协同桌面端模式'),
-                    subtitle: const Text('连接电脑端 qing 抓包工具（需先配对）'),
+                    title: Text(AppLocalizations.of(ctx)!.captureListModeCollabFull),
+                    subtitle: Text(AppLocalizations.of(ctx)!.captureListModeCollabSub),
                     trailing: mode == 'collaborative'
                         ? Icon(Icons.check_circle_rounded, color: primary)
                         : null,
@@ -2341,7 +2354,7 @@ class _CaptureListPageState extends State<CaptureListPage> {
                   Padding(
                     padding: const EdgeInsets.only(left: 12, bottom: 4),
                     child: Text(
-                      '已配对桌面端（${desktops.length}）',
+                      AppLocalizations.of(ctx)!.captureListPairedDesktopsCount(desktops.length),
                       style: TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w700,
@@ -2394,7 +2407,7 @@ class _CaptureListPageState extends State<CaptureListPage> {
                         widget.onOpenCollabTab();
                       },
                       icon: const Icon(Icons.add_rounded, size: 18),
-                      label: const Text('添加或管理桌面端'),
+                      label: Text(AppLocalizations.of(ctx)!.captureListAddManageDesktop),
                     ),
                   ),
                 ],
@@ -2428,7 +2441,7 @@ class _CaptureListPageState extends State<CaptureListPage> {
               shrinkWrap: true,
               children: [
                 ListTile(
-                  title: const Text('全部应用'),
+                  title: Text(AppLocalizations.of(ctx)!.commonAll),
                   trailing: ctrl.appFilterPkg.isEmpty
                       ? const Icon(Icons.check_rounded)
                       : null,
@@ -2550,7 +2563,7 @@ class _CaptureToggleFab extends StatelessWidget {
                 AnimatedSwitcher(
                   duration: const Duration(milliseconds: 180),
                   child: Text(
-                    capturing ? '停止抓包' : '开始抓包',
+                    capturing ? AppLocalizations.of(context)!.captureListBtnStopCapture : AppLocalizations.of(context)!.captureListBtnStartCapture,
                     key: ValueKey(capturing),
                     style: TextStyle(
                       color: fg,

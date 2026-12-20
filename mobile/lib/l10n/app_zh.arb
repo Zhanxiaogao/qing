@@ -1,0 +1,5812 @@
+{
+  "@@locale": "zh",
+  "commonAdd": "添加",
+  "commonAll": "全部",
+  "commonAllCount": "全部 ({count})",
+  "@commonAllCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "commonApply": "应用",
+  "commonCancel": "取消",
+  "commonClear": "清除",
+  "commonClearSearch": "清空搜索",
+  "commonClose": "关闭",
+  "commonConfirm": "确认",
+  "commonCopied": "已复制",
+  "commonCopiedLabel": "已复制 {label}",
+  "@commonCopiedLabel": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "commonCopy": "复制",
+  "commonCopyFailed": "复制失败",
+  "commonDelete": "删除",
+  "commonDeselectAll": "取消全选",
+  "commonDesktopOnlyExport": "仅桌面版支持导出",
+  "commonDisabled": "未开启",
+  "commonDone": "完成",
+  "commonEdit": "编辑",
+  "commonEnabled": "已开启",
+  "commonExportFailed": "导出失败",
+  "commonFollowSystem": "跟随系统",
+  "commonImportFailed": "导入失败",
+  "commonImportFailedErr": "导入失败：{err}",
+  "@commonImportFailedErr": {
+    "placeholders": {
+      "err": {
+        "type": "String"
+      }
+    }
+  },
+  "commonImportFailedHttp": "导入失败 (HTTP {code})",
+  "@commonImportFailedHttp": {
+    "placeholders": {
+      "code": {
+        "type": "int"
+      }
+    }
+  },
+  "commonInvalidRespFormat": "响应格式异常",
+  "commonManage": "管理",
+  "commonNetworkErr": "网络异常：{err}",
+  "@commonNetworkErr": {
+    "placeholders": {
+      "err": {
+        "type": "String"
+      }
+    }
+  },
+  "commonNoContent": "无内容",
+  "commonNoResponse": "无响应",
+  "commonNotStarted": "未启动",
+  "commonNothingToCopy": "没有可复制的内容",
+  "commonOff": "已关",
+  "commonOn": "已开",
+  "commonOpenFolderFailed": "打开文件夹失败：{msg}",
+  "@commonOpenFolderFailed": {
+    "placeholders": {
+      "msg": {
+        "type": "Object"
+      }
+    }
+  },
+  "commonParseFailedHttp": "解析失败 (HTTP {code})",
+  "@commonParseFailedHttp": {
+    "placeholders": {
+      "code": {
+        "type": "int"
+      }
+    }
+  },
+  "commonReady": "已就绪",
+  "commonRefresh": "刷新",
+  "commonReload": "重新加载",
+  "commonReqFailedErr": "请求失败：{err}",
+  "@commonReqFailedErr": {
+    "placeholders": {
+      "err": {
+        "type": "String"
+      }
+    }
+  },
+  "commonRetry": "重试",
+  "commonRootCount": "根目录 ({count})",
+  "@commonRootCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "commonRunning": "运行中",
+  "commonSave": "保存",
+  "commonSaveFailed": "保存失败：{msg}",
+  "@commonSaveFailed": {
+    "placeholders": {
+      "msg": {
+        "type": "Object"
+      }
+    }
+  },
+  "commonSaveFailedHttp": "保存失败 (HTTP {code})",
+  "@commonSaveFailedHttp": {
+    "placeholders": {
+      "code": {
+        "type": "int"
+      }
+    }
+  },
+  "commonSaveFailedPlain": "保存失败",
+  "commonSavedTo": "已保存到 {path}",
+  "@commonSavedTo": {
+    "placeholders": {
+      "path": {
+        "type": "Object"
+      }
+    }
+  },
+  "commonSelectAll": "全选",
+  "commonSelectedCount": "已选 {count} 项",
+  "@commonSelectedCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "commonShowInFolder": "打开文件夹",
+  "commonStopped": "已停止",
+  "commonUnknown": "未知",
+  "commonUnnamed": "未命名",
+  "commonUploadFailedHttp": "上传失败 (HTTP {code})",
+  "@commonUploadFailedHttp": {
+    "placeholders": {
+      "code": {
+        "type": "int"
+      }
+    }
+  },
+  "errInvalidJson": "请求体不是合法 JSON",
+  "errInvalidLocale": "不支持的语言模式：{mode}",
+  "@errInvalidLocale": {
+    "placeholders": {
+      "mode": {
+        "type": "Object"
+      }
+    }
+  },
+  "errInvalidPng": "PNG 数据无效",
+  "errMethodNotAllowed": "不支持的请求方法",
+  "localeSystem": "跟随系统",
+  "aboutAllDownloads": "发行产物（未匹配到当前架构专属包）",
+  "aboutAutoCheckSub": "每 24 小时最多静默检查一次正式版，仅显示提示徽章不弹窗打扰",
+  "aboutAutoCheckTitle": "启动时自动检查更新",
+  "aboutCannotOpenBrowser": "无法打开浏览器",
+  "aboutCheckFailedTitle": "检查更新失败",
+  "aboutCheckUpdates": "检查更新",
+  "aboutCheckingBtn": "正在检查更新…",
+  "aboutCheckingRelease": "正在查询 GitHub 最新正式版…",
+  "aboutChecksumTitle": "完整性校验",
+  "aboutCopiedEnv": "已复制版本与环境信息",
+  "aboutCopiedEnvOpening": "已复制环境信息，正在打开 GitHub Issues",
+  "aboutCopiedKv": "已复制{label}：{val}",
+  "@aboutCopiedKv": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      },
+      "val": {
+        "type": "String"
+      }
+    }
+  },
+  "aboutCopiedLinkSuffix": "{err}，已将链接复制到剪贴板",
+  "@aboutCopiedLinkSuffix": {
+    "placeholders": {
+      "err": {
+        "type": "String"
+      }
+    }
+  },
+  "aboutCopyEnvOpenIssue": "复制环境信息并前往反馈",
+  "aboutCopyEnvOpenIssueSub": "自动复制版本、机型、ABI 与内核状态后打开 GitHub Issues",
+  "aboutCopyEnvShort": "复制环境",
+  "aboutDevBuildBadge": "当前为开发构建 · 最新正式版 {ver}",
+  "@aboutDevBuildBadge": {
+    "placeholders": {
+      "ver": {
+        "type": "String"
+      }
+    }
+  },
+  "aboutDevBuildLatest": "当前为开发构建，最新正式版 {ver}",
+  "@aboutDevBuildLatest": {
+    "placeholders": {
+      "ver": {
+        "type": "String"
+      }
+    }
+  },
+  "aboutDownloadBtn": "下载",
+  "aboutEnvCardTitle": "版本与环境信息",
+  "aboutFeedbackItemSub": "提交 Bug 报告或功能建议（支持附带环境信息）",
+  "aboutFeedbackSub": "提 Issue 时附上环境信息可显著加快定位速度",
+  "aboutFeedbackTitle": "问题反馈",
+  "aboutFooterTagline": "{ver} · 仅限合法授权调试使用",
+  "@aboutFooterTagline": {
+    "placeholders": {
+      "ver": {
+        "type": "String"
+      }
+    }
+  },
+  "aboutFoundNewVer": "发现新版本 {ver}",
+  "@aboutFoundNewVer": {
+    "placeholders": {
+      "ver": {
+        "type": "String"
+      }
+    }
+  },
+  "aboutGithubHome": "GitHub 项目主页",
+  "aboutIgnoreVerBtn": "忽略此版本",
+  "aboutIgnoredVerSub": "不再在设置卡片与导航栏显示该版本提醒",
+  "aboutIgnoredVerTitle": "已忽略版本 {ver}",
+  "@aboutIgnoredVerTitle": {
+    "placeholders": {
+      "ver": {
+        "type": "String"
+      }
+    }
+  },
+  "aboutLastCheck": "上次检查：{time}",
+  "@aboutLastCheck": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "aboutLastCheckFailed": "上次检查失败 · 点击重新检查",
+  "aboutLblCoreEngine": "内核引擎",
+  "aboutLblDevice": "设备型号",
+  "aboutLblLicense": "开源协议",
+  "aboutLblPackage": "应用包名",
+  "aboutLblPlatform": "运行平台",
+  "aboutLblSignature": "签名状态",
+  "aboutLblVersion": "当前版本",
+  "aboutLicCopiedAll": "已复制许可全文",
+  "aboutLicCopyAll": "复制全文",
+  "aboutLicFlutterSub": "查看框架与社区依赖库的完整授权文本",
+  "aboutLicFlutterTitle": "Flutter 与 Dart 依赖许可",
+  "aboutLicMitSub": "读取 APK 内置的 LICENSE 全文",
+  "aboutLicMitTitle": "项目开源协议（MIT License）",
+  "aboutLicReadFail": "未能读取许可文件",
+  "aboutLicRepoOnline": "在线查看源代码仓库",
+  "aboutLicThirdSub": "读取 APK 内置的 THIRD_PARTY_NOTICES.md",
+  "aboutLicThirdTitle": "第三方开源组件声明",
+  "aboutLicViewMd": "排版视图",
+  "aboutLicViewRaw": "查看原文",
+  "aboutLicensesSub": "MIT 协议、第三方组件声明与 Flutter 依赖许可",
+  "aboutLicensesTitle": "开源许可",
+  "aboutNewVerFound": "发现新版本 {ver} · {time}",
+  "@aboutNewVerFound": {
+    "placeholders": {
+      "ver": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "aboutNoBrowserCopied": "无法调用系统浏览器，已将链接复制到剪贴板",
+  "aboutOpenIssuesDirect": "直接打开 GitHub Issues",
+  "aboutOpenIssuesDirectSub": "前往问题与建议模板选择页",
+  "aboutOpenReleaseOne": "前往 Release 页面",
+  "aboutOpenReleasesAll": "前往 Releases 页面",
+  "aboutOtherPlatforms": "其他平台产物（{count} 项）",
+  "@aboutOtherPlatforms": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "aboutPillAbi": "架构 {abi}",
+  "@aboutPillAbi": {
+    "placeholders": {
+      "abi": {
+        "type": "String"
+      }
+    }
+  },
+  "aboutPillCurrent": "当前 {tag}",
+  "@aboutPillCurrent": {
+    "placeholders": {
+      "tag": {
+        "type": "String"
+      }
+    }
+  },
+  "aboutPillLatest": "最新 {tag}",
+  "@aboutPillLatest": {
+    "placeholders": {
+      "tag": {
+        "type": "String"
+      }
+    }
+  },
+  "aboutPillPublished": "发布 {date}",
+  "@aboutPillPublished": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "aboutPrivDiscBody": "Qing 基于 MIT License 开源提供，不对软件的适用性或无缺陷作任何明示或默示担保。请仅在你拥有或获得明确授权的设备、网络与应用上进行调试测试，严禁用于任何违法违规用途。",
+  "aboutPrivDiscTitle": "开源许可与免责声明",
+  "aboutPrivLocalBody": "本工具的所有流量捕获、HTTPS 解密、规则重写与会话历史默认均在你的设备本地处理与存储，不会向开发者或任何第三方服务器上传抓包内容。在协同模式下，流量仅发送至你主动配对的桌面端地址。",
+  "aboutPrivLocalTitle": "本地抓包与零上传",
+  "aboutPrivNoTelBody": "应用不包含任何广告 SDK、行为埋点、崩溃遥测或设备画像上报逻辑。所有运行偏好（主题、强调色、过滤规则、配对信息等）均仅保存在本机应用私有目录中。",
+  "aboutPrivNoTelTitle": "无遥测与广告",
+  "aboutPrivPermBody": "• VPN 权限：用于本机流量接管与分析；\n• 应用列表查询：仅用于「分应用抓包过滤」与展示请求来源应用；\n• 相机权限：仅在协同扫码配对桌面端时按需申请；\n• 悬浮窗 / 通知权限：仅用于抓包状态展示与断点快捷操作。",
+  "aboutPrivPermTitle": "系统权限用途说明",
+  "aboutPrivSecSub": "了解漏洞报告与安全响应流程",
+  "aboutPrivSecTitle": "查看项目安全策略（SECURITY.md）",
+  "aboutPrivUpdBody": "仅在启用「启动时自动检查更新」或你手动点击「检查更新」时，应用才会向 GitHub 官方接口（api.github.com）发起一次只读 GET 请求以获取最新正式版信息；不携带任何账号凭据、设备唯一标识或抓包数据。你可随时在「关于」页关闭自动检查。",
+  "aboutPrivUpdTitle": "检查更新联网说明",
+  "aboutPrivacySub": "本地抓包数据说明、无遥测政策与免责声明",
+  "aboutPrivacyTitle": "隐私与合规说明",
+  "aboutRateLimited": "请求频率受限",
+  "aboutRecDownloads": "推荐下载（已匹配当前设备架构，通过浏览器下载）",
+  "aboutRecheck": "重新检查",
+  "aboutRecommendedBadge": "推荐",
+  "aboutReleaseNotesTitle": "更新说明",
+  "aboutReleasesPage": "Releases 发行页",
+  "aboutReleasesSub": "查看全部历史版本、校验和与多平台安装包",
+  "aboutTitle": "关于",
+  "aboutUnsignedBadge": "未签名",
+  "aboutUnsignedWarn": "提示：当前产物标注为未签名（unsigned），无法直接覆盖安装正式签名版；安装前请核对签名来源。",
+  "aboutUpToDate": "已是最新版本 · {time}",
+  "@aboutUpToDate": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "aboutUpToDateTitle": "当前已是最新版本",
+  "aboutValDesktopCollab": "桌面端协同",
+  "aboutValLocalStandalone": "本机单体",
+  "aboutViewNewVer": "查看新版本 {ver}",
+  "@aboutViewNewVer": {
+    "placeholders": {
+      "ver": {
+        "type": "String"
+      }
+    }
+  },
+  "accentBlue": "蓝色",
+  "accentBrown": "棕色",
+  "accentChocolate": "巧克力",
+  "accentCoral": "珊瑚色",
+  "accentDefaultYellow": "默认黄",
+  "accentForestGreen": "森绿色",
+  "accentGraphite": "石墨灰",
+  "accentGreen": "绿色",
+  "accentIndigo": "靛青色",
+  "accentOlive": "橄榄色",
+  "accentOrange": "橙色",
+  "accentPink": "粉色",
+  "accentPurple": "紫色",
+  "accentRed": "红色",
+  "accentTeal": "青色",
+  "accentYellow": "黄色",
+  "appTagline": "开源跨平台 HTTP/HTTPS 抓包与网络调试工具",
+  "appFilterAllModeHint": "当前策略为「全部应用」（自动排除 Qing 自身，避免回环）。\n如需只抓单个测试 App 或排除聊天/系统应用，请切换为「仅抓选中」或「跳过选中」。",
+  "appFilterClearSelection": "清空选择",
+  "appFilterErrAllowlistEmpty": "「仅抓选中」模式下请至少选择 1 个应用，或切换为「全部应用」",
+  "appFilterModeAll": "全部应用",
+  "appFilterModeBlacklist": "跳过选中",
+  "appFilterModeWhitelist": "仅抓选中",
+  "appFilterReapplyFallback": "未完成 VPN 授权或重启未生效",
+  "appFilterSaveErr": "保存分应用策略失败：{err}",
+  "@appFilterSaveErr": {
+    "placeholders": {
+      "err": {
+        "type": "String"
+      }
+    }
+  },
+  "appFilterSavedOnly": "已保存分应用过滤策略",
+  "appFilterSavedReapplied": "已保存分应用策略并重新应用到 VPN",
+  "appFilterSavedRestartFail": "分应用策略已保存，但重启 VPN 失败：{err}",
+  "@appFilterSavedRestartFail": {
+    "placeholders": {
+      "err": {
+        "type": "String"
+      }
+    }
+  },
+  "appFilterSearchHint": "搜索应用名称或包名…",
+  "appFilterSelectedAppsCount": "已选 {count} 个应用",
+  "@appFilterSelectedAppsCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "appFilterSystemApps": "系统应用",
+  "appFilterTitle": "分应用抓包过滤",
+  "appearanceAccentButton": "强调色按钮效果",
+  "appearanceAccentCustom": "自定义",
+  "appearanceAccentHint": "默认与桌面端一致为琥珀黄 #FCB334，切换后同步更新悬浮窗配色。",
+  "appearanceAccentTitle": "主题强调色",
+  "appearanceCustomAccentError": "请输入合法 HEX（如 #1e88e5）",
+  "appearanceCustomAccentLabel": "十六进制颜色",
+  "appearanceCustomAccentTitle": "自定义强调色 (HEX)",
+  "appearanceLanguage": "界面语言",
+  "appearanceLanguageHint": "选择「跟随系统」时将自动匹配系统语言（未支持语言回退为英文）；切换后立即生效。",
+  "appearancePreview": "实时预览",
+  "appearanceThemeDark": "深色",
+  "appearanceThemeLight": "浅色",
+  "appearanceThemeMode": "外观模式",
+  "appearanceThemeSystemHint": "选择「跟随系统」时将自动同步 Android 深浅色模式。",
+  "appearanceTitle": "外观与主题",
+  "breakpointAbortAllBtn": "全部中止",
+  "breakpointAbortAllMsg": "确定中止当前全部 {count} 条挂起请求吗？",
+  "@breakpointAbortAllMsg": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "breakpointAbortAllTitle": "全部中止挂起断点",
+  "breakpointAbortReq": "中止请求",
+  "breakpointAbortShort": "中止",
+  "breakpointAbortedCount": "已中止 {count} 条挂起断点",
+  "@breakpointAbortedCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "breakpointAbortedOne": "已中止该请求",
+  "breakpointAddField": "新增字段",
+  "breakpointAddParam": "添加参数",
+  "breakpointAddShort": "新增",
+  "breakpointApplyReplace": "应用替换",
+  "breakpointApplyResume": "应用修改并放行",
+  "breakpointBatchDeleteMsg": "确定删除已选中的 {count} 条断点规则吗？此操作无法撤销。",
+  "@breakpointBatchDeleteMsg": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "breakpointBatchDeleteTitle": "批量删除断点规则",
+  "breakpointBodyFileReplaced": "已将正文替换为文件「{name}」，点击放行后生效",
+  "@breakpointBodyFileReplaced": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "breakpointBodyMeta": "正文：{kind} · {size}{repl}",
+  "@breakpointBodyMeta": {
+    "placeholders": {
+      "kind": {
+        "type": "String"
+      },
+      "size": {
+        "type": "String"
+      },
+      "repl": {
+        "type": "String"
+      }
+    }
+  },
+  "breakpointBodyReplacedSuffix": " · 已替换文件",
+  "breakpointDefaultNamePrefix": "断点 {target}",
+  "@breakpointDefaultNamePrefix": {
+    "placeholders": {
+      "target": {
+        "type": "String"
+      }
+    }
+  },
+  "breakpointDeleteFolderTip": "删除文件夹（规则移回根目录）",
+  "breakpointDeleteMsg": "确定删除断点规则「{title}」吗？此操作无法撤销。",
+  "@breakpointDeleteMsg": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "breakpointDeleteRowTip": "删除此行",
+  "breakpointDeleteTitle": "删除断点规则",
+  "breakpointDeletedCount": "已删除 {count} 条断点规则",
+  "@breakpointDeletedCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "breakpointDimAny": "默认(URL)",
+  "breakpointDimHost": "仅域名",
+  "breakpointDimRegex": "正则表达式",
+  "breakpointDimUrl": "完整 URL",
+  "breakpointEditFormJsonTitle": "编辑表单 JSON「{name}」",
+  "@breakpointEditFormJsonTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "breakpointEditJsonTip": "作为 JSON 弹窗编辑",
+  "breakpointEditPartTitle": "编辑分段 #{idx}{name}",
+  "@breakpointEditPartTitle": {
+    "placeholders": {
+      "idx": {
+        "type": "int"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "breakpointEditResume": "编辑并放行",
+  "breakpointEditText": "编辑文本",
+  "breakpointEditorEditTitle": "编辑断点规则",
+  "breakpointEditorNewTitle": "新建断点规则",
+  "breakpointEmptyMasterOff": "断点总开关尚未开启",
+  "breakpointEmptyNoPending": "当前无挂起断点",
+  "breakpointEmptyPendingSub": "当前默认挂起超时：{sec} 秒（右上角菜单可调）。\n后台命中断点时自动弹出高优通知并提供放行/中止操作。",
+  "@breakpointEmptyPendingSub": {
+    "placeholders": {
+      "sec": {
+        "type": "int"
+      }
+    }
+  },
+  "breakpointEmptyResolvedHint": "下方可查看最近已处置或已超时失效的断点记录。",
+  "breakpointEmptyRulesSub": "点击右下角「新建断点」添加 URL/域名/正则或高级过滤表达式（支持请求、响应或双阶段拦截）。",
+  "breakpointEmptyRulesTitle": "暂无断点规则",
+  "breakpointEnableWildcard": "启用通配符（* / ?）",
+  "breakpointErrBytesFail": "拉取正文字节失败（断点可能已超时）",
+  "breakpointErrFilterSyntax": "过滤表达式有误：{err}",
+  "@breakpointErrFilterSyntax": {
+    "placeholders": {
+      "err": {
+        "type": "String"
+      }
+    }
+  },
+  "breakpointErrInvalidJson": "当前正文不是合法 JSON",
+  "breakpointErrNeedFilter": "请填写高级过滤表达式",
+  "breakpointErrNeedPhase": "请至少勾选「请求」或「响应」其中一个阶段",
+  "breakpointErrNeedUrlMatch": "请填写 URL 匹配表达式",
+  "breakpointErrPartBytes": "拉取分段字节失败（断点可能已超时）",
+  "breakpointErrPartText": "拉取分段文本失败（断点可能已超时）",
+  "breakpointErrPreviewFail": "拉取正文预览失败（断点可能已超时）",
+  "breakpointErrTextNotJson": "当前文本不是合法 JSON",
+  "breakpointExecTitleReq": "断点执行器 · 请求阶段",
+  "breakpointExecTitleResp": "断点执行器 · 响应阶段",
+  "breakpointExportBinary": "导出二进制",
+  "breakpointExportedCount": "已导出 {count} 条断点规则",
+  "@breakpointExportedCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "breakpointExportedFile": "已导出 {name}",
+  "@breakpointExportedFile": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "breakpointExtended60s": "已延长挂起时间 +60 秒",
+  "breakpointFallbackName": "断点",
+  "breakpointFileFmtUnsupported": "文件格式不支持",
+  "breakpointFilterEnterExpr": "请输入过滤表达式",
+  "breakpointFilterExprHint": "例：host == \"api.example.com\" && path contains \"/pay\"",
+  "breakpointFilterExprLabel": "过滤表达式 (Filter)",
+  "breakpointFilterValidOk": "表达式语法校验通过",
+  "breakpointFirst64kText": "前 64KB 文本",
+  "breakpointFmtEditJsonTip": "格式化编辑 JSON",
+  "breakpointFoldersSub": "支持新建、整组启停、重命名、排序与删除",
+  "breakpointFoldersTitle": "断点文件夹管理",
+  "breakpointFormFieldsSec": "表单字段 ({count}) · 内嵌 JSON 支持弹窗格式化编辑",
+  "@breakpointFormFieldsSec": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "breakpointFormKvMode": "表单键值态",
+  "breakpointGone": "已超时或已放行",
+  "breakpointHeadersCountMode": "{title} ({mode})",
+  "@breakpointHeadersCountMode": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      },
+      "mode": {
+        "type": "String"
+      }
+    }
+  },
+  "breakpointHexTrunc": "…（仅展示前 {shown}，共 {total}）",
+  "@breakpointHexTrunc": {
+    "placeholders": {
+      "shown": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "breakpointHideHex": "隐藏 Hex",
+  "breakpointHitSeqFallback": "断点 #{seq}",
+  "@breakpointHitSeqFallback": {
+    "placeholders": {
+      "seq": {
+        "type": "int"
+      }
+    }
+  },
+  "breakpointImageDecodeHint": "无法解码图片，可尝试 Hex 预览或导出查看。",
+  "breakpointImagePreviewSize": "图片预览 ({size})",
+  "@breakpointImagePreviewSize": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "breakpointImportEmpty": "没有可导入的有效断点规则",
+  "breakpointImportInvalidJson": "文件不是合法 JSON：{err}",
+  "@breakpointImportInvalidJson": {
+    "placeholders": {
+      "err": {
+        "type": "String"
+      }
+    }
+  },
+  "breakpointImportNoList": "文件中未找到断点规则列表",
+  "breakpointImportedCount": "已导入 {count} 条断点规则",
+  "@breakpointImportedCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "breakpointInterceptReq": "拦截请求阶段 (Request)",
+  "breakpointInterceptResp": "拦截响应阶段 (Response)",
+  "breakpointJsonFormat": "JSON 格式化",
+  "breakpointKeyHint": "字段名",
+  "breakpointLblReqUrl": "请求 URL",
+  "breakpointLblStatusCode": "状态码",
+  "breakpointLblStatusPhrase": "状态短语 (如 OK)",
+  "breakpointLoadErrEx": "读取断点配置异常：{err}",
+  "@breakpointLoadErrEx": {
+    "placeholders": {
+      "err": {
+        "type": "String"
+      }
+    }
+  },
+  "breakpointLoadErrLock": "无法从本地内核读取断点规则，已锁定写入以防覆盖原有规则。",
+  "breakpointLoadFailTitle": "加载断点配置失败",
+  "breakpointMatchDimLabel": "匹配维度",
+  "breakpointMenuExport": "导出断点 (.config)",
+  "breakpointMenuImport": "导入断点 (.config)",
+  "breakpointMenuTimeoutSec": "挂起超时 ({sec}s)",
+  "@breakpointMenuTimeoutSec": {
+    "placeholders": {
+      "sec": {
+        "type": "int"
+      }
+    }
+  },
+  "breakpointModeAdvFilter": "高级过滤表达式",
+  "breakpointModeStdUrl": "标准 URL 匹配",
+  "breakpointModeText": "文本",
+  "breakpointMoveToFolderTitle": "移动 {count} 条规则到文件夹",
+  "@breakpointMoveToFolderTitle": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "breakpointMultipartMeta": "Multipart 分段 ({count} · {size})",
+  "@breakpointMultipartMeta": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "breakpointNoFolders": "暂无断点文件夹。",
+  "breakpointNoMatchRulesSub": "可尝试清空搜索词或切换文件夹查看。",
+  "breakpointNoMatchRulesTitle": "没有匹配的断点规则",
+  "breakpointNoQueryParams": "当前 URL 无 Query 参数，点右上角可添加。",
+  "breakpointNonInlineBody": "当前正文为非内联内容（{kind}{ct}，{size}）。",
+  "@breakpointNonInlineBody": {
+    "placeholders": {
+      "kind": {
+        "type": "String"
+      },
+      "ct": {
+        "type": "String"
+      },
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "breakpointPartFileReplaced": "已将分段 #{idx} 替换为「{name}」",
+  "@breakpointPartFileReplaced": {
+    "placeholders": {
+      "idx": {
+        "type": "int"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "breakpointPartUpdated": "已更新分段内容，点击放行后生效",
+  "breakpointPhaseReq": "请求阶段",
+  "breakpointPhaseResp": "响应 ({code})",
+  "@breakpointPhaseResp": {
+    "placeholders": {
+      "code": {
+        "type": "int"
+      }
+    }
+  },
+  "breakpointPickFileReplace": "选文件替换",
+  "breakpointPreviewImg": "预览图片",
+  "breakpointRawHeadersHint": "每行格式 Key: Value",
+  "breakpointReadonly64kHint": "只读预览（前 64KB，放行不会覆盖原报文）：",
+  "breakpointRecentResolvedSec": "最近已处置 / 超时失效 ({count})",
+  "@breakpointRecentResolvedSec": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "breakpointRenameTitle": "重命名断点规则",
+  "breakpointReplaceFile": "替换文件",
+  "breakpointReplaceImagePreview": "替换图片预览",
+  "breakpointReplaceWhole": "整包替换",
+  "breakpointReplaceWithLocal": "用本地文件替换",
+  "breakpointReplacedTag": "已替换",
+  "breakpointReplacedWithLocalFile": "已用本地文件替换正文{suffix}",
+  "@breakpointReplacedWithLocalFile": {
+    "placeholders": {
+      "suffix": {
+        "type": "String"
+      }
+    }
+  },
+  "breakpointResetDefault60": "恢复默认(60s)",
+  "breakpointResumeAllBtn": "全部放行",
+  "breakpointResumeRaw": "原样放行",
+  "breakpointResumedCount": "已原样放行 {count} 条挂起断点",
+  "@breakpointResumedCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "breakpointResumedOne": "已原样放行",
+  "breakpointSaveBlocked": "断点配置尚未成功载入，已禁止写回以防覆盖旧规则",
+  "breakpointSaveErr": "保存断点配置失败：{err}",
+  "@breakpointSaveErr": {
+    "placeholders": {
+      "err": {
+        "type": "String"
+      }
+    }
+  },
+  "breakpointSaveRuleBtn": "保存断点规则",
+  "breakpointSearchHint": "搜索断点名称、URL、表达式或文件夹…",
+  "breakpointSelectedCount": "已选 {count} 条断点",
+  "@breakpointSelectedCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "breakpointShowHex": "Hex 预览",
+  "breakpointStateAborted": "已中止",
+  "breakpointStateResumed": "已放行",
+  "breakpointStateTimeout": "已失效",
+  "breakpointSwitchFormKv": "切为表单键值",
+  "breakpointSwitchKvTable": "切回键值表",
+  "breakpointSwitchRawText": "原始文本",
+  "breakpointSynced": "草稿已同步",
+  "breakpointSyncing": "同步中…",
+  "breakpointTabPending": "挂起队列 ({count})",
+  "@breakpointTabPending": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "breakpointTabRules": "断点规则 ({count})",
+  "@breakpointTabRules": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "breakpointTabStatus": "状态",
+  "breakpointTabUrlParams": "URL/参数",
+  "breakpointTapZoomImage": "轻触图片可全屏双指缩放预览",
+  "breakpointTimeoutDesc": "超过该时间未处置的断点将自动原样放行（范围 5~600 秒，填 0 恢复默认 60 秒）。",
+  "breakpointTimeoutResetOk": "已恢复默认超时 60 秒",
+  "breakpointTimeoutSecLabel": "超时秒数",
+  "breakpointTimeoutSetOk": "已设置断点超时为 {sec} 秒",
+  "@breakpointTimeoutSetOk": {
+    "placeholders": {
+      "sec": {
+        "type": "int"
+      }
+    }
+  },
+  "breakpointTimeoutTitle": "断点默认挂起超时",
+  "breakpointTitle": "断点拦截",
+  "breakpointToggledCount": "已{state} {count} 条断点",
+  "@breakpointToggledCount": {
+    "placeholders": {
+      "state": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "breakpointUndo": "撤销",
+  "breakpointUrlHostMatch": "URL / 域名匹配",
+  "breakpointValHint": "字段值",
+  "breakpointValidateExpr": "校验表达式",
+  "breakpointValidating": "校验中…",
+  "breakpointWaitingCount": "共 {count} 条等待处置",
+  "@breakpointWaitingCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "captureListAddManageDesktop": "添加或管理桌面端",
+  "captureListAddNote": "添加备注",
+  "captureListAllMarkedRead": "当前列表已全部标为已阅",
+  "captureListAllMethods": "全部方法",
+  "captureListAppFilterTip": "分应用抓包过滤",
+  "captureListApplyFilterSort": "应用筛选与排序",
+  "captureListArchiveFail": "归档失败：{err}",
+  "@captureListArchiveFail": {
+    "placeholders": {
+      "err": {
+        "type": "String"
+      }
+    }
+  },
+  "captureListArchivedCount": "已归档 {count} 条会话到历史记录",
+  "@captureListArchivedCount": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "captureListBarDiff": "对比",
+  "captureListBarHighlight": "高亮",
+  "captureListBarMarkRead": "标已阅",
+  "captureListBarSaveHistory": "存历史",
+  "captureListBatchDeleteMsg": "确定删除已选中的 {count} 条抓包会话吗？此操作无法撤销。",
+  "@captureListBatchDeleteMsg": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "captureListBatchDeleteTitle": "批量删除会话",
+  "captureListBatchEditNoteTitle": "批量编辑备注 ({count} 条)",
+  "@captureListBatchEditNoteTitle": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "captureListBatchHighlightSub": "将应用于已选中的 {count} 条会话",
+  "@captureListBatchHighlightSub": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "captureListBatchHighlightTitle": "批量设置高亮",
+  "captureListBatteryBannerNormal": "建议开启「忽略电池优化」，防止切后台或息屏时 VPN 被系统省电断开",
+  "captureListBatteryBannerRestricted": "系统已限制后台运行，请解除后台限制并开启「忽略电池优化」",
+  "captureListBpBannerPending": "断点挂起中（{count} 条），点击立即处理",
+  "@captureListBpBannerPending": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "captureListBtnStartCapture": "开始抓包",
+  "captureListBtnStopCapture": "停止抓包",
+  "captureListByAppLabel": "按应用",
+  "captureListCaCertMgmt": "CA 证书管理",
+  "captureListCaseSensitive": "区分大小写 Aa",
+  "captureListCertMgmtBtn": "证书管理",
+  "captureListChipErr": "错误/4xx+",
+  "captureListChipHighlighted": "高亮/备注",
+  "captureListChipIntercepted": "已拦截",
+  "captureListClearListFail": "清空列表失败，请确认本地内核已就绪",
+  "captureListClearListMsg": "确定清空当前全部已捕获流量（共 {count} 条）吗？此操作无法撤销。",
+  "@captureListClearListMsg": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "captureListClearListTitle": "清空当前流量列表",
+  "captureListClearSelHighlight": "清除所选高亮",
+  "captureListCollabDesktopBtn": "协同桌面端",
+  "captureListCollabDisconnected": "协同连接已断开",
+  "captureListCollabExplain": "协同模式下，手机流量经本地 TUN 携带真实应用包名直达桌面端 qing；即使电脑端当前未开抓包，点击「开始抓包」也会自动通知桌面端开启。",
+  "captureListCollabForwardErr": "协同转发异常（待恢复）",
+  "captureListCollabForwarding": "正在协同转发至桌面端",
+  "captureListCollabHealthy": "桌面端连接正常 · 后台自动守护中",
+  "captureListCollabNotConfigured": "尚未配置协同 / 外部代理地址",
+  "captureListCollabReady": "协同模式就绪",
+  "captureListCollabReconnecting": "正在自动重连桌面端…",
+  "captureListCollabRestored": "已恢复与桌面端协同抓包",
+  "captureListCollabStopped": "桌面端抓包已关闭",
+  "captureListCollabTokenInvalid": "协同连接需要更新",
+  "captureListComboSub": "支持多维组合过滤与同步桌面端保存筛选",
+  "captureListComboTitle": "组合筛选与排序",
+  "captureListCopiedFullUrl": "已复制完整 URL",
+  "captureListCopyFullUrl": "复制完整 URL",
+  "captureListDeepSearchHint": "例如 token、userId、^https://api\\.",
+  "captureListDeepSearchLabel": "搜索关键词 / 正则 / 通配符",
+  "captureListDeepSearchSub": "支持深度检索请求/响应头与正文、正则与排除匹配",
+  "captureListDeepSearchSummary": "全文检索：{field}{neg} · 命中 {count} 条{trunc}",
+  "@captureListDeepSearchSummary": {
+    "placeholders": {
+      "field": {
+        "type": "String"
+      },
+      "neg": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      },
+      "trunc": {
+        "type": "String"
+      }
+    }
+  },
+  "captureListDeepSearchTip": "内核全文搜索（头/体/正则）",
+  "captureListDeepSearchTitle": "内核全文搜索",
+  "captureListDeepSearching": "正在内核深度检索…",
+  "captureListDeletedFlowsCount": "已删除 {count} 条会话",
+  "@captureListDeletedFlowsCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "captureListDiffBaseSetTip": "已设为对比基准，长按另一条会话选择「与对比基准 Diff」",
+  "captureListDiffMissing": "所选会话已不存在，无法对比",
+  "captureListDiffWithBase": "与对比基准 Diff",
+  "captureListEditNoteHint": "输入备注内容，留空可清除备注",
+  "captureListEditNoteTitle": "编辑会话备注",
+  "captureListEditReplay": "编辑并重发 (Composer)",
+  "captureListEmptyIdleSub": "支持免 Root 单体抓包、桌面端 qing 协同转发，以及状态栏快捷磁贴一键启停。",
+  "captureListEmptyIdleTitle": "点击右下角「开始抓包」或下拉状态栏磁贴",
+  "captureListEmptyListeningSub": "打开任意浏览器或目标 App 发起请求即可实时显示。\n若 HTTPS 无法解密，请先在「证书」页安装根 CA。",
+  "captureListEmptyListeningTitle": "正在监听流量，等待请求进入…",
+  "captureListEnterBatchMenu": "进入多选批量操作",
+  "captureListErrCountBadge": "{count} 错",
+  "@captureListErrCountBadge": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "captureListExportFailErr": "导出失败：{err}",
+  "@captureListExportFailErr": {
+    "placeholders": {
+      "err": {
+        "type": "String"
+      }
+    }
+  },
+  "captureListExportFlowFail": "导出 .flow 归档失败",
+  "captureListExportFlowSub": "保留高亮、备注、WS/SSE 元数据",
+  "captureListExportFlowTitleCount": "导出 .flow 归档（{count} 条）",
+  "@captureListExportFlowTitleCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "captureListExportHarFail": "导出 HAR 失败",
+  "captureListExportHarSub": "通用标准格式",
+  "captureListExportHarTitleCount": "导出 HAR 1.2（{count} 条）",
+  "@captureListExportHarTitleCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "captureListExportSingleMenu": "导出单条 HAR / .flow",
+  "captureListExportedFlowShared": "已导出 {count} 条 .flow 归档并拉起分享",
+  "@captureListExportedFlowShared": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "captureListExportedHarShared": "已导出 {count} 条会话 HAR 并拉起分享",
+  "@captureListExportedHarShared": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "captureListExtForwarding": "正在转发至外部代理",
+  "captureListExtHealthy": "外部代理转发运行中（不探测目标在线状态）",
+  "captureListExtProxyErr": "外部代理转发异常",
+  "captureListExtReady": "外部代理就绪",
+  "captureListFieldAll": "全部字段",
+  "captureListFieldRemark": "备注",
+  "captureListFieldReqBody": "请求体",
+  "captureListFieldReqHeader": "请求头",
+  "captureListFieldRespBody": "响应体",
+  "captureListFieldRespHeader": "响应头",
+  "captureListFieldUrl": "URL / 路径",
+  "captureListFilterExprHint": "表达式：host:api method:POST status:>=400",
+  "captureListFilterSort": "筛选/排序",
+  "captureListFilterSortCount": "筛选/排序 ({count})",
+  "@captureListFilterSortCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "captureListGenCodeMenu": "生成多语言代码 (cURL / Python / Go / JS)",
+  "captureListGoPairDesktop": "前往配对桌面端",
+  "captureListGoRePairBtn": "前往重新扫码配对",
+  "captureListHighlightCleared": "已清除高亮",
+  "captureListHighlightFail": "设置高亮失败",
+  "captureListHighlightMarked": "已标记为{label}",
+  "@captureListHighlightMarked": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "captureListKernelStartErr": "本地内核启动异常",
+  "captureListLastStartErr": "上次启动异常：{err}",
+  "@captureListLastStartErr": {
+    "placeholders": {
+      "err": {
+        "type": "String"
+      }
+    }
+  },
+  "captureListManageDesktopBtn": "管理桌面端",
+  "captureListMarkRead": "标记为已阅",
+  "captureListMarkedReadCount": "已将 {count} 条会话标为已阅",
+  "@captureListMarkedReadCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "captureListMatchContains": "包含",
+  "captureListMatchRegex": "正则 .*",
+  "captureListMatchWildcard": "通配 * ?",
+  "captureListMenuAutoHighlight": "自动高亮规则",
+  "captureListMenuBatchSelect": "多选批量操作",
+  "captureListMenuClearList": "清空当前列表",
+  "captureListMenuComposer": "REST 请求构造器",
+  "captureListMenuDomainTree": "切换为域名树视图",
+  "captureListMenuFlatList": "切换为平铺列表",
+  "captureListMenuHighlightTitle": "高亮标记",
+  "captureListMenuHistoryHar": "历史记录与 HAR",
+  "captureListMenuMarkAllRead": "当前列表全部标为已阅",
+  "captureListMenuPauseUi": "暂停列表刷新",
+  "captureListMenuResumeUi": "恢复列表刷新",
+  "captureListMethodLabel": "方法",
+  "captureListModeCollabFull": "协同桌面端模式",
+  "captureListModeCollabSub": "连接电脑端 qing 抓包工具（需先配对）",
+  "captureListModeCollabTitle": "协同 · {name}",
+  "@captureListModeCollabTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "captureListModeStandaloneFull": "单体抓包模式",
+  "captureListModeStandaloneSub": "手机本机独立根 CA 解密，列表实时展示与分析",
+  "captureListModeStandaloneTitle": "单体抓包",
+  "captureListModeUnpaired": "未配对",
+  "captureListNegateMatch": "排除匹配 !",
+  "captureListNewBreakpoint": "新建断点",
+  "captureListNewGateway": "新建网关",
+  "captureListNewRewrite": "新建重写",
+  "captureListNewThrottle": "新建限速",
+  "captureListNoMatchSub": "当前共捕获 {count} 条会话，可尝试清空搜索词或重置筛选条件。",
+  "@captureListNoMatchSub": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "captureListNoMatchTitle": "没有匹配当前筛选条件的会话",
+  "captureListNoSavedFilters": "暂无已保存条件",
+  "captureListNoteCleared": "已清除备注",
+  "captureListNoteSaved": "已保存备注",
+  "captureListOverlayCloseTip": "关闭悬浮窗",
+  "captureListOverlayOpenTip": "打开悬浮窗",
+  "captureListOverlayPermFirst": "请先授予悬浮窗权限",
+  "captureListPairedDesktopsCount": "已配对桌面端（{count}）",
+  "@captureListPairedDesktopsCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "captureListPausedBannerBuffered": "已暂停刷新 · 已缓冲 {count} 条{overflow}",
+  "@captureListPausedBannerBuffered": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "overflow": {
+        "type": "String"
+      }
+    }
+  },
+  "captureListPausedBannerIdle": "列表实时刷新已暂停（新流量仍在后台记录）",
+  "captureListPausedOverflow": "（已达上限）",
+  "captureListPickModeTitle": "选择运行模式与协同桌面端",
+  "captureListQuickRuleHeader": "快捷创建规则（自动预填 URL / 域名）",
+  "captureListReconnectWakeBtn": "一键重连 / 唤起桌面",
+  "captureListReconnectingShort": "正在重连…",
+  "captureListRefreshListErr": "流量列表刷新失败",
+  "captureListReplayFail": "重发失败：{err}",
+  "@captureListReplayFail": {
+    "placeholders": {
+      "err": {
+        "type": "String"
+      }
+    }
+  },
+  "captureListReplayNow": "一键重发此请求",
+  "captureListReplayOk": "重发成功 ({code})",
+  "@captureListReplayOk": {
+    "placeholders": {
+      "code": {
+        "type": "int"
+      }
+    }
+  },
+  "captureListRerefresh": "重新刷新",
+  "captureListReset": "重置",
+  "captureListResetAllFilters": "重置全部筛选",
+  "captureListRestartKernel": "重新启动内核",
+  "captureListResume": "恢复",
+  "captureListRunDeepSearch": "立即全文检索",
+  "captureListSavedFilterNameHint": "输入名称保存当前搜索词/表达式",
+  "captureListSavedFilterNeedBoth": "请先填写名称和顶部搜索关键词",
+  "captureListSavedFiltersTitle": "已保存筛选条件（/api/listui）",
+  "captureListSearchHint": "搜索 URL、域名、方法、状态码、备注或应用名…",
+  "captureListSearchMatchMode": "匹配方式",
+  "captureListSearchNegateTag": " · 排除",
+  "captureListSearchScope": "搜索范围",
+  "captureListSearchTruncTag": "（已截断）",
+  "captureListSecContentType": "内容类型（多选）",
+  "captureListSecProtocol": "协议（多选）",
+  "captureListSecSort": "排序方式",
+  "captureListSecStatus": "状态码段（多选）",
+  "captureListSelectedFlowsCount": "已选 {count} 条会话",
+  "@captureListSelectedFlowsCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "captureListSetDiffBase": "设为对比基准",
+  "captureListSingleDeleteMsg": "确定删除该条抓包会话吗？此操作无法撤销。",
+  "captureListSingleDeleteTitle": "删除此条会话",
+  "captureListSortDurDesc": "耗时降序",
+  "captureListSortSizeDesc": "大小降序",
+  "captureListSortStatusDesc": "状态码降序",
+  "captureListSortTimeAsc": "时间正序",
+  "captureListSortTimeDesc": "时间倒序",
+  "captureListStatusErr": "异常/错误",
+  "captureListSwitchFilterExprTip": "切换 Filter 表达式",
+  "captureListSwitchManageDesktop": "切换 / 管理桌面端",
+  "captureListSwitchNormalSearchTip": "切换回普通搜索",
+  "captureListSwitchedFilterExpr": "已切至 Filter 表达式模式（支持 host:/method:/status:/path:/type:/app:/-取反）",
+  "captureListSwitchedNormalSearch": "已切回普通关键词搜索",
+  "captureListTypeBinary": "二进制/Proto",
+  "captureListTypeForm": "表单",
+  "captureListTypeImage": "图片",
+  "captureListUnmarkRead": "取消已阅标记",
+  "captureSettingsAntiCache": "反缓存 (Anti-Cache)",
+  "captureSettingsAntiCacheSub": "自动移除请求缓存头，确保每次获取最新响应",
+  "captureSettingsAutoDecrypt": "自动解密 HTTPS (MITM)",
+  "captureSettingsAutoDecryptOnSub": "开启后按已安装根证书实时解密 HTTPS 请求与响应",
+  "captureSettingsAutoRead": "查看详情后自动标已阅",
+  "captureSettingsAutoReadSub": "打开任意流量详情页时自动将该会话标记为已阅",
+  "captureSettingsAutoSaveHistory": "自动保存历史记录",
+  "captureSettingsAutoSaveHistorySub": "单体抓包每 30 秒增量保存，停止时自动封存（无痕时不落盘）",
+  "captureSettingsCoreNotReadyCollab": "当前为协同模式，以下内核项仅作用于本机嵌入式内核，启动单体抓包后可实时调整。",
+  "captureSettingsCoreNotReadyLocal": "协议解析与会话项暂为只读，启动单体抓包后可实时生效。",
+  "captureSettingsCoreNotReadyTitle": "本地内核尚未启动",
+  "captureSettingsDataDirTitle": "数据存储目录",
+  "captureSettingsDiskSummary": "当前磁盘占用：{total}（正文 {bodies} · 历史 {history}）",
+  "@captureSettingsDiskSummary": {
+    "placeholders": {
+      "total": {
+        "type": "String"
+      },
+      "bodies": {
+        "type": "String"
+      },
+      "history": {
+        "type": "String"
+      }
+    }
+  },
+  "captureSettingsH2": "启用 HTTP/2 协议支持",
+  "captureSettingsH2Sub": "支持 H2 多路复用与 WebSocket over H2",
+  "captureSettingsIncognito": "无痕隐私模式",
+  "captureSettingsIncognitoSub": "不落盘敏感历史与正文缓存",
+  "captureSettingsLimit10k": "1 万条",
+  "captureSettingsLimit50k": "5 万条",
+  "captureSettingsLimit5k": "5 千条",
+  "captureSettingsLimitUnlimited": "不限制",
+  "captureSettingsMaxFlows": "内存最大保留会话条数",
+  "captureSettingsMaxFlowsSub": "超过上限后自动滚动淘汰最早会话，降低高并发抓包时的内存占用。",
+  "captureSettingsNeedCoreAdjust": "需本地内核就绪后可调整",
+  "captureSettingsNeedCoreSub": "需本地嵌入式内核就绪后生效",
+  "captureSettingsOpenHistory": "打开历史记录管理",
+  "captureSettingsOpenHistorySub": "查看归档批次、搜索、导入导出 HAR / .flow 与清理",
+  "captureSettingsRefreshTip": "刷新内核配置",
+  "captureSettingsRetentionSub": "当前：{label} · 星标批次豁免清理",
+  "@captureSettingsRetentionSub": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "captureSettingsRetentionTitle": "历史自动保留时间",
+  "captureSettingsSaveCfgFail": "保存内核配置失败，请确认本地内核已就绪",
+  "captureSettingsSaveHttpsFail": "保存 HTTPS 自动解密开关失败，请确认内核已就绪",
+  "captureSettingsSecBasic": "基础抓包与阅读",
+  "captureSettingsSecCacheSticky": "缓存与会话粘性",
+  "captureSettingsSecHistory": "历史记录与存储",
+  "captureSettingsSecMemory": "内存与会话保留",
+  "captureSettingsSecProto": "协议与 TLS 传输",
+  "captureSettingsSkipVerify": "忽略上游证书校验",
+  "captureSettingsSkipVerifySub": "放行上游自签/测试证书并在详情告警",
+  "captureSettingsStickyAuth": "记住并自动携带 Authorization",
+  "captureSettingsStickyClearBtn": "清空记忆",
+  "captureSettingsStickyClearFail": "清空失败",
+  "captureSettingsStickyCleared": "已清空 Sticky 记忆体",
+  "captureSettingsStickyCookie": "记住并自动携带 Cookie",
+  "captureSettingsStickyEntrySub": "查看记忆状态、配置生效域名或一键清空",
+  "captureSettingsStickyHosts": "生效域名（逗号分隔，留空不限制）",
+  "captureSettingsStickySaved": "已保存会话粘性设置",
+  "captureSettingsStickySub": "当前内存记忆：{cookies} 条 Cookie · {auths} 个授权域名",
+  "@captureSettingsStickySub": {
+    "placeholders": {
+      "cookies": {
+        "type": "int"
+      },
+      "auths": {
+        "type": "int"
+      }
+    }
+  },
+  "captureSettingsStickyTitle": "Sticky Cookie / Auth（会话粘性）",
+  "captureSettingsStripAltSvc": "剥离 Alt-Svc 抑制 HTTP/3 升级",
+  "captureSettingsStripAltSvcSub": "清除响应 Alt-Svc 头，避免客户端升级 QUIC 逃逸抓包",
+  "captureSettingsTitle": "抓包与协议",
+  "captureSettingsTlsLegacy": "兼容旧版 TLS 1.0 / 1.1",
+  "captureSettingsTlsLegacySub": "仅在调试老旧服务端握手失败时开启",
+  "certBadgeModule": "模块生效",
+  "certBadgeNotInstalled": "未安装",
+  "certBadgeSystem": "系统生效",
+  "certBadgeUser": "仅用户证",
+  "certCleanAllStaleMsg": "确定一键删除全部 {count} 张过期或无主失效证书吗？",
+  "@certCleanAllStaleMsg": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "certCleanOrphanBtn": "清理无主证书",
+  "certCleanStaleDesc": "即将清理以下 {count} 张过期或无主旧证（本机当前 CA、已配对桌面端 CA 及第三方证书将被保留）：",
+  "@certCleanStaleDesc": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "certCleanStaleShortTitle": "清理失效证书",
+  "certCleanStaleTitle": "清理过期与无主旧证",
+  "certConfirmClean": "确认清理",
+  "certCopiedSha256": "已复制本机独立 CA SHA-256 指纹",
+  "certDeleteErr": "删除证书失败：{err}",
+  "@certDeleteErr": {
+    "placeholders": {
+      "err": {
+        "type": "String"
+      }
+    }
+  },
+  "certDeleteThisCert": "删除此证书",
+  "certDeleteTitle": "删除证书",
+  "certDeletedOne": "已删除证书",
+  "certDetailsSubHint": "查看指纹或管理模块内全部证书",
+  "certDetailsSubMeta": "{file} · 有效期至 {date}",
+  "@certDetailsSubMeta": {
+    "placeholders": {
+      "file": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "certDetailsTitle": "本机证书详情与模块内共存证书",
+  "certExpiredShort": "已过期",
+  "certExpiresTag": "有效期至 {date} · {tag}",
+  "@certExpiresTag": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "tag": {
+        "type": "String"
+      }
+    }
+  },
+  "certExportP12Btn": "导出 P12 证书",
+  "certExportP12Ex": "导出 P12 异常：{err}",
+  "@certExportP12Ex": {
+    "placeholders": {
+      "err": {
+        "type": "String"
+      }
+    }
+  },
+  "certExportP12Fail": "导出 P12 失败，请确认内核已就绪",
+  "certExportedDeskMsg": "已导出「{name}」证书，请在系统弹窗完成安装",
+  "@certExportedDeskMsg": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "certExportedLocalMsg": "已导出本机证书至 {path}，请在系统弹窗中完成安装",
+  "@certExportedLocalMsg": {
+    "placeholders": {
+      "path": {
+        "type": "String"
+      }
+    }
+  },
+  "certExportedP12": "已导出 qing-ca.p12 并拉起分享",
+  "certFlashModule": "刷入模块",
+  "certForceDeleteBtn": "强制删除",
+  "certForceDeleteShort": "强制删除在用证书",
+  "certForceDeleteTitle": "高危操作：强制删除在用根证书",
+  "certForceDeleteWarn": "警告：「{cn}」({file}) 是正在使用的{role}。\n\n强制删除后，对应模式的 HTTPS 解密会立即失效，需要重新安装证书。确定强制删除吗？",
+  "@certForceDeleteWarn": {
+    "placeholders": {
+      "cn": {
+        "type": "String"
+      },
+      "file": {
+        "type": "String"
+      },
+      "role": {
+        "type": "String"
+      }
+    }
+  },
+  "certHotAppendModule": "热追加到模块(共存)",
+  "certInstallDeskFail": "安装桌面端证书失败",
+  "certInstallFailErr": "安装失败：{err}",
+  "@certInstallFailErr": {
+    "placeholders": {
+      "err": {
+        "type": "String"
+      }
+    }
+  },
+  "certInstalledDeskOk": "「{name}」证书安装成功",
+  "@certInstalledDeskOk": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "certLocalAvailableTag": "独立抓包可用",
+  "certLocalCaShort": "本机独立证书",
+  "certLocalCardDesc": "本机独立根 CA 专用于手机单体模式解密 HTTPS（已与桌面端证书彻底解耦）。若使用证书模块安装，可与多台桌面端根 CA 无缝共存。",
+  "certLocalCardTitle": "手机本机独立根 CA",
+  "certLocalDecoupledNote": "手机独立模式恒用本机专属根 CA，与下方桌面端协同证书彼此独立共存、互不覆盖。",
+  "certLocalExpiredWarn": "本机独立根 CA 已过期，HTTPS 解密不可用，请重新生成并安装证书。",
+  "certLocalReady": "本机独立证书已就绪",
+  "certManualRebootHint": "请手动重启设备以激活证书模块",
+  "certModOpFail": "证书模块操作失败",
+  "certModOpOk": "证书模块操作成功",
+  "certModuleActiveVer": "证书模块生效 ({ver})",
+  "@certModuleActiveVer": {
+    "placeholders": {
+      "ver": {
+        "type": "String"
+      }
+    }
+  },
+  "certModuleCertsSec": "模块内共存证书（{count}）",
+  "@certModuleCertsSec": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "certModuleNotMounted": "检测到证书模块目录已存在，但当前系统信任库未挂载生效。请重启设备或点击下方按钮重新热应用。",
+  "certModuleRebootHint": "证书模块已刷入，重启设备后即可永久生效。",
+  "certNoRootDetected": "未检测到 Root",
+  "certNoStale": "当前没有可清理的过期或无主旧证",
+  "certNoSuHint": "提示：未检测到 su 权限时请先在 Magisk/KernelSU/模拟器中授予 Root。",
+  "certNormalDeleteMsg": "确定删除证书「{cn}」({file} · {role}) 吗？此操作将从模块与系统证书目录永久移除该文件。",
+  "@certNormalDeleteMsg": {
+    "placeholders": {
+      "cn": {
+        "type": "String"
+      },
+      "file": {
+        "type": "String"
+      },
+      "role": {
+        "type": "String"
+      }
+    }
+  },
+  "certOneTapClean": "一键清理",
+  "certOpt1Desc": "基于与桌面端一致的 qing-cert-magisk 证书模块，支持同时共存手机独立 CA 与多台桌面端根 CA；刷入重启一次后，后续增删证书全部免重启热生效。",
+  "certOpt1FlashBtn": "一键刷入证书模块并内置本机 CA（{ver}）",
+  "@certOpt1FlashBtn": {
+    "placeholders": {
+      "ver": {
+        "type": "String"
+      }
+    }
+  },
+  "certOpt1HotAddBtn": "免重启热追加本机 CA 到模块（不影响桌面端证书）",
+  "certOpt1Title": "方案一：证书模块（推荐 · 多证书共存）",
+  "certOpt1UpgradeBtn": "升级证书模块并追加本机 CA",
+  "certOpt2BtnNoSu": "尝试 Root 注入（当前未检测到 su）",
+  "certOpt2BtnReady": "Root 一键注入本机系统证书",
+  "certOpt2Desc": "直接向系统证书目录注入本机独立 CA（Android 14+ 自动采用 APEX tmpfs 叠加挂载，无需重启即可生效；适合模拟器快速抓包）。",
+  "certOpt2Title": "方案二：Root 系统证书直装（免重启临时注入）",
+  "certOpt3Btn": "安装本机用户级证书 (.crt)",
+  "certOpt3Desc": "适用于浏览器与配置了信任用户 CA 的调试版 App。导出本机独立证书至 Download 并拉起系统证书安装器。",
+  "certOpt3Title": "方案三：免 Root 用户级证书",
+  "certPairedDeskSec": "已配对桌面端证书（多电脑共存）",
+  "certPairedDeskSub": "协同抓包时需信任对应电脑根 CA",
+  "certPermanentTag": "永久生效",
+  "certRebootBtn": "重启",
+  "certRebootMsg": "确定立即重启设备以激活已刷入的系统证书模块吗？",
+  "certRebootTitle": "立即重启设备",
+  "certRefreshStatusTip": "重新检测证书状态",
+  "certRegenBtn": "重新生成",
+  "certRegenFail": "重新生成失败：{err}",
+  "@certRegenFail": {
+    "placeholders": {
+      "err": {
+        "type": "String"
+      }
+    }
+  },
+  "certRegenFullBtn": "重新生成根 CA",
+  "certRegenMsg": "重新生成后，旧根 CA 会立即失效，您需要在系统/证书模块中重新安装新证书才能继续解密 HTTPS。确定继续吗？",
+  "certRegenOk": "已重新生成本机根 CA，请重新安装证书",
+  "certRegenTitle": "重新生成本机根 CA",
+  "certRoleExpired": "已过期证书",
+  "certRoleLocal": "本机当前独立根证书",
+  "certRolePairedDesk": "已配对桌面端证书（{name}）",
+  "@certRolePairedDesk": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "certRoleStale": "无主旧证",
+  "certRoleThirdParty": "第三方证书",
+  "certRootInstallFail": "Root 安装失败",
+  "certRootSystemBtn": "Root 系统直装",
+  "certRowModuleHasLocal": "证书模块（包含本机 CA）",
+  "certRowSystemVerified": "系统级 CA（SHA-256 核验）",
+  "certRowUserCa": "用户级 CA（部分 App 不可信）",
+  "certSha256TapCopy": "SHA-256（点击复制）：{sha}",
+  "@certSha256TapCopy": {
+    "placeholders": {
+      "sha": {
+        "type": "String"
+      }
+    }
+  },
+  "certStaleBanner": "发现 {count} 张过期或无主失效证书",
+  "@certStaleBanner": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "certStaleItemMeta": "{cn} ({file}) · 至 {date} · {state}",
+  "@certStaleItemMeta": {
+    "placeholders": {
+      "cn": {
+        "type": "String"
+      },
+      "file": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      },
+      "state": {
+        "type": "String"
+      }
+    }
+  },
+  "certStaleOrphanTag": "无主/旧版遗留",
+  "certSysFileLabel": "本机系统证书文件名：{file}",
+  "@certSysFileLabel": {
+    "placeholders": {
+      "file": {
+        "type": "String"
+      }
+    }
+  },
+  "certSysInstallOk": "系统级证书安装成功",
+  "certSystemActiveVerified": "系统级证书生效（SHA-256 已核验）",
+  "certTitle": "CA 证书管理",
+  "certUserCertBtn": "用户证书",
+  "collabActiveTag": "当前启用",
+  "collabAddTargetDesc": "无需配对令牌。直接输入 IP:端口（或扫码/局域网发现），自动识别 Qing 桌面端；若为其他支持 HTTP 代理的桌面抓包工具，将自动保存为通用 HTTP 代理。",
+  "collabAddTargetTitle": "添加协同 / 外部代理",
+  "collabAddrHint": "例如 192.168.1.100:8888 或 192.168.1.10:9000",
+  "collabAddrLabel": "代理地址 (IP:端口)",
+  "collabAppsSynced": "已同步应用信息至桌面端（推送 {apps} 应用 / {icons} 图标）",
+  "@collabAppsSynced": {
+    "placeholders": {
+      "apps": {
+        "type": "String"
+      },
+      "icons": {
+        "type": "String"
+      }
+    }
+  },
+  "collabAppsUpToDate": "桌面端应用与图标已是最新（共 {count} 项）",
+  "@collabAppsUpToDate": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "collabBroadcastingHint": "正在局域网广播发现桌面端 qing…",
+  "collabCaActiveNote": " · 该电脑根 CA 已在模块中生效",
+  "collabCaAutoAddedNote": " · 已自动热追加该电脑根 CA 至证书模块（免重启，与本机 CA 共存）",
+  "collabCaNeedInstallNote": " · 请前往「证书」页安装该桌面端根 CA 以解密 HTTPS",
+  "collabConnectBtn": "连接",
+  "collabConnectSaveBtn": "连接并保存",
+  "collabConnectedDeskMsg": "已连接 Qing 桌面端：{name} · {hint}{cert}",
+  "@collabConnectedDeskMsg": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "hint": {
+        "type": "String"
+      },
+      "cert": {
+        "type": "String"
+      }
+    }
+  },
+  "collabCurrentActionsSec": "当前协同操作",
+  "collabCustomNameHint": "例如：公司台式机 / 家里笔记本",
+  "collabCustomNameLabel": "自定义名称（留空则恢复默认名）",
+  "collabCustomNameTip": "自定义名称",
+  "collabCustomNameTitle": "自定义桌面端名称",
+  "collabDefaultNameInfo": "桌面端默认名称：{name}",
+  "@collabDefaultNameInfo": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "collabDeskCapturing": "桌面端抓包监听运行中",
+  "collabDeskStoppedHint": "桌面端当前未开抓包（点击「开始抓包」将自动尝试开启）",
+  "collabDiscStateIdle": "已就绪(停抓中)",
+  "collabDiscStateRun": "抓包运行中",
+  "collabErrInvalidAddr": "请输入有效的 IP:端口 或扫描二维码",
+  "collabErrNeedPort": "请输入完整代理地址（包含端口，例如 192.168.1.100:8888）",
+  "collabLanDiscoveryTitle": "局域网 / 宿主机自动发现",
+  "collabNoLanFound": "暂未自动发现桌面端。请确认电脑端 qing 已启动，或直接扫码/手动输入电脑 IP。",
+  "collabNoteNameHint": "例如：开发机 / 测试机（留空自动识别或使用 IP:端口）",
+  "collabNoteNameLabel": "备注名称 (可选)",
+  "collabOrigName": "原名: {name}",
+  "@collabOrigName": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "collabPushFail": "推送失败：{err}",
+  "@collabPushFail": {
+    "placeholders": {
+      "err": {
+        "type": "String"
+      }
+    }
+  },
+  "collabRefreshLanTip": "刷新局域网发现",
+  "collabRemoveBtn": "移除",
+  "collabRemoveDesktopTip": "移除桌面端",
+  "collabRemoveErr": "移除失败：{err}",
+  "@collabRemoveErr": {
+    "placeholders": {
+      "err": {
+        "type": "String"
+      }
+    }
+  },
+  "collabRemoveMsg": "确定移除「{name}」({addr}) 吗？",
+  "@collabRemoveMsg": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "addr": {
+        "type": "String"
+      }
+    }
+  },
+  "collabRemoveTitle": "移除已配对桌面端",
+  "collabRemovedFail": "移除「{name}」失败，请重试",
+  "@collabRemovedFail": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "collabRemovedOk": "已移除「{name}」",
+  "@collabRemovedOk": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "collabRenameFail": "修改名称失败",
+  "collabRescan": "重新扫描",
+  "collabRestoreDefault": "恢复默认",
+  "collabRestoredDefaultName": "已恢复默认名称",
+  "collabResyncAppsSub": "已开启自动按需增量同步与本地缓存；点击可强制全量刷新",
+  "collabResyncAppsTitle": "重新同步应用与图标至「{name}」",
+  "@collabResyncAppsTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "collabSavedExtMsg": "已保存为通用外部代理：{name}（{addr}）· 可配合其他支持 HTTP 代理的桌面抓包工具使用，点击「开始抓包」即可转发流量",
+  "@collabSavedExtMsg": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "addr": {
+        "type": "String"
+      }
+    }
+  },
+  "collabSavedExtToast": "已保存并切换至外部代理「{name}」",
+  "@collabSavedExtToast": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "collabSavedSwitchToast": "已保存并切换至「{name}」",
+  "@collabSavedSwitchToast": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "collabSavedTargetsCount": "已保存目标（{count}）",
+  "@collabSavedTargetsCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "collabScanQrBtn": "扫描桌面端二维码添加/连接",
+  "collabSearching": "搜索中…",
+  "collabSwitchedCollab": "已切换至协同模式",
+  "collabSwitchedStandalone": "已切回单体抓包模式",
+  "collabSwitchedTarget": "已切换协同目标至「{name}」",
+  "@collabSwitchedTarget": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "collabTagExtProxy": "外部代理",
+  "collabTagQingDesktop": "Qing 桌面端",
+  "collabTitle": "协同桌面端 qing",
+  "collabToggleCollabOff": "切换为「协同模式」",
+  "collabToggleCollabOn": "当前已设为「协同模式」（点击切回单体）",
+  "collabToggleCollabSub": "协同模式下拦截与网络控制只走桌面端设置，切回单体自动使用手机本机规则",
+  "composerAddHeaders": "添加请求头",
+  "composerAddMultipart": "添加 Multipart 分片",
+  "composerApiKeyInHeader": "放入 Header",
+  "composerApiKeyInQuery": "放入 Query",
+  "composerApiKeyName": "Key 名（如 X-API-Key）",
+  "composerApiKeyVal": "Key 值",
+  "composerAuthNone": "无鉴权",
+  "composerAuthTab": "鉴权",
+  "composerBatchDesc": "连续发送当前请求 {count} 次，统计成功率与平均耗时。",
+  "@composerBatchDesc": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "composerBatchDone": "批量发送完成：{ok}/{total} 成功 · 平均 {avg}ms",
+  "@composerBatchDone": {
+    "placeholders": {
+      "ok": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      },
+      "avg": {
+        "type": "int"
+      }
+    }
+  },
+  "composerBatchTimes": "{count} 次",
+  "@composerBatchTimes": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "composerBatchTitle": "批量发送请求",
+  "composerBearerHint": "Token (supports token var)",
+  "composerBodyInputHint": "输入请求体内容…",
+  "composerBodyTab": "正文",
+  "composerBuiltinDynVars": "内置动态变量",
+  "composerCancelled": "已取消",
+  "composerClearCookiesMsg": "确定清空全部已保存的 REST Cookie 吗？",
+  "composerClearCookiesTitle": "清空 Cookie Jar",
+  "composerClearHistory": "清空历史",
+  "composerColFallback": "集合",
+  "composerColHistorySub": "数据直连内核 /api/rest 持久化存储",
+  "composerColHistoryTitle": "集合与历史",
+  "composerCookieJarSub": "REST 引擎自动携带与更新的 Cookie",
+  "composerCreateBtn": "创建",
+  "composerCurrentEnv": "当前环境：{name}",
+  "@composerCurrentEnv": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "composerDefaultColName": "默认集合",
+  "composerEmptyRespBody": "<空响应体>",
+  "composerEnvNameLabel": "环境名（如 测试/生产）",
+  "composerEnvSub": "点击切换当前激活环境",
+  "composerEnvTip": "环境变量",
+  "composerEnvTitle": "环境变量（var）",
+  "composerFavoriteFallback": "收藏请求",
+  "composerFileTag": "文件",
+  "composerHeadersTab": "头({count})",
+  "@composerHeadersTab": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "composerImportColOk": "导入集合成功",
+  "composerImportColTip": "导入 Postman / OpenAPI / Qing 集合",
+  "composerImportCurlTitle": "导入 cURL 命令",
+  "composerImportedCurl": "已导入 cURL",
+  "composerInitVarKey": "初始变量名",
+  "composerInitVarVal": "初始变量值",
+  "composerJsonSyntaxErr": "JSON 语法有误",
+  "composerLegacyMigrated": "旧版迁移收藏",
+  "composerMenuBatchN": "批量发送 N 次",
+  "composerNeedUrl": "请先输入请求 URL",
+  "composerNewEnvBtn": "新建环境",
+  "composerNewEnvTitle": "新建环境变量集合",
+  "composerNoBinPicked": "未选择二进制文件",
+  "composerNoBodySent": "当前请求不发送 Body",
+  "composerNoColsSub": "点击右上角书签图标保存当前请求，或导入 Postman/OpenAPI 文件。",
+  "composerNoColsTitle": "暂无请求集合",
+  "composerNoCookiesSub": "发送带 Set-Cookie 响应的请求后会自动记录。",
+  "composerNoCookiesTitle": "暂无 Cookie",
+  "composerNoExtraAuth": "当前未启用额外鉴权头",
+  "composerNoFilePicked": "未选择文件",
+  "composerNoHistSub": "发送请求后会自动写入内核历史。",
+  "composerNoHistTitle": "暂无发送历史",
+  "composerNoSetCookie": "无 Set-Cookie 响应头",
+  "composerNone": "无",
+  "composerParamsTab": "参数({count})",
+  "@composerParamsTab": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "composerParseFill": "解析填充",
+  "composerPassword": "密码",
+  "composerReqFailed": "请求失败",
+  "composerReqNameLabel": "请求名称",
+  "composerRespBodyTab": "响应体",
+  "composerRespHeadersTab": "响应头({count})",
+  "@composerRespHeadersTab": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "composerSaveCurrentTip": "保存当前请求",
+  "composerSaveToColTitle": "保存当前请求到集合",
+  "composerSavedToCol": "已保存到集合「{name}」",
+  "@composerSavedToCol": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "composerStartSend": "开始发送",
+  "composerTabCols": "集合 ({count})",
+  "@composerTabCols": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "composerTabHist": "历史 ({count})",
+  "@composerTabHist": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "composerTitle": "REST 构造器",
+  "composerUrlHint": "https://api.example.com/v1 (supports var)",
+  "composerUsername": "用户名",
+  "composerVarCount": "{count} 个变量",
+  "@composerVarCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "controllerCollabNeedDesktop": "请先在「协同」页添加桌面端地址",
+  "controllerCollabNeedTarget": "请先在「协同」页添加桌面端或自定义代理地址",
+  "controllerCollabReconnectFailed": "重连桌面端失败：{err}",
+  "@controllerCollabReconnectFailed": {
+    "placeholders": {
+      "err": {
+        "type": "String"
+      }
+    }
+  },
+  "controllerCollabReconnectTitle": "Qing 协同重连失败",
+  "controllerCollabUnreachable": "无法连接桌面端或开启桌面端抓包",
+  "controllerHistoryAutoSave": "自动保存",
+  "controllerHistoryStopSave": "停止抓包",
+  "controllerKernelInitFailed": "初始化本地内核失败：{err}",
+  "@controllerKernelInitFailed": {
+    "placeholders": {
+      "err": {
+        "type": "String"
+      }
+    }
+  },
+  "controllerKernelNotReadyLater": "本地抓包内核未就绪，请稍后重试",
+  "controllerKernelNotReadyRetry": "本地抓包内核未就绪，请点击重试",
+  "controllerRefreshFlowsFailed": "刷新流量列表失败：{err}",
+  "@controllerRefreshFlowsFailed": {
+    "placeholders": {
+      "err": {
+        "type": "String"
+      }
+    }
+  },
+  "controllerStartErr": "启动抓包异常：{err}",
+  "@controllerStartErr": {
+    "placeholders": {
+      "err": {
+        "type": "String"
+      }
+    }
+  },
+  "controllerStartFailed": "启动抓包失败",
+  "controllerStopFailed": "停止抓包失败：{err}",
+  "@controllerStopFailed": {
+    "placeholders": {
+      "err": {
+        "type": "String"
+      }
+    }
+  },
+  "controllerSwitchDesktopFailed": "切换桌面端失败",
+  "controllerSyncBpErr": "同步断点失败：{err}",
+  "@controllerSyncBpErr": {
+    "placeholders": {
+      "err": {
+        "type": "String"
+      }
+    }
+  },
+  "controllerSyncBpMerge": "断点 +{count} 条",
+  "@controllerSyncBpMerge": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "controllerSyncBpReadErr": "读取本机断点配置失败，已取消合并以免覆盖现有规则",
+  "controllerSyncBpReplace": "断点 {count} 条(覆盖)",
+  "@controllerSyncBpReplace": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "controllerSyncDone": "已同步至本机：{summary}",
+  "@controllerSyncDone": {
+    "placeholders": {
+      "summary": {
+        "type": "String"
+      }
+    }
+  },
+  "controllerSyncEmpty": "未选择需要同步的规则模块",
+  "controllerSyncFailed": "同步失败：{err}",
+  "@controllerSyncFailed": {
+    "placeholders": {
+      "err": {
+        "type": "String"
+      }
+    }
+  },
+  "controllerSyncFetchFailed": "无法拉取桌面端规则，请检查网络连接",
+  "controllerSyncGwErr": "同步网关失败：{err}",
+  "@controllerSyncGwErr": {
+    "placeholders": {
+      "err": {
+        "type": "String"
+      }
+    }
+  },
+  "controllerSyncGwMerge": "网关 +{count} 条",
+  "@controllerSyncGwMerge": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "controllerSyncGwReadErr": "读取本机网关配置失败，已取消合并以免覆盖现有规则",
+  "controllerSyncGwReplace": "网关 {count} 条(覆盖)",
+  "@controllerSyncGwReplace": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "controllerSyncHlDone": "自动高亮",
+  "controllerSyncHlErr": "同步自动高亮失败：{err}",
+  "@controllerSyncHlErr": {
+    "placeholders": {
+      "err": {
+        "type": "String"
+      }
+    }
+  },
+  "controllerSyncNotCollab": "当前未连接到桌面端协同模式",
+  "controllerSyncRewriteErr": "同步重写失败：{err}",
+  "@controllerSyncRewriteErr": {
+    "placeholders": {
+      "err": {
+        "type": "String"
+      }
+    }
+  },
+  "controllerSyncRewriteFolderErr": "保存本机重写文件夹配置失败",
+  "controllerSyncRewriteMerge": "重写 +{count} 条",
+  "@controllerSyncRewriteMerge": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "controllerSyncRewriteReadErr": "读取本机重写规则失败，已取消合并以免覆盖现有规则",
+  "controllerSyncRewriteReplace": "重写 {count} 条(覆盖)",
+  "@controllerSyncRewriteReplace": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "controllerSyncSslDone": "SSL 代理策略",
+  "controllerSyncSslErr": "同步 SSL 代理失败：{err}",
+  "@controllerSyncSslErr": {
+    "placeholders": {
+      "err": {
+        "type": "String"
+      }
+    }
+  },
+  "controllerSyncThErr": "同步限速失败：{err}",
+  "@controllerSyncThErr": {
+    "placeholders": {
+      "err": {
+        "type": "String"
+      }
+    }
+  },
+  "controllerSyncThMerge": "限速 +{count} 条",
+  "@controllerSyncThMerge": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "controllerSyncThReadErr": "读取本机限速配置失败，已取消合并以免覆盖现有规则",
+  "controllerSyncThReplace": "限速 {count} 条(覆盖)",
+  "@controllerSyncThReplace": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "controllerUnknownApp": "未知应用",
+  "diagnosticsClipDiskLine": "\n磁盘占用：{total}（正文 {bodies} · 历史 {history}）",
+  "@diagnosticsClipDiskLine": {
+    "placeholders": {
+      "total": {
+        "type": "String"
+      },
+      "bodies": {
+        "type": "String"
+      },
+      "history": {
+        "type": "String"
+      }
+    }
+  },
+  "diagnosticsClipText": "运行模式：{mode}\n内核运行：{core}\n本地 API：{api}\n本地代理：{proxy}\nTUN 状态：{tun}（活跃 {active} / 累计 {total}）\n底层网络：{net}\n悬浮窗：{overlay} · 挂起断点：{bp}{disk}",
+  "@diagnosticsClipText": {
+    "placeholders": {
+      "mode": {
+        "type": "String"
+      },
+      "core": {
+        "type": "String"
+      },
+      "api": {
+        "type": "String"
+      },
+      "proxy": {
+        "type": "String"
+      },
+      "tun": {
+        "type": "String"
+      },
+      "active": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      },
+      "net": {
+        "type": "String"
+      },
+      "overlay": {
+        "type": "String"
+      },
+      "bp": {
+        "type": "int"
+      },
+      "disk": {
+        "type": "String"
+      }
+    }
+  },
+  "diagnosticsCopied": "已复制内核诊断信息",
+  "diagnosticsCopyFullBtn": "复制完整诊断信息",
+  "diagnosticsCopyTip": "复制诊断信息",
+  "diagnosticsDiskBodies": "正文缓存",
+  "diagnosticsDiskEmptyCoreOff": "本地内核未启动，启动后可查看正文缓存与历史归档占用。",
+  "diagnosticsDiskEmptyCoreOn": "暂未获取到磁盘占用统计，可点击右上角刷新重试。",
+  "diagnosticsDiskHistory": "历史归档",
+  "diagnosticsDiskTotal": "总磁盘占用",
+  "diagnosticsHeroReady": "Qing 内核已就绪",
+  "diagnosticsHeroStopped": "Qing 内核未启动",
+  "diagnosticsHeroTunOff": "TUN 当前未开启 · 累计处理 {count} 连接",
+  "@diagnosticsHeroTunOff": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "diagnosticsHeroTunOn": "TUN 转发运行中 · 活跃 {count} 连接",
+  "@diagnosticsHeroTunOn": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "diagnosticsLblConns": "连接统计",
+  "diagnosticsLblCore": "内核状态",
+  "diagnosticsLblLocalApi": "本地 API",
+  "diagnosticsLblLocalProxy": "本地代理",
+  "diagnosticsLblMode": "运行模式",
+  "diagnosticsLblNet": "底层网络",
+  "diagnosticsLblOverlay": "系统悬浮窗",
+  "diagnosticsLblPendingBp": "挂起断点",
+  "diagnosticsLblTun": "TUN 状态",
+  "diagnosticsModeCollabShort": "协同",
+  "diagnosticsModeLocalShort": "单体",
+  "diagnosticsRefreshTip": "刷新状态",
+  "diagnosticsSecDisk": "磁盘与缓存占用",
+  "diagnosticsSecMetrics": "运行指标明细",
+  "diagnosticsTitle": "内核状态与诊断",
+  "diagnosticsValCollab": "协同模式",
+  "diagnosticsValCollabAddr": "协同模式 ({addr})",
+  "@diagnosticsValCollabAddr": {
+    "placeholders": {
+      "addr": {
+        "type": "String"
+      }
+    }
+  },
+  "diagnosticsValConns": "活跃 {active} / 累计 {total}",
+  "@diagnosticsValConns": {
+    "placeholders": {
+      "active": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "diagnosticsValDetecting": "检测中",
+  "diagnosticsValLocal": "本机单体模式",
+  "diagnosticsValOverlayOff": "已关闭",
+  "diagnosticsValOverlayOn": "显示中",
+  "diagnosticsValPendingBp": "{count} 条",
+  "@diagnosticsValPendingBp": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "dnsEmptySub": "仅支持标准 DNS 或 DoH 二进制查询/响应。",
+  "dnsEmptyTitle": "暂无可解析的 DNS 报文",
+  "dnsSecDetail": "DNS 解析详情",
+  "dnsSecRawJson": "原始 JSON",
+  "filterUnnamed": "未命名筛选",
+  "flowDetailAttrApp": "应用",
+  "flowDetailAttrClientAddr": "客户端地址",
+  "flowDetailAttrConnStream": "连接 / 流 ID",
+  "flowDetailAttrDuration": "总耗时",
+  "flowDetailAttrError": "错误信息",
+  "flowDetailAttrFailed": "失败: {err}",
+  "@flowDetailAttrFailed": {
+    "placeholders": {
+      "err": {
+        "type": "String"
+      }
+    }
+  },
+  "flowDetailAttrGateway": "网关处置",
+  "flowDetailAttrInProgress": "进行中",
+  "flowDetailAttrMethod": "请求方法",
+  "flowDetailAttrProtocol": "协议",
+  "flowDetailAttrReplayed": "重发请求",
+  "flowDetailAttrReqSize": "请求大小",
+  "flowDetailAttrReqType": "请求类型",
+  "flowDetailAttrRespSize": "响应大小",
+  "flowDetailAttrRespType": "响应类型",
+  "flowDetailAttrServerAddr": "服务器地址",
+  "flowDetailAttrSizeBreakdown": "{total} (头 {hdr} + 体 {body})",
+  "@flowDetailAttrSizeBreakdown": {
+    "placeholders": {
+      "total": {
+        "type": "String"
+      },
+      "hdr": {
+        "type": "String"
+      },
+      "body": {
+        "type": "String"
+      }
+    }
+  },
+  "flowDetailAttrSource": "来源标记",
+  "flowDetailAttrStatus": "状态码",
+  "flowDetailAttrTime": "发起时间",
+  "flowDetailAttrTotalSize": "传输总量",
+  "flowDetailBinB64Invalid": "二进制 Base64 数据无效或已截断，无法生成 Hex 视图",
+  "flowDetailBinInvalidTextHint": "二进制正文（Base64 数据无效或已截断，长度 {len}），无法按文本解码。",
+  "@flowDetailBinInvalidTextHint": {
+    "placeholders": {
+      "len": {
+        "type": "int"
+      }
+    }
+  },
+  "flowDetailBinNoTextHint": "二进制正文（共 {len} B），无纯文本表示。\n请切换至「Hex」{imgHint}视图查看，或点击右上角「复制」获取 Base64 原文。",
+  "@flowDetailBinNoTextHint": {
+    "placeholders": {
+      "len": {
+        "type": "int"
+      },
+      "imgHint": {
+        "type": "String"
+      }
+    }
+  },
+  "flowDetailBinaryBodyHint": "<二进制正文 · {size} · Base64 长度 {len}，请切换至「{tab}」页签以 Hex 或图片方式查看>",
+  "@flowDetailBinaryBodyHint": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      },
+      "len": {
+        "type": "int"
+      },
+      "tab": {
+        "type": "String"
+      }
+    }
+  },
+  "flowDetailBodyTruncatedHint": "当前正文较大，已按轻量模式截断预览。",
+  "flowDetailCopiedBase64": "已复制 Base64 正文",
+  "flowDetailCopiedBody": "已复制正文",
+  "flowDetailCopiedCookie": "已复制 Cookie",
+  "flowDetailCopiedCurl": "已复制 cURL 命令",
+  "flowDetailCopiedFormField": "已复制表单字段",
+  "flowDetailCopiedHex": "已复制 Hex 正文",
+  "flowDetailCopiedJson": "已复制 JSON",
+  "flowDetailCopiedRawReq": "已复制原始请求",
+  "flowDetailCopiedRawResp": "已复制原始响应",
+  "flowDetailDecodeErrEmpty": "解码失败或无数据",
+  "flowDetailDecodeResultTitle": "{kind} 解码结果",
+  "@flowDetailDecodeResultTitle": {
+    "placeholders": {
+      "kind": {
+        "type": "String"
+      }
+    }
+  },
+  "flowDetailDiffBaseSetTip": "已设为对比基准，请在另一条会话选择「与基准对比」",
+  "flowDetailEditReplayTip": "编辑并重发",
+  "flowDetailEmbeddedJson": "内嵌 JSON",
+  "flowDetailEmbeddedJsonSub": "内嵌 JSON 格式化预览",
+  "flowDetailExportFlowOnlyLive": "导出 .flow 失败（仅支持实时库或历史批次会话）",
+  "flowDetailExportHarOnlyLive": "导出 HAR 失败（仅支持导出实时库或历史批次中的会话）",
+  "flowDetailExportedFlowShare": "已导出 .flow 并调用系统分享",
+  "flowDetailExportedHarShare": "已导出 HAR 并调用系统分享",
+  "flowDetailFieldDefault": "字段",
+  "flowDetailFmtJsonTip": "格式化查看 JSON",
+  "flowDetailFormFieldTitle": "表单字段「{name}」",
+  "@flowDetailFormFieldTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "flowDetailHexTruncated": "…（共 {len} 字节，仅展示前 4KB）",
+  "@flowDetailHexTruncated": {
+    "placeholders": {
+      "len": {
+        "type": "int"
+      }
+    }
+  },
+  "flowDetailHighlightSub": "高亮颜色将同步到列表与桌面端规则体系",
+  "flowDetailHighlightTitle": "设置会话高亮",
+  "flowDetailHitBreakpoint": "断点",
+  "flowDetailHitCount": "命中 {count} 次",
+  "@flowDetailHitCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "flowDetailHitGate": "网关",
+  "flowDetailHitMapLocal": "本地映射",
+  "flowDetailHitMirror": "镜像",
+  "flowDetailHitRewrite": "重写",
+  "flowDetailHitScript": "脚本",
+  "flowDetailImageB64Invalid": "图片 Base64 数据无效或已截断，无法解码展示",
+  "flowDetailImageDecodeFail": "图片解码失败",
+  "flowDetailImageMetaHint": "{ct}{size}（点击图片可放大缩放）",
+  "@flowDetailImageMetaHint": {
+    "placeholders": {
+      "ct": {
+        "type": "String"
+      },
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "flowDetailImagePreview": "图片预览",
+  "flowDetailJwtExpSub": "{state} · 过期时间 {time}",
+  "@flowDetailJwtExpSub": {
+    "placeholders": {
+      "state": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "flowDetailJwtExpired": "已过期",
+  "flowDetailJwtNoExp": "无 exp 过期字段",
+  "flowDetailJwtResultTitle": "JWT 解码结果",
+  "flowDetailJwtValid": "有效",
+  "flowDetailLoadDetailErr": "加载详情失败：{err}",
+  "@flowDetailLoadDetailErr": {
+    "placeholders": {
+      "err": {
+        "type": "String"
+      }
+    }
+  },
+  "flowDetailLoadFullBody": "加载完整正文",
+  "flowDetailLoadFullBodyFail": "拉取完整解码正文失败（可能正文未落盘或已被清理）",
+  "flowDetailMenuCodeGen21": "生成代码（21 种语言）",
+  "flowDetailMenuCopyCurl": "复制 cURL 命令",
+  "flowDetailMenuExportFlow": "导出单条 .flow 归档",
+  "flowDetailMenuExportHar": "导出单条 HAR 分享",
+  "flowDetailMenuHighlight": "高亮标色",
+  "flowDetailMenuJwt": "检测并解码 JWT",
+  "flowDetailMenuNewBp": "以此创建断点规则",
+  "flowDetailMenuNewGw": "以此创建网关规则",
+  "flowDetailMenuNewRw": "以此创建重写规则",
+  "flowDetailMenuNewTh": "以此创建限速规则",
+  "flowDetailModeAutoJson": "自动/JSON",
+  "flowDetailModeJsonTree": "JSON 树",
+  "flowDetailModeText": "纯文本",
+  "flowDetailMsgPackErr": "无法按 MessagePack 解码",
+  "flowDetailMultipartErr": "无法解析 Multipart 分片内容",
+  "flowDetailMultipartFile": "文件: {name}",
+  "@flowDetailMultipartFile": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "flowDetailNoBody": "无正文内容",
+  "flowDetailNoJwtFound": "当前会话头或正文中未检测到 JWT",
+  "flowDetailNone": "无",
+  "flowDetailNoteHint": "输入备注，留空可清除",
+  "flowDetailNoteTitle": "会话备注",
+  "flowDetailOrImageView": "或「图片」",
+  "flowDetailProtoCfgHint": "JSON 格式的 /api/proto/config 配置",
+  "flowDetailProtoCfgSaved": "已保存 .proto Schema 配置",
+  "flowDetailProtoCfgTitle": "管理 .proto Schema 配置",
+  "flowDetailQueryLabel": "Query 参数",
+  "flowDetailRawReqTitle": "原始请求报文",
+  "flowDetailRawRespTitle": "原始响应报文",
+  "flowDetailReplayOkDetail": "重发成功：{code} · {ms}ms",
+  "@flowDetailReplayOkDetail": {
+    "placeholders": {
+      "code": {
+        "type": "int"
+      },
+      "ms": {
+        "type": "int"
+      }
+    }
+  },
+  "flowDetailReplayTip": "一键重发",
+  "flowDetailSecAttrs": "基础属性",
+  "flowDetailSecEarlyHints": "早期提示 Early Hints ({count})",
+  "@flowDetailSecEarlyHints": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "flowDetailSecForm": "Form 表单解析 ({count})",
+  "@flowDetailSecForm": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "flowDetailSecHits": "拦截器命中 ({count})",
+  "@flowDetailSecHits": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "flowDetailSecNotes": "控制台提示 ({count})",
+  "@flowDetailSecNotes": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "flowDetailSecQuery": "Query 参数 ({count})",
+  "@flowDetailSecQuery": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "flowDetailSecReqBody": "请求体 ({size})",
+  "@flowDetailSecReqBody": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "flowDetailSecReqHeaders": "请求头 ({count})",
+  "@flowDetailSecReqHeaders": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "flowDetailSecReqTrailers": "请求尾部 Trailers ({count})",
+  "@flowDetailSecReqTrailers": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "flowDetailSecRespBody": "响应体 ({size})",
+  "@flowDetailSecRespBody": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "flowDetailSecRespHeaders": "响应头 ({count})",
+  "@flowDetailSecRespHeaders": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "flowDetailSecRespTrailers": "响应尾部 Trailers ({count})",
+  "@flowDetailSecRespTrailers": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "flowDetailSecTiming": "耗时分布",
+  "flowDetailSecTls": "TLS 与服务端证书",
+  "flowDetailStatDuration": "耗时",
+  "flowDetailSummaryFallback": "未找到完整详情，当前基于摘要展示",
+  "flowDetailTabOverview": "总览",
+  "flowDetailTabRaw": "原始",
+  "flowDetailTabRequest": "请求",
+  "flowDetailTabResponse": "响应",
+  "flowDetailTabSse": "事件(SSE)",
+  "flowDetailTabWs": "消息(WS)",
+  "flowDetailTimeRecv": "接收响应 {ms}ms",
+  "@flowDetailTimeRecv": {
+    "placeholders": {
+      "ms": {
+        "type": "int"
+      }
+    }
+  },
+  "flowDetailTimeSend": "请求发送 {ms}ms",
+  "@flowDetailTimeSend": {
+    "placeholders": {
+      "ms": {
+        "type": "int"
+      }
+    }
+  },
+  "flowDetailTimeWait": "等待首包 {ms}ms",
+  "@flowDetailTimeWait": {
+    "placeholders": {
+      "ms": {
+        "type": "int"
+      }
+    }
+  },
+  "flowDetailTlsCipher": "加密套件",
+  "flowDetailTlsCn": "站点证书 CN",
+  "flowDetailTlsCopyLabel": "TLS 信息",
+  "flowDetailTlsHandshakeErr": "握手错误",
+  "flowDetailTlsIssuer": "颁发机构",
+  "flowDetailTlsNotAfter": "有效期至",
+  "flowDetailTlsVersion": "TLS 版本",
+  "flowDetailTlsWarning": "证书提示",
+  "flowDetailUnknownSize": "未知大小",
+  "flowDetailView": "查看",
+  "flowDiffBinaryPlaceholder": "[二进制内容 · 约 {size}]",
+  "@flowDiffBinaryPlaceholder": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "flowDiffDisableJsonFmt": "关闭 JSON 格式化",
+  "flowDiffEnableJsonFmt": "开启 JSON 格式化",
+  "flowDiffHeadOverview": "URL / 方法 / 状态 / 耗时 / 大小",
+  "flowDiffHeadReqBody": "请求体对比",
+  "flowDiffHeadReqHeaders": "请求头对比",
+  "flowDiffHeadRespBody": "响应体对比",
+  "flowDiffHeadRespHeaders": "响应头对比",
+  "flowDiffLoadErr": "加载会话详情失败：{err}",
+  "@flowDiffLoadErr": {
+    "placeholders": {
+      "err": {
+        "type": "String"
+      }
+    }
+  },
+  "flowDiffMissingFullBanner": "{side}完整详情未找到，当前基于摘要展示。",
+  "@flowDiffMissingFullBanner": {
+    "placeholders": {
+      "side": {
+        "type": "String"
+      }
+    }
+  },
+  "flowDiffOnlyChanges": "仅看差异行",
+  "flowDiffShowAllLines": "显示全部行",
+  "flowDiffSideA": "A 基准",
+  "flowDiffSideB": "B 对比",
+  "flowDiffSideBoth": "两侧",
+  "flowDiffSummaryOnlyPlaceholder": "[摘要态未载入正文 · 请在详情页加载完整正文后对比]",
+  "flowDiffSwapTip": "交换 A/B",
+  "flowDiffTabOverview": "总览",
+  "flowDiffTabReqBody": "请求体",
+  "flowDiffTabReqHeaders": "请求头",
+  "flowDiffTabRespBody": "响应体",
+  "flowDiffTabRespHeaders": "响应头",
+  "flowDiffTitle": "会话对比 (Diff)",
+  "gatewayActAllow": "仅允许",
+  "gatewayActBlockIn": "屏蔽(入)",
+  "gatewayActBlockOut": "屏蔽(出)",
+  "gatewayActBlockShort": "屏蔽",
+  "gatewayActBypass": "绕行(不抓包)",
+  "gatewayActSuspendIn": "挂起(入)",
+  "gatewayActSuspendOut": "挂起(出)",
+  "gatewayActionPolicyLabel": "动作策略",
+  "gatewayAddTarget": "添加匹配项",
+  "gatewayBarMove": "移动",
+  "gatewayBatchDeleteMsg": "确定删除已选中的 {count} 条网关规则吗？此操作无法撤销。",
+  "@gatewayBatchDeleteMsg": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "gatewayBatchDeleteTitle": "批量删除网关规则",
+  "gatewayDefaultNamePrefix": "网关 {host}",
+  "@gatewayDefaultNamePrefix": {
+    "placeholders": {
+      "host": {
+        "type": "String"
+      }
+    }
+  },
+  "gatewayDeleteFolderTip": "删除文件夹",
+  "gatewayDeleteMsg": "确定删除网关规则「{title}」吗？此操作无法撤销。",
+  "@gatewayDeleteMsg": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "gatewayDeleteTitle": "删除网关规则",
+  "gatewayDeletedCount": "已删除 {count} 条网关规则",
+  "@gatewayDeletedCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "gatewayEditorEditTitle": "编辑网关规则",
+  "gatewayEditorNewTitle": "新建网关规则",
+  "gatewayEmptySub": "支持 L4/L7 的「仅允许」「绕行」「屏蔽(出/入)」「挂起(出/入)」及域名、IP/CIDR、HTTP、WebSocket 匹配。\n优先级：仅允许 > 绕行 > 屏蔽 > 挂起。",
+  "gatewayEmptyTitle": "暂无网关规则",
+  "gatewayErrNeedRule": "请至少填写一条域名、IP/CIDR 或 URL 匹配项",
+  "gatewayExportFail": "导出网关规则失败",
+  "gatewayExportedShare": "已导出网关规则并调用系统分享",
+  "gatewayFallbackName": "网关",
+  "gatewayFolderEnabledRatio": "{enabled} / {total} 条启用",
+  "@gatewayFolderEnabledRatio": {
+    "placeholders": {
+      "enabled": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "gatewayFolderLabel": "文件夹",
+  "gatewayFoldersSub": "支持新建、整组启停、排序、重命名与删除",
+  "gatewayFoldersTitle": "网关文件夹管理",
+  "gatewayImportedCount": "已导入 {count} 条网关规则",
+  "@gatewayImportedCount": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "gatewayLayerL4": "网络层 L4",
+  "gatewayLayerL7": "应用层 L7",
+  "gatewayLayerLabel": "作用层级",
+  "gatewayLoadErrEx": "读取网关配置异常：{err}",
+  "@gatewayLoadErrEx": {
+    "placeholders": {
+      "err": {
+        "type": "String"
+      }
+    }
+  },
+  "gatewayLoadErrLock": "无法从本地内核读取网关配置，已锁定写入以防覆盖原有规则。",
+  "gatewayLoadFailTitle": "加载网关配置失败",
+  "gatewayMatchTypeLabel": "匹配类型",
+  "gatewayMenuBatchManage": "多选批量管理",
+  "gatewayMenuDelete": "删除规则",
+  "gatewayMenuEdit": "编辑规则",
+  "gatewayMenuExport": "导出网关配置",
+  "gatewayMenuFolders": "管理文件夹",
+  "gatewayMenuImport": "导入网关配置",
+  "gatewayMenuMoveDown": "下移优先级",
+  "gatewayMenuMoveFolder": "移动到文件夹",
+  "gatewayMenuMoveUp": "上移优先级",
+  "gatewayMenuSuspendSec": "挂起超时 ({sec}s)",
+  "@gatewayMenuSuspendSec": {
+    "placeholders": {
+      "sec": {
+        "type": "int"
+      }
+    }
+  },
+  "gatewayMoveToFolderTitle": "移动 {count} 条网关规则到文件夹",
+  "@gatewayMoveToFolderTitle": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "gatewayMoveUpTip": "上移",
+  "gatewayMovedTo": "已移动到「{dest}」",
+  "@gatewayMovedTo": {
+    "placeholders": {
+      "dest": {
+        "type": "String"
+      }
+    }
+  },
+  "gatewayNewFolderLabel": "新建文件夹名称",
+  "gatewayNoFolders": "暂无网关文件夹。",
+  "gatewayNoMatchSub": "可尝试清空搜索词或切换文件夹。",
+  "gatewayNoMatchTitle": "没有匹配的网关规则",
+  "gatewayRenameFolderTitle": "重命名文件夹",
+  "gatewayRenameTitle": "重命名网关规则",
+  "gatewayRootShort": "根目录",
+  "gatewayRootUngrouped": "根目录（未分组）",
+  "gatewayRuleNameLabel": "规则名称",
+  "gatewaySaveBlocked": "网关配置尚未成功载入，已禁止写回以防覆盖旧规则",
+  "gatewaySaveErr": "保存网关配置失败：{err}",
+  "@gatewaySaveErr": {
+    "placeholders": {
+      "err": {
+        "type": "String"
+      }
+    }
+  },
+  "gatewaySaveRuleBtn": "保存网关规则",
+  "gatewaySearchHint": "搜索网关名称、域名/IP/URL、动作或文件夹…",
+  "gatewaySelectedCount": "已选 {count} 条网关",
+  "@gatewaySelectedCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "gatewayShowBlocked": "在抓包列表中显示被屏蔽的流量",
+  "gatewayStateDisable": "停用",
+  "gatewayStateEnable": "启用",
+  "gatewaySuspendDesc": "命中「挂起(出/入)」规则时，不中断连接并等待指定秒数以模拟网络超时（默认 60 秒）。",
+  "gatewaySuspendSaved": "已将网关挂起时长设为 {sec} 秒",
+  "@gatewaySuspendSaved": {
+    "placeholders": {
+      "sec": {
+        "type": "int"
+      }
+    }
+  },
+  "gatewaySuspendSecLabel": "挂起秒数",
+  "gatewaySuspendTitle": "网关挂起超时时长",
+  "gatewayTargetsSec": "匹配目标列表（{count} 项）",
+  "@gatewayTargetsSec": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "gatewayTitle": "网关控制",
+  "gatewayToggledCount": "已{state} {count} 条网关规则",
+  "@gatewayToggledCount": {
+    "placeholders": {
+      "state": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "gatewayTypeDomain": "域名",
+  "gatewayUnitSec": "秒",
+  "gatewayWildcardHint": "通配符 * ?",
+  "highlightClearColor": "清空{label}",
+  "@highlightClearColor": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "highlightColorBlue": "蓝色",
+  "highlightColorCyan": "青色",
+  "highlightColorGreen": "绿色",
+  "highlightColorRed": "红色",
+  "highlightColorStrike": "划线",
+  "highlightColorYellow": "黄色",
+  "highlightDesc": "按优先级顺序匹配（红 > 黄 > 绿 > 蓝 > 青 > 划线），命中即停。四类条件之间为「与」，同一类内多选为「或」。保存后自动回溯，不会覆盖手动高亮。",
+  "highlightLoadErrLock": "读取自动高亮规则失败，已锁定保存以防覆盖旧配置。",
+  "highlightLoadFailSub": "请确认本地抓包内核运行正常。",
+  "highlightLoadFailTitle": "加载自动高亮失败",
+  "highlightSaveApplyBtn": "保存并应用",
+  "highlightSaveApplyTip": "保存并回溯应用",
+  "highlightSavedApplied": "已保存自动高亮规则并回溯应用",
+  "highlightSecContentType": "响应类型 (Content-Type)",
+  "highlightSecInterceptor": "命中拦截器 (Interceptor)",
+  "highlightSecMethod": "请求方法 (Method)",
+  "highlightSecStatus": "状态码 (Status)",
+  "highlightTitle": "自动高亮规则",
+  "highlightTypeAudio": "音频",
+  "highlightTypeBinary": "二进制",
+  "highlightTypeFont": "字体",
+  "highlightTypeForm": "表单",
+  "highlightTypeImage": "图片",
+  "highlightTypeText": "纯文本",
+  "highlightTypeVideo": "视频",
+  "historyActionCleanup": "清理",
+  "historyActionExport": "导出",
+  "historyActionImport": "导入",
+  "historyActionSnapshot": "保存快照",
+  "historyAutoSaveSub": "抓包每 30 秒增量保存 · 停止时封存",
+  "historyAutoSaveTitle": "自动保存历史",
+  "historyBatchDeleteBtn": "批量删除",
+  "historyBatchDeleteMsg": "确定永久删除选中的 {count} 个历史批次吗？此操作无法撤销。",
+  "@historyBatchDeleteMsg": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "historyBatchDeleteTitle": "批量删除历史批次",
+  "historyBatchFallback": "批次 {id}",
+  "@historyBatchFallback": {
+    "placeholders": {
+      "id": {
+        "type": "String"
+      }
+    }
+  },
+  "historyBatchManageTip": "批量管理",
+  "historyBatchNameLabel": "批次名称",
+  "historyChipErr": "4xx/错",
+  "historyChipHl": "高亮",
+  "historyCleanExpiredForever": "当前为永久保留，不会自动过期",
+  "historyCleanExpiredSub": "清理超过 {label}的非星标批次",
+  "@historyCleanExpiredSub": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "historyCleanExpiredTitle": "立即清理过期批次",
+  "historyCleanFail": "清理失败",
+  "historyCleanedCount": "已清理 {n} 个过期批次",
+  "@historyCleanedCount": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "historyCleanupSub": "当前共 {total} 个批次（星标 {star} 个）· 占用 {size}",
+  "@historyCleanupSub": {
+    "placeholders": {
+      "total": {
+        "type": "int"
+      },
+      "star": {
+        "type": "int"
+      },
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "historyCleanupTitle": "清理与维护",
+  "historyClearFail": "清空失败：{err}",
+  "@historyClearFail": {
+    "placeholders": {
+      "err": {
+        "type": "String"
+      }
+    }
+  },
+  "historyClearSub": "默认保留星标批次（与桌面端一致），可按需切换为全部清空",
+  "historyClearedAll": "已清空 {removed} 个历史批次",
+  "@historyClearedAll": {
+    "placeholders": {
+      "removed": {
+        "type": "int"
+      }
+    }
+  },
+  "historyClearedKeepStar": "已清理 {removed} 个批次（已保留 {star} 个星标）",
+  "@historyClearedKeepStar": {
+    "placeholders": {
+      "removed": {
+        "type": "int"
+      },
+      "star": {
+        "type": "int"
+      }
+    }
+  },
+  "historyCollabNotice": "当前为协同模式 · 仅显示手机本机历史记录。",
+  "historyCoreStoppedNotice": "本地内核尚未启动，启动抓包后即可查看、保存与管理历史记录。",
+  "historyCountItems": "{count} 条",
+  "@historyCountItems": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "historyDeepSearchTip": "内核深度全文搜索（含头/体）",
+  "historyDeleteBatchMsg": "确定删除历史批次「{title}」（共 {count} 条会话）吗？此操作无法撤销。",
+  "@historyDeleteBatchMsg": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "historyDeleteBatchTitle": "删除历史批次",
+  "historyDeleteFail": "删除失败",
+  "historyDeleteFlowMsg": "确定从当前历史批次中删除此条会话吗？",
+  "historyDeleteFlowTitle": "删除历史会话",
+  "historyDeleteFromBatch": "从批次删除",
+  "historyDeletedBatch": "已删除历史批次",
+  "historyDeletedCount": "已删除 {count} 个历史批次",
+  "@historyDeletedCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "historyEditRemarkTitle": "编辑备注",
+  "historyEmptyBatchesSub": "开启自动保存后每次抓包会自动归档，也可点击上方「保存快照」手动留档。",
+  "historyEmptyBatchesTitle": "暂无历史批次",
+  "historyExitSelectTip": "退出多选",
+  "historyExportArchiveTip": "导出归档",
+  "historyExportBatchNamed": "导出批次「{label}」",
+  "@historyExportBatchNamed": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "historyExportBatchTitle": "导出历史批次",
+  "historyExportCurrentTip": "导出当前抓包列表",
+  "historyExportFlowEmpty": "导出 .flow 归档失败（列表为空或内核暂不可用）",
+  "historyExportHarEmpty": "导出 HAR 失败（列表为空或内核暂不可用）",
+  "historyExportShareFlow": "导出并分享 .flow 归档",
+  "historyExportShareFlowSub": "保留高亮、备注、WS/SSE 等 Qing 完整元数据",
+  "historyExportShareHar": "导出并分享 HAR 1.2",
+  "historyExportShareHarSub": "通用标准格式，兼容 Chrome DevTools / Charles",
+  "historyExportSheetSub": "支持标准 HAR 1.2 与桌面端 Qing 完整 .flow 归档",
+  "historyFilterFlowsHint": "筛选 URL、域名、状态码或备注…",
+  "historyFlowRemarkLabel": "历史会话备注",
+  "historyFlowSavedTo": ".flow 已保存至 {path}",
+  "@historyFlowSavedTo": {
+    "placeholders": {
+      "path": {
+        "type": "String"
+      }
+    }
+  },
+  "historyFlowShared": ".flow 归档已保存并拉起系统分享",
+  "historyHarSavedTo": "HAR 已保存至 {path}",
+  "@historyHarSavedTo": {
+    "placeholders": {
+      "path": {
+        "type": "String"
+      }
+    }
+  },
+  "historyHarShared": "HAR 已保存并拉起系统分享",
+  "historyImportedSub": "共 {count} 条会话 · 点击筛选浏览",
+  "@historyImportedSub": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "historyImportedTitle": "已导入：{name}",
+  "@historyImportedTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "historyLoadMore": "加载更多（已载 {loaded}/{total}）",
+  "@historyLoadMore": {
+    "placeholders": {
+      "loaded": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "historyLoading": "加载中…",
+  "historyMenuDeleteBatch": "删除此批次",
+  "historyMenuExportBoth": "导出 HAR / .flow",
+  "historyMenuRename": "重命名",
+  "historyMetricBatches": "历史批次",
+  "historyMetricDisk": "磁盘占用",
+  "historyMetricFlows": "累计会话",
+  "historyNoFileSelected": "未选择文件",
+  "historyNoFinishedFlows": "当前抓包列表没有已完成的会话可保存",
+  "historyNoFlowMatchSub": "请调整关键词或切换上方筛选标签。",
+  "historyNoFlowMatchTitle": "没有符合条件的会话",
+  "historyNoMatchBatchesSub": "请尝试清空搜索关键词或取消「星标」筛选。",
+  "historyNoMatchBatchesTitle": "没有匹配的批次",
+  "historyParsedFile": "已解析 {name}（共 {count} 条会话）",
+  "@historyParsedFile": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "historyReadBatchFail": "读取批次失败",
+  "historyReadFileFail": "读取文件失败：{err}",
+  "@historyReadFileFail": {
+    "placeholders": {
+      "err": {
+        "type": "String"
+      }
+    }
+  },
+  "historyRefreshBatchesTip": "刷新批次",
+  "historyRegrantStillNo": "仍未授予「所有文件访问权限」",
+  "historyRegranted": "已重新授予所有文件访问权限",
+  "historyRemarkPrefix": "备注：{text}",
+  "@historyRemarkPrefix": {
+    "placeholders": {
+      "text": {
+        "type": "String"
+      }
+    }
+  },
+  "historyRenameFail": "重命名失败",
+  "historyRenameTitle": "重命名历史批次",
+  "historyRenamedTo": "已重命名为「{name}」",
+  "@historyRenamedTo": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "historyRetentionTitle": "保留时间",
+  "historySaveFlowLocal": "保存 .flow 到 Download/Qing",
+  "historySaveFlowLocalSub": "与桌面端 Qing 无损互导",
+  "historySaveHarLocal": "保存 HAR 到 Download/Qing",
+  "historySaveHarLocalSub": "直接落盘到本地下载目录",
+  "historySaveShareFail": "保存/分享失败：{err}",
+  "@historySaveShareFail": {
+    "placeholders": {
+      "err": {
+        "type": "String"
+      }
+    }
+  },
+  "historySaveSnapshotFail": "保存失败：{err}",
+  "@historySaveSnapshotFail": {
+    "placeholders": {
+      "err": {
+        "type": "String"
+      }
+    }
+  },
+  "historySavedSnapshot": "已保存 {count} 条会话到历史记录",
+  "@historySavedSnapshot": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "historySearchBatchHint": "搜索批次名称、来源或 ID…",
+  "historySearchEmptyWarn": "请先输入搜索关键词",
+  "historySearchFail": "搜索失败：{err}",
+  "@historySearchFail": {
+    "placeholders": {
+      "err": {
+        "type": "String"
+      }
+    }
+  },
+  "historySecLocalBatches": "本地历史批次",
+  "historyStarChip": "星标",
+  "historyStarTip": "标星置顶",
+  "historyStarUpdateFail": "更新星标失败",
+  "historyStorageDirTap": "点击查看或切换目录",
+  "historyStorageDirTitle": "存储目录 · {loc}",
+  "@historyStorageDirTitle": {
+    "placeholders": {
+      "loc": {
+        "type": "String"
+      }
+    }
+  },
+  "historyStorageLostSub": "当前自定义目录暂时无法读写，已保留原配置以免数据丢失。",
+  "historyStorageLostTitle": "存储目录访问权限已失效",
+  "historySwitchDefaultFail": "切回默认目录失败",
+  "historyTagAuto": "自动",
+  "historyTagCapture": "抓包",
+  "historyTagSnapshot": "快照",
+  "historyTitle": "历史记录",
+  "historyUnknownError": "未知错误",
+  "historyUnstarTip": "取消星标",
+  "historyStorageBtnAlreadyCurrent": "已是当前目录",
+  "historyStorageBtnMigrateApply": "迁移并应用",
+  "historyStorageBtnMigrating": "正在校验与迁移…",
+  "historyStorageBtnOpeningPicker": "正在打开系统选择器…",
+  "historyStorageBtnPickFolder": "选择文件夹",
+  "historyStorageBtnSwitchNoMigrate": "切回所选目录（不迁移）",
+  "historyStorageChangeFolder": "更换文件夹",
+  "historyStorageClearAllBtn": "全部清空",
+  "historyStorageClearAllMsg": "确定永久清空全部 {total} 个历史批次吗？此操作无法撤销。",
+  "@historyStorageClearAllMsg": {
+    "placeholders": {
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "historyStorageClearKeepStarMsg": "将永久删除 {del} 个非星标批次，保留 {star} 个星标批次。",
+  "@historyStorageClearKeepStarMsg": {
+    "placeholders": {
+      "del": {
+        "type": "int"
+      },
+      "star": {
+        "type": "int"
+      }
+    }
+  },
+  "historyStorageClearTitle": "清空历史记录",
+  "historyStorageClearUnstarredBtn": "清理非星标",
+  "historyStorageConfirmSwitchBack": "确认切回",
+  "historyStorageCurrentBadge": "当前",
+  "historyStorageCustomAppendedSub": "已自动附加 Qing 子目录（原选：{raw}）",
+  "@historyStorageCustomAppendedSub": {
+    "placeholders": {
+      "raw": {
+        "type": "String"
+      }
+    }
+  },
+  "historyStorageCustomDays": "自定义天数",
+  "historyStorageCustomDaysHint": "输入天数（0 = 永久保留）",
+  "historyStorageCustomNote": "非 Qing 目录将自动创建 Qing 子目录；需「所有文件访问权限」。",
+  "historyStorageCustomPickerSub": "通过系统文件管理器选择本地文件夹",
+  "historyStorageCustomTitle": "自定义文件夹",
+  "historyStorageDirAppInternalLabel": "应用内部私有目录（默认）",
+  "historyStorageDirCustom": "自定义目录",
+  "historyStorageDirDefaultShort": "默认目录",
+  "historyStorageDirExternalApp": "外部应用专属目录",
+  "historyStorageDirInternalDefault": "内部私有目录（默认）",
+  "historyStorageDirUnusable": "无法使用所选文件夹",
+  "historyStorageErrDaysRange": "天数范围须在 0~3650 之间",
+  "historyStorageErrInvalidDays": "请输入有效天数（0~3650）",
+  "historyStorageExternalNote": "无需权限，可通过 USB / ADB 访问导出。",
+  "historyStorageInternalNote": "无需额外权限，稳定性最佳，卸载应用后自动清除。",
+  "historyStorageKeepDays": "{days} 天",
+  "@historyStorageKeepDays": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "historyStorageKeepForever": "永久保留",
+  "historyStorageKeepForeverShort": "永久",
+  "historyStorageKeepStarredOption": "保留星标批次（推荐）",
+  "historyStorageMigrateDesc": "正文（bodies）与历史记录（history）将统一迁移到新目录：",
+  "historyStorageMigrateFail": "迁移失败，请检查目录是否可写",
+  "historyStorageMigrateTitle": "迁移数据存储目录",
+  "historyStorageMigratedBackupKept": "已迁移至新目录（旧目录已保留作备份）",
+  "historyStorageMigratedCleaned": "已迁移至新目录并清理旧数据",
+  "historyStorageMigratedPartialClean": "已迁移至新目录（部分旧文件暂未清理）",
+  "historyStorageNewDir": "新目录",
+  "historyStorageNoAllFilesPick": "未授予「所有文件访问权限」，无法选择共享存储目录",
+  "historyStorageOldDir": "原目录",
+  "historyStoragePendingMove": "待搬运：{size}",
+  "@historyStoragePendingMove": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "historyStoragePermAllFilesBody": "受 Android 分区存储限制，将历史记录与响应正文存放到 Documents / Download 等共享目录需要「所有文件访问权限」。\n\n授权后将自动打开系统文件夹选择器；如不需要共享目录，也可随时使用应用专属目录（零权限）。",
+  "historyStoragePermAllFilesTitle": "需要「所有文件访问权限」",
+  "historyStoragePermGoGrant": "前往授权",
+  "historyStoragePermLostSub": "原共享目录暂不可读写，配置已保留以免数据丢失。",
+  "historyStoragePermLostTitle": "「所有文件访问权限」已失效",
+  "historyStoragePermNotNow": "暂不",
+  "historyStorageQuickPresets": "快捷预设",
+  "historyStorageRegrantBtn": "前往重新授权",
+  "historyStorageRemoveOldSub": "默认关闭以保留备份；勾选仅清理旧 bodies / history，保留配置与证书。",
+  "historyStorageRemoveOldToggle": "迁移成功后删除旧目录",
+  "historyStorageRetentionNote": "说明：默认保留 3 天；标星批次豁免到期自动清理，始终保留直到手动删除。",
+  "historyStorageRetentionSet": "保留时间已设为{label}",
+  "@historyStorageRetentionSet": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "historyStorageRetentionSetRemoved": "保留时间已设为{label}，已清理 {removed} 个过期批次",
+  "@historyStorageRetentionSetRemoved": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      },
+      "removed": {
+        "type": "int"
+      }
+    }
+  },
+  "historyStorageRetentionSheetSub": "当前：{label} · 修改后立即清理过期非星标批次",
+  "@historyStorageRetentionSheetSub": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "historyStorageRetentionSheetTitle": "历史记录保留时间",
+  "historyStorageSaveNeedCore": "保存失败，请确认本地内核已就绪",
+  "historyStorageSizeDetail": "（正文 {bodies} · 历史 {history}）",
+  "@historyStorageSizeDetail": {
+    "placeholders": {
+      "bodies": {
+        "type": "String"
+      },
+      "history": {
+        "type": "String"
+      }
+    }
+  },
+  "historyStorageSizeUnknownOk": "未知（不影响迁移）",
+  "historyStorageStartMigrate": "开始迁移",
+  "historyStorageStillNoAllFiles": "仍未授予「所有文件访问权限」，当前共享目录暂不可读写",
+  "historyStorageStorageSubDefault": "与桌面端对齐，正文与历史记录统一存放于同一根目录",
+  "historyStorageStorageSubStats": "当前占用 {size} · bodies 与 history 统一存放",
+  "@historyStorageStorageSubStats": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "historyStorageStorageTitle": "数据存储目录",
+  "historyStorageSwitchBackFail": "切回目录失败，请稍后重试",
+  "historyStorageSwitchDefaultBody": "当前共享目录暂时无法读写，切换为「{target}」时将跳过旧文件迁移，原目录中的历史数据会保留不动（重新授权后仍可手动切回）。",
+  "@historyStorageSwitchDefaultBody": {
+    "placeholders": {
+      "target": {
+        "type": "String"
+      }
+    }
+  },
+  "historyStorageSwitchDefaultBtn": "切回默认目录",
+  "historyStorageSwitchDefaultTitle": "切回默认目录？",
+  "historyStorageSwitchedBackMsg": "已切回{label}（原目录数据已保留）",
+  "@historyStorageSwitchedBackMsg": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "historyStorageUnitDay": "天",
+  "kernelApiActionFailedHttp": "处理失败 (HTTP {code})",
+  "@kernelApiActionFailedHttp": {
+    "placeholders": {
+      "code": {
+        "type": "int"
+      }
+    }
+  },
+  "kernelApiExtendFailedHttp": "延长失败 (HTTP {code})",
+  "@kernelApiExtendFailedHttp": {
+    "placeholders": {
+      "code": {
+        "type": "int"
+      }
+    }
+  },
+  "kernelApiInvalidExpr": "表达式无效",
+  "kernelApiParseCurlErr": "解析 cURL 异常：{err}",
+  "@kernelApiParseCurlErr": {
+    "placeholders": {
+      "err": {
+        "type": "String"
+      }
+    }
+  },
+  "kernelApiParseCurlFailed": "解析 cURL 失败",
+  "kernelApiParseFlowFailed": "解析 .flow 失败",
+  "kernelApiPreviewFailedErr": "试算失败：{err}",
+  "@kernelApiPreviewFailedErr": {
+    "placeholders": {
+      "err": {
+        "type": "String"
+      }
+    }
+  },
+  "kernelApiPreviewFailedHttp": "试算失败 (HTTP {code})",
+  "@kernelApiPreviewFailedHttp": {
+    "placeholders": {
+      "code": {
+        "type": "int"
+      }
+    }
+  },
+  "kernelApiReplaceFileFailedHttp": "替换文件失败 (HTTP {code})",
+  "@kernelApiReplaceFileFailedHttp": {
+    "placeholders": {
+      "code": {
+        "type": "int"
+      }
+    }
+  },
+  "kernelApiSaveNoteFailed": "保存备注失败",
+  "kernelApiSaveNoteFailedHttp": "保存备注失败 (HTTP {code})",
+  "@kernelApiSaveNoteFailedHttp": {
+    "placeholders": {
+      "code": {
+        "type": "int"
+      }
+    }
+  },
+  "kernelApiSaveTimeoutFailedHttp": "保存超时失败 (HTTP {code})",
+  "@kernelApiSaveTimeoutFailedHttp": {
+    "placeholders": {
+      "code": {
+        "type": "int"
+      }
+    }
+  },
+  "kernelApiSearchErr": "搜索异常：{err}",
+  "@kernelApiSearchErr": {
+    "placeholders": {
+      "err": {
+        "type": "String"
+      }
+    }
+  },
+  "kernelApiSearchFailedHttp": "搜索失败 (HTTP {code})",
+  "@kernelApiSearchFailedHttp": {
+    "placeholders": {
+      "code": {
+        "type": "int"
+      }
+    }
+  },
+  "kernelApiUndoReplaceFailedHttp": "撤销替换失败 (HTTP {code})",
+  "@kernelApiUndoReplaceFailedHttp": {
+    "placeholders": {
+      "code": {
+        "type": "int"
+      }
+    }
+  },
+  "kernelApiValidateFailedHttp": "校验失败 (HTTP {code})",
+  "@kernelApiValidateFailedHttp": {
+    "placeholders": {
+      "code": {
+        "type": "int"
+      }
+    }
+  },
+  "mcpAiChangesSec": "AI 改过你的规则（{count}）",
+  "@mcpAiChangesSec": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "mcpAiIndepSec": "AI 独立功能",
+  "mcpAiIndepSheetTitle": "AI 独立规则与改动台账",
+  "mcpAiIsolationSub": "勾选的功能由 AI 独立配置，仅对 AI 来源请求生效",
+  "mcpAiIsolationTitle": "启用 AI 独立规则隔离",
+  "mcpAiPortClosed": "未开启（配置端口 {port}）",
+  "@mcpAiPortClosed": {
+    "placeholders": {
+      "port": {
+        "type": "int"
+      }
+    }
+  },
+  "mcpAiPortEnable": "启用独立调试端口",
+  "mcpAiPortEnableSub": "经过该端口的请求会自动标记为 AI 来源",
+  "mcpAiPortFail": "设置 AI 调试端口失败：{err}",
+  "@mcpAiPortFail": {
+    "placeholders": {
+      "err": {
+        "type": "String"
+      }
+    }
+  },
+  "mcpAiPortListening": "监听中：{addr}",
+  "@mcpAiPortListening": {
+    "placeholders": {
+      "addr": {
+        "type": "String"
+      }
+    }
+  },
+  "mcpAiPortOff": "AI 调试端口已关闭",
+  "mcpAiPortOn": "AI 调试端口已开启：{addr}",
+  "@mcpAiPortOn": {
+    "placeholders": {
+      "addr": {
+        "type": "String"
+      }
+    }
+  },
+  "mcpAiPortTitle": "AI 调试端口",
+  "mcpAliasLabel": "别名",
+  "mcpAllDevices": "全设备",
+  "mcpAuditSec": "调用台账（{count}）",
+  "@mcpAuditSec": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "mcpBatteryTip": "建议开启「忽略电池优化」，避免切后台后局域网 MCP 断连",
+  "mcpBearerOffSub": "关闭后局域网/本机任何可访问端点的客户端均可直接调用",
+  "mcpBearerOnSub": "请求须携带 Bearer 令牌鉴权",
+  "mcpBearerPlaceholder": "Bearer 您的令牌",
+  "mcpBearerToggleFail": "更新令牌开关失败",
+  "mcpBearerToggleTitle": "启用 Bearer 令牌校验",
+  "mcpChangePortBtn": "修改端口",
+  "mcpClearAiMsg": "将清空所有 AI 独立规则及还原记录，不可撤销。",
+  "mcpClearAiTitle": "清空 AI 独立配置",
+  "mcpClientsRunning": "{count} 个 MCP 实例正在运行",
+  "@mcpClientsRunning": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "mcpCollabHosted": "当前为协同模式（数据由桌面端托管）",
+  "mcpConfigBtn": "配置",
+  "mcpCopiedAdb": "已复制 adb forward 命令",
+  "mcpCopiedDeskEp": "已复制桌面端 MCP 端点 URL",
+  "mcpCopiedDeskJson": "已复制桌面端 MCP JSON 配置",
+  "mcpCopiedEp": "已复制端点 URL",
+  "mcpCopiedJsonCfg": "已复制客户端 JSON 配置",
+  "mcpCopiedPlainToken": "已复制令牌明文",
+  "mcpCopiedTokenNamed": "已复制令牌 {name}",
+  "@mcpCopiedTokenNamed": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "mcpCopyAddrBtn": "复制地址",
+  "mcpCopyJsonBtn": "复制 JSON",
+  "mcpCopyJsonCfgBtn": "复制 JSON 配置",
+  "mcpCopyPlainTip": "复制明文",
+  "mcpCopyTokenBtn": "复制令牌",
+  "mcpCopyUrlBtn": "复制 URL",
+  "mcpDebugSession": "调试会话 {id}",
+  "@mcpDebugSession": {
+    "placeholders": {
+      "id": {
+        "type": "String"
+      }
+    }
+  },
+  "mcpDefaultPort9002": "默认 9002",
+  "mcpDeleteTokenMsg": "确定删除令牌「{name}」吗？使用该令牌的客户端将无法继续连接。",
+  "@mcpDeleteTokenMsg": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "mcpDeleteTokenTitle": "删除令牌",
+  "mcpDeskMetaMissing": "未获取到桌面端 MCP 元数据，请确认电脑端 Qing 已启动并处于同一局域网。下方仍可查看手机本地嵌入式 MCP 状态。",
+  "mcpDeskSummary": "桌面端：{name} · {state} · {tools} 个工具 · {tok}",
+  "@mcpDeskSummary": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "state": {
+        "type": "String"
+      },
+      "tools": {
+        "type": "int"
+      },
+      "tok": {
+        "type": "String"
+      }
+    }
+  },
+  "mcpDeviceMeta": "{ip} · {rules} 条规则",
+  "@mcpDeviceMeta": {
+    "placeholders": {
+      "ip": {
+        "type": "String"
+      },
+      "rules": {
+        "type": "int"
+      }
+    }
+  },
+  "mcpDevicesTitle": "设备管理",
+  "mcpEditAliasTitle": "修改设备别名",
+  "mcpEndBtn": "结束",
+  "mcpIndepRulesChanges": "独立规则 / 还原 ({count})",
+  "@mcpIndepRulesChanges": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "mcpIndepRulesSec": "独立规则（{count}）",
+  "@mcpIndepRulesSec": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "mcpIndepRulesShort": "独立规则 / 还原",
+  "mcpLanListenOffSub": "关闭时仅允许本机回环 / adb forward 访问",
+  "mcpLanListenOnSub": "独立端口 {port} 已开启（仅放行私有网段 /mcp）",
+  "@mcpLanListenOnSub": {
+    "placeholders": {
+      "port": {
+        "type": "int"
+      }
+    }
+  },
+  "mcpLanListenTitle": "局域网 MCP 监听",
+  "mcpLanOff": "已关闭局域网 MCP",
+  "mcpLanOnNeedToken": "已开启局域网 MCP 并启用访问令牌校验，请先创建一条令牌",
+  "mcpLanOnPort": "已开启局域网 MCP（端口 {port}）",
+  "@mcpLanOnPort": {
+    "placeholders": {
+      "port": {
+        "type": "int"
+      }
+    }
+  },
+  "mcpLanPortDisplay": "局域网端口：{port}",
+  "@mcpLanPortDisplay": {
+    "placeholders": {
+      "port": {
+        "type": "int"
+      }
+    }
+  },
+  "mcpLoadFailTitle": "加载 MCP 状态失败",
+  "mcpManageDevicesCount": "管理设备 ({count})",
+  "@mcpManageDevicesCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "mcpNewBtn": "新建",
+  "mcpNewTokenTitle": "新建 MCP 访问令牌",
+  "mcpNoAudit": "暂无调用记录",
+  "mcpNoChanges": "暂无改动记录",
+  "mcpNoDevices": "暂未识别到设备",
+  "mcpNoIndepRules": "暂无 AI 独立规则",
+  "mcpNoTokensHint": "暂无访问令牌。开启局域网 MCP 时建议至少创建一条。",
+  "mcpNoTools": "（没有可用工具）",
+  "mcpPortHintDefault": "默认 19002（与本地管理端口隔离）",
+  "mcpPortLabel": "监听端口 (1–65535)",
+  "mcpPortSavedLater": "端口已保存为 {port}，开启局域网 MCP 后生效",
+  "@mcpPortSavedLater": {
+    "placeholders": {
+      "port": {
+        "type": "int"
+      }
+    }
+  },
+  "mcpPortSwitched": "已切换局域网 MCP 端口为 {port}",
+  "@mcpPortSwitched": {
+    "placeholders": {
+      "port": {
+        "type": "int"
+      }
+    }
+  },
+  "mcpReadTokenFail": "读取令牌失败",
+  "mcpReady": "MCP 就绪",
+  "mcpRestoreBtn": "还原",
+  "mcpRestoreFail": "还原失败：{err}",
+  "@mcpRestoreFail": {
+    "placeholders": {
+      "err": {
+        "type": "String"
+      }
+    }
+  },
+  "mcpSegLan": "局域网",
+  "mcpSegLocal": "本机",
+  "mcpServiceReadyIdle": "MCP 服务就绪（暂无活跃实例）",
+  "mcpSetPortTitle": "设置局域网 MCP 端口",
+  "mcpTitle": "MCP 服务器",
+  "mcpToggleLanFail": "切换局域网 MCP 失败",
+  "mcpTokenCopyNowHint": "请立即复制保存（已使用 Android Keystore 加密存储）：",
+  "mcpTokenCreatedTitle": "令牌已创建",
+  "mcpTokenMeta": "{masked} · 调用 {count} 次{unused}",
+  "@mcpTokenMeta": {
+    "placeholders": {
+      "masked": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      },
+      "unused": {
+        "type": "String"
+      }
+    }
+  },
+  "mcpTokenNameHint": "例如：Cursor / Claude Code / 办公室电脑",
+  "mcpTokenNameLabel": "令牌名称",
+  "mcpTokenNoUse": " · 无访问记录",
+  "mcpTokenOff": "未开启令牌",
+  "mcpTokenOn": "已开启令牌",
+  "mcpTokensSecTitle": "访问令牌（Keystore 加密存储）",
+  "mcpToolsSec": "可用工具（{count}）",
+  "@mcpToolsSec": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "mcpUnavailable": "MCP 不可用",
+  "nativeAndroidDevice": "Android 设备",
+  "nativeBuildDebug": "调试构建",
+  "nativeSigDebug": "调试签名",
+  "nativeSigRelease": "正式签名",
+  "nativeUnknownCert": "未知证书",
+  "navCapture": "抓包",
+  "navCert": "证书",
+  "navCollab": "协同",
+  "navSettings": "设置",
+  "navTools": "工具",
+  "networkSettingsBlockQuic": "屏蔽 QUIC (UDP 443)",
+  "networkSettingsBlockQuicSub": "促使 App 回落至 TCP HTTPS/H2，大幅提升抓包完整率",
+  "networkSettingsCustomDnsHint": "例如 223.5.5.5（留空跟随系统）",
+  "networkSettingsCustomDnsLabel": "自定义 DNS 地址",
+  "networkSettingsDnsAli": "阿里 223.5.5.5",
+  "networkSettingsDnsTencent": "腾讯 119.29.29.29",
+  "networkSettingsErrInvalidDns": "请输入合法的 IPv4 / IPv6 地址",
+  "networkSettingsErrInvalidDnsSnack": "DNS 地址格式无效，请输入合法的 IPv4/IPv6 地址",
+  "networkSettingsHintFooter": "提示：留空保存将恢复跟随当前网络默认 DNS；修改将在下次启动 VPN 抓包时生效。",
+  "networkSettingsQuickSelectDns": "快速选择常用 DNS",
+  "networkSettingsSavedCustomDns": "已保存 DNS 配置：{dns}",
+  "@networkSettingsSavedCustomDns": {
+    "placeholders": {
+      "dns": {
+        "type": "String"
+      }
+    }
+  },
+  "networkSettingsSavedSystemDns": "已切换为跟随系统 DNS",
+  "networkSettingsSecQuic": "QUIC 与传输控制",
+  "networkSettingsSecUpstreamDns": "上游 DNS 服务器",
+  "networkSettingsTitle": "网络与 DNS",
+  "permissionsBatterySubManual": "已手动确认系统省电放行（部分定制 ROM 不回写标准白名单）",
+  "permissionsBatterySubMissing": "未在系统 Doze 白名单中；若已在系统耗电管理设为无限制可点「已开启」",
+  "permissionsBatterySubRestricted": "系统已限制后台运行，请解除后台限制并加入免优化白名单",
+  "permissionsBatterySubWhitelist": "已加入系统免优化白名单 · 息屏与切应用不易断连",
+  "permissionsBatteryTitle": "后台防断连（忽略电池优化）",
+  "permissionsConfirmed": "已确认",
+  "permissionsGoSettings": "去设置",
+  "permissionsNotifEnableBtn": "去开启通知",
+  "permissionsNotifSubOff": "未授权通知，后台断点放行与协同断流提醒将被系统静默拦截",
+  "permissionsNotifSubOn": "抓包常驻提醒、断点快捷放行与断流告警正常",
+  "permissionsNotifTitle": "前台状态与断点通知权限",
+  "permissionsOverlayNeedGrant": "请先在系统设置开启悬浮窗权限",
+  "permissionsOverlaySubGranted": "已授权 · 按需开启",
+  "permissionsOverlaySubNeed": "按需申请「显示在其他应用上层」权限",
+  "permissionsOverlaySubRunning": "运行中 · 支持实时计数、展开预览与断点红点闪烁",
+  "permissionsOverlayTitle": "可拖拽抓包悬浮窗",
+  "permissionsRestoreReminder": "恢复提醒",
+  "permissionsSecBg": "后台保活与通知权限",
+  "permissionsSecShortcuts": "快捷控制入口",
+  "permissionsTileAddBtn": "添加「Qing 抓包」到状态栏磁贴",
+  "permissionsTileDesc": "下拉手机通知栏即可一键开关抓包，副标题实时显示单体或协同状态，长按磁贴可快速进入 App。",
+  "permissionsTileManualFallback": "请下拉状态栏编辑并拖入「Qing 抓包」磁贴",
+  "permissionsTileReqSent": "已弹出系统添加确认（若未弹出可下拉状态栏手动编辑添加「Qing 抓包」）",
+  "permissionsTileTitle": "状态栏快捷磁贴",
+  "permissionsTitle": "快捷方式与系统权限",
+  "qrHint": "请对准电脑端 qing「手机证书 / 二维码」弹窗，将自动解析 IP 与端口",
+  "qrTitle": "扫描桌面端 qing 二维码",
+  "rewriteActSetOverwrite": "设置（覆盖/新增）",
+  "rewriteAddFormField": "添加表单字段",
+  "rewriteAddJsonField": "添加 JSON 字段",
+  "rewriteAddRuleBtn": "添加规则",
+  "rewriteAddScopeItem": "添加{scope}项",
+  "@rewriteAddScopeItem": {
+    "placeholders": {
+      "scope": {
+        "type": "String"
+      }
+    }
+  },
+  "rewriteAddSideHeader": "添加{side}头",
+  "@rewriteAddSideHeader": {
+    "placeholders": {
+      "side": {
+        "type": "String"
+      }
+    }
+  },
+  "rewriteAddTextReplace": "添加文本/正则替换",
+  "rewriteAllStatusCodes": "全部状态码",
+  "rewriteAlreadyBottom": "已在同分组最底部",
+  "rewriteAlreadyTop": "已在同分组最顶部",
+  "rewriteBatchDeleteMenu": "批量删除",
+  "rewriteBatchDisable": "批量停用",
+  "rewriteBatchEnable": "批量启用",
+  "rewriteBatchExportMenu": "导出选中 (.config)",
+  "rewriteBatchMoveMenu": "移动到文件夹…",
+  "rewriteBodyModeDyn": "动态模板",
+  "rewriteBodyModeEmpty": "空正文",
+  "rewriteBodyModeFile": "本地文件",
+  "rewriteBodyModeText": "文本",
+  "rewriteClipNoHeaders": "剪贴板中未识别到有效 Header（支持 Name: Value 或 JSON）",
+  "rewriteCollabUploadTip": "协同模式下会自动将手机选中的文件上传至桌面端配置目录并关联绝对路径。",
+  "rewriteCopiedHeaders": "已复制 {count} 条头部",
+  "@rewriteCopiedHeaders": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "rewriteCreateMissingShort": "字段不存在时自动新增",
+  "rewriteDefaultNamePrefix": "重写 {target}",
+  "@rewriteDefaultNamePrefix": {
+    "placeholders": {
+      "target": {
+        "type": "String"
+      }
+    }
+  },
+  "rewriteDeleteFolderEmpty": "确定删除空文件夹「{name}」吗？",
+  "@rewriteDeleteFolderEmpty": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "rewriteDeleteFolderNonEmpty": "确定删除文件夹「{name}」及其下的 {count} 条规则吗？删除后无法恢复。",
+  "@rewriteDeleteFolderNonEmpty": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "rewriteDeleteFolderTitle": "删除文件夹",
+  "rewriteDeleteManyMsg": "确定永久删除选中的 {count} 条重写规则吗？此操作无法撤销。",
+  "@rewriteDeleteManyMsg": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "rewriteDeleteOneMsg": "确定永久删除重写规则「{name}」吗？此操作无法撤销。",
+  "@rewriteDeleteOneMsg": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "rewriteDeleteOpTip": "删除此操作",
+  "rewriteDeleteTitle": "删除重写规则",
+  "rewriteDeletedCount": "已删除 {count} 条规则",
+  "@rewriteDeletedCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "rewriteDupRowTip": "复制一行",
+  "rewriteDynReqTplLabel": "动态请求 JSON 模板",
+  "rewriteDynRespTplLabel": "动态响应 JSON 模板",
+  "rewriteDynSideReq": "动态请求",
+  "rewriteDynSideResp": "动态响应",
+  "rewriteDynTplHint": "合法 JSON 模板；支持 | list 输出数组",
+  "rewriteDynVarsSupported": "支持变量：req.data.*、req.json.*、req.form.*、req.query.*、req.headers.*、req.method、req.path、req.url、req.body",
+  "rewriteEditorEditTitle": "编辑重写规则",
+  "rewriteEditorNameHint": "例：Mock 用户信息接口",
+  "rewriteEditorNewTitle": "新建重写规则",
+  "rewriteEditorTypeLabel": "重写类型",
+  "rewriteEmptyBodyWarn": "命中后将把{side}体替换为空内容（0 字节）。",
+  "@rewriteEmptyBodyWarn": {
+    "placeholders": {
+      "side": {
+        "type": "String"
+      }
+    }
+  },
+  "rewriteEmptyHeadersWarn": "当前列表为空，保存后将清空全部{side}头（Content-Length 自动重算）。",
+  "@rewriteEmptyHeadersWarn": {
+    "placeholders": {
+      "side": {
+        "type": "String"
+      }
+    }
+  },
+  "rewriteEmptySub": "暂无重写规则。\n支持「替换请求 / 替换响应 / 重定向 / 修改请求 / 修改响应」全部 5 种桌面端重写类型、变量助手、修改助手与 .config 导入导出。",
+  "rewriteEnableModScope": "启用修改{scope}",
+  "@rewriteEnableModScope": {
+    "placeholders": {
+      "scope": {
+        "type": "String"
+      }
+    }
+  },
+  "rewriteEnableReplaceBody": "启用替换{side}体",
+  "@rewriteEnableReplaceBody": {
+    "placeholders": {
+      "side": {
+        "type": "String"
+      }
+    }
+  },
+  "rewriteEnableReplaceHeaders": "启用替换{side}头（整体替换，留空即清空全部头）",
+  "@rewriteEnableReplaceHeaders": {
+    "placeholders": {
+      "side": {
+        "type": "String"
+      }
+    }
+  },
+  "rewriteEnableReplaceLine": "启用替换{side}行",
+  "@rewriteEnableReplaceLine": {
+    "placeholders": {
+      "side": {
+        "type": "String"
+      }
+    }
+  },
+  "rewriteErrAddOneMod": "请至少在已启用的页签中添加一条有效的修改规则",
+  "rewriteErrCheckMods": "请检查修改操作项",
+  "rewriteErrDynTplEmpty": "{side}模板不能为空",
+  "@rewriteErrDynTplEmpty": {
+    "placeholders": {
+      "side": {
+        "type": "String"
+      }
+    }
+  },
+  "rewriteErrDynTplJson": "{side}模板不是合法 JSON（占位符 req.xxx 除外）",
+  "@rewriteErrDynTplJson": {
+    "placeholders": {
+      "side": {
+        "type": "String"
+      }
+    }
+  },
+  "rewriteErrEnableOnePart": "请至少启用一项：{side}行 / {side}头 / {side}体",
+  "@rewriteErrEnableOnePart": {
+    "placeholders": {
+      "side": {
+        "type": "String"
+      }
+    }
+  },
+  "rewriteErrEnableOneReq": "请至少启用一项：参数 / 请求头 / 请求体",
+  "rewriteErrEnableOneResp": "请至少启用一项：响应头 / 响应体",
+  "rewriteErrEnterBodyFind": "请填写正文替换的「查找」内容",
+  "rewriteErrEnterFormField": "请填写表单字段名",
+  "rewriteErrEnterFormMatch": "请填写表单字段「{key}」要替换的匹配文本",
+  "@rewriteErrEnterFormMatch": {
+    "placeholders": {
+      "key": {
+        "type": "String"
+      }
+    }
+  },
+  "rewriteErrEnterInnerJsonPath": "请填写表单字段「{field}」内的 JSON 路径",
+  "@rewriteErrEnterInnerJsonPath": {
+    "placeholders": {
+      "field": {
+        "type": "String"
+      }
+    }
+  },
+  "rewriteErrEnterJsonPath": "请填写 JSON 字段路径（如 data.user.isVip）",
+  "rewriteErrEnterMatch": "请填写{side}「匹配」内容",
+  "@rewriteErrEnterMatch": {
+    "placeholders": {
+      "side": {
+        "type": "String"
+      }
+    }
+  },
+  "rewriteErrEnterOuterFormField": "请填写外层表单字段名（如 data / payload）",
+  "rewriteErrEnterReplaceHeader": "请填写要局部替换的头部名称",
+  "rewriteErrEnterScopeName": "请填写{side}名称",
+  "@rewriteErrEnterScopeName": {
+    "placeholders": {
+      "side": {
+        "type": "String"
+      }
+    }
+  },
+  "rewriteErrFormJsonNum": "表单[{field}] JSON 路径「{key}」的数字值不合法",
+  "@rewriteErrFormJsonNum": {
+    "placeholders": {
+      "field": {
+        "type": "String"
+      },
+      "key": {
+        "type": "String"
+      }
+    }
+  },
+  "rewriteErrFormJsonSyntax": "表单[{field}] JSON 路径「{key}」的 JSON 值语法有误",
+  "@rewriteErrFormJsonSyntax": {
+    "placeholders": {
+      "field": {
+        "type": "String"
+      },
+      "key": {
+        "type": "String"
+      }
+    }
+  },
+  "rewriteErrInvalidJsonFile": "文件不是合法 JSON",
+  "rewriteErrJsonPathNum": "JSON 路径「{key}」的数字值不合法",
+  "@rewriteErrJsonPathNum": {
+    "placeholders": {
+      "key": {
+        "type": "String"
+      }
+    }
+  },
+  "rewriteErrJsonPathSyntax": "JSON 路径「{key}」的 JSON 值语法有误",
+  "@rewriteErrJsonPathSyntax": {
+    "placeholders": {
+      "key": {
+        "type": "String"
+      }
+    }
+  },
+  "rewriteErrNeedFilePath": "请选择或填写本地文件路径",
+  "rewriteErrNeedFilterOrStd": "请填写过滤表达式，或切回标准 URL 匹配",
+  "rewriteErrNeedRedirectTo": "请填写重定向目标 URL（例如 https://new.example.com/*）",
+  "rewriteErrNeedUrlRule": "请填写 URL 匹配规则",
+  "rewriteErrNoRulesInFile": "文件里没有重写规则",
+  "rewriteErrStatusRange": "响应状态码需为 100~599 之间的整数",
+  "rewriteExportedCountName": "已导出 {count} 条重写规则（{name}）",
+  "@rewriteExportedCountName": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "rewriteFallbackRuleName": "规则",
+  "rewriteFileUploadFail": "上传文件失败",
+  "rewriteFileUploaded": "文件已上传至内核并关联路径（{name} · {size} B）",
+  "@rewriteFileUploaded": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "rewriteFilterHint": "例：host == \"api.example.com\" && method == \"POST\"",
+  "rewriteFilterSummary": "过滤: {filter}",
+  "@rewriteFilterSummary": {
+    "placeholders": {
+      "filter": {
+        "type": "String"
+      }
+    }
+  },
+  "rewriteFindRegexMultiline": "查找内容 / 正则表达式（支持多行）",
+  "rewriteFolderEmpty": "该文件夹里暂无规则",
+  "rewriteFolderExists": "同名文件夹已存在",
+  "rewriteFolderToggled": "已{state}「{folder}」下的 {count} 条规则",
+  "@rewriteFolderToggled": {
+    "placeholders": {
+      "state": {
+        "type": "String"
+      },
+      "folder": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "rewriteFoldersTitle": "重写规则文件夹",
+  "rewriteFormDelCond": "条件值（留空 = 无条件删除该表单字段）",
+  "rewriteFormFieldUrlEnc": "表单字段名（x-www-form-urlencoded）",
+  "rewriteFormSetHint": "目标表单值（自动保留其余字段原字节）",
+  "rewriteHeaderEx": "头部名（如 Authorization）",
+  "rewriteHeaderName": "Header 名称",
+  "rewriteHeaderValue": "Header 值",
+  "rewriteImportedCount": "已导入 {count} 条重写规则",
+  "@rewriteImportedCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "rewriteJsonPathDelHint": "要删除的 JSON 路径（如 data.debug 或 data.list[*].secret）",
+  "rewriteJsonPathHintFull": "JSON 路径（如 data.user.isVip 或 data.list[*].status）",
+  "rewriteKeep": "保持",
+  "rewriteLegacyBody": "正文 Body",
+  "rewriteLegacyFindOverwrite": "查找文本（留空则整段覆盖正文）",
+  "rewriteLegacyHeader": "头部 Header",
+  "rewriteLegacyRedirect": "重定向 URL",
+  "rewriteLegacyRemoveHeader": "删除头",
+  "rewriteLegacyReplaceWith": "替换为",
+  "rewriteLegacySetOverwrite": "设置/覆盖",
+  "rewriteLegacySingleTarget": "旧单目标",
+  "rewriteLegacyStatus": "状态码 Status",
+  "rewriteLegacyTargetStatus": "目标状态码",
+  "rewriteLegacyTargetUrl": "目标 URL",
+  "rewriteLoadErrEx": "读取重写规则异常：{err}",
+  "@rewriteLoadErrEx": {
+    "placeholders": {
+      "err": {
+        "type": "String"
+      }
+    }
+  },
+  "rewriteLoadErrLock": "无法从本地内核读取重写规则，已锁定写入以防覆盖已有规则。",
+  "rewriteLoadFailTitle": "加载重写规则失败",
+  "rewriteLocalFileLabel": "本地文件路径（上传后自动填入）",
+  "rewriteMasterOff": "重写已禁用",
+  "rewriteMasterOffBanner": "重写总开关已禁用，下方规则暂不生效（仍可编辑与启停）。",
+  "rewriteMasterOn": "重写已启用",
+  "rewriteMatchAdvBtn": "高级表达式",
+  "rewriteMatchCondLabel": "匹配条件",
+  "rewriteMatchStdBtn": "标准匹配",
+  "rewriteMatchTextRegex": "匹配文本 / 正则",
+  "rewriteMenuBatchSelect": "批量选择管理",
+  "rewriteMenuExportAll": "导出全部 (.config)",
+  "rewriteMenuExportOne": "导出此规则 (.config)",
+  "rewriteMenuImport": "导入规则 (.config)",
+  "rewriteMenuReload": "重新载入",
+  "rewriteModBodyReplace": "替换正文 {pat} -> {rep}{flags}",
+  "@rewriteModBodyReplace": {
+    "placeholders": {
+      "pat": {
+        "type": "String"
+      },
+      "rep": {
+        "type": "String"
+      },
+      "flags": {
+        "type": "String"
+      }
+    }
+  },
+  "rewriteModFormJsonRemove": "删除表单[{field}] JSON {key}",
+  "@rewriteModFormJsonRemove": {
+    "placeholders": {
+      "field": {
+        "type": "String"
+      },
+      "key": {
+        "type": "String"
+      }
+    }
+  },
+  "rewriteModFormJsonSet": "表单[{field}] JSON {key} = {val}",
+  "@rewriteModFormJsonSet": {
+    "placeholders": {
+      "field": {
+        "type": "String"
+      },
+      "key": {
+        "type": "String"
+      },
+      "val": {
+        "type": "String"
+      }
+    }
+  },
+  "rewriteModFormRemove": "删除表单 {key}{suffix}",
+  "@rewriteModFormRemove": {
+    "placeholders": {
+      "key": {
+        "type": "String"
+      },
+      "suffix": {
+        "type": "String"
+      }
+    }
+  },
+  "rewriteModFormReplace": "替换表单 {key}: {pat} -> {rep}{flags}",
+  "@rewriteModFormReplace": {
+    "placeholders": {
+      "key": {
+        "type": "String"
+      },
+      "pat": {
+        "type": "String"
+      },
+      "rep": {
+        "type": "String"
+      },
+      "flags": {
+        "type": "String"
+      }
+    }
+  },
+  "rewriteModFormSet": "表单 {key} = {val}",
+  "@rewriteModFormSet": {
+    "placeholders": {
+      "key": {
+        "type": "String"
+      },
+      "val": {
+        "type": "String"
+      }
+    }
+  },
+  "rewriteModHelperBtn": "修改助手",
+  "rewriteModJsonRemove": "删除 JSON {key}",
+  "@rewriteModJsonRemove": {
+    "placeholders": {
+      "key": {
+        "type": "String"
+      }
+    }
+  },
+  "rewriteModRemoveHeader": "删除头部 {key}{suffix}",
+  "@rewriteModRemoveHeader": {
+    "placeholders": {
+      "key": {
+        "type": "String"
+      },
+      "suffix": {
+        "type": "String"
+      }
+    }
+  },
+  "rewriteModRemoveParam": "删除参数 {key}{suffix}",
+  "@rewriteModRemoveParam": {
+    "placeholders": {
+      "key": {
+        "type": "String"
+      },
+      "suffix": {
+        "type": "String"
+      }
+    }
+  },
+  "rewriteModReplaceHeader": "替换头部 {key}: {pat} -> {rep}{flags}",
+  "@rewriteModReplaceHeader": {
+    "placeholders": {
+      "key": {
+        "type": "String"
+      },
+      "pat": {
+        "type": "String"
+      },
+      "rep": {
+        "type": "String"
+      },
+      "flags": {
+        "type": "String"
+      }
+    }
+  },
+  "rewriteModReplaceParam": "替换参数 {prefix}{pat} -> {rep}{flags}",
+  "@rewriteModReplaceParam": {
+    "placeholders": {
+      "prefix": {
+        "type": "String"
+      },
+      "pat": {
+        "type": "String"
+      },
+      "rep": {
+        "type": "String"
+      },
+      "flags": {
+        "type": "String"
+      }
+    }
+  },
+  "rewriteModScopeDisabledHint": "此部位修改未启用，开启上方开关或点「修改助手」从抓包点选字段。",
+  "rewriteModSetHeader": "设置头部 {key}: {val}",
+  "@rewriteModSetHeader": {
+    "placeholders": {
+      "key": {
+        "type": "String"
+      },
+      "val": {
+        "type": "String"
+      }
+    }
+  },
+  "rewriteModSetParam": "设置参数 {key}={val}",
+  "@rewriteModSetParam": {
+    "placeholders": {
+      "key": {
+        "type": "String"
+      },
+      "val": {
+        "type": "String"
+      }
+    }
+  },
+  "rewriteMoveDownTip": "下移",
+  "rewriteMovedBackRoot": "已移回根目录",
+  "rewriteNewMethod": "新方法",
+  "rewriteNewPath": "新路径（可含查询串，留空保持）",
+  "rewriteNewRuleBtn": "新建规则",
+  "rewriteNoFoldersHint": "暂无文件夹，可在上方新建用于分组管理重写规则。",
+  "rewriteNoHeadersToCopy": "当前没有可复制的头部",
+  "rewriteNoMatchQuery": "没有匹配「{query}」的重写规则。",
+  "@rewriteNoMatchQuery": {
+    "placeholders": {
+      "query": {
+        "type": "String"
+      }
+    }
+  },
+  "rewriteNoModItemsHint": "暂无{scope}修改项，点击上方按钮添加。",
+  "@rewriteNoModItemsHint": {
+    "placeholders": {
+      "scope": {
+        "type": "String"
+      }
+    }
+  },
+  "rewriteNotLoadedCancelled": "重写配置尚未成功载入，已取消写回",
+  "rewriteNotLoadedRefresh": "重写配置尚未成功载入，请先刷新后重试",
+  "rewriteNumHint": "数字（如 100 或 9.9）",
+  "rewriteOuterFormHintFull": "外层表单字段名（如 data / payload / devDetail）",
+  "rewriteParamAllOpt": "参数名（留空 = 替换整条查询串）",
+  "rewriteParamEx": "参数名（如 env）",
+  "rewritePartBody": "{side}体",
+  "@rewritePartBody": {
+    "placeholders": {
+      "side": {
+        "type": "String"
+      }
+    }
+  },
+  "rewritePartHeaders": "{side}头",
+  "@rewritePartHeaders": {
+    "placeholders": {
+      "side": {
+        "type": "String"
+      }
+    }
+  },
+  "rewritePartLine": "{side}行",
+  "@rewritePartLine": {
+    "placeholders": {
+      "side": {
+        "type": "String"
+      }
+    }
+  },
+  "rewritePaste": "粘贴",
+  "rewritePastedHeaders": "已粘贴 {count} 条头部",
+  "@rewritePastedHeaders": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "rewritePickFileBtn": "选文件",
+  "rewritePickHttpStatus": "选择 HTTP 状态码",
+  "rewritePreserveHost": "保留原始 Host 请求头 (preserveHost)",
+  "rewriteRedirectExLabel": "排除 URL（可选，支持 * 通配）",
+  "rewriteRedirectToLabel": "重定向目标 URL（以 /* 结尾自动拼接子路径与参数）",
+  "rewriteRenameTitle": "重命名规则",
+  "rewriteReplaceEmptyDel": "替换为（留空=删除，正则支持 $1 / $0）",
+  "rewriteRespStatusRange": "响应状态码 (100~599)",
+  "rewriteRuleAdded": "规则已添加",
+  "rewriteRuleSaved": "规则已保存",
+  "rewriteSaveCfgFail": "保存重写配置失败",
+  "rewriteSaveMasterFail": "保存重写总开关失败",
+  "rewriteSaveRuleBtn": "保存规则",
+  "rewriteSaveRuleErr": "保存重写规则失败：{err}",
+  "@rewriteSaveRuleErr": {
+    "placeholders": {
+      "err": {
+        "type": "String"
+      }
+    }
+  },
+  "rewriteScopeHeader": "头部",
+  "rewriteScopeQuery": "参数",
+  "rewriteSearchHint": "搜索规则名称 / URL / 过滤表达式 / 文件夹…",
+  "rewriteSelectAllCurrent": "全选当前列表",
+  "rewriteSideBodyContentLabel": "{side}体内容（留空 = 置空{side}体）",
+  "@rewriteSideBodyContentLabel": {
+    "placeholders": {
+      "side": {
+        "type": "String"
+      }
+    }
+  },
+  "rewriteSideReq": "请求",
+  "rewriteSideResp": "响应",
+  "rewriteSumClearReqBody": "置空请求体",
+  "rewriteSumClearRespBody": "置空响应体",
+  "rewriteSumDynReqTpl": "动态请求模板",
+  "rewriteSumDynRespTpl": "动态响应模板",
+  "rewriteSumEmptyBody": "空正文",
+  "rewriteSumEmptyRespBody": "空响应体",
+  "rewriteSumExclude": " (排除 {val})",
+  "@rewriteSumExclude": {
+    "placeholders": {
+      "val": {
+        "type": "String"
+      }
+    }
+  },
+  "rewriteSumFileBody": "文件正文",
+  "rewriteSumLegacyHeader": "{side}头 {op} {name}{rest}",
+  "@rewriteSumLegacyHeader": {
+    "placeholders": {
+      "side": {
+        "type": "String"
+      },
+      "op": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      },
+      "rest": {
+        "type": "String"
+      }
+    }
+  },
+  "rewriteSumLegacyOverwriteBody": "覆盖{side}体",
+  "@rewriteSumLegacyOverwriteBody": {
+    "placeholders": {
+      "side": {
+        "type": "String"
+      }
+    }
+  },
+  "rewriteSumLegacyReplaceBody": "替换{side}体 \"{match}\" → \"{rep}\"",
+  "@rewriteSumLegacyReplaceBody": {
+    "placeholders": {
+      "side": {
+        "type": "String"
+      },
+      "match": {
+        "type": "String"
+      },
+      "rep": {
+        "type": "String"
+      }
+    }
+  },
+  "rewriteSumLegacyStatus": "响应状态码 → {val}",
+  "@rewriteSumLegacyStatus": {
+    "placeholders": {
+      "val": {
+        "type": "String"
+      }
+    }
+  },
+  "rewriteSumLegacyUrl": "请求 URL → {val}",
+  "@rewriteSumLegacyUrl": {
+    "placeholders": {
+      "val": {
+        "type": "String"
+      }
+    }
+  },
+  "rewriteSumLocalFile": "本地文件",
+  "rewriteSumModCount": "{label} · {count} 项 · {preview}",
+  "@rewriteSumModCount": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      },
+      "preview": {
+        "type": "String"
+      }
+    }
+  },
+  "rewriteSumModEmpty": "{label} · 未启用有效操作",
+  "@rewriteSumModEmpty": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "rewriteSumNoEnabledParts": "未启用项",
+  "rewriteSumPreserveHost": " · 保留Host",
+  "rewriteSumRedirect": "重定向 → {to}{ph}{ex}",
+  "@rewriteSumRedirect": {
+    "placeholders": {
+      "to": {
+        "type": "String"
+      },
+      "ph": {
+        "type": "String"
+      },
+      "ex": {
+        "type": "String"
+      }
+    }
+  },
+  "rewriteSumReplaceReqWrap": "替换请求({parts})",
+  "@rewriteSumReplaceReqWrap": {
+    "placeholders": {
+      "parts": {
+        "type": "String"
+      }
+    }
+  },
+  "rewriteSumReplaceRespWrap": "替换响应({parts})",
+  "@rewriteSumReplaceRespWrap": {
+    "placeholders": {
+      "parts": {
+        "type": "String"
+      }
+    }
+  },
+  "rewriteSumReqBodyChars": "请求体 {count} 字符",
+  "@rewriteSumReqBodyChars": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "rewriteSumReqHeadersClear": "请求头 清空",
+  "rewriteSumReqHeadersCnt": "请求头 {count} 条",
+  "@rewriteSumReqHeadersCnt": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "rewriteSumReqLine": "请求行 {val}",
+  "@rewriteSumReqLine": {
+    "placeholders": {
+      "val": {
+        "type": "String"
+      }
+    }
+  },
+  "rewriteSumRespBodyChars": "响应体 {count} 字符",
+  "@rewriteSumRespBodyChars": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "rewriteSumRespHeadersClear": "响应头 清空",
+  "rewriteSumRespHeadersCnt": "响应头 {count} 条",
+  "@rewriteSumRespHeadersCnt": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "rewriteSumStatus": "状态 {val}",
+  "@rewriteSumStatus": {
+    "placeholders": {
+      "val": {
+        "type": "String"
+      }
+    }
+  },
+  "rewriteTargetFormReq": "目标表单字段名（必填）",
+  "rewriteTargetStrHint": "目标字符串值",
+  "rewriteTitle": "重写规则",
+  "rewriteToggledCount": "已{state} {count} 条规则",
+  "@rewriteToggledCount": {
+    "placeholders": {
+      "state": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "rewriteTypeLegacyReq": "请求(旧)",
+  "rewriteTypeLegacyResp": "响应(旧)",
+  "rewriteTypeModifyReq": "修改请求",
+  "rewriteTypeModifyResp": "修改响应",
+  "rewriteTypeRedirect": "重定向",
+  "rewriteTypeReplaceReq": "替换请求",
+  "rewriteTypeReplaceResp": "替换响应",
+  "rewriteUrlMatchExpr": "URL / 域名匹配表达式",
+  "rewriteUrlQueryParams": "URL 查询参数",
+  "rewriteValidJsonHint": "合法 JSON（如 a: 1）",
+  "rewriteVarHelperBtn": "变量助手",
+  "rewriteWildcardHelp": "启用通配符（* 任意字符，? 单字符）",
+  "rewriteDynamicAssistAppendBodyBtn": "追加到正文",
+  "rewriteDynamicAssistAppendedBody": "已追加变量 {expr} 到正文",
+  "@rewriteDynamicAssistAppendedBody": {
+    "placeholders": {
+      "expr": {
+        "type": "String"
+      }
+    }
+  },
+  "rewriteDynamicAssistAuto": "自动",
+  "rewriteDynamicAssistFilterRecentHint": "筛选最近抓包 URL / 方法…",
+  "rewriteDynamicAssistLiveVal": "实时取值：{val}",
+  "@rewriteDynamicAssistLiveVal": {
+    "placeholders": {
+      "val": {
+        "type": "String"
+      }
+    }
+  },
+  "rewriteDynamicAssistLookupHint": "输入请求中的单号、ID 或字段名…",
+  "rewriteDynamicAssistLookupLabel": "按目标值 / 字段名反查变量",
+  "rewriteDynamicAssistMatchContainsKey": "字段包含",
+  "rewriteDynamicAssistMatchContainsValue": "值包含",
+  "rewriteDynamicAssistMatchExactKey": "字段名命中",
+  "rewriteDynamicAssistMatchExactValue": "值精确命中",
+  "rewriteDynamicAssistMatchListItem": "列表项命中",
+  "rewriteDynamicAssistMatchRule": "命中规则",
+  "rewriteDynamicAssistMatchesSec": "反查命中（{count} 项，点击选中）",
+  "@rewriteDynamicAssistMatchesSec": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "rewriteDynamicAssistNeedTargetVal": "请先在上方填写要替换的目标值，或选择带值的字段",
+  "rewriteDynamicAssistNoRecentFlows": "暂无最近抓包记录，可先发起一次请求或切换到「粘贴请求样本」。",
+  "rewriteDynamicAssistOutputList": "输出数组 | list",
+  "rewriteDynamicAssistPasteLabel": "粘贴原始请求（HTTP 报文 / JSON / Form / Query / Header）",
+  "rewriteDynamicAssistPasteSample": "粘贴请求样本",
+  "rewriteDynamicAssistPreviewFail": "模板试算失败",
+  "rewriteDynamicAssistPreviewOk": "模板试算通过（同源内核渲染）",
+  "rewriteDynamicAssistRecentCaptures": "最近抓包",
+  "rewriteDynamicAssistRefreshFlowsTip": "刷新抓包列表",
+  "rewriteDynamicAssistRetryPreview": "重新试算",
+  "rewriteDynamicAssistSmartReplaceBtn": "智能替换正文值",
+  "rewriteDynamicAssistSmartReplaced": "已智能替换正文中的 {count} 处内容",
+  "@rewriteDynamicAssistSmartReplaced": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "rewriteDynamicAssistSub": "同源解析请求样本、反查变量路径并实时试算模板",
+  "rewriteDynamicAssistTargetNotFound": "正文中未找到匹配值「{target}」，可使用「追加到正文」或复制后手动粘贴",
+  "@rewriteDynamicAssistTargetNotFound": {
+    "placeholders": {
+      "target": {
+        "type": "String"
+      }
+    }
+  },
+  "rewriteDynamicAssistTitleReq": "动态请求 · 变量助手",
+  "rewriteDynamicAssistTitleResp": "动态响应 · 变量助手",
+  "rewriteDynamicAssistVarsTreeSec": "可用变量树（共 {count} 项，点击选用）",
+  "@rewriteDynamicAssistVarsTreeSec": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "rewriteModifyAssistActFormJsonRemove": "表单内嵌 JSON 删除",
+  "rewriteModifyAssistActFormJsonSet": "表单内嵌 JSON 设置",
+  "rewriteModifyAssistActFormRemove": "表单删除字段",
+  "rewriteModifyAssistActFormReplace": "表单替换字段值",
+  "rewriteModifyAssistActFormSet": "表单设置字段",
+  "rewriteModifyAssistActJsonRemove": "JSON 删除",
+  "rewriteModifyAssistActJsonSet": "JSON 设置值",
+  "rewriteModifyAssistActRemove": "删除",
+  "rewriteModifyAssistActReplace": "局部替换",
+  "rewriteModifyAssistActSet": "设置",
+  "rewriteModifyAssistActTextReplace": "文本/正则替换",
+  "rewriteModifyAssistAddAndPreview": "加入规则并试算",
+  "rewriteModifyAssistAddedToRule": "已添加到规则：{summary}",
+  "@rewriteModifyAssistAddedToRule": {
+    "placeholders": {
+      "summary": {
+        "type": "String"
+      }
+    }
+  },
+  "rewriteModifyAssistAfterBody": "修改后正文",
+  "rewriteModifyAssistAfterFormFields": "修改后表单字段 ({count})",
+  "@rewriteModifyAssistAfterFormFields": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "rewriteModifyAssistAfterHeaders": "修改后头部",
+  "rewriteModifyAssistApplyAllArray": "应用到数组全部项 ({path})",
+  "@rewriteModifyAssistApplyAllArray": {
+    "placeholders": {
+      "path": {
+        "type": "String"
+      }
+    }
+  },
+  "rewriteModifyAssistCreateMissing": "字段不存在时自动新增 (createMissing)",
+  "rewriteModifyAssistEmptyBody": "（正文为空）",
+  "rewriteModifyAssistEmptyFormFields": "暂无匹配的表单字段",
+  "rewriteModifyAssistEmptyScopeItems": "暂无可点选的{scope}项",
+  "@rewriteModifyAssistEmptyScopeItems": {
+    "placeholders": {
+      "scope": {
+        "type": "String"
+      }
+    }
+  },
+  "rewriteModifyAssistExistingCount": "当前规则已有 {count} 项",
+  "@rewriteModifyAssistExistingCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "rewriteModifyAssistFilterFieldHint": "过滤字段名 / 路径 / 值…",
+  "rewriteModifyAssistLblAction": "动作",
+  "rewriteModifyAssistLblFindRegex": "查找内容 / 正则表达式",
+  "rewriteModifyAssistLblFormField": "表单字段名",
+  "rewriteModifyAssistLblFormFieldReq": "表单字段名（必填）",
+  "rewriteModifyAssistLblFormJsonPath": "表单内嵌 JSON 路径（如 user.isVip 或 list[*].flag）",
+  "rewriteModifyAssistLblHeaderName": "头部名",
+  "rewriteModifyAssistLblHeaderReq": "头部名（必填）",
+  "rewriteModifyAssistLblJsonPath": "JSON 路径（如 data.user.isVip 或 data.list[*].status）",
+  "rewriteModifyAssistLblNullFixed": "固定为 null",
+  "rewriteModifyAssistLblOuterForm": "外层表单字段名（如 data / payload）",
+  "rewriteModifyAssistLblParamName": "参数名",
+  "rewriteModifyAssistLblParamOpt": "参数名（留空=整串）",
+  "rewriteModifyAssistLblRemoveCond": "条件值（留空 = 无条件删除）",
+  "rewriteModifyAssistLblReplaceWith": "替换为（正则支持 $1 / $0）",
+  "rewriteModifyAssistLblScope": "部位",
+  "rewriteModifyAssistLblSetValHint": "目标值（存在即覆盖，不存在即新增）",
+  "rewriteModifyAssistLblTargetVal": "目标值",
+  "rewriteModifyAssistLblValueType": "值类型",
+  "rewriteModifyAssistNeedFieldOrPath": "请先选择或填写字段名 / JSON 路径",
+  "rewriteModifyAssistNeedOuterForm": "请先填写外层表单字段名",
+  "rewriteModifyAssistNeedSearchText": "请填写要查找的文本或正则",
+  "rewriteModifyAssistNoRecentFlows": "暂无最近抓包记录，可切换到「粘贴报文样本」直接粘贴 JSON/HTTP 报文。",
+  "rewriteModifyAssistPasteReqLabel": "粘贴请求报文（HTTP / JSON / Query / Headers）",
+  "rewriteModifyAssistPasteRespLabel": "粘贴响应报文（HTTP / JSON / Headers / 文本）",
+  "rewriteModifyAssistPreviewErrItem": "{summary} — 错误：{err}",
+  "@rewriteModifyAssistPreviewErrItem": {
+    "placeholders": {
+      "summary": {
+        "type": "String"
+      },
+      "err": {
+        "type": "String"
+      }
+    }
+  },
+  "rewriteModifyAssistPreviewHit": "同源试算命中（{count} 项生效）",
+  "@rewriteModifyAssistPreviewHit": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "rewriteModifyAssistPreviewNoChange": "试算完成（当前样本无变化）",
+  "rewriteModifyAssistQueryChanges": "Query 变更",
+  "rewriteModifyAssistQuickGenHeader": "快捷生成修改项",
+  "rewriteModifyAssistRefreshPreview": "刷新试算",
+  "rewriteModifyAssistScopeParam": "参数",
+  "rewriteModifyAssistScopeReqBody": "请求体",
+  "rewriteModifyAssistScopeReqHeader": "请求头",
+  "rewriteModifyAssistScopeRespBody": "响应体",
+  "rewriteModifyAssistScopeRespHeader": "响应头",
+  "rewriteModifyAssistSub": "点选抓包字段一键生成修改项，并用同源内核实时试算前后 Diff",
+  "rewriteModifyAssistTapToFill": "点选字段填充上方",
+  "rewriteModifyAssistTitleReq": "修改请求 · 修改助手",
+  "rewriteModifyAssistTitleResp": "修改响应 · 修改助手",
+  "rewriteModifyAssistTypeBool": "布尔",
+  "rewriteModifyAssistTypeNumber": "数字",
+  "rewriteModifyAssistTypeString": "字符串",
+  "settingsBannerAction": "去配置",
+  "settingsBannerSub": "建议开启以防息屏断连或漏收后台断点通知，点击立即前往配置",
+  "settingsItemAbout": "关于 Qing 抓包工具",
+  "settingsItemAppFilter": "分应用抓包过滤",
+  "settingsItemAppearance": "外观与主题",
+  "settingsItemCaptureProto": "抓包与协议",
+  "settingsItemDiag": "内核状态与诊断",
+  "settingsItemHistoryStorage": "历史记录与存储",
+  "settingsItemNetDns": "网络与 DNS",
+  "settingsItemShortcutsPerm": "快捷方式与系统权限",
+  "settingsItemUpstream": "上游代理与预设",
+  "settingsNewVersionBadge": "新版本 {ver}",
+  "@settingsNewVersionBadge": {
+    "placeholders": {
+      "ver": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsPendingConfig": "待配置",
+  "settingsSecCaptureNet": "抓包与网络",
+  "settingsSecExpSys": "体验与系统",
+  "settingsSecStatusAbout": "状态与关于",
+  "settingsSubBlacklist": "黑名单",
+  "settingsSubCoreNotStartedLocal": "内核未启动 · 仅本地偏好可调",
+  "settingsSubCoreReadyProto": "内核已就绪 · 点击配置 HTTPS 与协议选项",
+  "settingsSubDiagDisk": "已就绪 · 磁盘占用 {size}",
+  "@settingsSubDiagDisk": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsSubDiagReady": "已就绪 · 点击查看指标与复制诊断",
+  "settingsSubDiagStopped": "未启动 · 查看运行状态与诊断信息",
+  "settingsSubDiagTunActive": "已就绪 · TUN 运行中（{count} 活跃）",
+  "@settingsSubDiagTunActive": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "settingsSubDnsSystem": "DNS 跟随系统",
+  "settingsSubFilterAll": "当前：全部应用",
+  "settingsSubFilterCount": "{mode}（{count} 个应用）",
+  "@settingsSubFilterCount": {
+    "placeholders": {
+      "mode": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "settingsSubHistoryDefault": "保留策略 · 自定义目录 · 自动保存",
+  "settingsSubHistoryRetention": "保留{label}{sizePart}",
+  "@settingsSubHistoryRetention": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      },
+      "sizePart": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsSubHistorySize": " · 占用 {size}",
+  "@settingsSubHistorySize": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsSubHttpsOff": "HTTPS 解密已关",
+  "settingsSubHttpsOn": "HTTPS 解密已开",
+  "settingsSubIncognito": "无痕",
+  "settingsSubOverlayGranted": "悬浮窗已授权",
+  "settingsSubOverlayOff": "悬浮窗未开启",
+  "settingsSubOverlayRunning": "悬浮窗运行中",
+  "settingsSubPermBattery": "后台防断连权限待配置",
+  "settingsSubPermBoth": "后台防断连与通知权限待配置",
+  "settingsSubPermNotif": "前台状态与断点通知未开启",
+  "settingsSubQuicAllow": "QUIC 放行",
+  "settingsSubQuicBlockOn": "屏蔽 QUIC 已开",
+  "settingsSubShortcutTile": "快捷磁贴 · {overlay}",
+  "@settingsSubShortcutTile": {
+    "placeholders": {
+      "overlay": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsSubUpstreamDirect": "当前直连 · 点击配置预设与分流",
+  "settingsSubWhitelist": "白名单",
+  "settingsTitle": "设置",
+  "settingsVersionLabel": "版本 {ver}",
+  "@settingsVersionLabel": {
+    "placeholders": {
+      "ver": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsVersionUpgradable": "当前 {cur} · 可升级至 {next}",
+  "@settingsVersionUpgradable": {
+    "placeholders": {
+      "cur": {
+        "type": "String"
+      },
+      "next": {
+        "type": "String"
+      }
+    }
+  },
+  "sseCopiedAll": "已复制全部 SSE 事件数据",
+  "sseCopiedEvent": "已复制事件内容",
+  "sseCopyAllBtn": "复制全部",
+  "sseCopyEventTip": "复制此事件",
+  "sseEmptySub": "服务端推送的 text/event-stream 事件将逐条解析展示。",
+  "sseEmptyTitle": "暂无 SSE 事件",
+  "sseNoMatchTitle": "没有匹配的 SSE 事件",
+  "sseSearchHint": "搜索事件类型、ID 或 Data 内容…",
+  "sseStateClosed": "事件流已结束",
+  "sseStateOpen": "事件流接收中",
+  "sseStatusSummary": "{state} · 共 {total} 条事件",
+  "@sseStatusSummary": {
+    "placeholders": {
+      "state": {
+        "type": "String"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "sslProxyingAutoReject": "TLS 拒认自动临时绕行",
+  "sslProxyingAutoRejectSub": "客户端因证书固定拒认 MITM 证书时自动绕过",
+  "sslProxyingBadgeExclude": "排除绕行",
+  "sslProxyingBadgeInclude": "仅包含",
+  "sslProxyingBypassClearFail": "清空临时绕过表失败",
+  "sslProxyingBypassCleared": "已清空临时绕过表",
+  "sslProxyingBypassEmptySub": "开启「TLS 拒认自动临时绕行」后，触发证书固定的域名会实时出现在这里。",
+  "sslProxyingBypassEmptyTitle": "暂无自动绕过域名",
+  "sslProxyingBypassMeta": "{reason} · 命中 {hits} 次 · 绕过 {bypasses} 次",
+  "@sslProxyingBypassMeta": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      },
+      "hits": {
+        "type": "int"
+      },
+      "bypasses": {
+        "type": "int"
+      }
+    }
+  },
+  "sslProxyingClearAllBypassBtn": "清空全部临时绕过",
+  "sslProxyingClearBypassMsg": "确定清空全部 {count} 条临时绕过域名吗？",
+  "@sslProxyingClearBypassMsg": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "sslProxyingClearBypassTitle": "清空临时绕过表",
+  "sslProxyingDeleteMsg": "确定删除策略「{name}」吗？",
+  "@sslProxyingDeleteMsg": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "sslProxyingDeleteTitle": "删除 SSL 策略",
+  "sslProxyingDomainRules": "域名规则（每行一条）",
+  "sslProxyingEditPolicy": "编辑 SSL 代理策略",
+  "sslProxyingErrNeedName": "请填写策略名称",
+  "sslProxyingErrNeedRule": "请至少填写一条域名规则",
+  "sslProxyingInternalReadonly": "内置只读策略",
+  "sslProxyingLoadErrLock": "无法读取 SSL 代理策略，已锁定写入以防覆盖旧配置。",
+  "sslProxyingLoadFail": "加载失败",
+  "sslProxyingMenuPromote": "转为永久排除规则",
+  "sslProxyingMenuRemoveBypass": "移除（恢复解密）",
+  "sslProxyingModeExclude": "排除（命中绕行）",
+  "sslProxyingModeInclude": "包含（仅命中解密）",
+  "sslProxyingNewPolicy": "新建 SSL 代理策略",
+  "sslProxyingNewPolicyBtn": "新建策略",
+  "sslProxyingPolicyName": "策略名称",
+  "sslProxyingPolicySub": "支持通配符 *.example.com 与 IP",
+  "sslProxyingPromoteWild": "同父域多子域联动绕行 (*.parent)",
+  "sslProxyingPromoteWildSub": "多子域同时被拒认时晋升父域通配绕行",
+  "sslProxyingPromotedOk": "已晋升为永久排除规则",
+  "sslProxyingRulesPreview": "{count} 条规则：{preview}",
+  "@sslProxyingRulesPreview": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "preview": {
+        "type": "String"
+      }
+    }
+  },
+  "sslProxyingSaveErr": "保存 SSL 策略失败：{err}",
+  "@sslProxyingSaveErr": {
+    "placeholders": {
+      "err": {
+        "type": "String"
+      }
+    }
+  },
+  "sslProxyingSavePolicyBtn": "保存策略",
+  "sslProxyingSavedPolicyNamed": "已保存 SSL 策略「{name}」",
+  "@sslProxyingSavedPolicyNamed": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "sslProxyingSecProfiles": "域名策略配置 ({count})",
+  "@sslProxyingSecProfiles": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "sslProxyingSilentBypass": "静默绕行（绕行流量不进列表）",
+  "sslProxyingSilentDrop": "静默断连检测（疑似 Pinning）",
+  "sslProxyingSilentDropSub": "短窗内多次握手后立即断连时触发临时绕行",
+  "sslProxyingTabBypassCount": "自动绕过 ({count})",
+  "@sslProxyingTabBypassCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "sslProxyingTabPolicy": "代理策略",
+  "sslProxyingTitle": "SSL 代理与自动绕过",
+  "tcpEmptySub": "未捕获到原始 TCP 数据分段。",
+  "tcpEmptyTitle": "暂无 TCP 消息流",
+  "tcpNoSegSub": "会话尚未传输数据。",
+  "tcpNoSegTitle": "暂无 TCP 分段消息",
+  "tcpSniffedProto": "嗅探协议: {proto}",
+  "@tcpSniffedProto": {
+    "placeholders": {
+      "proto": {
+        "type": "String"
+      }
+    }
+  },
+  "throttleActiveBadge": "生效中",
+  "throttleBatchDeleteMsg": "确定删除已选中的 {count} 条限速方案吗？此操作无法撤销。",
+  "@throttleBatchDeleteMsg": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "throttleBatchDeleteTitle": "批量删除限速方案",
+  "throttleCopiedNamed": "已复制副本「{name}」",
+  "@throttleCopiedNamed": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "throttleCopySuffix": " 副本",
+  "throttleDefaultNamePrefix": "限速 {host}",
+  "@throttleDefaultNamePrefix": {
+    "placeholders": {
+      "host": {
+        "type": "String"
+      }
+    }
+  },
+  "throttleDeleteMsg": "确定删除限速方案「{title}」吗？此操作无法撤销。",
+  "@throttleDeleteMsg": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "throttleDeleteSelected": "删除所选",
+  "throttleDeleteTitle": "删除限速方案",
+  "throttleDeletedCount": "已删除 {count} 条限速方案",
+  "@throttleDeletedCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "throttleDownBandLat": "下行带宽与延迟",
+  "throttleEditorEditTitle": "编辑网速限制方案",
+  "throttleEditorModeLabel": "限速模式",
+  "throttleEditorNameHint": "例：弱网测试 / 支付接口最小耗时 2 秒",
+  "throttleEditorNewTitle": "新建网速限制方案",
+  "throttleEmptySub": "可点上方内置弱网预设一键启用，或点右下角「新建限速」自定义带宽/丢包/延迟放行与最小耗时。",
+  "throttleEmptyTitle": "暂无限速方案",
+  "throttleErrNeedBothHostPath": "域名+路径组合模式请同时填写域名与路径",
+  "throttleErrNeedDelay": "延迟放行模式请至少填写一个大于 0 的毫秒数",
+  "throttleErrNeedHost": "请填写域名匹配（支持 * 通配符，* 表示全部）",
+  "throttleErrNeedMinDur": "最小耗时模式请填写大于 0 的毫秒数",
+  "throttleErrNeedPath": "请填写路径匹配表达式（例：/api/*）",
+  "throttleExportFail": "导出限速规则失败",
+  "throttleExportedShare": "已导出限速配置并调用系统分享",
+  "throttleGlobalPresetName": "全局 · {name}",
+  "@throttleGlobalPresetName": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "throttleHostMatchLabel": "域名匹配（支持 * ? 通配符，* 表示全部）",
+  "throttleImportedCount": "已导入 {count} 条限速方案",
+  "@throttleImportedCount": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "throttleLblLatMs": "延迟 ms",
+  "throttleLblLossPct": "请求丢包率 (0~100%)",
+  "throttleLblMaxFloorMs": "最大下限 (ms)",
+  "throttleLblMaxKbps": "最大 kbps",
+  "throttleLblMaxMs": "最大 (ms)",
+  "throttleLblMinFloorMs": "最小下限 (ms)",
+  "throttleLblMinKbps": "最小 kbps",
+  "throttleLblMinMs": "最小 (ms)",
+  "throttleLoadErrEx": "读取限速配置异常：{err}",
+  "@throttleLoadErrEx": {
+    "placeholders": {
+      "err": {
+        "type": "String"
+      }
+    }
+  },
+  "throttleLoadErrLock": "无法从本地内核读取限速配置，已锁定写入以防覆盖原有规则。",
+  "throttleLoadFailSub": "请确认本地抓包内核运行正常后重试。",
+  "throttleLoadFailTitle": "加载限速配置失败",
+  "throttleLossSuffix": " · 丢包 {pct}%",
+  "@throttleLossSuffix": {
+    "placeholders": {
+      "pct": {
+        "type": "String"
+      }
+    }
+  },
+  "throttleMatchByHost": "按域名",
+  "throttleMatchByPath": "按路径",
+  "throttleMatchHostPath": "域名 + 路径",
+  "throttleMenuBatchDelete": "多选批量删除",
+  "throttleMenuDeleteProfile": "删除方案",
+  "throttleMenuDuplicate": "复制副本",
+  "throttleMenuEditProfile": "编辑方案",
+  "throttleMenuExport": "导出限速配置",
+  "throttleMenuImport": "导入限速配置",
+  "throttleMenuOfflineDrop": "一键离线（立即断开）",
+  "throttleMenuOfflineHang": "一键离线（挂起无响应）",
+  "throttleMenuSetActive": "设为生效并开启",
+  "throttleMenuSort": "拖拽排序",
+  "throttleMinDurRange": "请求最小总耗时区间 (ms)",
+  "throttleModeCustomDesc": "自定义带宽 / 延迟 / 丢包",
+  "throttleModeDelayDesc": "延迟放行（请求前/响应前额外等待）",
+  "throttleModeMinDurDesc": "最小耗时（不足下限时补齐等待）",
+  "throttleNoMatchSub": "可尝试清空搜索词查看全部方案。",
+  "throttleNoMatchTitle": "没有匹配的限速方案",
+  "throttleOfflineDropName": "离线（断开）",
+  "throttleOfflineHangName": "离线（无响应）",
+  "throttlePathMatchLabel": "路径匹配（不含查询串，例 /api/v1/*）",
+  "throttlePathWildcard": "路径启用通配符（* / ?）",
+  "throttlePresetEnabled": "已立即切换并启用「{name}」弱网预设",
+  "@throttlePresetEnabled": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "throttlePresetsSecTitle": "内置弱网预设（点选立即全局生效）",
+  "throttleProfileNameLabel": "方案名称",
+  "throttleRenameTitle": "重命名限速方案",
+  "throttleReqDelayRange": "请求前延迟区间 (ms)",
+  "throttleRespDelayRange": "响应前延迟区间 (ms)",
+  "throttleSaveBlocked": "限速配置尚未成功载入，已禁止写回以防覆盖旧规则",
+  "throttleSaveErr": "保存限速配置失败：{err}",
+  "@throttleSaveErr": {
+    "placeholders": {
+      "err": {
+        "type": "String"
+      }
+    }
+  },
+  "throttleSaveProfileBtn": "保存限速方案",
+  "throttleScopeHost": "域名：{host}",
+  "@throttleScopeHost": {
+    "placeholders": {
+      "host": {
+        "type": "String"
+      }
+    }
+  },
+  "throttleScopeHostPath": "域名：{host} · 路径：{path}",
+  "@throttleScopeHostPath": {
+    "placeholders": {
+      "host": {
+        "type": "String"
+      },
+      "path": {
+        "type": "String"
+      }
+    }
+  },
+  "throttleScopePath": "路径：{path}",
+  "@throttleScopePath": {
+    "placeholders": {
+      "path": {
+        "type": "String"
+      }
+    }
+  },
+  "throttleSearchHint": "搜索限速方案名称、域名、路径或模式…",
+  "throttleSelectedCount": "已选 {count} 条方案",
+  "@throttleSelectedCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "throttleSortTitle": "拖拽调整限速方案顺序",
+  "throttleSumCustom": "自定义 · 上 {up}({upLat}ms) / 下 {down}({downLat}ms){loss}",
+  "@throttleSumCustom": {
+    "placeholders": {
+      "up": {
+        "type": "String"
+      },
+      "upLat": {
+        "type": "int"
+      },
+      "down": {
+        "type": "String"
+      },
+      "downLat": {
+        "type": "int"
+      },
+      "loss": {
+        "type": "String"
+      }
+    }
+  },
+  "throttleSumDelay": "延迟放行 · 请求 {req} / 响应 {resp}",
+  "@throttleSumDelay": {
+    "placeholders": {
+      "req": {
+        "type": "String"
+      },
+      "resp": {
+        "type": "String"
+      }
+    }
+  },
+  "throttleSumMinDur": "最小耗时 · ≥ {val}",
+  "@throttleSumMinDur": {
+    "placeholders": {
+      "val": {
+        "type": "String"
+      }
+    }
+  },
+  "throttleSumPreset": "{name} · 下行 {down}kbps · 延迟 {lat}ms{loss}",
+  "@throttleSumPreset": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "down": {
+        "type": "int"
+      },
+      "lat": {
+        "type": "int"
+      },
+      "loss": {
+        "type": "String"
+      }
+    }
+  },
+  "throttleTitle": "网速限制 / 弱网模拟",
+  "throttleUnsupportedFmt": "格式不支持",
+  "throttleUpBandLat": "上行带宽与延迟",
+  "timeDaysAgo": "{n} 天前",
+  "@timeDaysAgo": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "timeHoursAgo": "{n} 小时前",
+  "@timeHoursAgo": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "timeJustNow": "刚刚",
+  "timeMinutesAgo": "{n} 分钟前",
+  "@timeMinutesAgo": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "timeNeverChecked": "尚未检查",
+  "toolsBpPendingBanner": "有 {count} 条断点正在挂起等待处理",
+  "@toolsBpPendingBanner": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "toolsBpPendingBannerSub": "点击立即进入断点执行器编辑、放行或中止",
+  "toolsBpReadFail": "读取断点配置失败，已取消开关修改（防止覆盖既有规则）",
+  "toolsBpSaveToggleFail": "保存断点开关失败：{err}",
+  "@toolsBpSaveToggleFail": {
+    "placeholders": {
+      "err": {
+        "type": "String"
+      }
+    }
+  },
+  "toolsBpSubIdle": "已配置 {count} 条 · 支持实时挂起编辑与放行/中止",
+  "@toolsBpSubIdle": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "toolsBpSubPending": "挂起中 {pending} 条 · 共 {total} 条规则",
+  "@toolsBpSubPending": {
+    "placeholders": {
+      "pending": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "toolsCollabBannerAnon": "协同模式 · 由桌面端统一控制",
+  "toolsCollabBannerDesc": "协同模式下，重写、断点、网关、网速限制全部走桌面端设置，手机端对应项已置灰禁用。",
+  "toolsCollabBannerNamed": "协同模式 · 由桌面端「{name}」控制",
+  "@toolsCollabBannerNamed": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "toolsComposerSub": "手动构造或编辑请求，经内嵌代理发送并即时查看响应",
+  "toolsDesktopControlled": "协同模式下由桌面端统一控制",
+  "toolsFetchRulesFail": "无法连接桌面端拉取规则，请确认电脑端 qing 已启动",
+  "toolsGwReadFail": "读取网关配置失败，已取消开关修改（防止覆盖既有规则）",
+  "toolsGwSaveToggleFail": "保存网关开关失败：{err}",
+  "@toolsGwSaveToggleFail": {
+    "placeholders": {
+      "err": {
+        "type": "String"
+      }
+    }
+  },
+  "toolsGwSub": "已配置 {count} 条 · 域名/IP/HTTP 绕行、屏蔽或挂起超时",
+  "@toolsGwSub": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "toolsHistorySub": "归档快照、星标管理、导出 HAR / .flow 或导入浏览",
+  "toolsHistoryTitle": "历史记录与归档互通",
+  "toolsHlSub": "按方法 / 状态码 / 类型 / 拦截器自动为会话上色或划线",
+  "toolsManualSyncBtn": "手动同步桌面端规则到本机",
+  "toolsMcpLanOn": "局域网已开",
+  "toolsMcpSubCollab": "协同模式：查看桌面端 MCP 配置与本机端点状态",
+  "toolsMcpSubLocal": "暴露 18 个抓包/规则 MCP 工具，支持局域网、令牌与 AI 独立配置",
+  "toolsMcpTitle": "MCP 服务器",
+  "toolsNeedPairSync": "请先在「协同」页配对桌面端后再同步规则",
+  "toolsOverlaySubOff": "按需开启，不启动时零占用",
+  "toolsOverlaySubOn": "已开启 · 支持拖拽、展开最近请求及断点红点闪烁提醒",
+  "toolsOverlayTitle": "系统悬浮窗",
+  "toolsRefreshTip": "刷新规则状态",
+  "toolsRwSub": "已配置 {count} 条 · 实时改写请求/响应头、正文或重定向",
+  "@toolsRwSub": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "toolsRwToggleFail": "保存重写总开关失败，请确认本地内核已就绪",
+  "toolsSecAi": "AI 与自动化",
+  "toolsSecDebug": "调试工具",
+  "toolsSecInterceptCollab": "拦截与网络控制（协同模式下已置灰，只走桌面端设置）",
+  "toolsSecInterceptLocal": "拦截与网络控制（本机嵌入式内核生效）",
+  "toolsSslSub": "域名包含/排除解密策略与 Pinning 拒认自动绕过表",
+  "toolsSyncBpCount": "断点拦截 ({count} 条)",
+  "@toolsSyncBpCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "toolsSyncDialogSub": "勾选要保存到手机本地的规则模块，切回单体抓包模式后即可使用。",
+  "toolsSyncDialogTitle": "同步桌面端规则到本机",
+  "toolsSyncFail": "同步失败",
+  "toolsSyncGwCount": "网关控制 ({count} 条)",
+  "@toolsSyncGwCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "toolsSyncModeMerge": "合并追加",
+  "toolsSyncModeReplace": "覆盖本机",
+  "toolsSyncNowBtn": "立即同步到本机",
+  "toolsSyncOk": "同步成功",
+  "toolsSyncRwCount": "重写规则 ({count} 条)",
+  "@toolsSyncRwCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "toolsSyncThCount": "网速限制 ({count} 条)",
+  "@toolsSyncThCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "toolsThReadFail": "读取网速限制配置失败，已取消开关修改（防止覆盖既有规则）",
+  "toolsThSaveToggleFail": "保存网速限制开关失败：{err}",
+  "@toolsThSaveToggleFail": {
+    "placeholders": {
+      "err": {
+        "type": "String"
+      }
+    }
+  },
+  "toolsThSub": "已配置 {count} 条 · 2G/3G/弱网/离线预设与接口延迟放行",
+  "@toolsThSub": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "toolsTitle": "调试与拦截工具",
+  "uiKitCodeGenTitle": "生成代码（{count} 种）",
+  "@uiKitCodeGenTitle": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "uiKitCollapseAll": "折叠全部",
+  "uiKitCountItems": "{count} 项",
+  "@uiKitCountItems": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "uiKitDiffNoChanges": "两边内容完全一致，无差异",
+  "uiKitExpandAll": "展开全部",
+  "uiKitFindClose": "收起查找",
+  "uiKitFindInContentHint": "在当前内容中查找…",
+  "uiKitFindNext": "下一处",
+  "uiKitFindOpen": "页内查找",
+  "uiKitFindPrev": "上一处",
+  "uiKitFindZero": "0 项",
+  "uiKitFormat": "格式化",
+  "uiKitJsonErr": "JSON 格式错误：{err}",
+  "@uiKitJsonErr": {
+    "placeholders": {
+      "err": {
+        "type": "String"
+      }
+    }
+  },
+  "uiKitJsonFixBeforeSave": "保存前请修正 JSON 语法：{err}",
+  "@uiKitJsonFixBeforeSave": {
+    "placeholders": {
+      "err": {
+        "type": "String"
+      }
+    }
+  },
+  "uiKitMinify": "压缩为单行",
+  "uiKitTextTruncated": "…（内容过长，仅展示前 {kb}KB）",
+  "@uiKitTextTruncated": {
+    "placeholders": {
+      "kb": {
+        "type": "String"
+      }
+    }
+  },
+  "uiKitWrapDisable": "关闭自动换行",
+  "uiKitWrapEnable": "开启自动换行",
+  "updateCheckFailed": "检查更新失败，请稍后重试或直接前往 Releases 页面查看",
+  "updateCheckFailedErr": "检查更新失败：{err}",
+  "@updateCheckFailedErr": {
+    "placeholders": {
+      "err": {
+        "type": "String"
+      }
+    }
+  },
+  "updateInvalidResp": "更新响应格式无效，请稍后重试",
+  "updateNoRelease": "未找到可用的正式发行版，请前往 Releases 页面查看",
+  "upstreamAddPreset": "新增预设",
+  "upstreamBypassLan": "绕过局域网与回环地址",
+  "upstreamDeleteMsg": "确定删除上游预设「{name}」吗？",
+  "@upstreamDeleteMsg": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "upstreamDeleteTitle": "删除预设",
+  "upstreamEditPreset": "编辑上游预设",
+  "upstreamEmptySub": "可将常用代理服务器保存为预设，一键切换。",
+  "upstreamEmptyTitle": "暂无上游预设",
+  "upstreamFallbackDirect": "上游不可用时自动回退直连",
+  "upstreamLatencySuffix": "（延迟 {ms}ms）",
+  "@upstreamLatencySuffix": {
+    "placeholders": {
+      "ms": {
+        "type": "int"
+      }
+    }
+  },
+  "upstreamModeAllow": "仅命中走上游",
+  "upstreamModeBypass": "命中绕开上游",
+  "upstreamNeedAddr": "请先填写上游代理地址",
+  "upstreamNewPreset": "新建上游预设",
+  "upstreamPresetName": "预设名称",
+  "upstreamPresetsSec": "常用预设 ({count})",
+  "@upstreamPresetsSec": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "upstreamProxyAddr": "代理地址",
+  "upstreamProxyAddrProto": "上游代理地址 (HTTP / SOCKS5)",
+  "upstreamRetryConnect": "重试连接",
+  "upstreamRulesAllowLabel": "走上游的域名规则（留空 = 全部走上游）",
+  "upstreamRulesBypassLabel": "绕开上游直连的域名规则（每行一条）",
+  "upstreamRulesHintEmptyAll": "域名分流规则（留空表示全部走上游）",
+  "upstreamSaveConfigTip": "保存配置",
+  "upstreamSaved": "已保存上游代理配置",
+  "upstreamStateDegraded": "上游代理不可达（已降级直连）",
+  "upstreamStateDirect": "当前直连（未启用上游代理）",
+  "upstreamStateFailed": "上游代理连接失败（严格模式）",
+  "upstreamStateOk": "上游代理运行正常",
+  "upstreamTagGlobal": "全局",
+  "upstreamTagRules": "分流",
+  "upstreamTestBtn": "测试连通性",
+  "upstreamTestFail": "连接失败：{err}",
+  "@upstreamTestFail": {
+    "placeholders": {
+      "err": {
+        "type": "String"
+      }
+    }
+  },
+  "upstreamTestOk": "连接正常{latency}",
+  "@upstreamTestOk": {
+    "placeholders": {
+      "latency": {
+        "type": "String"
+      }
+    }
+  },
+  "upstreamTitle": "上游代理与预设",
+  "upstreamUnreachable": "无法连接",
+  "wsActionDrop": "丢弃",
+  "wsActionForward": "放行",
+  "wsBinaryFrameSize": "[二进制帧 · {size}]",
+  "@wsBinaryFrameSize": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "wsBinaryFrameTapHex": "[二进制帧 · {size}] 点击查看 Hex",
+  "@wsBinaryFrameTapHex": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "wsBinaryShort": "[二进制 · {size}]",
+  "@wsBinaryShort": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "wsCloseDefault": "CLOSE 连接关闭",
+  "wsCollapse": "收起",
+  "wsConnClosed": "连接已关闭",
+  "wsConnOpen": "连接活跃",
+  "wsCopiedMsg": "已复制消息内容",
+  "wsDirDown": "下行 ↓",
+  "wsDirRecvLabel": "接收 ↓",
+  "wsDirRecvShort": "接收",
+  "wsDirSentLabel": "发送 ↑",
+  "wsDirSentShort": "发送",
+  "wsDirToClient": "下发客户端 ↓",
+  "wsDirToServer": "发往服务端 ↑",
+  "wsDirUp": "上行 ↑",
+  "wsDroppedSuffix": " (已淘汰 {count})",
+  "@wsDroppedSuffix": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "wsEmptyData": "<空数据>",
+  "wsEmptyMessage": "<空消息>",
+  "wsEmptyPayload": "<空载荷>",
+  "wsEmptySub": "连接建立后收发的消息将自动按增量实时展示在这里。",
+  "wsEmptyTitle": "暂无 WebSocket 消息帧",
+  "wsExpandFull": "展开全文",
+  "wsFilterDownOnly": "仅接收 ↓",
+  "wsFilterUpOnly": "仅发送 ↑",
+  "wsHexTruncated": "…（共 {len} B，仅预览前 1KB）",
+  "@wsHexTruncated": {
+    "placeholders": {
+      "len": {
+        "type": "int"
+      }
+    }
+  },
+  "wsHideHeartbeat": "隐藏心跳 (PING/PONG)",
+  "wsHintBase64Frame": "输入 Base64 二进制帧…",
+  "wsHintTextFrame": "输入要发送的文本/JSON 帧…",
+  "wsHoldBannerTitle": "挂起拦截中 ({count} 帧)",
+  "@wsHoldBannerTitle": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "wsHoldExpired": "该挂起帧已超时或已被处置",
+  "wsHoldOff": "已关闭 WS 帧拦截",
+  "wsHoldOn": "已开启 WS 帧拦截",
+  "wsHoldToggle": "拦截挂起",
+  "wsInjected": "已注入发送 WebSocket 帧",
+  "wsNoMatchSub": "可尝试清空搜索词或取消心跳/方向过滤。",
+  "wsNoMatchTitle": "没有匹配当前筛选的消息",
+  "wsOpFailed": "操作失败：{err}",
+  "@wsOpFailed": {
+    "placeholders": {
+      "err": {
+        "type": "String"
+      }
+    }
+  },
+  "wsPanelTitle": "WS 主动发帧 & 拦截",
+  "wsPanelTitleActive": "WS 主动发帧 & 拦截（拦截中{pending}）",
+  "@wsPanelTitleActive": {
+    "placeholders": {
+      "pending": {
+        "type": "String"
+      }
+    }
+  },
+  "wsPendingSuffix": " · {count} 帧挂起",
+  "@wsPendingSuffix": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "wsSearchHint": "搜索 WebSocket 消息内容…",
+  "wsSendBtn": "发送",
+  "wsSendFailed": "发送失败：{err}",
+  "@wsSendFailed": {
+    "placeholders": {
+      "err": {
+        "type": "String"
+      }
+    }
+  },
+  "wsSetFailed": "设置失败：{err}",
+  "@wsSetFailed": {
+    "placeholders": {
+      "err": {
+        "type": "String"
+      }
+    }
+  },
+  "wsStatusSummary": "{state} · 共 {total} 帧{dropped}",
+  "@wsStatusSummary": {
+    "placeholders": {
+      "state": {
+        "type": "String"
+      },
+      "total": {
+        "type": "int"
+      },
+      "dropped": {
+        "type": "String"
+      }
+    }
+  },
+  "wsViewChat": "对话气泡",
+  "wsViewList": "列表",
+  "wsZippedTag": " · 已解压"
+}

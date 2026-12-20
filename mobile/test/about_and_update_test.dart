@@ -8,6 +8,7 @@ import 'package:qing_mobile/state/capture_controller.dart';
 import 'package:qing_mobile/state/update_controller.dart';
 import 'package:qing_mobile/theme/qing_theme.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:qing_mobile/l10n/generated/app_localizations.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -252,6 +253,9 @@ void main() {
 
       await tester.pumpWidget(
         MaterialApp(
+          locale: const Locale('zh'),
+          supportedLocales: AppLocalizations.supportedLocales,
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
           theme: buildQingTheme(kDefaultAccentColor, Brightness.light),
           home: AboutPage(
             ctrl: captureCtrl,

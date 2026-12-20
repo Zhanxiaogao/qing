@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import '../core/kernel_api.dart';
 import '../theme/qing_theme.dart';
+import '../l10n/generated/app_localizations.dart';
 
 /// 局部修改「修改助手」底部抽屉（与桌面端同源后端 API：/api/rewrite/modify/inspect、/preview、/recent）。
 /// 支持「修改请求」与「修改响应」，单体与协同模式通用。
@@ -240,7 +241,7 @@ class _RewriteModifyAssistSheetState extends State<RewriteModifyAssistSheet> {
 
     if ((_draftAction == 'formJsonSet' || _draftAction == 'formJsonRemove') &&
         fld.isEmpty) {
-      _snack('请先填写外层表单字段名');
+      _snack(AppLocalizations.of(context)!.rewriteModifyAssistNeedOuterForm);
       return;
     }
     if ((_draftAction == 'set' ||
@@ -253,14 +254,14 @@ class _RewriteModifyAssistSheetState extends State<RewriteModifyAssistSheet> {
             _draftAction == 'formJsonSet' ||
             _draftAction == 'formJsonRemove') &&
         key.isEmpty) {
-      _snack('请先选择或填写字段名 / JSON 路径');
+      _snack(AppLocalizations.of(context)!.rewriteModifyAssistNeedFieldOrPath);
       return;
     }
     if ((_draftAction == 'replace' ||
             _draftAction == 'textReplace' ||
             _draftAction == 'formReplace') &&
         pat.isEmpty) {
-      _snack('请填写要查找的文本或正则');
+      _snack(AppLocalizations.of(context)!.rewriteModifyAssistNeedSearchText);
       return;
     }
 
@@ -282,7 +283,7 @@ class _RewriteModifyAssistSheetState extends State<RewriteModifyAssistSheet> {
       enabled: true,
     );
     widget.onAddOp(op);
-    _snack('已添加到规则：${op.summaryText}');
+    _snack(AppLocalizations.of(context)!.rewriteModifyAssistAddedToRule(op.summaryText));
     _runPreview();
   }
 
@@ -300,8 +301,8 @@ class _RewriteModifyAssistSheetState extends State<RewriteModifyAssistSheet> {
     final kw = _filterFieldCtrl.text.trim().toLowerCase();
 
     final scopeTabs = widget.isRequest
-        ? const [('query', '参数'), ('header', '请求头'), ('body', '请求体')]
-        : const [('header', '响应头'), ('body', '响应体')];
+        ? [('query', AppLocalizations.of(context)!.rewriteModifyAssistScopeParam), ('header', AppLocalizations.of(context)!.rewriteModifyAssistScopeReqHeader), ('body', AppLocalizations.of(context)!.rewriteModifyAssistScopeReqBody)]
+        : [('header', AppLocalizations.of(context)!.rewriteModifyAssistScopeRespHeader), ('body', AppLocalizations.of(context)!.rewriteModifyAssistScopeRespBody)];
 
     return DraggableScrollableSheet(
       expand: false,
@@ -322,14 +323,14 @@ class _RewriteModifyAssistSheetState extends State<RewriteModifyAssistSheet> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          widget.isRequest ? '修改请求 · 修改助手' : '修改响应 · 修改助手',
+                          widget.isRequest ? AppLocalizations.of(context)!.rewriteModifyAssistTitleReq : AppLocalizations.of(context)!.rewriteModifyAssistTitleResp,
                           style: const TextStyle(
                             fontSize: 16,
                             fontWeight: FontWeight.w700,
                           ),
                         ),
                         Text(
-                          '点选抓包字段一键生成修改项，并用同源内核实时试算前后 Diff',
+                          AppLocalizations.of(context)!.rewriteModifyAssistSub,
                           style: TextStyle(
                             fontSize: 11.5,
                             color: theme.colorScheme.onSurfaceVariant,
@@ -339,7 +340,7 @@ class _RewriteModifyAssistSheetState extends State<RewriteModifyAssistSheet> {
                     ),
                   ),
                   IconButton(
-                    tooltip: '关闭',
+                    tooltip: AppLocalizations.of(context)!.commonClose,
                     icon: const Icon(Icons.close_rounded),
                     onPressed: () => Navigator.pop(context),
                   ),
@@ -361,8 +362,10 @@ class _RewriteModifyAssistSheetState extends State<RewriteModifyAssistSheet> {
                   Row(
                     children: [
                       ChoiceChip(
-                        label: const Text('最近抓包', style: TextStyle(fontSize: 12)),
+                        label: Text(AppLocalizations.of(context)!.rewriteDynamicAssistRecentCaptures, style: const TextStyle(fontSize: 12)),
                         selected: !_useRawSample,
+                        showCheckmark: false,
+                        chipAnimationStyle: kQingChipNoJumpAnimation,
                         visualDensity: VisualDensity.compact,
                         onSelected: (_) {
                           setState(() => _useRawSample = false);
@@ -373,8 +376,10 @@ class _RewriteModifyAssistSheetState extends State<RewriteModifyAssistSheet> {
                       ),
                       const SizedBox(width: 8),
                       ChoiceChip(
-                        label: const Text('粘贴报文样本', style: TextStyle(fontSize: 12)),
+                        label: Text(AppLocalizations.of(context)!.rewriteDynamicAssistPasteSample, style: const TextStyle(fontSize: 12)),
                         selected: _useRawSample,
+                        showCheckmark: false,
+                        chipAnimationStyle: kQingChipNoJumpAnimation,
                         visualDensity: VisualDensity.compact,
                         onSelected: (_) {
                           setState(() => _useRawSample = true);
@@ -400,8 +405,8 @@ class _RewriteModifyAssistSheetState extends State<RewriteModifyAssistSheet> {
                         Expanded(
                           child: TextField(
                             controller: _recentSearchCtrl,
-                            decoration: const InputDecoration(
-                              hintText: '筛选最近抓包 URL / 方法…',
+                            decoration: InputDecoration(
+                              hintText: AppLocalizations.of(context)!.rewriteDynamicAssistFilterRecentHint,
                               prefixIcon: Icon(Icons.search_rounded, size: 18),
                               isDense: true,
                               border: OutlineInputBorder(),
@@ -411,7 +416,7 @@ class _RewriteModifyAssistSheetState extends State<RewriteModifyAssistSheet> {
                         ),
                         const SizedBox(width: 6),
                         IconButton(
-                          tooltip: '刷新抓包列表',
+                          tooltip: AppLocalizations.of(context)!.rewriteDynamicAssistRefreshFlowsTip,
                           onPressed: _loadingRecent ? null : _loadRecent,
                           icon: const Icon(Icons.refresh_rounded, size: 20),
                         ),
@@ -425,7 +430,7 @@ class _RewriteModifyAssistSheetState extends State<RewriteModifyAssistSheet> {
                       )
                     else if (_recentFlows.isEmpty)
                       Text(
-                        '暂无最近抓包记录，可切换到「粘贴报文样本」直接粘贴 JSON/HTTP 报文。',
+                        AppLocalizations.of(context)!.rewriteModifyAssistNoRecentFlows,
                         style: TextStyle(
                           fontSize: 12,
                           color: theme.colorScheme.onSurfaceVariant,
@@ -483,8 +488,8 @@ class _RewriteModifyAssistSheetState extends State<RewriteModifyAssistSheet> {
                                               .withValues(alpha: 0.16),
                                           borderRadius: BorderRadius.circular(4),
                                         ),
-                                        child: const Text(
-                                          '命中规则',
+                                        child: Text(
+                                          AppLocalizations.of(context)!.rewriteDynamicAssistMatchRule,
                                           style: TextStyle(
                                             fontSize: 10,
                                             fontWeight: FontWeight.w700,
@@ -529,8 +534,8 @@ class _RewriteModifyAssistSheetState extends State<RewriteModifyAssistSheet> {
                       style: const TextStyle(fontSize: 12, fontFamily: 'monospace'),
                       decoration: InputDecoration(
                         labelText: widget.isRequest
-                            ? '粘贴请求报文（HTTP / JSON / Query / Headers）'
-                            : '粘贴响应报文（HTTP / JSON / Headers / 文本）',
+                            ? AppLocalizations.of(context)!.rewriteModifyAssistPasteReqLabel
+                            : AppLocalizations.of(context)!.rewriteModifyAssistPasteRespLabel,
                         hintText: '{"code":0,"data":{"isVip":false}}',
                         border: const OutlineInputBorder(),
                       ),
@@ -560,6 +565,8 @@ class _RewriteModifyAssistSheetState extends State<RewriteModifyAssistSheet> {
                                 label: Text(t.$2,
                                     style: const TextStyle(fontSize: 11.5)),
                                 selected: _activeScope == t.$1,
+                                showCheckmark: false,
+                                chipAnimationStyle: kQingChipNoJumpAnimation,
                                 visualDensity: VisualDensity.compact,
                                 onSelected: (_) =>
                                     setState(() => _activeScope = t.$1),
@@ -567,7 +574,7 @@ class _RewriteModifyAssistSheetState extends State<RewriteModifyAssistSheet> {
                             )),
                         const Spacer(),
                         Text(
-                          '点选字段填充上方',
+                          AppLocalizations.of(context)!.rewriteModifyAssistTapToFill,
                           style: TextStyle(
                             fontSize: 11,
                             color: theme.colorScheme.onSurfaceVariant,
@@ -578,8 +585,8 @@ class _RewriteModifyAssistSheetState extends State<RewriteModifyAssistSheet> {
                     const SizedBox(height: 6),
                     TextField(
                       controller: _filterFieldCtrl,
-                      decoration: const InputDecoration(
-                        hintText: '过滤字段名 / 路径 / 值…',
+                      decoration: InputDecoration(
+                        hintText: AppLocalizations.of(context)!.rewriteModifyAssistFilterFieldHint,
                         prefixIcon: Icon(Icons.filter_alt_outlined, size: 18),
                         isDense: true,
                         border: OutlineInputBorder(),
@@ -611,7 +618,7 @@ class _RewriteModifyAssistSheetState extends State<RewriteModifyAssistSheet> {
                           borderRadius: BorderRadius.circular(8),
                         ),
                         child: SelectableText(
-                          ins.body.isEmpty ? '（正文为空）' : ins.body,
+                          ins.body.isEmpty ? AppLocalizations.of(context)!.rewriteModifyAssistEmptyBody : ins.body,
                           style: const TextStyle(
                               fontSize: 11.5, fontFamily: 'monospace'),
                         ),
@@ -628,29 +635,29 @@ class _RewriteModifyAssistSheetState extends State<RewriteModifyAssistSheet> {
 
   Widget _buildDraftCard(ThemeData theme, Color accent) {
     final scopeOpts = widget.isRequest
-        ? const [('query', '参数'), ('header', '请求头'), ('body', '请求体')]
-        : const [('header', '响应头'), ('body', '响应体')];
+        ? [('query', AppLocalizations.of(context)!.rewriteModifyAssistScopeParam), ('header', AppLocalizations.of(context)!.rewriteModifyAssistScopeReqHeader), ('body', AppLocalizations.of(context)!.rewriteModifyAssistScopeReqBody)]
+        : [('header', AppLocalizations.of(context)!.rewriteModifyAssistScopeRespHeader), ('body', AppLocalizations.of(context)!.rewriteModifyAssistScopeRespBody)];
     final actionOpts = _draftScope == 'body'
         ? (widget.isRequest
-            ? const [
-                ('jsonSet', 'JSON 设置值'),
-                ('jsonRemove', 'JSON 删除'),
-                ('formSet', '表单设置字段'),
-                ('formReplace', '表单替换字段值'),
-                ('formRemove', '表单删除字段'),
-                ('formJsonSet', '表单内嵌 JSON 设置'),
-                ('formJsonRemove', '表单内嵌 JSON 删除'),
-                ('textReplace', '文本/正则替换'),
+            ? [
+                ('jsonSet', AppLocalizations.of(context)!.rewriteModifyAssistActJsonSet),
+                ('jsonRemove', AppLocalizations.of(context)!.rewriteModifyAssistActJsonRemove),
+                ('formSet', AppLocalizations.of(context)!.rewriteModifyAssistActFormSet),
+                ('formReplace', AppLocalizations.of(context)!.rewriteModifyAssistActFormReplace),
+                ('formRemove', AppLocalizations.of(context)!.rewriteModifyAssistActFormRemove),
+                ('formJsonSet', AppLocalizations.of(context)!.rewriteModifyAssistActFormJsonSet),
+                ('formJsonRemove', AppLocalizations.of(context)!.rewriteModifyAssistActFormJsonRemove),
+                ('textReplace', AppLocalizations.of(context)!.rewriteModifyAssistActTextReplace),
               ]
-            : const [
-                ('jsonSet', 'JSON 设置值'),
-                ('jsonRemove', 'JSON 删除'),
-                ('textReplace', '文本/正则替换'),
+            : [
+                ('jsonSet', AppLocalizations.of(context)!.rewriteModifyAssistActJsonSet),
+                ('jsonRemove', AppLocalizations.of(context)!.rewriteModifyAssistActJsonRemove),
+                ('textReplace', AppLocalizations.of(context)!.rewriteModifyAssistActTextReplace),
               ])
-        : const [
-            ('set', '设置'),
-            ('replace', '局部替换'),
-            ('remove', '删除'),
+        : [
+            ('set', AppLocalizations.of(context)!.rewriteModifyAssistActSet),
+            ('replace', AppLocalizations.of(context)!.rewriteModifyAssistActReplace),
+            ('remove', AppLocalizations.of(context)!.rewriteModifyAssistActRemove),
           ];
     final validAction = actionOpts.any((a) => a.$1 == _draftAction)
         ? _draftAction
@@ -665,12 +672,12 @@ class _RewriteModifyAssistSheetState extends State<RewriteModifyAssistSheet> {
           children: [
             Row(
               children: [
-                const Text('快捷生成修改项',
+                Text(AppLocalizations.of(context)!.rewriteModifyAssistQuickGenHeader,
                     style:
                         TextStyle(fontSize: 13, fontWeight: FontWeight.w700)),
                 const Spacer(),
                 Text(
-                  '当前规则已有 ${widget.getCurrentMods().length} 项',
+                  AppLocalizations.of(context)!.rewriteModifyAssistExistingCount(widget.getCurrentMods().length),
                   style: TextStyle(
                     fontSize: 11.5,
                     color: theme.colorScheme.onSurfaceVariant,
@@ -687,8 +694,8 @@ class _RewriteModifyAssistSheetState extends State<RewriteModifyAssistSheet> {
                         ? _draftScope
                         : scopeOpts.first.$1,
                     isExpanded: true,
-                    decoration: const InputDecoration(
-                      labelText: '部位',
+                    decoration: InputDecoration(
+                      labelText: AppLocalizations.of(context)!.rewriteModifyAssistLblScope,
                       isDense: true,
                       border: OutlineInputBorder(),
                     ),
@@ -711,8 +718,8 @@ class _RewriteModifyAssistSheetState extends State<RewriteModifyAssistSheet> {
                   child: DropdownButtonFormField<String>(
                     initialValue: validAction,
                     isExpanded: true,
-                    decoration: const InputDecoration(
-                      labelText: '动作',
+                    decoration: InputDecoration(
+                      labelText: AppLocalizations.of(context)!.rewriteModifyAssistLblAction,
                       isDense: true,
                       border: OutlineInputBorder(),
                     ),
@@ -738,8 +745,8 @@ class _RewriteModifyAssistSheetState extends State<RewriteModifyAssistSheet> {
                 TextField(
                   controller: _draftFieldCtrl,
                   style: const TextStyle(fontSize: 12, fontFamily: 'monospace'),
-                  decoration: const InputDecoration(
-                    labelText: '外层表单字段名（如 data / payload）',
+                  decoration: InputDecoration(
+                    labelText: AppLocalizations.of(context)!.rewriteModifyAssistLblOuterForm,
                     isDense: true,
                     border: OutlineInputBorder(),
                   ),
@@ -752,8 +759,8 @@ class _RewriteModifyAssistSheetState extends State<RewriteModifyAssistSheet> {
                 decoration: InputDecoration(
                   labelText: (validAction == 'formJsonSet' ||
                           validAction == 'formJsonRemove')
-                      ? '表单内嵌 JSON 路径（如 user.isVip 或 list[*].flag）'
-                      : 'JSON 路径（如 data.user.isVip 或 data.list[*].status）',
+                      ? AppLocalizations.of(context)!.rewriteModifyAssistLblFormJsonPath
+                      : AppLocalizations.of(context)!.rewriteModifyAssistLblJsonPath,
                   isDense: true,
                   border: const OutlineInputBorder(),
                 ),
@@ -762,10 +769,12 @@ class _RewriteModifyAssistSheetState extends State<RewriteModifyAssistSheet> {
                 Padding(
                   padding: const EdgeInsets.only(top: 4),
                   child: FilterChip(
-                    label: Text('应用到数组全部项 ($_draftWildPath)',
+                    label: Text(AppLocalizations.of(context)!.rewriteModifyAssistApplyAllArray(_draftWildPath),
                         style: const TextStyle(fontSize: 11)),
                     visualDensity: VisualDensity.compact,
                     selected: _useWildPath,
+                    showCheckmark: false,
+                    chipAnimationStyle: kQingChipNoJumpAnimation,
                     onSelected: (v) {
                       setState(() {
                         _useWildPath = v;
@@ -783,15 +792,15 @@ class _RewriteModifyAssistSheetState extends State<RewriteModifyAssistSheet> {
                       child: DropdownButtonFormField<String>(
                         initialValue: _draftValueType,
                         isExpanded: true,
-                        decoration: const InputDecoration(
-                          labelText: '值类型',
+                        decoration: InputDecoration(
+                          labelText: AppLocalizations.of(context)!.rewriteModifyAssistLblValueType,
                           isDense: true,
                           border: OutlineInputBorder(),
                         ),
-                        items: const [
-                          DropdownMenuItem(value: 'string', child: Text('字符串')),
-                          DropdownMenuItem(value: 'number', child: Text('数字')),
-                          DropdownMenuItem(value: 'boolean', child: Text('布尔')),
+                        items: [
+                          DropdownMenuItem(value: 'string', child: Text(AppLocalizations.of(context)!.rewriteModifyAssistTypeString)),
+                          DropdownMenuItem(value: 'number', child: Text(AppLocalizations.of(context)!.rewriteModifyAssistTypeNumber)),
+                          DropdownMenuItem(value: 'boolean', child: Text(AppLocalizations.of(context)!.rewriteModifyAssistTypeBool)),
                           DropdownMenuItem(value: 'null', child: Text('null')),
                           DropdownMenuItem(value: 'json', child: Text('JSON')),
                         ],
@@ -816,8 +825,8 @@ class _RewriteModifyAssistSheetState extends State<RewriteModifyAssistSheet> {
                                   _draftValCtrl.text.toLowerCase() == 'false'
                                       ? 'false'
                                       : 'true',
-                              decoration: const InputDecoration(
-                                labelText: '目标值',
+                              decoration: InputDecoration(
+                                labelText: AppLocalizations.of(context)!.rewriteModifyAssistLblTargetVal,
                                 isDense: true,
                                 border: OutlineInputBorder(),
                               ),
@@ -837,8 +846,8 @@ class _RewriteModifyAssistSheetState extends State<RewriteModifyAssistSheet> {
                                   fontSize: 12, fontFamily: 'monospace'),
                               decoration: InputDecoration(
                                 labelText: _draftValueType == 'null'
-                                    ? '固定为 null'
-                                    : '目标值',
+                                    ? AppLocalizations.of(context)!.rewriteModifyAssistLblNullFixed
+                                    : AppLocalizations.of(context)!.rewriteModifyAssistLblTargetVal,
                                 isDense: true,
                                 border: const OutlineInputBorder(),
                               ),
@@ -850,7 +859,7 @@ class _RewriteModifyAssistSheetState extends State<RewriteModifyAssistSheet> {
                   dense: true,
                   contentPadding: EdgeInsets.zero,
                   value: _draftCreateMissing,
-                  title: const Text('字段不存在时自动新增 (createMissing)',
+                  title: Text(AppLocalizations.of(context)!.rewriteModifyAssistCreateMissing,
                       style: TextStyle(fontSize: 12)),
                   onChanged: (v) =>
                       setState(() => _draftCreateMissing = v ?? true),
@@ -865,10 +874,10 @@ class _RewriteModifyAssistSheetState extends State<RewriteModifyAssistSheet> {
                   style: const TextStyle(fontSize: 12, fontFamily: 'monospace'),
                   decoration: InputDecoration(
                     labelText: validAction == 'formReplace'
-                        ? '表单字段名（必填）'
+                        ? AppLocalizations.of(context)!.rewriteModifyAssistLblFormFieldReq
                         : (_draftScope == 'query'
-                            ? '参数名（留空=整串）'
-                            : '头部名（必填）'),
+                            ? AppLocalizations.of(context)!.rewriteModifyAssistLblParamOpt
+                            : AppLocalizations.of(context)!.rewriteModifyAssistLblHeaderReq),
                     isDense: true,
                     border: const OutlineInputBorder(),
                   ),
@@ -878,8 +887,8 @@ class _RewriteModifyAssistSheetState extends State<RewriteModifyAssistSheet> {
               TextField(
                 controller: _draftPatCtrl,
                 style: const TextStyle(fontSize: 12, fontFamily: 'monospace'),
-                decoration: const InputDecoration(
-                  labelText: '查找内容 / 正则表达式',
+                decoration: InputDecoration(
+                  labelText: AppLocalizations.of(context)!.rewriteModifyAssistLblFindRegex,
                   isDense: true,
                   border: OutlineInputBorder(),
                 ),
@@ -888,8 +897,8 @@ class _RewriteModifyAssistSheetState extends State<RewriteModifyAssistSheet> {
               TextField(
                 controller: _draftRepCtrl,
                 style: const TextStyle(fontSize: 12, fontFamily: 'monospace'),
-                decoration: const InputDecoration(
-                  labelText: '替换为（正则支持 \$1 / \$0）',
+                decoration: InputDecoration(
+                  labelText: AppLocalizations.of(context)!.rewriteModifyAssistLblReplaceWith,
                   isDense: true,
                   border: OutlineInputBorder(),
                 ),
@@ -899,16 +908,20 @@ class _RewriteModifyAssistSheetState extends State<RewriteModifyAssistSheet> {
                 spacing: 8,
                 children: [
                   FilterChip(
-                    label: const Text('正则 .*', style: TextStyle(fontSize: 11.5)),
+                    label: Text(AppLocalizations.of(context)!.captureListMatchRegex, style: const TextStyle(fontSize: 11.5)),
                     visualDensity: VisualDensity.compact,
                     selected: _draftRegex,
+                    showCheckmark: false,
+                    chipAnimationStyle: kQingChipNoJumpAnimation,
                     onSelected: (v) => setState(() => _draftRegex = v),
                   ),
                   FilterChip(
                     label:
-                        const Text('区分大小写 Aa', style: TextStyle(fontSize: 11.5)),
+                        Text(AppLocalizations.of(context)!.captureListCaseSensitive, style: const TextStyle(fontSize: 11.5)),
                     visualDensity: VisualDensity.compact,
                     selected: _draftCaseSensitive,
+                    showCheckmark: false,
+                    chipAnimationStyle: kQingChipNoJumpAnimation,
                     onSelected: (v) => setState(() => _draftCaseSensitive = v),
                   ),
                 ],
@@ -920,8 +933,8 @@ class _RewriteModifyAssistSheetState extends State<RewriteModifyAssistSheet> {
                 decoration: InputDecoration(
                   labelText: (validAction == 'formSet' ||
                           validAction == 'formRemove')
-                      ? '表单字段名'
-                      : (_draftScope == 'query' ? '参数名' : '头部名'),
+                      ? AppLocalizations.of(context)!.rewriteModifyAssistLblFormField
+                      : (_draftScope == 'query' ? AppLocalizations.of(context)!.rewriteModifyAssistLblParamName : AppLocalizations.of(context)!.rewriteModifyAssistLblHeaderName),
                   isDense: true,
                   border: const OutlineInputBorder(),
                 ),
@@ -933,8 +946,8 @@ class _RewriteModifyAssistSheetState extends State<RewriteModifyAssistSheet> {
                 decoration: InputDecoration(
                   labelText: (validAction == 'remove' ||
                           validAction == 'formRemove')
-                      ? '条件值（留空 = 无条件删除）'
-                      : '目标值（存在即覆盖，不存在即新增）',
+                      ? AppLocalizations.of(context)!.rewriteModifyAssistLblRemoveCond
+                      : AppLocalizations.of(context)!.rewriteModifyAssistLblSetValHint,
                   isDense: true,
                   border: const OutlineInputBorder(),
                 ),
@@ -952,7 +965,7 @@ class _RewriteModifyAssistSheetState extends State<RewriteModifyAssistSheet> {
                   ),
                   onPressed: _applyDraftOp,
                   icon: const Icon(Icons.add_rounded, size: 17),
-                  label: const Text('加入规则并试算', style: TextStyle(fontSize: 12)),
+                  label: Text(AppLocalizations.of(context)!.rewriteModifyAssistAddAndPreview, style: const TextStyle(fontSize: 12)),
                 ),
                 const SizedBox(width: 8),
                 OutlinedButton.icon(
@@ -961,7 +974,7 @@ class _RewriteModifyAssistSheetState extends State<RewriteModifyAssistSheet> {
                   ),
                   onPressed: _runPreview,
                   icon: const Icon(Icons.play_arrow_rounded, size: 17),
-                  label: const Text('刷新试算', style: TextStyle(fontSize: 12)),
+                  label: Text(AppLocalizations.of(context)!.rewriteModifyAssistRefreshPreview, style: const TextStyle(fontSize: 12)),
                 ),
               ],
             ),
@@ -996,8 +1009,8 @@ class _RewriteModifyAssistSheetState extends State<RewriteModifyAssistSheet> {
                 const SizedBox(width: 6),
                 Text(
                   hasAnyChange
-                      ? '同源试算命中（${prev.changedCount} 项生效）'
-                      : '试算完成（当前样本无变化）',
+                      ? AppLocalizations.of(context)!.rewriteModifyAssistPreviewHit(prev.changedCount)
+                      : AppLocalizations.of(context)!.rewriteModifyAssistPreviewNoChange,
                   style: TextStyle(
                     fontSize: 12.5,
                     fontWeight: FontWeight.w700,
@@ -1031,7 +1044,7 @@ class _RewriteModifyAssistSheetState extends State<RewriteModifyAssistSheet> {
                         Expanded(
                           child: Text(
                             h.error.isNotEmpty
-                                ? '${h.summary} — 错误：${h.error}'
+                                ? AppLocalizations.of(context)!.rewriteModifyAssistPreviewErrItem(h.summary, h.error)
                                 : h.summary,
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
@@ -1049,7 +1062,7 @@ class _RewriteModifyAssistSheetState extends State<RewriteModifyAssistSheet> {
             ],
             if (prev.queryChanged) ...[
               const Divider(height: 14),
-              const Text('Query 变更',
+              Text(AppLocalizations.of(context)!.rewriteModifyAssistQueryChanges,
                   style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700)),
               SelectableText('- ${prev.beforeQuery}',
                   style: const TextStyle(
@@ -1064,7 +1077,7 @@ class _RewriteModifyAssistSheetState extends State<RewriteModifyAssistSheet> {
             ],
             if (prev.headerChanged) ...[
               const Divider(height: 14),
-              const Text('修改后头部',
+              Text(AppLocalizations.of(context)!.rewriteModifyAssistAfterHeaders,
                   style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700)),
               SelectableText(
                 prev.afterHeaders.map((e) => '${e.key}: ${e.value}').join('\n'),
@@ -1075,8 +1088,8 @@ class _RewriteModifyAssistSheetState extends State<RewriteModifyAssistSheet> {
               const Divider(height: 14),
               Text(
                 prev.afterBodyIsForm && prev.afterFormFields.isNotEmpty
-                    ? '修改后表单字段 (${prev.afterFormFields.length})'
-                    : '修改后正文',
+                    ? AppLocalizations.of(context)!.rewriteModifyAssistAfterFormFields(prev.afterFormFields.length)
+                    : AppLocalizations.of(context)!.rewriteModifyAssistAfterBody,
                 style: const TextStyle(
                   fontSize: 11.5,
                   fontWeight: FontWeight.w700,
@@ -1152,7 +1165,7 @@ class _RewriteModifyAssistSheetState extends State<RewriteModifyAssistSheet> {
             .toList();
     if (filtered.isEmpty) {
       return Text(
-        '暂无可点选的${scope == 'query' ? '参数' : '头部'}项',
+        AppLocalizations.of(context)!.rewriteModifyAssistEmptyScopeItems(scope == 'query' ? AppLocalizations.of(context)!.rewriteScopeQuery : AppLocalizations.of(context)!.rewriteScopeHeader),
         style: TextStyle(
           fontSize: 12,
           color: Theme.of(context).colorScheme.onSurfaceVariant,
@@ -1206,7 +1219,7 @@ class _RewriteModifyAssistSheetState extends State<RewriteModifyAssistSheet> {
             .toList();
     if (filtered.isEmpty) {
       return Text(
-        '暂无匹配的表单字段',
+        AppLocalizations.of(context)!.rewriteModifyAssistEmptyFormFields,
         style: TextStyle(
           fontSize: 12,
           color: Theme.of(context).colorScheme.onSurfaceVariant,
@@ -1245,8 +1258,8 @@ class _RewriteModifyAssistSheetState extends State<RewriteModifyAssistSheet> {
                           color: const Color(0xFF0EA5E9).withValues(alpha: 0.14),
                           borderRadius: BorderRadius.circular(4),
                         ),
-                        child: const Text(
-                          '内嵌 JSON',
+                        child: Text(
+                          AppLocalizations.of(context)!.flowDetailEmbeddedJson,
                           style: TextStyle(
                             fontSize: 10,
                             fontWeight: FontWeight.w700,

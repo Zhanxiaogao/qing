@@ -5,7 +5,11 @@ import '../core/kernel_api.dart';
 import '../core/kernel_api_ext.dart';
 import '../core/native_bridge.dart';
 import '../state/capture_controller.dart';
+import '../theme/qing_theme.dart';
 import '../widgets/confirm_dialog.dart';
+import '../widgets/glass_nav_bar.dart';
+import '../l10n/generated/app_localizations.dart';
+import '../state/locale_controller.dart';
 
 /// 移动端 MCP（Model Context Protocol）服务器管理页：
 /// - 单体模式：管理本机回环 + 独立局域网 MCP 端点、令牌、AI 独立功能、AI 调试端口、设备与调试会话；
@@ -127,7 +131,7 @@ class _McpPageState extends State<McpPage> {
       'type': 'http',
     };
     if (tokenEnabled) {
-      server['headers'] = {'Authorization': 'Bearer 您的令牌'};
+      server['headers'] = {'Authorization': LocaleController.currentL10n.mcpBearerPlaceholder};
     }
     return const JsonEncoder.withIndent('  ').convert({
       'mcpServers': {'qing': server},
@@ -148,24 +152,24 @@ class _McpPageState extends State<McpPage> {
       final raw = (res['raw'] as String?) ?? '{}';
       final decoded = jsonDecode(raw);
       if (decoded is Map && decoded['ok'] == false) {
-        _toast((decoded['error'] ?? '切换局域网 MCP 失败').toString());
+        _toast((decoded['error'] ?? LocaleController.currentL10n.mcpToggleLanFail).toString());
         return;
       }
       if (enabled) {
         final (_, toks) = await _localApi.fetchMcpTokens();
         if (toks.isEmpty && mounted) {
-          _toast('已开启局域网 MCP 并启用访问令牌校验，请先创建一条令牌');
+          _toast(LocaleController.currentL10n.mcpLanOnNeedToken);
         } else {
-          _toast('已开启局域网 MCP（端口 $currentPort）');
+          _toast(LocaleController.currentL10n.mcpLanOnPort(currentPort));
         }
         _selectedEndpointMode = 'lan';
       } else {
-        _toast('已关闭局域网 MCP');
+        _toast(LocaleController.currentL10n.mcpLanOff);
         if (_selectedEndpointMode == 'lan') _selectedEndpointMode = 'local';
       }
       await _refresh();
     } catch (e) {
-      _toast('切换局域网 MCP 失败：$e');
+      _toast('${LocaleController.currentL10n.mcpToggleLanFail}: $e');
     } finally {
       if (mounted) setState(() => _busyLan = false);
     }
@@ -177,19 +181,19 @@ class _McpPageState extends State<McpPage> {
     final port = await showDialog<int>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('设置局域网 MCP 端口'),
+        title: Text(AppLocalizations.of(ctx)!.mcpSetPortTitle),
         content: TextField(
           controller: ctrl,
           keyboardType: TextInputType.number,
-          decoration: const InputDecoration(
-            labelText: '监听端口 (1–65535)',
-            hintText: '默认 19002（与本地管理端口隔离）',
+          decoration: InputDecoration(
+            labelText: AppLocalizations.of(ctx)!.mcpPortLabel,
+            hintText: AppLocalizations.of(ctx)!.mcpPortHintDefault,
           ),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: const Text('取消'),
+            child: Text(AppLocalizations.of(ctx)!.commonCancel),
           ),
           FilledButton(
             onPressed: () {
@@ -197,7 +201,7 @@ class _McpPageState extends State<McpPage> {
               if (p < 1 || p > 65535) return;
               Navigator.pop(ctx, p);
             },
-            child: const Text('保存'),
+            child: Text(AppLocalizations.of(ctx)!.commonSave),
           ),
         ],
       ),
@@ -213,12 +217,12 @@ class _McpPageState extends State<McpPage> {
           port: port,
           autoEnableToken: false,
         );
-        _toast('已切换局域网 MCP 端口为 $port');
+        _toast(LocaleController.currentL10n.mcpPortSwitched(port));
       } finally {
         if (mounted) setState(() => _busyLan = false);
       }
     } else {
-      _toast('端口已保存为 $port，开启局域网 MCP 后生效');
+      _toast(LocaleController.currentL10n.mcpPortSavedLater(port));
     }
     await _refresh();
   }
@@ -228,19 +232,19 @@ class _McpPageState extends State<McpPage> {
     final name = await showDialog<String>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('新建 MCP 访问令牌'),
+        title: Text(AppLocalizations.of(ctx)!.mcpNewTokenTitle),
         content: TextField(
           controller: ctrl,
           autofocus: true,
-          decoration: const InputDecoration(
-            labelText: '令牌名称',
-            hintText: '例如：Cursor / Claude Code / 办公室电脑',
+          decoration: InputDecoration(
+            labelText: AppLocalizations.of(ctx)!.mcpTokenNameLabel,
+            hintText: AppLocalizations.of(ctx)!.mcpTokenNameHint,
           ),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: const Text('取消'),
+            child: Text(AppLocalizations.of(ctx)!.commonCancel),
           ),
           FilledButton(
             onPressed: () {
@@ -248,7 +252,7 @@ class _McpPageState extends State<McpPage> {
               if (v.isEmpty) return;
               Navigator.pop(ctx, v);
             },
-            child: const Text('创建'),
+            child: Text(AppLocalizations.of(ctx)!.composerCreateBtn),
           ),
         ],
       ),
@@ -257,19 +261,19 @@ class _McpPageState extends State<McpPage> {
     final (ok, plain, err) = await _localApi.createMcpToken(name);
     if (!mounted) return;
     if (!ok) {
-      _toast('创建失败：$err');
+      _toast('${LocaleController.currentL10n.composerCreateBtn}: $err');
       return;
     }
     await showDialog<void>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('令牌已创建'),
+        title: Text(AppLocalizations.of(ctx)!.mcpTokenCreatedTitle),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text(
-              '请立即复制保存（已使用 Android Keystore 加密存储）：',
+            Text(
+              AppLocalizations.of(ctx)!.mcpTokenCopyNowHint,
               style: TextStyle(fontSize: 12.5),
             ),
             const SizedBox(height: 10),
@@ -290,16 +294,16 @@ class _McpPageState extends State<McpPage> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: const Text('关闭'),
+            child: Text(AppLocalizations.of(ctx)!.commonClose),
           ),
           FilledButton.icon(
             onPressed: () {
               Clipboard.setData(ClipboardData(text: plain));
-              _toast('已复制令牌明文');
+              _toast(LocaleController.currentL10n.mcpCopiedPlainToken);
               Navigator.pop(ctx);
             },
             icon: const Icon(Icons.copy_rounded, size: 16),
-            label: const Text('复制令牌'),
+            label: Text(AppLocalizations.of(ctx)!.mcpCopyTokenBtn),
           ),
         ],
       ),
@@ -314,14 +318,14 @@ class _McpPageState extends State<McpPage> {
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setS) => AlertDialog(
-          title: const Text('AI 调试端口'),
+          title: Text(AppLocalizations.of(ctx)!.mcpAiPortTitle),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               SwitchListTile(
                 contentPadding: EdgeInsets.zero,
-                title: const Text('启用独立调试端口'),
-                subtitle: const Text('经过该端口的请求会自动标记为 AI 来源'),
+                title: Text(AppLocalizations.of(ctx)!.mcpAiPortEnable),
+                subtitle: Text(AppLocalizations.of(ctx)!.mcpAiPortEnableSub),
                 value: enabled,
                 onChanged: (v) => setS(() => enabled = v),
               ),
@@ -329,9 +333,9 @@ class _McpPageState extends State<McpPage> {
                 controller: ctrl,
                 enabled: enabled,
                 keyboardType: TextInputType.number,
-                decoration: const InputDecoration(
-                  labelText: '监听端口 (1–65535)',
-                  hintText: '默认 9002',
+                decoration: InputDecoration(
+                  labelText: AppLocalizations.of(ctx)!.mcpPortLabel,
+                  hintText: AppLocalizations.of(ctx)!.mcpDefaultPort9002,
                 ),
               ),
             ],
@@ -339,7 +343,7 @@ class _McpPageState extends State<McpPage> {
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(ctx),
-              child: const Text('取消'),
+              child: Text(AppLocalizations.of(ctx)!.commonCancel),
             ),
             FilledButton(
               onPressed: () {
@@ -347,7 +351,7 @@ class _McpPageState extends State<McpPage> {
                 if (enabled && (p < 1 || p > 65535)) return;
                 Navigator.pop(ctx, (enabled, p));
               },
-              child: const Text('保存'),
+              child: Text(AppLocalizations.of(ctx)!.commonSave),
             ),
           ],
         ),
@@ -357,10 +361,10 @@ class _McpPageState extends State<McpPage> {
     final (ok, addr, err) =
         await _localApi.setMcpAiProxy(enabled: res.$1, port: res.$2);
     if (!ok) {
-      _toast('设置 AI 调试端口失败：$err');
+      _toast(LocaleController.currentL10n.mcpAiPortFail(err));
       return;
     }
-    _toast(res.$1 ? 'AI 调试端口已开启：$addr' : 'AI 调试端口已关闭');
+    _toast(res.$1 ? LocaleController.currentL10n.mcpAiPortOn(addr) : LocaleController.currentL10n.mcpAiPortOff);
     await _refresh();
   }
 
@@ -382,9 +386,9 @@ class _McpPageState extends State<McpPage> {
                 padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
                 child: Row(
                   children: [
-                    const Expanded(
+                    Expanded(
                       child: Text(
-                        '设备管理',
+                        AppLocalizations.of(ctx)!.mcpDevicesTitle,
                         style: TextStyle(
                           fontSize: 16,
                           fontWeight: FontWeight.w700,
@@ -397,7 +401,7 @@ class _McpPageState extends State<McpPage> {
                         setS(() => devices = list);
                       },
                       icon: const Icon(Icons.refresh_rounded, size: 18),
-                      label: const Text('刷新'),
+                      label: Text(AppLocalizations.of(ctx)!.commonRefresh),
                     ),
                   ],
                 ),
@@ -405,7 +409,7 @@ class _McpPageState extends State<McpPage> {
               const Divider(height: 1),
               Expanded(
                 child: devices.isEmpty
-                    ? const Center(child: Text('暂未识别到设备'))
+                    ? Center(child: Text(AppLocalizations.of(ctx)!.mcpNoDevices))
                     : ListView.separated(
                         controller: scrollCtrl,
                         itemCount: devices.length,
@@ -432,7 +436,7 @@ class _McpPageState extends State<McpPage> {
                             ),
                             title: Text(d.displayName),
                             subtitle: Text(
-                              '${d.ip.isNotEmpty ? d.ip : d.id} · ${d.rules} 条规则',
+                              AppLocalizations.of(ctx)!.mcpDeviceMeta(d.ip.isNotEmpty ? d.ip : d.id, d.rules),
                               style: const TextStyle(fontSize: 12),
                             ),
                             trailing: IconButton(
@@ -442,25 +446,25 @@ class _McpPageState extends State<McpPage> {
                                 final name = await showDialog<String>(
                                   context: ctx,
                                   builder: (dCtx) => AlertDialog(
-                                    title: const Text('修改设备别名'),
+                                    title: Text(AppLocalizations.of(ctx)!.mcpEditAliasTitle),
                                     content: TextField(
                                       controller: c,
                                       autofocus: true,
-                                      decoration: const InputDecoration(
-                                        labelText: '别名',
+                                      decoration: InputDecoration(
+                                        labelText: AppLocalizations.of(ctx)!.mcpAliasLabel,
                                       ),
                                     ),
                                     actions: [
                                       TextButton(
                                         onPressed: () => Navigator.pop(dCtx),
-                                        child: const Text('取消'),
+                                        child: Text(AppLocalizations.of(ctx)!.commonCancel),
                                       ),
                                       FilledButton(
                                         onPressed: () => Navigator.pop(
                                           dCtx,
                                           c.text.trim(),
                                         ),
-                                        child: const Text('保存'),
+                                        child: Text(AppLocalizations.of(ctx)!.commonSave),
                                       ),
                                     ],
                                   ),
@@ -506,9 +510,9 @@ class _McpPageState extends State<McpPage> {
             children: [
               Row(
                 children: [
-                  const Expanded(
+                  Expanded(
                     child: Text(
-                      'AI 独立规则与改动台账',
+                      AppLocalizations.of(ctx)!.mcpAiIndepSheetTitle,
                       style: TextStyle(
                         fontSize: 16,
                         fontWeight: FontWeight.w700,
@@ -521,9 +525,9 @@ class _McpPageState extends State<McpPage> {
                         : () async {
                             final ok = await showDangerConfirmDialog(
                               ctx,
-                              title: '清空 AI 独立配置',
-                              message: '将清空所有 AI 独立规则及还原记录，不可撤销。',
-                              confirmLabel: '清空',
+                              title: AppLocalizations.of(ctx)!.mcpClearAiTitle,
+                              message: AppLocalizations.of(ctx)!.mcpClearAiMsg,
+                              confirmLabel: LocaleController.currentL10n.commonClear,
                             );
                             if (!ok) return;
                             await _localApi.clearMcpAiRules();
@@ -532,20 +536,20 @@ class _McpPageState extends State<McpPage> {
                               changes = const [];
                             });
                           },
-                    child: const Text('全部清空'),
+                    child: Text(AppLocalizations.of(ctx)!.historyStorageClearAllBtn),
                   ),
                 ],
               ),
               const SizedBox(height: 8),
               Text(
-                '独立规则（${rules.length}）',
+                AppLocalizations.of(ctx)!.mcpIndepRulesSec(rules.length),
                 style: const TextStyle(fontWeight: FontWeight.w600),
               ),
               const SizedBox(height: 6),
               if (rules.isEmpty)
-                const Padding(
+                Padding(
                   padding: EdgeInsets.symmetric(vertical: 12),
-                  child: Text('暂无 AI 独立规则', style: TextStyle(fontSize: 12.5)),
+                  child: Text(AppLocalizations.of(ctx)!.mcpNoIndepRules, style: const TextStyle(fontSize: 12.5)),
                 )
               else
                 ...rules.map(
@@ -554,7 +558,7 @@ class _McpPageState extends State<McpPage> {
                     contentPadding: EdgeInsets.zero,
                     title: Text(r.name.isNotEmpty ? r.name : r.id),
                     subtitle: Text(
-                      '${r.feature} · ${r.ip.isNotEmpty ? r.ip : (r.deviceId.isNotEmpty ? r.deviceId : '全设备')}',
+                      '${r.feature} · ${r.ip.isNotEmpty ? r.ip : (r.deviceId.isNotEmpty ? r.deviceId : AppLocalizations.of(ctx)!.mcpAllDevices)}',
                     ),
                     trailing: TextButton(
                       onPressed: () async {
@@ -565,20 +569,20 @@ class _McpPageState extends State<McpPage> {
                         final next = await _localApi.fetchMcpAiRules();
                         setS(() => rules = next);
                       },
-                      child: const Text('删除'),
+                      child: Text(AppLocalizations.of(ctx)!.commonDelete),
                     ),
                   ),
                 ),
               const Divider(height: 24),
               Text(
-                'AI 改过你的规则（${changes.length}）',
+                AppLocalizations.of(ctx)!.mcpAiChangesSec(changes.length),
                 style: const TextStyle(fontWeight: FontWeight.w600),
               ),
               const SizedBox(height: 6),
               if (changes.isEmpty)
-                const Padding(
+                Padding(
                   padding: EdgeInsets.symmetric(vertical: 12),
-                  child: Text('暂无改动记录', style: TextStyle(fontSize: 12.5)),
+                  child: Text(AppLocalizations.of(ctx)!.mcpNoChanges, style: const TextStyle(fontSize: 12.5)),
                 )
               else
                 ...changes.map(
@@ -591,13 +595,13 @@ class _McpPageState extends State<McpPage> {
                       onPressed: () async {
                         final (ok, err) = await _localApi.revertMcpAiChange(c.id);
                         if (!ok) {
-                          _toast('还原失败：$err');
+                          _toast(LocaleController.currentL10n.mcpRestoreFail(err));
                           return;
                         }
                         final next = await _localApi.fetchMcpAiChanges();
                         setS(() => changes = next);
                       },
-                      child: const Text('还原'),
+                      child: Text(AppLocalizations.of(ctx)!.mcpRestoreBtn),
                     ),
                   ),
                 ),
@@ -618,10 +622,10 @@ class _McpPageState extends State<McpPage> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('MCP 服务器'),
+        title: Text(AppLocalizations.of(context)!.mcpTitle),
         actions: [
           IconButton(
-            tooltip: '刷新状态',
+            tooltip: AppLocalizations.of(context)!.diagnosticsRefreshTip,
             onPressed: _refresh,
             icon: const Icon(Icons.refresh_rounded),
           ),
@@ -631,7 +635,7 @@ class _McpPageState extends State<McpPage> {
           ? const Center(child: CircularProgressIndicator())
           : _loadError.isNotEmpty && st == null
               ? RulesLoadErrorView(
-                  title: '加载 MCP 状态失败',
+                  title: AppLocalizations.of(context)!.mcpLoadFailTitle,
                   message: _loadError,
                   onRetry: _refresh,
                 )
@@ -676,9 +680,9 @@ class _McpPageState extends State<McpPage> {
                   Icon(Icons.laptop_windows_rounded,
                       size: 18, color: theme.colorScheme.primary),
                   const SizedBox(width: 6),
-                  const Expanded(
+                  Expanded(
                     child: Text(
-                      '当前为协同模式（数据由桌面端托管）',
+                      AppLocalizations.of(context)!.mcpCollabHosted,
                       style: TextStyle(fontWeight: FontWeight.w700),
                     ),
                   ),
@@ -687,7 +691,7 @@ class _McpPageState extends State<McpPage> {
               const SizedBox(height: 6),
               if (d != null) ...[
                 Text(
-                  '桌面端：${d.desktopName.isNotEmpty ? d.desktopName : "qing Desktop"} · ${d.available ? "MCP 就绪" : "MCP 不可用"} · ${d.toolCount} 个工具 · ${d.tokenEnabled ? "已开启令牌" : "未开启令牌"}',
+                  AppLocalizations.of(context)!.mcpDeskSummary(d.desktopName.isNotEmpty ? d.desktopName : 'qing Desktop', d.available ? AppLocalizations.of(context)!.mcpReady : AppLocalizations.of(context)!.mcpUnavailable, d.toolCount, d.tokenEnabled ? AppLocalizations.of(context)!.mcpTokenOn : AppLocalizations.of(context)!.mcpTokenOff),
                   style: const TextStyle(fontSize: 12.5),
                 ),
                 const SizedBox(height: 8),
@@ -710,23 +714,23 @@ class _McpPageState extends State<McpPage> {
                   children: [
                     FilledButton.tonalIcon(
                       onPressed: () =>
-                          _copy(d.endpoint, '已复制桌面端 MCP 端点 URL'),
+                          _copy(d.endpoint, AppLocalizations.of(context)!.mcpCopiedDeskEp),
                       icon: const Icon(Icons.copy_rounded, size: 16),
-                      label: const Text('复制地址'),
+                      label: Text(AppLocalizations.of(context)!.mcpCopyAddrBtn),
                     ),
                     OutlinedButton.icon(
                       onPressed: () => _copy(
                         _buildClientJson(d.endpoint, d.tokenEnabled),
-                        '已复制桌面端 MCP JSON 配置',
+                        AppLocalizations.of(context)!.mcpCopiedDeskJson,
                       ),
                       icon: const Icon(Icons.code_rounded, size: 16),
-                      label: const Text('复制 JSON'),
+                      label: Text(AppLocalizations.of(context)!.mcpCopyJsonBtn),
                     ),
                   ],
                 ),
               ] else
-                const Text(
-                  '未获取到桌面端 MCP 元数据，请确认电脑端 Qing 已启动并处于同一局域网。下方仍可查看手机本地嵌入式 MCP 状态。',
+                Text(
+                  AppLocalizations.of(context)!.mcpDeskMetaMissing,
                   style: TextStyle(fontSize: 12.5),
                 ),
             ],
@@ -762,9 +766,9 @@ class _McpPageState extends State<McpPage> {
                   child: Text(
                     st.available
                         ? (st.clients > 0
-                            ? '${st.clients} 个 MCP 实例正在运行'
-                            : 'MCP 服务就绪（暂无活跃实例）')
-                        : 'MCP 不可用：${st.error}',
+                            ? AppLocalizations.of(context)!.mcpClientsRunning(st.clients)
+                            : AppLocalizations.of(context)!.mcpServiceReadyIdle)
+                        : '${AppLocalizations.of(context)!.mcpUnavailable}: ${st.error}',
                     style: const TextStyle(fontWeight: FontWeight.w700),
                   ),
                 ),
@@ -773,11 +777,11 @@ class _McpPageState extends State<McpPage> {
             const Divider(height: 20),
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
-              title: const Text('局域网 MCP 监听'),
+              title: Text(AppLocalizations.of(context)!.mcpLanListenTitle),
               subtitle: Text(
                 st.lan.enabled
-                    ? '独立端口 ${st.lan.port} 已开启（仅放行私有网段 /mcp）'
-                    : '关闭时仅允许本机回环 / adb forward 访问',
+                    ? AppLocalizations.of(context)!.mcpLanListenOnSub(st.lan.port)
+                    : AppLocalizations.of(context)!.mcpLanListenOffSub,
                 style: const TextStyle(fontSize: 12),
               ),
               value: st.lan.enabled,
@@ -786,13 +790,13 @@ class _McpPageState extends State<McpPage> {
             Row(
               children: [
                 Text(
-                  '局域网端口：${st.lan.port}',
+                  AppLocalizations.of(context)!.mcpLanPortDisplay(st.lan.port),
                   style: const TextStyle(fontSize: 12.5),
                 ),
                 const SizedBox(width: 8),
                 TextButton(
                   onPressed: _busyLan ? null : _editLanPortDialog,
-                  child: const Text('修改端口'),
+                  child: Text(AppLocalizations.of(context)!.mcpChangePortBtn),
                 ),
               ],
             ),
@@ -809,9 +813,9 @@ class _McpPageState extends State<McpPage> {
                     const Icon(Icons.battery_alert_rounded,
                         size: 18, color: Colors.amber),
                     const SizedBox(width: 8),
-                    const Expanded(
+                    Expanded(
                       child: Text(
-                        '建议开启「忽略电池优化」，避免切后台后局域网 MCP 断连',
+                        AppLocalizations.of(context)!.mcpBatteryTip,
                         style: TextStyle(fontSize: 12),
                       ),
                     ),
@@ -819,25 +823,24 @@ class _McpPageState extends State<McpPage> {
                       onPressed: () async {
                         await NativeBridge.requestIgnoreBatteryOptimizations();
                       },
-                      child: const Text('去设置'),
+                      child: Text(AppLocalizations.of(context)!.permissionsGoSettings),
                     ),
                   ],
                 ),
               ),
             const SizedBox(height: 6),
-            SegmentedButton<String>(
-              segments: [
-                const ButtonSegment(value: 'local', label: Text('本机')),
-                ButtonSegment(
-                  value: 'lan',
-                  label: const Text('局域网'),
-                  enabled: st.lan.enabled && st.lan.endpoints.isNotEmpty,
-                ),
-                const ButtonSegment(value: 'adb', label: Text('ADB')),
+            QingSegmentedTabs<String>(
+              items: [
+                ('local', AppLocalizations.of(context)!.mcpSegLocal),
+                ('lan', AppLocalizations.of(context)!.mcpSegLan),
+                ('adb', 'ADB'),
               ],
-              selected: {_selectedEndpointMode},
-              onSelectionChanged: (s) {
-                setState(() => _selectedEndpointMode = s.first);
+              selected: _selectedEndpointMode,
+              disabledValues: (st.lan.enabled && st.lan.endpoints.isNotEmpty)
+                  ? const {}
+                  : const {'lan'},
+              onChanged: (mode) {
+                setState(() => _selectedEndpointMode = mode);
               },
             ),
             const SizedBox(height: 10),
@@ -867,8 +870,8 @@ class _McpPageState extends State<McpPage> {
                     ),
                   ),
                   TextButton(
-                    onPressed: () => _copy(adbCmd, '已复制 adb forward 命令'),
-                    child: const Text('复制'),
+                    onPressed: () => _copy(adbCmd, AppLocalizations.of(context)!.mcpCopiedAdb),
+                    child: Text(AppLocalizations.of(context)!.commonCopy),
                   ),
                 ],
               ),
@@ -895,14 +898,14 @@ class _McpPageState extends State<McpPage> {
               runSpacing: 8,
               children: [
                 FilledButton.icon(
-                  onPressed: () => _copy(cfgJson, '已复制客户端 JSON 配置'),
+                  onPressed: () => _copy(cfgJson, AppLocalizations.of(context)!.mcpCopiedJsonCfg),
                   icon: const Icon(Icons.copy_rounded, size: 16),
-                  label: const Text('复制 JSON 配置'),
+                  label: Text(AppLocalizations.of(context)!.mcpCopyJsonCfgBtn),
                 ),
                 OutlinedButton.icon(
-                  onPressed: () => _copy(activeEp, '已复制端点 URL'),
+                  onPressed: () => _copy(activeEp, AppLocalizations.of(context)!.mcpCopiedEp),
                   icon: const Icon(Icons.link_rounded, size: 16),
-                  label: const Text('复制 URL'),
+                  label: Text(AppLocalizations.of(context)!.mcpCopyUrlBtn),
                 ),
               ],
             ),
@@ -921,33 +924,33 @@ class _McpPageState extends State<McpPage> {
           children: [
             Row(
               children: [
-                const Expanded(
+                Expanded(
                   child: Text(
-                    '访问令牌（Keystore 加密存储）',
+                    AppLocalizations.of(context)!.mcpTokensSecTitle,
                     style: TextStyle(fontWeight: FontWeight.w700),
                   ),
                 ),
                 FilledButton.tonalIcon(
                   onPressed: _createTokenDialog,
                   icon: const Icon(Icons.add_rounded, size: 16),
-                  label: const Text('新建'),
+                  label: Text(AppLocalizations.of(context)!.mcpNewBtn),
                 ),
               ],
             ),
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
-              title: const Text('启用 Bearer 令牌校验'),
+              title: Text(AppLocalizations.of(context)!.mcpBearerToggleTitle),
               subtitle: Text(
                 _tokenEnabled
-                    ? '请求须携带 Bearer 令牌鉴权'
-                    : '关闭后局域网/本机任何可访问端点的客户端均可直接调用',
+                    ? AppLocalizations.of(context)!.mcpBearerOnSub
+                    : AppLocalizations.of(context)!.mcpBearerOffSub,
                 style: const TextStyle(fontSize: 12),
               ),
               value: _tokenEnabled,
               onChanged: (v) async {
                 final ok = await _localApi.setMcpTokenEnabled(v);
                 if (!ok) {
-                  _toast('更新令牌开关失败');
+                  _toast(LocaleController.currentL10n.mcpBearerToggleFail);
                   return;
                 }
                 setState(() => _tokenEnabled = v);
@@ -955,10 +958,10 @@ class _McpPageState extends State<McpPage> {
               },
             ),
             if (_tokens.isEmpty)
-              const Padding(
+              Padding(
                 padding: EdgeInsets.symmetric(vertical: 8),
                 child: Text(
-                  '暂无访问令牌。开启局域网 MCP 时建议至少创建一条。',
+                  AppLocalizations.of(context)!.mcpNoTokensHint,
                   style: TextStyle(fontSize: 12.5),
                 ),
               )
@@ -969,32 +972,32 @@ class _McpPageState extends State<McpPage> {
                   contentPadding: EdgeInsets.zero,
                   title: Text(t.name, style: const TextStyle(fontWeight: FontWeight.w600)),
                   subtitle: Text(
-                    '${t.masked} · 调用 ${t.useCount} 次${t.lastUsedAt.isEmpty ? " · 无访问记录" : ""}',
+                    AppLocalizations.of(context)!.mcpTokenMeta(t.masked, t.useCount, t.lastUsedAt.isEmpty ? AppLocalizations.of(context)!.mcpTokenNoUse : ''),
                     style: const TextStyle(fontSize: 11.5),
                   ),
                   trailing: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       IconButton(
-                        tooltip: '复制明文',
+                        tooltip: AppLocalizations.of(context)!.mcpCopyPlainTip,
                         icon: const Icon(Icons.copy_rounded, size: 18),
                         onPressed: () async {
                           final plain = await _localApi.revealMcpToken(t.id);
                           if (plain == null || plain.isEmpty) {
-                            _toast('读取令牌失败');
+                            _toast(LocaleController.currentL10n.mcpReadTokenFail);
                             return;
                           }
-                          await _copy(plain, '已复制令牌 ${t.name}');
+                          await _copy(plain, LocaleController.currentL10n.mcpCopiedTokenNamed(t.name));
                         },
                       ),
                       IconButton(
-                        tooltip: '删除',
+                        tooltip: AppLocalizations.of(context)!.commonDelete,
                         icon: const Icon(Icons.delete_outline_rounded, size: 18),
                         onPressed: () async {
                           final ok = await showDangerConfirmDialog(
                             context,
-                            title: '删除令牌',
-                            message: '确定删除令牌「${t.name}」吗？使用该令牌的客户端将无法继续连接。',
+                            title: AppLocalizations.of(context)!.mcpDeleteTokenTitle,
+                            message: AppLocalizations.of(context)!.mcpDeleteTokenMsg(t.name),
                           );
                           if (!ok) return;
                           await _localApi.deleteMcpToken(t.id);
@@ -1018,15 +1021,15 @@ class _McpPageState extends State<McpPage> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text(
-              'AI 独立功能',
+            Text(
+              AppLocalizations.of(context)!.mcpAiIndepSec,
               style: TextStyle(fontWeight: FontWeight.w700),
             ),
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
-              title: const Text('启用 AI 独立规则隔离'),
-              subtitle: const Text(
-                '勾选的功能由 AI 独立配置，仅对 AI 来源请求生效',
+              title: Text(AppLocalizations.of(context)!.mcpAiIsolationTitle),
+              subtitle: Text(
+                AppLocalizations.of(context)!.mcpAiIsolationSub,
                 style: TextStyle(fontSize: 12),
               ),
               value: ai.enabled,
@@ -1041,10 +1044,19 @@ class _McpPageState extends State<McpPage> {
               children: ai.features
                   .map(
                     (f) => FilterChip(
+                      key: ValueKey(f.key),
                       label: Text(
                         f.count > 0 ? '${f.nameCn} (${f.count})' : f.nameCn,
+                        style: TextStyle(
+                          fontWeight: FontWeight.w600,
+                          color: f.checked
+                              ? inkOnAccent(theme.colorScheme.primary)
+                              : null,
+                        ),
                       ),
                       selected: f.checked,
+                      showCheckmark: false,
+                      chipAnimationStyle: kQingChipNoJumpAnimation,
                       onSelected: (sel) async {
                         await _localApi.updateMcpAiIndependent(
                           feature: f.key,
@@ -1061,16 +1073,16 @@ class _McpPageState extends State<McpPage> {
               dense: true,
               contentPadding: EdgeInsets.zero,
               leading: const Icon(Icons.alt_route_rounded, size: 20),
-              title: const Text('AI 调试端口'),
+              title: Text(AppLocalizations.of(context)!.mcpAiPortTitle),
               subtitle: Text(
                 _aiProxyAddr.isNotEmpty
-                    ? '监听中：$_aiProxyAddr'
-                    : '未开启（配置端口 $_aiProxyPort）',
+                    ? AppLocalizations.of(context)!.mcpAiPortListening(_aiProxyAddr)
+                    : AppLocalizations.of(context)!.mcpAiPortClosed(_aiProxyPort),
                 style: const TextStyle(fontSize: 12),
               ),
               trailing: TextButton(
                 onPressed: _editAiProxyDialog,
-                child: const Text('配置'),
+                child: Text(AppLocalizations.of(context)!.mcpConfigBtn),
               ),
             ),
             if (ai.sessions.isNotEmpty) ...[
@@ -1080,14 +1092,14 @@ class _McpPageState extends State<McpPage> {
                   dense: true,
                   contentPadding: EdgeInsets.zero,
                   leading: const Icon(Icons.bug_report_outlined, size: 20),
-                  title: Text('调试会话 ${s.id}'),
+                  title: Text(AppLocalizations.of(context)!.mcpDebugSession(s.id)),
                   subtitle: Text(s.note.isNotEmpty ? s.note : s.deviceId),
                   trailing: TextButton(
                     onPressed: () async {
                       await _localApi.endMcpAiSession(s.id);
                       await _refresh();
                     },
-                    child: const Text('结束'),
+                    child: Text(AppLocalizations.of(context)!.mcpEndBtn),
                   ),
                 ),
               ),
@@ -1100,15 +1112,15 @@ class _McpPageState extends State<McpPage> {
                 OutlinedButton.icon(
                   onPressed: _openDevicesSheet,
                   icon: const Icon(Icons.devices_rounded, size: 16),
-                  label: Text('管理设备 (${ai.devices.length})'),
+                  label: Text(AppLocalizations.of(context)!.mcpManageDevicesCount(ai.devices.length)),
                 ),
                 OutlinedButton.icon(
                   onPressed: _openAiRulesAndChangesSheet,
                   icon: const Icon(Icons.rule_rounded, size: 16),
                   label: Text(
                     ai.changes > 0
-                        ? '独立规则 / 还原 (${ai.changes})'
-                        : '独立规则 / 还原',
+                        ? AppLocalizations.of(context)!.mcpIndepRulesChanges(ai.changes)
+                        : AppLocalizations.of(context)!.mcpIndepRulesShort,
                   ),
                 ),
               ],
@@ -1132,7 +1144,7 @@ class _McpPageState extends State<McpPage> {
               children: [
                 Expanded(
                   child: Text(
-                    '可用工具（${st.tools.length}）',
+                    AppLocalizations.of(context)!.mcpToolsSec(st.tools.length),
                     style: const TextStyle(fontWeight: FontWeight.w700),
                   ),
                 ),
@@ -1140,13 +1152,13 @@ class _McpPageState extends State<McpPage> {
                   TextButton(
                     onPressed: () =>
                         setState(() => _toolsExpanded = !_toolsExpanded),
-                    child: Text(_toolsExpanded ? '收起' : '展开全部'),
+                    child: Text(_toolsExpanded ? AppLocalizations.of(context)!.wsCollapse : AppLocalizations.of(context)!.uiKitExpandAll),
                   ),
               ],
             ),
             const SizedBox(height: 6),
             if (st.tools.isEmpty)
-              const Text('（没有可用工具）', style: TextStyle(fontSize: 12.5))
+              Text(AppLocalizations.of(context)!.mcpNoTools, style: const TextStyle(fontSize: 12.5))
             else
               Wrap(
                 spacing: 6,
@@ -1187,7 +1199,7 @@ class _McpPageState extends State<McpPage> {
               children: [
                 Expanded(
                   child: Text(
-                    '调用台账（${st.audit.length}）',
+                    AppLocalizations.of(context)!.mcpAuditSec(st.audit.length),
                     style: const TextStyle(fontWeight: FontWeight.w700),
                   ),
                 ),
@@ -1198,14 +1210,14 @@ class _McpPageState extends State<McpPage> {
                           await _localApi.clearMcpAudit();
                           await _refresh();
                         },
-                  child: const Text('清空'),
+                  child: Text(AppLocalizations.of(context)!.commonClear),
                 ),
               ],
             ),
             if (st.audit.isEmpty)
-              const Padding(
+              Padding(
                 padding: EdgeInsets.symmetric(vertical: 8),
-                child: Text('暂无调用记录', style: TextStyle(fontSize: 12.5)),
+                child: Text(AppLocalizations.of(context)!.mcpNoAudit, style: const TextStyle(fontSize: 12.5)),
               )
             else
               ...st.audit.reversed.take(50).map((a) {

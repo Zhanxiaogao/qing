@@ -5,6 +5,8 @@ import '../theme/qing_theme.dart';
 import '../widgets/confirm_dialog.dart';
 import '../widgets/glass_nav_bar.dart';
 import '../widgets/qing_ui_kit.dart';
+import '../l10n/generated/app_localizations.dart';
+import '../state/locale_controller.dart';
 
 /// SSL 代理策略与 Pinning 自动绕过管理页（`/api/sslproxying` & `/api/sslproxying/autobypass`）。
 class SslProxyingPage extends StatefulWidget {
@@ -46,7 +48,7 @@ class _SslProxyingPageState extends State<SslProxyingPage> {
       setState(() {
         _loading = false;
         _loaded = false;
-        _loadError = '无法读取 SSL 代理策略，已锁定写入以防覆盖旧配置。';
+        _loadError = AppLocalizations.of(context)!.sslProxyingLoadErrLock;
       });
       return;
     }
@@ -63,7 +65,7 @@ class _SslProxyingPageState extends State<SslProxyingPage> {
     final err = await widget.ctrl.api.saveSSLProxying(_cfg);
     if (!mounted) return err == null;
     if (err != null) {
-      _snack('保存 SSL 策略失败：$err');
+      _snack(AppLocalizations.of(context)!.sslProxyingSaveErr(err));
       return false;
     }
     return true;
@@ -98,22 +100,22 @@ class _SslProxyingPageState extends State<SslProxyingPage> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   QingSheetHeader(
-                    title: existing == null ? '新建 SSL 代理策略' : '编辑 SSL 代理策略',
-                    subtitle: '支持通配符 *.example.com 与 IP',
+                    title: existing == null ? AppLocalizations.of(ctx)!.sslProxyingNewPolicy : AppLocalizations.of(ctx)!.sslProxyingEditPolicy,
+                    subtitle: AppLocalizations.of(ctx)!.sslProxyingPolicySub,
                   ),
                   const SizedBox(height: 12),
                   TextField(
                     controller: nameCtrl,
-                    decoration: const InputDecoration(
-                      labelText: '策略名称',
+                    decoration: InputDecoration(
+                      labelText: AppLocalizations.of(ctx)!.sslProxyingPolicyName,
                       isDense: true,
                     ),
                   ),
                   const SizedBox(height: 10),
                   QingSegmentedTabs<String>(
-                    items: const [
-                      ('exclude', '排除（命中绕行）'),
-                      ('include', '包含（仅命中解密）'),
+                    items: [
+                      ('exclude', AppLocalizations.of(ctx)!.sslProxyingModeExclude),
+                      ('include', AppLocalizations.of(ctx)!.sslProxyingModeInclude),
                     ],
                     selected: mode,
                     onChanged: (v) => setSheetState(() => mode = v),
@@ -124,8 +126,8 @@ class _SslProxyingPageState extends State<SslProxyingPage> {
                     minLines: 4,
                     maxLines: 10,
                     style: const TextStyle(fontSize: 12.5, fontFamily: 'monospace'),
-                    decoration: const InputDecoration(
-                      labelText: '域名规则（每行一条）',
+                    decoration: InputDecoration(
+                      labelText: AppLocalizations.of(ctx)!.sslProxyingDomainRules,
                       hintText: '*.apple.com\n*.bank.example.com',
                       alignLabelWithHint: true,
                     ),
@@ -134,7 +136,7 @@ class _SslProxyingPageState extends State<SslProxyingPage> {
                   SwitchListTile(
                     contentPadding: EdgeInsets.zero,
                     dense: true,
-                    title: const Text('静默绕行（绕行流量不进列表）'),
+                    title: Text(AppLocalizations.of(ctx)!.sslProxyingSilentBypass),
                     value: silent,
                     onChanged: (v) => setSheetState(() => silent = v),
                   ),
@@ -155,13 +157,13 @@ class _SslProxyingPageState extends State<SslProxyingPage> {
                             .toList();
                         if (name.isEmpty) {
                           ScaffoldMessenger.of(ctx).showSnackBar(
-                            const SnackBar(content: Text('请填写策略名称')),
+                            SnackBar(content: Text(AppLocalizations.of(ctx)!.sslProxyingErrNeedName)),
                           );
                           return;
                         }
                         if (rules.isEmpty) {
                           ScaffoldMessenger.of(ctx).showSnackBar(
-                            const SnackBar(content: Text('请至少填写一条域名规则')),
+                            SnackBar(content: Text(AppLocalizations.of(ctx)!.sslProxyingErrNeedRule)),
                           );
                           return;
                         }
@@ -177,7 +179,7 @@ class _SslProxyingPageState extends State<SslProxyingPage> {
                           ),
                         );
                       },
-                      child: const Text('保存策略'),
+                      child: Text(AppLocalizations.of(ctx)!.sslProxyingSavePolicyBtn),
                     ),
                   ),
                 ],
@@ -199,14 +201,14 @@ class _SslProxyingPageState extends State<SslProxyingPage> {
         _cfg.index = _cfg.profiles.length - 1;
       }
     });
-    if (await _saveCfg()) _snack('已保存 SSL 策略「${saved.name}」');
+    if (await _saveCfg()) _snack(LocaleController.currentL10n.sslProxyingSavedPolicyNamed(saved.name));
   }
 
   Future<void> _deleteProfile(SSLProxyingProfile p) async {
     final ok = await showDangerConfirmDialog(
       context,
-      title: '删除 SSL 策略',
-      message: '确定删除策略「${p.name}」吗？',
+      title: AppLocalizations.of(context)!.sslProxyingDeleteTitle,
+      message: AppLocalizations.of(context)!.sslProxyingDeleteMsg(p.name),
     );
     if (!ok || !mounted) return;
     final idx = _cfg.profiles.indexOf(p);
@@ -238,7 +240,7 @@ class _SslProxyingPageState extends State<SslProxyingPage> {
       length: 2,
       child: Scaffold(
         appBar: AppBar(
-          title: const Text('SSL 代理与自动绕过'),
+          title: Text(AppLocalizations.of(context)!.sslProxyingTitle),
           actions: [
             if (_loaded)
               Switch(
@@ -252,15 +254,15 @@ class _SslProxyingPageState extends State<SslProxyingPage> {
                 },
               ),
             IconButton(
-              tooltip: '刷新',
+              tooltip: AppLocalizations.of(context)!.commonRefresh,
               icon: const Icon(Icons.refresh_rounded),
               onPressed: _load,
             ),
           ],
           bottom: TabBar(
             tabs: [
-              const Tab(text: '代理策略'),
-              Tab(text: '自动绕过 (${_bypasses.length})'),
+              Tab(text: AppLocalizations.of(context)!.sslProxyingTabPolicy),
+              Tab(text: AppLocalizations.of(context)!.sslProxyingTabBypassCount(_bypasses.length)),
             ],
           ),
         ),
@@ -271,7 +273,7 @@ class _SslProxyingPageState extends State<SslProxyingPage> {
                 foregroundColor: inkOnAccent(accent),
                 onPressed: () => _openProfileEditor(),
                 icon: const Icon(Icons.add_rounded),
-                label: const Text('新建策略', style: TextStyle(fontWeight: FontWeight.w700)),
+                label: Text(AppLocalizations.of(context)!.sslProxyingNewPolicyBtn, style: const TextStyle(fontWeight: FontWeight.w700)),
               )
             : null,
         body: _loading
@@ -279,13 +281,13 @@ class _SslProxyingPageState extends State<SslProxyingPage> {
             : !_loaded
                 ? QingEmptyState(
                     icon: Icons.error_outline_rounded,
-                    title: '加载失败',
+                    title: AppLocalizations.of(context)!.sslProxyingLoadFail,
                     subtitle: _loadError ?? '',
                     actions: [
                       FilledButton.tonalIcon(
                         onPressed: _load,
                         icon: const Icon(Icons.refresh_rounded, size: 18),
-                        label: const Text('重试'),
+                        label: Text(AppLocalizations.of(context)!.commonRetry),
                       ),
                     ],
                   )
@@ -309,8 +311,8 @@ class _SslProxyingPageState extends State<SslProxyingPage> {
             children: [
               SwitchListTile(
                 dense: true,
-                title: const Text('TLS 拒认自动临时绕行'),
-                subtitle: const Text('客户端因证书固定拒认 MITM 证书时自动绕过'),
+                title: Text(AppLocalizations.of(context)!.sslProxyingAutoReject),
+                subtitle: Text(AppLocalizations.of(context)!.sslProxyingAutoRejectSub),
                 value: _cfg.autoBypassOnFail,
                 onChanged: (v) async {
                   setState(() => _cfg.autoBypassOnFail = v);
@@ -320,8 +322,8 @@ class _SslProxyingPageState extends State<SslProxyingPage> {
               const Divider(height: 1),
               SwitchListTile(
                 dense: true,
-                title: const Text('静默断连检测（疑似 Pinning）'),
-                subtitle: const Text('短窗内多次握手后立即断连时触发临时绕行'),
+                title: Text(AppLocalizations.of(context)!.sslProxyingSilentDrop),
+                subtitle: Text(AppLocalizations.of(context)!.sslProxyingSilentDropSub),
                 value: _cfg.autoBypassSilentPin,
                 onChanged: _cfg.autoBypassOnFail
                     ? (v) async {
@@ -333,8 +335,8 @@ class _SslProxyingPageState extends State<SslProxyingPage> {
               const Divider(height: 1),
               SwitchListTile(
                 dense: true,
-                title: const Text('同父域多子域联动绕行 (*.parent)'),
-                subtitle: const Text('多子域同时被拒认时晋升父域通配绕行'),
+                title: Text(AppLocalizations.of(context)!.sslProxyingPromoteWild),
+                subtitle: Text(AppLocalizations.of(context)!.sslProxyingPromoteWildSub),
                 value: _cfg.autoBypassPromoteParent,
                 onChanged: _cfg.autoBypassOnFail
                     ? (v) async {
@@ -347,7 +349,7 @@ class _SslProxyingPageState extends State<SslProxyingPage> {
           ),
         ),
         const SizedBox(height: 12),
-        QingSectionHeader(title: '域名策略配置 (${_cfg.profiles.length})'),
+        QingSectionHeader(title: AppLocalizations.of(context)!.sslProxyingSecProfiles(_cfg.profiles.length)),
         const SizedBox(height: 6),
         for (var i = 0; i < _cfg.profiles.length; i++) ...[
           Builder(builder: (_) {
@@ -376,7 +378,7 @@ class _SslProxyingPageState extends State<SslProxyingPage> {
                     ),
                     const SizedBox(width: 6),
                     QingBadgeTag(
-                      text: p.mode == 'include' ? '仅包含' : '排除绕行',
+                      text: p.mode == 'include' ? AppLocalizations.of(context)!.sslProxyingBadgeInclude : AppLocalizations.of(context)!.sslProxyingBadgeExclude,
                       color: p.mode == 'include'
                           ? const Color(0xFF16A34A)
                           : const Color(0xFFD97706),
@@ -384,7 +386,7 @@ class _SslProxyingPageState extends State<SslProxyingPage> {
                   ],
                 ),
                 subtitle: Text(
-                  p.internal ? '内置只读策略' : '${p.rules.length} 条规则：${p.rules.take(3).join(", ")}',
+                  p.internal ? AppLocalizations.of(context)!.sslProxyingInternalReadonly : AppLocalizations.of(context)!.sslProxyingRulesPreview(p.rules.length, p.rules.take(3).join(', ')),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(fontSize: 11.8),
@@ -400,11 +402,11 @@ class _SslProxyingPageState extends State<SslProxyingPage> {
                           if (act == 'edit') _openProfileEditor(p);
                           if (act == 'del') _deleteProfile(p);
                         },
-                        itemBuilder: (_) => const [
-                          PopupMenuItem(value: 'edit', child: Text('编辑')),
+                        itemBuilder: (_) => [
+                          PopupMenuItem(value: 'edit', child: Text(AppLocalizations.of(context)!.commonEdit)),
                           PopupMenuItem(
                             value: 'del',
-                            child: Text('删除', style: TextStyle(color: Color(0xFFDC2626))),
+                            child: Text(AppLocalizations.of(context)!.commonDelete, style: const TextStyle(color: Color(0xFFDC2626))),
                           ),
                         ],
                       ),
@@ -418,10 +420,10 @@ class _SslProxyingPageState extends State<SslProxyingPage> {
 
   Widget _buildAutoBypassTab(BuildContext context) {
     if (_bypasses.isEmpty) {
-      return const QingEmptyState(
+      return QingEmptyState(
         icon: Icons.verified_user_outlined,
-        title: '暂无自动绕过域名',
-        subtitle: '开启「TLS 拒认自动临时绕行」后，触发证书固定的域名会实时出现在这里。',
+        title: AppLocalizations.of(context)!.sslProxyingBypassEmptyTitle,
+        subtitle: AppLocalizations.of(context)!.sslProxyingBypassEmptySub,
       );
     }
     return ListView(
@@ -433,22 +435,22 @@ class _SslProxyingPageState extends State<SslProxyingPage> {
             onPressed: () async {
               final ok = await showDangerConfirmDialog(
                 context,
-                title: '清空临时绕过表',
-                message: '确定清空全部 ${_bypasses.length} 条临时绕过域名吗？',
-                confirmLabel: '全部清空',
+                title: AppLocalizations.of(context)!.sslProxyingClearBypassTitle,
+                message: AppLocalizations.of(context)!.sslProxyingClearBypassMsg(_bypasses.length),
+                confirmLabel: AppLocalizations.of(context)!.historyStorageClearAllBtn,
               );
               if (!ok || !mounted) return;
               final cleared = await widget.ctrl.api.clearSSLAutoBypass();
               if (!mounted) return;
               if (cleared) {
-                _snack('已清空临时绕过表');
+                _snack(LocaleController.currentL10n.sslProxyingBypassCleared);
                 await _load();
               } else {
-                _snack('清空临时绕过表失败');
+                _snack(LocaleController.currentL10n.sslProxyingBypassClearFail);
               }
             },
             icon: const Icon(Icons.delete_sweep_outlined, size: 17),
-            label: const Text('清空全部临时绕过'),
+            label: Text(AppLocalizations.of(context)!.sslProxyingClearAllBypassBtn),
           ),
         ),
         for (final e in _bypasses)
@@ -466,7 +468,7 @@ class _SslProxyingPageState extends State<SslProxyingPage> {
                 ),
               ),
               subtitle: Text(
-                '${e.reason.isNotEmpty ? e.reason : e.triggerKind} · 命中 ${e.hitCount} 次 · 绕过 ${e.bypassCount} 次',
+                AppLocalizations.of(context)!.sslProxyingBypassMeta(e.reason.isNotEmpty ? e.reason : e.triggerKind, e.hitCount, e.bypassCount),
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
                 style: const TextStyle(fontSize: 11.5),
@@ -479,7 +481,7 @@ class _SslProxyingPageState extends State<SslProxyingPage> {
                       deviceId: e.deviceId,
                     );
                     if (mounted) {
-                      _snack(err ?? '已晋升为永久排除规则');
+                      _snack(err ?? LocaleController.currentL10n.sslProxyingPromotedOk);
                       await _load();
                     }
                   } else if (act == 'remove') {
@@ -490,9 +492,9 @@ class _SslProxyingPageState extends State<SslProxyingPage> {
                     if (mounted) await _load();
                   }
                 },
-                itemBuilder: (_) => const [
-                  PopupMenuItem(value: 'promote', child: Text('转为永久排除规则')),
-                  PopupMenuItem(value: 'remove', child: Text('移除（恢复解密）')),
+                itemBuilder: (_) => [
+                  PopupMenuItem(value: 'promote', child: Text(AppLocalizations.of(context)!.sslProxyingMenuPromote)),
+                  PopupMenuItem(value: 'remove', child: Text(AppLocalizations.of(context)!.sslProxyingMenuRemoveBypass)),
                 ],
               ),
             ),
