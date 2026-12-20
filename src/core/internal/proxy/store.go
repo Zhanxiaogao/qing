@@ -271,12 +271,9 @@ func (s *Server) publishStarted(f *Flow) {
 	if f == nil || f.Hidden {
 		return
 	}
-	snap := *f
-	if len(f.ReqHeaders) > 0 {
-		snap.ReqHeaders = append([][2]string(nil), f.ReqHeaders...)
-	}
+	snap := cloneFlow(f)
 	snap.Pending = true
-	s.publish(&snap)
+	s.publish(snap)
 }
 
 // finishPending 是「进行中」的兜底：handler 返回时如果这条会话在库里**仍是**进行中

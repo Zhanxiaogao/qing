@@ -258,19 +258,22 @@ func TestCaptureReliability_InsecureUpstreamRecordsCertWarning(t *testing.T) {
 		t.Fatalf("status=%d body=%q，期望 200/self-signed-ok", resp.StatusCode, string(body))
 	}
 
-	var matchedID string
-	for _, f := range s.Flows() {
-		if strings.Contains(f.Path, "/cert-warn-test") {
-			matchedID = f.ID
+	var matched *Flow
+	deadline := time.Now().Add(2 * time.Second)
+	for time.Now().Before(deadline) {
+		for _, f := range s.Flows() {
+			if strings.Contains(f.Path, "/cert-warn-test") && !f.Pending {
+				matched = s.FlowByID(f.ID)
+				break
+			}
+		}
+		if matched != nil && !matched.Pending {
 			break
 		}
+		time.Sleep(10 * time.Millisecond)
 	}
-	if matchedID == "" {
-		t.Fatal("未找到记录的 Flow")
-	}
-	matched := s.FlowByID(matchedID)
 	if matched == nil {
-		t.Fatalf("FlowByID(%s) 返回 nil", matchedID)
+		t.Fatal("未找到已完成发布的 Flow")
 	}
 	if matched.TLS == nil || matched.TLS.CertWarning == "" {
 		t.Fatalf("放行自签证书时应在 Flow.TLS.CertWarning 记录告警，实际 TLS=%+v", matched.TLS)
