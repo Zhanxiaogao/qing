@@ -194,14 +194,11 @@ export function showTip(node: Element, x: number, y: number): void {
   }
   if (!txt.trim()) return;
   const t = tipEl();
-  fillText(t, txt);
   const qplat = (window as unknown as { QPLAT?: { formatShortcut?: (s: string) => string; formatShortcutText?: (s: string) => string } }).QPLAT;
-  if (qplat && typeof qplat.formatShortcutText === 'function' && span.textContent) {
-    // Only replace when no URL split nodes were inserted, to keep <wbr> intact.
-    if (span.childNodes.length === 1 && span.childNodes[0].nodeType === Node.TEXT_NODE) {
-      span.textContent = qplat.formatShortcutText(span.textContent);
-    }
-  }
+  const formattedTxt = (qplat && typeof qplat.formatShortcutText === 'function' && !/https?:\/\//i.test(txt))
+    ? qplat.formatShortcutText(txt)
+    : txt;
+  fillText(t, formattedTxt);
   if (node.getAttribute && node.getAttribute('data-tip-k')) {
     const k = document.createElement('span');
     k.className = 'tt-k';

@@ -281,14 +281,11 @@ func (a *Server) menuUpstreamSnapshot(cfg Config) MenuUpstreamSnapshot {
 
 	activeID := strings.TrimSpace(cfg.UpstreamProxyActiveID)
 	presets := make([]MenuUpstreamPreset, 0, len(cfg.UpstreamProxyPresets))
-	for i, p := range cfg.UpstreamProxyPresets {
+	for _, p := range cfg.UpstreamProxyPresets {
 		u := strings.TrimSpace(p.URL)
 		name := strings.TrimSpace(p.Name)
 		if name == "" {
 			name = u
-		}
-		if name == "" {
-			name = ""
 		}
 		active := false
 		if enabled {
