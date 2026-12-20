@@ -5,7 +5,7 @@
 </p>
 
 <p align="center">
-  <img alt="Release" src="https://img.shields.io/badge/release-v1.1.0-fcb334?style=flat-square">
+  <img alt="Release" src="https://img.shields.io/badge/release-v1.2.0-fcb334?style=flat-square">
   <img alt="Platforms" src="https://img.shields.io/badge/platforms-Windows%20%7C%20macOS%20%7C%20Android-2b2d34?style=flat-square">
   <img alt="License" src="https://img.shields.io/badge/license-MIT-4ade80?style=flat-square">
 </p>
