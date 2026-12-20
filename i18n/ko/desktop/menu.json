@@ -1,4 +1,5 @@
 {
+  "desktop.menu.action_fail": "실행 실패: {msg}",
   "desktop.menu.cert": "인증서",
   "desktop.menu.cert.exp_crt": "CA 공개 인증서 (.crt)",
   "desktop.menu.cert.exp_mobileconfig": "iOS 프로파일 (.mobileconfig)",

@@ -2503,6 +2503,7 @@
   "ma.wild_btn_tip": "配列全要素を一括変更",
   "ma.wild_tip": "配列ワイルドカード [*] 対応",
   "ma.wrong_mode": "リライト画面が変更モードではありません",
+  "menu.action_fail": "実行に失敗しました: {msg}",
   "menu.cert": "証明書",
   "menu.cert.exp_crt": "CA 公開証明書 (.crt)",
   "menu.cert.exp_mobileconfig": "iOS プロファイル (.mobileconfig)",

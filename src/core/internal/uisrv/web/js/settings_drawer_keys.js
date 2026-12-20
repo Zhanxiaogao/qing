@@ -865,6 +865,7 @@ async function syncSysProxyState(force){
     // 顶栏地球图标、「代理」菜单都从这里取，不再依赖设置里的 checkbox。
     // 注：后端仍会返回 systemProxyDrift，只是界面不再呈现。
     sysProxyOn = !!actual;
+    if(typeof window.__qingScheduleMacMenuStateSync === 'function') window.__qingScheduleMacMenuStateSync();
     if(typeof refreshQuickIcons === 'function') refreshQuickIcons();
     return actual;
   }catch(e){ return undefined; }
@@ -930,6 +931,7 @@ async function setSystemProxy(enable){
   // （需求1）：系统代理开关已不在设置面板里，状态改由模块变量 sysProxyOn 承载。
   const prev = sysProxyOn;
   sysProxyOn = !!enable;
+  if(typeof window.__qingScheduleMacMenuStateSync === 'function') window.__qingScheduleMacMenuStateSync();
   try{
     const res = await coreFetch(CORE + '/api/systemproxy', {
       method:'POST', headers:{'Content-Type':'application/json'},
@@ -940,10 +942,12 @@ async function setSystemProxy(enable){
       toast(enable ? t(d.autoSwitchedWeb ? 'cap.sysproxy_auto_web' : 'cap.sysproxy_on') : t('cap.sysproxy_off'));
     } else {
       sysProxyOn = prev;
+      if(typeof window.__qingScheduleMacMenuStateSync === 'function') window.__qingScheduleMacMenuStateSync();
       toast(d.error || t('cap.sysproxy_fail'));
     }
   }catch(e){
     sysProxyOn = prev;
+    if(typeof window.__qingScheduleMacMenuStateSync === 'function') window.__qingScheduleMacMenuStateSync();
     toast(t('cap.sysproxy_fail_msg', { msg: coreErrText(e) }));
   }
   if(typeof refreshQuickIcons === 'function') refreshQuickIcons();

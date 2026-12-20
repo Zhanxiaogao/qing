@@ -2503,6 +2503,7 @@
   "ma.wild_btn_tip": "Modify all array elements",
   "ma.wild_tip": "Supports array wildcard [*]",
   "ma.wrong_mode": "Rewrite editor is not in Modify mode",
+  "menu.action_fail": "Action failed: {msg}",
   "menu.cert": "Certificates",
   "menu.cert.exp_crt": "Export CA Public Cert (.crt)",
   "menu.cert.exp_mobileconfig": "Export iOS Profile (.mobileconfig)",

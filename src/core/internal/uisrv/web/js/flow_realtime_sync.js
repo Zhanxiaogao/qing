@@ -145,6 +145,7 @@ function setCapturePerf(id){
   if(!lv) return false;
   capturePerf = id;
   try{ localStorage.setItem(CAPTURE_PERF_KEY, id); }catch(e){}
+  if(typeof window.__qingScheduleMacMenuStateSync === 'function') window.__qingScheduleMacMenuStateSync();
   toast(QI18N.t('fr.perf_toast', { label: lv.label, hint: lv.hint }));
   return true;
 }

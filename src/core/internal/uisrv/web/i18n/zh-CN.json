@@ -2503,6 +2503,7 @@
   "ma.wild_btn_tip": "批量修改数组所有元素",
   "ma.wild_tip": "支持数组通配 [*]",
   "ma.wrong_mode": "当前重写详情窗不处于修改请求/修改响应模式",
+  "menu.action_fail": "执行失败：{msg}",
   "menu.cert": "证书",
   "menu.cert.exp_crt": "导出CA公钥证书(.crt)",
   "menu.cert.exp_mobileconfig": "导出iOS描述文件(.mobileconfig)",

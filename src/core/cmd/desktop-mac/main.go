@@ -135,6 +135,8 @@ func main() {
 	platform.setLocaleProvider(api.EffectiveLocale)
 	uisrv.SetShellOps(mgr)
 	uisrv.SetShellDragZoomOps(platform)
+	menuStore := newMacMenuStateStore()
+	uisrv.SetShellMenuStateOps(menuStore)
 
 	uisrv.SetSaveFileHook(newSaveFileHook(app, platform.activeWindow, api.EffectiveLocale))
 	uisrv.SetOpenFileHook(newOpenFileHook(app, platform.activeWindow, api.EffectiveLocale))
@@ -145,13 +147,16 @@ func main() {
 		mgr.Open("openSettingsWindow", "")
 	}))
 	api.SetOnLocaleChange(func(effective string) {
-		app.Menu.SetApplicationMenu(buildMacAppMenu(app, effective, func() {
-			mgr.Open("openSettingsWindow", "")
-		}))
+		if !refreshNativeMacMenu(effective) {
+			app.Menu.SetApplicationMenu(buildMacAppMenu(app, effective, func() {
+				mgr.Open("openSettingsWindow", "")
+			}))
+		}
 		platform.applyLocale(effective)
 	})
 	app.Event.OnApplicationEvent(events.Mac.ApplicationDidFinishLaunching, func(_ *application.ApplicationEvent) {
 		sysproc.SetNativeIconMainThreadRunner(application.InvokeSync)
+		installNativeMacMenu(api, mgr, platform, menuStore)
 	})
 	app.Event.OnApplicationEvent(events.Mac.ApplicationShouldHandleReopen, func(_ *application.ApplicationEvent) {
 		go platform.reopenMainWindow()
@@ -201,6 +206,18 @@ func main() {
 		for effective := range themeCh {
 			platform.applyThemeBackground(effective)
 			uisrv.InvalidateSystemTheme()
+		}
+	}()
+
+	// 配置域变更订阅：proxy / sysproxy / network 变动时异步刷新系统代理真实状态缓存。
+	cfgDomCh, unsubCfgDom := api.SubscribeConfigDomain()
+	defer unsubCfgDom()
+	go func() {
+		for dom := range cfgDomCh {
+			switch dom {
+			case "proxy", "sysproxy", "network":
+				menuStore.SetSysProxyActual(api.SystemProxyActual())
+			}
 		}
 	}()
 

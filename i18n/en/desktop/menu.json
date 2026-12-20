@@ -1,4 +1,5 @@
 {
+  "desktop.menu.action_fail": "Action failed: {msg}",
   "desktop.menu.cert": "Certificates",
   "desktop.menu.cert.exp_crt": "Export CA Public Cert (.crt)",
   "desktop.menu.cert.exp_mobileconfig": "Export iOS Profile (.mobileconfig)",

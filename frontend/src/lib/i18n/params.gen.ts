@@ -437,6 +437,7 @@ export interface I18nParams {
   'ma.sample_no_side': { side: string | number };
   'ma.syntax_err_n': { n: string | number };
   'ma.title_side': { side: string | number };
+  'menu.action_fail': { msg: string | number };
   'menu.file.quit_fail': { msg: string | number };
   'mr.desktop_only_kind': { kind: string | number };
   'mr.disabled_named': { name: string | number };

@@ -1,4 +1,7 @@
 {
+  "desktop.menu.action_fail": {
+    "desc": "macOS 原生菜单动作执行失败提示"
+  },
   "desktop.menu.cert": {
     "desc": "顶栏菜单：证书"
   },

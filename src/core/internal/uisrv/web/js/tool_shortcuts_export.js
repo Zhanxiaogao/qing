@@ -166,6 +166,12 @@ function menuCfgRedrawOpen(){
 function bindMenuBarCfgRefresh(){
   if(window.__menuCfgBound) return;
   window.__menuCfgBound = true;
+  if(window.QPLAT && typeof QPLAT.isMacShell === 'function' && QPLAT.isMacShell()){
+    menuCfgRefresh().then(()=>{
+      if(typeof window.__qingScheduleMacMenuStateSync === 'function') window.__qingScheduleMacMenuStateSync();
+    }).catch(()=>{});
+    return;
+  }
   document.addEventListener('click', (e)=>{
     const btn = e.target.closest('#menuBar .menuitem');
     if(!btn) return;

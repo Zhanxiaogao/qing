@@ -1,4 +1,5 @@
 {
+  "desktop.menu.action_fail": "執行失敗：{msg}",
   "desktop.menu.cert": "憑證",
   "desktop.menu.cert.exp_crt": "匯出 CA 公鑰憑證(.crt)",
   "desktop.menu.cert.exp_mobileconfig": "匯出 iOS 描述檔(.mobileconfig)",

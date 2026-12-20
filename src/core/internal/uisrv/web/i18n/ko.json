@@ -2503,6 +2503,7 @@
   "ma.wild_btn_tip": "배열 모든 요소 일괄 수정",
   "ma.wild_tip": "배열 와일드카드 [*] 지원",
   "ma.wrong_mode": "리라이트 창이 수정 모드가 아님",
+  "menu.action_fail": "실행 실패: {msg}",
   "menu.cert": "인증서",
   "menu.cert.exp_crt": "CA 공개 인증서 (.crt)",
   "menu.cert.exp_mobileconfig": "iOS 프로파일 (.mobileconfig)",

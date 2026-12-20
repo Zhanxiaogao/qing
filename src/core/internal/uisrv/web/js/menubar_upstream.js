@@ -113,16 +113,7 @@ const MENU_DEFS = {
     // 但该值在首次点开菜单前可能是 undefined ⇒ !undefined = true ⇒ 永远只能「开始」，
     // 抓包中再点也不会暂停。改成**点的时候现取**（/api/proxy/config），拿不到才退回缓存。
     { scId:'debug.capture', get t(){ return t('menu.debug.run'); }, k:'Ctrl+G', tick:()=>!!menuCfg().capturing, keepOpen:true,
-      act:()=>{
-        const cached = menuCfg().capturing;
-        return fetch(CORE + '/api/proxy/config', { cache:'no-store' })
-          .then(r => r.ok ? r.json() : null)
-          .then(j => {
-            const cur = (j && typeof j.capturing === 'boolean') ? j.capturing : !!cached;
-            return setCapturing(!cur);
-          })
-          .catch(()=> setCapturing(!cached));
-      } },
+      act:()=>toggleCapturingFresh() },
     { scId:'debug.sslWin', get t(){ return t('menu.debug.ssl'); }, k:'Ctrl+Alt+P', act:()=>openSSLWindowIfSupported() },
     { sep:true },
     { get t(){ return ruleSubTitle('mirror'); }, dot:()=>ruleEngineEnabled('mirror'), subSource:()=>ruleSubItems('mirror'), onSub:(id)=>ruleSubAction('mirror', id) },
@@ -408,6 +399,7 @@ function recentFilesLoad(){
 }
 function recentFilesSave(arr){
   try{ localStorage.setItem(RECENT_FILES_KEY, JSON.stringify(arr.slice(0, RECENT_FILES_MAX))); }catch(e){}
+  scheduleMacMenuStateSync();
 }
 // recentFilesPush 在导入成功后调用（path 是用户选的绝对路径）。
 function recentFilesPush(path, name){
@@ -418,6 +410,7 @@ function recentFilesPush(path, name){
 }
 function recentFilesClear(){
   try{ localStorage.removeItem(RECENT_FILES_KEY); }catch(e){}
+  scheduleMacMenuStateSync();
   toast(t('recent.cleared'));
 }
 function isAbsPath(p){ return /^(?:[a-zA-Z]:[\\/]|\\\\|\/)/.test(String(p || '')); }
@@ -737,6 +730,7 @@ function toggleSideBar(){
     }
     try{ localStorage.setItem(HIST_PANE_KEY, ''); }catch(e){}
     try{ localStorage.setItem(SYNC_KEY, String(Date.now())); }catch(e){}
+    scheduleMacMenuStateSync();
     return;
   }
   // 全关着：优先恢复最近打开过的面板，无记录给工作台
@@ -744,11 +738,12 @@ function toggleSideBar(){
   try{
     v = (typeof HIST_LAST_PANE_KEY === 'string' ? localStorage.getItem(HIST_LAST_PANE_KEY) : '') || localStorage.getItem(HIST_PANE_KEY) || '';
   }catch(e){}
-  if(v === 'history'){ toggleHistoryPane(true); return; }
-  if(v === 'collections'){ toggleCollectionsPane(true); return; }
-  if(v === 'envs'){ toggleEnvsPane(true); return; }
-  if(v === 'stats'){ toggleStatsPane(true); return; }
+  if(v === 'history'){ toggleHistoryPane(true); scheduleMacMenuStateSync(); return; }
+  if(v === 'collections'){ toggleCollectionsPane(true); scheduleMacMenuStateSync(); return; }
+  if(v === 'envs'){ toggleEnvsPane(true); scheduleMacMenuStateSync(); return; }
+  if(v === 'stats'){ toggleStatsPane(true); scheduleMacMenuStateSync(); return; }
   toggleWorkbench(true);
+  scheduleMacMenuStateSync();
 }
 
 // switchToolRail 切换左侧工具轨面板。
@@ -764,6 +759,155 @@ function switchToolRail(which){
 // 都是**内核配置**，前端 state 里没有副本（历史代码一律现拉 /api/proxy/config）。
 // 菜单是同步渲染的，所以这里做一层缓存：打开菜单时同步读缓存，同时后台刷新再重绘。
 let _menuCfg = null;
+function toggleCapturingFresh(){
+  const cached = menuCfg().capturing;
+  return fetch(CORE + '/api/proxy/config', { cache:'no-store' })
+    .then(r => r.ok ? r.json() : null)
+    .then(j => {
+      const cur = (j && typeof j.capturing === 'boolean') ? j.capturing : !!cached;
+      return setCapturing(!cur);
+    })
+    .catch(()=> setCapturing(!cached));
+}
+
+let _macMenuSyncTimer = null;
+let _macMenuStateObserver = null;
+
+function _hasMacMenuSyncBridge(){
+  return !!(window.__qingMacShell && typeof window.__qingMacShell.syncMenuState === 'function');
+}
+
+function scheduleMacMenuStateSync(){
+  if(!_hasMacMenuSyncBridge()) return;
+  if(_macMenuSyncTimer) clearTimeout(_macMenuSyncTimer);
+  _macMenuSyncTimer = setTimeout(()=>{
+    _macMenuSyncTimer = null;
+    if(!_hasMacMenuSyncBridge()) return;
+    try{
+      window.__qingMacShell.syncMenuState({
+        sidebarOpen: !!(typeof sideBarOpenName === 'function' && sideBarOpenName()),
+        layout: (typeof state === 'object' && state && state.layout) ? state.layout : 'horizontal',
+        zen: !!(typeof zenOn !== 'undefined' && zenOn),
+        turbo: (typeof capturePerf !== 'undefined' && capturePerf === 'low'),
+        sysProxyOn: (typeof sysProxyOn !== 'undefined') ? !!sysProxyOn : undefined,
+        recentFiles: recentFilesLoad().map(x => ({
+          path: String(x.path || ''),
+          name: String(x.name || x.path || ''),
+          abs: isAbsPath(x.path),
+        })),
+      });
+    }catch(e){}
+  }, 50);
+}
+window.__qingScheduleMacMenuStateSync = scheduleMacMenuStateSync;
+
+function installMacMenuStateObserver(){
+  if(_macMenuStateObserver || !_hasMacMenuSyncBridge() || typeof MutationObserver !== 'function') return;
+  const obs = new MutationObserver(()=>{ scheduleMacMenuStateSync(); });
+  ['workPane', 'collPane', 'envPane', 'statsPane', 'histPane'].forEach(id => {
+    const el = document.getElementById(id);
+    if(el) obs.observe(el, { attributes: true, attributeFilter: ['hidden', 'class'] });
+  });
+  const mainArea = document.getElementById('mainArea');
+  if(mainArea) obs.observe(mainArea, { attributes: true, attributeFilter: ['data-layout'] });
+  if(document.body) obs.observe(document.body, { attributes: true, attributeFilter: ['class'] });
+  _macMenuStateObserver = obs;
+}
+window.__qingInstallMacMenuStateObserver = installMacMenuStateObserver;
+
+window.__qingRunNativeMenuAction = function(actionId, arg){
+  const id = String(actionId || '');
+  if(id !== 'tools.palette'){
+    if(typeof closeCommandPalette === 'function') closeCommandPalette();
+    if(typeof hideTransientOverlays === 'function') hideTransientOverlays();
+  }
+  const run = ()=>{
+    switch(id){
+      case 'help.about': return openAboutDialog();
+      case 'help.checkUpdate': return openUpdateCheckDialog();
+      case 'help.docs': return openDocsFolder();
+      case 'help.feedback': return openFeedbackPage();
+      case 'file.newHttp': return openNewRequest('http');
+      case 'file.newRaw': return openNewRequest('raw');
+      case 'file.open': return openFileDialog();
+      case 'file.openRecent': return openRecentFile(arg);
+      case 'file.openClipboard': return openFromClipboard();
+      case 'file.closeTab': return closeCurrentTab();
+      case 'file.closeAllTabs': return closeAllTabs();
+      case 'view.workbench': return switchToolRail('workbench');
+      case 'view.collections': return toggleCollectionsPane();
+      case 'view.envs': return toggleEnvsPane();
+      case 'view.history': return toggleHistoryPane();
+      case 'view.toggleSidebar': return toggleSideBar();
+      case 'view.toggleLayout': return applyLayout(state.layout === 'horizontal' ? 'vertical' : 'horizontal', true);
+      case 'view.toggleZen': return toggleZenMode();
+      case 'view.quickbar': return (typeof openQuickBarDlg === 'function') ? openQuickBarDlg() : undefined;
+      case 'view.shortcuts': return (typeof openShortcutDrawer === 'function') ? openShortcutDrawer() : undefined;
+      case 'view.zoomIn': return zoomStep(1);
+      case 'view.zoomOut': return zoomStep(-1);
+      case 'view.zoomReset': return zoomReset();
+      case 'tools.palette': return openCommandPalette();
+      case 'tools.scriptEnv': return openScriptEnvDialog();
+      case 'tools.accessToken':
+        if(typeof window.openAISettingsModal === 'function') return window.openAISettingsModal('mcp');
+        toast(t('menu.tools.token_unsupported'));
+        return undefined;
+      case 'tools.codec': {
+        const s = String(arg || '');
+        const idx = s.indexOf(':');
+        const op = idx >= 0 ? s.slice(0, idx) : s;
+        const algo = idx >= 0 ? s.slice(idx + 1) : '';
+        return openCodec(op, algo);
+      }
+      case 'tools.devtools': return openToolWindow('devtools', arg);
+      case 'debug.run': return toggleCapturingFresh();
+      case 'debug.rule': {
+        const s = String(arg || '');
+        const idx = s.indexOf('|');
+        const kind = idx >= 0 ? s.slice(0, idx) : s;
+        const subId = idx >= 0 ? s.slice(idx + 1) : '';
+        return ruleSubAction(kind, subId);
+      }
+      case 'debug.accessControl': return accessControlAction(arg || '__goto');
+      case 'debug.device': return deviceSubAction(arg || '__qr');
+      case 'debug.turbo': return toggleTurboMode();
+      case 'debug.incognito': return toggleIncognito();
+      case 'proxy.sysProxy': return setSystemProxy(!sysProxyOn);
+      case 'proxy.autoDebug': return toggleAutoDebug();
+      case 'proxy.editPort': return openPortEditor();
+      case 'proxy.type': return setProxyType(arg);
+      case 'proxy.rule': return proxyRuleAction(arg);
+      case 'proxy.loopback': return toggleSysProxyLoopback();
+      case 'proxy.upstream': return upstreamProxyAction(arg);
+      case 'cert.manage': return openCertDrawer();
+      case 'cert.installLocal': return installCertLocal();
+      case 'cert.installAndroid': return installCertAndroid();
+      case 'cert.installIOS': return installCertIOS();
+      case 'cert.installFirefox': return installCertFirefox();
+      case 'cert.installJavaVM': return installCertJavaVM();
+      case 'cert.export': return exportCACert(arg);
+      case 'cert.ssl': return openSSLWindowIfSupported();
+      default: return undefined;
+    }
+  };
+  try{
+    const ret = run();
+    if(ret && typeof ret.then === 'function'){
+      return ret.catch(err => {
+        toast(t('menu.action_fail', { msg: (err && err.message ? err.message : err) }));
+      }).finally(()=>{
+        scheduleMacMenuStateSync();
+      });
+    }
+    scheduleMacMenuStateSync();
+    return ret;
+  }catch(err){
+    toast(t('menu.action_fail', { msg: (err && err.message ? err.message : err) }));
+    scheduleMacMenuStateSync();
+    return undefined;
+  }
+};
+
 function menuCfg(){ return _menuCfg || {}; }
 function menuCfgRefresh(){
   return fetch(CORE + '/api/proxy/config', { cache:'no-store' })

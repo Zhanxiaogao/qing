@@ -54,13 +54,17 @@ import (
 // id 仅多实例窗口（rewriteedit/bpedit）有意义，原样透传给 Ops；单实例窗口
 // 由 Ops 实现忽略。Ops.Close 语义是「未知窗口静默忽略」（Windows 同款），
 // 所以 close 没有 500 分支。
-const shellMaxBody = 8 << 10 // body 是 {name,id} 两个短字符串，8KB 上限纯防滥用
+const (
+	shellMaxBody          = 8 << 10  // body 是 {name,id} 两个短字符串，8KB 上限纯防滥用
+	shellMenuStateMaxBody = 32 << 10 // 原生菜单 UI 状态快照（含 recentFiles）上限 32KB
+)
 
 var (
-	shellMu          sync.Mutex
-	shellOps         shellapi.Ops
-	shellDragZoomOps shellapi.WindowDragZoomOps
-	shellToken       string
+	shellMu           sync.Mutex
+	shellOps          shellapi.Ops
+	shellDragZoomOps  shellapi.WindowDragZoomOps
+	shellMenuStateOps shellapi.MenuStateOps
+	shellToken        string
 )
 
 // SetShellOps 注册窗口操作实现；传 nil = 取消注册（回到 501 行为）。
@@ -82,6 +86,19 @@ func currentShellDragZoomOps() shellapi.WindowDragZoomOps {
 	shellMu.Lock()
 	defer shellMu.Unlock()
 	return shellDragZoomOps
+}
+
+// SetShellMenuStateOps 注册可选的原生菜单 UI 状态接收器；传 nil 回到 501 行为。
+func SetShellMenuStateOps(ops shellapi.MenuStateOps) {
+	shellMu.Lock()
+	shellMenuStateOps = ops
+	shellMu.Unlock()
+}
+
+func currentShellMenuStateOps() shellapi.MenuStateOps {
+	shellMu.Lock()
+	defer shellMu.Unlock()
+	return shellMenuStateOps
 }
 
 // SetShellToken 注册 /api/shell/window/* 的 token；空串 = 未配置。
@@ -177,6 +194,30 @@ func (a *Server) handleShellWindowDrag(w http.ResponseWriter, r *http.Request) {
 
 func (a *Server) handleShellWindowZoom(w http.ResponseWriter, r *http.Request) {
 	a.handleShellDragZoom(w, r, true)
+}
+
+func (a *Server) handleShellMenuState(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		writeJSON(w, http.StatusMethodNotAllowed, map[string]any{"ok": false, "error": a.tReq(r, i18n.KeyCoreErrPostOnly)})
+		return
+	}
+	ops := currentShellMenuStateOps()
+	if ops == nil {
+		writeJSON(w, http.StatusNotImplemented, map[string]any{"ok": false, "reason": "no-shell"})
+		return
+	}
+	if !shellTokenOK(r) {
+		writeJSON(w, http.StatusUnauthorized, map[string]any{"ok": false, "reason": "bad-token"})
+		return
+	}
+	var st shellapi.MenuUIState
+	dec := json.NewDecoder(http.MaxBytesReader(w, r.Body, shellMenuStateMaxBody))
+	if err := dec.Decode(&st); err != nil {
+		writeJSON(w, http.StatusBadRequest, map[string]any{"ok": false, "error": a.tReq(r, i18n.KeyCoreErrInvalidJsonLimit, "err", err.Error())})
+		return
+	}
+	ops.UpdateMenuUIState(st)
+	writeJSON(w, http.StatusOK, map[string]any{"ok": true})
 }
 
 func (a *Server) handleShellDragZoom(w http.ResponseWriter, r *http.Request, isZoom bool) {

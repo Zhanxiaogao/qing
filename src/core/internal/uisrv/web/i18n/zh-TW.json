@@ -2503,6 +2503,7 @@
   "ma.wild_btn_tip": "批次修改陣列所有元素",
   "ma.wild_tip": "支援陣列萬用字元 [*]",
   "ma.wrong_mode": "目前重寫視窗不在修改模式",
+  "menu.action_fail": "執行失敗：{msg}",
   "menu.cert": "憑證",
   "menu.cert.exp_crt": "匯出 CA 公鑰憑證(.crt)",
   "menu.cert.exp_mobileconfig": "匯出 iOS 描述檔(.mobileconfig)",
