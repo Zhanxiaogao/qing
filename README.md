@@ -1,7 +1,21 @@
 # qing · 开源跨平台 HTTP(S) 抓包调试工具
 
 <p align="center">
-  <a href="#zh">中文</a> · <a href="#en">English</a> · <a href="https://github.com/qover12/qing/releases">Releases</a> · <a href="LICENSE">MIT License</a>
+  <a href="#zh">中文</a> · <a href="#en">English</a> · <a href="https://qover12.github.io/qing/">官网 Website</a> · <a href="https://github.com/qover12/qing/releases">Releases</a> · <a href="LICENSE">MIT License</a>
+</p>
+
+<p align="center">
+  <img alt="Release" src="https://img.shields.io/badge/release-v1.1.0-fcb334?style=flat-square">
+  <img alt="Platforms" src="https://img.shields.io/badge/platforms-Windows%20%7C%20macOS%20%7C%20Android-2b2d34?style=flat-square">
+  <img alt="License" src="https://img.shields.io/badge/license-MIT-4ade80?style=flat-square">
+</p>
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/showcase/hero-dark.png">
+    <source media="(prefers-color-scheme: light)" srcset="assets/showcase/hero-light.png">
+    <img alt="qing cross-platform HTTP(S) traffic inspector" src="assets/showcase/hero-dark.png" width="100%">
+  </picture>
 </p>
 
 ---
@@ -12,6 +26,32 @@
 **qing** 是一款开源跨平台 HTTP/HTTPS 抓包与网络调试工具，基于 **Go MITM 内核**，覆盖 **Windows、macOS 与 Android** 平台，开箱即用。
 
 > 💡 **温馨提示**：本项目目前仍在持续迭代中，部分功能与细节尚未完全完善。如果你在使用过程中遇到任何 Bug、体验问题或有改进建议，非常欢迎提交 [Issue](https://github.com/qover12/qing/issues) 或 PR 指正！
+
+### 界面预览与视频演示
+
+<!-- 在 GitHub 网页编辑本 README 时，直接将 dist/showcase/qing-showcase-1080p.mp4 拖入此处即可替换为 GitHub 原生视频播放器 -->
+<p align="center">
+  <a href="https://qover12.github.io/qing/#video">
+    <img alt="qing 56 秒精华演示视频封面" src="assets/showcase/video-poster.png" width="100%">
+  </a>
+</p>
+
+| 实时 HTTPS 解密与结构化检视 | 多端协同与 Android Flutter 抓包 |
+| :---: | :---: |
+| <img alt="实时 HTTPS 抓包与详情检视" src="assets/showcase/capture-inspect.png" width="100%"> | <img alt="多端协同与 Android Flutter 抓包" src="assets/showcase/mobile-collab-flutter.png" width="100%"> |
+
+<p align="center">
+  <img alt="深浅双主题与流量统计报表" src="assets/showcase/themes-appearance.png" width="100%">
+</p>
+
+<details>
+<summary>展开查看核心操作动态预览（GIF）</summary>
+
+| 实时抓包与详情检视 | 证书与多端协同 | 主题切换与流量统计 |
+| :---: | :---: | :---: |
+| <img alt="实时抓包动图" src="assets/showcase/demo-capture-inspect.gif" width="100%"> | <img alt="证书与多端协同动图" src="assets/showcase/demo-mobile-cert.gif" width="100%"> | <img alt="主题切换与统计动图" src="assets/showcase/demo-theme-stats.gif" width="100%"> |
+
+</details>
 
 ### 平台与模块成熟度
 
@@ -155,6 +195,32 @@ pwsh -File scripts/build-android-apk.ps1 -Release
 **qing** is an open-source, cross-platform HTTP/HTTPS traffic capture and debugging tool powered by a **Go MITM core**, spanning **Windows, macOS, and Android**.
 
 > 💡 **Note**: This project is still under active development, and some features or details may not be fully polished yet. If you encounter any bugs or have suggestions for improvement, please feel free to open an [Issue](https://github.com/qover12/qing/issues) or submit a PR!
+
+### Visual Showcase & Demo
+
+<!-- Drag dist/showcase/qing-showcase-1080p.mp4 into GitHub's web README editor to embed the native video player -->
+<p align="center">
+  <a href="https://qover12.github.io/qing/#video">
+    <img alt="qing 56s demo video cover" src="assets/showcase/video-poster.png" width="100%">
+  </a>
+</p>
+
+| Real-Time HTTPS Capture & Inspection | Multi-Device Collab & Android Flutter |
+| :---: | :---: |
+| <img alt="Real-time HTTPS capture and inspection" src="assets/showcase/capture-inspect.png" width="100%"> | <img alt="Multi-device collaboration and Android Flutter capture" src="assets/showcase/mobile-collab-flutter.png" width="100%"> |
+
+<p align="center">
+  <img alt="Dual themes and traffic statistics" src="assets/showcase/themes-appearance.png" width="100%">
+</p>
+
+<details>
+<summary>Show animated workflow previews (GIF)</summary>
+
+| Capture & Inspect | Cert & Mobile Collab | Themes & Traffic Stats |
+| :---: | :---: | :---: |
+| <img alt="Capture and inspect GIF" src="assets/showcase/demo-capture-inspect.gif" width="100%"> | <img alt="Cert and mobile collab GIF" src="assets/showcase/demo-mobile-cert.gif" width="100%"> | <img alt="Themes and stats GIF" src="assets/showcase/demo-theme-stats.gif" width="100%"> |
+
+</details>
 
 ### Platform & Module Matrix
 

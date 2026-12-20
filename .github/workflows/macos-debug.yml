@@ -108,19 +108,7 @@ jobs:
           sudo xattr -dr com.apple.quarantine "$HOME/Desktop/qing.app" /Applications/qing.app 2>/dev/null || true
           echo "已生成并放置到: $HOME/Desktop/qing.app 与 /Applications/qing.app ($GOARCH_VAL, $QING_VER)"
 
-      - name: 接入 Tailscale 私有内网
-        uses: tailscale/github-action@v4
-        with:
-          authkey: ${{ secrets.TS_AUTHKEY }}
-          hostname: qing-mac-debug
-
-      - name: 恢复 macOS 默认 DNS（防止 Tailscale 劫持 DNS 导致 Runner 断连）
-        run: |
-          sudo networksetup -setdnsservers Ethernet Empty 2>/dev/null || true
-          sudo networksetup -setdnsservers "Wi-Fi" Empty 2>/dev/null || true
-          scutil --dns | head -n 25 || true
-
-      - name: 启用 macOS 内置 OpenSSH 与屏幕共享 (VNC)
+      - name: 启用 macOS 内置 OpenSSH 与屏幕共享 (VNC) 并拉起 qing.app
         env:
           MAC_VNC_PASSWORD: ${{ secrets.MAC_VNC_PASSWORD }}
           MAC_SSH_PUBKEY: ${{ secrets.MAC_SSH_PUBKEY }}
@@ -130,7 +118,7 @@ jobs:
           # 1. 创建临时管理员账号 debugmac（避免 macOS 15 修改 runner 密码触发 eDSAuthFailed，方便锁屏/授权框输入密码）
           sudo sysadminctl -addUser debugmac -fullName "Debug Mac" -password "$MAC_VNC_PASSWORD" -admin 2>/dev/null || true
 
-          # 2. 注入本机 SSH 公钥，支持 runner 与 debugmac 免密 SSH
+          # 2. 注入本机 SSH 公钥，支持 runner 与 debugmac 免密 SSH（在 Tailscale 接入前拉取 GitHub 公钥，避免 DNS 抖动）
           mkdir -p "$HOME/.ssh"
           chmod 700 "$HOME/.ssh"
           : > "$HOME/.ssh/authorized_keys"
@@ -174,10 +162,15 @@ jobs:
               ('kTCCServiceAccessibility', 'com.apple.RemoteDesktopAgent', 0, 2, 4, 1, NULL, NULL, 0, 'UNUSED', NULL, 0);
           " || true
 
-          # 降低远程桌面渲染开销（纯色暗底壁纸 + 关闭半透明与窗口动画，大幅缓解 VNC 卡顿）
+          # 降低远程桌面渲染与重绘开销（纯色暗底壁纸 + 关闭半透明/窗口动画/平滑滚动/Dock常驻重绘）
           defaults write com.apple.universalaccess reduceTransparency -bool true || true
           defaults write com.apple.universalaccess reduceMotion -bool true || true
           defaults write NSGlobalDomain NSAutomaticWindowAnimationsEnabled -bool false || true
+          defaults write NSGlobalDomain NSScrollAnimationEnabled -bool false || true
+          defaults write NSGlobalDomain QLPanelAnimationDuration -float 0 || true
+          defaults write com.apple.dock autohide -bool true || true
+          defaults write com.apple.dock launchanim -bool false || true
+          killall Dock 2>/dev/null || true
           python3 - <<'PY' || true
           import zlib, struct
           w, h, rgb = 64, 64, (28, 30, 34)
@@ -209,14 +202,42 @@ jobs:
             sudo launchctl load -w /System/Library/LaunchDaemons/com.apple.screensharing.plist 2>/dev/null || true
           sudo killall screensharingd ScreensharingAgent 2>/dev/null || true
 
-          sleep 2
-          echo "=== 端口自检 ==="
+          # 6. 拉起 qing.app 并等待本地 22 / 5900 / 9001 全部就绪后，再接入 Tailscale 对外可见
+          if [ -d /Applications/qing.app ]; then
+            open -a /Applications/qing.app 2>/dev/null || true
+          fi
+
+          echo "=== 上线前本地就绪自检 ==="
+          for i in $(seq 1 15); do
+            if nc -z 127.0.0.1 22 2>/dev/null && nc -z 127.0.0.1 5900 2>/dev/null; then
+              break
+            fi
+            sleep 1
+          done
           nc -zv 127.0.0.1 22 || echo "警告: SSH 22 端口未监听"
           nc -zv 127.0.0.1 5900 || echo "警告: VNC 5900 端口未监听"
 
           if [ -d /Applications/qing.app ]; then
-            open -a /Applications/qing.app 2>/dev/null || true
+            for i in $(seq 1 20); do
+              if curl -sf --max-time 2 http://127.0.0.1:9001/api/health >/dev/null 2>&1; then
+                echo "qing.app 本地健康检查通过 (127.0.0.1:9001)"
+                break
+              fi
+              sleep 1
+            done
           fi
+
+      - name: 接入 Tailscale 私有内网（所有服务就绪后上线）
+        uses: tailscale/github-action@v4
+        with:
+          authkey: ${{ secrets.TS_AUTHKEY }}
+          hostname: qing-mac-debug
+
+      - name: 恢复 macOS 默认 DNS（防止 Tailscale 劫持 DNS 导致 Runner 断连）
+        run: |
+          sudo networksetup -setdnsservers Ethernet Empty 2>/dev/null || true
+          sudo networksetup -setdnsservers "Wi-Fi" Empty 2>/dev/null || true
+          scutil --dns | head -n 25 || true
 
       - name: 输出连接信息并保活等待排障
         env:
