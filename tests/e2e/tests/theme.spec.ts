@@ -24,8 +24,8 @@ test.describe('主题切换与持久化', () => {
     await expect(light).toBeVisible();
 
     await clickSettled(light);
-    // 页内反馈：toast「主题：浅色」
-    await expect(page.locator('#toast.show')).toContainText('主题：浅色');
+    // 页内视觉反馈：html 根节点切换 light 类（切换主题不再弹 toast）
+    await expect(page.locator('html')).toHaveClass(/\blight\b/);
     // 内核真源：POST /api/theme 持久化（expect.poll 轮询，容忍落盘时差）
     await expect
       .poll(() => themeMode(request), { timeout: 5_000, message: '切浅色应持久化到 /api/theme' })
@@ -33,7 +33,7 @@ test.describe('主题切换与持久化', () => {
 
     // 反向切换：恢复默认深色（同时验证反向持久化，并给后续用例留干净状态）
     await clickSettled(dark);
-    await expect(page.locator('#toast.show')).toContainText('主题：深色');
+    await expect(page.locator('html')).not.toHaveClass(/\blight\b/);
     await expect
       .poll(() => themeMode(request), { timeout: 5_000, message: '切深色应持久化到 /api/theme' })
       .toBe('dark');

@@ -148,7 +148,7 @@ test.describe('旧版特征 · 二维码窗口 /qr', () => {
   });
 
   /** 经 QSEL 界面切换容错级别（触发器 #qwEcc-qsel → 浮层 #qselPop → 选项 .qsel-item） */
-  async function selectEcc(page: Page, label: 'Low' | 'Medium' | 'Quartile' | 'High'): Promise<void> {
+  async function selectEcc(page: Page, label: '低 (L)' | '中 (M)' | '较高 (Q)' | '高 (H)'): Promise<void> {
     await page.locator('#qwEcc-qsel').click();
     await expect(page.locator('#qselPop'), 'QSEL 浮层应打开').toBeVisible();
     await page.locator('#qselPop .qsel-item', { hasText: label }).click();
@@ -180,7 +180,7 @@ test.describe('旧版特征 · 二维码窗口 /qr', () => {
 
   const ECC_TEXT = 'https://example.com/qr-characterization';
 
-  test('QR-07 容错级别 L/M/Q/H 四档（Low/Medium/Quartile/High），默认 M', async ({ page }) => {
+  test('QR-07 容错级别 L/M/Q/H 四档（低/中/较高/高），默认 M', async ({ page }) => {
     skipIfExternal();
     const errs = await gotoBooted(page, '/qr');
     expect(errs).toEqual([]);
@@ -191,11 +191,11 @@ test.describe('旧版特征 · 二维码窗口 /qr', () => {
         o.text,
       ]),
     );
-    expect(opts, 'QR-07: 四档及文案 L/Low M/Medium Q/Quartile H/High').toEqual([
-      ['L', 'Low'],
-      ['M', 'Medium'],
-      ['Q', 'Quartile'],
-      ['H', 'High'],
+    expect(opts, 'QR-07: 四档及中文文案 L/M/Q/H').toEqual([
+      ['L', '低 (L)'],
+      ['M', '中 (M)'],
+      ['Q', '较高 (Q)'],
+      ['H', '高 (H)'],
     ]);
     expect(
       await page.evaluate(() => (document.getElementById('qwEcc') as HTMLSelectElement).value),
@@ -203,8 +203,8 @@ test.describe('旧版特征 · 二维码窗口 /qr', () => {
     ).toBe('M');
     await expect(
       page.locator('#qwEcc-qsel .qsel-lbl'),
-      'QR-07: QSEL 触发器标签显示 Medium',
-    ).toHaveText('Medium');
+      'QR-07: QSEL 触发器标签显示 中 (M)',
+    ).toHaveText('中 (M)');
   });
 
   test('QR-08 切换级别后按新级别重渲染，模块数 = 页面内同一库同参计算', async ({ page }) => {
@@ -212,10 +212,10 @@ test.describe('旧版特征 · 二维码窗口 /qr', () => {
     const errs = await gotoQrWithSignal(page, ECC_TEXT);
     expect(errs).toEqual([]);
     for (const [ecc, label] of [
-      ['L', 'Low'],
-      ['M', 'Medium'],
-      ['Q', 'Quartile'],
-      ['H', 'High'],
+      ['L', '低 (L)'],
+      ['M', '中 (M)'],
+      ['Q', '较高 (Q)'],
+      ['H', '高 (H)'],
     ] as const) {
       await selectEcc(page, label);
       const expected = await libraryModuleCount(page, ECC_TEXT, ecc);
@@ -235,7 +235,7 @@ test.describe('旧版特征 · 二维码窗口 /qr', () => {
     skipIfExternal();
     const errs = await gotoQrWithSignal(page, ECC_TEXT);
     expect(errs).toEqual([]);
-    await selectEcc(page, 'High');
+    await selectEcc(page, '高 (H)');
     expect(
       await page.evaluate(() => (document.getElementById('qwEcc') as HTMLSelectElement).value),
       '前置：已切到 H',
@@ -246,7 +246,7 @@ test.describe('旧版特征 · 二维码窗口 /qr', () => {
       await page.evaluate(() => (document.getElementById('qwEcc') as HTMLSelectElement).value),
       'QR-09: 重新加载后回默认 M（级别不持久化）',
     ).toBe('M');
-    await expect(page.locator('#qwEcc-qsel .qsel-lbl')).toHaveText('Medium');
+    await expect(page.locator('#qwEcc-qsel .qsel-lbl')).toHaveText('中 (M)');
   });
 
   test('QR-10 复制：toast「已复制」且剪贴板内容等于输入', async ({ page, browserName }) => {
@@ -363,7 +363,7 @@ test.describe('旧版特征 · 二维码窗口 /qr', () => {
     expect(errs).toEqual([]);
     await page.locator('#qwInput').fill('汉'.repeat(512));
     await expect(page.locator('#qwCount'), '前置：512/512').toHaveText('512/512');
-    await selectEcc(page, 'High');
+    await selectEcc(page, '高 (H)');
     await expect(page.locator('#qwStage'), 'QR-15: 512 汉字 + H 不出超容量空态').not.toHaveText(
       '内容过长，无法生成二维码',
     );
@@ -433,7 +433,7 @@ test.describe('旧版特征 · 二维码窗口 /qr', () => {
     const errs = await gotoQrWithSignal(page, ECC_TEXT);
     expect(errs).toEqual([]);
     await page.locator('#qwInput').fill('https://example.com/tour');
-    await selectEcc(page, 'Quartile');
+    await selectEcc(page, '较高 (Q)');
     await expect(page.locator('#qwStage svg')).toBeVisible();
     await page.locator('#qwCopy').click();
     expect(await waitToast(page, '已复制'), '复制 toast').toBe(true);

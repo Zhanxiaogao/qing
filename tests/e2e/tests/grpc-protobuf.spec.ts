@@ -106,7 +106,7 @@ test.describe('gRPC 与 Protobuf 历史及编解码契约', () => {
 
     await gotoBooted(page, '/protobuf');
     await page.locator('[data-pb-nav="rules"]').click();
-    await page.locator('#pbAddRuleBtn').click();
+    await page.locator('#pbRuleAddBtn').click();
     await expect(page.locator('#pbRuleDlg')).toBeVisible();
     await page.locator('#prCancel').click();
     await expect(page.locator('#pbRuleDlg')).toHaveCount(0);

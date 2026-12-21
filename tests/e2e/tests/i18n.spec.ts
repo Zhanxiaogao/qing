@@ -50,6 +50,10 @@ test.describe('多语言（i18n）端到端回归', () => {
     expect(badEnBody.code).toBe('INVALID_LOCALE');
     expect(badEnBody.error).toContain('Unsupported locale');
 
+    // 显式 mode='en' 优先于 Accept-Language；切回 system 后再验证 Accept-Language 协商
+    const setSys = await request.post(`${base}/api/locale`, { data: { mode: 'system' } });
+    expect(setSys.ok()).toBeTruthy();
+
     const badJa = await request.post(`${base}/api/locale`, {
       data: { mode: 'xx-YY' },
       headers: { 'Accept-Language': 'ja' },
