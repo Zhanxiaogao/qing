@@ -137,6 +137,12 @@
       "web"
     ]
   },
+  "desktop.ssl.builtin_exclude_all": {
+    "desc": "SSL 代理内置策略名：全部绕行"
+  },
+  "desktop.ssl.builtin_include_all": {
+    "desc": "SSL 代理内置策略名：全部拦截"
+  },
   "desktop.ssl.builtin_no_del": {
     "desc": "内置策略不可删除",
     "platforms": [
@@ -323,12 +329,6 @@
       "web"
     ]
   },
-  "desktop.ssl.export_desktop_only": {
-    "desc": "仅桌面版支持导出文件",
-    "platforms": [
-      "web"
-    ]
-  },
   "desktop.ssl.export_empty": {
     "desc": "没有可导出的策略",
     "platforms": [
@@ -337,12 +337,6 @@
   },
   "desktop.ssl.export_fail": {
     "desc": "导出失败：{msg}",
-    "platforms": [
-      "web"
-    ]
-  },
-  "desktop.ssl.exported_to": {
-    "desc": "已导出 {n} 条策略到 {path}",
     "platforms": [
       "web"
     ]

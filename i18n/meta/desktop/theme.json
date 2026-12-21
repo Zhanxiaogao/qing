@@ -2,15 +2,6 @@
   "desktop.theme.default_suffix": {
     "desc": "默认代码主题后缀"
   },
-  "desktop.theme.mode_dark": {
-    "desc": "主题切换：深色"
-  },
-  "desktop.theme.mode_light": {
-    "desc": "主题切换：浅色"
-  },
-  "desktop.theme.mode_system": {
-    "desc": "主题切换：跟随系统"
-  },
   "desktop.theme.preview_glass": {
     "desc": "液态玻璃材质预览文案"
   },

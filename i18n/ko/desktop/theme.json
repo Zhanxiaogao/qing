@@ -1,8 +1,5 @@
 {
   "desktop.theme.default_suffix": "(기본값)",
-  "desktop.theme.mode_dark": "테마: 다크",
-  "desktop.theme.mode_light": "테마: 라이트",
-  "desktop.theme.mode_system": "테마: 시스템 따름",
   "desktop.theme.preview_glass": "리퀴드 글래스 미리보기 · 대화상자 / 메뉴 / 팝오버",
   "desktop.theme.preview_solid": "솔리드 미리보기 · 대화상자 / 메뉴 / 팝오버",
   "desktop.theme.save_failed_revert": "테마 저장에 실패하여 이전 테마로 복원했습니다"

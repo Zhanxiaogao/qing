@@ -60,6 +60,7 @@
   "desktop.up.op_fail": "작업 실패: {msg}",
   "desktop.up.open_auth_settings": "설정 열기 (프록시 인증 및 접근 제한)",
   "desktop.up.retry_now": "지금 다시 연결 테스트",
+  "desktop.up.rule_already": "이미 프록시 규칙 {n} 사용 중",
   "desktop.up.rule_idx": "규칙{n}",
   "desktop.up.rule_switched": "프록시 규칙 {n} 전환됨",
   "desktop.up.save_fail": "저장 실패: {msg}",

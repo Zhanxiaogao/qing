@@ -23,7 +23,6 @@
   "desktop.gw.discard_btn": "破棄",
   "desktop.gw.discard_confirm": "未保存の変更を破棄して閉じますか？",
   "desktop.gw.enabled_n": "{n} 件のゲートウェイルールを有効化",
-  "desktop.gw.exported_n": "{n} 件のゲートウェイルールをエクスポート",
   "desktop.gw.help_toast": "優先順位: 許可 > バイパス > ブロック > 保留。",
   "desktop.gw.hint_app_html": "ヒント: ローカルのプロセス名またはモバイルのパッケージ名に一致します（大文字小文字を区別せず、<b>.exe</b> 省略可、<b>*</b>・<b>?</b> ワイルドカード対応）。空行は無視されます。",
   "desktop.gw.imported_n": "{n} 件のゲートウェイルールをインポート",

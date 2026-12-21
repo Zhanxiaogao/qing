@@ -41,7 +41,6 @@
   "desktop.fa.resent_one_id": "1件再送信しました{idPart}。結果は一覧をご確認ください",
   "desktop.fa.resp_tabs_fixed": "「レスポンスヘッダー」「レスポンスボディ」は固定表示のため非表示にできません",
   "desktop.fa.restore": "元に戻す",
-  "desktop.fa.selected_all_toast": "全 {total} 件を選択しました（現在表示 {shown} 件）",
   "desktop.fa.selected_gone": "選択したセッションは現在の一覧にありません",
   "desktop.fa.send": "送信",
   "desktop.fa.sending": "送信中…",

@@ -32,6 +32,9 @@
   "desktop.acert.btn_install_module": {
     "desc": "安装模块按钮"
   },
+  "desktop.acert.btn_installed": {
+    "desc": "Android 直写模式检测到已安装时置灰主按钮的文案"
+  },
   "desktop.acert.btn_manage_certs": {
     "desc": "管理证书按钮"
   },
@@ -82,6 +85,12 @@
   },
   "desktop.acert.device_line": {
     "desc": "Android 设备信息行"
+  },
+  "desktop.acert.direct_already_long": {
+    "desc": "Android 直写模式面板绿色提示条文案"
+  },
+  "desktop.acert.direct_already_tip": {
+    "desc": "Android 直写模式顶部状态卡片在已安装时的文案"
   },
   "desktop.acert.direct_ro_long": {
     "desc": "直写只读长提示"

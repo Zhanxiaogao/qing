@@ -365,6 +365,9 @@
       "web"
     ]
   },
+  "desktop.up.rule_already": {
+    "desc": "代理菜单重复点击已选中的系统代理规则时的轻提示"
+  },
   "desktop.up.rule_idx": {
     "desc": "规则{n}",
     "platforms": [

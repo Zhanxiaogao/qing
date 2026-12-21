@@ -2,7 +2,6 @@
   "desktop.wt.confirm_unavail": "確認框不可用，已取消刪除",
   "desktop.wt.enter_name_first": "請先輸入名稱",
   "desktop.wt.fav_group": "收藏",
-  "desktop.wt.filter_reset": "篩選條件已重設（固定項與搜尋條件保留）",
   "desktop.wt.my_bookmarks": "我的書籤",
   "desktop.wt.name_too_long": "名稱最長 {max} 個字元",
   "desktop.wt.new_title": "新增",

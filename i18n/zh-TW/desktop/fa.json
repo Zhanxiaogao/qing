@@ -41,7 +41,6 @@
   "desktop.fa.resent_one_id": "已重送 1 筆{idPart}，結果請見清單",
   "desktop.fa.resp_tabs_fixed": "「回應標頭」「回應主體」為固定顯示，無法取消",
   "desktop.fa.restore": "還原",
-  "desktop.fa.selected_all_toast": "已全選 {total} 筆（目前檢視顯示 {shown} 筆）",
   "desktop.fa.selected_gone": "選取的工作階段已不在目前清單中",
   "desktop.fa.send": "傳送",
   "desktop.fa.sending": "傳送中…",

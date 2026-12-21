@@ -8,7 +8,6 @@
   "desktop.bi.dirty_inline": "● Modified",
   "desktop.bi.dirty_tip": "Modified",
   "desktop.bi.edit_prefix": "Edit: {name}",
-  "desktop.bi.exported_n": "Exported {n} breakpoints",
   "desktop.bi.form_hint": "Form fields (re-encoded as urlencoded)",
   "desktop.bi.help_toast": "Double-click folders to toggle; right-click rules to edit/move. Hits open the executor (60s auto-forward default).",
   "desktop.bi.hit_bp": "Hit: {name}",

@@ -1,7 +1,5 @@
 {
-  "desktop.tse.all": "全部",
   "desktop.tse.batch_empty_export": "這個歷史批次裡沒有可匯出的工作階段",
-  "desktop.tse.batch_n": "本批 {n} 條",
   "desktop.tse.clear": "清除",
   "desktop.tse.core_offline_clear": "核心未連線，無法清除",
   "desktop.tse.core_offline_export": "核心未連線，無法匯出",
@@ -9,10 +7,6 @@
   "desktop.tse.dev_readonly": "目前版本只有唯讀裝置清單，沒有獨立裝置面板",
   "desktop.tse.export_fail": "匯出失敗",
   "desktop.tse.export_http_fail": "匯出失敗：核心回傳 {status}",
-  "desktop.tse.exported_body": "已匯出（含本文）",
-  "desktop.tse.exported_n_flows": "已匯出 {n} 條工作階段",
-  "desktop.tse.exported_n_json": "已匯出 {n} 條 JSON（含本文）",
-  "desktop.tse.exported_n_tip": "已匯出 {n} 條工作階段（{tip}）",
   "desktop.tse.file_export_fail": "「{name}」匯出失敗（HTTP {status}）",
   "desktop.tse.file_missing": "「{name}」檔案已不存在",
   "desktop.tse.file_no_flows": "「{name}」沒有可匯出的工作階段",
@@ -40,10 +34,7 @@
   "desktop.tse.rw_desktop_only": "重寫規則視窗需要在桌面端開啟",
   "desktop.tse.save_all_har": "儲存全部（匯出 HAR，{n} 條）",
   "desktop.tse.sel_no_complete": "選取的工作階段沒有可匯出的完整資料",
-  "desktop.tse.selected_n": "選取 {n} 條",
   "desktop.tse.star_add_btn": "加入星號",
-  "desktop.tse.star_added": "已加入星號（不會被自動清理）",
-  "desktop.tse.star_removed": "已移除星號",
   "desktop.tse.star_rm_btn": "移除星號",
   "desktop.tse.star_save_fail": "星號儲存失敗"
 }

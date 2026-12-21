@@ -11,18 +11,6 @@
       "web"
     ]
   },
-  "desktop.wp.bookmark_deleted": {
-    "desc": "Group 2C: 已删除书签",
-    "platforms": [
-      "web"
-    ]
-  },
-  "desktop.wp.bookmark_updated": {
-    "desc": "Group 2C: 书签已修改",
-    "platforms": [
-      "web"
-    ]
-  },
   "desktop.wp.builtin_no_del": {
     "desc": "Group 2C: 内置文件夹不可删除",
     "platforms": [
@@ -103,12 +91,6 @@
   },
   "desktop.wp.csv_down": {
     "desc": "Group 2C: 下行字节",
-    "platforms": [
-      "web"
-    ]
-  },
-  "desktop.wp.csv_exported": {
-    "desc": "Group 2C: 已导出 {n} 行 CSV",
     "platforms": [
       "web"
     ]
@@ -308,6 +290,15 @@
       "web"
     ]
   },
+  "desktop.wp.stats_no_host": {
+    "desc": "流量统计面板：无主机分组占位"
+  },
+  "desktop.wp.stats_no_mime": {
+    "desc": "流量统计面板：无响应类型分组占位"
+  },
+  "desktop.wp.stats_no_resp": {
+    "desc": "流量统计面板：无响应状态码分组占位"
+  },
   "desktop.wp.stats_row_bad": {
     "desc": "Group 2C: 异常 {n}",
     "platforms": [
@@ -337,6 +328,18 @@
     "platforms": [
       "web"
     ]
+  },
+  "desktop.wp.stats_unknown_app": {
+    "desc": "流量统计面板：未知应用分组占位"
+  },
+  "desktop.wp.stats_unknown_device": {
+    "desc": "流量统计面板：未知设备分组占位"
+  },
+  "desktop.wp.stats_unknown_method": {
+    "desc": "流量统计面板：未知方法分组占位"
+  },
+  "desktop.wp.stats_unknown_proto": {
+    "desc": "流量统计面板：未知协议分组占位"
   },
   "desktop.wp.unpin": {
     "desc": "Group 2C: 取消固定",

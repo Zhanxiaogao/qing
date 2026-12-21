@@ -17,7 +17,6 @@
   "desktop.fcp.err_tpl_empty": "{side}テンプレートは空にできません",
   "desktop.fcp.err_tpl_json": "{side}テンプレートは有効な JSON ではありません（{sample} を除く）",
   "desktop.fcp.err_url_match": "URL パターンを入力してください",
-  "desktop.fcp.form_cleared": "フォームをクリアしました",
   "desktop.fcp.gw_off": "ゲートウェイ無効",
   "desktop.fcp.gw_on": "ゲートウェイ有効",
   "desktop.fcp.iface_switch_fail": "リッスンインターフェースの切り替えに失敗しました",

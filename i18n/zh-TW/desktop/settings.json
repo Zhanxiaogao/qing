@@ -19,8 +19,6 @@
   "desktop.settings.hcc_pwd_ph": "密碼",
   "desktop.settings.invalid_number": "請輸入有效的數值",
   "desktop.settings.label_saved": "{label}已儲存",
-  "desktop.settings.layout_switched_h": "已切換為水平版面",
-  "desktop.settings.layout_switched_v": "已切換為垂直版面",
   "desktop.settings.move_btn": "遷移並生效",
   "desktop.settings.move_confirm_html": "<div>儲存路徑將從<br><b>{cur}</b><br>改為<br><b>{next}</b></div><div class=\"u-mt10\">需要搬移：<b id=\"cfmMoveSize\">統計中…</b></div><div class=\"u-mt6 u-fg3\">耗時與資料量成正比；搬移期間抓包與轉發不受影響。</div>",
   "desktop.settings.move_stat_fail": "統計失敗（不影響遷移，耗時未知）",

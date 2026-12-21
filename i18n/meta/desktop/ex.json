@@ -35,12 +35,6 @@
       "web"
     ]
   },
-  "desktop.ex.minified": {
-    "desc": "Group 2C: 已压缩",
-    "platforms": [
-      "web"
-    ]
-  },
   "desktop.ex.minify": {
     "desc": "Group 2C: 压缩",
     "platforms": [
@@ -61,12 +55,6 @@
   },
   "desktop.ex.not_json_xml_tip": {
     "desc": "Group 2C: 当前正文不是 JSON/XML",
-    "platforms": [
-      "web"
-    ]
-  },
-  "desktop.ex.prettified": {
-    "desc": "Group 2C: 已美化",
     "platforms": [
       "web"
     ]

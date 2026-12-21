@@ -17,7 +17,6 @@
   "desktop.tw.duration_lbl": "時間",
   "desktop.tw.edit_th": "通信制限を編集",
   "desktop.tw.err_pick_device": "「指定デバイス」が選択されています。1 台以上チェックしてください",
-  "desktop.tw.exported_n_rules": "{n} 件のルールをエクスポートしました",
   "desktop.tw.fill_name": "名前を入力してください",
   "desktop.tw.follow_global": "グローバルに従う",
   "desktop.tw.follow_global_n": "グローバル・{n} 台",

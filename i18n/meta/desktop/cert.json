@@ -14,8 +14,14 @@
   "desktop.cert.btn_install": {
     "desc": "一键自动安装证书按钮"
   },
+  "desktop.cert.btn_open_manage": {
+    "desc": "本机证书确认弹窗的第三按钮：打开管理 CA 证书弹窗"
+  },
   "desktop.cert.btn_reinstall": {
     "desc": "重新安装证书按钮"
+  },
+  "desktop.cert.btn_try_install": {
+    "desc": "无法验证本机证书状态时的确认按钮文案"
   },
   "desktop.cert.cleaning": {
     "desc": "清理中状态"
@@ -77,11 +83,23 @@
   "desktop.cert.ios_export_toast": {
     "desc": "iOS 导出证书引导 toast"
   },
+  "desktop.cert.java_already_installed": {
+    "desc": "GET /api/cert/install-java 前置检测到已安装时的 Toast 提示"
+  },
   "desktop.cert.java_btn_import": {
     "desc": "导入按钮"
   },
+  "desktop.cert.java_btn_replace": {
+    "desc": "Java cacerts 冲突弹窗的确认按钮文案"
+  },
+  "desktop.cert.java_busy": {
+    "desc": "Java VM 证书安装进行中重复点击的提示"
+  },
   "desktop.cert.java_confirm": {
     "desc": "导入 Java 信任库确认"
+  },
+  "desktop.cert.java_conflict_confirm": {
+    "desc": "Java cacerts 检测到旧 CA 别名冲突时的覆盖确认正文"
   },
   "desktop.cert.java_done": {
     "desc": "已导入 Java 信任库"
@@ -89,14 +107,29 @@
   "desktop.cert.java_fail": {
     "desc": "Java 信任库操作失败"
   },
+  "desktop.cert.java_importing": {
+    "desc": "POST /api/cert/install-java 执行期间的轻提示"
+  },
   "desktop.cert.lan_ip_placeholder": {
     "desc": "电脑局域网 IP 占位"
+  },
+  "desktop.cert.local_already_confirm": {
+    "desc": "顶部菜单点击安装到本机时检测到已安装的确认弹窗正文"
+  },
+  "desktop.cert.local_already_stale_suffix": {
+    "desc": "已安装弹窗中顺带提示存在旧版或过期遗留证书的附加说明"
+  },
+  "desktop.cert.local_busy": {
+    "desc": "本机证书检测或安装进行中重复点击时的提示"
   },
   "desktop.cert.local_installed_default": {
     "desc": "证书已安装到本机默认文案"
   },
   "desktop.cert.local_installed_restart": {
     "desc": "本机证书安装成功需重启浏览器"
+  },
+  "desktop.cert.local_unverified_confirm": {
+    "desc": "本机证书状态无法自动验证时的三按钮确认弹窗正文"
   },
   "desktop.cert.meta_expired_suffix": {
     "desc": "已过期后缀"
@@ -128,8 +161,11 @@
   "desktop.cert.rechecking": {
     "desc": "正在重新检测证书"
   },
-  "desktop.cert.save_canceled": {
-    "desc": "已取消保存"
+  "desktop.cert.reinstall_confirm": {
+    "desc": "证书管理弹窗中已安装态点击重新安装证书时的二次确认正文"
+  },
+  "desktop.cert.stale_clean_confirm": {
+    "desc": "证书管理弹窗中点击一键删除旧证书前的危险确认文案"
   },
   "desktop.cert.stale_clean_failed": {
     "desc": "清理旧证书失败"

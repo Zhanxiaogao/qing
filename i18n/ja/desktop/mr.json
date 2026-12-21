@@ -14,7 +14,6 @@
   "desktop.mr.empty_script": "スクリプトなし",
   "desktop.mr.enabled": "有効",
   "desktop.mr.enabled_named": "「{name}」を有効にしました",
-  "desktop.mr.exported_n": "{n} 件エクスポート",
   "desktop.mr.fill_filter": "一致条件を入力",
   "desktop.mr.fill_target": "転送先を入力",
   "desktop.mr.import_fail": "インポート失敗: {msg}",

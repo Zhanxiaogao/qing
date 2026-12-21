@@ -41,7 +41,6 @@
   "desktop.fa.resent_one_id": "1개 다시 보냄{idPart}, 목록에서 결과 확인",
   "desktop.fa.resp_tabs_fixed": "「응답 헤더」와 「응답 본문」은 고정 표시되어 숨길 수 없습니다",
   "desktop.fa.restore": "복원",
-  "desktop.fa.selected_all_toast": "전체 {total}개 선택됨(현재 보기 {shown}개 표시)",
   "desktop.fa.selected_gone": "선택한 세션이 현재 목록에 없습니다",
   "desktop.fa.send": "보내기",
   "desktop.fa.sending": "전송 중…",

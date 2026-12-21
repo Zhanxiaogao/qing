@@ -7,8 +7,6 @@
   "desktop.fcu.pinned_no_resize": "固定列宽度不可调",
   "desktop.fcu.req_panel_aria": "请求面板",
   "desktop.fcu.reset_all": "重置全部",
-  "desktop.fcu.reset_done": "列已重置为默认",
   "desktop.fcu.reset_one": "重置本列宽度",
-  "desktop.fcu.reset_one_done": "已重置本列宽度",
   "desktop.fcu.unsupported": "暂不支持"
 }

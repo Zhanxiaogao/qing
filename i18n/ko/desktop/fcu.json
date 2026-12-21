@@ -7,8 +7,6 @@
   "desktop.fcu.pinned_no_resize": "고정 열 너비는 조절할 수 없습니다",
   "desktop.fcu.req_panel_aria": "요청 패널",
   "desktop.fcu.reset_all": "모두 초기화",
-  "desktop.fcu.reset_done": "열이 기본값으로 초기화되었습니다",
   "desktop.fcu.reset_one": "이 열 너비 초기화",
-  "desktop.fcu.reset_one_done": "이 열 너비를 초기화했습니다",
   "desktop.fcu.unsupported": "지원되지 않음"
 }

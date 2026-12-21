@@ -20,7 +20,6 @@
   "desktop.ho.enabled_n_profiles": "프로필 {n}개 활성화됨",
   "desktop.ho.err_pick_one_dev": "최소 1대의 기기를 선택하세요",
   "desktop.ho.export_fail": "내보내기 실패",
-  "desktop.ho.exported_n": "프로필 {n}개 내보냄",
   "desktop.ho.ext_updated": "다른 곳에서 Hosts 구성이 업데이트되었습니다. 현재 편집은 유지됩니다",
   "desktop.ho.follow_global": "전역 설정 따름",
   "desktop.ho.follow_global_bl": "전역 따름 (차단 목록 · {n}대)",

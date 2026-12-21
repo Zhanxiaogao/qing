@@ -17,12 +17,6 @@
       "web"
     ]
   },
-  "desktop.wt.filter_reset": {
-    "desc": "Group 2C: 筛选条件已重置（固定项与搜索条件保留）",
-    "platforms": [
-      "web"
-    ]
-  },
   "desktop.wt.my_bookmarks": {
     "desc": "Group 2C: 我的书签",
     "platforms": [

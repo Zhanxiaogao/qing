@@ -8,7 +8,6 @@
   "desktop.bi.dirty_inline": "● 수정됨",
   "desktop.bi.dirty_tip": "수정됨",
   "desktop.bi.edit_prefix": "편집: {name}",
-  "desktop.bi.exported_n": "중단점 {n}개 내보냄",
   "desktop.bi.form_hint": "양식 필드(다시 인코딩됨)",
   "desktop.bi.help_toast": "폴더 더블 클릭으로 펼치기/접기, 규칙 마우스 오른쪽 버튼 클릭으로 편집/이동.",
   "desktop.bi.hit_bp": "적중: {name}",

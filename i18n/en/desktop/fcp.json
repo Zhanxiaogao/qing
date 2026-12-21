@@ -17,7 +17,6 @@
   "desktop.fcp.err_tpl_empty": "{side} template cannot be empty",
   "desktop.fcp.err_tpl_json": "{side} template is not valid JSON (except {sample} placeholders)",
   "desktop.fcp.err_url_match": "Please enter a URL match pattern",
-  "desktop.fcp.form_cleared": "Form cleared",
   "desktop.fcp.gw_off": "Gateway disabled",
   "desktop.fcp.gw_on": "Gateway enabled",
   "desktop.fcp.iface_switch_fail": "Failed to switch listen interface",

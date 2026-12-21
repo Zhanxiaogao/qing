@@ -137,12 +137,6 @@
       "web"
     ]
   },
-  "desktop.fg.inverted_n": {
-    "desc": "flow_codegen: 已反选 {n} 条",
-    "platforms": [
-      "web"
-    ]
-  },
   "desktop.fg.list_no_flows": {
     "desc": "flow_codegen: 列表里没有会话",
     "platforms": [
@@ -265,18 +259,6 @@
   },
   "desktop.fg.resent_one": {
     "desc": "flow_codegen: 已重发 1 条{idPart}",
-    "platforms": [
-      "web"
-    ]
-  },
-  "desktop.fg.same_host_multi": {
-    "desc": "flow_codegen: （涉及 {n} 个域名）",
-    "platforms": [
-      "web"
-    ]
-  },
-  "desktop.fg.selected_same_host": {
-    "desc": "flow_codegen: 已选中同域名 {n} 条{tip}",
     "platforms": [
       "web"
     ]

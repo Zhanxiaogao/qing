@@ -3,10 +3,7 @@
   "desktop.io.degrade_warn": "{n} downgraded: {msg}",
   "desktop.io.degrade_warn_semi": "; {n} downgraded: {msg}",
   "desktop.io.drop_ext_only": "Only .har / .flow / .json files are supported: {name}",
-  "desktop.io.export_all_debug": "All in Capture List",
-  "desktop.io.export_batch_label": "{n} in batch",
   "desktop.io.export_desktop_only": "Export is supported on desktop only",
-  "desktop.io.export_file_label": "{n} in file",
   "desktop.io.file_empty": "File is empty",
   "desktop.io.file_tab_loading": "File tab is still loading. Please try again later.",
   "desktop.io.history_load_fail": "Failed to load history details. Please try again later.",
@@ -40,6 +37,7 @@
   "desktop.io.switch_failed": "Switch failed",
   "desktop.io.switch_failed_msg": "Switch failed: {msg}",
   "desktop.io.sys_proxy_type": "System proxy type: {type}",
+  "desktop.io.sys_proxy_type_already": "Already using {type} proxy",
   "desktop.io.unknown_error": "Unknown error",
   "desktop.io.unsupported_version": "Not supported in this version"
 }

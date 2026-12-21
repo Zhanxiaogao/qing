@@ -4,8 +4,6 @@
   "desktop.ms.any": "指定なし",
   "desktop.ms.clear_all_filters_tip": "リソースフィルターをすべて解除",
   "desktop.ms.clear_filter": "フィルター解除",
-  "desktop.ms.cond_applied": "条件「{name}」を適用しました",
-  "desktop.ms.cond_cleared": "条件「{name}」を解除しました",
   "desktop.ms.cond_del_confirm": "保存済み条件「{name}」を削除しますか？",
   "desktop.ms.cond_deleted": "条件を削除しました",
   "desktop.ms.cond_name": "条件名",

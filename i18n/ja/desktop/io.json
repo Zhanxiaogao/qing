@@ -3,10 +3,7 @@
   "desktop.io.degrade_warn": "{n} 件ダウングレード: {msg}",
   "desktop.io.degrade_warn_semi": "（{n} 件ダウングレード: {msg}）",
   "desktop.io.drop_ext_only": ".har / .flow / .json ファイルのみドロップできます: {name}",
-  "desktop.io.export_all_debug": "キャプチャ一覧すべて",
-  "desktop.io.export_batch_label": "バッチ内 {n} 件",
   "desktop.io.export_desktop_only": "エクスポートはデスクトップ版のみ対応しています",
-  "desktop.io.export_file_label": "ファイル内 {n} 件",
   "desktop.io.file_empty": "ファイルが空です",
   "desktop.io.file_tab_loading": "ファイルタブを読み込み中です。しばらくしてから再試行してください。",
   "desktop.io.history_load_fail": "履歴詳細の読み込みに失敗しました。後ほど再試行してください。",
@@ -40,6 +37,7 @@
   "desktop.io.switch_failed": "切り替え失敗",
   "desktop.io.switch_failed_msg": "切り替え失敗: {msg}",
   "desktop.io.sys_proxy_type": "システムプロキシ種別: {type}",
+  "desktop.io.sys_proxy_type_already": "すでに {type} プロキシです",
   "desktop.io.unknown_error": "不明なエラー",
   "desktop.io.unsupported_version": "このバージョンでは非対応です"
 }

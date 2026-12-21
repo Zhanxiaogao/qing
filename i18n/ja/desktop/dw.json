@@ -1,5 +1,10 @@
 {
   "desktop.dw.bin_b64": "バイナリ（Base64）",
+  "desktop.dw.bind_rule": "規則を紐付け",
+  "desktop.dw.bind_rule_saved": "規則を保存しデコードを更新しました",
+  "desktop.dw.bind_rule_title": "Protobuf デコード規則の紐付け",
+  "desktop.dw.bind_wildcard_host": "ワイルドカード化",
+  "desktop.dw.bind_wildcard_path": "パスをワイルドカード化",
   "desktop.dw.c2s": "クライアント → サーバー",
   "desktop.dw.cbor_fail": "CBORデコード失敗: {msg}",
   "desktop.dw.cbor_head_html": "<b>CBOR (RFC 8949)</b> でデコード",
@@ -21,6 +26,7 @@
   "desktop.dw.dropped_msg": "破棄しました（未転送）",
   "desktop.dw.edit_title": "編集して送信（{n}件目をベース）",
   "desktop.dw.enc_tag": "・エンコード {enc}",
+  "desktop.dw.fetch_refl": "Reflection 取得",
   "desktop.dw.forwarded_modified": "改変後の内容で転送しました",
   "desktop.dw.forwarded_msg": "転送しました",
   "desktop.dw.frame_meta": "フレーム #{idx}・{size} B",
@@ -59,6 +65,9 @@
   "desktop.dw.proto_mgr_title": "Protobuf / .proto スキーマ管理",
   "desktop.dw.proto_paths_lbl": ".protoファイルまたはディレクトリパス（1行1件）",
   "desktop.dw.proto_status": "{files} ファイル・{msgs} Message・{methods} gRPC Method をコンパイル済み（protoc不要）",
+  "desktop.dw.refl_dlg_title": "gRPC Server Reflection 取得",
+  "desktop.dw.refl_fetching": "取得中…",
+  "desktop.dw.replay_grpc": "gRPC で再実行",
   "desktop.dw.req_content_view": "リクエスト内容ビュー",
   "desktop.dw.s2c": "サーバー → クライアント",
   "desktop.dw.save_compile": "保存してコンパイル",
@@ -66,9 +75,13 @@
   "desktop.dw.send_dir_tip": "送信方向",
   "desktop.dw.send_modified_tip": "改変後の内容で転送",
   "desktop.dw.send_now_tip": "メッセージを即時送信",
+  "desktop.dw.send_proto_lab": "ラボへ送る",
   "desktop.dw.sent_seq": "送信しました（{n}件目）",
   "desktop.dw.timeout_prefix": "タイムアウト",
   "desktop.dw.timeout_suffix": "秒後に自動転送",
+  "desktop.dw.trailers_title": "Trailers",
   "desktop.dw.varint_too_long": "varintが長すぎます",
-  "desktop.dw.varint_unterminated": "varintが未終了です"
+  "desktop.dw.varint_unterminated": "varintが未終了です",
+  "desktop.dw.ws_pb_decoding": "Protobuf をデコード中…",
+  "desktop.dw.ws_pb_wire": "Wire-Format"
 }

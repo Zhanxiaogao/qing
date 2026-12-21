@@ -1,14 +1,8 @@
 {
-  "desktop.qlist.col_width_reset": "이 열의 너비가 초기화되었습니다",
-  "desktop.qlist.cols_reset_default": "열이 기본값으로 초기화되었습니다",
   "desktop.qlist.drag_resize": "드래그하여 열 너비 조정",
   "desktop.qlist.fixed_col_no_resize": "고정 열 너비는 조정할 수 없습니다",
   "desktop.qlist.keep_one_col": "최소 하나의 열을 유지하세요",
   "desktop.qlist.no_multi_edit": "다중 선택 시 편집할 수 없습니다",
-  "desktop.qlist.order_reset": "기본 순서로 복원되었습니다",
-  "desktop.qlist.order_saved": "열 순서가 저장되었습니다",
   "desktop.qlist.reset_all": "모두 초기화",
-  "desktop.qlist.reset_col_width": "이 열 너비 초기화",
-  "desktop.qlist.sorted_asc": "\"{col}\" 오름차순 정렬",
-  "desktop.qlist.sorted_desc": "\"{col}\" 내림차순 정렬"
+  "desktop.qlist.reset_col_width": "이 열 너비 초기화"
 }

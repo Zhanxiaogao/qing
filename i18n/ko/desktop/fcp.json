@@ -17,7 +17,6 @@
   "desktop.fcp.err_tpl_empty": "{side} 템플릿은 비워둘 수 없습니다",
   "desktop.fcp.err_tpl_json": "{side} 템플릿이 올바른 JSON이 아닙니다 ({sample} 제외)",
   "desktop.fcp.err_url_match": "URL 일치 패턴을 입력하세요",
-  "desktop.fcp.form_cleared": "양식이 지워졌습니다",
   "desktop.fcp.gw_off": "게이트웨이 비활성화됨",
   "desktop.fcp.gw_on": "게이트웨이 활성화됨",
   "desktop.fcp.iface_switch_fail": "수신 인터페이스 전환 실패",

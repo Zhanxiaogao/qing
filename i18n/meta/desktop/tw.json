@@ -107,12 +107,6 @@
       "web"
     ]
   },
-  "desktop.tw.exported_n_rules": {
-    "desc": "rules_throttle_win: 已导出 {n} 条规则",
-    "platforms": [
-      "web"
-    ]
-  },
   "desktop.tw.fill_name": {
     "desc": "Group 3C-2: 请填写名称",
     "platforms": [

@@ -113,12 +113,6 @@
       "web"
     ]
   },
-  "desktop.fx.bookmark_added": {
-    "desc": "flow_context: 已添加 {n} 个书签{skipPart}",
-    "platforms": [
-      "web"
-    ]
-  },
   "desktop.fx.bookmark_all_exist": {
     "desc": "flow_context: 选中的域名均已添加书签",
     "platforms": [
@@ -133,12 +127,6 @@
   },
   "desktop.fx.bookmark_none_to_remove": {
     "desc": "flow_context: 未找到可取消的书签",
-    "platforms": [
-      "web"
-    ]
-  },
-  "desktop.fx.bookmark_removed": {
-    "desc": "flow_context: 已取消 {n} 个域名的书签",
     "platforms": [
       "web"
     ]
@@ -269,18 +257,6 @@
       "web"
     ]
   },
-  "desktop.fx.marked_read_multi": {
-    "desc": "flow_context: 已将 {n} 条会话标记为已阅",
-    "platforms": [
-      "web"
-    ]
-  },
-  "desktop.fx.marked_read_one": {
-    "desc": "flow_context: 已标记为已阅",
-    "platforms": [
-      "web"
-    ]
-  },
   "desktop.fx.motion_eco": {
     "desc": "flow_context: 动效：节能",
     "platforms": [
@@ -389,6 +365,9 @@
       "web"
     ]
   },
+  "desktop.fx.replay_grpc": {
+    "desc": "右键菜单 gRPC 重放"
+  },
   "desktop.fx.reset": {
     "desc": "flow_context: 重置",
     "platforms": [
@@ -437,6 +416,9 @@
       "web"
     ]
   },
+  "desktop.fx.send_proto_lab": {
+    "desc": "右键菜单送入编解码实验室"
+  },
   "desktop.fx.server_addr": {
     "desc": "flow_context: 服务器地址",
     "platforms": [
@@ -475,18 +457,6 @@
   },
   "desktop.fx.times_n": {
     "desc": "flow_context: {n} 次",
-    "platforms": [
-      "web"
-    ]
-  },
-  "desktop.fx.unmarked_read_multi": {
-    "desc": "flow_context: 已取消 {n} 条会话的已阅",
-    "platforms": [
-      "web"
-    ]
-  },
-  "desktop.fx.unmarked_read_one": {
-    "desc": "flow_context: 已取消已阅",
     "platforms": [
       "web"
     ]

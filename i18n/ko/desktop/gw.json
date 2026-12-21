@@ -23,7 +23,6 @@
   "desktop.gw.discard_btn": "버리기",
   "desktop.gw.discard_confirm": "저장되지 않은 변경 사항을 버리고 닫으시겠습니까?",
   "desktop.gw.enabled_n": "게이트웨이 규칙 {n}개 활성화됨",
-  "desktop.gw.exported_n": "게이트웨이 규칙 {n}개 내보냄",
   "desktop.gw.help_toast": "우선순위: 허용 > 우회 > 차단 > 일시중지.",
   "desktop.gw.hint_app_html": "팁: 로컬 프로세스명 또는 모바일 패키지명을 일치시킵니다(대소문자 무시, <b>.exe</b> 생략 가능, <b>*</b> 및 <b>?</b> 와일드카드 지원). 빈 항목은 무시됩니다.",
   "desktop.gw.imported_n": "게이트웨이 규칙 {n}개 가져옴",

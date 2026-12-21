@@ -7,8 +7,6 @@
   "desktop.fcu.pinned_no_resize": "固定列の幅は変更できません",
   "desktop.fcu.req_panel_aria": "リクエストパネル",
   "desktop.fcu.reset_all": "すべてリセット",
-  "desktop.fcu.reset_done": "列をデフォルトにリセットしました",
   "desktop.fcu.reset_one": "この列の幅をリセット",
-  "desktop.fcu.reset_one_done": "列幅をリセットしました",
   "desktop.fcu.unsupported": "未サポート"
 }

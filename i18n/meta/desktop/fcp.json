@@ -107,12 +107,6 @@
       "web"
     ]
   },
-  "desktop.fcp.form_cleared": {
-    "desc": "表单已清空",
-    "platforms": [
-      "web"
-    ]
-  },
   "desktop.fcp.gw_off": {
     "desc": "网关已禁用",
     "platforms": [

@@ -4,8 +4,6 @@
   "desktop.ms.any": "不限",
   "desktop.ms.clear_all_filters_tip": "清除全部资源筛选",
   "desktop.ms.clear_filter": "清除筛选",
-  "desktop.ms.cond_applied": "已应用条件「{name}」",
-  "desktop.ms.cond_cleared": "已取消条件「{name}」",
   "desktop.ms.cond_del_confirm": "删除已保存的条件「{name}」？",
   "desktop.ms.cond_deleted": "条件已删除",
   "desktop.ms.cond_name": "条件名称",

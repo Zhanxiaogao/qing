@@ -60,6 +60,7 @@
   "desktop.up.op_fail": "Operation failed: {msg}",
   "desktop.up.open_auth_settings": "Open Settings (Proxy Auth & Access Control)",
   "desktop.up.retry_now": "Retry Connection",
+  "desktop.up.rule_already": "Already using proxy rule {n}",
   "desktop.up.rule_idx": "Rule {n}",
   "desktop.up.rule_switched": "Switched proxy rule {n}",
   "desktop.up.save_fail": "Save failed: {msg}",

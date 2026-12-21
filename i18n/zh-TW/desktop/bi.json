@@ -8,7 +8,6 @@
   "desktop.bi.dirty_inline": "● 已修改",
   "desktop.bi.dirty_tip": "已修改",
   "desktop.bi.edit_prefix": "編輯：{name}",
-  "desktop.bi.exported_n": "已匯出 {n} 條中斷點",
   "desktop.bi.form_hint": "表單欄位（會重新編碼）",
   "desktop.bi.help_toast": "雙擊展開資料夾；右鍵編輯規則；命中後彈出執行器",
   "desktop.bi.hit_bp": "命中中斷點：{name}",

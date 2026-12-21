@@ -1,6 +1,8 @@
 {
+  "desktop.recent.clear_confirm": "确认清除全部 {n} 条最近打开记录？",
   "desktop.recent.cleared": "已清除最近打开记录",
   "desktop.recent.empty": "（暂无记录）",
+  "desktop.recent.empty_to_clear": "暂无可清除的最近打开记录",
   "desktop.recent.invalid": "记录已失效",
   "desktop.recent.no_path_why": "这条记录没有可用的文件路径；请使用「打开文件」重新选择"
 }

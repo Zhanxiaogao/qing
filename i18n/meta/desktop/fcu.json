@@ -47,20 +47,8 @@
       "web"
     ]
   },
-  "desktop.fcu.reset_done": {
-    "desc": "Group 2A: 列已重置为默认",
-    "platforms": [
-      "web"
-    ]
-  },
   "desktop.fcu.reset_one": {
     "desc": "Group 2A: 重置本列宽度",
-    "platforms": [
-      "web"
-    ]
-  },
-  "desktop.fcu.reset_one_done": {
-    "desc": "Group 2A: 已重置本列宽度",
     "platforms": [
       "web"
     ]

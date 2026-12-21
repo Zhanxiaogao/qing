@@ -1,5 +1,10 @@
 {
   "desktop.dw.bin_b64": "바이너리(Base64)",
+  "desktop.dw.bind_rule": "규칙 바인딩",
+  "desktop.dw.bind_rule_saved": "규칙을 저장하고 디코드를 새로고침했습니다",
+  "desktop.dw.bind_rule_title": "Protobuf 디코드 규칙 바인딩",
+  "desktop.dw.bind_wildcard_host": "호스트 와일드카드",
+  "desktop.dw.bind_wildcard_path": "경로 와일드카드",
   "desktop.dw.c2s": "클라이언트 → 서버",
   "desktop.dw.cbor_fail": "CBOR 디코딩 실패: {msg}",
   "desktop.dw.cbor_head_html": "<b>CBOR (RFC 8949)</b> 디코딩",
@@ -21,6 +26,7 @@
   "desktop.dw.dropped_msg": "삭제됨(전달되지 않음)",
   "desktop.dw.edit_title": "편집 후 보내기(#{n} 기반)",
   "desktop.dw.enc_tag": "· 인코딩 {enc}",
+  "desktop.dw.fetch_refl": "Reflection 가져오기",
   "desktop.dw.forwarded_modified": "수정된 내용으로 전달됨",
   "desktop.dw.forwarded_msg": "전달됨",
   "desktop.dw.frame_meta": "프레임 #{idx} · {size} B",
@@ -59,6 +65,9 @@
   "desktop.dw.proto_mgr_title": "Protobuf / .proto 스키마 관리",
   "desktop.dw.proto_paths_lbl": ".proto 파일 또는 디렉터리 경로(줄당 하나)",
   "desktop.dw.proto_status": "{files}개 파일 · {msgs}개 Message · {methods}개 gRPC Method 컴파일됨(protoc 불필요)",
+  "desktop.dw.refl_dlg_title": "gRPC Server Reflection 가져오기",
+  "desktop.dw.refl_fetching": "가져오는 중…",
+  "desktop.dw.replay_grpc": "gRPC에서 재전송",
   "desktop.dw.req_content_view": "요청 내용 보기",
   "desktop.dw.s2c": "서버 → 클라이언트",
   "desktop.dw.save_compile": "저장 및 컴파일",
@@ -66,9 +75,13 @@
   "desktop.dw.send_dir_tip": "전송 방향",
   "desktop.dw.send_modified_tip": "수정된 내용으로 전달",
   "desktop.dw.send_now_tip": "메시지 즉시 전송",
+  "desktop.dw.send_proto_lab": "연구소로 보내기",
   "desktop.dw.sent_seq": "전송됨(#{n})",
   "desktop.dw.timeout_prefix": "시간 초과",
   "desktop.dw.timeout_suffix": "초 후 자동 전달",
+  "desktop.dw.trailers_title": "Trailers",
   "desktop.dw.varint_too_long": "varint가 너무 김",
-  "desktop.dw.varint_unterminated": "varint가 종료되지 않음"
+  "desktop.dw.varint_unterminated": "varint가 종료되지 않음",
+  "desktop.dw.ws_pb_decoding": "Protobuf 디코딩 중…",
+  "desktop.dw.ws_pb_wire": "Wire-Format"
 }

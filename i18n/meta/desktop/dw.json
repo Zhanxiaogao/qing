@@ -5,6 +5,21 @@
       "web"
     ]
   },
+  "desktop.dw.bind_rule": {
+    "desc": "In-place bind protobuf rule button in flow detail decode bar"
+  },
+  "desktop.dw.bind_rule_saved": {
+    "desc": "Toast after saving in-place protobuf binding rule"
+  },
+  "desktop.dw.bind_rule_title": {
+    "desc": "In-place bind protobuf rule dialog title"
+  },
+  "desktop.dw.bind_wildcard_host": {
+    "desc": "Wildcard host shortcut button in bind rule dialog"
+  },
+  "desktop.dw.bind_wildcard_path": {
+    "desc": "Wildcard path shortcut button in bind rule dialog"
+  },
   "desktop.dw.c2s": {
     "desc": "Group 2E-1: 客户端 → 服务端",
     "platforms": [
@@ -130,6 +145,9 @@
     "platforms": [
       "web"
     ]
+  },
+  "desktop.dw.fetch_refl": {
+    "desc": "In-place fetch gRPC Reflection button in flow detail decode bar"
   },
   "desktop.dw.forwarded_modified": {
     "desc": "Group 2E-1: 已按改写后的内容放行",
@@ -359,6 +377,15 @@
       "web"
     ]
   },
+  "desktop.dw.refl_dlg_title": {
+    "desc": "In-place fetch Reflection dialog title"
+  },
+  "desktop.dw.refl_fetching": {
+    "desc": "Fetching Reflection button loading state"
+  },
+  "desktop.dw.replay_grpc": {
+    "desc": "详情页 gRPC 重放按钮"
+  },
   "desktop.dw.req_content_view": {
     "desc": "Group 2E-1: 请求内容视图",
     "platforms": [
@@ -401,6 +428,9 @@
       "web"
     ]
   },
+  "desktop.dw.send_proto_lab": {
+    "desc": "详情页送入 Protobuf 实验室按钮"
+  },
   "desktop.dw.sent_seq": {
     "desc": "Group 2E-1: 已发送（第 {n} 条）",
     "platforms": [
@@ -419,6 +449,9 @@
       "web"
     ]
   },
+  "desktop.dw.trailers_title": {
+    "desc": "详情解码区 Trailers 标题"
+  },
   "desktop.dw.varint_too_long": {
     "desc": "Group 2E-1: varint 过长",
     "platforms": [
@@ -430,5 +463,11 @@
     "platforms": [
       "web"
     ]
+  },
+  "desktop.dw.ws_pb_decoding": {
+    "desc": "WebSocket frame Protobuf decoding placeholder"
+  },
+  "desktop.dw.ws_pb_wire": {
+    "desc": "WebSocket frame Protobuf wire-format fallback label"
   }
 }

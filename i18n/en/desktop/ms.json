@@ -4,8 +4,6 @@
   "desktop.ms.any": "Any",
   "desktop.ms.clear_all_filters_tip": "Clear all resource filters",
   "desktop.ms.clear_filter": "Clear Filters",
-  "desktop.ms.cond_applied": "Applied condition \"{name}\"",
-  "desktop.ms.cond_cleared": "Cleared condition \"{name}\"",
   "desktop.ms.cond_del_confirm": "Delete saved condition \"{name}\"?",
   "desktop.ms.cond_deleted": "Condition deleted",
   "desktop.ms.cond_name": "Condition Name",

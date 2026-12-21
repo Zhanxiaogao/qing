@@ -23,7 +23,6 @@
   "desktop.gw.discard_btn": "Discard",
   "desktop.gw.discard_confirm": "Discard unsaved changes and close?",
   "desktop.gw.enabled_n": "Enabled {n} gateway rules",
-  "desktop.gw.exported_n": "Exported {n} gateway rules",
   "desktop.gw.help_toast": "Priority: Allow > Bypass > Block > Suspend. Double-click folders to toggle; right-click rules to edit/move.",
   "desktop.gw.hint_app_html": "Tip: Matches local process or mobile package names (case-insensitive, optional <b>.exe</b> suffix, supports <b>*</b> and <b>?</b> wildcards); blank rows are ignored.",
   "desktop.gw.imported_n": "Imported {n} gateway rules",

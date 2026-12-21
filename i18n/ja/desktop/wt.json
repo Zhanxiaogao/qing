@@ -2,7 +2,6 @@
   "desktop.wt.confirm_unavail": "確認ダイアログが利用できないため削除をキャンセルしました",
   "desktop.wt.enter_name_first": "先に名前を入力してください",
   "desktop.wt.fav_group": "お気に入り",
-  "desktop.wt.filter_reset": "フィルターをリセットしました（固定項目と検索条件は保持）",
   "desktop.wt.my_bookmarks": "マイブックマーク",
   "desktop.wt.name_too_long": "名前は最大 {max} 文字までです",
   "desktop.wt.new_title": "新規",

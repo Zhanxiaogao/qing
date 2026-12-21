@@ -1,7 +1,5 @@
 {
-  "desktop.tse.all": "全部",
   "desktop.tse.batch_empty_export": "这个历史批次里没有可导出的会话",
-  "desktop.tse.batch_n": "本批 {n} 条",
   "desktop.tse.clear": "清除",
   "desktop.tse.core_offline_clear": "内核未连接，无法清除",
   "desktop.tse.core_offline_export": "内核未连接，无法导出",
@@ -9,10 +7,6 @@
   "desktop.tse.dev_readonly": "当前版本只有只读设备列表，没有独立设备面板",
   "desktop.tse.export_fail": "导出失败",
   "desktop.tse.export_http_fail": "导出失败：内核返回 {status}",
-  "desktop.tse.exported_body": "已导出（含正文）",
-  "desktop.tse.exported_n_flows": "已导出 {n} 条会话",
-  "desktop.tse.exported_n_json": "已导出 {n} 条 JSON（含正文）",
-  "desktop.tse.exported_n_tip": "已导出 {n} 条会话（{tip}）",
   "desktop.tse.file_export_fail": "「{name}」导出失败（HTTP {status}）",
   "desktop.tse.file_missing": "「{name}」文件已不存在",
   "desktop.tse.file_no_flows": "「{name}」没有可导出的会话",
@@ -40,10 +34,7 @@
   "desktop.tse.rw_desktop_only": "重写规则窗口需要在桌面端打开",
   "desktop.tse.save_all_har": "保存全部（导出 HAR，{n} 条）",
   "desktop.tse.sel_no_complete": "选中的会话没有可导出的完整数据",
-  "desktop.tse.selected_n": "选中 {n} 条",
   "desktop.tse.star_add_btn": "添加星标",
-  "desktop.tse.star_added": "已添加星标（不会被自动清理）",
-  "desktop.tse.star_removed": "已移除星标",
   "desktop.tse.star_rm_btn": "移除星标",
   "desktop.tse.star_save_fail": "星标保存失败"
 }

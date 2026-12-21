@@ -1,7 +1,6 @@
 {
   "desktop.rw.any_url": "(Any URL)",
   "desktop.rw.exclude_prefix": "Exclude {v}",
-  "desktop.rw.exported_n": "Exported {n} rewrite rules",
   "desktop.rw.master_off": "Rewrite master switch is disabled; enable it first",
   "desktop.rw.master_off_toast": "Rewrite disabled",
   "desktop.rw.master_on_toast": "Rewrite enabled",

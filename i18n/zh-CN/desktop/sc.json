@@ -21,7 +21,6 @@
   "desktop.sc.desktop_only_tpl": "仅桌面版支持打开模板窗口",
   "desktop.sc.disabled_n": "已停用 {n} 条",
   "desktop.sc.edit": "修改",
-  "desktop.sc.edit_canceled": "已取消修改",
   "desktop.sc.empty_scripts": "暂无脚本",
   "desktop.sc.enable_script": "启用脚本",
   "desktop.sc.enabled_skip": "已启用 {n} 条{skip}",
@@ -32,7 +31,6 @@
   "desktop.sc.env_read_fail": "读取脚本环境失败：{msg}",
   "desktop.sc.env_saved": "脚本环境已保存",
   "desktop.sc.env_title": "设置脚本环境",
-  "desktop.sc.exported_n": "已导出 {n} 条脚本",
   "desktop.sc.external_ro": "该脚本指向外部文件（{path}），编辑器只读。新建脚本会自动放到配置目录 scripts/ 下。",
   "desktop.sc.fill_url_multi": "选中的脚本均未配置匹配，请先填写 URL",
   "desktop.sc.fill_url_one": "请先在编辑器中填写匹配 URL，再启用",
@@ -71,9 +69,7 @@
   "desktop.sc.read_cfg_fail": "读取配置失败：{msg}",
   "desktop.sc.read_file_fail": "读取脚本文件失败：{msg}",
   "desktop.sc.read_tpl_fail": "读取模板失败：{msg}",
-  "desktop.sc.refreshed": "已刷新",
   "desktop.sc.renamed": "已重命名",
-  "desktop.sc.replace_canceled": "已取消替换",
   "desktop.sc.replaced": "已更新为 {key} 并解绑原冲突项",
   "desktop.sc.reset": "重置",
   "desktop.sc.reset_all_done": "已重置为默认快捷键",
@@ -112,7 +108,5 @@
   "desktop.sc.win_list": "脚本列表 — qing",
   "desktop.sc.win_open_failed": "快捷键窗口打开失败",
   "desktop.sc.win_open_failed_msg": "快捷键窗口打开失败：{msg}",
-  "desktop.sc.win_tpl": "脚本模板 — qing",
-  "desktop.sc.zen_off": "已退出禅模式",
-  "desktop.sc.zen_on": "禅模式已开启（再按一次退出）"
+  "desktop.sc.win_tpl": "脚本模板 — qing"
 }

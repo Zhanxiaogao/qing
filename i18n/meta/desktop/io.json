@@ -11,17 +11,8 @@
   "desktop.io.drop_ext_only": {
     "desc": "拖入不支持扩展名提示"
   },
-  "desktop.io.export_all_debug": {
-    "desc": "导出调试列表全部标签"
-  },
-  "desktop.io.export_batch_label": {
-    "desc": "导出本批会话数标签"
-  },
   "desktop.io.export_desktop_only": {
     "desc": "仅桌面版支持导出"
-  },
-  "desktop.io.export_file_label": {
-    "desc": "导出文件会话数标签"
   },
   "desktop.io.file_empty": {
     "desc": "文件为空提示"
@@ -121,6 +112,9 @@
   },
   "desktop.io.sys_proxy_type": {
     "desc": "系统代理类型切换 toast"
+  },
+  "desktop.io.sys_proxy_type_already": {
+    "desc": "代理菜单重复点击已选中的代理类型时的轻提示"
   },
   "desktop.io.unknown_error": {
     "desc": "未知错误兜底"

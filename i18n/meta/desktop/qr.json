@@ -8,6 +8,18 @@
   "desktop.qr.ecc": {
     "legacy": true
   },
+  "desktop.qr.ecc_h": {
+    "desc": "二维码容错级别选项：高 (H)"
+  },
+  "desktop.qr.ecc_l": {
+    "desc": "二维码容错级别选项：低 (L)"
+  },
+  "desktop.qr.ecc_m": {
+    "desc": "二维码容错级别选项：中 (M)"
+  },
+  "desktop.qr.ecc_q": {
+    "desc": "二维码容错级别选项：较高 (Q)"
+  },
   "desktop.qr.empty": {
     "legacy": true
   },

@@ -7,8 +7,6 @@
   "desktop.fcu.pinned_no_resize": "Pinned column width cannot be resized",
   "desktop.fcu.req_panel_aria": "Request panel",
   "desktop.fcu.reset_all": "Reset all",
-  "desktop.fcu.reset_done": "Columns reset to default",
   "desktop.fcu.reset_one": "Reset column width",
-  "desktop.fcu.reset_one_done": "Column width reset",
   "desktop.fcu.unsupported": "Not supported yet"
 }

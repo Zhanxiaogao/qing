@@ -14,7 +14,6 @@
   "desktop.mr.empty_script": "스크립트 규칙 없음",
   "desktop.mr.enabled": "활성화됨",
   "desktop.mr.enabled_named": "\"{name}\" 활성화됨",
-  "desktop.mr.exported_n": "규칙 {n}개 내보냄",
   "desktop.mr.fill_filter": "일치 조건을 입력하세요",
   "desktop.mr.fill_target": "대상 주소를 입력하세요",
   "desktop.mr.import_fail": "가져오기 실패: {msg}",

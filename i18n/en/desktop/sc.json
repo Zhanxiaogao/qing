@@ -21,7 +21,6 @@
   "desktop.sc.desktop_only_tpl": "Desktop app only: Templates",
   "desktop.sc.disabled_n": "Disabled {n}",
   "desktop.sc.edit": "Edit",
-  "desktop.sc.edit_canceled": "Edit canceled",
   "desktop.sc.empty_scripts": "No scripts",
   "desktop.sc.enable_script": "Enable Scripts",
   "desktop.sc.enabled_skip": "Enabled {n}{skip}",
@@ -32,7 +31,6 @@
   "desktop.sc.env_read_fail": "Failed to load script env: {msg}",
   "desktop.sc.env_saved": "Script environment saved",
   "desktop.sc.env_title": "Script Environment Settings",
-  "desktop.sc.exported_n": "Exported {n} scripts",
   "desktop.sc.external_ro": "External script ({path}) is read-only.",
   "desktop.sc.fill_url_multi": "Selected scripts have no match URL configured",
   "desktop.sc.fill_url_one": "Enter a match URL in the editor first",
@@ -71,9 +69,7 @@
   "desktop.sc.read_cfg_fail": "Failed to load config: {msg}",
   "desktop.sc.read_file_fail": "Failed to read script: {msg}",
   "desktop.sc.read_tpl_fail": "Failed to load templates: {msg}",
-  "desktop.sc.refreshed": "Refreshed",
   "desktop.sc.renamed": "Renamed",
-  "desktop.sc.replace_canceled": "Replacement canceled",
   "desktop.sc.replaced": "Updated to {key} and unbound conflicting item",
   "desktop.sc.reset": "Reset",
   "desktop.sc.reset_all_done": "All shortcuts reset to default",
@@ -112,7 +108,5 @@
   "desktop.sc.win_list": "Scripts — qing",
   "desktop.sc.win_open_failed": "Failed to open shortcuts window",
   "desktop.sc.win_open_failed_msg": "Failed to open shortcuts window: {msg}",
-  "desktop.sc.win_tpl": "Script Templates — qing",
-  "desktop.sc.zen_off": "Exited zen mode",
-  "desktop.sc.zen_on": "Zen mode enabled (press again to exit)"
+  "desktop.sc.win_tpl": "Script Templates — qing"
 }

@@ -14,7 +14,6 @@
   "desktop.mr.empty_script": "No script rules — matched traffic runs your script",
   "desktop.mr.enabled": "Enabled",
   "desktop.mr.enabled_named": "Enabled \"{name}\"",
-  "desktop.mr.exported_n": "Exported {n} rules",
   "desktop.mr.fill_filter": "Enter a match condition",
   "desktop.mr.fill_target": "Enter a target URL",
   "desktop.mr.import_fail": "Import failed: {msg}",

@@ -116,9 +116,6 @@
   "desktop.sc.edit": {
     "desc": "快捷键修改按钮"
   },
-  "desktop.sc.edit_canceled": {
-    "desc": "已取消修改"
-  },
   "desktop.sc.empty_scripts": {
     "desc": "Group 3C-1: 暂无脚本",
     "platforms": [
@@ -175,12 +172,6 @@
   },
   "desktop.sc.env_title": {
     "desc": "Group 3C-1: 设置脚本环境",
-    "platforms": [
-      "web"
-    ]
-  },
-  "desktop.sc.exported_n": {
-    "desc": "Group 3C-1: 已导出 {n} 条脚本",
     "platforms": [
       "web"
     ]
@@ -380,20 +371,11 @@
       "web"
     ]
   },
-  "desktop.sc.refreshed": {
-    "desc": "Group 3C-1: 已刷新",
-    "platforms": [
-      "web"
-    ]
-  },
   "desktop.sc.renamed": {
     "desc": "Group 3C-1: 已重命名",
     "platforms": [
       "web"
     ]
-  },
-  "desktop.sc.replace_canceled": {
-    "desc": "已取消替换"
   },
   "desktop.sc.replaced": {
     "desc": "已替换冲突快捷键"
@@ -571,11 +553,5 @@
     "platforms": [
       "web"
     ]
-  },
-  "desktop.sc.zen_off": {
-    "desc": "已退出禅模式"
-  },
-  "desktop.sc.zen_on": {
-    "desc": "禅模式已开启"
   }
 }

@@ -29,7 +29,6 @@
   "desktop.fl.list_empty": "목록이 비어 있습니다",
   "desktop.fl.load_failed": "불러오기 실패: {msg}",
   "desktop.fl.load_older": "이전 {n}개 불러오기",
-  "desktop.fl.loaded_older": "이전 세션 {n}개를 불러왔습니다",
   "desktop.fl.loading": "불러오는 중…",
   "desktop.fl.mime_binary": "바이너리",
   "desktop.fl.mime_image": "이미지",

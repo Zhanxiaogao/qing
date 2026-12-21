@@ -1,6 +1,8 @@
 {
+  "desktop.recent.clear_confirm": "確認清除全部 {n} 筆最近開啟紀錄？",
   "desktop.recent.cleared": "已清除最近開啟紀錄",
   "desktop.recent.empty": "（暫無紀錄）",
+  "desktop.recent.empty_to_clear": "暫無可清除的最近開啟紀錄",
   "desktop.recent.invalid": "紀錄已失效",
   "desktop.recent.no_path_why": "這條紀錄沒有可用的檔案路徑；請使用「開啟檔案」重新選擇"
 }

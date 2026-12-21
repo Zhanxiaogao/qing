@@ -19,8 +19,6 @@
   "desktop.settings.hcc_pwd_ph": "암호",
   "desktop.settings.invalid_number": "유효한 숫자를 입력하세요",
   "desktop.settings.label_saved": "{label} 저장됨",
-  "desktop.settings.layout_switched_h": "가로 레이아웃으로 전환되었습니다",
-  "desktop.settings.layout_switched_v": "세로 레이아웃으로 전환되었습니다",
   "desktop.settings.move_btn": "이동 및 적용",
   "desktop.settings.move_confirm_html": "<div>저장 경로가<br><b>{cur}</b><br>에서<br><b>{next}</b>(으)로 변경됩니다</div><div class=\"u-mt10\">이동할 크기: <b id=\"cfmMoveSize\">계산 중…</b></div><div class=\"u-mt6 u-fg3\">소요 시간은 데이터 크기에 비례하며 이동 중에도 캡처와 전달은 계속됩니다.</div>",
   "desktop.settings.move_stat_fail": "크기 계산 실패 (이동에는 영향 없음)",

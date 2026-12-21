@@ -21,7 +21,6 @@
   "desktop.sc.desktop_only_tpl": "데스크톱 전용: 템플릿 창",
   "desktop.sc.disabled_n": "{n}개 비활성화됨",
   "desktop.sc.edit": "수정",
-  "desktop.sc.edit_canceled": "수정이 취소되었습니다",
   "desktop.sc.empty_scripts": "스크립트 없음",
   "desktop.sc.enable_script": "스크립트 활성화",
   "desktop.sc.enabled_skip": "{n}개 활성화됨{skip}",
@@ -32,7 +31,6 @@
   "desktop.sc.env_read_fail": "스크립트 환경 로드 실패: {msg}",
   "desktop.sc.env_saved": "스크립트 환경 저장됨",
   "desktop.sc.env_title": "스크립트 환경 설정",
-  "desktop.sc.exported_n": "스크립트 {n}개 내보냄",
   "desktop.sc.external_ro": "외부 스크립트({path})는 읽기 전용입니다.",
   "desktop.sc.fill_url_multi": "선택한 스크립트에 URL이 없음",
   "desktop.sc.fill_url_one": "먼저 편집기에서 URL을 입력하세요",
@@ -71,9 +69,7 @@
   "desktop.sc.read_cfg_fail": "설정 로드 실패: {msg}",
   "desktop.sc.read_file_fail": "스크립트 읽기 실패: {msg}",
   "desktop.sc.read_tpl_fail": "템플릿 로드 실패: {msg}",
-  "desktop.sc.refreshed": "새로 고침됨",
   "desktop.sc.renamed": "이름 변경됨",
-  "desktop.sc.replace_canceled": "교체가 취소되었습니다",
   "desktop.sc.replaced": "{key}(으)로 업데이트하고 충돌 항목을 해제했습니다",
   "desktop.sc.reset": "초기화",
   "desktop.sc.reset_all_done": "모든 단축키가 기본값으로 초기화되었습니다",
@@ -112,7 +108,5 @@
   "desktop.sc.win_list": "스크립트 목록 — qing",
   "desktop.sc.win_open_failed": "단축키 창 열기 실패",
   "desktop.sc.win_open_failed_msg": "단축키 창 열기 실패: {msg}",
-  "desktop.sc.win_tpl": "스크립트 템플릿 — qing",
-  "desktop.sc.zen_off": "집중 모드 종료됨",
-  "desktop.sc.zen_on": "집중 모드 켜짐 (다시 눌러 종료)"
+  "desktop.sc.win_tpl": "스크립트 템플릿 — qing"
 }

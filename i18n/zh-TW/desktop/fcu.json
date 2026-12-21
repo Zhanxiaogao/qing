@@ -7,8 +7,6 @@
   "desktop.fcu.pinned_no_resize": "固定欄寬度不可調",
   "desktop.fcu.req_panel_aria": "請求面板",
   "desktop.fcu.reset_all": "重設全部",
-  "desktop.fcu.reset_done": "欄位已重設為預設值",
   "desktop.fcu.reset_one": "重設本欄寬度",
-  "desktop.fcu.reset_one_done": "已重設本欄寬度",
   "desktop.fcu.unsupported": "暫不支援"
 }

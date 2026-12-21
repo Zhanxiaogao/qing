@@ -1,7 +1,6 @@
 {
   "desktop.rw.any_url": "(모든 URL)",
   "desktop.rw.exclude_prefix": "제외 {v}",
-  "desktop.rw.exported_n": "리라이트 규칙 {n}개 내보냄",
   "desktop.rw.master_off": "리라이트가 비활성화되어 있습니다. 먼저 활성화하세요",
   "desktop.rw.master_off_toast": "리라이트 비활성화됨",
   "desktop.rw.master_on_toast": "리라이트 활성화됨",

@@ -2,8 +2,23 @@
   "desktop.tab.cannot_close": {
     "desc": "当前标签不可关闭"
   },
-  "desktop.tab.closed_count": {
-    "desc": "已关闭标签数"
+  "desktop.tab.close_all_btn": {
+    "desc": "关闭全部 Tab 确认框的确认按钮文案"
+  },
+  "desktop.tab.close_all_confirm": {
+    "desc": "文件菜单关闭全部 Tab 的统一确认框文案（无未保存草稿）"
+  },
+  "desktop.tab.close_all_confirm_dirty": {
+    "desc": "文件菜单关闭全部 Tab 且存在未保存 REST 草稿时的确认框文案"
+  },
+  "desktop.tab.close_all_confirm_ws": {
+    "desc": "Confirm closing all tabs when active WebSocket connections exist"
+  },
+  "desktop.tab.close_all_confirm_ws_dirty": {
+    "desc": "Confirm closing all tabs when both active WS connections and unsaved tabs exist"
+  },
+  "desktop.tab.close_batch_confirm_ws": {
+    "desc": "Confirm closing right/other tabs when active WS connections or unsaved tabs exist"
   },
   "desktop.tab.none_to_close": {
     "desc": "没有可关闭的标签"

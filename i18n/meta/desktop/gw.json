@@ -134,12 +134,6 @@
       "web"
     ]
   },
-  "desktop.gw.exported_n": {
-    "desc": "Group 3B: 已导出 {n} 条网关规则",
-    "platforms": [
-      "web"
-    ]
-  },
   "desktop.gw.help_toast": {
     "desc": "Group 3B: 同一请求命中多条规则时按「仅允许 > 绕行 > 屏蔽 > 挂起」生效（列表顺序只影响同优先级）；双击文件夹行展开 / 折叠；右键规则可编辑 / 移动到文件夹",
     "platforms": [

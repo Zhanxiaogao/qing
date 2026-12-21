@@ -1,7 +1,5 @@
 {
-  "desktop.tse.all": "All",
   "desktop.tse.batch_empty_export": "No exportable flows in this history batch",
-  "desktop.tse.batch_n": "{n} in batch",
   "desktop.tse.clear": "Clear",
   "desktop.tse.core_offline_clear": "Core disconnected; cannot clear",
   "desktop.tse.core_offline_export": "Core disconnected; cannot export",
@@ -9,10 +7,6 @@
   "desktop.tse.dev_readonly": "Only a read-only device list is available in this version",
   "desktop.tse.export_fail": "Export failed",
   "desktop.tse.export_http_fail": "Export failed: core returned {status}",
-  "desktop.tse.exported_body": "Exported (with body)",
-  "desktop.tse.exported_n_flows": "Exported {n} flow(s)",
-  "desktop.tse.exported_n_json": "Exported {n} JSON item(s) (with body)",
-  "desktop.tse.exported_n_tip": "Exported {n} flow(s) ({tip})",
   "desktop.tse.file_export_fail": "\"{name}\" export failed (HTTP {status})",
   "desktop.tse.file_missing": "\"{name}\" no longer exists",
   "desktop.tse.file_no_flows": "\"{name}\" has no exportable flows",
@@ -40,10 +34,7 @@
   "desktop.tse.rw_desktop_only": "Rewrite window must be opened on desktop",
   "desktop.tse.save_all_har": "Save All (Export HAR, {n})",
   "desktop.tse.sel_no_complete": "Selected flows lack complete exportable data",
-  "desktop.tse.selected_n": "{n} selected",
   "desktop.tse.star_add_btn": "Add Star",
-  "desktop.tse.star_added": "Starred (exempt from auto-cleanup)",
-  "desktop.tse.star_removed": "Star removed",
   "desktop.tse.star_rm_btn": "Remove Star",
   "desktop.tse.star_save_fail": "Failed to save star"
 }

@@ -1,5 +1,10 @@
 {
   "desktop.tab.cannot_close": "이 탭은 닫을 수 없습니다",
-  "desktop.tab.closed_count": "탭 {n}개 닫힘",
+  "desktop.tab.close_all_btn": "모두 닫기",
+  "desktop.tab.close_all_confirm": "열려 있는 탭 {n}개를 모두 닫을까요?",
+  "desktop.tab.close_all_confirm_dirty": "열려 있는 탭 {n}개를 모두 닫을까요? 그중 {dirty}개 탭에 저장되지 않은 변경 사항이 있으며 닫으면 사라집니다.",
+  "desktop.tab.close_all_confirm_ws": "모든 {n}개 탭을 닫으시겠습니까? (활성 WebSocket 연결 {ws}개는 정상적으로 종료됩니다)",
+  "desktop.tab.close_all_confirm_ws_dirty": "모든 {n}개 탭을 닫으시겠습니까? (활성 WebSocket 연결 {ws}개, 저장되지 않은 탭 {dirty}개)",
+  "desktop.tab.close_batch_confirm_ws": "{n}개 탭을 닫으시겠습니까? (활성 WebSocket 연결 {ws}개, 저장되지 않은 탭 {dirty}개)",
   "desktop.tab.none_to_close": "닫을 탭이 없습니다"
 }

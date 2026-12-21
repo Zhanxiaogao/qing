@@ -1,6 +1,8 @@
 {
+  "desktop.recent.clear_confirm": "Clear all {n} recent file record(s)?",
   "desktop.recent.cleared": "Recent files cleared",
   "desktop.recent.empty": "(No recent files)",
+  "desktop.recent.empty_to_clear": "No recent file records to clear",
   "desktop.recent.invalid": "Entry is no longer valid",
   "desktop.recent.no_path_why": "No valid path for this entry; use Open File instead"
 }

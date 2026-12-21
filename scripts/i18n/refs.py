@@ -20,7 +20,39 @@ DART_REF_RE = re.compile(
 KT_REF_RE = re.compile(r"\bR\.string\.([a-zA-Z0-9_]+)\b")
 WEB_T_RE = re.compile(r"""(?:window\.)?(?:QI18N\.)?\bt\(\s*['"]([a-z][a-z0-9_.]*)['"]""")
 WEB_SETTIP_RE = re.compile(r"""\bQI18N\.setTip\(\s*[^,]+,\s*['"]([a-z][a-z0-9_.]*)['"]""")
-WEB_T_CALL_RE = re.compile(r"""(?:window\.)?(?:QI18N\.)?\bt\(([^;{}]{1,260})\)""")
+WEB_T_START_RE = re.compile(r"""(?<![\w.])(?:window\.)?(?:QI18N\.)?\bt\(\s*""")
+
+
+def _extract_first_arg(text: str, start: int) -> str:
+    """Extract the first JS argument starting right after `t(` with balanced parens/quotes."""
+    n = len(text)
+    i = start
+    depth = 0
+    in_quote: str | None = None
+    while i < n:
+        ch = text[i]
+        if in_quote:
+            if ch == "\\":
+                i += 2
+                continue
+            if ch == in_quote:
+                in_quote = None
+            i += 1
+            continue
+        if ch in ("'", '"', "`"):
+            in_quote = ch
+        elif ch in "([{":
+            depth += 1
+        elif ch in ")]}":
+            if depth == 0:
+                return text[start:i]
+            depth -= 1
+        elif ch == "," and depth == 0:
+            return text[start:i]
+        elif ch == ";" and depth == 0:
+            return text[start:i]
+        i += 1
+    return text[start:min(n, start + 260)]
 QUOTED_WEB_KEY_RE = re.compile(r"""['"]([a-z][a-z0-9_.]*)['"]""")
 WEB_DATA_ATTR_RE = re.compile(
     r"""data-i18n(?:-(?:placeholder|tip|aria-label|html|title|setpane-title|setgroup|np-title))?\s*=\s*['"]([a-z][a-z0-9_.]*)['"]"""
@@ -117,11 +149,20 @@ def check_refs(project: I18nProject) -> tuple[list[str], list[str]]:
             else:
                 line = text.count("\n", 0, m.start()) + 1
                 errors.append(f"[refs] {rel}:{line} QI18N.setTip 引用了未知 Web 键 '{wk}'")
-        for m in WEB_T_CALL_RE.finditer(text):
-            for km in QUOTED_WEB_KEY_RE.finditer(m.group(1)):
+        for m in WEB_T_START_RE.finditer(text):
+            key_expr = _extract_first_arg(text, m.end())
+            line = text.count("\n", 0, m.start()) + 1
+            for km in QUOTED_WEB_KEY_RE.finditer(key_expr):
                 wk = km.group(1)
                 if wk in expected_web:
                     used_keys.add(expected_web[wk])
+                elif "." in wk and not re.search(
+                    r"\.(?:js|css|json|html|png|svg|ico|pem|crt|cer|p12|pfx|har|txt|zip|exe|com|org|net|io)$",
+                    wk,
+                ):
+                    errors.append(
+                        f"[refs] {rel}:{line} 复合 t() 引用了未知或未分发到 Web 的键 '{wk}'"
+                    )
         for m in WEB_DATA_ATTR_RE.finditer(text):
             wk = m.group(1)
             if wk in expected_web:

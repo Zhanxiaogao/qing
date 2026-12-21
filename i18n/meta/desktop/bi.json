@@ -53,12 +53,6 @@
       "web"
     ]
   },
-  "desktop.bi.exported_n": {
-    "desc": "Group 3B: 已导出 {n} 条断点",
-    "platforms": [
-      "web"
-    ]
-  },
   "desktop.bi.form_hint": {
     "desc": "Group 3B: 表单字段（改动会按 application/x-www-form-urlencoded 重新编码）",
     "platforms": [

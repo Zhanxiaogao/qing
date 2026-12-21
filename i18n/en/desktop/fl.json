@@ -29,7 +29,6 @@
   "desktop.fl.list_empty": "List is empty",
   "desktop.fl.load_failed": "Load failed: {msg}",
   "desktop.fl.load_older": "Load {n} older",
-  "desktop.fl.loaded_older": "Loaded {n} older sessions",
   "desktop.fl.loading": "Loading…",
   "desktop.fl.mime_binary": "Binary",
   "desktop.fl.mime_image": "Image",

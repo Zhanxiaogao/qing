@@ -1,0 +1,332 @@
+{
+  "desktop.grpc.add_meta": {
+    "desc": "新增 Metadata 行"
+  },
+  "desktop.grpc.auth_apikey": {
+    "desc": "gRPC auth API Key option"
+  },
+  "desktop.grpc.auth_basic": {
+    "desc": "gRPC auth basic option"
+  },
+  "desktop.grpc.auth_bearer": {
+    "desc": "gRPC auth bearer token option"
+  },
+  "desktop.grpc.auth_env_hint": {
+    "desc": "gRPC auth and env variable support hint"
+  },
+  "desktop.grpc.auth_key": {
+    "desc": "gRPC API Key metadata key label"
+  },
+  "desktop.grpc.auth_none": {
+    "desc": "gRPC auth none option"
+  },
+  "desktop.grpc.auth_password": {
+    "desc": "gRPC basic auth password label"
+  },
+  "desktop.grpc.auth_type": {
+    "desc": "gRPC auth type label"
+  },
+  "desktop.grpc.auth_username": {
+    "desc": "gRPC basic auth username label"
+  },
+  "desktop.grpc.auth_val": {
+    "desc": "gRPC API Key value label"
+  },
+  "desktop.grpc.auto_scroll": {
+    "desc": "gRPC 流式消息自动滚动跟随开关提示"
+  },
+  "desktop.grpc.btn_cancel": {
+    "desc": "取消活跃调用"
+  },
+  "desktop.grpc.btn_format": {
+    "desc": "格式化 JSON"
+  },
+  "desktop.grpc.btn_half_close": {
+    "desc": "半关闭客户端流"
+  },
+  "desktop.grpc.btn_sample": {
+    "desc": "生成请求示例 JSON"
+  },
+  "desktop.grpc.btn_save_preset": {
+    "desc": "保存为命名预设"
+  },
+  "desktop.grpc.btn_send": {
+    "desc": "发起 Unary 调用"
+  },
+  "desktop.grpc.btn_send_msg": {
+    "desc": "流上发送单条消息"
+  },
+  "desktop.grpc.btn_start_stream": {
+    "desc": "发起流式调用"
+  },
+  "desktop.grpc.btn_tls_opts": {
+    "desc": "TLS/代理/超时选项按钮"
+  },
+  "desktop.grpc.clear_history": {
+    "desc": "清空历史按钮"
+  },
+  "desktop.grpc.clear_timeline": {
+    "desc": "gRPC 消息时间线清空按钮提示"
+  },
+  "desktop.grpc.collapse_all": {
+    "desc": "gRPC 时间线与 Protobuf 结构树全部收起按钮提示"
+  },
+  "desktop.grpc.confirm_clear_history": {
+    "desc": "清空历史确认文案"
+  },
+  "desktop.grpc.confirm_close_active": {
+    "desc": "关闭活跃流标签确认"
+  },
+  "desktop.grpc.conn_mtls_section": {
+    "desc": "gRPC 连接选项第二分组标题"
+  },
+  "desktop.grpc.conn_tls_section": {
+    "desc": "gRPC 连接选项第一分组标题"
+  },
+  "desktop.grpc.copy_grpcurl": {
+    "desc": "Copy grpcurl command button"
+  },
+  "desktop.grpc.copy_msg": {
+    "desc": "gRPC 时间线单条消息卡片复制按钮提示"
+  },
+  "desktop.grpc.ctx_close_all": {
+    "desc": "gRPC 标签栏右键菜单项"
+  },
+  "desktop.grpc.ctx_close_others": {
+    "desc": "gRPC 标签栏右键菜单项"
+  },
+  "desktop.grpc.ctx_close_tab": {
+    "desc": "gRPC 标签栏右键菜单项"
+  },
+  "desktop.grpc.ctx_copy_path": {
+    "desc": "gRPC 服务树方法右键菜单项"
+  },
+  "desktop.grpc.ctx_dup_tab": {
+    "desc": "gRPC 标签栏右键菜单项"
+  },
+  "desktop.grpc.ctx_open_cur": {
+    "desc": "gRPC 服务树方法右键菜单项"
+  },
+  "desktop.grpc.ctx_open_new": {
+    "desc": "gRPC 服务树方法右键菜单项"
+  },
+  "desktop.grpc.dir_in": {
+    "desc": "时间线接收方向徽标"
+  },
+  "desktop.grpc.dir_out": {
+    "desc": "时间线发送方向徽标"
+  },
+  "desktop.grpc.empty_history": {
+    "desc": "历史空态提示"
+  },
+  "desktop.grpc.empty_presets": {
+    "desc": "收藏空态提示"
+  },
+  "desktop.grpc.empty_services": {
+    "desc": "服务树空态提示"
+  },
+  "desktop.grpc.empty_timeline": {
+    "desc": "时间线空态提示"
+  },
+  "desktop.grpc.env_none": {
+    "desc": "No active environment label in gRPC bar"
+  },
+  "desktop.grpc.env_tip": {
+    "desc": "Active environment switcher tooltip in gRPC bar"
+  },
+  "desktop.grpc.err_no_sample_schema": {
+    "desc": "gRPC 方法未匹配 Schema 无法生成示例提示"
+  },
+  "desktop.grpc.err_refl_failed": {
+    "desc": "gRPC 客户端拉取 Server Reflection 失败默认提示"
+  },
+  "desktop.grpc.err_send_failed": {
+    "desc": "gRPC 流式发送消息失败默认提示"
+  },
+  "desktop.grpc.err_start_failed": {
+    "desc": "gRPC 启动调用失败默认提示"
+  },
+  "desktop.grpc.expand_all": {
+    "desc": "gRPC 时间线与 Protobuf 结构树全部展开按钮提示"
+  },
+  "desktop.grpc.fetch_refl": {
+    "desc": "快捷拉取 Reflection 按钮"
+  },
+  "desktop.grpc.grpcurl_copied": {
+    "desc": "Toast after copying grpcurl command"
+  },
+  "desktop.grpc.manage_schema": {
+    "desc": "打开 /protobuf 按钮"
+  },
+  "desktop.grpc.meta_bin_hint": {
+    "desc": "Hint about -bin binary metadata and env variables"
+  },
+  "desktop.grpc.meta_empty_hint": {
+    "desc": "gRPC Metadata 空态说明文案"
+  },
+  "desktop.grpc.method_ph": {
+    "desc": "gRPC 方法路径占位符"
+  },
+  "desktop.grpc.method_picker_empty": {
+    "desc": "Empty state in gRPC method picker dropdown"
+  },
+  "desktop.grpc.method_picker_tip": {
+    "desc": "Method dropdown picker button tooltip"
+  },
+  "desktop.grpc.mode_bidi": {
+    "desc": "双向流"
+  },
+  "desktop.grpc.mode_client": {
+    "desc": "客户端流"
+  },
+  "desktop.grpc.mode_server": {
+    "desc": "服务端流"
+  },
+  "desktop.grpc.mode_unary": {
+    "desc": "一元调用"
+  },
+  "desktop.grpc.need_target": {
+    "desc": "缺少目标地址提示"
+  },
+  "desktop.grpc.new_tab": {
+    "desc": "默认新标签名"
+  },
+  "desktop.grpc.opt_ca": {
+    "desc": "CA 证书路径标签"
+  },
+  "desktop.grpc.opt_client_cert": {
+    "desc": "mTLS 证书标签"
+  },
+  "desktop.grpc.opt_client_key": {
+    "desc": "mTLS 私钥标签"
+  },
+  "desktop.grpc.opt_gzip": {
+    "desc": "gzip 压缩选项"
+  },
+  "desktop.grpc.opt_insecure": {
+    "desc": "跳过证书校验选项"
+  },
+  "desktop.grpc.opt_proxy": {
+    "desc": "走本机代理选项"
+  },
+  "desktop.grpc.opt_timeout": {
+    "desc": "调用超时选项"
+  },
+  "desktop.grpc.payload_b64": {
+    "desc": "Base64 原始模式"
+  },
+  "desktop.grpc.payload_hex": {
+    "desc": "十六进制原始模式"
+  },
+  "desktop.grpc.payload_json": {
+    "desc": "JSON 负载模式"
+  },
+  "desktop.grpc.pick_file": {
+    "desc": "原生选择文件按钮"
+  },
+  "desktop.grpc.preset_name_lbl": {
+    "desc": "预设名称标签"
+  },
+  "desktop.grpc.preset_saved": {
+    "desc": "预设保存成功提示"
+  },
+  "desktop.grpc.proto_h2c": {
+    "desc": "协议选项明文 h2c"
+  },
+  "desktop.grpc.proto_tls": {
+    "desc": "协议选项 TLS"
+  },
+  "desktop.grpc.proto_web": {
+    "desc": "协议选项 gRPC-Web"
+  },
+  "desktop.grpc.proto_web_text": {
+    "desc": "协议选项 gRPC-Web-Text"
+  },
+  "desktop.grpc.proxy_off_tip": {
+    "desc": "Tooltip when local capture proxy is disabled in gRPC bar"
+  },
+  "desktop.grpc.proxy_on_tip": {
+    "desc": "Tooltip when local capture proxy is enabled in gRPC bar"
+  },
+  "desktop.grpc.refl_ok": {
+    "desc": "Reflection 拉取成功提示"
+  },
+  "desktop.grpc.req_auth": {
+    "desc": "gRPC request Auth tab title"
+  },
+  "desktop.grpc.req_body": {
+    "desc": "请求体页签"
+  },
+  "desktop.grpc.req_connection": {
+    "desc": "gRPC 请求区第三个子页签名称"
+  },
+  "desktop.grpc.req_metadata": {
+    "desc": "Metadata 页签"
+  },
+  "desktop.grpc.resp_headers": {
+    "desc": "响应头页签"
+  },
+  "desktop.grpc.resp_timeline": {
+    "desc": "响应时间线页签"
+  },
+  "desktop.grpc.resp_trailers": {
+    "desc": "响应尾字段页签"
+  },
+  "desktop.grpc.save_preset_title": {
+    "desc": "保存预设弹窗标题"
+  },
+  "desktop.grpc.search_ph": {
+    "desc": "gRPC 侧栏搜索框占位符"
+  },
+  "desktop.grpc.state_cancelled": {
+    "desc": "会话已取消状态"
+  },
+  "desktop.grpc.state_completed": {
+    "desc": "会话完成状态"
+  },
+  "desktop.grpc.state_connecting": {
+    "desc": "会话连接中状态"
+  },
+  "desktop.grpc.state_error": {
+    "desc": "会话错误状态"
+  },
+  "desktop.grpc.state_half_closed": {
+    "desc": "会话半关闭状态"
+  },
+  "desktop.grpc.state_idle": {
+    "desc": "会话就绪状态"
+  },
+  "desktop.grpc.state_streaming": {
+    "desc": "会话流式中状态"
+  },
+  "desktop.grpc.sub_history": {
+    "desc": "历史子标签"
+  },
+  "desktop.grpc.sub_presets": {
+    "desc": "收藏预设子标签"
+  },
+  "desktop.grpc.tab_history": {
+    "desc": "gRPC 左侧历史收藏标签"
+  },
+  "desktop.grpc.tab_tree": {
+    "desc": "gRPC 左侧服务树标签"
+  },
+  "desktop.grpc.target_ph": {
+    "desc": "gRPC 目标地址占位符"
+  },
+  "desktop.grpc.timeline_count": {
+    "desc": "gRPC 响应状态栏消息数量"
+  },
+  "desktop.grpc.tl_search_ph": {
+    "desc": "gRPC timeline keyword search placeholder"
+  },
+  "desktop.grpc.toggle_layout": {
+    "desc": "gRPC 多标签栏右侧切换分栏方向按钮提示"
+  },
+  "desktop.grpc.toggle_sidebar": {
+    "desc": "gRPC 多标签栏右侧折叠侧栏按钮提示"
+  },
+  "desktop.grpc.web_tls": {
+    "desc": "gRPC-Web HTTPS TLS toggle label"
+  }
+}

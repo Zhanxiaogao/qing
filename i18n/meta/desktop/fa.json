@@ -251,12 +251,6 @@
       "web"
     ]
   },
-  "desktop.fa.selected_all_toast": {
-    "desc": "flow_actions: 已全选 {total} 条（当前视图显示 {shown} 条）",
-    "platforms": [
-      "web"
-    ]
-  },
   "desktop.fa.selected_gone": {
     "desc": "flow_actions: 选中的会话已不在当前列表里",
     "platforms": [

@@ -95,6 +95,7 @@
   "common.done": {
     "legacy": true,
     "platforms": [
+      "web",
       "flutter"
     ],
     "ref": "mobile/lib/widgets/qing_ui_kit.dart:452"

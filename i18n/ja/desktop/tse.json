@@ -1,7 +1,5 @@
 {
-  "desktop.tse.all": "すべて",
   "desktop.tse.batch_empty_export": "この履歴にエクスポート可能なフローがありません",
-  "desktop.tse.batch_n": "本バッチ {n} 件",
   "desktop.tse.clear": "クリア",
   "desktop.tse.core_offline_clear": "コア未接続のためクリア不可",
   "desktop.tse.core_offline_export": "コア未接続のためエクスポート不可",
@@ -9,10 +7,6 @@
   "desktop.tse.dev_readonly": "このバージョンは読み取り専用デバイスリストのみ対応",
   "desktop.tse.export_fail": "エクスポート失敗",
   "desktop.tse.export_http_fail": "エクスポート失敗：コア応答 {status}",
-  "desktop.tse.exported_body": "エクスポート済み（本文含む）",
-  "desktop.tse.exported_n_flows": "{n} 件のフローをエクスポートしました",
-  "desktop.tse.exported_n_json": "{n} 件の JSON をエクスポート（本文含む）",
-  "desktop.tse.exported_n_tip": "{n} 件のフローをエクスポート（{tip}）",
   "desktop.tse.file_export_fail": "「{name}」エクスポート失敗（HTTP {status}）",
   "desktop.tse.file_missing": "「{name}」のファイルがありません",
   "desktop.tse.file_no_flows": "「{name}」にエクスポート可能なフローがありません",
@@ -40,10 +34,7 @@
   "desktop.tse.rw_desktop_only": "リライトウィンドウはデスクトップ版で開いてください",
   "desktop.tse.save_all_har": "すべて保存（HAR 出力、{n} 件）",
   "desktop.tse.sel_no_complete": "選択フローに完全なデータがありません",
-  "desktop.tse.selected_n": "選択 {n} 件",
   "desktop.tse.star_add_btn": "スター追加",
-  "desktop.tse.star_added": "スター追加（自動削除対象外）",
-  "desktop.tse.star_removed": "スター解除",
   "desktop.tse.star_rm_btn": "スター解除",
   "desktop.tse.star_save_fail": "スター保存失敗"
 }

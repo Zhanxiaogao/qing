@@ -1,18 +1,6 @@
 {
-  "desktop.tse.all": {
-    "desc": "全部",
-    "platforms": [
-      "web"
-    ]
-  },
   "desktop.tse.batch_empty_export": {
     "desc": "这个历史批次里没有可导出的会话",
-    "platforms": [
-      "web"
-    ]
-  },
-  "desktop.tse.batch_n": {
-    "desc": "本批 {n} 条",
     "platforms": [
       "web"
     ]
@@ -55,30 +43,6 @@
   },
   "desktop.tse.export_http_fail": {
     "desc": "导出失败：内核返回 {status}",
-    "platforms": [
-      "web"
-    ]
-  },
-  "desktop.tse.exported_body": {
-    "desc": "已导出（含正文）",
-    "platforms": [
-      "web"
-    ]
-  },
-  "desktop.tse.exported_n_flows": {
-    "desc": "已导出 {n} 条会话",
-    "platforms": [
-      "web"
-    ]
-  },
-  "desktop.tse.exported_n_json": {
-    "desc": "已导出 {n} 条 JSON（含正文）",
-    "platforms": [
-      "web"
-    ]
-  },
-  "desktop.tse.exported_n_tip": {
-    "desc": "已导出 {n} 条会话（{tip}）",
     "platforms": [
       "web"
     ]
@@ -245,26 +209,8 @@
       "web"
     ]
   },
-  "desktop.tse.selected_n": {
-    "desc": "选中 {n} 条",
-    "platforms": [
-      "web"
-    ]
-  },
   "desktop.tse.star_add_btn": {
     "desc": "添加星标",
-    "platforms": [
-      "web"
-    ]
-  },
-  "desktop.tse.star_added": {
-    "desc": "已添加星标（不会被自动清理）",
-    "platforms": [
-      "web"
-    ]
-  },
-  "desktop.tse.star_removed": {
-    "desc": "已移除星标",
     "platforms": [
       "web"
     ]

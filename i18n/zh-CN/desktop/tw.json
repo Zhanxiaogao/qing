@@ -17,7 +17,6 @@
   "desktop.tw.duration_lbl": "时长",
   "desktop.tw.edit_th": "编辑网络限制",
   "desktop.tw.err_pick_device": "已选「指定设备」，请至少勾选一台设备",
-  "desktop.tw.exported_n_rules": "已导出 {n} 条规则",
   "desktop.tw.fill_name": "请填写名称",
   "desktop.tw.follow_global": "跟随全局",
   "desktop.tw.follow_global_n": "跟随全局 · 指定 {n} 台",

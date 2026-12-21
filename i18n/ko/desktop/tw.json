@@ -17,7 +17,6 @@
   "desktop.tw.duration_lbl": "기간",
   "desktop.tw.edit_th": "네트워크 제한 편집",
   "desktop.tw.err_pick_device": "\"지정 기기\"가 선택되었습니다. 최소 한 대의 기기를 선택하세요",
-  "desktop.tw.exported_n_rules": "규칙 {n}개 내보냄",
   "desktop.tw.fill_name": "이름을 입력하세요",
   "desktop.tw.follow_global": "전역 설정 따름",
   "desktop.tw.follow_global_n": "전역 따름 · {n}대",

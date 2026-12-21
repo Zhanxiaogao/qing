@@ -2,7 +2,6 @@
   "desktop.wt.confirm_unavail": "확인 대화상자를 사용할 수 없어 삭제가 취소되었습니다",
   "desktop.wt.enter_name_first": "먼저 이름을 입력하세요",
   "desktop.wt.fav_group": "즐겨찾기",
-  "desktop.wt.filter_reset": "필터가 초기화되었습니다(고정 항목과 검색 조건 유지)",
   "desktop.wt.my_bookmarks": "내 북마크",
   "desktop.wt.name_too_long": "이름은 최대 {max}자까지 가능합니다",
   "desktop.wt.new_title": "새로 만들기",

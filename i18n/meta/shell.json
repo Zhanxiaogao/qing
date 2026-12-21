@@ -74,6 +74,9 @@
   "shell.err.dlg_no_result": {
     "desc": "Windows 对话框取不到选择结果"
   },
+  "shell.err.fatal_title": {
+    "desc": "Windows 启动致命错误弹窗标题"
+  },
   "shell.err.file_and_dir_missing": {
     "desc": "文件与所在目录都不存在"
   },
@@ -85,6 +88,9 @@
   },
   "shell.err.path_empty": {
     "desc": "文件定位路径为空"
+  },
+  "shell.err.ui_start_fail": {
+    "desc": "桌面壳启动 UI 服务失败提示"
   },
   "shell.menu.settings": {
     "legacy": true
@@ -128,6 +134,9 @@
   "shell.title.gateway": {
     "desc": "网关列表子窗标题"
   },
+  "shell.title.grpc": {
+    "desc": "gRPC 独立调试窗口原生标题"
+  },
   "shell.title.hosts": {
     "desc": "Hosts 管理子窗标题"
   },
@@ -142,6 +151,9 @@
   },
   "shell.title.mod_assist": {
     "desc": "修改助手子窗标题"
+  },
+  "shell.title.protobuf": {
+    "desc": "Protobuf 独立工具窗口原生标题"
   },
   "shell.title.qr": {
     "legacy": true

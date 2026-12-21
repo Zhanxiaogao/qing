@@ -23,7 +23,6 @@
   "desktop.gw.discard_btn": "放棄",
   "desktop.gw.discard_confirm": "有未儲存的修改，確定放棄並關閉？",
   "desktop.gw.enabled_n": "已啟用 {n} 條閘道規則",
-  "desktop.gw.exported_n": "已匯出 {n} 條閘道規則",
   "desktop.gw.help_toast": "優先權：僅允許 > 繞行 > 封鎖 > 暫停",
   "desktop.gw.hint_app_html": "提示：比對本機處理程序名稱或手機套件名稱，忽略大小寫並容錯 <b>.exe</b> 副檔名，支援萬用字元 <b>*</b> 與 <b>?</b>；空白項目將被略過。",
   "desktop.gw.imported_n": "已匯入 {n} 條閘道規則",

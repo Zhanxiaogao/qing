@@ -1,9 +1,15 @@
 {
+  "desktop.recent.clear_confirm": {
+    "desc": "文件菜单清空最近打开记录前的确认框文案"
+  },
   "desktop.recent.cleared": {
     "desc": "已清除最近打开记录"
   },
   "desktop.recent.empty": {
     "desc": "暂无记录"
+  },
+  "desktop.recent.empty_to_clear": {
+    "desc": "最近打开列表为空时点击清除的提示"
   },
   "desktop.recent.invalid": {
     "desc": "记录已失效"

@@ -3,10 +3,7 @@
   "desktop.io.degrade_warn": "{n} 处降级：{msg}",
   "desktop.io.degrade_warn_semi": "；{n} 处降级：{msg}",
   "desktop.io.drop_ext_only": "只能拖入 .har / .flow / .json 文件：{name}",
-  "desktop.io.export_all_debug": "调试列表全部",
-  "desktop.io.export_batch_label": "本批 {n} 条",
   "desktop.io.export_desktop_only": "仅桌面版支持导出",
-  "desktop.io.export_file_label": "本文件 {n} 条",
   "desktop.io.file_empty": "文件是空的",
   "desktop.io.file_tab_loading": "文件标签尚未加载完成，请稍后重试",
   "desktop.io.history_load_fail": "历史详情加载失败，请稍后重试",
@@ -40,6 +37,7 @@
   "desktop.io.switch_failed": "切换失败",
   "desktop.io.switch_failed_msg": "切换失败：{msg}",
   "desktop.io.sys_proxy_type": "系统代理类型：{type}",
+  "desktop.io.sys_proxy_type_already": "当前已是 {type} 代理",
   "desktop.io.unknown_error": "未知错误",
   "desktop.io.unsupported_version": "当前版本不支持"
 }

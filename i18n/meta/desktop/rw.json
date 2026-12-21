@@ -11,12 +11,6 @@
       "web"
     ]
   },
-  "desktop.rw.exported_n": {
-    "desc": "Group 3A-1: 已导出 {n} 条重写规则",
-    "platforms": [
-      "web"
-    ]
-  },
   "desktop.rw.master_off": {
     "desc": "Group 3A-1: 重写总开关已禁用，请先启用",
     "platforms": [

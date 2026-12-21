@@ -1,9 +1,159 @@
 {
+  "core.android.adb_not_found": {
+    "desc": "安卓设备检测：无法运行 adb"
+  },
+  "core.android.bad_cert_name": {
+    "desc": "安卓证书模块操作：非法证书文件名"
+  },
+  "core.android.cannot_read_ca": {
+    "desc": "安卓设备检测：无法读取本工具 CA"
+  },
+  "core.android.check_failed": {
+    "desc": "安卓设备检测默认拦截原因"
+  },
+  "core.android.direct_installed": {
+    "desc": "安卓直写系统分区成功提示"
+  },
+  "core.android.dup_device": {
+    "desc": "安卓设备检测：设备身份不唯一"
+  },
+  "core.android.flash_mod_fail": {
+    "desc": "安卓证书模块安装：刷入失败"
+  },
+  "core.android.mod_added": {
+    "desc": "安卓证书模块新增当前 CA 成功"
+  },
+  "core.android.mod_added_and_removed": {
+    "desc": "安卓证书模块新增当前 CA 并删除旧证书成功"
+  },
+  "core.android.mod_already_and_removed": {
+    "desc": "安卓证书模块当前 CA 已在模块中且删除选中证书成功"
+  },
+  "core.android.mod_already_exists": {
+    "desc": "安卓证书模块当前 CA 已存在无需重复添加"
+  },
+  "core.android.mod_deleted_n": {
+    "desc": "安卓证书模块删除 N 张证书成功"
+  },
+  "core.android.mod_installed": {
+    "desc": "安卓证书模块首次刷入成功"
+  },
+  "core.android.mod_manual_install": {
+    "desc": "安卓证书模块未找到 CLI 退化为手动刷入提示"
+  },
+  "core.android.mod_overwrite_manual": {
+    "desc": "安卓证书模块覆盖升级退化为手动刷入"
+  },
+  "core.android.mod_overwrite_upgraded": {
+    "desc": "安卓证书模块覆盖升级成功"
+  },
+  "core.android.mod_overwritten": {
+    "desc": "安卓证书模块覆盖内容成功"
+  },
+  "core.android.no_root": {
+    "desc": "安卓设备检测：无 Root 状态短标签"
+  },
+  "core.android.no_root_perm": {
+    "desc": "安卓 Root Shell 报错：未检测到可用 Root 权限"
+  },
+  "core.android.not_connected": {
+    "desc": "安卓设备检测：设备未连接或未授权"
+  },
+  "core.android.parse_ca_err": {
+    "desc": "安卓模块打包报错：无法解析本机 CA"
+  },
+  "core.android.push_cert_fail": {
+    "desc": "安卓证书模块推送证书文件失败"
+  },
+  "core.android.push_mod_fail": {
+    "desc": "安卓证书模块安装：推送失败"
+  },
+  "core.android.read_mod_zip_err": {
+    "desc": "安卓模块打包报错：读取内嵌证书模块失败"
+  },
+  "core.android.reason_already_installed": {
+    "desc": "安卓设备检测：系统证书目录已包含当前 CA"
+  },
+  "core.android.reason_apex_readonly": {
+    "desc": "安卓设备检测：Android 14+ 不可直写系统分区提示"
+  },
+  "core.android.reason_cant_check_cacerts": {
+    "desc": "安卓设备检测：无法检查系统证书目录状态"
+  },
+  "core.android.reason_cant_read_cacerts": {
+    "desc": "安卓设备检测：无法读取 cacerts 目录"
+  },
+  "core.android.reason_min_sdk": {
+    "desc": "安卓设备检测：最低 Android 版本要求"
+  },
+  "core.android.reason_no_root": {
+    "desc": "安卓设备检测：未获取 Root 权限原因说明"
+  },
+  "core.android.reason_no_user": {
+    "desc": "安卓设备检测：无法确定当前 Android 用户"
+  },
+  "core.android.reason_occupied": {
+    "desc": "安卓设备检测：系统证书文件名冲突"
+  },
+  "core.android.reason_readonly_remount": {
+    "desc": "安卓设备检测：系统分区只读提示"
+  },
+  "core.android.reason_removed": {
+    "desc": "安卓设备检测：存在系统移除标记无法直写"
+  },
+  "core.android.reason_unknown_cacerts": {
+    "desc": "安卓设备检测：无法确定系统证书目录状态"
+  },
+  "core.android.reboot_sent": {
+    "desc": "安卓发送重启指令成功提示"
+  },
+  "core.android.rm_cert_fail": {
+    "desc": "安卓证书模块删除证书失败"
+  },
+  "core.android.root_denied_uid": {
+    "desc": "安卓设备检测：无 root 权限（带 ADB uid）"
+  },
+  "core.android.root_granted": {
+    "desc": "安卓设备检测：已获取 Root 权限"
+  },
+  "core.android.root_unknown": {
+    "desc": "安卓设备检测：无法确定 Root 权限"
+  },
+  "core.android.status_cant_read_dirs": {
+    "desc": "安卓设备检测：无法读取系统证书目录"
+  },
+  "core.android.status_has_ca": {
+    "desc": "安卓设备检测：系统信任区已包含当前 CA"
+  },
+  "core.android.status_missing_ca": {
+    "desc": "安卓设备检测：系统信任区未查到当前 CA"
+  },
+  "core.android.status_partial_missing": {
+    "desc": "安卓设备检测：已读目录未查到当前 CA 且另一目录不可读"
+  },
+  "core.android.status_removed": {
+    "desc": "安卓设备检测：当前用户已移除此证书"
+  },
+  "core.android.status_unknown": {
+    "desc": "安卓设备检测默认状态"
+  },
+  "core.android.sysinfo_fail": {
+    "desc": "安卓设备检测：无法读取系统信息"
+  },
+  "core.android.unknown_cert": {
+    "desc": "安卓模块内证书解析失败时的 CN 占位"
+  },
+  "core.android.unknown_model": {
+    "desc": "安卓 ADB 设备列表：未知型号占位"
+  },
   "core.android.usb_note": {
     "desc": "支持 USB 与无线 ADB 设备；连接后请授权调试",
     "platforms": [
       "go"
     ]
+  },
+  "core.android.write_mod_cert_fail": {
+    "desc": "安卓证书模块写入证书失败"
   },
   "core.body.decode_fail": {
     "desc": "按指定编码解码正文失败"
@@ -22,6 +172,21 @@
   },
   "core.body.too_large": {
     "desc": "正文超过解码上限"
+  },
+  "core.bp.gone": {
+    "desc": "断点挂起项已不存在"
+  },
+  "core.bp.pending_gone": {
+    "desc": "断点草稿同步时挂起项已不在"
+  },
+  "core.bp.save_fail": {
+    "desc": "保存断点配置失败"
+  },
+  "core.bp.truncated_note": {
+    "desc": "断点正文超长截断提示"
+  },
+  "core.cert.already_installed": {
+    "desc": "POST /api/cert/install 检测到本机根证书已安装并受信任且未强制重装时的提示"
   },
   "core.cert.ca_unavailable": {
     "desc": "当前根 CA 证书不可用"
@@ -419,6 +584,21 @@
   "core.collab.upload_mkdir_fail": {
     "desc": "创建上传目录失败"
   },
+  "core.docs.dir_missing": {
+    "desc": "帮助文档菜单：未找到文档目录"
+  },
+  "core.docs.get_post_only": {
+    "desc": "接口只支持 GET 和 POST"
+  },
+  "core.docs.no_exe_dir": {
+    "desc": "帮助文档菜单：无法确定程序目录"
+  },
+  "core.docs.open_fail": {
+    "desc": "帮助文档菜单：打开文档目录失败"
+  },
+  "core.docs.open_folder_unsupported": {
+    "desc": "帮助文档菜单：当前运行方式不支持打开文件夹"
+  },
   "core.err.adb_unavailable": {
     "desc": "无法运行 adb，请确认已安装并配置环境变量",
     "platforms": [
@@ -506,11 +686,17 @@
   "core.err.cert_mgr_uninit": {
     "desc": "证书管理器未初始化"
   },
+  "core.err.cert_parse_fail": {
+    "desc": "证书解析失败"
+  },
   "core.err.cert_unavailable": {
     "desc": "证书不可用",
     "platforms": [
       "go"
     ]
+  },
+  "core.err.content_type_json": {
+    "desc": "CSRF 守卫拒绝非 JSON 写请求"
   },
   "core.err.device_changed": {
     "desc": "设备连接已变化，请先刷新设备",
@@ -542,6 +728,15 @@
   "core.err.file_tabs_uninit": {
     "desc": "文件标签服务未初始化"
   },
+  "core.err.flow_not_found": {
+    "desc": "未找到对应的抓包记录"
+  },
+  "core.err.get_only": {
+    "desc": "接口只支持 GET"
+  },
+  "core.err.history_dir_merged": {
+    "desc": "旧历史目录接口迁移提示"
+  },
   "core.err.history_dir_unavailable": {
     "desc": "历史记录目录不可用"
   },
@@ -563,11 +758,20 @@
       "go"
     ]
   },
+  "core.err.http_url_only": {
+    "desc": "打开外部链接仅支持 http/https"
+  },
   "core.err.id_required": {
     "desc": "id 必填",
     "platforms": [
       "go"
     ]
+  },
+  "core.err.image_not_found": {
+    "desc": "AI 历史图片不存在"
+  },
+  "core.err.import_empty": {
+    "desc": "Hosts 等规则导入内容为空"
   },
   "core.err.invalid_install_req": {
     "desc": "安装请求无效",
@@ -599,6 +803,9 @@
   "core.err.java_cacerts_missing": {
     "desc": "Java 信任库不存在"
   },
+  "core.err.java_delete_fail": {
+    "desc": "Java cacerts 覆盖替换时删除旧别名失败的错误提示"
+  },
   "core.err.java_keytool_fail": {
     "desc": "keytool 执行失败"
   },
@@ -607,6 +814,15 @@
   },
   "core.err.java_read_fail": {
     "desc": "无法读取 Java 信任库"
+  },
+  "core.err.json_format_err": {
+    "desc": "JSON 格式解析错误"
+  },
+  "core.err.listui_fields_required": {
+    "desc": "listui PUT 校验错误"
+  },
+  "core.err.listui_hlmod_invalid": {
+    "desc": "快捷键高亮修饰键校验错误"
   },
   "core.err.local_ca_changed": {
     "desc": "本机 CA 已变化，请重新检查",
@@ -619,6 +835,12 @@
     "platforms": [
       "go"
     ]
+  },
+  "core.err.mcp_not_ready": {
+    "desc": "MCP 服务未就绪"
+  },
+  "core.err.missing_ev": {
+    "desc": "jank 上报接口缺少 ev 字段"
   },
   "core.err.mkdir_fail": {
     "desc": "创建目录失败：{err}",
@@ -650,14 +872,32 @@
       "go"
     ]
   },
+  "core.err.no_cert_to_export": {
+    "desc": "没有可导出的证书"
+  },
+  "core.err.no_config_dir": {
+    "desc": "没有配置目录"
+  },
   "core.err.no_req_body_bytes": {
     "desc": "无可用请求体字节"
+  },
+  "core.err.not_in_path": {
+    "desc": "脚本运行时未在 PATH 中找到"
+  },
+  "core.err.open_browser_fail": {
+    "desc": "无法打开浏览器"
+  },
+  "core.err.p12_pack_fail": {
+    "desc": "PKCS#12 打包失败"
   },
   "core.err.parse_local_ca_fail": {
     "desc": "无法解析本机 CA",
     "platforms": [
       "go"
     ]
+  },
+  "core.err.port_range": {
+    "desc": "端口范围校验错误"
   },
   "core.err.post_only": {
     "desc": "仅支持 POST 方法"
@@ -673,6 +913,9 @@
     "platforms": [
       "go"
     ]
+  },
+  "core.err.record_not_found": {
+    "desc": "AI 历史记录不存在"
   },
   "core.err.replay_need_ids_or_spec": {
     "desc": "需要 ids 或 spec",
@@ -743,17 +986,32 @@
       "go"
     ]
   },
+  "core.err.ssl_builtin_demoted": {
+    "desc": "SSL 内置策略被改成普通策略校验"
+  },
   "core.err.ssl_builtin_readonly": {
     "desc": "内置策略不可修改：{name}",
     "platforms": [
       "go"
     ]
   },
+  "core.err.ssl_builtin_renamed": {
+    "desc": "SSL 内置策略名称被改动校验"
+  },
+  "core.err.ssl_builtin_rules_changed": {
+    "desc": "SSL 内置策略规则被改动校验"
+  },
+  "core.err.ssl_missing_builtin": {
+    "desc": "SSL 内置策略缺失校验"
+  },
   "core.err.sys_cert_ro": {
     "desc": "系统证书分区为只读且无法重新挂载可写，请切换至「证书模块」方式",
     "platforms": [
       "go"
     ]
+  },
+  "core.err.task_not_found": {
+    "desc": "AI 定时任务不存在"
   },
   "core.err.throttle_json_shape": {
     "desc": "JSON 既不是配置对象也不是规则数组",
@@ -923,8 +1181,23 @@
   "core.ip.scope_unspec": {
     "desc": "IP 分类：未指定"
   },
+  "core.java.ca_imported": {
+    "desc": "Java cacerts 首次导入当前 CA 成功提示"
+  },
   "core.java.ca_installed": {
     "desc": "当前根证书已安装到 Java 信任库"
+  },
+  "core.java.ca_replaced": {
+    "desc": "Java cacerts 替换旧别名并导入当前 CA 成功提示"
+  },
+  "core.java.keytool_not_found": {
+    "desc": "未找到 keytool 错误"
+  },
+  "core.java.perm_delete_hint": {
+    "desc": "无权删除系统 Java 信任库别名提示"
+  },
+  "core.java.perm_import_hint": {
+    "desc": "无权写入系统 Java 信任库导入提示"
   },
   "core.lan.apps_limit": {
     "desc": "应用条数超限"
@@ -1307,6 +1580,36 @@
   "core.rest.trunc_sse_events": {
     "desc": "SSE 事件数超限截断提示"
   },
+  "core.rest.ws_err_bad_accept": {
+    "desc": "WS handshake error when Sec-WebSocket-Accept mismatches"
+  },
+  "core.rest.ws_err_bad_b64": {
+    "desc": "WS send error for invalid base64 binary payload"
+  },
+  "core.rest.ws_err_bad_hex": {
+    "desc": "WS send error for invalid hex binary payload"
+  },
+  "core.rest.ws_err_bad_scheme": {
+    "desc": "WS connect error when scheme is not ws/wss"
+  },
+  "core.rest.ws_err_ctrl_too_long": {
+    "desc": "WS error when control frame payload exceeds 125 bytes"
+  },
+  "core.rest.ws_err_handshake_status": {
+    "desc": "WS handshake error when server does not return 101"
+  },
+  "core.rest.ws_err_not_connected": {
+    "desc": "WS send error when session is not connected"
+  },
+  "core.rest.ws_err_url_empty": {
+    "desc": "WS connect error when URL is empty"
+  },
+  "core.rest.ws_md_presets": {
+    "desc": "Markdown export presets heading for WS node"
+  },
+  "core.rest.ws_md_subproto": {
+    "desc": "Markdown export subprotocols heading for WS node"
+  },
   "core.sysops.bad_proxy_addr": {
     "desc": "macOS 代理地址不是 host:port 形式"
   },
@@ -1447,6 +1750,21 @@
   },
   "core.th.pick_device": {
     "desc": "限速规则：已选指定设备须至少勾选一台"
+  },
+  "core.tun.adapter_create_fail": {
+    "desc": "创建 Wintun 适配器失败"
+  },
+  "core.tun.admin_required": {
+    "desc": "Windows TUN 开启需要管理员权限"
+  },
+  "core.tun.session_start_fail": {
+    "desc": "启动 Wintun 会话失败"
+  },
+  "core.tun.windows_only": {
+    "desc": "Wintun TUN 仅 Windows 可用"
+  },
+  "core.tun.wintun_missing": {
+    "desc": "Windows TUN 缺少 wintun.dll"
   },
   "core.upd.bad_status": {
     "desc": "GitHub 更新服务返回异常 HTTP 状态"

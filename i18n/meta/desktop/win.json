@@ -50,6 +50,9 @@
   "desktop.win.title.gatewaywin": {
     "desc": "子窗标题：网关列表"
   },
+  "desktop.win.title.grpcwin": {
+    "desc": "gRPC 子窗自绘标题栏"
+  },
   "desktop.win.title.hostswin": {
     "desc": "子窗标题：Hosts 管理"
   },
@@ -67,6 +70,9 @@
   },
   "desktop.win.title.modassistwin": {
     "desc": "子窗标题：修改助手"
+  },
+  "desktop.win.title.protobufwin": {
+    "desc": "Protobuf 子窗自绘标题栏"
   },
   "desktop.win.title.qrwin": {
     "desc": "子窗标题：二维码"

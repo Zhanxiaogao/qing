@@ -14,7 +14,6 @@
   "desktop.mr.empty_script": "暫無指令碼規則",
   "desktop.mr.enabled": "已啟用",
   "desktop.mr.enabled_named": "已啟用「{name}」",
-  "desktop.mr.exported_n": "已匯出 {n} 條規則",
   "desktop.mr.fill_filter": "請填寫符合條件",
   "desktop.mr.fill_target": "請填寫目標位址",
   "desktop.mr.import_fail": "匯入失敗：{msg}",

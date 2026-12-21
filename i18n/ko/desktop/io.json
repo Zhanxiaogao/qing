@@ -3,10 +3,7 @@
   "desktop.io.degrade_warn": "{n}건 저하: {msg}",
   "desktop.io.degrade_warn_semi": "; {n}건 저하: {msg}",
   "desktop.io.drop_ext_only": ".har / .flow / .json 파일만 지원됩니다: {name}",
-  "desktop.io.export_all_debug": "캡처 목록 전체",
-  "desktop.io.export_batch_label": "배치 내 {n}개",
   "desktop.io.export_desktop_only": "내보내기는 데스크톱에서만 지원됩니다",
-  "desktop.io.export_file_label": "파일 내 {n}개",
   "desktop.io.file_empty": "파일이 비어 있습니다",
   "desktop.io.file_tab_loading": "파일 탭을 불러오는 중입니다. 잠시 후 다시 시도하세요.",
   "desktop.io.history_load_fail": "기록 상세 로드 실패. 잠시 후 다시 시도하세요.",
@@ -40,6 +37,7 @@
   "desktop.io.switch_failed": "전환 실패",
   "desktop.io.switch_failed_msg": "전환 실패: {msg}",
   "desktop.io.sys_proxy_type": "시스템 프록시 유형: {type}",
+  "desktop.io.sys_proxy_type_already": "이미 {type} 프록시 사용 중",
   "desktop.io.unknown_error": "알 수 없는 오류",
   "desktop.io.unsupported_version": "이 버전에서는 지원되지 않습니다"
 }

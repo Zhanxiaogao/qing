@@ -389,6 +389,9 @@
   "desktop.htmlui.html_cert_android_steps": {
     "desc": "index.html static UI: <b style=\"color:var(--fg)\">Android Steps:</b><br>① Scan QR o"
   },
+  "desktop.htmlui.html_cert_firefox_steps": {
+    "desc": "证书弹窗手机/其他设备 Tab 中的 Firefox 安装引导步骤（HTML）"
+  },
   "desktop.htmlui.html_cert_gate_tip": {
     "desc": "index.html static UI: <b>Install the local Root CA before enabling HTTPS Auto Decr"
   },

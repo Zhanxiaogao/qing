@@ -17,7 +17,6 @@
   "desktop.tw.duration_lbl": "時長",
   "desktop.tw.edit_th": "編輯網路限制",
   "desktop.tw.err_pick_device": "已選「指定裝置」，請至少勾選一台裝置",
-  "desktop.tw.exported_n_rules": "已匯出 {n} 條規則",
   "desktop.tw.fill_name": "請填寫名稱",
   "desktop.tw.follow_global": "跟隨全域",
   "desktop.tw.follow_global_n": "跟隨全域 · 指定 {n} 台",

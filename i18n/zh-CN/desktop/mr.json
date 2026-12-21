@@ -14,7 +14,6 @@
   "desktop.mr.empty_script": "暂无脚本规则 —— 命中的请求/响应会交给你的脚本处理",
   "desktop.mr.enabled": "已启用",
   "desktop.mr.enabled_named": "已启用「{name}」",
-  "desktop.mr.exported_n": "已导出 {n} 条规则",
   "desktop.mr.fill_filter": "请填写匹配条件",
   "desktop.mr.fill_target": "请填写目标地址",
   "desktop.mr.import_fail": "导入失败：{msg}",

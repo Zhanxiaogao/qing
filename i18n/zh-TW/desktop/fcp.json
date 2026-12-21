@@ -17,7 +17,6 @@
   "desktop.fcp.err_tpl_empty": "{side}範本不可為空",
   "desktop.fcp.err_tpl_json": "{side}範本不是合法 JSON（佔位符 {sample} 除外）",
   "desktop.fcp.err_url_match": "請填寫 URL 比對",
-  "desktop.fcp.form_cleared": "表單已清空",
   "desktop.fcp.gw_off": "閘道已停用",
   "desktop.fcp.gw_on": "閘道已啟用",
   "desktop.fcp.iface_switch_fail": "切換監聽網卡失敗",

@@ -1,0 +1,236 @@
+{
+  "desktop.rws.cancel_conn": {
+    "desc": "Button to cancel connecting/reconnecting WebSocket"
+  },
+  "desktop.rws.close_active_cfm": {
+    "desc": "Confirm closing an active WebSocket tab"
+  },
+  "desktop.rws.close_active_dirty_cfm": {
+    "desc": "Confirm closing an active and dirty WebSocket tab"
+  },
+  "desktop.rws.close_code_ph": {
+    "desc": "Close status code input tooltip/placeholder"
+  },
+  "desktop.rws.close_reason_ph": {
+    "desc": "Close reason input placeholder"
+  },
+  "desktop.rws.connect": {
+    "desc": "Button to open WebSocket connection"
+  },
+  "desktop.rws.ctrl_title": {
+    "desc": "Control frame section label"
+  },
+  "desktop.rws.disconnect": {
+    "desc": "Button to close WebSocket connection"
+  },
+  "desktop.rws.dup_ws": {
+    "desc": "Duplicate WebSocket tab/node"
+  },
+  "desktop.rws.exp_json": {
+    "desc": "Export messages as JSON tooltip"
+  },
+  "desktop.rws.exp_ok": {
+    "desc": "Toast when message stream exported"
+  },
+  "desktop.rws.exp_txt": {
+    "desc": "Export messages as TXT tooltip"
+  },
+  "desktop.rws.fmt_json": {
+    "desc": "Format JSON button label"
+  },
+  "desktop.rws.hs_empty": {
+    "desc": "Empty state for handshake details tab"
+  },
+  "desktop.rws.hs_remote": {
+    "desc": "Remote address label"
+  },
+  "desktop.rws.hs_req_hdrs": {
+    "desc": "Handshake request headers section title"
+  },
+  "desktop.rws.hs_resp_hdrs": {
+    "desc": "Handshake response headers section title"
+  },
+  "desktop.rws.hs_subproto": {
+    "desc": "Negotiated subprotocol label"
+  },
+  "desktop.rws.hs_summary": {
+    "desc": "Handshake summary section title"
+  },
+  "desktop.rws.hs_timing": {
+    "desc": "Handshake timing breakdown label"
+  },
+  "desktop.rws.json_invalid": {
+    "desc": "Toast when JSON format fails"
+  },
+  "desktop.rws.load_to_composer": {
+    "desc": "Button to load received/sent message back into composer"
+  },
+  "desktop.rws.menu_from_clip": {
+    "desc": "Context menu item to import cURL/raw request from clipboard"
+  },
+  "desktop.rws.menu_new_http": {
+    "desc": "Context menu item to create a new HTTP tab"
+  },
+  "desktop.rws.menu_new_raw": {
+    "desc": "Context menu item to create a new raw HTTP tab"
+  },
+  "desktop.rws.menu_new_ws": {
+    "desc": "Context menu item to create a new WebSocket tab"
+  },
+  "desktop.rws.mode_binary": {
+    "desc": "WS send mode binary"
+  },
+  "desktop.rws.mode_json": {
+    "desc": "WS send mode JSON"
+  },
+  "desktop.rws.mode_text": {
+    "desc": "WS send mode text"
+  },
+  "desktop.rws.msg_empty": {
+    "desc": "Empty state for message stream"
+  },
+  "desktop.rws.msg_ph_b64": {
+    "desc": "Placeholder for base64 binary message editor"
+  },
+  "desktop.rws.msg_ph_hex": {
+    "desc": "Placeholder for hex binary message editor"
+  },
+  "desktop.rws.msg_ph_text": {
+    "desc": "Placeholder for text message editor"
+  },
+  "desktop.rws.new_ws": {
+    "desc": "Default title for a new WebSocket tab"
+  },
+  "desktop.rws.no_msg_export": {
+    "desc": "Toast when exporting empty message stream"
+  },
+  "desktop.rws.not_connected": {
+    "desc": "Hint shown when sending without active WS connection"
+  },
+  "desktop.rws.open_ws_in_wb": {
+    "desc": "Flow context menu label to open WebSocket session in workbench"
+  },
+  "desktop.rws.postman_skip_ws": {
+    "desc": "Toast when Postman export skips WS nodes"
+  },
+  "desktop.rws.preset_empty": {
+    "desc": "Empty state for presets list"
+  },
+  "desktop.rws.preset_load": {
+    "desc": "Load preset into composer button"
+  },
+  "desktop.rws.preset_name_lbl": {
+    "desc": "Input modal label for preset name"
+  },
+  "desktop.rws.preset_save": {
+    "desc": "Save current message as preset"
+  },
+  "desktop.rws.preset_send": {
+    "desc": "Send preset directly button"
+  },
+  "desktop.rws.preset_title": {
+    "desc": "Message presets section label"
+  },
+  "desktop.rws.proto_add": {
+    "desc": "Add subprotocol button"
+  },
+  "desktop.rws.proto_empty": {
+    "desc": "Empty state for subprotocols"
+  },
+  "desktop.rws.proto_ph": {
+    "desc": "Subprotocol input placeholder"
+  },
+  "desktop.rws.resend_msg": {
+    "desc": "Button to quickly resend a message"
+  },
+  "desktop.rws.save_coll_ws": {
+    "desc": "Label for WS name in save to collection dialog"
+  },
+  "desktop.rws.send_btn": {
+    "desc": "Send WS message button"
+  },
+  "desktop.rws.set_hb_interval": {
+    "desc": "Setting label for heartbeat interval in seconds"
+  },
+  "desktop.rws.set_heartbeat": {
+    "desc": "Setting label for automatic ping heartbeat"
+  },
+  "desktop.rws.set_reconnect": {
+    "desc": "Setting label for automatic reconnect on unexpected disconnect"
+  },
+  "desktop.rws.set_reconnect_base": {
+    "desc": "Setting label for reconnect base delay in ms"
+  },
+  "desktop.rws.set_reconnect_hint": {
+    "desc": "Hint for auto reconnect behavior"
+  },
+  "desktop.rws.set_reconnect_max": {
+    "desc": "Setting label for max reconnect attempts"
+  },
+  "desktop.rws.st_connected": {
+    "desc": "WebSocket status connected"
+  },
+  "desktop.rws.st_connecting": {
+    "desc": "WebSocket status connecting"
+  },
+  "desktop.rws.st_disconnected": {
+    "desc": "WebSocket status disconnected"
+  },
+  "desktop.rws.st_error": {
+    "desc": "WebSocket status error"
+  },
+  "desktop.rws.st_reconnecting": {
+    "desc": "WebSocket status reconnecting with attempt count"
+  },
+  "desktop.rws.sys_connected": {
+    "desc": "System event label when connected"
+  },
+  "desktop.rws.sys_disconnected": {
+    "desc": "System event label when disconnected"
+  },
+  "desktop.rws.sys_error": {
+    "desc": "System event label on error"
+  },
+  "desktop.rws.sys_heartbeat": {
+    "desc": "System event label for auto heartbeat"
+  },
+  "desktop.rws.sys_reconnecting": {
+    "desc": "System event label when reconnecting"
+  },
+  "desktop.rws.tab_handshake": {
+    "desc": "Right subtab label for WebSocket 101 handshake details"
+  },
+  "desktop.rws.tab_messages": {
+    "desc": "Right subtab label for WebSocket message stream"
+  },
+  "desktop.rws.tab_protocols": {
+    "desc": "Left subtab label for WebSocket subprotocols"
+  },
+  "desktop.rws.tab_send": {
+    "desc": "Left subtab label for sending WebSocket messages"
+  },
+  "desktop.rws.timer_count": {
+    "desc": "Timer count label (0 means infinite)"
+  },
+  "desktop.rws.timer_interval": {
+    "desc": "Timer interval label"
+  },
+  "desktop.rws.timer_paused_disc": {
+    "desc": "Toast when scheduled send is automatically stopped due to disconnect"
+  },
+  "desktop.rws.timer_progress": {
+    "desc": "Timer progress indicator"
+  },
+  "desktop.rws.timer_start": {
+    "desc": "Start scheduled send button"
+  },
+  "desktop.rws.timer_stop": {
+    "desc": "Stop scheduled send button"
+  },
+  "desktop.rws.timer_title": {
+    "desc": "Scheduled send section label"
+  },
+  "desktop.rws.url_ph": {
+    "desc": "WebSocket URL input placeholder"
+  }
+}

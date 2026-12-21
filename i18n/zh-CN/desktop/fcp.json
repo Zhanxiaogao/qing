@@ -17,7 +17,6 @@
   "desktop.fcp.err_tpl_empty": "{side}模板不能为空",
   "desktop.fcp.err_tpl_json": "{side}模板不是合法 JSON（占位符 {sample} 除外）",
   "desktop.fcp.err_url_match": "请填写 URL 匹配",
-  "desktop.fcp.form_cleared": "表单已清空",
   "desktop.fcp.gw_off": "网关已禁用",
   "desktop.fcp.gw_on": "网关已启用",
   "desktop.fcp.iface_switch_fail": "切换监听网卡失败",

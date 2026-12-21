@@ -29,18 +29,6 @@
       "web"
     ]
   },
-  "desktop.ms.cond_applied": {
-    "desc": "main_events_search: 已应用条件「{name}」",
-    "platforms": [
-      "web"
-    ]
-  },
-  "desktop.ms.cond_cleared": {
-    "desc": "main_events_search: 已取消条件「{name}」",
-    "platforms": [
-      "web"
-    ]
-  },
   "desktop.ms.cond_del_confirm": {
     "desc": "main_events_search: 删除已保存的条件「{name}」？",
     "platforms": [

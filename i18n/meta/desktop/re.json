@@ -395,12 +395,6 @@
       "web"
     ]
   },
-  "desktop.re.formatted_json": {
-    "desc": "rules_rewrite_editor: 已格式化 JSON",
-    "platforms": [
-      "web"
-    ]
-  },
   "desktop.re.group_hint": {
     "desc": "rules_rewrite_editor: 正则模式支持 $1 分组",
     "platforms": [
@@ -523,12 +517,6 @@
   },
   "desktop.re.min_json_tip": {
     "desc": "rules_rewrite_editor: 压缩为单行紧凑 JSON",
-    "platforms": [
-      "web"
-    ]
-  },
-  "desktop.re.minified_json": {
-    "desc": "rules_rewrite_editor: 已压缩 JSON",
     "platforms": [
       "web"
     ]

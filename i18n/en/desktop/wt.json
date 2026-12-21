@@ -2,7 +2,6 @@
   "desktop.wt.confirm_unavail": "Confirm dialog unavailable; deletion canceled",
   "desktop.wt.enter_name_first": "Enter a name first",
   "desktop.wt.fav_group": "Favorites",
-  "desktop.wt.filter_reset": "Filters reset (pinned items and search kept)",
   "desktop.wt.my_bookmarks": "My Bookmarks",
   "desktop.wt.name_too_long": "Name can be at most {max} characters",
   "desktop.wt.new_title": "New",

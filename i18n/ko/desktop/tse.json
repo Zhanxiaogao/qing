@@ -1,7 +1,5 @@
 {
-  "desktop.tse.all": "전체",
   "desktop.tse.batch_empty_export": "이 기록 배치에 내보낼 플로우가 없습니다",
-  "desktop.tse.batch_n": "이번 배치 {n}개",
   "desktop.tse.clear": "지우기",
   "desktop.tse.core_offline_clear": "코어 연결 끊김, 지울 수 없음",
   "desktop.tse.core_offline_export": "코어 연결 끊김, 내보낼 수 없음",
@@ -9,10 +7,6 @@
   "desktop.tse.dev_readonly": "현재 버전은 읽기 전용 기기 목록만 지원합니다",
   "desktop.tse.export_fail": "내보내기 실패",
   "desktop.tse.export_http_fail": "내보내기 실패: 코어 응답 {status}",
-  "desktop.tse.exported_body": "내보냄 (본문 포함)",
-  "desktop.tse.exported_n_flows": "플로우 {n}개 내보냄",
-  "desktop.tse.exported_n_json": "JSON {n}개 내보냄 (본문 포함)",
-  "desktop.tse.exported_n_tip": "플로우 {n}개 내보냄 ({tip})",
   "desktop.tse.file_export_fail": "\"{name}\" 내보내기 실패 (HTTP {status})",
   "desktop.tse.file_missing": "\"{name}\" 파일이 사라졌습니다",
   "desktop.tse.file_no_flows": "\"{name}\"에 내보낼 플로우가 없습니다",
@@ -40,10 +34,7 @@
   "desktop.tse.rw_desktop_only": "재작성 창은 데스크톱에서 열어야 합니다",
   "desktop.tse.save_all_har": "모두 저장 (HAR 내보내기, {n}개)",
   "desktop.tse.sel_no_complete": "선택한 플로우에 완전한 데이터가 없습니다",
-  "desktop.tse.selected_n": "선택 {n}개",
   "desktop.tse.star_add_btn": "별표 추가",
-  "desktop.tse.star_added": "별표 추가됨 (자동 정리 제외)",
-  "desktop.tse.star_removed": "별표 제거됨",
   "desktop.tse.star_rm_btn": "별표 제거",
   "desktop.tse.star_save_fail": "별표 저장 실패"
 }

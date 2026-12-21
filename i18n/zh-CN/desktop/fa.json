@@ -41,7 +41,6 @@
   "desktop.fa.resent_one_id": "已重发 1 条{idPart}，结果见列表",
   "desktop.fa.resp_tabs_fixed": "「响应头」「响应体」是固定显示，无法取消",
   "desktop.fa.restore": "还原",
-  "desktop.fa.selected_all_toast": "已全选 {total} 条（当前视图显示 {shown} 条）",
   "desktop.fa.selected_gone": "选中的会话已不在当前列表里",
   "desktop.fa.send": "发送",
   "desktop.fa.sending": "发送中…",

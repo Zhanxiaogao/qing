@@ -1,14 +1,8 @@
 {
-  "desktop.qlist.col_width_reset": "この列の幅をリセットしました",
-  "desktop.qlist.cols_reset_default": "列をデフォルトにリセットしました",
   "desktop.qlist.drag_resize": "ドラッグして列幅を調整",
   "desktop.qlist.fixed_col_no_resize": "固定列の幅は調整できません",
   "desktop.qlist.keep_one_col": "少なくとも1列は表示してください",
   "desktop.qlist.no_multi_edit": "複数選択時は編集できません",
-  "desktop.qlist.order_reset": "デフォルトの順序に戻しました",
-  "desktop.qlist.order_saved": "列の順序を保存しました",
   "desktop.qlist.reset_all": "すべてリセット",
-  "desktop.qlist.reset_col_width": "この列の幅をリセット",
-  "desktop.qlist.sorted_asc": "「{col}」で昇順",
-  "desktop.qlist.sorted_desc": "「{col}」で降順"
+  "desktop.qlist.reset_col_width": "この列の幅をリセット"
 }

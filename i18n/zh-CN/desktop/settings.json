@@ -19,8 +19,6 @@
   "desktop.settings.hcc_pwd_ph": "口令",
   "desktop.settings.invalid_number": "请输入有效的数值",
   "desktop.settings.label_saved": "{label}已保存",
-  "desktop.settings.layout_switched_h": "已切换为水平布局",
-  "desktop.settings.layout_switched_v": "已切换为垂直布局",
   "desktop.settings.move_btn": "迁移并生效",
   "desktop.settings.move_confirm_html": "<div>保存路径将从<br><b>{cur}</b><br>改为<br><b>{next}</b></div><div class=\"u-mt10\">需要搬运：<b id=\"cfmMoveSize\">统计中…</b></div><div class=\"u-mt6 u-fg3\">耗时与数据量成正比；搬运期间抓包与转发不受影响。</div>",
   "desktop.settings.move_stat_fail": "统计失败（不影响迁移，耗时未知）",

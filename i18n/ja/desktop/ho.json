@@ -20,7 +20,6 @@
   "desktop.ho.enabled_n_profiles": "{n} 件のプロファイルを有効化しました",
   "desktop.ho.err_pick_one_dev": "1 台以上のデバイスを選択してください",
   "desktop.ho.export_fail": "エクスポート失敗",
-  "desktop.ho.exported_n": "{n} 件のプロファイルをエクスポートしました",
   "desktop.ho.ext_updated": "Hosts 設定が他で更新されました。現在の編集は維持されます",
   "desktop.ho.follow_global": "グローバルに従う",
   "desktop.ho.follow_global_bl": "グローバルに従う（ブロックリスト · {n} 台）",

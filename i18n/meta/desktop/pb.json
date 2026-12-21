@@ -1,0 +1,227 @@
+{
+  "desktop.pb.add_path": {
+    "desc": "Protobuf Schema 源添加路径按钮"
+  },
+  "desktop.pb.compiled_ok": {
+    "desc": "编译成功提示"
+  },
+  "desktop.pb.copy_name": {
+    "desc": "Protobuf 结构浏览复制完整类型或路径按钮"
+  },
+  "desktop.pb.create_rule": {
+    "desc": "Create binding rule from selected message button"
+  },
+  "desktop.pb.drop_hint": {
+    "desc": "Drag and drop zone hint for proto and descriptor files"
+  },
+  "desktop.pb.drop_imported": {
+    "desc": "Toast after dropping proto or descriptor files"
+  },
+  "desktop.pb.drop_unsupported": {
+    "desc": "Toast when unsupported file type is dropped"
+  },
+  "desktop.pb.err_decode_failed": {
+    "desc": "Protobuf 解码失败默认提示"
+  },
+  "desktop.pb.err_encode_failed": {
+    "desc": "Protobuf 编码失败默认提示"
+  },
+  "desktop.pb.err_refl_failed": {
+    "desc": "Protobuf 工具窗拉取 Server Reflection 失败默认提示"
+  },
+  "desktop.pb.err_rule_required": {
+    "desc": "Protobuf 绑定规则弹窗提交校验提示"
+  },
+  "desktop.pb.err_select_msg": {
+    "desc": "Protobuf 实验室未选择目标 Message 提示"
+  },
+  "desktop.pb.explorer_filter": {
+    "desc": "结构树过滤"
+  },
+  "desktop.pb.field_attr": {
+    "desc": "字段修饰列"
+  },
+  "desktop.pb.field_name": {
+    "desc": "字段名列"
+  },
+  "desktop.pb.field_num": {
+    "desc": "字段编号列"
+  },
+  "desktop.pb.field_type": {
+    "desc": "字段类型列"
+  },
+  "desktop.pb.gen_sample": {
+    "desc": "示例生成按钮"
+  },
+  "desktop.pb.import_paths": {
+    "desc": "import 根路径标题"
+  },
+  "desktop.pb.import_placeholder": {
+    "desc": "Protobuf Schema 源 Import 路径输入框占位符"
+  },
+  "desktop.pb.imports_empty": {
+    "desc": "Protobuf Schema 源 Import 路径空态"
+  },
+  "desktop.pb.inline_descs": {
+    "desc": "Section title for imported binary descriptor sets"
+  },
+  "desktop.pb.inline_new": {
+    "desc": "新建内联 proto 按钮"
+  },
+  "desktop.pb.inline_protos": {
+    "desc": "内联源码标题"
+  },
+  "desktop.pb.lab_auto_msg": {
+    "desc": "自动解码选项"
+  },
+  "desktop.pb.lab_clear": {
+    "desc": "Protobuf 编解码实验室清空输入输出按钮"
+  },
+  "desktop.pb.lab_comp_gzip": {
+    "desc": "gzip 选项"
+  },
+  "desktop.pb.lab_comp_none": {
+    "desc": "不压缩选项"
+  },
+  "desktop.pb.lab_copy_out": {
+    "desc": "复制结果按钮"
+  },
+  "desktop.pb.lab_detect": {
+    "desc": "Smart detect input format button in Codec Lab"
+  },
+  "desktop.pb.lab_detected": {
+    "desc": "Toast showing auto-detected input format in Codec Lab"
+  },
+  "desktop.pb.lab_dir_dec": {
+    "desc": "解码方向"
+  },
+  "desktop.pb.lab_dir_enc": {
+    "desc": "编码方向"
+  },
+  "desktop.pb.lab_fmt_grpc": {
+    "desc": "帧格式 gRPC"
+  },
+  "desktop.pb.lab_fmt_raw": {
+    "desc": "帧格式裸字节"
+  },
+  "desktop.pb.lab_fmt_web": {
+    "desc": "帧格式 gRPC-Web"
+  },
+  "desktop.pb.lab_fmt_web_text": {
+    "desc": "帧格式 gRPC-Web-Text"
+  },
+  "desktop.pb.lab_output_empty": {
+    "desc": "Protobuf 编解码实验室输出空态占位"
+  },
+  "desktop.pb.lab_run": {
+    "desc": "转换按钮"
+  },
+  "desktop.pb.lab_swap": {
+    "desc": "互换方向按钮"
+  },
+  "desktop.pb.lab_text_lbl": {
+    "desc": "Protobuf 实验室 gRPC-Web-Text 格式标签"
+  },
+  "desktop.pb.local_sources": {
+    "desc": "本地源标题"
+  },
+  "desktop.pb.nav_back": {
+    "desc": "Structure explorer drill-down back button"
+  },
+  "desktop.pb.nav_lab": {
+    "desc": "Protobuf 左导航实验室"
+  },
+  "desktop.pb.nav_rules": {
+    "desc": "Protobuf 左导航绑定规则"
+  },
+  "desktop.pb.nav_sources": {
+    "desc": "Protobuf 左导航 Schema 源"
+  },
+  "desktop.pb.nav_tree": {
+    "desc": "Protobuf 左导航结构浏览"
+  },
+  "desktop.pb.open_in_grpc": {
+    "desc": "方法跳转 gRPC 按钮"
+  },
+  "desktop.pb.open_in_lab": {
+    "desc": "Open selected message in Protobuf Codec Lab button"
+  },
+  "desktop.pb.path_placeholder": {
+    "desc": "Protobuf Schema 源本地路径输入框占位符"
+  },
+  "desktop.pb.pick_dir": {
+    "desc": "选 proto 目录按钮"
+  },
+  "desktop.pb.pick_file": {
+    "desc": "选 proto 文件按钮"
+  },
+  "desktop.pb.pick_file_ext": {
+    "desc": "Pick .proto or descriptor set file button"
+  },
+  "desktop.pb.refl_empty": {
+    "desc": "缓存空态"
+  },
+  "desktop.pb.refl_fetch": {
+    "desc": "拉取按钮"
+  },
+  "desktop.pb.refl_refresh": {
+    "desc": "刷新缓存按钮"
+  },
+  "desktop.pb.refl_title": {
+    "desc": "Reflection 区块标题"
+  },
+  "desktop.pb.rule_add": {
+    "desc": "新增绑定规则按钮"
+  },
+  "desktop.pb.rule_edit": {
+    "desc": "编辑规则弹窗标题"
+  },
+  "desktop.pb.rule_empty": {
+    "desc": "规则空态提示"
+  },
+  "desktop.pb.rule_host": {
+    "desc": "Host 列"
+  },
+  "desktop.pb.rule_path": {
+    "desc": "Path 列"
+  },
+  "desktop.pb.rule_req_msg": {
+    "desc": "请求 Message 列"
+  },
+  "desktop.pb.rule_resp_msg": {
+    "desc": "响应 Message 列"
+  },
+  "desktop.pb.rules_count": {
+    "desc": "Protobuf 绑定规则底部统计栏文案"
+  },
+  "desktop.pb.rules_search_ph": {
+    "desc": "Protobuf 绑定规则搜索框占位符"
+  },
+  "desktop.pb.save_compile": {
+    "desc": "保存并重新编译按钮"
+  },
+  "desktop.pb.sources_empty": {
+    "desc": "Protobuf Schema 源本地路径空态"
+  },
+  "desktop.pb.src_tab_inline": {
+    "desc": "Protobuf sources sub-tab: inline .proto source"
+  },
+  "desktop.pb.src_tab_local": {
+    "desc": "Protobuf sources sub-tab: local files and descriptors"
+  },
+  "desktop.pb.src_tab_refl": {
+    "desc": "Protobuf sources sub-tab: Server Reflection cache"
+  },
+  "desktop.pb.status_summary": {
+    "desc": "Protobuf 状态摘要"
+  },
+  "desktop.pb.tree_empty": {
+    "desc": "Protobuf 结构浏览左侧树空态"
+  },
+  "desktop.pb.tree_select_hint": {
+    "desc": "Protobuf 结构浏览右侧空态提示"
+  },
+  "desktop.pb.unsaved_hint": {
+    "desc": "Protobuf Schema 源顶栏脏态胶囊文案"
+  }
+}

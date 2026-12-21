@@ -8,7 +8,6 @@
   "desktop.bi.dirty_inline": "● 変更済み",
   "desktop.bi.dirty_tip": "変更済み",
   "desktop.bi.edit_prefix": "編集: {name}",
-  "desktop.bi.exported_n": "{n} 件のブレークポイントをエクスポート",
   "desktop.bi.form_hint": "フォーム項目（再エンコード）",
   "desktop.bi.help_toast": "フォルダーはダブルクリックで開閉、ルールは右クリックで編集。",
   "desktop.bi.hit_bp": "一致: {name}",

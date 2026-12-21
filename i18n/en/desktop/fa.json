@@ -41,7 +41,6 @@
   "desktop.fa.resent_one_id": "Resent 1 session{idPart}; see list for results",
   "desktop.fa.resp_tabs_fixed": "\"Response Headers\" and \"Response Body\" are pinned and cannot be hidden",
   "desktop.fa.restore": "Restore",
-  "desktop.fa.selected_all_toast": "Selected all {total} items ({shown} shown in current view)",
   "desktop.fa.selected_gone": "Selected sessions are no longer in the current list",
   "desktop.fa.send": "Send",
   "desktop.fa.sending": "Sending…",

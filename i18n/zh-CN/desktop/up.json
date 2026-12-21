@@ -60,6 +60,7 @@
   "desktop.up.op_fail": "操作失败：{msg}",
   "desktop.up.open_auth_settings": "打开设置（代理认证与来源限制）",
   "desktop.up.retry_now": "立即重连检测",
+  "desktop.up.rule_already": "当前已是代理规则 {n}",
   "desktop.up.rule_idx": "规则{n}",
   "desktop.up.rule_switched": "已切换代理规则 {n}",
   "desktop.up.save_fail": "保存失败：{msg}",

@@ -20,7 +20,6 @@
   "desktop.ho.enabled_n_profiles": "已启用 {n} 个方案",
   "desktop.ho.err_pick_one_dev": "请至少选择 1 台设备",
   "desktop.ho.export_fail": "导出失败",
-  "desktop.ho.exported_n": "已导出 {n} 个方案",
   "desktop.ho.ext_updated": "Hosts 配置已在别处更新，当前编辑内容未覆盖",
   "desktop.ho.follow_global": "跟随全局",
   "desktop.ho.follow_global_bl": "跟随全局（黑名单 · {n} 台）",

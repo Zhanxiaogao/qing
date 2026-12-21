@@ -1,7 +1,6 @@
 {
   "desktop.rw.any_url": "（任意 URL）",
   "desktop.rw.exclude_prefix": "排除 {v}",
-  "desktop.rw.exported_n": "已导出 {n} 条重写规则",
   "desktop.rw.master_off": "重写总开关已禁用，请先启用",
   "desktop.rw.master_off_toast": "重写已禁用",
   "desktop.rw.master_on_toast": "重写已启用",

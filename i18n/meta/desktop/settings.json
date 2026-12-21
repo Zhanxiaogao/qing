@@ -59,12 +59,6 @@
   "desktop.settings.label_saved": {
     "desc": "指定设置项已保存"
   },
-  "desktop.settings.layout_switched_h": {
-    "desc": "切换水平布局 toast"
-  },
-  "desktop.settings.layout_switched_v": {
-    "desc": "切换垂直布局 toast"
-  },
   "desktop.settings.move_btn": {
     "desc": "迁移并生效按钮"
   },

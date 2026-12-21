@@ -89,12 +89,6 @@
       "web"
     ]
   },
-  "desktop.mr.exported_n": {
-    "desc": "Group 3C-1: 已导出 {n} 条规则",
-    "platforms": [
-      "web"
-    ]
-  },
   "desktop.mr.fill_filter": {
     "desc": "Group 3C-1: 请填写匹配条件",
     "platforms": [

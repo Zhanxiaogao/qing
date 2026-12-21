@@ -1,8 +1,5 @@
 {
   "desktop.theme.default_suffix": "（預設）",
-  "desktop.theme.mode_dark": "主題：深色",
-  "desktop.theme.mode_light": "主題：淺色",
-  "desktop.theme.mode_system": "主題：跟隨系統",
   "desktop.theme.preview_glass": "液態玻璃預覽 · 彈窗 / 選單 / 下拉浮層",
   "desktop.theme.preview_solid": "簡約實體預覽 · 彈窗 / 選單 / 下拉浮層",
   "desktop.theme.save_failed_revert": "主題儲存失敗，已恢復原主題"

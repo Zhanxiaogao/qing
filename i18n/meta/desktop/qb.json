@@ -14,6 +14,12 @@
   "desktop.qb.gateway_desc": {
     "desc": "快捷栏项说明：网关"
   },
+  "desktop.qb.grpc_desc": {
+    "desc": "快捷栏 gRPC 按钮说明"
+  },
+  "desktop.qb.grpc_lbl": {
+    "desc": "快捷栏 gRPC 按钮文案"
+  },
   "desktop.qb.hide_icon": {
     "desc": "隐藏快捷栏图标提示"
   },
@@ -28,6 +34,12 @@
   },
   "desktop.qb.mirror_desc": {
     "desc": "快捷栏项说明：镜像"
+  },
+  "desktop.qb.pb_desc": {
+    "desc": "快捷栏 Protobuf 按钮说明"
+  },
+  "desktop.qb.pb_lbl": {
+    "desc": "快捷栏 Protobuf 按钮文案"
   },
   "desktop.qb.qr_desc": {
     "desc": "快捷栏项说明：证书二维码"

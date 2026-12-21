@@ -125,12 +125,6 @@
       "web"
     ]
   },
-  "desktop.ho.exported_n": {
-    "desc": "已导出 {n} 个方案",
-    "platforms": [
-      "web"
-    ]
-  },
   "desktop.ho.ext_updated": {
     "desc": "Hosts 配置已在别处更新，当前编辑内容未覆盖",
     "platforms": [

@@ -1,7 +1,6 @@
 {
   "desktop.rw.any_url": "（任意のURL）",
   "desktop.rw.exclude_prefix": "除外 {v}",
-  "desktop.rw.exported_n": "{n} 件のリライトルールをエクスポートしました",
   "desktop.rw.master_off": "リライトが無効です。先に有効化してください",
   "desktop.rw.master_off_toast": "リライトを無効化しました",
   "desktop.rw.master_on_toast": "リライトを有効化しました",

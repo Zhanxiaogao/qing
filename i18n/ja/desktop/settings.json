@@ -19,8 +19,6 @@
   "desktop.settings.hcc_pwd_ph": "パスワード",
   "desktop.settings.invalid_number": "有効な数値を入力してください",
   "desktop.settings.label_saved": "{label} を保存しました",
-  "desktop.settings.layout_switched_h": "水平レイアウトに切り替えました",
-  "desktop.settings.layout_switched_v": "垂直レイアウトに切り替えました",
   "desktop.settings.move_btn": "移行して適用",
   "desktop.settings.move_confirm_html": "<div>保存先を<br><b>{cur}</b><br>から<br><b>{next}</b><br>へ変更します</div><div class=\"u-mt10\">移動サイズ: <b id=\"cfmMoveSize\">計算中…</b></div><div class=\"u-mt6 u-fg3\">所要時間はデータ量に比例します。移動中もキャプチャと転送は継続します。</div>",
   "desktop.settings.move_stat_fail": "サイズ計算に失敗しました（移行には影響しません）",

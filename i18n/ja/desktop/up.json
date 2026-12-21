@@ -60,6 +60,7 @@
   "desktop.up.op_fail": "操作失敗：{msg}",
   "desktop.up.open_auth_settings": "設定を開く（プロキシ認証・アクセス制限）",
   "desktop.up.retry_now": "再接続テスト",
+  "desktop.up.rule_already": "すでにプロキシルール {n} です",
   "desktop.up.rule_idx": "ルール{n}",
   "desktop.up.rule_switched": "プロキシルール {n} に切り替えました",
   "desktop.up.save_fail": "保存失敗：{msg}",

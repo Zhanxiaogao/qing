@@ -21,7 +21,6 @@
   "desktop.sc.desktop_only_tpl": "デスクトップ版のみ対応",
   "desktop.sc.disabled_n": "{n} 件無効化",
   "desktop.sc.edit": "変更",
-  "desktop.sc.edit_canceled": "変更をキャンセルしました",
   "desktop.sc.empty_scripts": "スクリプトなし",
   "desktop.sc.enable_script": "スクリプト有効化",
   "desktop.sc.enabled_skip": "{n} 件有効化{skip}",
@@ -32,7 +31,6 @@
   "desktop.sc.env_read_fail": "環境読込失敗: {msg}",
   "desktop.sc.env_saved": "環境設定を保存しました",
   "desktop.sc.env_title": "スクリプト環境設定",
-  "desktop.sc.exported_n": "{n} 件エクスポート",
   "desktop.sc.external_ro": "外部スクリプト（{path}）は読取専用。",
   "desktop.sc.fill_url_multi": "選択スクリプトにURLがありません",
   "desktop.sc.fill_url_one": "先にURLを入力してください",
@@ -71,9 +69,7 @@
   "desktop.sc.read_cfg_fail": "設定読込失敗: {msg}",
   "desktop.sc.read_file_fail": "読込失敗: {msg}",
   "desktop.sc.read_tpl_fail": "読込失敗: {msg}",
-  "desktop.sc.refreshed": "更新しました",
   "desktop.sc.renamed": "名前を変更しました",
-  "desktop.sc.replace_canceled": "置き換えをキャンセルしました",
   "desktop.sc.replaced": "{key} に更新し競合項目を解除しました",
   "desktop.sc.reset": "リセット",
   "desktop.sc.reset_all_done": "すべてのショートカットをデフォルトに戻しました",
@@ -112,7 +108,5 @@
   "desktop.sc.win_list": "スクリプト一覧 — qing",
   "desktop.sc.win_open_failed": "ショートカットウィンドウを開けませんでした",
   "desktop.sc.win_open_failed_msg": "ショートカットウィンドウを開けませんでした: {msg}",
-  "desktop.sc.win_tpl": "テンプレート — qing",
-  "desktop.sc.zen_off": "集中モードを終了しました",
-  "desktop.sc.zen_on": "集中モード有効（もう一度押して終了）"
+  "desktop.sc.win_tpl": "テンプレート — qing"
 }

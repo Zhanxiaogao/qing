@@ -29,7 +29,6 @@
   "desktop.fl.list_empty": "列表为空",
   "desktop.fl.load_failed": "载入失败：{msg}",
   "desktop.fl.load_older": "载入更早 {n} 条",
-  "desktop.fl.loaded_older": "已载入更早的 {n} 条",
   "desktop.fl.loading": "载入中…",
   "desktop.fl.mime_binary": "二进制",
   "desktop.fl.mime_image": "图片",

@@ -19,8 +19,6 @@
   "desktop.settings.hcc_pwd_ph": "Password",
   "desktop.settings.invalid_number": "Please enter a valid number",
   "desktop.settings.label_saved": "{label} saved",
-  "desktop.settings.layout_switched_h": "Switched to horizontal layout",
-  "desktop.settings.layout_switched_v": "Switched to vertical layout",
   "desktop.settings.move_btn": "Migrate & Apply",
   "desktop.settings.move_confirm_html": "<div>Data path will change from<br><b>{cur}</b><br>to<br><b>{next}</b></div><div class=\"u-mt10\">To move: <b id=\"cfmMoveSize\">Calculating…</b></div><div class=\"u-mt6 u-fg3\">Duration scales with data size. Capture and forwarding continue unaffected.</div>",
   "desktop.settings.move_stat_fail": "Size calculation failed (migration unaffected)",

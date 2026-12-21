@@ -1,5 +1,10 @@
 {
   "desktop.dw.bin_b64": "Binary (Base64)",
+  "desktop.dw.bind_rule": "Bind Rule",
+  "desktop.dw.bind_rule_saved": "Rule saved and decode refreshed",
+  "desktop.dw.bind_rule_title": "Bind Protobuf Decode Rule",
+  "desktop.dw.bind_wildcard_host": "Wildcard Host",
+  "desktop.dw.bind_wildcard_path": "Wildcard Path",
   "desktop.dw.c2s": "Client → Server",
   "desktop.dw.cbor_fail": "CBOR decode failed: {msg}",
   "desktop.dw.cbor_head_html": "Decoded as <b>CBOR (RFC 8949)</b>",
@@ -21,6 +26,7 @@
   "desktop.dw.dropped_msg": "Dropped; not forwarded",
   "desktop.dw.edit_title": "Edit & Send (based on #{n})",
   "desktop.dw.enc_tag": "· Encoding {enc}",
+  "desktop.dw.fetch_refl": "Fetch Reflection",
   "desktop.dw.forwarded_modified": "Forwarded modified message",
   "desktop.dw.forwarded_msg": "Forwarded",
   "desktop.dw.frame_meta": "Frame #{idx} · {size} B",
@@ -59,6 +65,9 @@
   "desktop.dw.proto_mgr_title": "Protobuf / .proto Schema Manager",
   "desktop.dw.proto_paths_lbl": ".proto file or directory paths (one per line)",
   "desktop.dw.proto_status": "Compiled {files} files · {msgs} messages · {methods} gRPC methods (pure Go, no protoc required)",
+  "desktop.dw.refl_dlg_title": "Fetch gRPC Server Reflection",
+  "desktop.dw.refl_fetching": "Fetching…",
+  "desktop.dw.replay_grpc": "Replay in gRPC",
   "desktop.dw.req_content_view": "Request content view",
   "desktop.dw.s2c": "Server → Client",
   "desktop.dw.save_compile": "Save & Compile",
@@ -66,9 +75,13 @@
   "desktop.dw.send_dir_tip": "Direction",
   "desktop.dw.send_modified_tip": "Forward modified payload",
   "desktop.dw.send_now_tip": "Send message now",
+  "desktop.dw.send_proto_lab": "Send to Lab",
   "desktop.dw.sent_seq": "Sent (#{n})",
   "desktop.dw.timeout_prefix": "Auto-forward after",
   "desktop.dw.timeout_suffix": "s",
+  "desktop.dw.trailers_title": "Trailers",
   "desktop.dw.varint_too_long": "varint too long",
-  "desktop.dw.varint_unterminated": "Unterminated varint"
+  "desktop.dw.varint_unterminated": "Unterminated varint",
+  "desktop.dw.ws_pb_decoding": "Decoding Protobuf…",
+  "desktop.dw.ws_pb_wire": "Wire-Format"
 }

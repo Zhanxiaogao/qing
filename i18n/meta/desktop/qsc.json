@@ -11,18 +11,6 @@
   "desktop.qsc.batch_remark_title": {
     "desc": "批量备注弹窗标题"
   },
-  "desktop.qsc.bm_added_n": {
-    "desc": "批量添加域名书签成功提示"
-  },
-  "desktop.qsc.bm_all_exist": {
-    "desc": "选中域名均已有书签提示"
-  },
-  "desktop.qsc.bm_removed": {
-    "desc": "取消单条书签成功提示"
-  },
-  "desktop.qsc.bm_removed_n": {
-    "desc": "批量取消域名书签成功提示"
-  },
   "desktop.qsc.cat_all": {
     "desc": "快捷键分类：全部"
   },
@@ -112,6 +100,9 @@
   },
   "desktop.qsc.e.file_newraw_d": {
     "desc": "快捷键说明：新建 HTTP 报文"
+  },
+  "desktop.qsc.e.file_newws_d": {
+    "desc": "file.newWs shortcut description"
   },
   "desktop.qsc.e.file_open_d": {
     "desc": "快捷键说明：打开文件"
@@ -506,12 +497,6 @@
   "desktop.qsc.hint_toggle": {
     "desc": "快捷栏快捷键提示：开关后缀"
   },
-  "desktop.qsc.marked_read": {
-    "desc": "标记为已阅成功提示"
-  },
-  "desktop.qsc.marked_unread": {
-    "desc": "标记为未阅成功提示"
-  },
   "desktop.qsc.new_bm_title": {
     "desc": "新建书签弹窗标题"
   },
@@ -541,6 +526,12 @@
   },
   "desktop.qsc.single_remark_ph": {
     "desc": "单条备注输入框占位符"
+  },
+  "desktop.qsc.tools_grpc": {
+    "desc": "快捷键列表项"
+  },
+  "desktop.qsc.tools_protobuf": {
+    "desc": "快捷键列表项"
   },
   "desktop.qsc.url_chars": {
     "desc": "完整 URL 字符数"

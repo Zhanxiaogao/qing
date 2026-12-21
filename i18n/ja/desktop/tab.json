@@ -1,5 +1,10 @@
 {
   "desktop.tab.cannot_close": "このタブは閉じられません",
-  "desktop.tab.closed_count": "{n} 個のタブを閉じました",
+  "desktop.tab.close_all_btn": "すべて閉じる",
+  "desktop.tab.close_all_confirm": "開いている {n} 個のタブをすべて閉じますか？",
+  "desktop.tab.close_all_confirm_dirty": "開いている {n} 個のタブをすべて閉じますか？うち {dirty} 個に未保存の変更があり、閉じると失われます。",
+  "desktop.tab.close_all_confirm_ws": "すべての {n} 個のタブを閉じますか？（アクティブな WebSocket 接続 {ws} 件は正常に切断されます）",
+  "desktop.tab.close_all_confirm_ws_dirty": "すべての {n} 個のタブを閉じますか？（アクティブな WebSocket 接続 {ws} 件、未保存タブ {dirty} 件）",
+  "desktop.tab.close_batch_confirm_ws": "{n} 個のタブを閉じますか？（アクティブな WebSocket 接続 {ws} 件、未保存タブ {dirty} 件）",
   "desktop.tab.none_to_close": "閉じられるタブがありません"
 }

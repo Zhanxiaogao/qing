@@ -1,5 +1,10 @@
 {
   "desktop.dw.bin_b64": "二进制（Base64）",
+  "desktop.dw.bind_rule": "绑定规则",
+  "desktop.dw.bind_rule_saved": "已保存绑定规则并刷新解码",
+  "desktop.dw.bind_rule_title": "绑定 Protobuf 解码规则",
+  "desktop.dw.bind_wildcard_host": "通配子域",
+  "desktop.dw.bind_wildcard_path": "通配路径",
   "desktop.dw.c2s": "客户端 → 服务端",
   "desktop.dw.cbor_fail": "CBOR 解码失败：{msg}",
   "desktop.dw.cbor_head_html": "按 <b>CBOR (RFC 8949)</b> 解码",
@@ -21,6 +26,7 @@
   "desktop.dw.dropped_msg": "已丢弃，未转发给对端",
   "desktop.dw.edit_title": "编辑并发送（基于第 {n} 条）",
   "desktop.dw.enc_tag": "· 编码 {enc}",
+  "desktop.dw.fetch_refl": "拉取 Reflection",
   "desktop.dw.forwarded_modified": "已按改写后的内容放行",
   "desktop.dw.forwarded_msg": "已放行",
   "desktop.dw.frame_meta": "帧 #{idx} · {size} B",
@@ -59,6 +65,9 @@
   "desktop.dw.proto_mgr_title": "Protobuf / .proto Schema 管理",
   "desktop.dw.proto_paths_lbl": ".proto 文件或目录路径（每行一条）",
   "desktop.dw.proto_status": "已编译 {files} 个文件 · {msgs} 个 Message · {methods} 个 gRPC Method（纯 Go 编译，无需安装 protoc）",
+  "desktop.dw.refl_dlg_title": "拉取 gRPC Server Reflection",
+  "desktop.dw.refl_fetching": "拉取中…",
+  "desktop.dw.replay_grpc": "在 gRPC 中重放",
   "desktop.dw.req_content_view": "请求内容视图",
   "desktop.dw.s2c": "服务端 → 客户端",
   "desktop.dw.save_compile": "保存并编译",
@@ -66,9 +75,13 @@
   "desktop.dw.send_dir_tip": "发送方向",
   "desktop.dw.send_modified_tip": "按改写后的正文放行",
   "desktop.dw.send_now_tip": "立即发送消息",
+  "desktop.dw.send_proto_lab": "送入实验室",
   "desktop.dw.sent_seq": "已发送（第 {n} 条）",
   "desktop.dw.timeout_prefix": "超时",
   "desktop.dw.timeout_suffix": "秒后自动放行",
+  "desktop.dw.trailers_title": "Trailers 尾部字段",
   "desktop.dw.varint_too_long": "varint 过长",
-  "desktop.dw.varint_unterminated": "varint 未结束"
+  "desktop.dw.varint_unterminated": "varint 未结束",
+  "desktop.dw.ws_pb_decoding": "正在解码 Protobuf…",
+  "desktop.dw.ws_pb_wire": "Wire-Format"
 }

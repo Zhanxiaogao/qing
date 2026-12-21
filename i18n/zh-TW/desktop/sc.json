@@ -21,7 +21,6 @@
   "desktop.sc.desktop_only_tpl": "僅桌面版支援範本視窗",
   "desktop.sc.disabled_n": "已停用 {n} 條",
   "desktop.sc.edit": "修改",
-  "desktop.sc.edit_canceled": "已取消修改",
   "desktop.sc.empty_scripts": "暫無指令碼",
   "desktop.sc.enable_script": "啟用指令碼",
   "desktop.sc.enabled_skip": "已啟用 {n} 條{skip}",
@@ -32,7 +31,6 @@
   "desktop.sc.env_read_fail": "讀取環境失敗：{msg}",
   "desktop.sc.env_saved": "指令碼環境已儲存",
   "desktop.sc.env_title": "設定指令碼環境",
-  "desktop.sc.exported_n": "已匯出 {n} 個指令碼",
   "desktop.sc.external_ro": "外部指令碼（{path}）唯讀。",
   "desktop.sc.fill_url_multi": "選取指令碼均未設定 URL",
   "desktop.sc.fill_url_one": "請先填寫符合 URL",
@@ -71,9 +69,7 @@
   "desktop.sc.read_cfg_fail": "讀取設定失敗：{msg}",
   "desktop.sc.read_file_fail": "讀取指令碼失敗：{msg}",
   "desktop.sc.read_tpl_fail": "讀取範本失敗：{msg}",
-  "desktop.sc.refreshed": "已重新整理",
   "desktop.sc.renamed": "已重新命名",
-  "desktop.sc.replace_canceled": "已取消替換",
   "desktop.sc.replaced": "已更新為 {key} 並解除原衝突項",
   "desktop.sc.reset": "重設",
   "desktop.sc.reset_all_done": "已重設為預設快捷鍵",
@@ -112,7 +108,5 @@
   "desktop.sc.win_list": "指令碼清單 — qing",
   "desktop.sc.win_open_failed": "快捷鍵視窗開啟失敗",
   "desktop.sc.win_open_failed_msg": "快捷鍵視窗開啟失敗：{msg}",
-  "desktop.sc.win_tpl": "指令碼範本 — qing",
-  "desktop.sc.zen_off": "已結束專注模式",
-  "desktop.sc.zen_on": "專注模式已開啟（再按一次結束）"
+  "desktop.sc.win_tpl": "指令碼範本 — qing"
 }

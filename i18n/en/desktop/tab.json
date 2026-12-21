@@ -1,5 +1,10 @@
 {
   "desktop.tab.cannot_close": "This tab cannot be closed",
-  "desktop.tab.closed_count": "Closed {n} tabs",
+  "desktop.tab.close_all_btn": "Close All",
+  "desktop.tab.close_all_confirm": "Close all {n} open tab(s)?",
+  "desktop.tab.close_all_confirm_dirty": "Close all {n} open tab(s)? {dirty} tab(s) have unsaved changes that will be lost.",
+  "desktop.tab.close_all_confirm_ws": "Close all {n} tabs? ({ws} active WebSocket connections will be closed gracefully.)",
+  "desktop.tab.close_all_confirm_ws_dirty": "Close all {n} tabs? ({ws} active WebSocket connections and {dirty} unsaved tabs.)",
+  "desktop.tab.close_batch_confirm_ws": "Close {n} tabs? ({ws} active WebSocket connections, {dirty} unsaved tabs.)",
   "desktop.tab.none_to_close": "No tabs to close"
 }
