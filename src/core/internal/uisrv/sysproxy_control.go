@@ -215,9 +215,9 @@ func (a *Server) Shutdown() {
 	if a.grpcMgr != nil {
 		a.grpcMgr.CloseAll()
 	}
-	// Phase 5 E2：退出时第一时间停止 TUN 并恢复系统路由，避免残留分裂路由导致断网。
+	// Phase 5 E2：退出时第一时间停止 TUN、恢复系统路由并关闭提权 Helper 子进程，避免残留分裂路由导致断网。
 	if a.tunCtrl != nil {
-		_ = a.tunCtrl.Stop()
+		a.tunCtrl.Close()
 	}
 	// 与 applyListenEx(false) 一致：先停端口，再清代理，避免残留死端口
 	a.srv.Stop()

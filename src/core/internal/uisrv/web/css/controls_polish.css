@@ -284,7 +284,7 @@ body.rewritewin #drawer .drawer-head{
 body.bpwin .bpsearch,body.gatewaywin .bpsearch,
 body.interceptwin .bpsearch,body.rewritewin .bpsearch,
 body.sslwin .bpsearch,body.upstreamwin .bpsearch,body.up-modal-open #upPage .bpsearch,
-body.reverseproxywin .bpsearch,body.shortcutswin .bpsearch{
+body.reverseproxywin .bpsearch{
   height:30px;padding:0 9px;
   background:var(--bg2);border:1px solid var(--line);
   border-radius:var(--r-md);font-size:12.5px;
@@ -292,7 +292,7 @@ body.reverseproxywin .bpsearch,body.shortcutswin .bpsearch{
 body.bpwin .bpsearch:focus,body.gatewaywin .bpsearch:focus,
 body.interceptwin .bpsearch:focus,body.rewritewin .bpsearch:focus,
 body.sslwin .bpsearch:focus,body.upstreamwin .bpsearch:focus,body.up-modal-open #upPage .bpsearch:focus,
-body.reverseproxywin .bpsearch:focus,body.shortcutswin .bpsearch:focus{
+body.reverseproxywin .bpsearch:focus{
   border-color:var(--accent);
 }
 

@@ -175,7 +175,7 @@ function flowSubSpec(mode, cap){
   const flows = (cap && cap.flows) || (cap && cap.f ? [cap.f] : []);
   const isMulti = !!(cap && cap.isMulti);
   if(mode === 'copy'){
-    const rows = [['url','URL'],['domain',QI18N.t('fx.domain')],['path',QI18N.t('fc.path')],['serverIp',QI18N.t('fc.server_ip')],['clientIp',QI18N.t('fl.find_client')],
+    const rows = [['url','URL'],['domain',QI18N.t('fx.domain')],['path',QI18N.t('fc.path')],['serverIp',QI18N.t('fc.server_ip')],['clientIp',QI18N.t('fx.client_ip')],
                   ['serverAddr',QI18N.t('fx.server_addr')],['clientAddr',QI18N.t('fx.client_addr')],['line',QI18N.t('fx.line')],['remark',QI18N.t('fl.find_note')],['summary',QI18N.t('fx.summary')]];
     return rows.map(function(p){
       const k = p[0], label = p[1];

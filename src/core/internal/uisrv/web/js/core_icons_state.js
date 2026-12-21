@@ -467,6 +467,20 @@ function _qCopyFallback(s){
   }
 }
 
+// _qCopyNative 通过内核接口写入系统剪贴板。
+// WKWebView 等环境在异步 fetch 后会丢失用户手势，浏览器 Clipboard API 与 execCommand 均会失败，此处走原生通道兜底。
+function _qCopyNative(s){
+  if(typeof fetch !== 'function' || typeof CORE !== 'string') return Promise.resolve(false);
+  return fetch(CORE + '/api/clipboard/text', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ text: s })
+  }).then(
+    function(r){ return !!(r && r.ok); },
+    function(){ return false; }
+  );
+}
+
 function qCopyText(text, opts){
   const s = String(text == null ? '' : text);
   const o = typeof opts === 'string' ? { okMsg: opts } : (opts && typeof opts === 'object' ? opts : {});
@@ -482,13 +496,17 @@ function qCopyText(text, opts){
     notify(ok ? okMsg : errMsg);
     return ok;
   };
+  const fallback = function(){
+    if(_qCopyFallback(s)) return Promise.resolve(finish(true));
+    return _qCopyNative(s).then(function(ok){ return finish(ok); });
+  };
   if(typeof navigator !== 'undefined' && navigator.clipboard && typeof navigator.clipboard.writeText === 'function'){ // ssot-allow: QCore 唯一剪贴板真源
     return navigator.clipboard.writeText(s).then( // ssot-allow: QCore 唯一剪贴板真源
       function(){ return finish(true); },
-      function(){ return finish(_qCopyFallback(s)); }
+      fallback
     );
   }
-  return Promise.resolve(finish(_qCopyFallback(s)));
+  return fallback();
 }
 
 function qFmtBytes(n, opts){

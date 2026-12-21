@@ -45,13 +45,13 @@ func TestCSRF_TUNWriteContract(t *testing.T) {
 	srv := newTestServerWithProxy(t)
 	forceCapturingOff(t, srv)
 
-	for _, p := range []string{"/api/tun/start", "/api/tun/stop", "/api/tun/config"} {
+	for _, p := range []string{"/api/tun/start", "/api/tun/stop", "/api/tun/config", "/api/tun/recover"} {
 		if got := csrfProbe(srv, http.MethodPost, p, "", ""); got != http.StatusUnsupportedMediaType {
 			t.Errorf("POST %s 不带 Content-Type 时状态码 = %d，期望 415", p, got)
 		}
 	}
-	// start / stop 只接受 POST；config 是 POST 写 + GET 读的双方法端点。
-	for _, p := range []string{"/api/tun/start", "/api/tun/stop"} {
+	// start / stop / recover 只接受 POST；config 是 POST 写 + GET 读的双方法端点。
+	for _, p := range []string{"/api/tun/start", "/api/tun/stop", "/api/tun/recover"} {
 		if got := csrfProbe(srv, http.MethodGet, p, "", ""); got != http.StatusMethodNotAllowed {
 			t.Errorf("GET %s 状态码 = %d，期望 405（写接口不接受 GET）", p, got)
 		}
@@ -76,6 +76,39 @@ func TestCSRF_TUNWriteContract(t *testing.T) {
 	}
 	if ok, _ := out["ok"].(bool); !ok {
 		t.Fatalf("TUN 配置响应缺少 ok=true: %s", rec.Body.String())
+	}
+
+	// 验证局部补丁合并不会把其他已修改字段静默重置为默认值
+	req1 := httptest.NewRequest(http.MethodPost, "/api/tun/config", strings.NewReader(`{"dnsUpstream":"1.1.1.1:53","ipv6Enabled":false}`))
+	req1.Header.Set("Content-Type", "application/json")
+	req1.RemoteAddr = "127.0.0.1:12345"
+	rec1 := httptest.NewRecorder()
+	srv.Handler().ServeHTTP(rec1, req1)
+	if rec1.Code != http.StatusOK {
+		t.Fatalf("POST /api/tun/config 设置 DNS 失败: %d", rec1.Code)
+	}
+
+	req2 := httptest.NewRequest(http.MethodPost, "/api/tun/config", strings.NewReader(`{"excludeProcesses":["wechat.exe"]}`))
+	req2.Header.Set("Content-Type", "application/json")
+	req2.RemoteAddr = "127.0.0.1:12345"
+	rec2 := httptest.NewRecorder()
+	srv.Handler().ServeHTTP(rec2, req2)
+	if rec2.Code != http.StatusOK {
+		t.Fatalf("POST /api/tun/config 更新过滤列表失败: %d", rec2.Code)
+	}
+	var out2 struct {
+		OK     bool `json:"ok"`
+		Config struct {
+			DNSUpstream      string   `json:"dnsUpstream"`
+			IPv6Enabled      bool     `json:"ipv6Enabled"`
+			ExcludeProcesses []string `json:"excludeProcesses"`
+		} `json:"config"`
+	}
+	if err := json.Unmarshal(rec2.Body.Bytes(), &out2); err != nil {
+		t.Fatal(err)
+	}
+	if out2.Config.DNSUpstream != "1.1.1.1:53" || out2.Config.IPv6Enabled {
+		t.Fatalf("局部更新进程过滤时意外覆盖了其他配置: %+v", out2.Config)
 	}
 }
 

@@ -10,6 +10,7 @@ package uisrv
 
 import (
 	"encoding/json"
+	"errors"
 	"io"
 	"net/http"
 	"os"
@@ -71,12 +72,12 @@ func (a *Server) handleTUNConfig(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, 405, map[string]string{"error": "method not allowed"})
 		return
 	}
-	var cfg tun.Config
-	if err := json.NewDecoder(io.LimitReader(r.Body, 256*1024)).Decode(&cfg); err != nil {
+	var patch tun.ConfigPatch
+	if err := json.NewDecoder(io.LimitReader(r.Body, 256*1024)).Decode(&patch); err != nil {
 		writeJSON(w, 400, map[string]string{"error": a.tReq(r, i18n.KeyCoreErrJsonFormatErr, "err", err.Error())})
 		return
 	}
-	saved := a.tunCtrl.SetConfig(cfg)
+	saved := a.tunCtrl.PatchConfig(patch)
 	if b, err := json.MarshalIndent(saved, "", "  "); err == nil {
 		_ = atomicfile.WriteFile(filepath.Join(a.tunDir(), "tun_config.json"), b, 0o600)
 	}
@@ -96,6 +97,15 @@ func (a *Server) handleTUNStart(w http.ResponseWriter, r *http.Request) {
 		a.initTUNController()
 	}
 	if err := a.tunCtrl.Start(); err != nil {
+		if errors.Is(err, tun.ErrElevationCancelled) {
+			writeJSON(w, 200, map[string]any{
+				"ok":        false,
+				"cancelled": true,
+				"error":     err.Error(),
+				"status":    a.tunCtrl.Status(),
+			})
+			return
+		}
 		writeJSON(w, 400, map[string]any{
 			"ok":     false,
 			"error":  err.Error(),
@@ -106,6 +116,39 @@ func (a *Server) handleTUNStart(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, 200, map[string]any{
 		"ok":     true,
 		"status": a.tunCtrl.Status(),
+	})
+}
+
+func (a *Server) handleTUNRecover(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		writeJSON(w, 405, map[string]string{"error": "method not allowed"})
+		return
+	}
+	if a.tunCtrl == nil {
+		a.initTUNController()
+	}
+	recovered, err := a.tunCtrl.RecoverStaleRoutesNow()
+	if err != nil {
+		if errors.Is(err, tun.ErrElevationCancelled) {
+			writeJSON(w, 200, map[string]any{
+				"ok":        false,
+				"cancelled": true,
+				"error":     err.Error(),
+				"status":    a.tunCtrl.Status(),
+			})
+			return
+		}
+		writeJSON(w, 400, map[string]any{
+			"ok":     false,
+			"error":  err.Error(),
+			"status": a.tunCtrl.Status(),
+		})
+		return
+	}
+	writeJSON(w, 200, map[string]any{
+		"ok":        true,
+		"recovered": recovered,
+		"status":    a.tunCtrl.Status(),
 	})
 }
 

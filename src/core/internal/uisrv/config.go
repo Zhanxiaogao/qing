@@ -233,6 +233,12 @@ type Config struct {
 	// CollabToken 持久化局域网协同配对令牌，避免桌面端重启后已配对手机令牌失效。
 	CollabToken string `json:"collabToken,omitempty"`
 
+	// UpdateSource / UpdateCustomMirror 持久化检查更新与下载所使用的线路偏好：
+	// UpdateSource 取值 auto（默认）| cn | github | custom；
+	// UpdateCustomMirror 为 custom 模式下用户配置的 HTTPS 反代前缀。
+	UpdateSource       string `json:"updateSource,omitempty"`
+	UpdateCustomMirror string `json:"updateCustomMirror,omitempty"`
+
 	// EnforceCertTrustGate 仅作启动选项（不落盘）：启用后，全新设备未装证书时默认关闭自动解密，
 	// 且未带 force 的开启请求会被拦截并引导安装证书。
 	EnforceCertTrustGate bool `json:"-"`
@@ -866,6 +872,14 @@ func (a *Server) loadConfig() {
 	}
 	if tok := strings.TrimSpace(saved.CollabToken); tok != "" {
 		a.cfg.CollabToken = tok
+	}
+	if src := normalizeUpdateSourceMode(saved.UpdateSource); src != "" {
+		a.cfg.UpdateSource = src
+	}
+	if cm := strings.TrimSpace(saved.UpdateCustomMirror); cm != "" {
+		if norm, err := normalizeCustomMirrorPrefix(cm); err == nil {
+			a.cfg.UpdateCustomMirror = norm
+		}
 	}
 	a.cfgMu.Unlock()
 	// 同步自动解密开关到代理

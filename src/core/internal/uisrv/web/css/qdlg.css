@@ -121,16 +121,28 @@ body.dynassistwin #reDynAssistDlg{
   box-shadow:none;
   contain:none;
 }
+:root{
+  --qdlg-pad-hd:12px 16px;
+  --qdlg-pad-bd:14px 16px;
+  --qdlg-pad-ft:12px 16px;
+}
 .rpd-head, .redlg-head, .bpdlgmask .bpdlg-h, .bpdlg-h, #thDlgMask .thdlg-h, .thdlg-h, #gwDlg .gwd-head, .qr-head{
-  padding:12px 16px;
+  padding:var(--qdlg-pad-hd);
   border-bottom:1px solid var(--glass-div, var(--line));
+  flex:0 0 auto;
 }
-.rpd-body, .redlg-body, .bpdlgmask .bpdlg-b, #thDlgMask .thdlg-b, #gwDlg .gwd-body{ padding:14px 16px }
+.rpd-body, .redlg-body, .bpdlgmask .bpdlg-b, #thDlgMask .thdlg-b, #gwDlg .gwd-body{
+  padding:var(--qdlg-pad-bd);
+  flex:1 1 auto;
+  min-height:0;
+}
 .rpd-foot, .redlg-foot, .bpdlgmask .bpdlg-f, .bpdlg-f, #thDlgMask .thdlg-f, .thdlg-f, #gwDlg .gwd-foot{
-  padding:12px 16px;
+  padding:var(--qdlg-pad-ft);
   border-top:1px solid var(--glass-div, var(--line));
+  flex:0 0 auto;
 }
-.cgdlg .cg-head{ padding:12px 16px; border-bottom:1px solid var(--glass-div, var(--line)) }
+.cgdlg .cg-head{ padding:var(--qdlg-pad-hd); border-bottom:1px solid var(--glass-div, var(--line)); flex:0 0 auto }
+.cgdlg .cg-foot{ flex:0 0 auto }
 .namedlg .nd-title{ padding:12px 16px; border-bottom:1px solid var(--glass-div, var(--line)) }
 .namedlg .nd-foot{ padding:12px 16px; border-top:1px solid var(--glass-div, var(--line)) }
 
@@ -150,6 +162,10 @@ body.dynassistwin #reDynAssistDlg{
 .rpd-body, .namedlg, .bpdlgmask .bpdlg-b, #thDlgMask .thdlg-b, #gwDlg .gwd-body{
   overflow-x:hidden;
 }
+/* 纵向滚动弹窗的正文直接子项禁止被 Flex 压扁，由正文自身滚动承接超长内容（:where 保持零特异性，允许局部弹性区覆写） */
+:where(.rpd-body, .bpdlgmask .bpdlg-b, #thDlgMask .thdlg-b) > *{
+  flex-shrink:0;
+}
 .rpd-body > *, .rpd-row, .namedlg > *, .bpdlgmask .bpdlg-b > *, #thDlgMask .thdlg-b > *, #gwDlg .gwd-body > *{
   min-width:0;
 }
@@ -168,4 +184,25 @@ body.dynassistwin #reDynAssistDlg{
 .bpdlgmask .bpdlg-b :is(pre, textarea, table){
   overflow-wrap:normal;
   word-break:normal;
+}
+
+/* 矮窗与窄窗轻度响应式紧凑：放宽弹窗可用高度并收紧头尾留白，避免挤压正文 */
+@media (max-height: 600px){
+  :root{
+    --qdlg-pad-hd:9px 14px;
+    --qdlg-pad-bd:10px 14px;
+    --qdlg-pad-ft:9px 14px;
+  }
+  :is(.rpd, .thdlg, .bpdlg, .redlg){
+    max-height:calc(100vh - 28px);
+  }
+}
+@media (max-width: 680px){
+  :is(.rpd, .thdlg, .bpdlg, .namedlg, .redlg){
+    max-width:calc(100vw - 24px);
+  }
+  :is(.rpd-foot, .bpdlg-f, .thdlg-f){
+    flex-wrap:wrap;
+    row-gap:6px;
+  }
 }

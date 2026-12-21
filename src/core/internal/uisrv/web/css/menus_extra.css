@@ -114,3 +114,20 @@ body.reverseproxywin #rpPage,body.shortcutswin #scPage{
 .rp-act{white-space:nowrap}
 .rp-err{display:inline-block;margin-left:6px;padding:0 6px;border-radius:var(--r-xs);font-size:var(--fs-0);
   color:var(--red);border:1px solid var(--red)}
+
+/* 窄窗与矮窗下收敛工具子窗留白与输入区最小高度 */
+@media (max-width: 720px){
+  body.terminalwin #termPage,body.codecwin #codecPage,body.devtoolswin #dtPage,
+  body.ipquerywin #ipqPage,body.curloptwin #coPage{
+    padding:10px 12px;gap:8px;
+  }
+  .tw-head{flex-wrap:wrap;row-gap:6px}
+  .codec-grid{gap:8px}
+  .codec-params{gap:6px 10px}
+  .codec-params input[type=text]{width:120px}
+}
+@media (max-height: 520px){
+  #termCmd{height:54px}
+  #codecIn,#codecOut{min-height:88px}
+  .dt-ta{min-height:72px}
+}

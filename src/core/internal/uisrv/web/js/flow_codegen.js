@@ -890,7 +890,7 @@ function flowSummaryText(f){
 
 const COPY_FIELD_LABELS = {
   url: 'URL', get domain(){ return QI18N.t('fx.domain'); }, get path(){ return QI18N.t('fc.path'); },
-  get serverIp(){ return QI18N.t('fc.server_ip'); }, get clientIp(){ return QI18N.t('fl.find_client'); },
+  get serverIp(){ return QI18N.t('fc.server_ip'); }, get clientIp(){ return QI18N.t('fx.client_ip'); },
   get serverAddr(){ return QI18N.t('fx.server_addr'); }, get clientAddr(){ return QI18N.t('fx.client_addr'); },
   get line(){ return QI18N.t('fx.line'); }, get remark(){ return QI18N.t('fl.find_note'); }, get summary(){ return QI18N.t('fx.summary'); },
 };
@@ -938,7 +938,7 @@ async function copyFlowPart(target, kind){
   if(kind === 'domain'){ copyText(flowHost(f), QI18N.t('fg.copied_label', { label: QI18N.t('fx.domain') })); return; }
   if(kind === 'path'){ copyText(flowPath(f), QI18N.t('fg.copied_label', { label: QI18N.t('fc.path') })); return; }
   if(kind === 'serverIp'){ copyText(f.serverIP || '', QI18N.t('fg.copied_label', { label: QI18N.t('fc.server_ip') })); return; }
-  if(kind === 'clientIp'){ copyText(f.clientIP || '', QI18N.t('fg.copied_label', { label: QI18N.t('fl.find_client') })); return; }
+  if(kind === 'clientIp'){ copyText(f.clientIP || '', QI18N.t('fg.copied_label', { label: QI18N.t('fx.client_ip') })); return; }
   if(kind === 'serverAddr'){
     copyText(f.serverIP ? f.serverIP + (f.serverPort ? ':' + f.serverPort : '') : '', QI18N.t('fg.copied_label', { label: QI18N.t('fx.server_addr') })); return;
   }

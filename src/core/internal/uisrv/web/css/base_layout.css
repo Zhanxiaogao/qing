@@ -776,15 +776,15 @@ body.zen #histSplitter{display:none}
   .qr-dialog{
     position:fixed;z-index:var(--z-panel);inset:0;margin:auto;
     width:336px;max-width:calc(100vw - 32px);height:fit-content;max-height:calc(100vh - 32px);
-    display:none;overflow:hidden;
+    display:none;flex-direction:column;overflow:hidden;
   }
-  .qr-dialog.show{display:block}
+  .qr-dialog.show{display:flex}
   .qr-head{
     display:flex;align-items:center;gap:8px;padding:11px 12px 11px 16px;
-    font-size:var(--fs-3);font-weight:600;color:var(--fg);
+    font-size:var(--fs-3);font-weight:600;color:var(--fg);flex:0 0 auto;
   }
   .qr-head .spacer{flex:1}
-  .qr-body{padding:16px 18px 16px}
+  .qr-body{padding:16px 18px 16px;flex:1 1 auto;min-height:0;overflow:auto}
   .qr-stage{
     width:228px;height:228px;margin:0 auto 14px;background:#fff;border-radius:var(--r-xl); /* ssot-allow: 物理内容色（二维码扫码白底） */
     display:flex;align-items:center;justify-content:center;overflow:hidden;
@@ -900,6 +900,21 @@ body.zen #histSplitter{display:none}
   #setDrawer .set-lic-title{font-weight:600;color:var(--fg)}
   #setDrawer .set-lic-meta{font-size:var(--fs-1);color:var(--fg3);margin-left:auto;text-align:right}
   #setDrawer .set-lic-body{margin:0;padding:10px 12px;border-top:1px solid var(--hairline);background:var(--surface-1);color:var(--fg2);font-family:var(--mono);font-size:var(--fs-1);line-height:1.55;white-space:pre-wrap;word-break:break-word;max-height:260px;overflow:auto;-webkit-user-select:text;user-select:text}
+  @media (max-width: 820px){
+    .menuitem{padding:4px 7px}
+    .statusbar{gap:10px;padding:0 10px}
+  }
+  @media (max-width: 780px){
+    .menubar-title{display:none}
+  }
+  @media (max-height: 600px){
+    #certDlg.cert-dlg{max-height:calc(100vh - 28px)}
+  }
+  @media (max-height: 540px){
+    .qr-stage{width:176px;height:176px;margin-bottom:10px}
+  }
   @media (max-width: 640px){
     #setDrawer .set-grid-2{grid-template-columns:1fr}
+    .cert-grid2{grid-template-columns:1fr}
+    .cert-kv{grid-template-columns:88px 1fr}
   }

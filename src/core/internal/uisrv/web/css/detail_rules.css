@@ -717,11 +717,11 @@
   #gwDlgOv{position:fixed;inset:0;background:var(--mask-modal);display:none;z-index:var(--z-dialog)}
   #gwDlgOv.show{display:block}
   #gwDlg{position:fixed;inset:0;margin:auto;width:560px;max-width:92vw;height:fit-content;
-    max-height:86vh;overflow:auto;color:var(--fg);
-    display:none;z-index:calc(var(--z-dialog) + 1);font-size:var(--fs-2)}
-  #gwDlg.show{display:block}
-  .gwd-head{display:flex;align-items:center;gap:8px;padding:12px 14px;font-weight:600}
-  .gwd-body{padding:12px 14px}
+    max-height:86vh;overflow:hidden;color:var(--fg);
+    display:none;flex-direction:column;z-index:calc(var(--z-dialog) + 1);font-size:var(--fs-2)}
+  #gwDlg.show{display:flex}
+  .gwd-head{display:flex;align-items:center;gap:8px;padding:12px 14px;font-weight:600;flex:0 0 auto}
+  .gwd-body{padding:12px 14px;flex:1 1 auto;min-height:0;overflow:auto}
   .gwd-row{display:flex;align-items:center;gap:8px;margin-bottom:10px}
   .gwd-row>label{width:64px;flex:none;color:var(--fg2)}
   .gwd-in{flex:1;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:7px;
@@ -741,9 +741,9 @@
     border-radius:var(--r-md);padding:5px 8px;font-size:var(--fs-2);outline:none;font-family:var(--font-mono)}
   .gwd-rule .x{border:0;background:transparent;color:var(--fg3);cursor:pointer;font-size:var(--fs-3);padding:2px 6px}
   .gwd-rule .x:hover{color:var(--red)}
-  .gwd-foot{display:flex;align-items:center;gap:8px;padding:12px 14px}
+  .gwd-foot{display:flex;align-items:center;gap:8px;padding:12px 14px;flex:0 0 auto}
   .gwd-foot .sp{flex:1}
-  .gwd-hint{color:var(--fg3);font-size:var(--fs-1);padding:0 14px 10px}
+  .gwd-hint{color:var(--fg3);font-size:var(--fs-1);padding:0 14px 10px;flex:0 0 auto}
   .gw-tag{display:inline-block;padding:1px 6px;border-radius:var(--r-sm);background:var(--chipbg);border:1px solid var(--chipbd);
     color:var(--chipfg);font-size:var(--fs-1)}
   body.bpwin .menubar,body.bpwin .topbar,body.bpwin .filterbar,body.bpwin .main,
@@ -1092,7 +1092,7 @@ body.mirrorwin #itcTabs{display:none !important}
   .ai-set-acts .btn{padding:3px 8px;font-size:var(--fs-1)}
   .ai-set-res{font-size:var(--fs-1);color:var(--fg3);flex:none;max-width:150px;overflow:hidden;
     text-overflow:ellipsis;white-space:nowrap;padding-block:1px;margin-block:-1px}
-  .ai-set-modelsel{width:300px}
+  .ai-set-modelsel{width:min(300px, 100%)}
   .ai-set-caps{font-size:var(--fs-1);color:var(--fg3);line-height:1.7}
   .ai-set-badge.reason{color:var(--purple);border-color:var(--purple)}
   /* ---------- 定时任务---------- */
@@ -1107,10 +1107,10 @@ body.mirrorwin #itcTabs{display:none !important}
     width:min(846px,92vw);height:min(590px,86vh);display:none;flex-direction:column;z-index:calc(var(--z-dialog) + 2)}
   .cgdlg.show{display:flex}
   .cg-head{text-align:center;padding:12px 14px 6px;font-size:var(--fs-3);font-weight:600;color:var(--fg)}
-  .cg-bar{display:flex;align-items:center;gap:8px;padding:2px 14px 10px}
+  .cg-bar{display:flex;align-items:center;gap:8px;padding:2px 14px 10px;flex-wrap:wrap}
   .cg-lbl{color:var(--fg3);font-size:var(--fs-1)}
   .cg-sel{background:var(--bg2);border:1px solid var(--line);border-radius:var(--r-md);color:var(--fg);
-    padding:4px 8px;font-size:var(--fs-2);outline:none;min-width:210px}
+    padding:4px 8px;font-size:var(--fs-2);outline:none;min-width:min(210px, 100%);max-width:100%}
   .cg-sel:focus{border-color:var(--accent)}
   .cg-sp{flex:1}
   .cg-ico{width:26px;height:24px;border:0;background:transparent;color:var(--fg2);cursor:pointer;
@@ -1206,7 +1206,7 @@ body.mirrorwin #itcTabs{display:none !important}
   .bpdlgmask.show{display:flex}
   .bpdlg{
     width:530px;max-width:92vw;max-height:88vh;display:flex;flex-direction:column;overflow:hidden}
-  .bpdlg.wide{width:720px}
+  .bpdlg.wide{width:min(720px, 92vw)}
   .bpdlg-h{display:flex;align-items:center;gap:8px;padding:12px 16px;
     font-size:var(--fs-3);font-weight:500;flex:0 0 auto}
   .bpdlg-h .x{margin-left:auto;cursor:pointer;color:var(--fg2);font-size:var(--fs-4);line-height:1;padding:2px 6px;border-radius:var(--r-sm)}
@@ -1342,3 +1342,19 @@ body.mirrorwin #itcTabs{display:none !important}
   #bpPause .bp-pause-dot{width:7px;height:7px;border-radius:50%;background:currentColor;flex:none}
   #bpPause .n{background:color-mix(in srgb, var(--accent-ink) 16%, transparent);border-radius:var(--r-lg);padding:0 6px;font-size:var(--fs-1)}
   body .frow.bp-hit td{background:var(--warn-bg-strong) !important}
+
+  /* 窄窗下收窄断点执行器侧栏并避免表单行挤压 */
+  @media (max-height: 600px){
+    #gwDlg{max-height:calc(100vh - 28px)}
+  }
+  @media (max-width: 680px){
+    #gwDlg{max-width:calc(100vw - 24px)}
+    .gwd-foot{flex-wrap:wrap;row-gap:6px}
+  }
+  @media (max-width: 720px){
+    .bpexec-side{flex:0 0 200px;width:200px}
+    .up-row-addr{grid-template-columns:96px minmax(0, 1fr) 80px;gap:8px}
+    .up-row-auth{grid-template-columns:1fr}
+    .bp-stat-row{flex-wrap:wrap}
+    .bp-stat-sel{flex:1 1 160px;width:auto;min-width:0}
+  }

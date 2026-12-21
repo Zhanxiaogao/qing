@@ -927,6 +927,12 @@ async function openAboutDialog(){
 // ---------- 检查更新弹窗（复用 .rpd 外壳与 LAYER.regEsc） ----------
 let _updBound = false;
 let _updReleasesUrl = QING_GH_BASE + '/releases';
+let _updCnReleasesUrl = '';
+let _updSourceMode = 'auto';
+let _updCustomMirror = '';
+let _updNativeReveal = false;
+let _updDlPollTimer = null;
+let _updLastDlState = null;
 
 function _updFormatSize(bytes){
   const n = Number(bytes || 0);
@@ -934,6 +940,30 @@ function _updFormatSize(bytes){
   if(n >= 1024 * 1024) return (n / (1024 * 1024)).toFixed(1) + ' MB';
   if(n >= 1024) return (n / 1024).toFixed(1) + ' KB';
   return n + ' B';
+}
+
+function _updFormatSpeed(bps){
+  const n = Number(bps || 0);
+  if(!(n > 0)) return '0 B/s';
+  if(n >= 1024 * 1024) return (n / (1024 * 1024)).toFixed(1) + ' MB/s';
+  if(n >= 1024) return (n / 1024).toFixed(1) + ' KB/s';
+  return n + ' B/s';
+}
+
+function _updSourceDisplayName(id){
+  const keyMap = {
+    jsdelivr_fastly: 'upd.src_name_jsdelivr_fastly',
+    jsdelivr_cdn: 'upd.src_name_jsdelivr_cdn',
+    cnb: 'upd.src_name_cnb',
+    pages: 'upd.src_name_pages',
+    github_raw: 'upd.src_name_github_raw',
+    github_api: 'upd.src_name_github_api',
+    custom: 'upd.src_name_custom',
+    mirror: 'upd.src_name_mirror',
+    github: 'upd.src_name_github',
+  };
+  const k = keyMap[String(id || '').toLowerCase()];
+  return k ? t(k) : String(id || '');
 }
 
 function _updSafeUrl(raw){
@@ -1197,18 +1227,237 @@ function _updClassifyAssetFallback(a){
   return 'package';
 }
 
+function _updRenderSourceBar(){
+  const modes = [
+    { id: 'auto', label: t('upd.src_auto') },
+    { id: 'cn', label: t('upd.src_cn') },
+    { id: 'github', label: t('upd.src_github') },
+    { id: 'custom', label: t('upd.src_custom') },
+  ];
+  let html = '<div class="upd-src-bar">' +
+    '<span class="upd-src-lbl">' + esc(t('upd.source_label')) + '</span>' +
+    '<div class="upd-src-tabs" role="tablist">';
+  for(const m of modes){
+    const on = _updSourceMode === m.id;
+    html += '<button class="upd-src-btn' + (on ? ' on' : '') + '" type="button" data-upd-src="' + esc(m.id) + '" aria-selected="' + (on ? 'true' : 'false') + '">' + esc(m.label) + '</button>';
+  }
+  html += '</div><span class="upd-src-spacer"></span>' +
+    '<button class="btn sm" type="button" data-upd-recheck="1">' + esc(t('upd.recheck')) + '</button>';
+  if(_updSourceMode === 'custom'){
+    html += '<div class="upd-custom-row">' +
+      '<input class="upd-custom-inp" id="updCustomMirrorInp" type="url" value="' + esc(_updCustomMirror) + '" placeholder="' + esc(t('upd.custom_ph')) + '">' +
+      '<button class="btn sm primary" type="button" data-upd-apply-custom="1">' + esc(t('upd.apply_recheck')) + '</button>' +
+      '</div>';
+  }
+  html += '</div>';
+  return html;
+}
+
 function _updRenderAssetRow(a, emphasizeRec){
   const rec = !!(emphasizeRec && a.recommended);
   const sz = _updFormatSize(a.size);
+  const browserUrl = a.browserUrl || a.downloadUrl || a.githubUrl || '';
   return '<div class="upd-asset' + (rec ? ' is-rec' : '') + '">' +
     '<span class="upd-asset-name">' + esc(a.name) + '</span>' +
     (rec ? '<span class="upd-rec-tag">' + esc(t('upd.rec')) + '</span>' : '') +
     (sz ? '<span class="upd-asset-size">' + esc(sz) + '</span>' : '') +
-    '<button class="btn sm' + (rec ? ' primary' : '') + '" type="button" data-upd-dl="' + esc(a.downloadUrl) + '">' + esc(t('upd.download')) + '</button>' +
+    '<div class="upd-asset-acts">' +
+    '<button class="btn sm' + (rec ? ' primary' : '') + '" type="button" data-upd-inapp-dl="' + esc(a.name) + '">' + esc(t('upd.download')) + '</button>' +
+    '<button class="btn sm" type="button" data-upd-dl="' + esc(browserUrl) + '">' + esc(t('upd.browser_dl')) + '</button>' +
+    '<button class="btn sm" type="button" data-upd-copy="' + esc(browserUrl) + '">' + esc(t('upd.copy_link')) + '</button>' +
+    '</div></div>';
+}
+
+function _updRenderDownloadPanel(st){
+  if(!st || !st.state || st.state === 'idle') return '';
+  const active = st.state === 'starting' || st.state === 'downloading' || st.state === 'verifying';
+  const isDone = st.state === 'done';
+  const isErr = st.state === 'error';
+  let pct = 0;
+  if(isDone){
+    pct = 100;
+  } else if(st.bytesTotal > 0 && st.bytesDone > 0){
+    pct = Math.min(99, Math.max(1, Math.round((st.bytesDone * 100) / st.bytesTotal)));
+  }
+
+  let msg = '';
+  if(st.state === 'starting'){
+    msg = t('upd.dl_starting');
+  } else if(st.state === 'downloading'){
+    if(st.bytesTotal > 0){
+      msg = t('upd.dl_downloading', {
+        pct: String(pct),
+        done: _updFormatSize(st.bytesDone) || '0 B',
+        total: _updFormatSize(st.bytesTotal),
+        speed: _updFormatSpeed(st.speedBps),
+      });
+    } else {
+      msg = t('upd.dl_downloading_nosize', {
+        done: _updFormatSize(st.bytesDone) || '0 B',
+        speed: _updFormatSpeed(st.speedBps),
+      });
+    }
+  } else if(st.state === 'verifying'){
+    msg = t('upd.dl_verifying');
+  } else if(isDone){
+    msg = st.reused ? t('upd.dl_reused') : t('upd.dl_done');
+  } else if(st.state === 'cancelled'){
+    msg = t('upd.dl_cancelled');
+  } else if(isErr){
+    msg = t('upd.dl_fail', { msg: st.error || t('upd.net_err') });
+  }
+
+  const attemptText = (active && st.totalAttempts > 0 && st.currentSource)
+    ? t('upd.attempt_info', {
+        cur: String(st.attempt || 1),
+        total: String(st.totalAttempts),
+        src: _updSourceDisplayName(st.currentSource),
+      })
+    : '';
+
+  let html = '<div class="upd-dl-box' + (isDone ? ' is-done' : (isErr ? ' is-err' : '')) + '">';
+  html += '<div class="upd-dl-head">' +
+    '<span class="upd-dl-name">' + esc(st.assetName || '') + '</span>' +
+    (st.verified ? '<span class="upd-dl-tag is-ok">' + esc(t('upd.sha_verified')) + '</span>' : (attemptText ? '<span class="upd-dl-tag">' + esc(attemptText) + '</span>' : '')) +
     '</div>';
+  if(active || isDone){
+    html += '<progress class="upd-dl-prog" max="100" value="' + pct + '"></progress>';
+  }
+  html += '<div class="upd-dl-meta"><span>' + esc(msg) + '</span></div>';
+  if(isDone && st.filePath){
+    html += '<div class="upd-dl-path">' + esc(st.filePath) + '</div>';
+  }
+  html += '<div class="upd-dl-foot">';
+  if(active){
+    html += '<button class="btn sm" type="button" data-upd-cancel-dl="1">' + esc(t('upd.dl_cancel')) + '</button>';
+  }
+  if(isDone && st.filePath && _updNativeReveal){
+    html += '<button class="btn sm primary" type="button" data-upd-reveal="' + esc(st.filePath) + '">' + esc(t('upd.open_folder')) + '</button>';
+  }
+  if(isErr && st.officialUrl){
+    html += '<button class="btn sm primary" type="button" data-upd-dl="' + esc(st.officialUrl) + '">' + esc(t('upd.open_official')) + '</button>';
+  }
+  html += '</div></div>';
+  return html;
+}
+
+function _updUpdateDownloadPanelDOM(st){
+  _updLastDlState = st || null;
+  const host = document.getElementById('updDlHost');
+  if(!host) return;
+  host.innerHTML = _updRenderDownloadPanel(st);
+}
+
+function _updStopDownloadPoll(){
+  if(_updDlPollTimer){
+    clearInterval(_updDlPollTimer);
+    _updDlPollTimer = null;
+  }
+}
+
+function _updStartDownloadPoll(){
+  _updStopDownloadPoll();
+  _updDlPollTimer = setInterval(async () => {
+    const dlg = document.getElementById('updDlg');
+    if(!dlg || !dlg.classList.contains('show')){
+      _updStopDownloadPoll();
+      return;
+    }
+    try{
+      const r = await fetch(CORE + '/api/update/download/status', { cache: 'no-store' });
+      const st = await r.json().catch(() => null);
+      if(!st) return;
+      _updUpdateDownloadPanelDOM(st);
+      if(st.state !== 'starting' && st.state !== 'downloading' && st.state !== 'verifying'){
+        _updStopDownloadPoll();
+      }
+    }catch(_){
+      _updStopDownloadPoll();
+    }
+  }, 250);
+}
+
+async function _updSaveSourceAndRecheck(mode, customMirror){
+  try{
+    const r = await fetch(CORE + '/api/update/config', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ source: mode, customMirror: customMirror || '' }),
+    });
+    const j = await r.json().catch(() => ({}));
+    if(!r.ok || !j.ok){
+      toast(t('upd.save_src_fail', { msg: (j && j.error) || ('HTTP ' + r.status) }));
+      return;
+    }
+    _updSourceMode = j.source || mode;
+    _updCustomMirror = j.customMirror || '';
+    await _runUpdateCheckRequest();
+  }catch(e){
+    toast(t('upd.save_src_fail', { msg: (e && e.message) || String(e) }));
+  }
+}
+
+async function _updStartInAppDownload(assetName){
+  if(!assetName) return;
+  try{
+    const r = await fetch(CORE + '/api/update/download/start', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        name: assetName,
+        source: _updSourceMode,
+        customMirror: _updCustomMirror,
+      }),
+    });
+    const st = await r.json().catch(() => null);
+    if(!st){
+      toast(t('upd.dl_fail', { msg: t('upd.invalid_resp') }));
+      return;
+    }
+    if(r.status === 409){
+      toast(st.error || t('upd.dl_fail', { msg: 'HTTP 409' }));
+      _updStartDownloadPoll();
+      return;
+    }
+    _updUpdateDownloadPanelDOM(st);
+    if(st.state === 'starting' || st.state === 'downloading' || st.state === 'verifying'){
+      _updStartDownloadPoll();
+    }
+  }catch(e){
+    toast(t('upd.dl_fail', { msg: (e && e.message) || String(e) }));
+  }
+}
+
+async function _updCancelInAppDownload(){
+  try{
+    const r = await fetch(CORE + '/api/update/download/cancel', { method: 'POST' });
+    const st = await r.json().catch(() => null);
+    _updStopDownloadPoll();
+    if(st) _updUpdateDownloadPanelDOM(st);
+  }catch(_){
+    _updStopDownloadPoll();
+  }
+}
+
+async function _updRevealDownloadedFile(filePath){
+  if(!filePath) return;
+  try{
+    const r = await fetch(CORE + '/api/reveal', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ path: filePath }),
+    });
+    const j = await r.json().catch(() => ({}));
+    if(!r.ok || !j.ok){
+      toast((j && j.error) || filePath);
+    }
+  }catch(_){
+    toast(filePath);
+  }
 }
 
 function closeUpdateCheckDialog(){
+  _updStopDownloadPoll();
   const dlg = document.getElementById('updDlg');
   const ovl = document.getElementById('updOverlay');
   if(dlg) dlg.classList.remove('show');
@@ -1221,12 +1470,76 @@ function _bindUpdateCheckDialog(){
   const ovl = document.getElementById('updOverlay');
   const closeBtn = document.getElementById('updClose');
   const openBtn = document.getElementById('updOpenReleases');
+  const openCnBtn = document.getElementById('updOpenCnReleases');
   const body = document.getElementById('updBody');
   if(ovl) ovl.addEventListener('click', closeUpdateCheckDialog);
   if(closeBtn) closeBtn.addEventListener('click', closeUpdateCheckDialog);
   if(openBtn) openBtn.addEventListener('click', () => openExternalHelpUrl(_updReleasesUrl));
+  if(openCnBtn) openCnBtn.addEventListener('click', () => { if(_updCnReleasesUrl) openExternalHelpUrl(_updCnReleasesUrl); });
   if(body){
+    body.addEventListener('keydown', (e) => {
+      if(e.key !== 'Enter') return;
+      const inp = e.target && e.target.id === 'updCustomMirrorInp' ? e.target : null;
+      if(!inp) return;
+      e.preventDefault();
+      _updSaveSourceAndRecheck('custom', String(inp.value || '').trim());
+    });
     body.addEventListener('click', (e) => {
+      const srcBtn = e.target && e.target.closest ? e.target.closest('[data-upd-src]') : null;
+      if(srcBtn){
+        const nextMode = srcBtn.getAttribute('data-upd-src') || 'auto';
+        _updSourceMode = nextMode;
+        if(nextMode === 'custom'){
+          if(_lastUpdateResultData){
+            _renderUpdateResult(_lastUpdateResultData);
+          } else {
+            const inp = document.getElementById('updCustomMirrorInp');
+            if(!inp) _renderUpdateLoading();
+          }
+          const inp = document.getElementById('updCustomMirrorInp');
+          if(inp) inp.focus();
+          return;
+        }
+        _updSaveSourceAndRecheck(nextMode, _updCustomMirror);
+        return;
+      }
+      const applyBtn = e.target && e.target.closest ? e.target.closest('[data-upd-apply-custom]') : null;
+      if(applyBtn){
+        const inp = document.getElementById('updCustomMirrorInp');
+        const val = inp ? String(inp.value || '').trim() : _updCustomMirror;
+        _updSaveSourceAndRecheck('custom', val);
+        return;
+      }
+      const recheckBtn = e.target && e.target.closest ? e.target.closest('[data-upd-recheck]') : null;
+      if(recheckBtn){
+        _runUpdateCheckRequest();
+        return;
+      }
+      const inappBtn = e.target && e.target.closest ? e.target.closest('[data-upd-inapp-dl]') : null;
+      if(inappBtn){
+        const name = inappBtn.getAttribute('data-upd-inapp-dl') || '';
+        if(name) _updStartInAppDownload(name);
+        return;
+      }
+      const cancelBtn = e.target && e.target.closest ? e.target.closest('[data-upd-cancel-dl]') : null;
+      if(cancelBtn){
+        _updCancelInAppDownload();
+        return;
+      }
+      const revealBtn = e.target && e.target.closest ? e.target.closest('[data-upd-reveal]') : null;
+      if(revealBtn){
+        const fp = revealBtn.getAttribute('data-upd-reveal') || '';
+        if(fp) _updRevealDownloadedFile(fp);
+        return;
+      }
+      const copyBtn = e.target && e.target.closest ? e.target.closest('[data-upd-copy]') : null;
+      if(copyBtn){
+        const url = copyBtn.getAttribute('data-upd-copy') || '';
+        if(url && typeof copyText === 'function'){
+          copyText(url, t('upd.copied_link'));
+        }
+        return;
+      }
       const link = e.target && e.target.closest ? e.target.closest('a[data-upd-link]') : null;
       if(link){
         e.preventDefault();
@@ -1255,24 +1568,63 @@ function _bindUpdateCheckDialog(){
 
 let _lastUpdateResultData = null;
 
+function _updSyncFooterPrimary(isUpToDate){
+  const dlg = document.getElementById('updDlg');
+  const closeBtn = document.getElementById('updClose');
+  const openBtn = document.getElementById('updOpenReleases');
+  if(dlg) dlg.classList.toggle('is-uptodate', !!isUpToDate);
+  if(closeBtn) closeBtn.classList.toggle('primary', !!isUpToDate);
+  if(openBtn) openBtn.classList.toggle('primary', !isUpToDate);
+}
+
+function _renderUpdateLoading(){
+  const body = document.getElementById('updBody');
+  if(!body) return;
+  _updSyncFooterPrimary(false);
+  const curVer = esc(window.QING_VERSION || 'dev');
+  body.innerHTML =
+    _updRenderSourceBar() +
+    '<div class="upd-status">' + esc(t('upd.checking')) + '</div>' +
+    '<div class="upd-ver-row"><span class="upd-ver-item">' + esc(t('upd.cur_ver_label')) + ' <code>' + curVer + '</code></span></div>' +
+    '<div id="updDlHost">' + _updRenderDownloadPanel(_updLastDlState) + '</div>';
+}
+
 function _renderUpdateResult(data){
   _lastUpdateResultData = data || null;
   const body = document.getElementById('updBody');
   const openBtn = document.getElementById('updOpenReleases');
+  const openCnBtn = document.getElementById('updOpenCnReleases');
   if(!body) return;
+  // 仅在非编辑 custom 态下同步后端返回的 sourceMode，避免点击「自定义」后立即跳回原选项。
+  if(data && data.sourceMode && _updSourceMode !== 'custom') _updSourceMode = data.sourceMode;
+  if(data && typeof data.customMirror === 'string' && _updSourceMode !== 'custom') _updCustomMirror = data.customMirror;
+  if(data && typeof data.nativeReveal === 'boolean') _updNativeReveal = data.nativeReveal;
+  const isUpToDate = !!(data && data.ok && !data.hasUpdate && !data.currentIsDev);
+  _updSyncFooterPrimary(isUpToDate);
   _updReleasesUrl = (data && (data.htmlUrl || data.releasesUrl)) || window.__qingReleasesUrl || (QING_GH_BASE + '/releases');
+  _updCnReleasesUrl = (data && data.cnReleasesUrl) ? String(data.cnReleasesUrl).trim() : '';
   if(openBtn) openBtn.textContent = (data && data.ok && data.hasUpdate) ? t('upd.open_release') : t('upd.open_releases');
+  if(openCnBtn) openCnBtn.hidden = !_updCnReleasesUrl;
 
   const curVer = esc((data && data.currentVersion) || window.QING_VERSION || 'dev');
   const devLabel = _updFormatDeviceFallback(data);
+  const proxyLabel = data && data.proxyMode === 'upstream'
+    ? t('upd.via_upstream')
+    : (data && data.proxyMode === 'system'
+      ? t('upd.via_sysproxy')
+      : (data && data.usedUpstreamProxy ? t('upd.via_upstream') : t('upd.via_direct')));
+
   if(!data || !data.ok){
     const errMsg = esc((data && data.error) || t('upd.check_fail'));
     body.innerHTML =
+      _updRenderSourceBar() +
       '<div class="upd-status is-err">' + errMsg + '</div>' +
       '<div class="upd-ver-row">' +
       '<span class="upd-ver-item">' + esc(t('upd.cur_ver_label')) + ' <code>' + curVer + '</code></span>' +
       (devLabel ? '<span class="upd-ver-item">' + esc(t('upd.cur_dev_label')) + ' <code>' + esc(devLabel) + '</code></span>' : '') +
-      '</div>';
+      '<span class="upd-ver-item">' + esc(proxyLabel) + '</span>' +
+      '</div>' +
+      '<div id="updDlHost">' + _updRenderDownloadPanel(_updLastDlState) + '</div>';
     return;
   }
 
@@ -1287,30 +1639,66 @@ function _renderUpdateResult(data){
     statusText = t('upd.dev_build', { ver: latestVer });
   }
 
-  let html = '<div class="upd-status ' + statusCls + '">' + statusText + '</div>';
+  const hitLabel = data.hitSource ? t('upd.hit_source', { src: _updSourceDisplayName(data.hitSource) }) : '';
+  let html = _updRenderSourceBar();
+  html += '<div class="upd-status ' + statusCls + '">' + statusText + '</div>';
   html += '<div class="upd-ver-row">' +
     '<span class="upd-ver-item">' + esc(t('upd.cur_ver_label')) + ' <code>' + curVer + '</code></span>' +
     '<span class="upd-ver-item">' + esc(t('upd.latest_ver_label')) + ' <code>' + latestVer + '</code></span>' +
     (devLabel ? '<span class="upd-ver-item">' + esc(t('upd.cur_dev_label')) + ' <code>' + esc(devLabel) + '</code></span>' : '') +
-    (data.usedUpstreamProxy ? '<span class="upd-ver-item">' + esc(t('upd.via_upstream')) + '</span>' : '') +
+    (hitLabel ? '<span class="upd-ver-item">' + esc(hitLabel) + '</span>' : '') +
+    '<span class="upd-ver-item">' + esc(proxyLabel) + '</span>' +
     '</div>';
 
-  if(data.notes){
-    html += '<div class="upd-notes-lbl">' + esc(t('upd.notes_label')) + '</div><div class="upd-notes">' + _updRenderMarkdown(data.notes) + '</div>';
-  }
+  html += '<div id="updDlHost">' + _updRenderDownloadPanel(_updLastDlState) + '</div>';
 
   const assets = Array.isArray(data.assets) ? data.assets : [];
-  if(assets.length){
-    const pkgs = [];
-    const checksums = [];
-    for(const a of assets){
-      const kind = _updClassifyAssetFallback(a);
-      if(kind === 'checksum') checksums.push(a);
-      else if(kind === 'package') pkgs.push(a);
-    }
-    const recPkgs = pkgs.filter(a => !!a.recommended);
-    const otherPkgs = pkgs.filter(a => !a.recommended);
+  const pkgs = [];
+  const checksums = [];
+  for(const a of assets){
+    const kind = _updClassifyAssetFallback(a);
+    if(kind === 'checksum') checksums.push(a);
+    else if(kind === 'package') pkgs.push(a);
+  }
+  const recPkgs = pkgs.filter(a => !!a.recommended);
+  const otherPkgs = pkgs.filter(a => !a.recommended);
 
+  const renderChecksumsHtml = () => {
+    if(!checksums.length) return '';
+    let out = '<div class="upd-checksum-row"><span class="upd-checksum-lbl">' + esc(t('upd.checksum_label')) + '</span>';
+    for(const c of checksums){
+      const sz = _updFormatSize(c.size);
+      const cUrl = c.browserUrl || c.downloadUrl || '';
+      out += '<button class="upd-checksum-btn" type="button" data-upd-dl="' + esc(cUrl) + '">' +
+        esc(c.name) + (sz ? '（' + esc(sz) + '）' : '') + '</button>';
+    }
+    out += '</div>';
+    return out;
+  };
+
+  if(isUpToDate){
+    // 已是最新版本：默认收敛为确认态，把更新说明与安装包放入可展开抽屉，不主动引导下载更新。
+    if(data.notes){
+      html += '<details class="upd-other upd-fold"><summary class="upd-other-sum">' +
+        esc(t('upd.view_cur_notes')) + '</summary><div class="upd-notes">' +
+        _updRenderMarkdown(data.notes) + '</div></details>';
+    }
+    if(pkgs.length || checksums.length){
+      const ordered = recPkgs.concat(otherPkgs);
+      html += '<details class="upd-other upd-fold"><summary class="upd-other-sum">' +
+        esc(t('upd.view_cur_pkgs', { n: pkgs.length })) + '</summary>';
+      if(ordered.length){
+        html += '<div class="upd-assets">';
+        for(const a of ordered) html += _updRenderAssetRow(a, false);
+        html += '</div>';
+      }
+      html += renderChecksumsHtml();
+      html += '</details>';
+    }
+  } else {
+    if(data.notes){
+      html += '<div class="upd-notes-lbl">' + esc(t('upd.notes_label')) + '</div><div class="upd-notes">' + _updRenderMarkdown(data.notes) + '</div>';
+    }
     if(recPkgs.length){
       html += '<div class="upd-notes-lbl">' + esc(t('upd.rec_dl_label')) + '</div><div class="upd-assets">';
       for(const a of recPkgs) html += _updRenderAssetRow(a, true);
@@ -1325,18 +1713,28 @@ function _renderUpdateResult(data){
       for(const a of pkgs) html += _updRenderAssetRow(a, false);
       html += '</div>';
     }
-
-    if(checksums.length){
-      html += '<div class="upd-checksum-row"><span class="upd-checksum-lbl">' + esc(t('upd.checksum_label')) + '</span>';
-      for(const c of checksums){
-        const sz = _updFormatSize(c.size);
-        html += '<button class="upd-checksum-btn" type="button" data-upd-dl="' + esc(c.downloadUrl) + '">' +
-          esc(c.name) + (sz ? '（' + esc(sz) + '）' : '') + '</button>';
-      }
-      html += '</div>';
-    }
+    html += renderChecksumsHtml();
   }
   body.innerHTML = html;
+}
+
+async function _runUpdateCheckRequest(){
+  _renderUpdateLoading();
+  try{
+    const r = await fetch(CORE + '/api/update/check', { cache: 'no-store' });
+    const j = await r.json().catch(() => null);
+    if(!j) throw new Error(t('upd.invalid_resp'));
+    _renderUpdateResult(j);
+  }catch(e){
+    _renderUpdateResult({
+      ok: false,
+      currentVersion: window.QING_VERSION || 'dev',
+      releasesUrl: _updReleasesUrl,
+      sourceMode: _updSourceMode,
+      customMirror: _updCustomMirror,
+      error: t('upd.check_fail_msg', { msg: (e && e.message ? e.message : String(e || t('upd.net_err'))) }),
+    });
+  }
 }
 
 async function openUpdateCheckDialog(){
@@ -1349,25 +1747,27 @@ async function openUpdateCheckDialog(){
     return;
   }
   _updReleasesUrl = window.__qingReleasesUrl || (QING_GH_BASE + '/releases');
-  const curVer = esc(window.QING_VERSION || 'dev');
-  body.innerHTML =
-    '<div class="upd-status">' + esc(t('upd.checking')) + '</div>' +
-    '<div class="upd-ver-row"><span class="upd-ver-item">' + esc(t('upd.cur_ver_label')) + ' <code>' + curVer + '</code></span></div>';
   if(ovl) ovl.classList.add('show');
   dlg.classList.add('show');
+
   try{
-    const r = await fetch(CORE + '/api/update/check', { cache: 'no-store' });
-    const j = await r.json().catch(() => null);
-    if(!j) throw new Error(t('upd.invalid_resp'));
-    _renderUpdateResult(j);
-  }catch(e){
-    _renderUpdateResult({
-      ok: false,
-      currentVersion: window.QING_VERSION || 'dev',
-      releasesUrl: _updReleasesUrl,
-      error: t('upd.check_fail_msg', { msg: (e && e.message ? e.message : String(e || t('upd.net_err'))) }),
-    });
-  }
+    const [cfgRes, dlRes] = await Promise.all([
+      fetch(CORE + '/api/update/config', { cache: 'no-store' }).then(r => r.json()).catch(() => null),
+      fetch(CORE + '/api/update/download/status', { cache: 'no-store' }).then(r => r.json()).catch(() => null),
+    ]);
+    if(cfgRes && cfgRes.ok){
+      _updSourceMode = cfgRes.source || 'auto';
+      _updCustomMirror = cfgRes.customMirror || '';
+    }
+    if(dlRes && dlRes.ok){
+      _updLastDlState = dlRes;
+      if(dlRes.state === 'starting' || dlRes.state === 'downloading' || dlRes.state === 'verifying'){
+        _updStartDownloadPoll();
+      }
+    }
+  }catch(_){}
+
+  await _runUpdateCheckRequest();
 }
 
 window.refreshUpdateDialogLocale = function(){

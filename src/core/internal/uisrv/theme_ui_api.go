@@ -381,6 +381,29 @@ func (a *Server) handleClipboardImage(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]any{"ok": true})
 }
 
+var setClipboardTextFn = sysops.SetClipboardText
+
+// handleClipboardText 把前端传入的纯文本写进系统剪贴板。
+// 用于兜底 WKWebView 在异步拉取正文后用户手势失效、浏览器剪贴板写入被拒绝的场景。
+func (a *Server) handleClipboardText(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
+	var in struct {
+		Text string `json:"text"`
+	}
+	if err := json.NewDecoder(io.LimitReader(r.Body, 64<<20)).Decode(&in); err != nil {
+		writeJSON(w, http.StatusBadRequest, i18n.ErrorPayload(a.RequestLocale(r), "INVALID_JSON", i18n.KeyErrInvalidJson))
+		return
+	}
+	if err := setClipboardTextFn(in.Text); err != nil {
+		writeJSON(w, http.StatusInternalServerError, map[string]any{"ok": false, "error": err.Error()})
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"ok": true})
+}
+
 // handleTheme 查询/设置界面主题。
 //
 // 支持三种模式：

@@ -172,9 +172,10 @@
      多窗共页机制，新前端入口粒度下不需要；qrp-sel 的原生 select 样式在 QSEL 增强下
      不可见，随布局保真保留）。 */
   .qr-root {
+    flex: 1 1 auto;
+    min-height: 0;
     display: flex;
     flex-direction: column;
-    height: 100vh;
     background: var(--bg);
     color: var(--fg);
     font-size: var(--fs-2);
@@ -190,7 +191,8 @@
   .qrp-row {
     display: flex;
     align-items: center;
-    gap: 8px;
+    flex-wrap: wrap;
+    gap: 6px 8px;
   }
   .qrp-lbl {
     color: var(--fg3);
@@ -286,10 +288,23 @@
   /* svg 来自 {@html}（库产物，无 scope 类），用局部祖先 + 全局后代选择器 */
   .qrp-stage :global(svg) {
     display: block;
+    max-width: 100%;
+    max-height: 100%;
+    height: auto;
   }
   .qrp-empty {
     color: #8a8a8a;
     font-size: var(--fs-1);
+  }
+  @media (max-height: 440px) {
+    .qrp-body {
+      padding: 8px 12px 10px;
+      gap: 6px;
+    }
+    .qrp-box textarea {
+      height: 52px;
+      padding: 6px 8px 18px;
+    }
   }
   @media (prefers-reduced-motion: reduce) {
     .qrp-icon,

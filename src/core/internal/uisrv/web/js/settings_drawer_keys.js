@@ -293,6 +293,10 @@ function bindSettingsDrawer(){
     const btnToggle = document.getElementById('setTunToggleBtn');
     const incEl = document.getElementById('setTunInc');
     const excEl = document.getElementById('setTunExc');
+    const ipv6El = document.getElementById('setTunIPv6');
+    const cidrEl = document.getElementById('setTunBypassCidrs');
+    const dnsEl = document.getElementById('setTunDNS');
+    const staleBar = document.getElementById('setTunStaleBar');
     const tunBox = document.getElementById('setTunBox');
     if(!stEl || !btnToggle) return;
     const st = d.status || {};
@@ -301,26 +305,48 @@ function bindSettingsDrawer(){
       return;
     }
     if(tunBox) tunBox.hidden = false;
+    if(staleBar) staleBar.hidden = !st.staleRoutes;
     const cfg = d.config || {};
     btnToggle.dataset.running = st.running ? '1' : '0';
     btnToggle.textContent = t(st.running ? 'tun.btn_stop' : 'tun.btn_start');
     btnToggle.classList.toggle('on', !!st.running);
     const bits = [];
     bits.push(st.running ? t('tun.status_running', { active: st.activeConns || 0, total: st.totalConns || 0 }) : t('tun.status_stopped'));
-    bits.push(t(st.admin ? 'tun.admin' : 'tun.non_admin'));
-    bits.push(t(st.wintunFound ? 'tun.wintun_ready' : 'tun.wintun_missing'));
+    if(st.admin){
+      bits.push(t('tun.admin'));
+    } else if(st.helperActive || st.elevationMode === 'helper'){
+      bits.push(t('tun.helper_active'));
+    } else {
+      bits.push(t('tun.uac_on_demand'));
+    }
+    if(st.wintunEmbedded){
+      bits.push(t('tun.wintun_embedded'));
+    } else {
+      bits.push(t(st.wintunFound ? 'tun.wintun_ready' : 'tun.wintun_missing'));
+    }
+    if(st.outboundIface && st.outboundIface !== 'virtual'){
+      bits.push(t('tun.outbound_iface', { name: st.outboundIface }));
+    }
+    if(st.routeWarning) bits.push(st.routeWarning);
     if(st.error) bits.push(t('tun.error_prefix', { msg: st.error }));
     stEl.textContent = bits.join(' · ');
-    stEl.style.color = st.running ? 'var(--green)' : 'var(--fg3)';
+    stEl.style.color = st.running ? 'var(--green)' : (st.staleRoutes ? 'var(--red)' : 'var(--fg3)');
     if(incEl && document.activeElement !== incEl) incEl.value = (cfg.includeProcesses || []).join(', ');
     if(excEl && document.activeElement !== excEl) excEl.value = (cfg.excludeProcesses || []).join(', ');
+    if(ipv6El && document.activeElement !== ipv6El) ipv6El.checked = cfg.ipv6Enabled !== false;
+    if(cidrEl && document.activeElement !== cidrEl) cidrEl.value = (cfg.bypassCidrs || []).join(', ');
+    if(dnsEl && document.activeElement !== dnsEl) dnsEl.value = cfg.dnsUpstream || '';
   }
   async function refreshTunPanel(){
     const stEl = document.getElementById('setTunStatus');
     const btnToggle = document.getElementById('setTunToggleBtn');
     const btnSave = document.getElementById('setTunSaveBtn');
+    const btnRecover = document.getElementById('setTunRecoverBtn');
     const incEl = document.getElementById('setTunInc');
     const excEl = document.getElementById('setTunExc');
+    const ipv6El = document.getElementById('setTunIPv6');
+    const cidrEl = document.getElementById('setTunBypassCidrs');
+    const dnsEl = document.getElementById('setTunDNS');
     const tunBox = document.getElementById('setTunBox');
     if(!stEl || !btnToggle) return;
     if(tunBox && window.QPLAT && QPLAT.isMac){
@@ -336,7 +362,9 @@ function bindSettingsDrawer(){
           // 无 body 的写请求同样必须带 application/json（csrfGuard 只看头），
           // 且响应不一定是 JSON：交给统一层判断，避免 r.json() 抛 SyntaxError。
           const d = await coreRequestJson(running ? '/api/tun/stop' : '/api/tun/start', { method: 'POST' });
-          if(d && d.ok === false && d.error){
+          if(d && d.cancelled){
+            if(typeof toast === 'function') toast(t('tun.elevation_cancelled'));
+          } else if(d && d.ok === false && d.error){
             if(typeof toast === 'function') toast(t('tun.op_failed', { msg: d.error }));
           } else {
             if(typeof toast === 'function') toast(t(running ? 'tun.stopped' : 'tun.started'));
@@ -348,17 +376,41 @@ function bindSettingsDrawer(){
           refreshTunPanel();
         }
       });
+      if(btnRecover){
+        btnRecover.addEventListener('click', async () => {
+          btnRecover.disabled = true;
+          try{
+            const d = await coreRequestJson('/api/tun/recover', { method: 'POST' });
+            if(d && d.cancelled){
+              if(typeof toast === 'function') toast(t('tun.elevation_cancelled'));
+            } else if(d && d.ok === false && d.error){
+              if(typeof toast === 'function') toast(t('tun.op_failed', { msg: d.error }));
+            } else {
+              if(typeof toast === 'function') toast(t(d && d.recovered ? 'tun.recovered' : 'tun.recover_none'));
+            }
+          }catch(e){
+            if(typeof toast === 'function') toast(t('tun.op_failed', { msg: coreErrText(e) }));
+          } finally {
+            btnRecover.disabled = false;
+            refreshTunPanel();
+          }
+        });
+      }
       if(btnSave){
         btnSave.addEventListener('click', async () => {
           const splitCSV = (v) => String(v || '').split(/[,，\r\n]+/).map(s => s.trim()).filter(Boolean);
+          const payload = {
+            includeProcesses: splitCSV(incEl ? incEl.value : ''),
+            excludeProcesses: splitCSV(excEl ? excEl.value : ''),
+          };
+          if(ipv6El) payload.ipv6Enabled = !!ipv6El.checked;
+          if(cidrEl) payload.bypassCidrs = splitCSV(cidrEl.value);
+          if(dnsEl) payload.dnsUpstream = String(dnsEl.value || '').trim();
           try{
             const r = await fetch(CORE + '/api/tun/config', {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({
-                includeProcesses: splitCSV(incEl ? incEl.value : ''),
-                excludeProcesses: splitCSV(excEl ? excEl.value : ''),
-              }),
+              body: JSON.stringify(payload),
             });
             const d = await r.json();
             if(typeof toast === 'function') toast(d.ok ? t('tun.filter_saved') : t('settings.save_failed_msg', { msg: (d.error || '') }));
@@ -1058,20 +1110,73 @@ function scMatchesFilter(it, conflicts){
   return true;
 }
 
-function scRenderNav(conflicts){
+function scCanAnimate(){
+  const b = document.body;
+  if(b && (b.classList.contains('booting') || b.classList.contains('motion-reduced'))) return false;
+  if(b && b.getAttribute('data-motion') === 'system' && window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return false;
+  return true;
+}
+
+function scSyncNavInd(nav, animate){
+  if(!nav) return;
+  if(typeof window.setSyncNavIndicator === 'function'){
+    window.setSyncNavIndicator(nav, 'data-sccat', !!animate);
+  }else if(typeof syncTabIndicator === 'function'){
+    syncTabIndicator(nav, {
+      variant: 'setnav',
+      activeSel: '.set-nav-item.active',
+      keyAttr: 'data-sccat',
+      animate: !!animate && scCanAnimate()
+    });
+  }
+}
+
+function scRenderNav(conflicts, animate){
   const nav = $('#scNav');
   if(!nav || !window.QSC) return;
   const cats = QSC.CATEGORIES || [];
-  nav.innerHTML = cats.map(c => {
-    const items = c.id === 'all' ? QSC.ENTRIES : QSC.ENTRIES.filter(it => it.cat === c.id);
-    const hasConflict = items.some(it => conflicts[it.id] && conflicts[it.id].length);
-    const active = scActiveCat === c.id;
-    return '<button type="button" class="set-nav-item' + (active ? ' active' : '') + '" role="tab" aria-selected="' + (active ? 'true' : 'false') + '" data-sccat="' + esc(c.id) + '">'
-      + (typeof qSvg === 'function' ? qSvg(c.icon, 'set-nav-ico') : '')
-      + '<span>' + esc(c.label) + '</span>'
-      + '<span class="sc-nav-cnt' + (hasConflict ? ' warn' : '') + '">' + items.length + '</span>'
-      + '</button>';
-  }).join('');
+  const existing = Array.from(nav.querySelectorAll('button.set-nav-item[data-sccat]'));
+  const canReuse = existing.length === cats.length
+    && existing.every((b, idx) => b.getAttribute('data-sccat') === cats[idx].id);
+
+  if(!canReuse){
+    nav.innerHTML = cats.map(c => {
+      const items = c.id === 'all' ? QSC.ENTRIES : QSC.ENTRIES.filter(it => it.cat === c.id);
+      const hasConflict = items.some(it => conflicts[it.id] && conflicts[it.id].length);
+      const active = scActiveCat === c.id;
+      const aria = c.label + ' (' + items.length + ')';
+      return '<button type="button" class="set-nav-item' + (active ? ' active' : '') + '" role="tab" aria-selected="' + (active ? 'true' : 'false') + '" aria-label="' + esc(aria) + '" data-sccat="' + esc(c.id) + '">'
+        + (typeof qSvg === 'function' ? qSvg(c.icon, 'set-nav-ico') : '')
+        + '<span class="sc-nav-lbl">' + esc(c.label) + '</span>'
+        + '<span class="sc-nav-cnt' + (hasConflict ? ' warn' : '') + '">' + items.length + '</span>'
+        + '</button>';
+    }).join('');
+    if(typeof window.setSyncNarrowNavTips === 'function') window.setSyncNarrowNavTips(nav);
+  }else{
+    // 原地更新选中态、文案与徽章，保留 .qtab-ind-setnav 节点以维持滑动过渡。
+    const isNarrow = !!(window.matchMedia && window.matchMedia('(max-width: 559px)').matches);
+    cats.forEach((c, idx) => {
+      const btn = existing[idx];
+      const items = c.id === 'all' ? QSC.ENTRIES : QSC.ENTRIES.filter(it => it.cat === c.id);
+      const hasConflict = items.some(it => conflicts[it.id] && conflicts[it.id].length);
+      const active = scActiveCat === c.id;
+      const aria = c.label + ' (' + items.length + ')';
+      btn.classList.toggle('active', active);
+      btn.setAttribute('aria-selected', active ? 'true' : 'false');
+      btn.setAttribute('aria-label', aria);
+      if(isNarrow) btn.setAttribute('data-tip', aria);
+      else btn.removeAttribute('data-tip');
+      const lbl = btn.querySelector('.sc-nav-lbl');
+      if(lbl && lbl.textContent !== c.label) lbl.textContent = c.label;
+      const cnt = btn.querySelector('.sc-nav-cnt');
+      if(cnt){
+        const nStr = String(items.length);
+        if(cnt.textContent !== nStr) cnt.textContent = nStr;
+        cnt.classList.toggle('warn', hasConflict);
+      }
+    });
+  }
+  scSyncNavInd(nav, !!animate && canReuse);
 }
 
 function scRowHTML(it, conflicts, recId){
@@ -1104,9 +1209,9 @@ function scRowHTML(it, conflicts, recId){
     + '</div>'
     + '<div class="sc-row-key"><span class="' + kbdCls + '">' + esc(keyText) + '</span></div>'
     + '<div class="sc-row-acts">'
-    +   '<button type="button" class="btn sm sc-act-btn' + (isRec ? ' on' : '') + '" data-scact="edit">' + (isRec ? t('common.cancel') : t('sc.edit')) + '</button>'
-    +   (mod ? '<button type="button" class="btn sm ghost sc-act-btn" data-scact="reset" data-tip="' + esc(t('sc.reset_tip')) + '">' + esc(t('sc.reset')) + '</button>' : '')
-    +   (!unbound ? '<button type="button" class="btn sm ghost sc-act-btn" data-scact="clear" data-tip="' + esc(t('sc.unbind_tip')) + '">' + esc(t('sc.unbind')) + '</button>' : '')
+    +   (mod ? '<button type="button" class="btn sm ghost sc-act-btn sc-act-reset" data-scact="reset" data-tip="' + esc(t('sc.reset_tip')) + '">' + esc(t('sc.reset')) + '</button>' : '')
+    +   '<button type="button" class="btn sm sc-act-btn sc-act-edit' + (isRec ? ' on' : '') + '" data-scact="edit">' + esc(isRec ? t('common.cancel') : t('sc.edit')) + '</button>'
+    +   '<button type="button" class="btn sm ghost sc-act-btn sc-act-clear" data-scact="clear"' + (unbound ? ' disabled' : ' data-tip="' + esc(t('sc.unbind_tip')) + '"') + '>' + esc(t('sc.unbind')) + '</button>'
     + '</div>'
     + '</div>';
 }
@@ -1120,11 +1225,12 @@ function startScCapture(id){
   toast(t('sc.press_new_toast', { label: (it ? it.label : '') }));
 }
 
-function renderScTable(){
+function renderScTable(opts){
+  opts = opts || {};
   const listEl = $('#scList');
   if(!listEl || !window.QSC) return;
   const conflicts = QSC.computeConflicts();
-  scRenderNav(conflicts);
+  scRenderNav(conflicts, !!opts.navAnim);
 
   const searchEl = $('#scSearch');
   const q = searchEl ? String(searchEl.value || '').trim().toLowerCase() : '';
@@ -1150,7 +1256,12 @@ function renderScTable(){
   });
   const segEl = document.getElementById('scFilterSeg');
   if(segEl && typeof syncTabIndicator === 'function'){
-    syncTabIndicator(segEl, { variant:'seg', activeSel:'.qseg-btn.on', keyAttr:'data-scfilter', animate:false });
+    syncTabIndicator(segEl, {
+      variant:'seg',
+      activeSel:'.qseg-btn.on',
+      keyAttr:'data-scfilter',
+      animate: !!opts.filterAnim && scCanAnimate()
+    });
   }
 
   // 底部统计
@@ -1175,7 +1286,12 @@ function renderScTable(){
   }
   if(emp) emp.classList.remove('show');
 
-  // 高亮分组顶部保留批量切换修饰键快捷按钮
+  // 重建列表前记录高亮分段滑块的旧几何，使切换 Alt/Ctrl 时可平滑滑动。
+  const oldHlSeg = document.getElementById('scHlModSeg');
+  const prevHlKey = oldHlSeg ? oldHlSeg._indKey : undefined;
+  const prevHlRect = oldHlSeg ? oldHlSeg._indRect : undefined;
+
+  // 高亮分组顶部保留批量切换修饰键快捷分段
   let html = '';
   const showHlBanner = (scActiveCat === 'highlight' || (scActiveCat === 'all' && !q && scFilterMode === 'all'));
   const groups = QSC.CATEGORIES.filter(c => c.id !== 'all' && (scActiveCat === 'all' || c.id === scActiveCat));
@@ -1185,11 +1301,11 @@ function renderScTable(){
     if(g.id === 'highlight' && showHlBanner){
       const curMod = QSC.getHlMod();
       html += '<div class="sc-hl-banner">'
-        + '<span>' + esc(t('sc.hl_batch_tip')) + '</span>'
-        + '<span class="sc-hl-banner-btns">'
-        +   '<button type="button" class="btn sm sc-act-btn' + (curMod === 'alt' ? ' on' : '') + '" data-schlmod="alt">' + esc(t('sc.hl_all_alt')) + '</button>'
-        +   '<button type="button" class="btn sm sc-act-btn' + (curMod === 'ctrl' ? ' on' : '') + '" data-schlmod="ctrl">' + esc(t('sc.hl_all_ctrl')) + '</button>'
-        + '</span>'
+        + '<span class="sc-hl-banner-txt">' + esc(t('sc.hl_batch_tip')) + '</span>'
+        + '<div class="qseg sc-hl-seg" id="scHlModSeg" role="tablist">'
+        +   '<button type="button" class="qseg-btn' + (curMod === 'alt' ? ' on' : '') + '" data-schlmod="alt" role="tab" aria-selected="' + (curMod === 'alt' ? 'true' : 'false') + '">' + esc(t('sc.hl_all_alt')) + '</button>'
+        +   '<button type="button" class="qseg-btn' + (curMod === 'ctrl' ? ' on' : '') + '" data-schlmod="ctrl" role="tab" aria-selected="' + (curMod === 'ctrl' ? 'true' : 'false') + '">' + esc(t('sc.hl_all_ctrl')) + '</button>'
+        + '</div>'
         + '</div>';
     }
     html += '<section class="sc-group">'
@@ -1198,6 +1314,21 @@ function renderScTable(){
       + '</section>';
   });
   listEl.innerHTML = html;
+
+  const newHlSeg = document.getElementById('scHlModSeg');
+  if(newHlSeg && typeof syncTabIndicator === 'function'){
+    syncTabIndicator(newHlSeg, {
+      variant:'seg',
+      activeSel:'.qseg-btn.on',
+      keyAttr:'data-schlmod',
+      prevKey: opts.hlAnim ? prevHlKey : undefined,
+      prevRect: opts.hlAnim ? prevHlRect : undefined,
+      animate: !!opts.hlAnim && scCanAnimate()
+    });
+  }
+  if(opts.paneDir !== undefined && opts.paneDir !== null && typeof window.setApplyPaneMotion === 'function'){
+    window.setApplyPaneMotion(listEl, opts.paneDir, true);
+  }
 }
 
 function bindScTable(){
@@ -1210,10 +1341,16 @@ function bindScTable(){
     nav.addEventListener('click', (e) => {
       const b = e.target.closest('[data-sccat]');
       if(!b) return;
-      scActiveCat = b.dataset.sccat || 'all';
+      const nextCat = b.dataset.sccat || 'all';
+      if(nextCat === scActiveCat) return;
+      const cats = (window.QSC && QSC.CATEGORIES) || [];
+      const oldIdx = cats.findIndex(c => c.id === scActiveCat);
+      const newIdx = cats.findIndex(c => c.id === nextCat);
+      const dir = (oldIdx >= 0 && newIdx >= 0 && newIdx !== oldIdx) ? (newIdx > oldIdx ? 1 : -1) : 0;
+      scActiveCat = nextCat;
       scSetRecordingId('');
       scHideConflictBar();
-      renderScTable();
+      renderScTable({ navAnim: true, paneDir: dir });
       const scr = $('#scScroll');
       if(scr) scr.scrollTop = 0;
     });
@@ -1224,10 +1361,12 @@ function bindScTable(){
     seg.addEventListener('click', (e) => {
       const b = e.target.closest('[data-scfilter]');
       if(!b) return;
-      scFilterMode = b.dataset.scfilter || 'all';
+      const nextMode = b.dataset.scfilter || 'all';
+      if(nextMode === scFilterMode) return;
+      scFilterMode = nextMode;
       scSetRecordingId('');
       scHideConflictBar();
-      renderScTable();
+      renderScTable({ filterAnim: true, paneDir: 0 });
     });
   }
 
@@ -1241,14 +1380,14 @@ function bindScTable(){
         scHideConflictBar();
         scHLMod = mod;
         QSC.setHlMod(mod);
-        renderScTable();
+        renderScTable({ hlAnim: true });
         const conflicts = QSC.computeConflicts();
         const hasC = Object.keys(conflicts).length > 0;
         toast(t('sc.hl_switched', { mod: (mod === 'ctrl' ? 'Ctrl' : 'Alt'), warn: (hasC ? t('sc.hl_conflict_warn') : '') }));
         return;
       }
       const actBtn = e.target.closest('[data-scact]');
-      if(!actBtn) return;
+      if(!actBtn || actBtn.disabled) return;
       const row = actBtn.closest('.sc-row');
       const id = row ? row.getAttribute('data-scid') : '';
       if(!id) return;
@@ -1371,6 +1510,19 @@ function initShortcutsWindow(){
   scHLLoad();
   renderScTable();
   bindScTable();
+  if(typeof requestAnimationFrame === 'function'){
+    requestAnimationFrame(() => {
+      scSyncNavInd($('#scNav'), false);
+      const segEl = document.getElementById('scFilterSeg');
+      if(segEl && typeof syncTabIndicator === 'function'){
+        syncTabIndicator(segEl, { variant:'seg', activeSel:'.qseg-btn.on', keyAttr:'data-scfilter', animate:false });
+      }
+      const hlSeg = document.getElementById('scHlModSeg');
+      if(hlSeg && typeof syncTabIndicator === 'function'){
+        syncTabIndicator(hlSeg, { variant:'seg', activeSel:'.qseg-btn.on', keyAttr:'data-schlmod', animate:false });
+      }
+    });
+  }
   // 子窗打开时从内核 listui 拉最新配置（不覆盖已有本地缓存）
   if(typeof fetch === 'function' && typeof CORE === 'string'){
     fetch(CORE + '/api/listui').then(r => r.ok ? r.json() : null).then(doc => {

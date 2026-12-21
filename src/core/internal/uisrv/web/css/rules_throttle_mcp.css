@@ -40,7 +40,6 @@ body.sslwin .bpbar,
 body.upstreamwin .bpbar,
 body.up-modal-open #upPage .bpbar,
 body.reverseproxywin .bpbar,
-body.shortcutswin .bpbar,
 body.hostswin .bpbar,
 body.rewritewin #drawer .bpbar{
   border-bottom:1px solid var(--hairline);
@@ -82,7 +81,6 @@ body.sslwin .bpbar .bpsearchwrap,
 body.upstreamwin .bpbar .bpsearchwrap,
 body.up-modal-open #upPage .bpbar .bpsearchwrap,
 body.reverseproxywin .bpbar .bpsearchwrap,
-body.shortcutswin .bpbar .bpsearchwrap,
 body.hostswin .bpbar .bpsearchwrap{
   display:inline-flex;align-items:center;gap:6px;
   height:28px;padding:0 9px;min-width:0;flex:0 1 200px;
@@ -96,7 +94,6 @@ body.sslwin .bpbar .bpsearchwrap:focus-within,
 body.upstreamwin .bpbar .bpsearchwrap:focus-within,
 body.up-modal-open #upPage .bpbar .bpsearchwrap:focus-within,
 body.reverseproxywin .bpbar .bpsearchwrap:focus-within,
-body.shortcutswin .bpbar .bpsearchwrap:focus-within,
 body.hostswin .bpbar .bpsearchwrap:focus-within{
   border-color:var(--accent);
 }
@@ -108,7 +105,6 @@ body.sslwin .bpbar .bpsearch,
 body.upstreamwin .bpbar .bpsearch,
 body.up-modal-open #upPage .bpbar .bpsearch,
 body.reverseproxywin .bpbar .bpsearch,
-body.shortcutswin .bpbar .bpsearch,
 body.hostswin .bpbar .bpsearch,
 body.rewritewin #drawer .bpbar .bpsearch{
   height:26px;padding:0;min-width:0;width:100%;
@@ -122,7 +118,6 @@ body.sslwin .bpbar .bpsearch:focus,
 body.upstreamwin .bpbar .bpsearch:focus,
 body.up-modal-open #upPage .bpbar .bpsearch:focus,
 body.reverseproxywin .bpbar .bpsearch:focus,
-body.shortcutswin .bpbar .bpsearch:focus,
 body.hostswin .bpbar .bpsearch:focus,
 body.rewritewin #drawer .bpbar .bpsearch:focus{
   border-color:transparent;
@@ -134,7 +129,6 @@ body.sslwin .bpbar .bpsearchico,
 body.upstreamwin .bpbar .bpsearchico,
 body.up-modal-open #upPage .bpbar .bpsearchico,
 body.reverseproxywin .bpbar .bpsearchico,
-body.shortcutswin .bpbar .bpsearchico,
 body.hostswin .bpbar .bpsearchico{
   display:inline-flex;align-items:center;justify-content:center;
   width:14px;height:14px;padding:0;border:0;background:transparent;
@@ -214,7 +208,7 @@ body.rewritewin #drawer .bpbar #btnCloseDrawer{
   .thdlgmask{position:fixed;inset:0;background:var(--mask-modal);display:none;align-items:center;justify-content:center;z-index:calc(var(--z-modal-top) + 5)}
   .thdlgmask.show{display:flex}
   .thdlg{width:660px;max-width:calc(100vw - 40px);display:flex;flex-direction:column;max-height:calc(100vh - 60px)}
-  .thdlg-h{display:flex;align-items:center;padding:10px 14px;font-size:var(--fs-2);font-weight:600;color:var(--fg)}
+  .thdlg-h{display:flex;align-items:center;padding:10px 14px;font-size:var(--fs-2);font-weight:600;color:var(--fg);flex:0 0 auto}
   .thdlg-h .x{margin-left:auto;cursor:pointer;color:var(--fg3);font-size:var(--fs-2)}
   .thdlg-h .x:hover{color:var(--fg)}
   .thdlg-b{padding:14px;display:flex;flex-direction:column;gap:12px;overflow:auto}
@@ -246,7 +240,7 @@ body.rewritewin #drawer .bpbar #btnCloseDrawer{
   .thchip.on{background:var(--btn-sel-bg);color:var(--btn-sel-fg);border-color:var(--btn-sel-bd)}
   .thchip.on:hover{background:var(--btn-sel-bg-hover);color:var(--btn-sel-fg);border-color:var(--btn-sel-bd)}
   .thnum.wsm{width:62px}
-  .thdlg-f{display:flex;align-items:center;gap:8px;padding:10px 14px}
+  .thdlg-f{display:flex;align-items:center;gap:8px;padding:10px 14px;flex:0 0 auto}
   .thdlg-f .sp{flex:1}
 
   /* ==================== MCP 服务器 ==================== */
@@ -300,7 +294,7 @@ body.mcpwin #setOverlay,body.mcpwin .bodyrow{display:none !important}
 .mcp-ai-foot .sp{flex:1}
 .mcp-ai-sess{font-size:var(--fs-1);color:var(--fg2);display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 .mcp-ai-sess .x{color:var(--red);cursor:pointer}
-.mcp-ai-dev{display:flex;flex-direction:column;gap:2px;max-height:320px;overflow:auto}
+.mcp-ai-dev{display:flex;flex-direction:column;gap:2px;max-height:min(320px, 44vh);overflow:auto}
 .mcp-ai-devrow{display:flex;align-items:center;gap:10px;height:34px;border-bottom:1px solid var(--line);font-size:var(--fs-1);color:var(--fg2)}
 .mcp-ai-devrow .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .mcp-ai-devrow input{flex:0 0 140px;font:inherit;font-size:var(--fs-1);background:var(--bg3);border:1px solid var(--line);border-radius:var(--r-xs);color:var(--fg);padding:3px 6px}
@@ -321,7 +315,7 @@ body.mcpwin #setOverlay,body.mcpwin .bodyrow{display:none !important}
 #mcpAiDlg{z-index:calc(var(--z-dialog2) + 1)}
 #aiIndepStrip{position:fixed;left:0;right:0;bottom:0;height:24px;line-height:24px;padding:0 14px;font-size:var(--fs-1);color:var(--accent-text);z-index:var(--z-panel);cursor:pointer;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 /* 令牌管理 */
-.tok-list{display:flex;flex-direction:column;gap:8px;min-height:180px;max-height:320px;overflow:auto}
+.tok-list{display:flex;flex-direction:column;gap:8px;min-height:120px;max-height:min(320px, 44vh);overflow:auto}
 .tok-item{position:relative;border:1px solid var(--glass-div, var(--line));border-radius:var(--r-lg);padding:9px 11px;background:var(--glass-card-bg, var(--bg2))}
 .tok-item .t-name{font-size:var(--fs-2);color:var(--fg)}
 .tok-item .t-mask{font-size:var(--fs-1);color:var(--fg2);font-family:var(--font-mono);margin-top:3px}
@@ -330,7 +324,7 @@ body.mcpwin #setOverlay,body.mcpwin .bodyrow{display:none !important}
 .tok-item:hover .tok-acts{opacity:1;pointer-events:auto}
 .tok-enable{display:flex;align-items:center;gap:7px;font-size:var(--fs-2);color:var(--fg2);cursor:pointer}
 .ai-tok-create{display:flex;align-items:center;gap:8px;margin-top:12px}
-.ai-tok-list{margin-top:12px;min-height:120px;max-height:280px}
+.ai-tok-list{margin-top:12px;min-height:100px;max-height:min(280px, 40vh)}
 .ai-tok-empty{text-align:center;padding:36px 0}
 .set-link{color:var(--accent-text);cursor:pointer;text-decoration:none}
 .set-link:hover{text-decoration:underline}
@@ -353,6 +347,18 @@ body.mcpwin #mcpPage{height:calc(100vh - 36px) !important}
 .mcp-ai-proxy-port{width:90px;font:inherit;font-size:var(--fs-1);background:var(--bg3);border:1px solid var(--line);border-radius:var(--r-xs);color:var(--fg);padding:4px 6px}
 .mcp-copy.ok .ic-copy{display:none}
 .mcp-copy.ok .ic-check{display:block}
+
+/* 窄窗下弱网双卡纵向堆叠、长工具栏允许折行防操作按钮出屏 */
+@media (max-width: 720px){
+  .thcards{flex-direction:column}
+  .thbar,
+  body.upstreamwin .bpbar,
+  body.hostswin .bpbar{
+    flex-wrap:wrap;
+    padding:6px 10px;
+    row-gap:6px;
+  }
+}
 
 /* ============================================================
    统一菜单样式层

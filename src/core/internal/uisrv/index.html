@@ -1052,6 +1052,7 @@ document.addEventListener('contextmenu', function (e) { e.preventDefault(); }, f
   <div class="rpd-body" id="updBody"></div>
   <div class="rpd-foot">
     <span class="spacer"></span>
+    <button class="btn" id="updOpenCnReleases" type="button" hidden data-i18n="upd.open_cn_releases">国内镜像页</button>
     <button class="btn" id="updClose" type="button" data-i18n="common.close">关闭</button>
     <button class="btn primary" id="updOpenReleases" type="button" data-i18n="upd.open_releases">前往 Releases 页面</button>
   </div>
@@ -2056,12 +2057,29 @@ document.addEventListener('contextmenu', function (e) { e.preventDefault(); }, f
                   </div>
                 </div>
                 <div class="set-item-body">
+                  <div class="set-tun-warn-bar" id="setTunStaleBar" hidden>
+                    <span class="set-tun-warn-text" id="setTunStaleMsg" data-i18n="tun.stale_routes_warn">检测到上次异常退出残留的 TUN 分裂路由，若无法上网请点击「恢复网络（UAC）」清理。</span>
+                    <button class="btn sm" type="button" id="setTunRecoverBtn" data-i18n="htmlui.set_tun_recover_btn">恢复网络（UAC）</button>
+                  </div>
                   <div class="set-inline-row">
                     <input class="finput set-flex-input" id="setTunInc" placeholder="仅抓取进程（逗号分隔，留空=全部）" data-i18n-placeholder="htmlui.set_tun_inc_ph">
                     <input class="finput set-flex-input" id="setTunExc" placeholder="豁免进程（逗号分隔，默认豁免 qing.exe）" data-i18n-placeholder="htmlui.set_tun_exc_ph">
-                    <button class="btn sm" type="button" id="setTunSaveBtn" data-i18n="htmlui.set_tun_save_filter">保存过滤</button>
+                    <button class="btn sm" type="button" id="setTunSaveBtn" data-i18n="htmlui.set_tun_save_all">保存 TUN 配置</button>
                   </div>
-                  <p class="set-desc" data-i18n="htmlui.set_tun_desc">需以管理员身份运行且在 qing.exe 同级目录放置 wintun.dll；退出或异常重启自动恢复路由。</p>
+                  <details class="cert-fold" id="setTunAdvFold">
+                    <summary data-i18n="htmlui.set_tun_adv_summary">高级选项（IPv6 双栈、绕行网段与自定义 DNS）</summary>
+                    <div class="cert-fold-body set-tun-adv-body">
+                      <label class="cchk set-tun-chk-row">
+                        <input type="checkbox" id="setTunIPv6" checked>
+                        <span data-i18n="htmlui.set_tun_ipv6_label">接管 IPv6 流量（双栈透明抓包）</span>
+                      </label>
+                      <div class="set-inline-row">
+                        <input class="finput set-flex-input" id="setTunBypassCidrs" placeholder="绕行直连网段 CIDR（逗号分隔，默认放行局域网私网）" data-i18n-placeholder="htmlui.set_tun_bypass_cidr_ph">
+                        <input class="finput set-flex-input" id="setTunDNS" placeholder="自定义上游 DNS（留空=自动跟随物理网卡系统 DNS）" data-i18n-placeholder="htmlui.set_tun_dns_ph">
+                      </div>
+                    </div>
+                  </details>
+                  <p class="set-desc" data-i18n="htmlui.set_tun_desc">已内置官方签名 wintun.dll；普通权限启动时点击开启将按需弹出 UAC 提权服务，退出或异常关闭自动恢复路由。</p>
                 </div>
               </div>
             </div>

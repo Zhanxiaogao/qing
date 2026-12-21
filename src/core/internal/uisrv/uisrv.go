@@ -229,6 +229,9 @@ type Server struct {
 	protoReflSeq     uint64
 	protoReflSaveMu  sync.Mutex
 	protoReflWritten uint64
+
+	// ---- 检查更新缓存与内置下载器运行时状态 ----
+	updState updateRuntimeState
 }
 
 // New 构造一个管理服务。
@@ -654,12 +657,14 @@ func (a *Server) routes() {
 	a.mux.HandleFunc("/api/tun/config", a.handleTUNConfig)
 	a.mux.HandleFunc("/api/tun/start", a.handleTUNStart)
 	a.mux.HandleFunc("/api/tun/stop", a.handleTUNStop)
+	a.mux.HandleFunc("/api/tun/recover", a.handleTUNRecover)
 	a.mux.HandleFunc("/api/systemproxy", a.handleSystemProxy)
 	a.mux.HandleFunc("/api/autodecrypt", a.handleAutoDecrypt)        // 自动解密开关
 	a.mux.HandleFunc("/api/capturing", a.handleCapturing)            // 抓包总开关
 	a.mux.HandleFunc("/api/theme", a.handleTheme)                    // 主题（深色/浅色）
 	a.mux.HandleFunc("/api/locale", a.handleLocale)                  // 界面语言（system / 5 语种）
 	a.mux.HandleFunc("/api/clipboard/image", a.handleClipboardImage) // 图片写系统剪贴板（CF_DIB + CF_HDROP）
+	a.mux.HandleFunc("/api/clipboard/text", a.handleClipboardText)   // 纯文本写系统剪贴板（兜底异步复制失焦/失手势）
 	a.mux.HandleFunc("/api/health", func(w http.ResponseWriter, _ *http.Request) {
 		// uncaptured：「qing 看到了但没进抓包列表」的连接条数（顶栏徽标用）。
 		// 放这里是因为前端 probeOnline 本来每 3 秒就在拉它 —— 徽标搭车即可，
@@ -686,6 +691,10 @@ func (a *Server) routes() {
 		})
 	})
 	a.mux.HandleFunc("/api/update/check", a.handleUpdateCheck)
+	a.mux.HandleFunc("/api/update/config", a.handleUpdateConfig)
+	a.mux.HandleFunc("/api/update/download/start", a.handleUpdateDownloadStart)
+	a.mux.HandleFunc("/api/update/download/status", a.handleUpdateDownloadStatus)
+	a.mux.HandleFunc("/api/update/download/cancel", a.handleUpdateDownloadCancel)
 	// 启动分段计时：前端首屏打点上报（写入 startup.log，见 startup_log.go）。
 	a.mux.HandleFunc("/api/boot-mark", a.handleBootMark)
 	a.mux.HandleFunc("/api/perf-log", a.handlePerfLog)             // 抓包性能安全阀日志（降级/恢复，静默落 startup.log）

@@ -737,9 +737,9 @@ html body.protobufwin #protoPage {
 .grpc-method-pop {
   position: fixed;
   z-index: var(--z-pop);
-  min-width: 300px;
-  max-width: 480px;
-  max-height: 360px;
+  min-width: min(300px, calc(100vw - 24px));
+  max-width: min(480px, calc(100vw - 24px));
+  max-height: min(360px, calc(100vh - 64px));
   overflow-y: auto;
   scrollbar-gutter: stable;
   padding: 4px;
@@ -1810,6 +1810,26 @@ table.qlist-table.pb-qlist-table {
 @media (max-width: 900px) {
   .pb-path-grid {
     grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 760px) {
+  .grpc-side {
+    width: 196px;
+    min-width: 164px;
+  }
+  .pb-explorer-left {
+    width: 196px;
+    min-width: 164px;
+  }
+  .pb-lab-col {
+    min-width: 168px;
+    padding: 8px 10px;
+  }
+  .grpc-kv-line .k {
+    min-width: 112px;
+  }
+  .pb-cbar .csearch {
+    min-width: 120px;
   }
 }
 
