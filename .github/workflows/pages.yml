@@ -1,13 +1,7 @@
 name: Deploy Site to GitHub Pages
 
 on:
-  push:
-    branches: ["main"]
-    paths:
-      - "site/**"
-      - "assets/showcase/**"
-      - "src/assets/icon_master_1024.png"
-      - ".github/workflows/pages.yml"
+  # 仓库尚未启用 GitHub Pages，暂改为仅手动触发，避免修改 site/** 时自动推送失败红灯。
   workflow_dispatch:
 
 permissions:

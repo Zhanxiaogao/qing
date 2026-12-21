@@ -7,9 +7,9 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
-	"strings"
 	"testing"
 
+	"qing/core/internal/i18n"
 	"qing/core/internal/sysproc"
 )
 
@@ -52,7 +52,8 @@ func TestDocsMenuAvailabilityAndOpen(t *testing.T) {
 		}
 		return j
 	}
-	if j := call("GET"); j["available"] != false || !strings.Contains(j["reason"].(string), "文档") {
+	wantMissing := i18n.T(s.EffectiveLocale(), i18n.KeyCoreDocsDirMissing)
+	if j := call("GET"); j["available"] != false || j["reason"] != wantMissing {
 		t.Fatalf("empty: %v", j)
 	}
 	if err := os.WriteFile(filepath.Join(docs, "guide.md"), []byte("docs"), 0644); err != nil {
@@ -74,7 +75,8 @@ func TestDocsMenuAvailabilityAndOpen(t *testing.T) {
 		t.Fatal(err)
 	}
 	SetRevealHook(nil)
-	if j := call("GET"); j["available"] != false || !strings.Contains(j["reason"].(string), "不支持") {
+	wantUnsupported := i18n.T(s.EffectiveLocale(), i18n.KeyCoreDocsOpenFolderUnsupported)
+	if j := call("GET"); j["available"] != false || j["reason"] != wantUnsupported {
 		t.Fatalf("no shell: %v", j)
 	}
 	if j := call("POST"); j["available"] != false {
