@@ -157,6 +157,30 @@ func installDocumentStartScript(resolveNSWin func() unsafe.Pointer, source strin
 	})
 }
 
+// evalMainWindowJS 在主线程解析存活窗口句柄并在其 WKWebView 中异步执行 JS，
+// 不依赖 Wails ExecJS 的 runtime-ready 闸门（远程 origin 页面亦可靠）。
+func evalMainWindowJS(resolveNSWin func() unsafe.Pointer, source string) {
+	if resolveNSWin == nil || source == "" || !initMacFrameworks() {
+		return
+	}
+	application.InvokeAsync(func() {
+		nsWin := resolveNSWin()
+		if nsWin == nil {
+			return
+		}
+		win := objc.ID(uintptr(nsWin))
+		if win == 0 {
+			return
+		}
+		contentView := win.Send(objc.RegisterName("contentView"))
+		wv := findWKWebView(contentView, 0)
+		if wv == 0 {
+			return
+		}
+		wv.Send(objc.RegisterName("evaluateJavaScript:completionHandler:"), nsStringPurego(source), uintptr(0))
+	})
+}
+
 func findWKWebView(view objc.ID, depth int) objc.ID {
 	if view == 0 || depth > 2 {
 		return 0

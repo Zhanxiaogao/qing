@@ -1253,7 +1253,7 @@
             qSvg('ic_action_download', 'qs-ico') + '</button>' +
           '<button class="qs-tool" id="qsTplBtn" data-tip="' + qesc(QI18N.t('sc.tpl_btn_tip')) + '">' +
             qSvg('ic_action_template', 'qs-ico') + '</button>' +
-          '<button class="qs-tool" id="qsSaveBtn" data-tip="' + qesc(QI18N.t('sc.save_ctrl_s')) + '">' +
+          '<button class="qs-tool" id="qsSaveBtn" data-tip="' + qesc(window.QPLAT && QPLAT.formatShortcutText ? QPLAT.formatShortcutText(QI18N.t('sc.save_ctrl_s')) : QI18N.t('sc.save_ctrl_s')) + '">' +
             qSvg('ic_action_save', 'qs-ico') + '</button>' +
         '</span>' +
       '</div>' +
@@ -1597,8 +1597,8 @@
                  .catch(function(){ paint(false); });
       function paint(enabled){
         const sc = (k, fb) => (window.QSC && typeof QSC.getText === 'function') ? QSC.getText('rule.script.' + k) : fb;
-        m.innerHTML = menuHTML([
-          { act:'toggle', label: enabled ? QI18N.t('rl.disable') : QI18N.t('rl.enable'), sc: sc('toggle', 'Ctrl+Alt+Shift+P') },
+        m.innerHTML = thMenuHTML([
+          { act:'toggle', label: enabled ? QI18N.t('rl.disable') : QI18N.t('rl.enable'), sc: sc('toggle', 'Shift+Ctrl+Alt+P') },
           { sep:1 },
           { act:'env', label:QI18N.t('sc.script_env') },
           { sep:1 },

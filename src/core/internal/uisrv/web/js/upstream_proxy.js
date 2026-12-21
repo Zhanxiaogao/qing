@@ -432,8 +432,10 @@ function upstreamQuickMenuClose(){
 }
 
 function upIconMenuHTML(){
-  const item = (act, label, sc, dis) =>
-    '<div class="mi' + (dis ? ' dis' : '') + '" data-a="' + act + '"><span>' + upEsc(label) + '</span><span class="sc">' + upEsc(sc || '') + '</span></div>';
+  const item = (act, label, sc, dis) => {
+    const scText = sc ? (window.QPLAT ? QPLAT.formatShortcut(sc) : sc) : '';
+    return '<div class="mi' + (dis ? ' dis' : '') + '" data-a="' + act + '"><span>' + upEsc(label) + '</span><span class="sc">' + upEsc(scText) + '</span></div>';
+  };
   const chk = (on) => '<span class="ctxchk">' + (on ? '✓' : '') + '</span>';
   const on = !!_upState.enabled;
   const st = _upState.status || 'disabled';

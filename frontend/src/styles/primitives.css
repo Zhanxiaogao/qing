@@ -64,6 +64,7 @@ html.stale-hover #childTitleBar .ctb-btn.ctb-close:active{background:transparent
 #rcTip.show{opacity:1;transform:none}
 #rcTip .tt-txt{flex:0 1 auto;min-width:0;overflow-wrap:anywhere}
 #rcTip .tt-k{flex:0 0 auto;min-width:0;max-width:min(360px,max(0px,calc(60vw - 20px)));overflow-wrap:anywhere;color:var(--tip-key);margin-left:8px;font-family:var(--font-mono);font-size:var(--fs-1)}
+html.plat-mac #rcTip .tt-k{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",var(--font-ui);letter-spacing:0;font-variant-numeric:tabular-nums}
 #rcTip.scrollable{pointer-events:auto}
 #rcTip::-webkit-scrollbar{width:8px}
 #rcTip::-webkit-scrollbar-thumb{background:color-mix(in srgb,currentColor 45%,transparent);border-radius:var(--r-md)}

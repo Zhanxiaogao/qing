@@ -484,7 +484,7 @@ function renderRespPane(tab){
   }
   const res = tab.lastResult;
   if(!res){
-    pane.innerHTML = `<div class="rest-empty">${esc(QI18N.t('rr.empty_hint'))}</div>`;
+    pane.innerHTML = `<div class="rest-empty">${esc(window.QPLAT && QPLAT.formatShortcutText ? QPLAT.formatShortcutText(QI18N.t('rr.empty_hint')) : QI18N.t('rr.empty_hint'))}</div>`;
     return;
   }
   if(res.error && !res.statusCode){

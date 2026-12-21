@@ -269,9 +269,10 @@ var QFINDBAR = (function(){
       if(title) b.title = title;
       return b;
     }
-    var bPrev = makeNavBtn(ICONS.prev, t('common.prev_match'));
-    var bNext = makeNavBtn(ICONS.next, t('common.next_match'));
-    var bClose = makeNavBtn(ICONS.close, t('common.close_esc'));
+    var _fmtTip = function(s){ return (window.QPLAT && QPLAT.formatShortcutText) ? QPLAT.formatShortcutText(s) : s; };
+    var bPrev = makeNavBtn(ICONS.prev, _fmtTip(t('common.prev_match')));
+    var bNext = makeNavBtn(ICONS.next, _fmtTip(t('common.next_match')));
+    var bClose = makeNavBtn(ICONS.close, _fmtTip(t('common.close_esc')));
     nav.appendChild(bPrev);
     nav.appendChild(bNext);
     nav.appendChild(bClose);

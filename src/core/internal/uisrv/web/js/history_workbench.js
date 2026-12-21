@@ -1131,7 +1131,7 @@ function renderListTabs(){
       (it.live ? '' : `<span class="lt-x" data-close="1" data-tip="${esc(QI18N.t('hw.close_tab'))}">${qSvg('ic_close')}</span>`) +
     `</div>`
   ).join('') +
-  `<button class="rest-tab-add" id="btnNewApiTab" type="button" data-tip="${esc(QI18N.t('hw.new_api_tab'))}">+</button>` +
+  `<button class="rest-tab-add" id="btnNewApiTab" type="button" data-tip="${esc(window.QPLAT && QPLAT.formatShortcutText ? QPLAT.formatShortcutText(QI18N.t('hw.new_api_tab')) : QI18N.t('hw.new_api_tab'))}">+</button>` +
   (/^(api|ws|coll|env):/.test(String(state.listTab || '')) ? `<div class="rest-env-switch" id="restEnvSwitch"></div>` : ''));
 
   box.querySelectorAll('.ltab').forEach(el => {

@@ -545,6 +545,26 @@ async function setProxyType(ptype){
 }
 
 function bindMenuBar(){
+  if(window.QPLAT && typeof QPLAT.isMacShell === 'function' && QPLAT.isMacShell()){
+    if(window.LAYER && LAYER.regEsc){
+      LAYER.regEsc({
+        id: 'certModals',
+        priority: 50,
+        isOpen: () => {
+          const qr = document.getElementById('qrDialog');
+          const cd = document.getElementById('certDlg');
+          return !!((qr && qr.classList.contains('show')) || (cd && cd.classList.contains('show')));
+        },
+        onEscape: () => {
+          if(typeof closeCertQR === 'function') closeCertQR();
+          if(typeof closeCertModal === 'function') closeCertModal();
+        }
+      });
+    }
+    if(typeof window.__qingInstallMacMenuStateObserver === 'function') window.__qingInstallMacMenuStateObserver();
+    if(typeof window.__qingScheduleMacMenuStateSync === 'function') window.__qingScheduleMacMenuStateSync();
+    return;
+  }
   const bar = $('#menuBar');
   const drop = $('#menuDrop');
   // 二级、三级子菜单容器（#menuDrop 的兄弟，避免被 overflow 裁掉）

@@ -1,4 +1,5 @@
 {
+  "desktop.menu.action_fail": "実行に失敗しました: {msg}",
   "desktop.menu.cert": "証明書",
   "desktop.menu.cert.exp_crt": "CA 公開証明書 (.crt)",
   "desktop.menu.cert.exp_mobileconfig": "iOS プロファイル (.mobileconfig)",

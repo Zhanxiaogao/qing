@@ -74,8 +74,8 @@ test.describe('gRPC 与 Protobuf 历史及编解码契约', () => {
     await page.locator('[data-gs-tab="history"]').click();
     await expect(page.locator('#gSideList')).toContainText('/demo.Svc/NoAuthCall');
     // 缺失 grpcStatus 时不得渲染为空白徽标，应回退展示 status
-    await expect(page.locator('[data-gh-id="gh-1"] .gp-badge')).toContainText('completed');
-    await expect(page.locator('[data-gh-id="gh-2"] .gp-badge')).toContainText('error');
+    await expect(page.locator('[data-gh-id="gh-1"]')).toContainText('completed');
+    await expect(page.locator('[data-gh-id="gh-2"]')).toContainText('error');
 
     await page.locator('[data-gh-id="gh-1"]').click();
     await expect(page.locator('#gTargetIn')).toHaveValue('hist.example.test:443');

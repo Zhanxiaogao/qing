@@ -16,4 +16,10 @@ interface Window {
   setCaptionSnapHover?: (active: boolean) => void;
   /** 壳在隐藏窗口前 Eval 调用的悬停抑制置位（lib/ui/stale-hover.ts） */
   __qingStaleHover?: () => void;
+  /** 壳在退出遮罩 Eval 中调用的最小多语言翻译桥（lib/i18n.svelte.ts） */
+  QI18N?: {
+    t: (key: string, params?: Record<string, string | number>) => string;
+    getLocale: () => string;
+    getMode: () => string;
+  };
 }

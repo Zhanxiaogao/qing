@@ -102,14 +102,17 @@ async function loadCatalog(loc: SupportedLocale): Promise<I18nDict> {
   }
 }
 
+function translateDynamic(key: string, params?: IcuParams): string {
+  const base = zhCN as I18nDict;
+  const msg = currentDict[key] || base[key] || String(key);
+  return formatICU(currentLocale, msg, params);
+}
+
 export function t<K extends I18nKey>(
   key: K,
   ...args: K extends keyof I18nParams ? [params: I18nParams[K]] : [params?: IcuParams]
 ): string {
-  const base = zhCN as I18nDict;
-  const msg = currentDict[key] || base[key] || String(key);
-  const params = args[0] as IcuParams | undefined;
-  return formatICU(currentLocale, msg, params);
+  return translateDynamic(String(key), args[0] as IcuParams | undefined);
 }
 
 export function fmtNumber(value: number, options?: Intl.NumberFormatOptions): string {
@@ -156,7 +159,19 @@ async function applyResolved(mode: LocaleMode, effective: SupportedLocale, persi
   return effective;
 }
 
+function installShellI18nBridge(): void {
+  if (typeof window === 'undefined') return;
+  window.QI18N = {
+    t: translateDynamic,
+    getLocale,
+    getMode: getLocaleMode,
+  };
+}
+
+installShellI18nBridge();
+
 export async function bootLocale(): Promise<SupportedLocale> {
+  installShellI18nBridge();
   const localMode = normalizeMode(localeModeSignal.get());
   const localEff = normalizeLocale(localeEffSignal.get()) || resolveLocale(localMode);
   await applyResolved(localMode, localEff, false);

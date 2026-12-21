@@ -12,6 +12,6 @@ import (
 func RequireWildcardBind(t testing.TB) {
 	t.Helper()
 	if runtime.GOOS == "windows" && !IsCloudCI() && !isTruthyEnv("QING_TEST_WILDCARD") {
-		t.Skip("Windows 本地默认跳过通配/非回环监听测试以避免触发防火墙弹窗；设置 QING_TEST_WILDCARD=1 或在 CI 中执行")
+		t.Skip("skip wildcard/non-loopback bind test on local Windows to avoid firewall prompt; set QING_TEST_WILDCARD=1 or run in CI")
 	}
 }

@@ -361,7 +361,7 @@ function renderKVEditor(host, list, opts){
       <button class="btn sm" id="restKvMode" type="button">${esc(QI18N.t(isText ? 're2.mode_table' : 're2.mode_text'))}</button>
       <button class="btn sm" id="restKvClear" type="button">${esc(QI18N.t('rs.clear_btn'))}</button>
       ${opts.extraBtnHtml || ''}
-      <span class="rest-form-hint u-mla">${esc(QI18N.t(isText ? 're2.kv_hint_text' : 're2.kv_hint_table'))}</span>
+      <span class="rest-form-hint u-mla">${esc(isText && window.QPLAT && QPLAT.formatShortcutText ? QPLAT.formatShortcutText(QI18N.t('re2.kv_hint_text')) : QI18N.t(isText ? 're2.kv_hint_text' : 're2.kv_hint_table'))}</span>
     </div>
     ${isText
       ? `<textarea class="rest-text-ta" id="restKvTa" spellcheck="false" placeholder="key: value">${esc(kvToText(rows))}</textarea>`
@@ -930,7 +930,7 @@ function renderReqBodyPane(body, tab){
   // text / json / xml / raw
   box.innerHTML = `<div class="rest-cm-wrap">
     <div class="edx-head">
-      <span class="rest-form-hint">${esc(QI18N.t('re2.raw_hint_find'))}${b.mode === 'json' ? esc(QI18N.t('re2.raw_hint_json_c')) : ''}</span>
+      <span class="rest-form-hint">${esc(window.QPLAT && QPLAT.formatShortcutText ? QPLAT.formatShortcutText(QI18N.t('re2.raw_hint_find')) : QI18N.t('re2.raw_hint_find'))}${b.mode === 'json' ? esc(QI18N.t('re2.raw_hint_json_c')) : ''}</span>
       ${b.mode === 'json' ? `<button class="btn sm" id="restJsonFmt" type="button">${esc(QI18N.t('re2.fmt_btn'))}</button><button class="btn sm" id="restJsonMin" type="button">${esc(QI18N.t('re2.min_btn'))}</button>` : ''}
       <span class="edx-acts u-mla" id="restBodyEdxActs"></span>
     </div>

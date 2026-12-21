@@ -587,6 +587,15 @@
   "core.docs.dir_missing": {
     "desc": "帮助文档菜单：未找到文档目录"
   },
+  "core.docs.err_exe_dir": {
+    "desc": "文档目录检查失败：无法确定程序目录"
+  },
+  "core.docs.err_no_reveal": {
+    "desc": "文档目录检查失败：当前运行方式不支持打开文件夹"
+  },
+  "core.docs.err_not_found": {
+    "desc": "文档目录检查失败：未找到随附文档目录或目录中没有文档"
+  },
   "core.docs.get_post_only": {
     "desc": "接口只支持 GET 和 POST"
   },
@@ -778,6 +787,9 @@
     "platforms": [
       "go"
     ]
+  },
+  "core.err.invalid_json_limit": {
+    "desc": "请求体 JSON 非法或超过大小上限时的错误"
   },
   "core.err.invalid_params": {
     "desc": "请求参数无效",

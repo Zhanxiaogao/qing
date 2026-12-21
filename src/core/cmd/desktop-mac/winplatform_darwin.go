@@ -165,7 +165,19 @@ func macShellBridgeScript(token, selfName, selfID string) string {
   }
   window.__qingMacShell = {
     drag: function () { return postDZ('` + shellapi.WindowDragURL + `'); },
-    zoom: function () { return postDZ('` + shellapi.WindowZoomURL + `'); }
+    zoom: function () { return postDZ('` + shellapi.WindowZoomURL + `'); },
+    syncMenuState: function (payload) {
+      try {
+        var xhr = new XMLHttpRequest();
+        xhr.open('POST', '` + shellapi.MenuStateURL + `', true);
+        xhr.setRequestHeader('Content-Type', 'application/json');
+        xhr.setRequestHeader('` + shellapi.TokenHeader + `', '` + token + `');
+        xhr.send(JSON.stringify(payload || {}));
+        return true;
+      } catch (e) {
+        return false;
+      }
+    }
   };
 })();`
 	return base + "\n" + extra
@@ -582,7 +594,9 @@ func (p *winPlatform) Destroy(name, id string) {
 	for _, un := range hooks {
 		un()
 	}
-	clearWindowMouseDown(entry.w.NativeWindow())
+	if entry.w != nil {
+		clearWindowMouseDown(entry.w.NativeWindow())
+	}
 	entry.intentClose = true
 	entry.w.Close()
 }
@@ -792,7 +806,9 @@ func (p *winPlatform) onChildWindowClosing(name, id string, destroyOnClose bool,
 
 	// 详情类：放行默认关闭 + 同步收尾（登记撤销 → mgr.Close 同步执行，
 	// winmgr 侧活窗登记先于内建销毁拆除，与 Windows 同步关窗语义对齐）。
-	clearWindowMouseDown(entry.w.NativeWindow())
+	if entry.w != nil {
+		clearWindowMouseDown(entry.w.NativeWindow())
+	}
 	p.retireChild(name, id, entry)
 	if closeSink != nil {
 		closeSink(name, id)
@@ -1061,6 +1077,52 @@ func (p *winPlatform) activeWindow() *application.WebviewWindow {
 		}
 	}
 	return mainWin
+}
+
+// focusedChildWindow 返回当前处于聚焦状态的子窗口（若无则返回 nil, false）。
+func (p *winPlatform) focusedChildWindow() (*application.WebviewWindow, bool) {
+	p.mu.Lock()
+	candidates := make([]*application.WebviewWindow, 0, len(p.registry))
+	for _, entry := range p.registry {
+		if entry != nil && entry.w != nil {
+			candidates = append(candidates, entry.w)
+		}
+	}
+	p.mu.Unlock()
+	if p.app == nil {
+		return nil, false
+	}
+	for _, w := range candidates {
+		if _, alive := p.app.Window.GetByID(w.ID()); !alive {
+			continue
+		}
+		if w.IsFocused() {
+			return w, true
+		}
+	}
+	return nil, false
+}
+
+// closeFocusedChildWindow 异步关闭当前聚焦的子窗口，避免在锁内或事件线程阻塞。
+// 无聚焦子窗时返回 false。
+func (p *winPlatform) closeFocusedChildWindow() bool {
+	w, ok := p.focusedChildWindow()
+	if !ok {
+		return false
+	}
+	go w.Close()
+	return true
+}
+
+// evalMainJS 在主窗 WKWebView 中异步执行 JS（走 purego evaluateJavaScript，绕过 ExecJS 闸门）。
+func (p *winPlatform) evalMainJS(js string) {
+	p.mu.Lock()
+	w := p.mainWin
+	p.mu.Unlock()
+	if w == nil || p.app == nil {
+		return
+	}
+	evalMainWindowJS(p.liveNativeWindowResolver(w), js)
 }
 
 // reopenMainWindow 响应 Dock 图标点击事件，还原最小化或被遮挡的主窗口。

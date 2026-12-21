@@ -1561,10 +1561,11 @@ async function gwQuickMenu(x, y){
     const on = !!(cur && cur.enabled === true);
     const locked = !on;
     const lockedWhy = locked ? ' data-why="' + esc(QI18N.t('gw.master_off')) + '"' : '';
+    const fmtSc = (k) => (window.QPLAT ? QPLAT.formatShortcut(k) : k);
     // 总开关纯文字切换（不打勾），与重写/断点/左上角调试菜单保持一致
     const gwSc = (k, fb) => (window.QSC && typeof QSC.getText === 'function') ? QSC.getText('rule.gateway.' + k) : fb;
     let h = '<div class="item" data-c="toggle"><span class="tick"></span><span>'
-          + (on ? QI18N.t('rl.disable') : QI18N.t('rl.enable')) + '</span><span class="arrow">' + esc(gwSc('toggle', 'Ctrl+Shift+G')) + '</span></div>';
+          + (on ? QI18N.t('rl.disable') : QI18N.t('rl.enable')) + '</span><span class="arrow">' + esc(fmtSc(gwSc('toggle', 'Ctrl+Shift+G'))) + '</span></div>';
     const ents = (cur && cur.gateways) || [];
     h += '<div class="sep"></div>';
     if(ents.length){
@@ -1576,8 +1577,8 @@ async function gwQuickMenu(x, y){
       h += '<div class="item disabled"><span class="tick"></span><span>' + esc(QI18N.t('rl.no_rules_paren')) + '</span></div>';
     }
     h += '<div class="sep"></div>'
-      + '<div class="item" data-c="add"><span class="tick"></span><span>' + esc(QI18N.t('rl.add_rule')) + '</span><span class="arrow">' + esc(gwSc('add', 'Shift+Alt+G')) + '</span></div>'
-      + '<div class="item" data-c="manage"><span class="tick"></span><span>' + esc(QI18N.t('rl.manage_rules')) + '</span><span class="arrow">' + esc(gwSc('manage', 'Alt+G')) + '</span></div>';
+      + '<div class="item" data-c="add"><span class="tick"></span><span>' + esc(QI18N.t('rl.add_rule')) + '</span><span class="arrow">' + esc(fmtSc(gwSc('add', 'Shift+Alt+G'))) + '</span></div>'
+      + '<div class="item" data-c="manage"><span class="tick"></span><span>' + esc(QI18N.t('rl.manage_rules')) + '</span><span class="arrow">' + esc(fmtSc(gwSc('manage', 'Alt+G'))) + '</span></div>';
     m.innerHTML = h;
   };
   paint();
