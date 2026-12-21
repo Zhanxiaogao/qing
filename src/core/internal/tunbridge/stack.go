@@ -56,6 +56,12 @@ type Config struct {
 	ProtectLanFD func(fd int) bool
 	// DialControl 平台级出站 socket 控制钩子（Windows 下通过 IP_UNICAST_IF 绑物理出口网卡防环）。
 	DialControl func(network, address string, c syscall.RawConn) error
+	// OutboundResolver 可选的纯 Go DNS 解析器，避免 Windows TUN 开启时系统解析器回流 TUN。
+	OutboundResolver *net.Resolver
+	// BypassCIDRs 命中后跳过 MITM 与策略拦截，直接经物理出口透明转发（常用于局域网/私网直连）。
+	BypassCIDRs []string
+	// UseLocalApp 为 true 时把 ResolvePackage 的返回值作为桌面端本机进程名（localApp）而非移动端包名（pkg）传入内核。
+	UseLocalApp bool
 }
 
 // Stats 是 TUN 桥接层的轻量实时计数与协同转发诊断摘要。
@@ -83,6 +89,7 @@ type Bridge struct {
 
 	dnsMu        sync.RWMutex
 	dnsUpstreams []string
+	bypassNets   []*net.IPNet
 
 	st     *stack.Stack
 	ep     *channel.Endpoint
@@ -146,11 +153,76 @@ func normalizeDNSEndpoint(raw string) string {
 	if ip == nil {
 		return ""
 	}
-	// 排除回环与本机 TUN 虚拟网关地址，防止 DNS 转发回环。
-	if ip.IsLoopback() || strings.HasPrefix(ip.String(), "10.215.0.") {
+	// 排除回环与本机 TUN 虚拟网卡地址段（Android 10.215.0.0/24、Windows 198.18.0.0/16 及 fd18:7169:6e67::/64），防止 DNS 转发回环。
+	if ip.IsLoopback() || isReservedTUNIP(ip) {
 		return ""
 	}
 	return net.JoinHostPort(ip.String(), port)
+}
+
+var (
+	tunAndroidNet = mustParseCIDR("10.215.0.0/24")
+	tunWinIPv4Net = mustParseCIDR("198.18.0.0/16")
+	tunWinIPv6Net = mustParseCIDR("fd18:7169:6e67::/64")
+)
+
+func mustParseCIDR(s string) *net.IPNet {
+	_, n, err := net.ParseCIDR(s)
+	if err != nil {
+		panic(err)
+	}
+	return n
+}
+
+func isReservedTUNIP(ip net.IP) bool {
+	if ip == nil {
+		return false
+	}
+	return tunAndroidNet.Contains(ip) || tunWinIPv4Net.Contains(ip) || tunWinIPv6Net.Contains(ip)
+}
+
+func compileBypassCIDRs(cidrs []string) []*net.IPNet {
+	if len(cidrs) == 0 {
+		return nil
+	}
+	out := make([]*net.IPNet, 0, len(cidrs))
+	for _, raw := range cidrs {
+		s := strings.TrimSpace(raw)
+		if s == "" {
+			continue
+		}
+		if !strings.Contains(s, "/") {
+			ip := net.ParseIP(strings.Trim(s, "[]"))
+			if ip == nil {
+				continue
+			}
+			if ip.To4() != nil {
+				s = ip.String() + "/32"
+			} else {
+				s = ip.String() + "/128"
+			}
+		}
+		if _, n, err := net.ParseCIDR(s); err == nil && n != nil {
+			out = append(out, n)
+		}
+	}
+	return out
+}
+
+func (b *Bridge) shouldBypassIP(dstIP string) bool {
+	if len(b.bypassNets) == 0 {
+		return false
+	}
+	ip := net.ParseIP(strings.Trim(strings.TrimSpace(dstIP), "[]"))
+	if ip == nil {
+		return false
+	}
+	for _, n := range b.bypassNets {
+		if n.Contains(ip) {
+			return true
+		}
+	}
+	return false
 }
 
 func parseCollabTargetParts(addr string) (host string, proxyPort int, ctrlPort int) {
@@ -184,6 +256,10 @@ func New(rw io.ReadWriteCloser, cfg Config) (*Bridge, error) {
 		dialer.Control = cfg.DialControl
 		collabDialer.Control = cfg.DialControl
 	}
+	if cfg.OutboundResolver != nil {
+		dialer.Resolver = cfg.OutboundResolver
+		collabDialer.Resolver = cfg.OutboundResolver
+	}
 	normCollab := normalizeHostPort(cfg.CollabAddr)
 	cHost, cPort, cCtrl := parseCollabTargetParts(normCollab)
 	b := &Bridge{
@@ -197,6 +273,7 @@ func New(rw io.ReadWriteCloser, cfg Config) (*Bridge, error) {
 		collabPort:   cPort,
 		collabCtrlPt: cCtrl,
 		dnsUpstreams: normalizeDNSList(cfg.DNSUpstream, cfg.DNSUpstreams),
+		bypassNets:   compileBypassCIDRs(cfg.BypassCIDRs),
 		rw:           rw,
 	}
 
@@ -519,11 +596,14 @@ func (b *Bridge) acceptTCPForward(r *tcp.ForwarderRequest) {
 		return
 	}
 
-	targetHost, replayConn := peekConnectionMeta(conn, dstIP, dstPort, b.dnsCache.Lookup)
-	if b.cfg.BypassProcess != nil && b.cfg.BypassProcess(pkg) {
-		b.directTCP(replayConn, targetHost)
+	rawTarget := net.JoinHostPort(dstIP, strconv.Itoa(dstPort))
+	// 命中 BypassCIDRs（如私网/局域网段）或进程豁免名单时直接按原始目标 IP 透传，避免不必要首包等待与重复 DNS 解析。
+	if b.shouldBypassIP(dstIP) || (b.cfg.BypassProcess != nil && b.cfg.BypassProcess(pkg)) {
+		b.directTCP(conn, rawTarget)
 		return
 	}
+
+	targetHost, replayConn := peekConnectionMeta(conn, dstIP, dstPort, b.dnsCache.Lookup)
 	mode, collabAddr := b.Mode()
 
 	if mode == ModeCollaborative && collabAddr != "" {
@@ -537,12 +617,22 @@ func (b *Bridge) acceptTCPForward(r *tcp.ForwarderRequest) {
 	}
 
 	if b.cfg.ProxyServer != nil {
-		b.cfg.ProxyServer.ServeTunnel(replayConn, targetHost, dstPort, pkg, "tun", false)
+		proxyPkg := pkg
+		localApp := ""
+		if b.cfg.UseLocalApp {
+			proxyPkg = ""
+			localApp = pkg
+		}
+		dec := b.cfg.ProxyServer.TunnelPreflightWithLocalApp(targetHost, "", proxyPkg, localApp, "tun")
+		if dec.Block {
+			return
+		}
+		b.cfg.ProxyServer.ServeTunnelWithLocalApp(replayConn, targetHost, dstPort, proxyPkg, localApp, "tun", dec.Bypass)
 		return
 	}
 
 	// 兜底直连（无 ProxyServer 且非协同模式时保证不断网）
-	b.directTCP(replayConn, targetHost)
+	b.directTCP(replayConn, rawTarget)
 }
 
 func (b *Bridge) directTCP(clientConn net.Conn, targetHost string) {
@@ -559,39 +649,49 @@ func (b *Bridge) directTCP(clientConn net.Conn, targetHost string) {
 
 func (b *Bridge) handleUDPForward(r *udp.ForwarderRequest) bool {
 	id := r.ID()
+	srcIP := id.RemoteAddress.String()
+	srcPort := int(id.RemotePort)
 	dstIP := id.LocalAddress.String()
 	dstPort := int(id.LocalPort)
 	mode, _ := b.Mode()
 
 	// QUIC/HTTP3 (UDP 443) 策略处理：
+	// - 若命中 BypassCIDRs 或进程豁免名单，直接跳过阻断/MITM，走下方普通 UDP 透传；
 	// - 协同模式下禁止误入手机本机单体 H3 MITM，开启屏蔽时直接丢弃促使客户端回落 TCP 经桌面端抓取；
 	// - 单体模式下按 ProxyServer.QUICMode 决定解密、屏蔽或透传。
-	if dstPort == 443 {
-		if mode != ModeCollaborative && b.cfg.ProxyServer != nil && b.cfg.ProxyServer.QUICMode() == proxy.QUICModeMITM {
-			var wq waiter.Queue
-			ep, err := r.CreateEndpoint(&wq)
-			if err != nil {
-				return false
-			}
-			clientConn := gonet.NewUDPConn(&wq, ep)
-			targetHost := dstIP
-			if host := b.dnsCache.Lookup(dstIP); host != "" {
-				targetHost = host
-			}
-			srcIP := id.RemoteAddress.String()
-			srcPort := int(id.RemotePort)
-			go func() {
-				defer clientConn.Close()
-				var pkg string
-				if b.cfg.ResolvePackage != nil {
-					pkg = b.cfg.ResolvePackage(17, srcIP, srcPort, dstIP, dstPort)
-				}
-				b.cfg.ProxyServer.ServeHTTP3Conn(clientConn, targetHost, dstPort, pkg, "tun-h3")
-			}()
-			return true
+	if dstPort == 443 && !b.shouldBypassIP(dstIP) {
+		var proc string
+		if b.cfg.ResolvePackage != nil {
+			proc = b.cfg.ResolvePackage(17, srcIP, srcPort, dstIP, dstPort)
 		}
-		if b.cfg.BlockQUIC || (mode != ModeCollaborative && b.cfg.ProxyServer != nil && b.cfg.ProxyServer.QUICMode() == proxy.QUICModeBlock) {
-			return true
+		bypassProc := b.cfg.BypassProcess != nil && b.cfg.BypassProcess(proc)
+		if !bypassProc {
+			if mode != ModeCollaborative && b.cfg.ProxyServer != nil && b.cfg.ProxyServer.QUICMode() == proxy.QUICModeMITM {
+				var wq waiter.Queue
+				ep, err := r.CreateEndpoint(&wq)
+				if err != nil {
+					return false
+				}
+				clientConn := gonet.NewUDPConn(&wq, ep)
+				targetHost := dstIP
+				if host := b.dnsCache.Lookup(dstIP); host != "" {
+					targetHost = host
+				}
+				proxyPkg := proc
+				localApp := ""
+				if b.cfg.UseLocalApp {
+					proxyPkg = ""
+					localApp = proc
+				}
+				go func() {
+					defer clientConn.Close()
+					b.cfg.ProxyServer.ServeHTTP3ConnWithLocalApp(clientConn, targetHost, dstPort, proxyPkg, localApp, "tun-h3")
+				}()
+				return true
+			}
+			if b.cfg.BlockQUIC || (mode != ModeCollaborative && b.cfg.ProxyServer != nil && b.cfg.ProxyServer.QUICMode() == proxy.QUICModeBlock) {
+				return true
+			}
 		}
 	}
 

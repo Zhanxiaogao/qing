@@ -46,10 +46,11 @@ var (
 )
 
 const (
-	cfDIB        = 8
-	cfHDROP      = 15
-	gmemMoveable = 0x0002
-	dibHeaderSz  = 40
+	cfDIB         = 8
+	cfUnicodeText = 13
+	cfHDROP       = 15
+	gmemMoveable  = 0x0002
+	dibHeaderSz   = 40
 )
 
 // SetClipboardImagePNG 把 PNG 字节写进系统剪贴板（同时提供 CF_DIB 与 CF_HDROP）。
@@ -96,6 +97,33 @@ func SetClipboardImagePNG(pngBytes []byte) error {
 		}
 	}
 	if !wrote {
+		return errors.New(i18n.TActive(i18n.KeyCoreClipWriteBusy))
+	}
+	return nil
+}
+
+// SetClipboardText 把 UTF-8 文本以 CF_UNICODETEXT 写入 Windows 系统剪贴板。
+func SetClipboardText(text string) error {
+	u := utf16.Encode([]rune(text))
+	u = append(u, 0)
+	buf := make([]byte, len(u)*2)
+	for i, c := range u {
+		binary.LittleEndian.PutUint16(buf[i*2:], c)
+	}
+
+	if err := openClipboard(); err != nil {
+		return err
+	}
+	defer procCloseClipboard.Call()
+
+	procEmptyClipboard.Call()
+
+	h := allocGlobal(buf)
+	if h == 0 {
+		return errors.New(i18n.TActive(i18n.KeyCoreClipWriteBusy))
+	}
+	if r, _, _ := procSetClipboardData.Call(cfUnicodeText, h); r == 0 {
+		procGlobalFree.Call(h)
 		return errors.New(i18n.TActive(i18n.KeyCoreClipWriteBusy))
 	}
 	return nil

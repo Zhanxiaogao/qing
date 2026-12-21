@@ -10,6 +10,12 @@ func InfoByLocalPort(port int) (string, string) { return "", "" }
 // NameByLocalPort 在非 Windows 平台不可用。
 func NameByLocalPort(port int) string { return "" }
 
+// InfoByLocalPortProto 在非 Windows/macOS 平台不可用。
+func InfoByLocalPortProto(proto, port int) (string, string) { return "", "" }
+
+// NameByLocalPortProto 在非 Windows/macOS 平台不可用。
+func NameByLocalPortProto(proto, port int) string { return "" }
+
 // RegisterApp 在非 Windows 平台是空操作。
 func RegisterApp(name, exePath string) {}
 

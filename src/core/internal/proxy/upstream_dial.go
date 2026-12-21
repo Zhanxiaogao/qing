@@ -61,7 +61,7 @@ func (s *Server) dialTargetTimeoutDirect(addr string) (net.Conn, error) {
 // dialTarget 按当前上游代理配置拨号。upstream 为空 / 规则判定直连 / 非 TCP 时走直连；
 // 若二级代理不可达且开启了「不可达自动回退直连」，会触发轻量熔断并当次无缝回退直连。
 func (s *Server) dialTarget(ctx context.Context, network, addr string) (net.Conn, error) {
-	d := &net.Dialer{Timeout: 15 * time.Second, KeepAlive: 10 * time.Second, Control: s.outboundDialControl()}
+	d := &net.Dialer{Timeout: 15 * time.Second, KeepAlive: 10 * time.Second, Control: s.outboundDialControl(), Resolver: s.outboundResolver()}
 	if network != "tcp" && network != "tcp4" && network != "tcp6" {
 		return d.DialContext(ctx, network, addr)
 	}
@@ -85,7 +85,7 @@ func (s *Server) dialTarget(ctx context.Context, network, addr string) (net.Conn
 	}
 	upTimeout := s.upstreamDialTimeout()
 	upCtx, cancel := context.WithTimeout(ctx, upTimeout)
-	upDialer := &net.Dialer{Timeout: upTimeout, KeepAlive: 10 * time.Second, Control: s.outboundDialControl()}
+	upDialer := &net.Dialer{Timeout: upTimeout, KeepAlive: 10 * time.Second, Control: s.outboundDialControl(), Resolver: s.outboundResolver()}
 	var (
 		conn net.Conn
 		err  error

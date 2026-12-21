@@ -142,11 +142,16 @@ func looksLikeHTTP(pre []byte) bool {
 // 为什么必须在成功应答之前：HTTP 是先 200 再 403 会让客户端把 403 当成隧道内数据；
 // SOCKS 同理（先回 0x00 再断开，客户端只会看到连接被重置）。
 func (s *Server) TunnelPreflight(host, clientAddr, pkg, proxyProto string) TunnelDecision {
+	return s.TunnelPreflightWithLocalApp(host, clientAddr, pkg, "", proxyProto)
+}
+
+// TunnelPreflightWithLocalApp 在 TunnelPreflight 基础上允许调用方直接传入已解析的本机进程名
+// （Windows 透明 TUN 场景下 clientConn 是 gVisor 虚拟连接，无法通过 clientAddr 反查 TCP 表）。
+func (s *Server) TunnelPreflightWithLocalApp(host, clientAddr, pkg, localApp, proxyProto string) TunnelDecision {
 	if s.shouldBypassLocal(host, 443) {
 		return TunnelDecision{}
 	}
-	localApp := ""
-	if pkg == "" && clientAddr != "" {
+	if localApp == "" && pkg == "" && clientAddr != "" {
 		localApp = resolveLocalApp(clientAddr)
 	}
 	protocol := "HTTP/1.1"
@@ -228,6 +233,12 @@ func (s *Server) DialSOCKSTarget(host string, port int, clientAddr string) (net.
 // preConn 可选：SOCKS 侧「先拨号」时把已连上的目标连接传进来（HTTP CONNECT 不传）。
 func (s *Server) ServeTunnel(clientConn net.Conn, host string, port int, pkg, proxyProto string, bypass bool, preConn ...net.Conn) {
 	s.serveTunnelWithLocalApp(clientConn, host, port, pkg, proxyProto, bypass, "", preConn...)
+}
+
+// ServeTunnelWithLocalApp 供桌面端透明 TUN 桥接传入已反查的本机进程名，
+// 避免与移动端应用包名（pkg）混用而破坏桌面端图标展示与按应用网关规则。
+func (s *Server) ServeTunnelWithLocalApp(clientConn net.Conn, host string, port int, pkg, localApp, proxyProto string, bypass bool, preConn ...net.Conn) {
+	s.serveTunnelWithLocalApp(clientConn, host, port, pkg, proxyProto, bypass, localApp, preConn...)
 }
 
 func (s *Server) serveTunnelWithLocalApp(clientConn net.Conn, host string, port int, pkg, proxyProto string, bypass bool, localApp string, preConn ...net.Conn) {

@@ -583,7 +583,7 @@ func (s *Server) dialWithMap(ctx context.Context, network, addr string) (net.Con
 	if dialingUpstream {
 		timeout = s.upstreamDialTimeout()
 	}
-	d := &net.Dialer{Timeout: timeout, KeepAlive: 10 * time.Second, Control: s.outboundDialControl()}
+	d := &net.Dialer{Timeout: timeout, KeepAlive: 10 * time.Second, Control: s.outboundDialControl(), Resolver: s.outboundResolver()}
 	// 域名匹配要用**原始目标域名**（映射只改「拨到哪」，不该改「限谁的速」）。
 	origHost := addr
 	if h, _, err := net.SplitHostPort(addr); err == nil && h != "" {

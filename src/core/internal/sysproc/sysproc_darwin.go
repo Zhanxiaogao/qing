@@ -175,6 +175,23 @@ func NameByLocalPort(port int) string {
 	return name
 }
 
+// InfoByLocalPortProto 按传输协议反查本地端口归属（macOS 当前支持 TCP，UDP 返回空）。
+func InfoByLocalPortProto(proto, port int) (string, string) {
+	if proto == 17 {
+		return "", ""
+	}
+	return InfoByLocalPort(port)
+}
+
+// NameByLocalPortProto 按传输协议反查本地端口归属进程名。
+func NameByLocalPortProto(proto, port int) string {
+	n, p := InfoByLocalPortProto(proto, port)
+	if n != "" && p != "" {
+		RegisterApp(n, p)
+	}
+	return n
+}
+
 var (
 	appMu sync.RWMutex
 	apps  = map[string]string{}

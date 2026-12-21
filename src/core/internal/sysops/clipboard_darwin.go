@@ -63,6 +63,28 @@ func SetClipboardImagePNG(png []byte) error {
 	return nil
 }
 
+// SetClipboardText 把 UTF-8 文本写入 macOS 系统剪贴板。
+// WKWebView 在异步拉取正文后会失去用户手势，导致浏览器剪贴板 API 与 execCommand 均被拒绝，
+// 由内核经 pbcopy 写入可绕过该限制；显式指定 LC_CTYPE=UTF-8 以避免 .app 环境下中文乱码。
+func SetClipboardText(text string) error {
+	clipboardMu.Lock()
+	defer clipboardMu.Unlock()
+
+	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+	defer cancel()
+	cmd := exec.CommandContext(ctx, "pbcopy")
+	cmd.Stdin = strings.NewReader(text)
+	cmd.Env = append(os.Environ(), "LC_CTYPE=UTF-8")
+	out, err := cmd.CombinedOutput()
+	if err != nil {
+		if errors.Is(ctx.Err(), context.DeadlineExceeded) {
+			return fmt.Errorf("%s", i18n.TActive(i18n.KeyCoreClipPbcopyTimeout))
+		}
+		return fmt.Errorf("%s", i18n.TActive(i18n.KeyCoreClipPbcopyFail, "err", err, "out", strings.TrimSpace(string(out))))
+	}
+	return nil
+}
+
 // appleScriptQuote 把字符串包成 AppleScript 字面量。
 // AppleScript 里反斜杠和双引号都要转义。
 func appleScriptQuote(s string) string {

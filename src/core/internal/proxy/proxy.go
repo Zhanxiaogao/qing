@@ -221,6 +221,8 @@ type Server struct {
 	h3PinUntil  map[string]time.Time
 	// outboundCtl 可选的出站 socket 控制钩子（Windows Wintun TUN 绑物理出口防环）。
 	outboundCtl atomic.Value // func(network, address string, c syscall.RawConn) error
+	// outboundRes 可选的纯 Go DNS 解析器（Windows TUN 激活时强制经物理出口解析，防止系统 GetAddrInfoW 回流 TUN）。
+	outboundRes atomic.Value // *net.Resolver
 
 	// clientTLS 缓存「客户端腿（浏览器 ⇄ qing）的 TLS 细节」，按连接地址索引。
 	//

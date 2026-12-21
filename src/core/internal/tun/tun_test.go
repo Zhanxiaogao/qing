@@ -108,10 +108,12 @@ func TestTUN_StaleRouteSnapshotRecovery(t *testing.T) {
 	}
 	dir := t.TempDir()
 	snapPath := filepath.Join(dir, "tun_route_snapshot.json")
-	// 写入一个已退出 PID 的模拟崩溃快照
+	// 写入一个已退出 PID 且路由表中实际已无残留（指定不存在的 LUID）的快照：
+	// RecoverStaleRoutes 应静默清理死快照文件并返回 recovered=false, err=nil（不会误报普通权限提权提示）。
 	b, _ := json.Marshal(map[string]any{
 		"pid":           99999999,
 		"interfaceName": "QingTUN_NonExistent_Test",
+		"interfaceLuid": uint64(0x00ff00ff00ff00ff),
 		"ipv4":          "198.18.0.1",
 		"prefixLen":     16,
 		"routes":        []string{"0.0.0.0/1", "128.0.0.0/1"},
@@ -119,11 +121,60 @@ func TestTUN_StaleRouteSnapshotRecovery(t *testing.T) {
 	if err := os.WriteFile(snapPath, b, 0o600); err != nil {
 		t.Fatal(err)
 	}
-	recovered, _ := RecoverStaleRoutes(snapPath)
-	if !recovered {
-		t.Fatalf("expected RecoverStaleRoutes=true for dead PID snapshot")
+	recovered, err := RecoverStaleRoutes(snapPath)
+	if err != nil {
+		t.Fatalf("expected nil error for non-active stale snapshot, got: %v", err)
+	}
+	if recovered {
+		t.Fatalf("expected recovered=false when routes are already absent from OS routing table")
 	}
 	if _, err := os.Stat(snapPath); !os.IsNotExist(err) {
-		t.Fatalf("expected stale snapshot file removed after recovery")
+		t.Fatalf("expected dead snapshot file removed after verification")
+	}
+}
+
+func TestTUN_ConfigPatchPreservesFieldsAndEmbeddedWintun(t *testing.T) {
+	cfg := DefaultConfig()
+	dns := "9.9.9.9:53"
+	v6 := false
+	cidrs := []string{"10.0.0.0/8", "192.168.1.100"}
+	cfg = cfg.ApplyPatch(ConfigPatch{
+		DNSUpstream: &dns,
+		IPv6Enabled: &v6,
+		BypassCIDRs: &cidrs,
+	})
+	if cfg.DNSUpstream != "9.9.9.9:53" || cfg.IPv6Enabled {
+		t.Fatalf("first patch not applied: %+v", cfg)
+	}
+	if len(cfg.BypassCIDRs) != 2 || cfg.BypassCIDRs[1] != "192.168.1.100/32" {
+		t.Fatalf("CIDR normalization mismatch: %v", cfg.BypassCIDRs)
+	}
+
+	inc := []string{"curl.exe"}
+	cfg = cfg.ApplyPatch(ConfigPatch{
+		IncludeProcesses: &inc,
+	})
+	if cfg.DNSUpstream != "9.9.9.9:53" || cfg.IPv6Enabled || len(cfg.BypassCIDRs) != 2 {
+		t.Fatalf("second patch clobbered existing fields: %+v", cfg)
+	}
+
+	if runtime.GOOS == "windows" {
+		if !HasEmbeddedWintun() {
+			t.Fatalf("expected embedded wintun.dll on Windows")
+		}
+		tmpDir := t.TempDir()
+		t.Setenv("LOCALAPPDATA", tmpDir)
+		dllPath, ok, err := EnsureWintunDLL()
+		if err != nil || !ok || dllPath == "" {
+			t.Fatalf("EnsureWintunDLL failed: path=%q ok=%v err=%v", dllPath, ok, err)
+		}
+		// 篡改释放后的 DLL 并验证 EnsureWintunDLL 能自动检测并自愈覆盖
+		if err := os.WriteFile(dllPath, []byte("corrupted"), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		repairedPath, ok2, err2 := EnsureWintunDLL()
+		if err2 != nil || !ok2 || repairedPath != dllPath {
+			t.Fatalf("EnsureWintunDLL failed to heal tampered DLL: path=%q ok=%v err=%v", repairedPath, ok2, err2)
+		}
 	}
 }

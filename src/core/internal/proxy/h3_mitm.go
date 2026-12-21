@@ -50,6 +50,18 @@ func (s *Server) outboundDialControl() func(network, address string, c syscall.R
 	return nil
 }
 
+// SetOutboundResolver 注入可选的纯 Go 出站 DNS 解析器（Windows Wintun TUN 运行期防止系统解析器回流 TUN）。
+func (s *Server) SetOutboundResolver(r *net.Resolver) {
+	s.outboundRes.Store(r)
+}
+
+func (s *Server) outboundResolver() *net.Resolver {
+	if v, ok := s.outboundRes.Load().(*net.Resolver); ok {
+		return v
+	}
+	return nil
+}
+
 // isH3PinFallback 判断某域名是否刚刚因客户端证书固定触发过 QUIC 握手失败。
 func (s *Server) isH3PinFallback(host string) bool {
 	key := strings.ToLower(stripPort(host))
@@ -157,7 +169,20 @@ func (s *Server) newH3UpstreamTransport() *http3.Transport {
 					att.dialFailed.Store(true)
 				}
 			}
-			udpAddr, err := net.ResolveUDPAddr("udp", addr)
+			var udpAddr *net.UDPAddr
+			if res := s.outboundResolver(); res != nil {
+				if h, p, splitErr := net.SplitHostPort(addr); splitErr == nil && net.ParseIP(strings.Trim(h, "[]")) == nil {
+					if portNum, perr := strconv.Atoi(p); perr == nil {
+						if ips, lerr := res.LookupIPAddr(ctx, h); lerr == nil && len(ips) > 0 {
+							udpAddr = &net.UDPAddr{IP: ips[0].IP, Port: portNum, Zone: ips[0].Zone}
+						}
+					}
+				}
+			}
+			var err error
+			if udpAddr == nil {
+				udpAddr, err = net.ResolveUDPAddr("udp", addr)
+			}
 			if err != nil {
 				markDialFail()
 				return nil, err
@@ -837,6 +862,11 @@ func (h *h3MITMSession) Close() {
 
 // ServeHTTP3Conn 把一条已连接的 UDP net.Conn（如 TUN 的 gonet.UDPConn）接入真实 HTTP/3 MITM。
 func (s *Server) ServeHTTP3Conn(conn net.Conn, targetHost string, targetPort int, pkg, proxyProto string) {
+	s.ServeHTTP3ConnWithLocalApp(conn, targetHost, targetPort, pkg, "", proxyProto)
+}
+
+// ServeHTTP3ConnWithLocalApp 在 ServeHTTP3Conn 基础上支持显式传入桌面端本机发起进程名。
+func (s *Server) ServeHTTP3ConnWithLocalApp(conn net.Conn, targetHost string, targetPort int, pkg, localApp, proxyProto string) {
 	if conn == nil {
 		return
 	}
@@ -859,5 +889,9 @@ func (s *Server) ServeHTTP3Conn(conn net.Conn, targetHost string, targetPort int
 			}
 		}
 	}()
+	if localApp != "" {
+		_ = s.ServeHTTP3PacketConn(vpc, targetHost, targetPort, pkg, proxyProto, localApp)
+		return
+	}
 	_ = s.ServeHTTP3PacketConn(vpc, targetHost, targetPort, pkg, proxyProto)
 }

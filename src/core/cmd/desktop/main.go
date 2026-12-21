@@ -26,9 +26,10 @@ import (
 	webview "github.com/webview/webview_go"
 
 	"qing/core/internal/certmgr"
-	"qing/core/internal/proxy"
-	"qing/core/internal/uisrv"
 	"qing/core/internal/i18n"
+	"qing/core/internal/proxy"
+	"qing/core/internal/tun"
+	"qing/core/internal/uisrv"
 	"qing/core/internal/webprofile"
 )
 
@@ -65,6 +66,11 @@ func main() {
 	// 构建发布后空跑一次该参数即可避免首次正式启动时的冷启动延迟。
 	// 必须放在最前面：不写启动日志、不进单实例、不建窗口、不碰系统代理。
 	if len(os.Args) > 1 && os.Args[1] == "--prewarm" {
+		return
+	}
+	// --tun-helper：由主程序按需弹 UAC 拉起的无界面提权子进程，仅持有 Wintun 驱动与路由表。
+	// 必须早于单实例保护、AppModel 接力与 WebView2 初始化。
+	if tun.RunTUNHelper(os.Args[1:]) {
 		return
 	}
 	// 重复双击快速探活：如果已有实例运行，直接把旧主窗带到前台并退出，

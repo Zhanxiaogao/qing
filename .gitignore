@@ -45,6 +45,7 @@ Thumbs.db
 /src/core/*.json
 /src/core/internal/proxy/*.json
 **/.devices.json*.tmp-*
+**/*.bak.tmp-*
 /src/core/internal/uisrv/breakpoints.json
 /**/*.har
 

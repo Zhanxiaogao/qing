@@ -25,6 +25,7 @@ import (
 var (
 	iphlapi                   = syscall.NewLazyDLL("iphlpapi.dll")
 	getExtendedTcpTable       = iphlapi.NewProc("GetExtendedTcpTable")
+	getExtendedUdpTable       = iphlapi.NewProc("GetExtendedUdpTable")
 	kernel32                  = syscall.NewLazyDLL("kernel32.dll")
 	openProcess               = kernel32.NewProc("OpenProcess")
 	queryFullProcessImageName = kernel32.NewProc("QueryFullProcessImageNameW")
@@ -49,6 +50,7 @@ var (
 
 const (
 	tcpTableOwnerPidAll            = 5
+	udpTableOwnerPid               = 1
 	processQueryLimitedInformation = 0x1000
 	afInet                         = 2
 	afInet6                        = 23
@@ -78,6 +80,19 @@ type tcp6RowOwnerPID struct {
 	remotePort    [4]byte
 	state         uint32
 	pid           uint32
+}
+
+type udpRowOwnerPID struct {
+	localAddr uint32
+	localPort [4]byte
+	pid       uint32
+}
+
+type udp6RowOwnerPID struct {
+	localAddr    [16]byte
+	localScopeID uint32
+	localPort    [4]byte
+	pid          uint32
 }
 
 type shFileInfo struct {
@@ -350,6 +365,196 @@ func InfoByLocalPort(port int) (name string, exePath string) {
 // NameByLocalPort 只取进程名（保留旧签名）。
 func NameByLocalPort(port int) string {
 	n, _ := InfoByLocalPort(port)
+	return n
+}
+
+// ---- UDP 端口 → 进程（供 Windows TUN QUIC/UDP 归属与进程过滤使用） ----
+
+const udpSnapshotTTL = 2 * time.Second
+const udpMissTTL = 2 * time.Second
+
+var (
+	udpBuildMu sync.Mutex
+	udpSnapMu  sync.RWMutex
+	udpSnap    *tcpSnapshot
+
+	udpMissMu    sync.Mutex
+	udpMissPorts = map[int]time.Time{}
+)
+
+func udpMissed(port int) bool {
+	udpMissMu.Lock()
+	defer udpMissMu.Unlock()
+	at, ok := udpMissPorts[port]
+	if !ok {
+		return false
+	}
+	if time.Since(at) > udpMissTTL {
+		delete(udpMissPorts, port)
+		return false
+	}
+	return true
+}
+
+func udpMarkMiss(port int) {
+	udpMissMu.Lock()
+	defer udpMissMu.Unlock()
+	if len(udpMissPorts) > 4096 {
+		for p, at := range udpMissPorts {
+			if time.Since(at) > udpMissTTL {
+				delete(udpMissPorts, p)
+			}
+		}
+	}
+	udpMissPorts[port] = time.Now()
+}
+
+func currentUDPSnapshot() *tcpSnapshot {
+	udpSnapMu.RLock()
+	s := udpSnap
+	udpSnapMu.RUnlock()
+	return s
+}
+
+func storeUDPSnapshot(s *tcpSnapshot) {
+	if s == nil {
+		return
+	}
+	udpSnapMu.Lock()
+	udpSnap = s
+	udpSnapMu.Unlock()
+}
+
+func udpSnapshotNow() *tcpSnapshot {
+	if s := currentUDPSnapshot(); s != nil && time.Since(s.at) < udpSnapshotTTL {
+		return s
+	}
+	udpBuildMu.Lock()
+	defer udpBuildMu.Unlock()
+	if s := currentUDPSnapshot(); s != nil && time.Since(s.at) < udpSnapshotTTL {
+		return s
+	}
+	return buildAndStoreUDPSnapshot()
+}
+
+func rebuildUDPSnapshot() *tcpSnapshot {
+	udpBuildMu.Lock()
+	defer udpBuildMu.Unlock()
+	return buildAndStoreUDPSnapshot()
+}
+
+func buildAndStoreUDPSnapshot() *tcpSnapshot {
+	s := buildUDPSnapshot()
+	if s == nil {
+		return currentUDPSnapshot()
+	}
+	storeUDPSnapshot(s)
+	return s
+}
+
+func buildUDPSnapshot() *tcpSnapshot {
+	s := &tcpSnapshot{
+		at:    time.Now(),
+		ports: make(map[int]uint32),
+		paths: make(map[uint32]string),
+	}
+	record := func(port int, pid uint32) {
+		if port <= 0 || pid == 0 {
+			return
+		}
+		if _, exists := s.ports[port]; !exists {
+			s.ports[port] = pid
+		}
+	}
+	ok4 := appendUDPTable(afInet, func(buf []byte, n uint32) {
+		rowSize := int(unsafe.Sizeof(udpRowOwnerPID{}))
+		for i := 0; i < int(n); i++ {
+			off := 4 + i*rowSize
+			if off+rowSize > len(buf) {
+				break
+			}
+			row := (*udpRowOwnerPID)(unsafe.Pointer(&buf[off]))
+			p := int(row.localPort[0])<<8 | int(row.localPort[1])
+			record(p, row.pid)
+		}
+	})
+	ok6 := appendUDPTable(afInet6, func(buf []byte, n uint32) {
+		rowSize := int(unsafe.Sizeof(udp6RowOwnerPID{}))
+		for i := 0; i < int(n); i++ {
+			off := 4 + i*rowSize
+			if off+rowSize > len(buf) {
+				break
+			}
+			row := (*udp6RowOwnerPID)(unsafe.Pointer(&buf[off]))
+			p := int(row.localPort[0])<<8 | int(row.localPort[1])
+			record(p, row.pid)
+		}
+	})
+	if !ok4 && !ok6 {
+		return nil
+	}
+	return s
+}
+
+func appendUDPTable(family uintptr, parse func(buf []byte, n uint32)) bool {
+	var size uint32
+	r, _, _ := getExtendedUdpTable.Call(0, uintptr(unsafe.Pointer(&size)), 0, family, udpTableOwnerPid, 0)
+	if r != 122 || size == 0 {
+		return false
+	}
+	buf := make([]byte, size)
+	r, _, _ = getExtendedUdpTable.Call(uintptr(unsafe.Pointer(&buf[0])), uintptr(unsafe.Pointer(&size)), 0, family, udpTableOwnerPid, 0)
+	if r != 0 || len(buf) < 4 {
+		return false
+	}
+	n := *(*uint32)(unsafe.Pointer(&buf[0]))
+	parse(buf, n)
+	return true
+}
+
+// InfoByLocalUDPPort 返回占用指定本地 UDP 端口的进程名与可执行文件完整路径。
+func InfoByLocalUDPPort(port int) (name string, exePath string) {
+	if port <= 0 || port > 65535 {
+		return "", ""
+	}
+	s := udpSnapshotNow()
+	if s == nil {
+		return "", ""
+	}
+	if pid, ok := s.ports[port]; ok {
+		path := s.pathFor(pid)
+		return baseName(path), path
+	}
+	if udpMissed(port) {
+		return "", ""
+	}
+	s = rebuildUDPSnapshot()
+	if s == nil {
+		return "", ""
+	}
+	pid, ok := s.ports[port]
+	if !ok {
+		udpMarkMiss(port)
+		return "", ""
+	}
+	path := s.pathFor(pid)
+	return baseName(path), path
+}
+
+// InfoByLocalPortProto 按传输协议（6=TCP, 17=UDP）反查本地端口归属进程名与完整路径。
+func InfoByLocalPortProto(proto, port int) (name string, exePath string) {
+	if proto == 17 {
+		return InfoByLocalUDPPort(port)
+	}
+	return InfoByLocalPort(port)
+}
+
+// NameByLocalPortProto 按传输协议（6=TCP, 17=UDP）反查本地端口归属进程名，并登记可执行路径供图标提取。
+func NameByLocalPortProto(proto, port int) string {
+	n, p := InfoByLocalPortProto(proto, port)
+	if n != "" && p != "" {
+		RegisterApp(n, p)
+	}
 	return n
 }
 

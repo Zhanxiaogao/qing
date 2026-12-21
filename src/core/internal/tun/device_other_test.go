@@ -17,7 +17,7 @@ func TestTUN_OtherPlatformStubContract(t *testing.T) {
 	if _, _, _, err := DiscoverDefaultOutbound(); err == nil {
 		t.Fatal("DiscoverDefaultOutbound 在非 Windows 桩上应返回错误")
 	}
-	if fn := MakeOutboundControl(1); fn != nil {
+	if fn := MakeOutboundControl(1, 0); fn != nil {
 		t.Fatal("MakeOutboundControl 在非 Windows 桩上应返回 nil")
 	}
 	if dev, err := OpenWintunDevice("QingTUN"); dev != nil || err == nil {
@@ -33,7 +33,7 @@ func TestTUN_OtherPlatformStubContract(t *testing.T) {
 	if err := stubDev.Close(); err != nil {
 		t.Fatalf("WintunDevice.Close 桩不应报错: %v", err)
 	}
-	if err := ConfigureInterfaceAndRoutes("QingTUN", DefaultConfig(), 1); err == nil {
+	if err := ConfigureInterfaceAndRoutes("QingTUN", 0, DefaultConfig(), 1); err == nil {
 		t.Fatal("ConfigureInterfaceAndRoutes 桩应返回错误")
 	}
 	if err := RestoreRoutes("QingTUN", "198.18.0.1", []string{"0.0.0.0/1"}); err != nil {

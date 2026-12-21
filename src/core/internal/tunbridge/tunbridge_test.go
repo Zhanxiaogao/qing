@@ -276,3 +276,25 @@ func TestNormalizeDNSListAndCollabSelfBypass(t *testing.T) {
 		t.Fatalf("other local dev service port on desktop must still be captured")
 	}
 }
+
+func TestWindowsTUNLoopPreventionAndBypassCIDRs(t *testing.T) {
+	list := normalizeDNSList("198.18.0.1,fd18:7169:6e67::1,223.5.5.5", nil)
+	for _, ep := range list {
+		if strings.HasPrefix(ep, "198.18.") || strings.Contains(ep, "fd18:7169:6e67") {
+			t.Fatalf("Windows TUN gateway IP leaked into DNS upstreams: %v", list)
+		}
+	}
+
+	b := &Bridge{
+		bypassNets: compileBypassCIDRs([]string{"10.0.0.0/8", "192.168.0.0/16", "fe80::/10"}),
+	}
+	if !b.shouldBypassIP("192.168.31.100") {
+		t.Fatalf("expected private LAN IPv4 to match BypassCIDRs")
+	}
+	if !b.shouldBypassIP("fe80::1") {
+		t.Fatalf("expected link-local IPv6 to match BypassCIDRs")
+	}
+	if b.shouldBypassIP("1.1.1.1") {
+		t.Fatalf("expected public IPv4 NOT to match BypassCIDRs")
+	}
+}
