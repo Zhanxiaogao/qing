@@ -19,6 +19,7 @@ import (
 	"net/http"
 	"sync"
 
+	"qing/core/internal/i18n"
 	"qing/core/internal/proxy"
 )
 
@@ -110,7 +111,7 @@ func (a *Server) handleBreakpoints(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		if err := a.srv.SetBreakpointsE(st); err != nil {
-			http.Error(w, "保存断点失败: "+err.Error(), http.StatusInternalServerError)
+			http.Error(w, a.tReq(r, i18n.KeyCoreBpSaveFail, "err", err.Error()), http.StatusInternalServerError)
 			return
 		}
 		a.broadcastConfigChanged("breakpoint")
@@ -181,7 +182,7 @@ func (a *Server) handleBreakpointExtend(w http.ResponseWriter, r *http.Request) 
 	if !ok {
 		writeJSON(w, 409, map[string]string{
 			"status":  "gone",
-			"message": "该断点已不存在（可能已超时自动放行）",
+			"message": a.tReq(r, i18n.KeyCoreBpGone),
 		})
 		return
 	}
@@ -218,7 +219,7 @@ func (a *Server) handleBreakpointResolve(w http.ResponseWriter, r *http.Request)
 		// 否则用户会以为自己的修改生效了，实际请求早已按原样发出。
 		writeJSON(w, 409, map[string]string{
 			"status":  "gone",
-			"message": "该断点已不存在（可能已超时自动放行）",
+			"message": a.tReq(r, i18n.KeyCoreBpGone),
 		})
 		return
 	}

@@ -35,6 +35,7 @@ html,body{margin:0;background:var(--bg,var(--boot-bg))}
 <link rel="stylesheet" href="/web/css/tokens.css">
 <link rel="stylesheet" href="/web/css/codethemes.css">
 <link rel="stylesheet" href="/web/css/base_layout.css">
+<link rel="stylesheet" href="/web/css/qbtn.css">
 <link rel="stylesheet" href="/web/css/windows_views.css">
 <link rel="stylesheet" href="/web/css/windows_editors.css">
 <link rel="stylesheet" href="/web/css/detail_rules.css">
@@ -42,6 +43,7 @@ html,body{margin:0;background:var(--bg,var(--boot-bg))}
 <link rel="stylesheet" href="/web/css/qlist.css">
 <link rel="stylesheet" href="/web/css/rules_throttle_mcp.css">
 <link rel="stylesheet" href="/web/css/rules_hosts.css">
+<link rel="stylesheet" href="/web/css/grpc_proto.css">
 <link rel="stylesheet" href="/web/css/rules_scripts.css">
 <link rel="stylesheet" href="/web/css/qmenu_tokens.css">
 <link rel="stylesheet" href="/web/css/menus_extra.css">
@@ -83,6 +85,8 @@ html,body{margin:0;background:var(--bg,var(--boot-bg))}
       '/reverseproxy': ['reverseproxywin'],
       '/upstream': ['upstreamwin'],
       '/shortcuts': ['shortcutswin'],
+      '/grpc': ['grpcwin'],
+      '/protobuf': ['protobufwin'],
       '/codec': ['codecwin'],
       '/qr': ['qrwin'],
       '/detail': ['detailwin'],
@@ -365,7 +369,7 @@ document.addEventListener('contextmenu', function (e) { e.preventDefault(); }, f
       <input data-qsearch class="bpsearch" id="rpSearch" data-i18n-placeholder="common.search" placeholder="Search" autocomplete="off">
     </span>
     <div class="sp"></div>
-    <button class="bpbtn pri" id="rpAdd" type="button"><svg viewBox="0 0 24 24" fill="currentColor"><use href="/web/icons/sprite.svg#ic_action_add"/></svg><span data-i18n="rewrite.new_btn">New</span></button>
+    <button class="btn primary" id="rpAdd" type="button"><svg viewBox="0 0 24 24" fill="currentColor"><use href="/web/icons/sprite.svg#ic_action_add"/></svg><span data-i18n="rewrite.new_btn">New</span></button>
   </div>
   <div class="bpbody qlist-wrap">
     <table class="bptable qlist-table" data-qlist="rpBody">
@@ -579,8 +583,8 @@ document.addEventListener('contextmenu', function (e) { e.preventDefault(); }, f
     <div class="hist-head">
       <span class="hh-prefix" data-i18n="tool.history">History</span><span class="hh-value hh-mode-btn" id="histModeSwitch" data-i18n-tip="hist.mode_tip" data-tip="Switch history mode" data-i18n="cap.btn_debug">Capture</span>
       <span class="hh-spacer"></span>
-      <button class="hh-icon" id="btnHistRet" type="button" data-i18n-tip="hist.retention_tip" data-i18n-aria-label="hist.retention_tip"><svg viewBox="0 0 24 24" fill="currentColor"><use href="/web/icons/sprite.svg#ic_tool_timestamp"/></svg></button>
-      <button class="hh-icon" id="btnClearHist" type="button" data-i18n-tip="hist.clear_tip" data-i18n-aria-label="hist.clear_aria"><svg viewBox="0 0 24 24" fill="currentColor"><use href="/web/icons/sprite.svg#ic_action_delete"/></svg></button>
+      <button class="qicon sm hh-icon" id="btnHistRet" type="button" data-i18n-tip="hist.retention_tip" data-i18n-aria-label="hist.retention_tip"><svg viewBox="0 0 24 24" fill="currentColor"><use href="/web/icons/sprite.svg#ic_tool_timestamp"/></svg></button>
+      <button class="qicon sm hh-icon" id="btnClearHist" type="button" data-i18n-tip="hist.clear_tip" data-i18n-aria-label="hist.clear_aria"><svg viewBox="0 0 24 24" fill="currentColor"><use href="/web/icons/sprite.svg#ic_action_delete"/></svg></button>
     </div>
     <div class="hist-list" id="histList"></div>
   </div>
@@ -589,27 +593,31 @@ document.addEventListener('contextmenu', function (e) { e.preventDefault(); }, f
     <div class="hist-head">
       <span class="title" data-i18n="tool.stats">Traffic Stats</span>
       <span class="count" id="statsCount">-</span>
-      <button class="hist-clear" id="btnStatsExport" data-i18n-tip="stats.export_csv_tip" data-i18n="stats.export_csv">Export CSV</button>
-      <button class="hist-clear" id="btnStatsRefresh" data-i18n-tip="stats.refresh_tip" data-i18n="acert.refresh">Refresh</button>
+      <button class="btn sm u-mla" id="btnStatsExport" data-i18n-tip="stats.export_csv_tip" data-i18n="stats.export_csv">Export CSV</button>
+      <button class="btn sm" id="btnStatsRefresh" data-i18n-tip="stats.refresh_tip" data-i18n="acert.refresh">Refresh</button>
     </div>
     <div class="stats-tools">
-      <select data-qsel data-qsel-sm class="finput" id="statsBy" data-i18n-tip="stats.group_by">
-        <option value="host" data-i18n="stats.by_host">By Host</option>
-        <option value="app" data-i18n="stats.by_app">By App</option>
-        <option value="device" data-i18n="stats.by_device">By Device</option>
-        <option value="method" data-i18n="stats.by_method">By Method</option>
-        <option value="status" data-i18n="stats.by_status">By Status</option>
-        <option value="proto" data-i18n="stats.by_proto">By Protocol</option>
-        <option value="mime" data-i18n="stats.by_mime">By MIME</option>
-      </select>
-      <select data-qsel data-qsel-sm class="finput" id="statsSort" data-i18n-tip="stats.sort_by">
-        <option value="size" data-i18n="stats.sort_size">By Size</option>
-        <option value="count" data-i18n="stats.sort_count">By Count</option>
-        <option value="avg" data-i18n="stats.sort_avg">By Avg Time</option>
-        <option value="errors" data-i18n="stats.sort_errors">By Errors</option>
-        <option value="name" data-i18n="stats.sort_name">By Name</option>
-      </select>
-      <input data-qsearch class="finput" id="statsKw" type="text" data-i18n-placeholder="stats.kw_ph" placeholder="Filter groups" style="min-width:0;flex:1 1 auto">
+      <div class="qsearch-wrap stats-search">
+        <input data-qsearch class="finput" id="statsKw" type="text" data-i18n-placeholder="stats.kw_ph" placeholder="Filter groups">
+      </div>
+      <div class="stats-selects">
+        <select data-qsel data-qsel-sm class="finput" id="statsBy" data-i18n-tip="stats.group_by">
+          <option value="host" data-i18n="stats.by_host">By Host</option>
+          <option value="app" data-i18n="stats.by_app">By App</option>
+          <option value="device" data-i18n="stats.by_device">By Device</option>
+          <option value="method" data-i18n="stats.by_method">By Method</option>
+          <option value="status" data-i18n="stats.by_status">By Status</option>
+          <option value="proto" data-i18n="stats.by_proto">By Protocol</option>
+          <option value="mime" data-i18n="stats.by_mime">By MIME</option>
+        </select>
+        <select data-qsel data-qsel-sm class="finput" id="statsSort" data-i18n-tip="stats.sort_by">
+          <option value="size" data-i18n="stats.sort_size">By Size</option>
+          <option value="count" data-i18n="stats.sort_count">By Count</option>
+          <option value="avg" data-i18n="stats.sort_avg">By Avg Time</option>
+          <option value="errors" data-i18n="stats.sort_errors">By Errors</option>
+          <option value="name" data-i18n="stats.sort_name">By Name</option>
+        </select>
+      </div>
     </div>
     <div class="stats-sum" id="statsSum" data-i18n="stats.calculating">Calculating…</div>
     <div class="stats-list" id="statsList" data-sel-scope="stats-list"></div>
@@ -669,7 +677,7 @@ document.addEventListener('contextmenu', function (e) { e.preventDefault(); }, f
               <span class="badge-meta" id="reqSizeBadge" hidden>0 B</span>
               <span id="reqItcBadges" class="det-itc-badges"></span>
             </span>
-            <span class="det-more" id="reqMore" tabindex="0" role="button" data-i18n-tip="detail.more_tip" data-tip="More"><svg class="qi" viewBox="0 0 24 24" fill="currentColor"><use href="/web/icons/sprite.svg#ic_action_more"/></svg></span>
+            <span class="qicon sm det-more" id="reqMore" tabindex="0" role="button" data-i18n-tip="detail.more_tip" data-tip="More"><svg class="qi" viewBox="0 0 24 24" fill="currentColor"><use href="/web/icons/sprite.svg#ic_action_more"/></svg></span>
           </div>
         </div>
         <div class="det-wrap qd-wrap" id="reqWrap">
@@ -694,9 +702,9 @@ document.addEventListener('contextmenu', function (e) { e.preventDefault(); }, f
               </div>
               <span class="qfind-count cf-count" id="reqFindCount"></span>
               <div class="qfind-nav">
-                <button type="button" class="qfind-btn cf-btn" id="reqFindPrev" data-i18n-tip="detail.prev_tip" data-tip="Previous" data-tip-k="Shift+Enter"><svg class="qi" viewBox="0 0 24 24" fill="currentColor"><use href="/web/icons/sprite.svg#ui_arrow_up"/></svg></button>
-                <button type="button" class="qfind-btn cf-btn" id="reqFindNext" data-i18n-tip="detail.next_tip" data-tip="Next" data-tip-k="Enter"><svg class="qi" viewBox="0 0 24 24" fill="currentColor"><use href="/web/icons/sprite.svg#ui_arrow_down"/></svg></button>
-                <button type="button" class="qfind-btn cf-btn" id="reqFindClose" data-i18n-tip="common.close" data-tip="Close" data-tip-k="Esc"><svg class="qi" viewBox="0 0 24 24" fill="currentColor"><use href="/web/icons/sprite.svg#ic_close"/></svg></button>
+                <button type="button" class="qicon sm qfind-btn cf-btn" id="reqFindPrev" data-i18n-tip="detail.prev_tip" data-tip="Previous" data-tip-k="Shift+Enter"><svg class="qi" viewBox="0 0 24 24" fill="currentColor"><use href="/web/icons/sprite.svg#ui_arrow_up"/></svg></button>
+                <button type="button" class="qicon sm qfind-btn cf-btn" id="reqFindNext" data-i18n-tip="detail.next_tip" data-tip="Next" data-tip-k="Enter"><svg class="qi" viewBox="0 0 24 24" fill="currentColor"><use href="/web/icons/sprite.svg#ui_arrow_down"/></svg></button>
+                <button type="button" class="qicon sm qfind-btn cf-btn" id="reqFindClose" data-i18n-tip="common.close" data-tip="Close" data-tip-k="Esc"><svg class="qi" viewBox="0 0 24 24" fill="currentColor"><use href="/web/icons/sprite.svg#ic_close"/></svg></button>
               </div>
             </div>
           </div>
@@ -714,7 +722,7 @@ document.addEventListener('contextmenu', function (e) { e.preventDefault(); }, f
       <section class="resppane qd-pane" id="respPane" data-side="resp">
         <div class="resp-overlay" id="respOverlay" hidden>
           <div class="resp-overlay-in" id="respOverlayIn" data-sel-scope="det-resp-overlay"></div>
-          <button class="ro-close" id="respOverlayClose" type="button" data-i18n-tip="detail.close_tip" data-tip="Close details" data-tip-k="Esc"><svg class="qi" viewBox="0 0 24 24" fill="currentColor"><use href="/web/icons/sprite.svg#ic_close"/></svg></button>
+          <button class="qicon sm ro-close" id="respOverlayClose" type="button" data-i18n-tip="detail.close_tip" data-tip="Close details" data-tip-k="Esc"><svg class="qi" viewBox="0 0 24 24" fill="currentColor"><use href="/web/icons/sprite.svg#ic_close"/></svg></button>
         </div>
         <div class="subtabs qd-tabs" id="respTabs" style="display:none">
           <div class="subtab" data-stab="raw" data-i18n="detail.tab_raw">Raw</div>
@@ -736,8 +744,8 @@ document.addEventListener('contextmenu', function (e) { e.preventDefault(); }, f
               <span class="badge-meta" id="respSizeBadge" hidden>0 B</span>
               <span id="respItcBadges" class="det-itc-badges"></span>
             </span>
-            <span class="det-more" id="respMore" tabindex="0" role="button" data-i18n-tip="detail.more_tip" data-tip="More"><svg class="qi" viewBox="0 0 24 24" fill="currentColor"><use href="/web/icons/sprite.svg#ic_action_more"/></svg></span>
-            <span class="det-close" id="respTabClose" role="button" tabindex="0" data-i18n-tip="detail.close_tip" data-tip="Close details" data-tip-k="Esc"><svg class="qi" viewBox="0 0 24 24" fill="currentColor"><use href="/web/icons/sprite.svg#ic_close"/></svg></span>
+            <span class="qicon sm det-more" id="respMore" tabindex="0" role="button" data-i18n-tip="detail.more_tip" data-tip="More"><svg class="qi" viewBox="0 0 24 24" fill="currentColor"><use href="/web/icons/sprite.svg#ic_action_more"/></svg></span>
+            <span class="qicon sm det-close" id="respTabClose" role="button" tabindex="0" data-i18n-tip="detail.close_tip" data-tip="Close details" data-tip-k="Esc"><svg class="qi" viewBox="0 0 24 24" fill="currentColor"><use href="/web/icons/sprite.svg#ic_close"/></svg></span>
           </div>
         </div>
         <div class="det-wrap qd-wrap" id="respWrap">
@@ -762,9 +770,9 @@ document.addEventListener('contextmenu', function (e) { e.preventDefault(); }, f
               </div>
               <span class="qfind-count cf-count" id="respFindCount"></span>
               <div class="qfind-nav">
-                <button type="button" class="qfind-btn cf-btn" id="respFindPrev" data-i18n-tip="detail.prev_tip" data-tip="Previous" data-tip-k="Shift+Enter"><svg class="qi" viewBox="0 0 24 24" fill="currentColor"><use href="/web/icons/sprite.svg#ui_arrow_up"/></svg></button>
-                <button type="button" class="qfind-btn cf-btn" id="respFindNext" data-i18n-tip="detail.next_tip" data-tip="Next" data-tip-k="Enter"><svg class="qi" viewBox="0 0 24 24" fill="currentColor"><use href="/web/icons/sprite.svg#ui_arrow_down"/></svg></button>
-                <button type="button" class="qfind-btn cf-btn" id="respFindClose" data-i18n-tip="common.close" data-tip="Close" data-tip-k="Esc"><svg class="qi" viewBox="0 0 24 24" fill="currentColor"><use href="/web/icons/sprite.svg#ic_close"/></svg></button>
+                <button type="button" class="qicon sm qfind-btn cf-btn" id="respFindPrev" data-i18n-tip="detail.prev_tip" data-tip="Previous" data-tip-k="Shift+Enter"><svg class="qi" viewBox="0 0 24 24" fill="currentColor"><use href="/web/icons/sprite.svg#ui_arrow_up"/></svg></button>
+                <button type="button" class="qicon sm qfind-btn cf-btn" id="respFindNext" data-i18n-tip="detail.next_tip" data-tip="Next" data-tip-k="Enter"><svg class="qi" viewBox="0 0 24 24" fill="currentColor"><use href="/web/icons/sprite.svg#ui_arrow_down"/></svg></button>
+                <button type="button" class="qicon sm qfind-btn cf-btn" id="respFindClose" data-i18n-tip="common.close" data-tip="Close" data-tip-k="Esc"><svg class="qi" viewBox="0 0 24 24" fill="currentColor"><use href="/web/icons/sprite.svg#ic_close"/></svg></button>
               </div>
             </div>
           </div>
@@ -801,8 +809,8 @@ document.addEventListener('contextmenu', function (e) { e.preventDefault(); }, f
     <div class="ttl"><span class="dot"></span><span data-i18n="rewrite.list_title">Rewrite Rules</span></div>
     <label class="bpchklab"><input type="checkbox" class="rwchk" id="rwEnabled"><span data-i18n="rewrite.enable_label">Enable Rewrite</span></label>
     <div class="sp"></div>
-    <button class="bpbtn pri" id="rwNew"><svg viewBox="0 0 24 24" fill="currentColor"><use href="/web/icons/sprite.svg#ic_action_add"/></svg><span data-i18n="rewrite.new_btn">New</span></button>
-    <button class="bpbtn" id="rwMore" type="button" data-i18n-tip="rewrite.more_ops" data-tip="More actions" aria-haspopup="true" aria-expanded="false"><svg class="qi" viewBox="0 0 24 24" fill="currentColor"><use href="/web/icons/sprite.svg#ic_action_more"/></svg></button>
+    <button class="btn primary" id="rwNew"><svg viewBox="0 0 24 24" fill="currentColor"><use href="/web/icons/sprite.svg#ic_action_add"/></svg><span data-i18n="rewrite.new_btn">New</span></button>
+    <button class="qicon" id="rwMore" type="button" data-i18n-tip="rewrite.more_ops" data-tip="More actions" aria-haspopup="true" aria-expanded="false"><svg class="qi" viewBox="0 0 24 24" fill="currentColor"><use href="/web/icons/sprite.svg#ic_action_more"/></svg></button>
 <span class="bpsearchwrap">
       <svg class="bpsearchico" viewBox="0 0 24 24" fill="currentColor" width="14" height="14"><use href="/web/icons/sprite.svg#ui_search"/></svg>
       <input data-qsearch class="bpsearch" id="rwSearch" data-i18n-placeholder="common.search" placeholder="Search" autocomplete="off">
@@ -842,7 +850,7 @@ document.addEventListener('contextmenu', function (e) { e.preventDefault(); }, f
   <div class="redlg-head">
     <span class="redlg-title" id="reTitle"><span class="re-type-tag"><span class="rt-ico"><svg class="qi" viewBox="0 0 24 24" fill="currentColor"><use href="/web/icons/sprite.svg#ic_action_replace_response"/></svg></span><span data-i18n="rewrite.replace_response">Replace Response</span></span></span>
     <span class="spacer"></span>
-    <button class="redlg-x" id="reClose" data-i18n-tip="common.close_esc"><svg class="qi" viewBox="0 0 24 24" fill="currentColor"><use href="/web/icons/sprite.svg#ic_close"/></svg></button>
+    <button class="qicon sm redlg-x" id="reClose" data-i18n-tip="common.close_esc"><svg class="qi" viewBox="0 0 24 24" fill="currentColor"><use href="/web/icons/sprite.svg#ic_close"/></svg></button>
   </div>
   <div class="redlg-body">
     <div class="rule-editor">
@@ -917,6 +925,8 @@ document.addEventListener('contextmenu', function (e) { e.preventDefault(); }, f
 </div>
 
 <!-- 快捷键管理独立窗口（/shortcuts，双栏布局对齐设置窗口语言） -->
+<div id="grpcPage" class="grpc-page" hidden></div>
+<div id="protoPage" class="pb-page" hidden></div>
 <div id="scPage" hidden>
   <div class="sc-shell">
     <nav class="set-nav sc-nav" id="scNav" role="tablist" aria-label="快捷键分类" data-i18n-aria-label="htmlui.sc_categories"></nav>
@@ -933,14 +943,14 @@ document.addEventListener('contextmenu', function (e) { e.preventDefault(); }, f
           <button type="button" class="qseg-btn" data-scfilter="unbound" role="tab" aria-selected="false" data-i18n="ais.key_unset_ph">未设置</button>
         </div>
         <div class="sp"></div>
-        <button class="bpbtn" id="btnResetSc" type="button" data-i18n="htmlui.reset_all">全部重置</button>
+        <button class="btn" id="btnResetSc" type="button" data-i18n="htmlui.reset_all">全部重置</button>
       </div>
       <div class="sc-scroll" id="scScroll">
         <div class="sc-conflict-bar" id="scConflictBar" hidden>
           <span id="scConflictText"></span>
           <span class="sc-conflict-bar-acts">
-            <button type="button" class="sc-act-btn pri" id="scConflictReplace" data-i18n="htmlui.sc_replace_unbind">替换并解绑原功能</button>
-            <button type="button" class="sc-act-btn" id="scConflictCancel" data-i18n="common.cancel">取消</button>
+            <button type="button" class="btn sm primary" id="scConflictReplace" data-i18n="htmlui.sc_replace_unbind">替换并解绑原功能</button>
+            <button type="button" class="btn sm" id="scConflictCancel" data-i18n="common.cancel">取消</button>
           </span>
         </div>
         <div id="scList"></div>
@@ -1024,9 +1034,10 @@ document.addEventListener('contextmenu', function (e) { e.preventDefault(); }, f
 
 <div class="rpd" id="cfmDlg" style="width:min(320px, calc(100vw - 40px))">
   <div class="rpd-body">
-    <div id="cfmText" style="font-size:var(--fs-3);color:var(--fg);padding:0;line-height:20px;word-break:break-word"></div>
+    <div id="cfmText" style="font-size:var(--fs-3);color:var(--fg);padding:0;line-height:20px;word-break:break-word;white-space:pre-line"></div>
   </div>
   <div class="rpd-foot">
+    <button class="btn sm" id="cfmAlt" type="button" hidden></button>
     <span class="u-mla"></span>
     <button class="btn sm" id="cfmCancel" type="button" data-i18n="common.cancel">取消</button>
     <button class="btn sm danger" id="cfmOk" type="button" data-i18n="common.delete">删除</button>
@@ -1093,7 +1104,7 @@ document.addEventListener('contextmenu', function (e) { e.preventDefault(); }, f
   <div class="rpd-foot">
     <label class="rp-chk"><input type="checkbox" id="ahEnabled"><span data-i18n="up.enable_btn">启用</span></label>
     <span class="u-mla"></span>
-    <button class="btn sm pri" id="ahOk" type="button" data-i18n="common.save">保存</button>
+    <button class="btn sm primary" id="ahOk" type="button" data-i18n="common.save">保存</button>
   </div>
 </div>
 
@@ -1138,7 +1149,7 @@ document.addEventListener('contextmenu', function (e) { e.preventDefault(); }, f
   </div>
   <div class="rpd-foot">
     <button class="btn sm" id="rpCancel" type="button" data-i18n="common.cancel">取消</button>
-    <button class="btn sm pri" id="rpOk" type="button" data-i18n="da.done">完成</button>
+    <button class="btn sm primary" id="rpOk" type="button" data-i18n="da.done">完成</button>
   </div>
 </div>
 
@@ -1159,7 +1170,7 @@ document.addEventListener('contextmenu', function (e) { e.preventDefault(); }, f
     <button class="cg-ico" id="cgInfo" type="button" title="需要更多语言或网络库？" data-i18n-title="htmlui.cg_more_langs">?</button>
     <span class="cg-sp"></span>
     <button class="btn sm" id="cgCancel" type="button" data-i18n="common.cancel">取消</button>
-    <button class="btn sm pri" id="cgOk" type="button" data-i18n="common.copy">复制</button>
+    <button class="btn sm primary" id="cgOk" type="button" data-i18n="common.copy">复制</button>
   </div>
 </div>
 
@@ -1191,7 +1202,7 @@ document.addEventListener('contextmenu', function (e) { e.preventDefault(); }, f
   <div class="rpd-foot">
     <span class="rpd-hint" data-i18n="htmlui.port_restart_warn">改端口会重启监听，进行中的连接会断开</span>
     <span class="spacer u-mla"></span>
-    <button class="btn sm pri" id="portOk" type="button" data-i18n="common.save">保存</button>
+    <button class="btn sm primary" id="portOk" type="button" data-i18n="common.save">保存</button>
   </div>
 </div>
 
@@ -1207,8 +1218,8 @@ document.addEventListener('contextmenu', function (e) { e.preventDefault(); }, f
     <input class="nd-input" id="ndInput" type="text" placeholder="qing.com" autocomplete="off" spellcheck="false">
   </div>
   <div class="nd-foot">
-    <button class="nd-btn cancel" id="ndCancel" type="button" data-i18n="common.cancel">取消</button>
-    <button class="nd-btn ok" id="ndOk" type="button" disabled data-i18n="da.done">完成</button>
+    <button class="btn" id="ndCancel" type="button" data-i18n="common.cancel">取消</button>
+    <button class="btn primary" id="ndOk" type="button" disabled data-i18n="da.done">完成</button>
   </div>
 </div>
 
@@ -1219,8 +1230,8 @@ document.addEventListener('contextmenu', function (e) { e.preventDefault(); }, f
   <div class="hl-preview" id="hlPreview"></div>
   <div class="hl-list" id="hlList"></div>
   <div class="nd-foot">
-    <button class="nd-btn cancel" id="hlClose" type="button" data-i18n="common.close">关闭</button>
-    <button class="nd-btn ok" id="hlDone" type="button" data-i18n="da.done">完成</button>
+    <button class="btn" id="hlClose" type="button" data-i18n="common.close">关闭</button>
+    <button class="btn primary" id="hlDone" type="button" data-i18n="da.done">完成</button>
   </div>
 </div>
 
@@ -1266,7 +1277,7 @@ document.addEventListener('contextmenu', function (e) { e.preventDefault(); }, f
     <span id="certDlgTitle" data-i18n="htmlui.cert_dlg_title">根 CA 证书与 HTTPS 解密</span>
     <span class="cert-badge unk" id="certStateBadge" data-i18n="htmlui.checking_dots">检测中…</span>
     <span class="spacer"></span>
-    <button class="qr-close" id="btnCloseCert" type="button" aria-label="关闭" data-i18n-aria-label="common.close"><svg class="qi" viewBox="0 0 24 24" fill="currentColor"><use href="/web/icons/sprite.svg#ic_close"/></svg></button>
+    <button class="qicon sm qr-close" id="btnCloseCert" type="button" aria-label="关闭" data-i18n-aria-label="common.close"><svg class="qi" viewBox="0 0 24 24" fill="currentColor"><use href="/web/icons/sprite.svg#ic_close"/></svg></button>
   </div>
   <div class="rpd-body">
     <div class="cert-banner" id="certGateBanner" hidden><svg class="qi" viewBox="0 0 24 24" fill="currentColor"><use href="/web/icons/sprite.svg#ic_warning"/></svg>
@@ -1295,7 +1306,7 @@ document.addEventListener('contextmenu', function (e) { e.preventDefault(); }, f
         </div>
         <div class="cert-hint" id="installHint"></div>
         <div class="cert-path-row">
-          <code id="certPath" data-i18n="htmlui.loading_ascii">加载中...</code>
+          <code id="certPath">...</code>
           <button class="btn sm" id="btnCertCopyPath" type="button" data-i18n="ma.copy_path">复制路径</button>
         </div>
       </div>
@@ -1329,19 +1340,20 @@ document.addEventListener('contextmenu', function (e) { e.preventDefault(); }, f
         </div>
       </div>
 
-      <div class="cert-card">
+      <div class="cert-card" id="certExportCard">
         <div class="cert-card-title" data-i18n="htmlui.cert_export_ca">导出根 CA 证书文件</div>
         <div class="cert-actions">
           <button class="btn" id="btnDlMobileconfig" type="button" data-i18n="htmlui.cert_exp_mobileconfig">导出 .mobileconfig（iOS 推荐）</button>
-          <button class="btn" id="btnDlCrt" type="button" data-i18n="htmlui.cert_exp_crt">导出 .crt（安卓 / 通用）</button>
+          <button class="btn" id="btnDlCrt" type="button" data-i18n="htmlui.cert_exp_crt">导出 .crt（安卓 / Firefox / 通用）</button>
           <button class="btn" id="btnDlPem" type="button" data-i18n="htmlui.cert_exp_pem">导出 .pem</button>
           <button class="btn" id="btnDlZero" type="button" data-i18n="htmlui.cert_exp_dot0">导出 .0（Root 系统证书）</button>
-          <button class="btn" id="btnDlP12" type="button" data-i18n="htmlui.cert_exp_p12">导出 .p12（Firefox）</button>
+          <button class="btn" id="btnDlP12" type="button" data-i18n="htmlui.cert_exp_p12">导出 .p12（PKCS#12）</button>
         </div>
         <div class="cert-hint" id="dlHint"></div>
         <div class="cert-grid2" style="font-size:var(--fs-1);color:var(--fg2);line-height:1.75">
-          <div data-i18n-html="htmlui.html_cert_ios_steps"><b style="color:var(--fg)">iOS 步骤：</b><br>① Safari 扫码或导入 .mobileconfig（显示「未验证」属正常）<br>② VPN与设备管理（iOS 12.2–14 为描述文件与设备管理）→ 安装<br>③ 证书信任设置 → 开启完全信任；iOS 15+ 若无流量请关闭「限制 IP 地址追踪」</div>
-          <div data-i18n-html="htmlui.html_cert_android_steps"><b style="color:var(--fg)">安卓步骤：</b><br>① 扫码或导出 .crt 到手机<br>② 设置 → 安全 → 加密与凭据 → 安装 CA 证书<br>③ 若需系统级抓包，可用 Root 刷入 .0 文件</div>
+          <div class="cert-guide-item" id="certGuideIos" data-i18n-html="htmlui.html_cert_ios_steps"><b style="color:var(--fg)">iOS 步骤：</b><br>① Safari 扫码或导入 .mobileconfig（显示「未验证」属正常）<br>② VPN与设备管理（iOS 12.2–14 为描述文件与设备管理）→ 安装<br>③ 证书信任设置 → 开启完全信任；iOS 15+ 若无流量请关闭「限制 IP 地址追踪」</div>
+          <div class="cert-guide-item" id="certGuideAndroid" data-i18n-html="htmlui.html_cert_android_steps"><b style="color:var(--fg)">安卓步骤：</b><br>① 扫码或导出 .crt 到手机<br>② 设置 → 安全 → 加密与凭据 → 安装 CA 证书<br>③ 若需系统级抓包，可用 Root 刷入 .0 文件</div>
+          <div class="cert-guide-item cert-guide-ff" id="certGuideFirefox" data-i18n-html="htmlui.html_cert_firefox_steps"><b style="color:var(--fg)">Firefox 步骤：</b><br>① 点击上方「导出 .crt」保存根证书文件<br>② Firefox 设置 → 隐私与安全 → 证书 → 查看证书 → 证书颁发机构 → 导入<br>③ 勾选「信任此 CA 以标识网站」后确定（亦可开启 <code class="inline">security.enterprise_roots.enabled</code> 复用系统根证书）</div>
         </div>
       </div>
     </div>
@@ -1362,14 +1374,14 @@ document.addEventListener('contextmenu', function (e) { e.preventDefault(); }, f
           <span class="cert-card-title" data-i18n="htmlui.cert_pem_raw">证书公钥原文（PEM）</span>
           <button class="btn sm" id="btnCertCopyPem" type="button" data-i18n="htmlui.cert_copy_pem">复制 PEM</button>
         </div>
-        <pre class="code" id="certPem" style="max-height:180px;margin:0" data-i18n="htmlui.loading_ascii">加载中...</pre>
+        <pre class="code" id="certPem" style="max-height:180px;margin:0">...</pre>
       </div>
     </div>
   </div>
   <div class="rpd-foot">
     <button class="cert-force-btn" id="btnCertForceEnable" type="button" hidden data-i18n="htmlui.cert_mobile_only_force">仅抓手机流量，跳过本机安装强制开启</button>
     <span class="spacer"></span>
-    <button class="btn primary sm" id="btnCloseCertFoot" type="button" data-i18n="common.close">关闭</button>
+    <button class="btn primary sm" id="btnCloseCertFoot" type="button">关闭</button>
   </div>
 </div>
 
@@ -1415,10 +1427,10 @@ document.addEventListener('contextmenu', function (e) { e.preventDefault(); }, f
         <div class="mcp-ai-bind" id="mcpAiBind"></div>
         <div class="mcp-ai-list" id="mcpAiList"></div>
         <div class="mcp-ai-foot">
-          <button class="mcp-ai-btn" id="mcpAiRulesBtn" type="button" data-i18n="htmlui.mcp_view_ai_rules">查看 AI 规则</button>
-          <button class="mcp-ai-btn" id="mcpAiProxyBtn" type="button" data-i18n="tm.ai_port_title">AI 调试端口</button>
+          <button class="btn sm" id="mcpAiRulesBtn" type="button" data-i18n="htmlui.mcp_view_ai_rules">查看 AI 规则</button>
+          <button class="btn sm" id="mcpAiProxyBtn" type="button" data-i18n="tm.ai_port_title">AI 调试端口</button>
           <span class="sp"></span>
-          <button class="mcp-ai-btn danger" id="mcpAiClearBtn" type="button" data-i18n="htmlui.mcp_clear_ai_cfg">清空 AI 配置</button>
+          <button class="btn sm danger" id="mcpAiClearBtn" type="button" data-i18n="htmlui.mcp_clear_ai_cfg">清空 AI 配置</button>
         </div>
         <div class="mcp-ai-sess" id="mcpAiSess"></div>
       </div>
@@ -1559,8 +1571,8 @@ document.addEventListener('contextmenu', function (e) { e.preventDefault(); }, f
       <input data-qsearch class="bpsearch" id="hostsSearch" placeholder="搜索" autocomplete="off" spellcheck="false" data-i18n-placeholder="common.search">
     </span>
     <div class="sp"></div>
-    <button class="bpbtn pri" id="hostsNew" type="button" data-tip="新建 Hosts 方案" data-tip-k="Ctrl+N" data-i18n-tip="ho.dlg_new"><svg viewBox="0 0 24 24" fill="currentColor"><use href="/web/icons/sprite.svg#ic_action_add"/></svg><span data-i18n="ssl.menu_new">新建</span></button>
-    <button class="bpbtn" id="hostsMore" type="button" data-tip="更多操作" aria-haspopup="true" aria-expanded="false" data-i18n-tip="re2.more_ops"><svg class="qi" viewBox="0 0 24 24" fill="currentColor"><use href="/web/icons/sprite.svg#ic_action_more"/></svg></button>
+    <button class="btn primary" id="hostsNew" type="button" data-tip="新建 Hosts 方案" data-tip-k="Ctrl+N" data-i18n-tip="ho.dlg_new"><svg viewBox="0 0 24 24" fill="currentColor"><use href="/web/icons/sprite.svg#ic_action_add"/></svg><span data-i18n="ssl.menu_new">新建</span></button>
+    <button class="qicon" id="hostsMore" type="button" data-tip="更多操作" aria-haspopup="true" aria-expanded="false" data-i18n-tip="re2.more_ops"><svg class="qi" viewBox="0 0 24 24" fill="currentColor"><use href="/web/icons/sprite.svg#ic_action_more"/></svg></button>
   </div>
   <div class="bpbody">
     <table class="bptable rwtable qlist-table" data-qlist="hosts">
@@ -1628,7 +1640,7 @@ document.addEventListener('contextmenu', function (e) { e.preventDefault(); }, f
   <div class="qr-head">
     <span class="title" data-i18n="tb.qr">证书二维码</span>
     <span class="spacer"></span>
-    <button class="qr-close" id="btnQrClose" type="button" aria-label="关闭" data-i18n-aria-label="common.close">
+    <button class="qicon sm qr-close" id="btnQrClose" type="button" aria-label="关闭" data-i18n-aria-label="common.close">
       <svg class="qi" viewBox="0 0 24 24" fill="currentColor"><use href="/web/icons/sprite.svg#ic_close"/></svg>
     </button>
   </div>
@@ -3181,6 +3193,8 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.</pre>
 <script src="/web/js/upstream_proxy.js"></script>
 <script src="/web/js/menubar_cert_help.js"></script>
 <script src="/web/js/tool_windows.js"></script>
+<script src="/web/js/protobuf_win.js"></script>
+<script src="/web/js/grpc_win.js"></script>
 <script src="/web/js/tool_shortcuts_export.js"></script>
 <script src="/web/js/caption_theme_edx.js"></script>
 <script src="/web/js/edx_editor.js"></script>
@@ -3208,8 +3222,8 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.</pre>
     <div class="ttl"><span class="dot"></span><span data-i18n="win.title.gatewaywin">网关列表</span></div>
     <label class="bpchklab"><input type="checkbox" class="rwchk" id="gwEnabled"><span data-i18n="htmlui.gw_enable">启用网关</span></label>
     <div class="sp"></div>
-    <button class="bpbtn pri" id="gwNew"><svg viewBox="0 0 24 24" fill="currentColor"><use href="/web/icons/sprite.svg#ic_action_add"/></svg><span data-i18n="ssl.menu_new">新建</span></button>
-    <button class="bpbtn" id="gwMore" type="button" data-tip="更多操作" aria-haspopup="true" aria-expanded="false" data-i18n-tip="re2.more_ops"><svg class="qi" viewBox="0 0 24 24" fill="currentColor"><use href="/web/icons/sprite.svg#ic_action_more"/></svg></button>
+    <button class="btn primary" id="gwNew"><svg viewBox="0 0 24 24" fill="currentColor"><use href="/web/icons/sprite.svg#ic_action_add"/></svg><span data-i18n="ssl.menu_new">新建</span></button>
+    <button class="qicon" id="gwMore" type="button" data-tip="更多操作" aria-haspopup="true" aria-expanded="false" data-i18n-tip="re2.more_ops"><svg class="qi" viewBox="0 0 24 24" fill="currentColor"><use href="/web/icons/sprite.svg#ic_action_more"/></svg></button>
 
     <div class="bpsearchwrap" id="gwSearchWrap">
       <button class="bpsearchico" id="gwSearchIco" type="button" title="搜索" data-i18n-title="common.search"><svg viewBox="0 0 24 24" fill="currentColor" width="14" height="14"><use href="/web/icons/sprite.svg#ui_search"/></svg>
@@ -3241,7 +3255,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.</pre>
 <!-- 网关规则对话框 -->
 <div id="gwDlgOv"></div>
 <div id="gwDlg">
-  <div class="gwd-head"><span data-i18n="htmlui.gw_rule_title">网关规则</span><span class="sp u-flex1"></span><button class="x gwd-btn" id="gwDlgX" type="button" title="关闭" data-i18n-title="common.close"><svg class="qi" viewBox="0 0 24 24" fill="currentColor"><use href="/web/icons/sprite.svg#ic_close"/></svg></button></div>
+  <div class="gwd-head"><span data-i18n="htmlui.gw_rule_title">网关规则</span><span class="sp u-flex1"></span><button class="x qicon sm" id="gwDlgX" type="button" title="关闭" data-i18n-title="common.close"><svg class="qi" viewBox="0 0 24 24" fill="currentColor"><use href="/web/icons/sprite.svg#ic_close"/></svg></button></div>
   <div class="gwd-body">
     <div class="gwd-row"><label data-i18n="col.name">名称</label><input class="gwd-in" id="gwDlgName" placeholder="给这条规则起个名字" data-i18n-placeholder="htmlui.rule_name_ph"></div>
     <div class="gwd-row"><label data-i18n="col.level">层级</label>
@@ -3260,7 +3274,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.</pre>
     <div class="gwd-row" style="align-items:flex-start"><label data-i18n="col.cond">匹配条件</label>
       <div class="u-flex1">
         <div class="gwd-rules" id="gwDlgRules"></div>
-        <div class="u-mt8"><button class="gwd-btn" id="gwDlgAddRule" type="button" data-i18n="htmlui.gw_add_matcher">＋ 添加匹配项</button></div>
+        <div class="u-mt8"><button class="btn" id="gwDlgAddRule" type="button" data-i18n="htmlui.gw_add_matcher">＋ 添加匹配项</button></div>
       </div>
     </div>
     <div class="gwd-row"><label data-i18n="up.enable_btn">启用</label><label class="bpchklab"><input type="checkbox" class="rwchk" id="gwDlgEnabled"><span data-i18n="htmlui.gw_enable_rule">启用这条规则</span></label></div>
@@ -3270,8 +3284,8 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.</pre>
   <div class="gwd-hint" id="gwDlgHint" data-i18n-html="htmlui.html_gw_hint">提示：匹配项支持通配符 <b>*</b> 与 <b>?</b>（如 <b>*github.com*</b>）；IP 规则写字面量或网段（如 <b>192.168.1.0/24</b>）；留空＝匹配任意。</div>
   <div class="gwd-foot">
     <div class="sp"></div>
-    <button class="gwd-btn" id="gwDlgCancel" type="button" data-i18n="common.cancel">取消</button>
-    <button class="gwd-btn pri" id="gwDlgSave" type="button" data-i18n="common.save">保存</button>
+    <button class="btn" id="gwDlgCancel" type="button" data-i18n="common.cancel">取消</button>
+    <button class="btn primary" id="gwDlgSave" type="button" data-i18n="common.save">保存</button>
   </div>
 </div>
 
@@ -3282,8 +3296,8 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.</pre>
     <div class="ttl"><span class="dot"></span><span data-i18n="win.title.bpwin">断点列表</span></div>
     <label class="bpchklab"><input type="checkbox" class="rwchk" id="bpEnabled"><span data-i18n="htmlui.bp_enable">启用断点</span></label>
     <div class="sp"></div>
-    <button class="bpbtn pri" id="bpNew"><svg viewBox="0 0 24 24" fill="currentColor"><use href="/web/icons/sprite.svg#ic_action_add"/></svg><span data-i18n="ssl.menu_new">新建</span></button>
-    <button class="bpbtn" id="bpMore" type="button" data-tip="更多操作" aria-haspopup="true" aria-expanded="false" data-i18n-tip="re2.more_ops"><svg class="qi" viewBox="0 0 24 24" fill="currentColor"><use href="/web/icons/sprite.svg#ic_action_more"/></svg></button>
+    <button class="btn primary" id="bpNew"><svg viewBox="0 0 24 24" fill="currentColor"><use href="/web/icons/sprite.svg#ic_action_add"/></svg><span data-i18n="ssl.menu_new">新建</span></button>
+    <button class="qicon" id="bpMore" type="button" data-tip="更多操作" aria-haspopup="true" aria-expanded="false" data-i18n-tip="re2.more_ops"><svg class="qi" viewBox="0 0 24 24" fill="currentColor"><use href="/web/icons/sprite.svg#ic_action_more"/></svg></button>
 
     <!-- （照图）：一体式搜索框 —— 放大镜图标在框内左侧，不再另放按钮（先前两者会重叠）。 -->
     <span class="bpsearchwrap">
@@ -3328,13 +3342,13 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.</pre>
           <span class="m" id="bpExecMethod"></span>
           <span class="req" id="bpExecUrl"></span>
           <span class="bpbadge" id="bpExecTimer"></span>
-          <button class="bpbtn" id="bpExecExtend" title="延长 60 秒（单条最多累计 5 分钟）" data-i18n-title="htmlui.bp_extend_tip" data-i18n="htmlui.bp_extend">延长</button>
-          <button class="bpbtn" id="bpExecContinue" title="按原样放行，不应用草稿里的修改" data-i18n-title="htmlui.bp_continue_tip" data-i18n="htmlui.bp_continue">继续</button>
-          <button class="bpbtn" id="bpExecAbort" title="中止并断开连接（模拟网络中断，不回任何状态码）" data-i18n-title="htmlui.bp_abort_tip" data-i18n="htmlui.bp_abort">中止</button>
-          <button class="bpbtn" id="bpExecContinueAll" title="所有待办按原样放行，不应用修改" style="margin-left:10px" data-i18n-title="htmlui.bp_continue_all_tip" data-i18n="htmlui.bp_continue_all">全部继续</button>
-          <button class="bpbtn" id="bpExecRunAll" title="对所有待办按各自草稿提交（Alt+Shift+Enter）" data-i18n-title="htmlui.bp_exec_all_tip" data-i18n="htmlui.bp_exec_all">全部执行</button>
-          <button class="bpbtn" id="bpExecAbortAll" title="中止所有待办并丢弃草稿（Alt+Shift+Esc）" data-i18n-title="htmlui.bp_abort_all_tip" data-i18n="htmlui.bp_abort_all">全部中止</button>
-          <button class="bpbtn pri" id="bpExecRun" data-i18n="term.run">执行</button>
+          <button class="btn" id="bpExecExtend" title="延长 60 秒（单条最多累计 5 分钟）" data-i18n-title="htmlui.bp_extend_tip" data-i18n="htmlui.bp_extend">延长</button>
+          <button class="btn" id="bpExecContinue" title="按原样放行，不应用草稿里的修改" data-i18n-title="htmlui.bp_continue_tip" data-i18n="htmlui.bp_continue">继续</button>
+          <button class="btn" id="bpExecAbort" title="中止并断开连接（模拟网络中断，不回任何状态码）" data-i18n-title="htmlui.bp_abort_tip" data-i18n="htmlui.bp_abort">中止</button>
+          <button class="btn" id="bpExecContinueAll" title="所有待办按原样放行，不应用修改" style="margin-left:10px" data-i18n-title="htmlui.bp_continue_all_tip" data-i18n="htmlui.bp_continue_all">全部继续</button>
+          <button class="btn" id="bpExecRunAll" title="对所有待办按各自草稿提交（Alt+Shift+Enter）" data-i18n-title="htmlui.bp_exec_all_tip" data-i18n="htmlui.bp_exec_all">全部执行</button>
+          <button class="btn" id="bpExecAbortAll" title="中止所有待办并丢弃草稿（Alt+Shift+Esc）" data-i18n-title="htmlui.bp_abort_all_tip" data-i18n="htmlui.bp_abort_all">全部中止</button>
+          <button class="btn primary" id="bpExecRun" data-i18n="term.run">执行</button>
         </div>
         <div class="bpexec-note" id="bpExecNote"></div>
       </div>
@@ -3390,8 +3404,8 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.</pre>
       </div>
     </div>
     <div class="bpdlg-f">
-      <button class="bpbtn" id="bpDlgCancel" data-i18n="common.cancel">取消</button>
-      <button class="bpbtn pri" id="bpDlgOk" data-i18n="common.save">保存</button>
+      <button class="btn" id="bpDlgCancel" data-i18n="common.cancel">取消</button>
+      <button class="btn primary" id="bpDlgOk" data-i18n="common.save">保存</button>
     </div>
   </div>
 </div>
@@ -3408,8 +3422,8 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.</pre>
       <div id="bpPartBody"></div>
     </div>
     <div class="bpdlg-f">
-      <button class="bpbtn" id="bpPartCancel" data-i18n="common.cancel">取消</button>
-      <button class="bpbtn pri" id="bpPartOk" data-i18n="common.save">保存</button>
+      <button class="btn" id="bpPartCancel" data-i18n="common.cancel">取消</button>
+      <button class="btn primary" id="bpPartOk" data-i18n="common.save">保存</button>
     </div>
   </div>
 </div>
@@ -3427,9 +3441,9 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.</pre>
       <input data-qsearch class="bpsearch" id="sslSearch" placeholder="搜索" autocomplete="off" data-i18n-placeholder="common.search">
     </span>
     <div class="sp"></div>
-    <button class="bpbtn pri" id="sslNew"><svg viewBox="0 0 24 24" fill="currentColor"><use href="/web/icons/sprite.svg#ic_action_add"/></svg><span data-i18n="ssl.menu_new">新建</span></button>
-    <button class="bpbtn danger" id="sslAutoBypassClear" type="button" hidden data-i18n="ssl.clear_all_btn">清空全部</button>
-    <button class="bpbtn" id="sslMore" type="button" data-tip="更多操作" aria-haspopup="true" aria-expanded="false" data-i18n-tip="re2.more_ops"><svg class="qi" viewBox="0 0 24 24" fill="currentColor"><use href="/web/icons/sprite.svg#ic_action_more"/></svg></button>
+    <button class="btn primary" id="sslNew"><svg viewBox="0 0 24 24" fill="currentColor"><use href="/web/icons/sprite.svg#ic_action_add"/></svg><span data-i18n="ssl.menu_new">新建</span></button>
+    <button class="btn danger" id="sslAutoBypassClear" type="button" hidden data-i18n="ssl.clear_all_btn">清空全部</button>
+    <button class="qicon" id="sslMore" type="button" data-tip="更多操作" aria-haspopup="true" aria-expanded="false" data-i18n-tip="re2.more_ops"><svg class="qi" viewBox="0 0 24 24" fill="currentColor"><use href="/web/icons/sprite.svg#ic_action_more"/></svg></button>
   </div>
   <div class="ssl-pane bpbody" id="sslPoliciesPane" data-ssl-pane="policies">
     <table class="bptable rwtable qlist-table" data-qlist="sslRows">
@@ -3513,8 +3527,8 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.</pre>
       </div>
     </div>
     <div class="bpdlg-f">
-      <button class="bpbtn" id="sslDlgCancel" data-i18n="common.cancel">取消</button>
-      <button class="bpbtn pri" id="sslDlgOk" data-i18n="common.save">保存</button>
+      <button class="btn" id="sslDlgCancel" data-i18n="common.cancel">取消</button>
+      <button class="btn primary" id="sslDlgOk" data-i18n="common.save">保存</button>
     </div>
   </div>
 </div>
@@ -3536,8 +3550,8 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.</pre>
           <input data-qsearch class="bpsearch" id="upSearch" placeholder="搜索名称 / 地址 / 规则" autocomplete="off" data-i18n-placeholder="htmlui.up_search_ph">
         </span>
         <div class="sp"></div>
-        <button class="bpbtn" type="button" id="upDetect" data-i18n="htmlui.up_detect_local">探测本机</button>
-        <button class="bpbtn pri" type="button" id="upNew"><svg viewBox="0 0 24 24" fill="currentColor"><use href="/web/icons/sprite.svg#ic_action_add"/></svg><span data-i18n="ssl.menu_new">新建</span></button>
+        <button class="btn" type="button" id="upDetect" data-i18n="htmlui.up_detect_local">探测本机</button>
+        <button class="btn primary" type="button" id="upNew"><svg viewBox="0 0 24 24" fill="currentColor"><use href="/web/icons/sprite.svg#ic_action_add"/></svg><span data-i18n="ssl.menu_new">新建</span></button>
       </div>
       <div class="bpbody">
         <table class="bptable rwtable qlist-table" data-qlist="upRows">
@@ -3607,11 +3621,11 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.</pre>
     </div>
     <div class="bpdlg-f">
       <div class="up-dlg-test">
-        <button class="bpbtn" type="button" id="upDlgTest" data-i18n="up.test_conn">测试连接</button>
+        <button class="btn" type="button" id="upDlgTest" data-i18n="up.test_conn">测试连接</button>
         <span class="up-dlg-test-msg" id="upDlgTestMsg"></span>
       </div>
-      <button class="bpbtn" type="button" id="upDlgCancel" data-i18n="common.cancel">取消</button>
-      <button class="bpbtn pri" type="button" id="upDlgOk" data-i18n="common.save">保存</button>
+      <button class="btn" type="button" id="upDlgCancel" data-i18n="common.cancel">取消</button>
+      <button class="btn primary" type="button" id="upDlgOk" data-i18n="common.save">保存</button>
     </div>
   </div>
 </div>
@@ -3636,8 +3650,8 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.</pre>
       </div>
     </div>
     <div class="bpdlg-f">
-      <button class="bpbtn" type="button" id="upDetectRefresh" data-i18n="htmlui.up_detect_again">重新探测</button>
-      <button class="bpbtn" type="button" id="upDetectClose" data-i18n="common.close">关闭</button>
+      <button class="btn" type="button" id="upDetectRefresh" data-i18n="htmlui.up_detect_again">重新探测</button>
+      <button class="btn" type="button" id="upDetectClose" data-i18n="common.close">关闭</button>
     </div>
   </div>
 </div>
@@ -3658,8 +3672,8 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.</pre>
     <div class="bpdlg-h"><span id="bpPromptTitle" data-i18n="qr.input">输入</span><span class="x" id="bpPromptX"><svg class="qi" viewBox="0 0 24 24" fill="currentColor"><use href="/web/icons/sprite.svg#ic_close"/></svg></span></div>
     <div class="bpdlg-b"><input class="bpinput" id="bpPromptVal" autocomplete="off"></div>
     <div class="bpdlg-f">
-      <button class="bpbtn" id="bpPromptCancel" data-i18n="common.cancel">取消</button>
-      <button class="bpbtn pri" id="bpPromptOk" data-i18n="rs.ok_btn">确定</button>
+      <button class="btn" id="bpPromptCancel" data-i18n="common.cancel">取消</button>
+      <button class="btn primary" id="bpPromptOk" data-i18n="rs.ok_btn">确定</button>
     </div>
   </div>
 </div>
@@ -3671,7 +3685,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.</pre>
     <div class="qrp-row">
       <span class="qrp-lbl" data-i18n="qr.input">输入</span>
       <span class="qrp-sp"></span>
-      <button class="qrp-icon" id="qwCopy" type="button" title="复制" data-i18n-title="common.copy">
+      <button class="qicon sm qrp-icon" id="qwCopy" type="button" title="复制" data-i18n-title="common.copy">
         <svg viewBox="0 0 24 24" fill="currentColor"><use href="/web/icons/sprite.svg#ic_action_copy"/></svg>
       </button>
     </div>
@@ -3682,13 +3696,13 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.</pre>
     <div class="qrp-row">
       <span class="qrp-lbl" data-i18n="qr.ecc">容错级别</span>
       <select data-qsel class="qrp-sel" id="qwEcc">
-        <option value="L">Low</option>
-        <option value="M" selected>Medium</option>
-        <option value="Q">Quartile</option>
-        <option value="H">High</option>
+        <option value="L" data-i18n="qr.ecc_l">低 (L)</option>
+        <option value="M" selected data-i18n="qr.ecc_m">中 (M)</option>
+        <option value="Q" data-i18n="qr.ecc_q">较高 (Q)</option>
+        <option value="H" data-i18n="qr.ecc_h">高 (H)</option>
       </select>
       <span class="qrp-sp"></span>
-      <button class="qrp-icon" id="qwDown" type="button" title="保存二维码" data-i18n-title="qr.save">
+      <button class="qicon sm qrp-icon" id="qwDown" type="button" title="保存二维码" data-i18n-title="qr.save">
         <svg viewBox="0 0 24 24" fill="currentColor"><use href="/web/icons/sprite.svg#ic_action_download"/></svg>
       </button>
     </div>
@@ -3708,9 +3722,9 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.</pre>
       <svg class="ai-ctxcaret" viewBox="0 0 24 24" fill="currentColor"><use href="/web/icons/sprite.svg#ui_chevron_down"/></svg>
     </button>
     <span class="sp"></span>
-    <button class="ai-btn" id="aiNewChatBtn" type="button" title="清空聊天并开始新对话" data-i18n-title="htmlui.ai_new_chat_tip" data-i18n="aic.new_chat_btn">新建对话</button>
-    <button class="ai-btn" id="aiHistoryBtn" type="button" title="查看历史对话记录" data-i18n-title="htmlui.ai_hist_tip" data-i18n="menu.view.history">历史</button>
-    <button class="ai-btn" id="aiSettingsBtn" type="button" title="打开 AI 设置" data-i18n-title="htmlui.ai_open_set_tip"><svg viewBox="0 0 24 24" fill="currentColor" width="15" height="15"><use href="/web/icons/sprite.svg#ic_tab_settings"/></svg>
+    <button class="btn" id="aiNewChatBtn" type="button" title="清空聊天并开始新对话" data-i18n-title="htmlui.ai_new_chat_tip" data-i18n="aic.new_chat_btn">新建对话</button>
+    <button class="btn" id="aiHistoryBtn" type="button" title="查看历史对话记录" data-i18n-title="htmlui.ai_hist_tip" data-i18n="menu.view.history">历史</button>
+    <button class="qicon" id="aiSettingsBtn" type="button" title="打开 AI 设置" data-i18n-title="htmlui.ai_open_set_tip"><svg viewBox="0 0 24 24" fill="currentColor" width="15" height="15"><use href="/web/icons/sprite.svg#ic_tab_settings"/></svg>
     </button>
   </div>
 
@@ -3719,7 +3733,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.</pre>
     <div class="ai-chips" id="aiChips"></div>
     <div class="ai-ctxbar">
       <span class="sp"></span>
-      <button class="ai-btn" id="aiCtxClear" type="button" data-i18n="jank.clear_btn">Clear</button>
+      <button class="btn sm" id="aiCtxClear" type="button" data-i18n="jank.clear_btn">Clear</button>
     </div>
   </div>
 
@@ -3743,7 +3757,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.</pre>
       <div class="amp-add">
         <select data-qsel data-qsel-sm class="ai-sel" id="aiModelAddPf" title="添加到哪个接入点" data-i18n-title="htmlui.ai_target_ep_aria"></select>
         <input id="aiModelAddInput" placeholder="手动添加模型名" autocomplete="off" spellcheck="false" data-i18n-placeholder="htmlui.ai_add_model_manual_ph">
-        <button class="ai-btn" id="aiModelAddBtn" type="button" data-i18n="ho.btn_add">添加</button>
+        <button class="btn" id="aiModelAddBtn" type="button" data-i18n="ho.btn_add">添加</button>
       </div>
     </div>
     <div class="ai-queue-bar" id="aiQueueBar" hidden>
@@ -3757,7 +3771,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.</pre>
     <div class="ai-box">
       <textarea id="aiInput" rows="1" placeholder="输入问题或任务…（Enter 发送 / Shift+Enter 换行）" spellcheck="false" data-i18n-placeholder="htmlui.ai_input_ph"></textarea>
       <div class="ai-ctrl">
-        <button class="ai-btn ai-plus" id="aiPlusBtn" type="button" title="添加附件 / 模板" aria-haspopup="true" aria-expanded="false" data-i18n-title="htmlui.ai_attach_tip">＋</button>
+        <button class="qicon ai-plus" id="aiPlusBtn" type="button" title="添加附件 / 模板" aria-haspopup="true" aria-expanded="false" data-i18n-title="htmlui.ai_attach_tip">＋</button>
         <div class="ai-plusmenu" id="aiPlusMenu" hidden>
           <button class="ai-plusitem" id="aiAttachBtn" type="button" title="选择图片（也可 Ctrl+V 粘贴 / 拖拽到窗口）" data-i18n-title="htmlui.ai_pick_img_tip">
             <span class="tx" data-i18n="aic.tag_image">图片</span>
@@ -3769,24 +3783,28 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.</pre>
           <div class="ai-plussec" id="aiPlusTpls" hidden></div>
         </div>
         <input type="file" id="aiFile" accept="image/*" multiple style="display:none">
-        <button class="ai-btn ai-modelbtn" id="aiModelBtn" type="button" title="选择模型" aria-haspopup="dialog" aria-controls="aiModelPop" aria-expanded="false" data-i18n-title="aic.pick_model">
+        <button class="ai-modelbtn" id="aiModelBtn" type="button" title="选择模型" aria-haspopup="dialog" aria-controls="aiModelPop" aria-expanded="false" data-i18n-title="aic.pick_model">
           <span id="aiModelName" data-i18n="aic.no_model_cfg">未配置模型</span>
           <svg class="ai-ctxcaret" viewBox="0 0 24 24" fill="currentColor"><use href="/web/icons/sprite.svg#ui_chevron_down"/></svg>
         </button>
-        <span class="ai-lbl" id="aiEffortLbl" data-i18n="aic.tag_reasoning">思考</span>
-        <select data-qsel data-qsel-sm class="ai-sel" id="aiEffort" title="思考档位（取自上游模型元数据）" data-i18n-title="htmlui.ai_effort_tip"><option value="" data-i18n="ais.follow_upstream">跟随上游</option></select>
-        <span class="ai-lbl" data-i18n="htmlui.ai_perm_short">权限</span>
-        <select data-qsel data-qsel-sm class="ai-sel" id="aiPerm" title="权限档" data-i18n-title="htmlui.ai_perm_aria">
-          <option value="readonly" data-i18n="htmlui.perm_readonly">只读</option>
-          <option value="approve" data-i18n="re2.tab_auth">授权</option>
-          <option value="full" data-i18n="htmlui.perm_full">完全</option>
-        </select>
+        <span class="ai-ctrl-grp" id="aiEffortGrp">
+          <span class="ai-lbl" id="aiEffortLbl" data-i18n="aic.tag_reasoning">思考</span>
+          <select data-qsel data-qsel-sm class="ai-sel" id="aiEffort" title="思考档位（取自上游模型元数据）" data-i18n-title="htmlui.ai_effort_tip"><option value="" data-i18n="ais.follow_upstream">跟随上游</option></select>
+        </span>
+        <span class="ai-ctrl-grp">
+          <span class="ai-lbl" data-i18n="htmlui.ai_perm_short">权限</span>
+          <select data-qsel data-qsel-sm class="ai-sel" id="aiPerm" title="权限档" data-i18n-title="htmlui.ai_perm_aria">
+            <option value="readonly" data-i18n="htmlui.perm_readonly">只读</option>
+            <option value="approve" data-i18n="re2.tab_auth">授权</option>
+            <option value="full" data-i18n="htmlui.perm_full">完全</option>
+          </select>
+        </span>
         <span class="sp"></span>
         <div class="ai-sendmode-wrap" id="aiSendModeWrap" hidden>
           <button class="btn sm ai-sendmode-btn" id="aiSendModeBtn" type="button" data-tip="切换本次发送模式（排队等待 / 立即插队）" data-i18n-tip="htmlui.ai_send_mode_tip" data-i18n="aih.mode_queue">排队</button>
         </div>
-        <button class="ai-btn pri ai-sendbtn" id="aiSendBtn" type="button" disabled data-i18n="fa.send">发送</button>
-        <button class="ai-btn danger ai-stopbtn" id="aiStopBtn" type="button" disabled data-i18n="htmlui.stop_lbl">停止</button>
+        <button class="btn sm primary ai-sendbtn" id="aiSendBtn" type="button" disabled data-i18n="fa.send">发送</button>
+        <button class="btn sm danger ai-stopbtn" id="aiStopBtn" type="button" disabled data-i18n="htmlui.stop_lbl">停止</button>
       </div>
     </div>
     <div class="ai-foot"><span id="aiUsage"></span><span class="sp"></span><span id="aiStatus" data-i18n="aic.ready">就绪</span></div>
@@ -3799,9 +3817,9 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.</pre>
       <span class="ai-hist-lbl" data-i18n="menu.view.history">历史</span>
       <select data-qsel data-qsel-sm class="ai-sel" id="aiHistDates" title="日期" data-i18n-title="htmlui.date_lbl"></select>
       <span class="sp"></span>
-      <button class="ai-btn danger" id="aiHistClear" type="button" data-i18n="htmlui.ai_clear_day">清空当天</button>
-      <button class="ai-btn danger" id="aiHistClearAll" type="button" data-i18n="ssl.clear_all_btn">清空全部</button>
-      <button class="ai-btn" id="aiHistClose" type="button" data-i18n="common.close">关闭</button>
+      <button class="btn sm danger" id="aiHistClear" type="button" data-i18n="htmlui.ai_clear_day">清空当天</button>
+      <button class="btn sm danger" id="aiHistClearAll" type="button" data-i18n="ssl.clear_all_btn">清空全部</button>
+      <button class="btn sm" id="aiHistClose" type="button" data-i18n="common.close">关闭</button>
     </div>
     <div class="ai-hist-note" id="aiHistNote" hidden></div>
     <div class="ai-hist-list" id="aiHistList"></div>
@@ -3818,8 +3836,8 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.</pre>
     <div class="bptabs" id="itcTabs"></div>
     <label class="bpchklab"><input type="checkbox" class="bpchk" id="itcEnabled"><span data-i18n="up.enable_btn">启用</span></label>
     <div class="sp"></div>
-    <button class="bpbtn pri" id="itcNew"><svg viewBox="0 0 24 24" fill="currentColor"><use href="/web/icons/sprite.svg#ic_action_add"/></svg><span data-i18n="ssl.menu_new">新建</span></button>
-    <button class="bpbtn" id="itcMore" type="button" data-tip="更多操作" aria-haspopup="true" aria-expanded="false" data-i18n-tip="re2.more_ops"><svg class="qi" viewBox="0 0 24 24" fill="currentColor"><use href="/web/icons/sprite.svg#ic_action_more"/></svg></button>
+    <button class="btn primary" id="itcNew"><svg viewBox="0 0 24 24" fill="currentColor"><use href="/web/icons/sprite.svg#ic_action_add"/></svg><span data-i18n="ssl.menu_new">新建</span></button>
+    <button class="qicon" id="itcMore" type="button" data-tip="更多操作" aria-haspopup="true" aria-expanded="false" data-i18n-tip="re2.more_ops"><svg class="qi" viewBox="0 0 24 24" fill="currentColor"><use href="/web/icons/sprite.svg#ic_action_more"/></svg></button>
 <span class="bpsearchwrap">
       <svg class="bpsearchico" viewBox="0 0 24 24" fill="currentColor" width="14" height="14"><use href="/web/icons/sprite.svg#ui_search"/></svg>
       <input data-qsearch class="bpsearch" id="itcSearch" placeholder="搜索" autocomplete="off" data-i18n-placeholder="common.search">
@@ -3922,9 +3940,9 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.</pre>
       </div>
     </div>
     <div class="bpdlg-f">
-      <button class="bpbtn" id="itcDlgDel" style="margin-right:auto;display:none" data-i18n="common.delete">删除</button>
-      <button class="bpbtn" id="itcDlgCancel" data-i18n="common.cancel">取消</button>
-      <button class="bpbtn pri" id="itcDlgOk" data-i18n="common.save">保存</button>
+      <button class="btn" id="itcDlgDel" style="margin-right:auto;display:none" data-i18n="common.delete">删除</button>
+      <button class="btn" id="itcDlgCancel" data-i18n="common.cancel">取消</button>
+      <button class="btn primary" id="itcDlgOk" data-i18n="common.save">保存</button>
     </div>
   </div>
 </div>
@@ -3936,8 +3954,8 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.</pre>
     <div class="bpdlg-h"><span id="itcPromptTitle" data-i18n="qr.input">输入</span><span class="x" id="itcPromptX"><svg class="qi" viewBox="0 0 24 24" fill="currentColor"><use href="/web/icons/sprite.svg#ic_close"/></svg></span></div>
     <div class="bpdlg-b"><input class="bpinput" id="itcPromptVal" autocomplete="off"></div>
     <div class="bpdlg-f">
-      <button class="bpbtn" id="itcPromptCancel" data-i18n="common.cancel">取消</button>
-      <button class="bpbtn pri" id="itcPromptOk" data-i18n="rs.ok_btn">确定</button>
+      <button class="btn" id="itcPromptCancel" data-i18n="common.cancel">取消</button>
+      <button class="btn primary" id="itcPromptOk" data-i18n="rs.ok_btn">确定</button>
     </div>
   </div>
 </div>
@@ -3999,6 +4017,7 @@ window.QApp = {
 <script src="/rest.js"></script>
 <script src="/web/js/rest_editor.js"></script>
 <script src="/web/js/rest_response.js"></script>
+<script src="/web/js/rest_ws.js"></script>
 <script src="/web/js/rest_sidebar.js"></script>
 </body>
 </html>

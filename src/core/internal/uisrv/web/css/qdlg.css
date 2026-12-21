@@ -47,21 +47,7 @@ body.surface-transitioning.aiwin .ai-hist{
              -webkit-backdrop-filter var(--m-base) var(--ease-enter),
              backdrop-filter var(--m-base) var(--ease-enter);
 }
-/* 玻璃浮层 / 弹窗内的标准次按钮在液态玻璃档自动呈现通透高光质感，简约实体档随令牌退回极简扁平 */
-:is(.rpd, .redlg, .namedlg, .cgdlg, .bpdlg, .thdlg, #gwDlg, .qr-dialog, .cp-box, #qdDecodePopover, #qdIpPopover, #qkvOverlay, .thdev-pop, body.aiwin .ai-hist) :is(.btn:not(.primary):not(.pri):not(.danger), .bpbtn:not(.pri):not(.ghost), .cbtn:not(.primary):not(.icon), .gwd-btn:not(.pri), .nd-btn:not(.ok)){
-  background:var(--btn-glass-bg);
-  border-color:var(--btn-glass-bd);
-  box-shadow:var(--btn-glass-sh);
-}
-:is(.rpd, .redlg, .namedlg, .cgdlg, .bpdlg, .thdlg, #gwDlg, .qr-dialog, .cp-box, #qdDecodePopover, #qdIpPopover, #qkvOverlay, .thdev-pop, body.aiwin .ai-hist) :is(.btn:not(.primary):not(.pri):not(.danger), .bpbtn:not(.pri):not(.ghost), .cbtn:not(.primary):not(.icon), .gwd-btn:not(.pri), .nd-btn:not(.ok)):not(:disabled):not([aria-disabled="true"]):hover{
-  background:var(--btn-glass-bg-hover);
-  border-color:var(--btn-glass-bd-hover);
-  box-shadow:var(--btn-glass-sh-hover);
-}
-:is(.rpd, .redlg, .namedlg, .cgdlg, .bpdlg, .thdlg, #gwDlg, .qr-dialog, .cp-box, #qdDecodePopover, #qdIpPopover, #qkvOverlay, .thdev-pop, body.aiwin .ai-hist) :is(.btn:not(.primary):not(.pri):not(.danger), .bpbtn:not(.pri):not(.ghost), .cbtn:not(.primary):not(.icon), .gwd-btn:not(.pri), .nd-btn:not(.ok)):not(:disabled):not([aria-disabled="true"]):active{
-  background:var(--btn-glass-bg-active);
-  box-shadow:var(--btn-glass-sh-active);
-}
+/* 玻璃浮层内标准次按钮与独立窗降级规则已收口至 web/css/qbtn.css */
 .toast{
   color:var(--fg);
   contain:paint;
@@ -126,14 +112,6 @@ body.dynassistwin #reDynAssistDlg{
   --glass-card-bg:var(--bg2);
   --glass-sub-bg:var(--bg);
   --glass-div:var(--line);
-  --btn-glass-bg:var(--btn-bg);
-  --btn-glass-bg-hover:var(--btn-bg-hover);
-  --btn-glass-bg-active:var(--btn-bg-active);
-  --btn-glass-bd:var(--btn-bd);
-  --btn-glass-bd-hover:var(--btn-bd-hover);
-  --btn-glass-sh:var(--btn-sh);
-  --btn-glass-sh-hover:var(--btn-sh-hover);
-  --btn-glass-sh-active:var(--btn-sh-active);
   background-color:var(--bg);
   background-image:none;
   -webkit-backdrop-filter:none;

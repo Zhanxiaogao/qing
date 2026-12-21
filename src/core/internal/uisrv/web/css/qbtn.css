@@ -1,0 +1,133 @@
+/* ============================================================
+   统一按钮系统唯一真源（SSOT）
+   双基类契约：
+   1) .btn   —— 实体 / 幽灵文字按钮（默认 28px，.sm 24px；修饰符 .primary / .danger / .ghost）
+   2) .qicon —— 纯图标 / 关闭 / 更多按钮（默认 28×28，.sm 24×24；顶栏 .tb-group .qicon 保留 32×32 特化）
+   红线：
+   - 禁在 qbtn.css 与 tokens.css 之外另引 --btn-bg* / --btn-pri-bg* / --btn-glass-bg* 造按钮。
+   - :hover / :active 禁 filter、禁 scale、禁 display 切换，仅过渡颜色/边框/阴影。
+   - .btn.danger 默认态与普通 .btn 一致，仅悬停/按压态呈现危险红反馈。
+   ============================================================ */
+
+/* ---------- 1. .btn 基类与修饰符 ---------- */
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:6px;
+  height:28px;padding:0 11px;box-sizing:border-box;
+  border-radius:var(--r-md);border:1px solid var(--btn-bd);
+  background:var(--btn-bg);box-shadow:var(--btn-sh);
+  color:var(--fg);font:inherit;font-size:var(--fs-2);line-height:1.35;
+  cursor:pointer;white-space:nowrap;flex:0 0 auto;
+  -webkit-user-select:none;user-select:none;
+  transition:background-color var(--m-micro) var(--ease-enter),border-color var(--m-micro) var(--ease-enter),color var(--m-micro) var(--ease-enter),box-shadow var(--m-micro) var(--ease-enter);
+}
+.btn[hidden]{display:none}
+.btn svg{width:var(--ico-xs);height:var(--ico-xs);display:block;flex:0 0 auto}
+.btn .qi{vertical-align:middle;display:block}
+.btn.sm{height:24px;padding:0 9px;font-size:var(--fs-1);border-radius:var(--r-md);gap:5px}
+
+.btn:not(:disabled):not([aria-disabled="true"]):hover{
+  background:var(--btn-bg-hover);border-color:var(--btn-bd-hover);box-shadow:var(--btn-sh-hover);color:var(--fg);
+}
+.btn:not(.primary):not(.ghost):not(.danger):not(:disabled):not([aria-disabled="true"]):active{
+  background:var(--btn-bg-active);box-shadow:var(--btn-sh-active);
+}
+
+/* 主操作 */
+.btn.primary{
+  background:var(--btn-pri-bg);border-color:var(--btn-pri-solid);
+  color:var(--btn-pri-ink);font-weight:500;box-shadow:var(--btn-pri-sh);
+}
+.btn.primary:not(:disabled):not([aria-disabled="true"]):hover{
+  background:var(--btn-pri-bg-hover);border-color:var(--btn-pri-solid-hover);
+  box-shadow:var(--btn-pri-sh-hover);color:var(--btn-pri-ink);
+}
+.btn.primary:not(:disabled):not([aria-disabled="true"]):active{
+  background:var(--btn-pri-bg-active);border-color:var(--btn-pri-solid-active);
+  box-shadow:var(--btn-pri-sh-active);
+}
+
+/* 危险态（默认与普通按钮一致，悬停/按压呈危险红反馈） */
+.btn.danger:not(:disabled):not([aria-disabled="true"]):hover{
+  background:var(--mdel);border-color:var(--del-red);color:var(--del-red);box-shadow:var(--btn-sh-hover);
+}
+.btn.danger:not(:disabled):not([aria-disabled="true"]):active{
+  background:var(--danger-hover-bg);border-color:var(--del-red);color:var(--del-red2);box-shadow:var(--btn-sh-active);
+}
+
+/* 幽灵态 */
+.btn.ghost{
+  background:transparent;border-color:transparent;box-shadow:none;color:var(--fg2);
+}
+.btn.ghost:not(:disabled):not([aria-disabled="true"]):hover{
+  background:var(--hover);border-color:transparent;box-shadow:none;color:var(--fg);
+}
+.btn.ghost:not(:disabled):not([aria-disabled="true"]):active{
+  background:var(--btn-press);border-color:transparent;box-shadow:none;color:var(--fg);
+}
+
+/* 禁用态 */
+.btn:disabled,.btn[aria-disabled="true"],
+.btn.primary:disabled,.btn.primary[aria-disabled="true"]{
+  opacity:.48;cursor:not-allowed;box-shadow:none;
+}
+:is(.btn):is(:disabled,[aria-disabled="true"]):active{box-shadow:none}
+
+/* ---------- 2. .qicon 纯图标按钮基类 ---------- */
+.qicon{
+  position:relative;display:inline-flex;align-items:center;justify-content:center;
+  width:28px;height:28px;padding:0;box-sizing:border-box;
+  border-radius:var(--r-md);border:1px solid transparent;
+  background:transparent;box-shadow:none;color:var(--fg2);
+  cursor:pointer;flex:0 0 auto;
+  -webkit-user-select:none;user-select:none;
+  transition:background-color var(--m-micro) var(--ease-enter),border-color var(--m-micro) var(--ease-enter),color var(--m-micro) var(--ease-enter),box-shadow var(--m-micro) var(--ease-enter);
+}
+.qicon[hidden]{display:none}
+.qicon svg{width:var(--ico-sm);height:var(--ico-sm);display:block;flex:0 0 auto}
+.qicon img{width:18px;height:18px;display:block;object-fit:contain;pointer-events:none}
+.qicon .qi{vertical-align:middle;display:block}
+.qicon.sm{width:24px;height:24px;border-radius:var(--r-sm)}
+.qicon.sm svg{width:var(--ico-xs);height:var(--ico-xs)}
+
+.qicon:not(:disabled):not([aria-disabled="true"]):hover{background:var(--hover);color:var(--fg)}
+.qicon:not(:disabled):not([aria-disabled="true"]):active{background:var(--btn-press);color:var(--fg)}
+.qicon:disabled,.qicon[aria-disabled="true"]{opacity:.4;cursor:not-allowed}
+
+.qicon.active{color:var(--accent-text)}
+.qicon.on{color:var(--green-icon)}
+.qicon.on:not(:disabled):not([aria-disabled="true"]):hover{color:var(--green-icon);background:var(--hover)}
+.qicon.warn{color:var(--orange)}
+.qicon.warn:not(:disabled):not([aria-disabled="true"]):hover{color:var(--orange);background:var(--hover)}
+.qicon.err{color:var(--red)}
+.qicon.err:not(:disabled):not([aria-disabled="true"]):hover{color:var(--red);background:var(--hover)}
+
+/* ---------- 3. 贴盒内嵌焦点环 ---------- */
+:where(.btn,.qicon):focus-visible{outline:none;box-shadow:var(--btn-ring-inset)}
+
+/* ---------- 4. 玻璃浮层内 .btn 透明质感（从 qdlg.css 收口） ---------- */
+:is(.rpd,.redlg,.namedlg,.cgdlg,.bpdlg,.thdlg,#gwDlg,.qr-dialog,.cp-box,#qsMask .box,.qs-env-mask .box,#qdDecodePopover,#qdIpPopover,#qkvOverlay,.thdev-pop,body.aiwin .ai-hist) .btn:not(.primary):not(.danger):not(.ghost){
+  background:var(--btn-glass-bg);
+  border-color:var(--btn-glass-bd);
+  box-shadow:var(--btn-glass-sh);
+}
+:is(.rpd,.redlg,.namedlg,.cgdlg,.bpdlg,.thdlg,#gwDlg,.qr-dialog,.cp-box,#qsMask .box,.qs-env-mask .box,#qdDecodePopover,#qdIpPopover,#qkvOverlay,.thdev-pop,body.aiwin .ai-hist) .btn:not(.primary):not(.danger):not(.ghost):not(:disabled):not([aria-disabled="true"]):hover{
+  background:var(--btn-glass-bg-hover);
+  border-color:var(--btn-glass-bd-hover);
+  box-shadow:var(--btn-glass-sh-hover);
+}
+:is(.rpd,.redlg,.namedlg,.cgdlg,.bpdlg,.thdlg,#gwDlg,.qr-dialog,.cp-box,#qsMask .box,.qs-env-mask .box,#qdDecodePopover,#qdIpPopover,#qkvOverlay,.thdev-pop,body.aiwin .ai-hist) .btn:not(.primary):not(.danger):not(.ghost):not(:disabled):not([aria-disabled="true"]):active{
+  background:var(--btn-glass-bg-active);
+  box-shadow:var(--btn-glass-sh-active);
+}
+
+/* 全屏独立窗（无玻璃背景）将 --btn-glass-* 降级回普通实体按钮令牌 */
+:is(body.rewriteeditwin .redlg,body.rewriteeditwin #rtDlg,body.bpeditwin .bpdlgmask .bpdlg,body.upstreamwin #upModalMask > .bpdlg,body.modassistwin #reModAssistDlg,body.dynassistwin #reDynAssistDlg){
+  --btn-glass-bg:var(--btn-bg);
+  --btn-glass-bg-hover:var(--btn-bg-hover);
+  --btn-glass-bg-active:var(--btn-bg-active);
+  --btn-glass-bd:var(--btn-bd);
+  --btn-glass-bd-hover:var(--btn-bd-hover);
+  --btn-glass-sh:var(--btn-sh);
+  --btn-glass-sh-hover:var(--btn-sh-hover);
+  --btn-glass-sh-active:var(--btn-sh-active);
+}

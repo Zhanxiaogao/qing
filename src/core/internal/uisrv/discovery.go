@@ -37,6 +37,9 @@ var (
 
 // StartLANDiscovery 启动局域网 UDP 发现应答器（幂等；端口被占时静默跳过，绝不阻塞主服务启动）。
 func (a *Server) StartLANDiscovery() {
+	if a.disableLANDiscovery {
+		return
+	}
 	lanDiscMu.Lock()
 	if lanDiscConn != nil && lanDiscOwner == a {
 		lanDiscMu.Unlock()
@@ -58,7 +61,14 @@ func (a *Server) StopLANDiscovery() {
 }
 
 func (a *Server) startLANDiscoveryAt(port int) (*net.UDPConn, error) {
-	conn, err := net.ListenUDP("udp4", &net.UDPAddr{IP: net.IPv4zero, Port: port})
+	return a.startLANDiscoveryOn(net.IPv4zero, port)
+}
+
+func (a *Server) startLANDiscoveryOn(ip net.IP, port int) (*net.UDPConn, error) {
+	if ip == nil {
+		ip = net.IPv4zero
+	}
+	conn, err := net.ListenUDP("udp4", &net.UDPAddr{IP: ip, Port: port})
 	if err != nil {
 		return nil, err
 	}

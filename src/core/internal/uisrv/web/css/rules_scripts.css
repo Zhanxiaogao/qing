@@ -88,12 +88,6 @@ body.motion-reduced #qsRoot tr.qs-row,body.motion-reduced #qsRoot tr.qs-row td.q
 /* 底栏 */
 #qsRoot .qs-foot{height:42px;gap:6px;padding:0 12px;
   border-top:1px solid var(--line);background:var(--bg)}
-#qsRoot .qs-btn,#qsMask .qs-btn{display:inline-flex;align-items:center;justify-content:center;height:26px;padding:0 12px;border:1px solid var(--btn-bd,var(--line));border-radius:var(--r-sm);background:var(--btn-bg,var(--bg2));box-shadow:var(--btn-sh,none);
-  color:var(--fg);font-size:12.5px;line-height:1.35;cursor:pointer;transition:background-color var(--m-micro) var(--ease-enter),border-color var(--m-micro) var(--ease-enter),box-shadow var(--m-micro) var(--ease-enter)}
-#qsRoot .qs-btn:hover,#qsMask .qs-btn:hover{background:var(--btn-bg-hover,var(--bg3));border-color:var(--btn-bd-hover,var(--hb));box-shadow:var(--btn-sh-hover,none)}
-#qsRoot .qs-btn:active,#qsMask .qs-btn:active{background:var(--btn-bg-active,var(--btn-press));box-shadow:var(--btn-sh-active,none)}
-#qsRoot .qs-btn.pri{border-color:var(--accent);color:var(--accent-text)}
-#qsRoot .qs-btn.dis,#qsMask .qs-btn.dis{opacity:.5;cursor:default;box-shadow:none}
 
 /* 菜单（玻璃外壳与菜单项视觉统一由 qmenu_tokens.css 承接，此处仅保留定位与显隐） */
 .qsmenu{position:fixed;z-index:calc(var(--z-popover) + 20);min-width:200px;padding:4px;display:none} /* ssot-allow: 玻璃壳层在 qmenu_tokens.css，此处仅管定位与显隐 */
@@ -111,9 +105,6 @@ body.motion-reduced #qsRoot tr.qs-row,body.motion-reduced #qsRoot tr.qs-row td.q
 #qsMask input{width:100%;height:28px;padding:0 8px;border:1px solid var(--line);border-radius:var(--r-sm);
   background:var(--bg2);color:var(--fg);font:inherit;outline:0}
 #qsMask input:focus{border-color:var(--accent)}
-#qsMask .qs-btn.pri{background:var(--btn-pri-bg,var(--accent));border-color:var(--accent);box-shadow:var(--btn-pri-sh,none);color:var(--accent-ink);font-weight:500}
-#qsMask .qs-btn.pri:hover{background:var(--btn-pri-bg-hover,var(--accent2));border-color:var(--accent2);box-shadow:var(--btn-pri-sh-hover,none)}
-#qsMask .qs-btn.pri:active{box-shadow:var(--btn-pri-sh-active,none)}
 
 /* 编辑器 */
 #qsRoot .qs-ed{display:flex;flex-direction:column;min-height:0;flex:1}

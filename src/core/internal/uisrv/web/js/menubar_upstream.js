@@ -48,7 +48,7 @@ const MENU_DEFS = {
   file: { get label(){ return t('menu.file'); }, items:[
     { scId:'file.newHttp', get t(){ return t('menu.file.new_http'); }, k:'Ctrl+T', act:()=>openNewRequest('http') },
     { scId:'file.newRaw', get t(){ return t('menu.file.new_raw'); }, act:()=>openNewRequest('raw') },
-    { get t(){ return t('menu.file.new_ws'); }, disabled:true, get why(){ return t('menu.file.new_ws_why'); } },
+    { scId:'file.newWs', get t(){ return t('menu.file.new_ws'); }, k:'Shift+Ctrl+T', act:()=>openNewRequest('ws') },
     { sep:true },
     { scId:'file.open', get t(){ return t('menu.file.open'); }, k:'Ctrl+O', act:()=>openFileDialog() },
     { get t(){ return t('menu.file.open_recent'); }, subSource:()=>recentFileItems(), onSub:(id)=>openRecentFile(id) },
@@ -67,8 +67,8 @@ const MENU_DEFS = {
     { scId:'tools.mcp', t:'MCP', act:()=>openMcpWin() },
     { scId:'tools.curlOpt', get t(){ return t('menu.tools.curl_opt'); }, act:()=>openToolWindow('curlopt') },
     { sep:true },
-    { t:'gRPC', disabled:true, get why(){ return t('menu.tools.grpc_why'); } },
-    { t:'Protobuf', disabled:true, get why(){ return t('menu.tools.proto_why'); } },
+    { scId:'tools.grpc', t:'gRPC', act:()=>openToolWindow('grpc') },
+    { scId:'tools.protobuf', t:'Protobuf', act:()=>openToolWindow('protobuf') },
     { sep:true },
     { scId:'tools.tokens', get t(){ return t('menu.tools.token'); }, act:()=>{ if(typeof window.openAISettingsModal==='function') window.openAISettingsModal('mcp'); else toast(t('menu.tools.token_unsupported')); } },
     { sep:true },
@@ -224,6 +224,8 @@ const TOOL_WIN_BIND = {
   reverseproxy:{ fn:'openReverseProxyWindow', route:'/reverseproxy', get title(){ return t('win.title.reverseproxywin'); } },
   upstream:    { fn:'openUpstreamWindow',     route:'/upstream',     get title(){ return t('win.title.upstreamwin'); } },
   shortcuts:   { fn:'openShortcutsWindow',    route:'/shortcuts',    get title(){ return t('win.title.shortcutswin'); } },
+  grpc:        { fn:'openGrpcWindow',         route:'/grpc',         get title(){ return t('win.title.grpcwin'); }, browserFallback:true },
+  protobuf:    { fn:'openProtobufWindow',     route:'/protobuf',     get title(){ return t('win.title.protobufwin'); }, browserFallback:true },
 };
 
 // openNativeWin 打开 Go 侧裸 Bind 的独立窗口（window.openXxxWindow）。
@@ -263,6 +265,10 @@ function openToolWindow(kind, tab){
   }
   const fn = window[spec.fn];
   if(typeof fn !== 'function'){
+    if(spec.browserFallback){
+      window.open(spec.route, '_blank');
+      return true;
+    }
     toast(t('win.open_desktop_only', { label: spec.title }));
     return false;
   }
@@ -273,6 +279,20 @@ function openToolWindow(kind, tab){
   }catch(e){ toast(t('win.open_failed_msg', { label: spec.title, msg: (e.message || e) })); return false; }
 }
 
+// 跨窗口携带预填意图打开 gRPC 调试客户端 / Protobuf 编解码实验室（桌面原生窗与浏览器标签页通用）。
+window.openGrpcWithIntent = function(intent){
+  try{
+    localStorage.setItem('qing.tool.intent.grpc', JSON.stringify(Object.assign({ ts: Date.now() }, intent || {})));
+  }catch(e){}
+  return openToolWindow('grpc');
+};
+window.openProtobufWithIntent = function(intent){
+  try{
+    localStorage.setItem('qing.tool.intent.protobuf', JSON.stringify(Object.assign({ ts: Date.now() }, intent || {})));
+  }catch(e){}
+  return openToolWindow('protobuf');
+};
+
 // ---------- 文件菜单：新建请求 / 打开 / 最近 ----------
 
 // openNewRequest 复用「编辑并重发」编辑器（rpdOpen），只是初始值不同。
@@ -280,6 +300,7 @@ function openToolWindow(kind, tab){
 // raw ：左侧给「原始报文」文本区，粘贴整段请求报文后自动拆分
 // ws ：URL 必填 ws:// / wss://，隐藏体与响应区
 function openNewRequest(mode){
+  if(mode === 'ws' && window.QRest && typeof window.QRest.newWsTab === 'function'){ window.QRest.newWsTab(); return; }
   if(window.QRest && typeof window.QRest.newApiTab === 'function'){ window.QRest.newApiTab(mode || 'http'); return; }
   rpdOpenBlank(mode || 'http');
 }
@@ -416,7 +437,15 @@ function recentFilesPush(path, name){
   arr.unshift({ path, name: name || path, at: Date.now() });
   recentFilesSave(arr);
 }
-function recentFilesClear(){
+async function recentFilesClear(){
+  const arr = recentFilesLoad();
+  if(!arr.length){ toast(t('recent.empty_to_clear')); return; }
+  const ok = await openConfirm({
+    text: t('recent.clear_confirm', { n: arr.length }),
+    okText: t('jank.clear_btn'),
+    okVariant: 'danger',
+  });
+  if(!ok) return;
   try{ localStorage.removeItem(RECENT_FILES_KEY); }catch(e){}
   toast(t('recent.cleared'));
 }
@@ -486,14 +515,38 @@ function openFromClipboard(){
 // ---------- 关闭 Tab（映射到列表标签）----------
 function closeCurrentTab(){
   const key = state.listTab;
-  if(!key || (String(key).indexOf('batch:') !== 0 && !/^(api|coll|env):/.test(String(key)))){ toast(t('tab.cannot_close')); return; }
+  if(!key || (String(key).indexOf('batch:') !== 0 && !/^(api|ws|coll|env):/.test(String(key)))){ toast(t('tab.cannot_close')); return; }
   if(typeof closeListTab === 'function') closeListTab(key);
 }
-function closeAllTabs(){
-  const keys = (state.openTabs || []).slice();
-  if(!keys.length){ toast(t('tab.none_to_close')); return; }
-  keys.forEach(id => { if(typeof closeListTab === 'function') closeListTab('batch:' + id); });
-  toast(t('tab.closed_count', { n: keys.length }));
+async function closeAllTabs(){
+  const batchKeys = (state.openTabs || []).slice();
+  const restTabs = (window.QRest && typeof window.QRest.getTabs === 'function') ? window.QRest.getTabs().slice() : [];
+  const total = batchKeys.length + restTabs.length;
+  if(!total){ toast(t('tab.none_to_close')); return; }
+  const dirtyCount = restTabs.filter(rt => rt && rt.dirty).length;
+  const wsActiveCount = restTabs.filter(rt => rt && rt.wsActive).length;
+  let msg = '';
+  if(wsActiveCount > 0 && dirtyCount > 0){
+    msg = t('tab.close_all_confirm_ws_dirty', { n: total, ws: wsActiveCount, dirty: dirtyCount });
+  } else if(wsActiveCount > 0){
+    msg = t('tab.close_all_confirm_ws', { n: total, ws: wsActiveCount });
+  } else if(dirtyCount > 0){
+    msg = t('tab.close_all_confirm_dirty', { n: total, dirty: dirtyCount });
+  } else {
+    msg = t('tab.close_all_confirm', { n: total });
+  }
+  const ok = await openConfirm({
+    text: msg,
+    okText: t('tab.close_all_btn'),
+    okVariant: (dirtyCount > 0 || wsActiveCount > 0) ? 'danger' : 'primary',
+  });
+  if(!ok) return;
+  batchKeys.forEach(id => { if(typeof closeListTab === 'function') closeListTab('batch:' + id); });
+  for(const rt of restTabs){
+    if(rt && rt.key && window.QRest && typeof window.QRest.closeTab === 'function'){
+      await window.QRest.closeTab(rt.key, true);
+    }
+  }
 }
 
 // ---------- 命令面板（主窗覆盖层）----------
@@ -683,7 +736,6 @@ function zoomApply(v, silent){
   }
   // 兜底：宿主不支持时用 CSS zoom（WebView2 与 Chromium 都认）
   try{ document.documentElement.style.zoom = (z === 1) ? '' : String(z); }catch(e){}
-  if(!silent) toast(t('view.zoom_toast', { pct: Math.round(z * 100) }));
 }
 function restoreZoom(){
   const z = zoomCurrent();

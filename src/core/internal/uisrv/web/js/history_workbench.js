@@ -1124,19 +1124,21 @@ function renderListTabs(){
         ? (it.badge ? `<span class="rest-lt-method m-${esc(String(it.badge).toLowerCase())}">${esc(it.badge)}</span>` : `<span class="lt-ico">${it.ico || ''}</span>`)
         : (it.live ? '' : `<span class="lt-ico">${it.fav ? TAB_STAR_SVG : (it.file ? TAB_FILE_SVG : TAB_CLOCK_SVG)}</span>`)) +
       `<span class="lt-label"${_cap(it)}>${esc(it.label)}</span>` +
+      (it.kind === 'ws' && it.wsStatus ? `<span class="ws-tab-dot st-${esc(it.wsStatus)}" aria-hidden="true"></span>` : '') +
+      (it.kind === 'ws' && it.unread > 0 ? `<span class="ws-tab-unread">${it.unread > 99 ? '99+' : it.unread}</span>` : '') +
       (it.dirty ? '<span class="rest-lt-dirty" aria-label="' + esc(QI18N.t('fa.unsaved_label')) + '"></span>' : '') +
       (it.time && it.time !== it.label ? `<span class="lt-time">${esc(it.time)}</span>` : '') +
       (it.live ? '' : `<span class="lt-x" data-close="1" data-tip="${esc(QI18N.t('hw.close_tab'))}">${qSvg('ic_close')}</span>`) +
     `</div>`
   ).join('') +
   `<button class="rest-tab-add" id="btnNewApiTab" type="button" data-tip="${esc(QI18N.t('hw.new_api_tab'))}">+</button>` +
-  (/^(api|coll|env):/.test(String(state.listTab || '')) ? `<div class="rest-env-switch" id="restEnvSwitch"></div>` : ''));
+  (/^(api|ws|coll|env):/.test(String(state.listTab || '')) ? `<div class="rest-env-switch" id="restEnvSwitch"></div>` : ''));
 
   box.querySelectorAll('.ltab').forEach(el => {
     el.onclick = () => setActiveListTab(el.dataset.key, true);
     el.oncontextmenu = (e) => {
       e.preventDefault(); e.stopPropagation();
-      if(/^(api|coll|env):/.test(el.dataset.key) && window.QRest && typeof window.QRest.openTabMenu === 'function'){
+      if(/^(api|ws|coll|env):/.test(el.dataset.key) && window.QRest && typeof window.QRest.openTabMenu === 'function'){
         window.QRest.openTabMenu(el.dataset.key, e.clientX, e.clientY, el);
         return;
       }
@@ -1163,7 +1165,7 @@ function renderListTabs(){
 
 // 关闭一个批次 tab：从 openTabs 移除；若关的是当前 tab，切到相邻/调试
 function closeListTab(key){
-  if(/^(api|coll|env):/.test(String(key))){
+  if(/^(api|ws|coll|env):/.test(String(key))){
     if(window.QRest && typeof window.QRest.closeTab === 'function') window.QRest.closeTab(key);
     return;
   }

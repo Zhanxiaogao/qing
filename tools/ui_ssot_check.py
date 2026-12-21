@@ -38,6 +38,11 @@ CSS_COLOR_SKIP = {
     "web/css/codethemes.css",
 }
 
+CSS_BTN_SSOT_SKIP = {
+    "web/css/qbtn.css",
+    "web/css/tokens.css",
+}
+
 ALLOW_MARKER = "ssot-allow:"
 
 
@@ -133,6 +138,7 @@ def scan_all() -> tuple[dict[str, int], dict[str, list[str]]]:
     # 预收集全站已定义 CSS 自定义属性（CSS 声明 + JS setProperty 动态写入）
     re_var_def = re.compile(r"(--[a-zA-Z0-9_-]+)\s*:")
     re_var_use = re.compile(r"var\(\s*(--[a-zA-Z0-9_-]+)")
+    re_btn_bg_use = re.compile(r"var\(\s*--btn-(?:bg|pri-bg|glass-bg)(?:-[a-z-]+)?\b")
     re_js_setprop = re.compile(r"""setProperty\(\s*['"](--[a-zA-Z0-9_-]+)['"]""")
     defined_vars: set[str] = set()
     css_cache: list[tuple[str, list[str], list[str]]] = []
@@ -171,6 +177,10 @@ def scan_all() -> tuple[dict[str, int], dict[str, list[str]]]:
             for var_name in re_var_use.findall(s):
                 if var_name not in defined_vars:
                     details["css_undef_vars"].append(f"{rel}:L{i} ({var_name}) | {s[:80]}")
+
+            # button background/glass tokens outside qbtn.css / tokens.css
+            if rel not in CSS_BTN_SSOT_SKIP and re_btn_bg_use.search(s):
+                details["css_btn_outside_ssot"].append(f"{rel}:L{i} | {s[:90]}")
 
             # cross-file duplicate selectors (ignore multi-line :is(...) closing tails)
             if "{" in s and not s.startswith("@"):
@@ -233,6 +243,7 @@ def scan_all() -> tuple[dict[str, int], dict[str, list[str]]]:
         "css_important",
         "css_bare_color_lines",
         "css_undef_vars",
+        "css_btn_outside_ssot",
         "js_style_tag_inject",
         "js_raw_clipboard",
         "js_manual_html_escape",
@@ -249,6 +260,7 @@ LABELS = {
     "css_important": "全站 CSS !important",
     "css_bare_color_lines": "非令牌/非语法 CSS 裸色行",
     "css_undef_vars": "CSS 未定义 var(--*) 悬空引用",
+    "css_btn_outside_ssot": "非 qbtn.css 另造按钮（直引 --btn-bg/pri-bg/glass-bg）",
     "js_style_tag_inject": "JS 动态注入 <style>",
     "js_raw_clipboard": "业务直调剪贴板",
     "js_manual_html_escape": "业务手写 HTML 转义",

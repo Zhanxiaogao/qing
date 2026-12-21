@@ -62,10 +62,10 @@ body.bpwin .bpbar .sp,
 body.gatewaywin .bpbar .sp,
 body.interceptwin .bpbar .sp,
 body.rewritewin #drawer .bpbar .sp{ order:2 }
-body.bpwin .bpbar .bpbtn,
-body.gatewaywin .bpbar .bpbtn,
-body.interceptwin .bpbar .bpbtn,
-body.rewritewin #drawer .bpbar .bpbtn{ order:3 }
+body.bpwin .bpbar :is(.btn,.qicon),
+body.gatewaywin .bpbar :is(.btn,.qicon),
+body.interceptwin .bpbar :is(.btn,.qicon),
+body.rewritewin #drawer .bpbar :is(.btn,.qicon){ order:3 }
 /* 标题仍隐藏（页面名已在 36px 标题栏），order 给个靠后的值避免占位 */
 body.bpwin .bpbar .ttl,
 body.gatewaywin .bpbar .ttl,
@@ -298,11 +298,6 @@ body.mcpwin #setOverlay,body.mcpwin .bodyrow{display:none !important}
 .mcp-ai-row .ct{font-size:var(--fs-1);color:var(--fg2);font-family:var(--font-mono)}
 .mcp-ai-foot{display:flex;align-items:center;gap:8px;border-top:1px solid var(--line);padding-top:8px}
 .mcp-ai-foot .sp{flex:1}
-.mcp-ai-btn{display:inline-flex;align-items:center;justify-content:center;height:24px;box-sizing:border-box;font:inherit;font-size:var(--fs-1);line-height:1;color:var(--fg);background:var(--btn-bg);border:1px solid var(--btn-bd);box-shadow:var(--btn-sh);border-radius:var(--r-md);padding:0 9px;cursor:pointer;white-space:nowrap;transition:background-color var(--m-micro) var(--ease-enter),border-color var(--m-micro) var(--ease-enter),color var(--m-micro) var(--ease-enter),box-shadow var(--m-micro) var(--ease-enter)}
-.mcp-ai-btn:hover{background:var(--btn-bg-hover);border-color:var(--btn-bd-hover);box-shadow:var(--btn-sh-hover);color:var(--fg)}
-.mcp-ai-btn:active{background:var(--btn-bg-active);box-shadow:var(--btn-sh-active)}
-.mcp-ai-btn.danger{color:var(--del-red)}
-.mcp-ai-btn.danger:hover{background:var(--mdel);color:var(--del-red2);border-color:var(--del-red)}
 .mcp-ai-sess{font-size:var(--fs-1);color:var(--fg2);display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 .mcp-ai-sess .x{color:var(--red);cursor:pointer}
 .mcp-ai-dev{display:flex;flex-direction:column;gap:2px;max-height:320px;overflow:auto}

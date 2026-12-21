@@ -27,14 +27,23 @@ func (a *Server) EffectiveLocale() string {
 	return i18n.EffectiveSystemLocale()
 }
 
-// RequestLocale 解析单个请求应使用的语言：优先 Accept-Language 命中的支持语言，否则回退服务端配置。
+// RequestLocale 解析单个请求应使用的语言：
+// 1. 服务端显式指定了具体语言（mode != "system"）时，始终以服务端配置为准，
+//    避免中文系统 WebView2 自动附带的 Accept-Language 把用户已切换的语言覆写回系统语言；
+// 2. 服务端处于 "system" 模式时，优先采用 Accept-Language 命中的支持语言，未命中则回退操作系统语言。
 func (a *Server) RequestLocale(r *http.Request) string {
+	a.cfgMu.Lock()
+	mode := i18n.NormalizeMode(a.cfg.Locale)
+	a.cfgMu.Unlock()
+	if mode != i18n.ModeSystem {
+		return mode
+	}
 	if r != nil {
 		if loc := i18n.FromAcceptLanguage(r.Header.Get("Accept-Language")); loc != "" {
 			return loc
 		}
 	}
-	return a.EffectiveLocale()
+	return i18n.EffectiveSystemLocale()
 }
 
 // tReq 按请求语言返回本地化文案。

@@ -3,6 +3,8 @@ package uisrv
 import (
 	"net/http"
 	"sync"
+
+	"qing/core/internal/i18n"
 )
 
 // 「界面字体」桥。
@@ -59,7 +61,7 @@ func currentFontListHook() FontListHook {
 // handleFonts 见文件头契约。
 func (a *Server) handleFonts(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodGet {
-		writeJSON(w, http.StatusMethodNotAllowed, map[string]any{"ok": false, "error": "只支持 GET"})
+		writeJSON(w, http.StatusMethodNotAllowed, map[string]any{"ok": false, "error": a.tReq(r, i18n.KeyCoreErrGetOnly)})
 		return
 	}
 	hook := currentFontListHook()

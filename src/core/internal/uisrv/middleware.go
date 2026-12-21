@@ -8,6 +8,7 @@ import (
 	"net"
 	"net/http"
 	"net/url"
+	"qing/core/internal/i18n"
 	"qing/core/internal/proxy"
 	"strconv"
 	"strings"
@@ -183,7 +184,7 @@ func csrfGuardWithOriginCheck(h http.Handler, allowOrigin func(origin, reqHost s
 		if mt != "application/json" {
 			w.Header().Set("Content-Type", "text/plain; charset=utf-8")
 			w.WriteHeader(http.StatusUnsupportedMediaType)
-			io.WriteString(w, "写操作必须使用 Content-Type: application/json")
+			io.WriteString(w, i18n.TActive(i18n.KeyCoreErrContentTypeJson))
 			return
 		}
 		h.ServeHTTP(w, r)

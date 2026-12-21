@@ -934,7 +934,6 @@ function bindJsonValWidget(wrapEl, opts){
       wrapEl.classList.remove('is-json-err');
       if(errEl){ errEl.textContent = ''; errEl.hidden = true; }
       if(typeof opts.onValue === 'function') opts.onValue(res.text);
-      toast(compact ? QI18N.t('re.minified_json') : QI18N.t('re.formatted_json'));
     };
   });
   autoResizeModTa(ta);
@@ -1027,8 +1026,8 @@ function renderJsonValCellInnerHTML(m){
     return `<div class="re-json-valwrap" data-json-wrap="1">`
       + `<textarea class="re-input re-mod-ta re-mod-v" rows="1" data-f="value" placeholder="${esc(QI18N.t('re.json_eg_ph'))}" spellcheck="false">${esc(m.value || '')}</textarea>`
       + `<div class="re-json-acts">`
-      + `<button class="re-json-btn" type="button" data-json-fmt="pretty" data-tip="${esc(QI18N.t('re.fmt_json_tip'))}">${esc(QI18N.t('re.act_format'))}</button>`
-      + `<button class="re-json-btn" type="button" data-json-fmt="min" data-tip="${esc(QI18N.t('re.min_json_tip'))}">${esc(QI18N.t('re.act_minify'))}</button>`
+      + `<button class="btn sm re-json-btn" type="button" data-json-fmt="pretty" data-tip="${esc(QI18N.t('re.fmt_json_tip'))}">${esc(QI18N.t('re.act_format'))}</button>`
+      + `<button class="btn sm re-json-btn" type="button" data-json-fmt="min" data-tip="${esc(QI18N.t('re.min_json_tip'))}">${esc(QI18N.t('re.act_minify'))}</button>`
       + `</div></div>`
       + `<div class="re-json-err-tip" hidden></div>`;
   }

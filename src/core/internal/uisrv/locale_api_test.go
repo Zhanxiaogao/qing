@@ -60,7 +60,7 @@ func TestHandleLocaleGetPostAndValidation(t *testing.T) {
 		t.Fatalf("expected config_changed event for locale")
 	}
 
-	// POST 非法语言模式 + Accept-Language 协商双轨错误
+	// POST 非法语言模式：已显式设置 en 时应优先按显式语言返回错误，不被 Accept-Language 劫持
 	badReq := httptest.NewRequest(http.MethodPost, "/api/locale", bytes.NewBufferString(`{"mode":"zz-INVALID"}`))
 	badReq.Header.Set("Accept-Language", "ja-JP,en;q=0.8")
 	badRec := httptest.NewRecorder()
@@ -78,6 +78,22 @@ func TestHandleLocaleGetPostAndValidation(t *testing.T) {
 	}
 	if errOut.OK || errOut.Code != "INVALID_LOCALE" || !strings.Contains(errOut.Error, "zz-INVALID") {
 		t.Fatalf("unexpected error payload: %+v", errOut)
+	}
+	if strings.Contains(errOut.Error, "サポート") {
+		t.Fatalf("explicit en locale should take precedence over Accept-Language ja-JP, got %q", errOut.Error)
+	}
+
+	// 切回 system 后，Accept-Language 应参与协商
+	sysReq := httptest.NewRequest(http.MethodPost, "/api/locale", bytes.NewBufferString(`{"mode":"system"}`))
+	sysRec := httptest.NewRecorder()
+	srv.handleLocale(sysRec, sysReq)
+	if sysRec.Code != http.StatusOK {
+		t.Fatalf("POST system status = %d", sysRec.Code)
+	}
+	jaReq := httptest.NewRequest(http.MethodGet, "/api/locale", nil)
+	jaReq.Header.Set("Accept-Language", "ja-JP,en;q=0.8")
+	if gotLoc := srv.RequestLocale(jaReq); gotLoc != "ja" {
+		t.Fatalf("system mode RequestLocale with Accept-Language=ja-JP = %q, want ja", gotLoc)
 	}
 }
 

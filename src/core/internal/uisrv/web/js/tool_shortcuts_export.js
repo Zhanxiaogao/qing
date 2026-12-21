@@ -90,7 +90,7 @@ async function initToolWindows(){
   // 主题校准是**视觉微调**，不该挡住「窗口已经可用」这个事实。
   const pageMap = { terminal:'termPage', codec:'codecPage', devtools:'dtPage',
                     ipquery:'ipqPage', curlopt:'coPage', reverseproxy:'rpPage',
-                    shortcuts:'scPage' };
+                    shortcuts:'scPage', grpc:'grpcPage', protobuf:'protoPage' };
   const pid = pageMap[TOOL_WIN_KIND];
   if(pid){ const el = document.getElementById(pid); if(el) el.hidden = false; }
 
@@ -133,6 +133,8 @@ async function initToolWindows(){
     case 'curlopt': initCurlOptWindow(); break;
     case 'reverseproxy': initReverseProxyWindow(); bindReverseProxyDlg(); break;
     case 'shortcuts': if(typeof initShortcutsWindow === 'function') initShortcutsWindow(); break;
+    case 'grpc': if(typeof initGrpcWindow === 'function') initGrpcWindow(); break;
+    case 'protobuf': if(typeof initProtobufWindow === 'function') initProtobufWindow(); break;
   }
 
   // ⑤ 用内核的有效值校准（跨窗口改过主题 / system 模式下以内核为准）。
@@ -231,9 +233,8 @@ async function exportFlowJSONFull(){
   if(list.length === 1){
     const obj = await buildFullFlowExportObj(list[0], nowIso);
     try{
-      qingDownload('qing-flow-' + String(obj.id || Date.now()).replace(/[^\w.-]/g, '_') + '.json',
+      await qingDownload('qing-flow-' + String(obj.id || Date.now()).replace(/[^\w.-]/g, '_') + '.json',
         new Blob([JSON.stringify(obj, null, 2)], {type: 'application/json'}));
-      toast(QI18N.t('tse.exported_body'));
     }catch(e){ toast(QI18N.t('tse.export_fail')); }
     return;
   }
@@ -244,21 +245,19 @@ async function exportFlowJSONFull(){
     arr.push(...chunk);
   }
   try{
-    qingDownload('qing-flows-' + arr.length + '-' + Date.now() + '.json',
+    await qingDownload('qing-flows-' + arr.length + '-' + Date.now() + '.json',
       new Blob([JSON.stringify(arr, null, 2)], {type: 'application/json'}));
-    toast(QI18N.t('tse.exported_n_json', { n: arr.length }));
   }catch(e){ toast(QI18N.t('tse.export_fail')); }
 }
 
-function exportFlowsJSON(){
+async function exportFlowsJSON(){
   try{
     const arr = sortedFlows().map(f => ({
       id:f.id, method:f.method, url:flowURL(f)||f.url, status:f.statusCode,
       durationMs:f.durationMs, serverIP:f.serverIP, reqStartMs:f.reqStartMs,
     }));
     const blob = new Blob([JSON.stringify(arr, null, 2)], {type:'application/json'});
-    qingDownload('qing-flow-' + Date.now() + '.json', blob);
-    toast(QI18N.t('tse.exported_n_flows', { n: arr.length }));
+    await qingDownload('qing-flow-' + Date.now() + '.json', blob);
   }catch(e){ toast(QI18N.t('tse.export_fail')); }
 }
 // ============================================================
@@ -281,7 +280,7 @@ async function exportFlowsFile(kind){
   if(!isBatchTab()){
     // ：导出只算当前可见的选中项（幽灵选中项导不出去，也不该计入条数）
     const ids = visibleSelectedIds();
-    await exportPayload(kind, { ids }, ids.length ? QI18N.t('tse.selected_n', { n: ids.length }) : QI18N.t('tse.all'));
+    await exportPayload(kind, { ids });
     return;
   }
   // 历史批次 tab：界面手里这批是**摘要**（头与正文在历史库里，列表不下发）。
@@ -298,29 +297,20 @@ async function exportFlowsFile(kind){
   if(!ids.length){ toast(QI18N.t('tse.sel_no_complete')); return; }
   const bid = currentBatchId();
   const payload = (bid && !isFavTabId(bid)) ? { batchId: bid, ids } : { ids };
-  const tip = (picked.length === rows.length) ? QI18N.t('tse.batch_n', { n: ids.length })
-                                             : QI18N.t('tse.selected_n', { n: ids.length });
-  await exportPayload(kind, payload, tip);
+  await exportPayload(kind, payload);
 }
 
 // exportPayload：把一份导出请求发给内核，并把返回的文档存成文件。
 // 抽出来是为了让「菜单栏导出」与「Tab 右键 → 保存全部」共用同一条实现（否则两处会慢慢分叉）。
-async function exportPayload(kind, payload, tip){
+async function exportPayload(kind, payload){
   try{
     const res = await coreFetch(CORE + '/api/export/' + kind, {
       method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(payload),
     });
     if(!res.ok){ toast(QI18N.t('tse.export_http_fail', { status: res.status })); return; }
     const text = await res.text();
-    // 条数从返回的文档里数 —— 内核按 id 取不到的会话会被跳过，条数可能少于所选
-    let n = 0;
-    try{
-      const doc = JSON.parse(text);
-      n = (kind === 'har') ? (((doc.log || {}).entries) || []).length : ((doc.flows) || []).length;
-    }catch(e){}
     const blob = new Blob([text], {type:'application/json'});
-    qingDownload('qing-' + Date.now() + (kind === 'har' ? '.har' : '.flow'), blob);
-    toast(QI18N.t('tse.exported_n_tip', { n, tip }));
+    await qingDownload('qing-' + Date.now() + (kind === 'har' ? '.har' : '.flow'), blob);
   }catch(e){ toast(QI18N.t('ssl.export_fail', { msg: coreErrText(e) })); }
 }
 
@@ -574,9 +564,9 @@ function histToggleStar(id){
   const b = histFindBatch(id); if(!b) return;
   b.star = !b.star;
   renderHistory();
-  histPost('/batch/' + encodeURIComponent(id) + '/star', { star: !!b.star }).then(()=>{
-    toast(QI18N.t(b.star ? 'tse.star_added' : 'tse.star_removed'));
-  }).catch(()=>{ toast(QI18N.t('tse.star_save_fail')); });
+  histPost('/batch/' + encodeURIComponent(id) + '/star', { star: !!b.star }).catch(()=>{
+    toast(QI18N.t('tse.star_save_fail'));
+  });
 }
 
 // ---------- 右键菜单 ----------

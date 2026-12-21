@@ -108,17 +108,38 @@ function openPortEditor(){
   toast(QI18N.t('up.no_port_edit'));
 }
 
-function proxyRuleAction(id){
+async function proxyRuleAction(id){
   const n = parseInt(String(id).replace('r', ''), 10) || 1;
-  coreFetch(CORE + '/api/proxy/config', {
-    method:'POST', headers:{'Content-Type':'application/json'},
-    body: JSON.stringify({ sysProxyRule: n }),
-  }).then(r => { if(!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }).then(j => {
+  try{
+    let curRule = (_menuCfg && typeof _menuCfg.sysProxyRule === 'number') ? _menuCfg.sysProxyRule : 0;
+    if(!curRule){
+      try{
+        const cr = await coreFetch(CORE + '/api/proxy/config', { cache:'no-store' });
+        if(cr.ok){
+          const cj = await cr.json();
+          if(cj && typeof cj.sysProxyRule === 'number'){
+            curRule = cj.sysProxyRule;
+            if(!_menuCfg) _menuCfg = cj;
+            else _menuCfg.sysProxyRule = cj.sysProxyRule;
+          }
+        }
+      }catch(_){}
+    }
+    if(curRule === n){
+      toast(QI18N.t('up.rule_already', { n }));
+      return;
+    }
+    const r = await coreFetch(CORE + '/api/proxy/config', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({ sysProxyRule: n }),
+    });
+    if(!r.ok) throw new Error('HTTP ' + r.status);
+    const j = await r.json();
     if(j && j.ok === false) throw new Error(j.error || QI18N.t('up.toggle_fail'));
     if(_menuCfg) _menuCfg.sysProxyRule = n;
     toast(QI18N.t('up.rule_switched', { n }));
     if(typeof refreshQuickIcons === 'function') refreshQuickIcons();
-  }).catch(e => toast(QI18N.t('up.toggle_fail_msg', { msg: coreErrText(e) })));
+  }catch(e){ toast(QI18N.t('up.toggle_fail_msg', { msg: coreErrText(e) })); }
 }
 
 // toggleSysProxyLoopback 切换「配置回环」。
@@ -896,7 +917,7 @@ async function upDetectOpen(){
       + '<td>' + upEsc(String(it.scheme || 'http').toUpperCase()) + '</td>'
       + '<td class="pat">' + upEsc(it.url) + '</td>'
       + '<td>' + upEsc(String(it.latencyMs || 0) + ' ms') + '</td>'
-      + '<td class="u-tr"><button class="bpbtn pri" type="button" data-det-idx="' + i + '">' + upEsc(QI18N.t('up.add_and_enable')) + '</button></td>'
+      + '<td class="u-tr"><button class="btn primary" type="button" data-det-idx="' + i + '">' + upEsc(QI18N.t('up.add_and_enable')) + '</button></td>'
       + '</tr>'
     ).join('');
     tbody._items = items;

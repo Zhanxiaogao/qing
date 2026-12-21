@@ -620,8 +620,36 @@ func localAppDisplayLabel(name string) string {
 	return n
 }
 
+func hasRealMobileAppLabel(pkg, label string) bool {
+	lbl := strings.TrimSpace(label)
+	return lbl != "" && !strings.EqualFold(lbl, strings.TrimSpace(pkg))
+}
+
+func (a *Server) hasDesktopAppIcon(name string) bool {
+	name = strings.TrimSpace(name)
+	if name == "" {
+		return false
+	}
+	if a.appIconCache != nil && a.appIconCache.HasDesktop(name) {
+		return true
+	}
+	if data := sysproc.AppIconByName(name); len(data) > 0 {
+		if a.appIconCache != nil {
+			a.appIconCache.PutDesktop(name, data)
+		}
+		return true
+	}
+	if data := sysproc.ResolveAppIcon(name); len(data) > 0 {
+		if a.appIconCache != nil {
+			a.appIconCache.PutDesktop(name, data)
+		}
+		return true
+	}
+	return false
+}
+
 // handleApps 返回聚合后的已知应用列表（本机已登记/活跃进程 + 手机 CMFA 已同步/活跃应用），
-// 供独立网关窗口的「应用程序」匹配项下拉速选使用。
+// 仅保留已有完整图标且（手机端）具有真实应用名的条目，供网关「应用程序」下拉速选使用。
 func (a *Server) handleApps(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodGet {
 		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
@@ -642,6 +670,9 @@ func (a *Server) handleApps(w http.ResponseWriter, r *http.Request) {
 			}
 			return
 		}
+		if !a.hasDesktopAppIcon(name) {
+			return
+		}
 		localMap[key] = &knownAppItem{
 			Value:   name,
 			Label:   localAppDisplayLabel(name),
@@ -657,16 +688,15 @@ func (a *Server) handleApps(w http.ResponseWriter, r *http.Request) {
 	a.appMetaMu.RLock()
 	for pkg, m := range a.appMetaCache {
 		pkg = strings.TrimSpace(pkg)
-		if pkg == "" {
+		if pkg == "" || !hasRealMobileAppLabel(pkg, m.label) {
 			continue
 		}
-		lbl := strings.TrimSpace(m.label)
-		if lbl == "" {
-			lbl = pkg
+		if len(m.iconPNG) == 0 && (a.appIconCache == nil || !a.appIconCache.HasMobile(pkg)) {
+			continue
 		}
 		mobileMap[pkg] = &knownAppItem{
 			Value: pkg,
-			Label: lbl,
+			Label: strings.TrimSpace(m.label),
 			Kind:  "mobile",
 		}
 	}
@@ -680,13 +710,6 @@ func (a *Server) handleApps(w http.ResponseWriter, r *http.Request) {
 			if pkg := strings.TrimSpace(f.AppPackage); pkg != "" {
 				if it, ok := mobileMap[pkg]; ok {
 					it.InFlows = true
-				} else {
-					mobileMap[pkg] = &knownAppItem{
-						Value:   pkg,
-						Label:   pkg,
-						Kind:    "mobile",
-						InFlows: true,
-					}
 				}
 			} else if name := strings.TrimSpace(f.AppName); name != "" {
 				addLocal(name, true)

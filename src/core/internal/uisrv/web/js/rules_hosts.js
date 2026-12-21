@@ -940,22 +940,9 @@
   function hostsExport(idsArg){
     const ids = Array.isArray(idsArg) ? idsArg : hostsVisibleSelectedIds('');
     const idSet = new Set(ids.filter(Boolean));
-    const saveText = (txt, count) => {
+    const saveText = (txt) => {
       const blob = new Blob([txt], { type: 'application/json' });
-      if(typeof qingDownload === 'function'){
-        qingDownload('qing-hosts.json', blob);
-        toast(QI18N.t('ho.exported_n', { n: count }));
-        return;
-      }
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = 'qing-hosts.json';
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
-      toast(QI18N.t('ho.exported_n', { n: count }));
+      return qingDownload('qing-hosts.json', blob);
     };
     if(idSet.size > 0 && idSet.size < hostsState.profiles.length){
       const picked = hostsState.profiles.filter(p => p && idSet.has(p.id));
@@ -965,12 +952,12 @@
         deviceIds: Array.isArray(hostsState.deviceIds) ? hostsState.deviceIds.slice() : [],
         profiles: picked,
       };
-      saveText(JSON.stringify(payload, null, 2), picked.length);
+      saveText(JSON.stringify(payload, null, 2));
       return;
     }
     coreFetch('/api/hosts/export', { cache: 'no-store' })
       .then(r => r.ok ? r.text() : Promise.reject(new Error('HTTP ' + r.status)))
-      .then(txt => saveText(txt, hostsState.profiles.length))
+      .then(txt => saveText(txt))
       .catch(() => toast(QI18N.t('ho.export_fail')));
   }
 

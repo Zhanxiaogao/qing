@@ -599,16 +599,16 @@ func internalProfilesChanged(old, in []proxy.SSLProxyingProfile) string {
 		}
 		q, ok := inByID[p.ID]
 		if !ok {
-			return "缺少「" + p.Name + "」"
+			return i18n.TActive(i18n.KeyCoreErrSslMissingBuiltin, "name", p.Name)
 		}
 		if !q.Internal {
-			return "「" + p.Name + "」被改成了普通策略"
+			return i18n.TActive(i18n.KeyCoreErrSslBuiltinDemoted, "name", p.Name)
 		}
 		if q.Name != p.Name {
-			return "「" + p.Name + "」的名称被改动"
+			return i18n.TActive(i18n.KeyCoreErrSslBuiltinRenamed, "name", p.Name)
 		}
 		if q.Mode != p.Mode || q.Silent != p.Silent || !samePatterns(q.Rules, p.Rules) {
-			return "「" + p.Name + "」的规则被改动"
+			return i18n.TActive(i18n.KeyCoreErrSslBuiltinRulesChanged, "name", p.Name)
 		}
 	}
 	return ""

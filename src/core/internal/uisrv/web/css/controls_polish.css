@@ -40,7 +40,9 @@ body.ipquerywin #childTitleBar,
 body.curloptwin #childTitleBar,
 body.reverseproxywin #childTitleBar,
 body.shortcutswin #childTitleBar,
-body.scripttplwin #childTitleBar{
+body.scripttplwin #childTitleBar,
+body.grpcwin #childTitleBar,
+body.protobufwin #childTitleBar{
   display:flex;
 }
 
@@ -100,7 +102,7 @@ body.interceptwin #itcPage,body.mirrorwin #itcPage,body.scriptwin #itcPage,
 body.aiwin #aiPage,body.qrwin #qwPage,body.sslwin #sslPage,body.upstreamwin #upPage,
 body.reverseproxywin #rpPage,body.shortcutswin #scPage,body.hostswin #hostsPage,
 body.terminalwin #termPage,body.codecwin #codecPage,body.devtoolswin #dtPage,
-body.ipquerywin #ipqPage,body.curloptwin #coPage{
+body.ipquerywin #ipqPage,body.curloptwin #coPage,body.grpcwin #grpcPage,body.protobufwin #protoPage{
   height:calc(100vh - 36px) !important;
 }
 body.setwin #setDrawer,body.rewritewin #drawer{
@@ -187,34 +189,6 @@ body.motion-reduced #childSkeleton{transition:none}
   background:var(--bg);border-bottom:1px solid var(--line);
 }
 .cbar .csp{flex:1;min-width:0}
-
-/* 按钮：图标钮 30×30（同 .qicon，透明悬停）；文字钮统一高 28 / 圆角 var(--r-md) */
-.cbtn{
-  display:inline-flex;align-items:center;justify-content:center;gap:6px;
-  height:28px;min-width:28px;padding:0 11px;box-sizing:border-box;
-  border-radius:var(--r-md);
-  background:var(--btn-bg);border:1px solid var(--btn-bd);box-shadow:var(--btn-sh);
-  color:var(--fg);font:inherit;font-size:12.5px;line-height:1.35;
-  cursor:pointer;white-space:nowrap;flex:0 0 auto;
-  transition:background-color var(--dur-fast,130ms) var(--ease-out,ease),
-             color var(--dur-fast,130ms) var(--ease-out,ease),
-             border-color var(--dur-fast,130ms) var(--ease-out,ease),
-             box-shadow var(--dur-fast,130ms) var(--ease-out,ease);
-}
-.cbtn:not(:disabled):not([aria-disabled="true"]):hover{background:var(--btn-bg-hover);border-color:var(--btn-bd-hover);box-shadow:var(--btn-sh-hover);color:var(--fg)}
-.cbtn:not(:disabled):not([aria-disabled="true"]):not(.primary):not(.icon):active{background:var(--btn-bg-active);box-shadow:var(--btn-sh-active)}
-.cbtn svg{width:var(--ico-sm);height:var(--ico-sm);display:block;flex:0 0 auto}
-.cbtn.icon{width:30px;height:30px;padding:0;background:transparent;border-color:transparent;box-shadow:none;color:var(--fg2)}
-.cbtn.icon:not(:disabled):not([aria-disabled="true"]):hover{background:var(--hover);border-color:transparent;box-shadow:none;color:var(--fg)}
-.cbtn.icon:not(:disabled):not([aria-disabled="true"]):active{background:var(--btn-press);border-color:transparent;box-shadow:none}
-.cbtn.primary{
-  background:var(--btn-pri-bg);border-color:var(--btn-pri-solid);box-shadow:var(--btn-pri-sh);
-  color:var(--btn-pri-ink);font-weight:500;
-}
-.cbtn.primary:not(:disabled):not([aria-disabled="true"]):hover{background:var(--btn-pri-bg-hover);border-color:var(--btn-pri-solid-hover);box-shadow:var(--btn-pri-sh-hover);color:var(--btn-pri-ink)}
-.cbtn.primary:not(:disabled):not([aria-disabled="true"]):active{background:var(--btn-pri-solid-active);border-color:var(--btn-pri-solid-active);box-shadow:var(--btn-pri-sh-active)}
-.cbtn.ghost{background:var(--btn-bg);border-color:var(--btn-bd);box-shadow:var(--btn-sh)}
-.cbtn.ghost:hover{background:var(--btn-bg-hover);border-color:var(--btn-bd-hover);box-shadow:var(--btn-sh-hover)}
 
 /* 勾选标签：外观继承全局 :where(input[type=checkbox])，这里只管标签排版 */
 .cchk{
@@ -304,97 +278,7 @@ body.rewritewin #drawer .drawer-head{
   border-bottom:0;
 }
 
-/* 按钮统一：.bpbtn / .ai-btn 文字按钮对齐标准 28px 高与 var(--r-md) 圆角，纯图标按钮（···/+）保持透明悬停态 */
-body.bpwin .bpbtn,body.gatewaywin .bpbtn,body.interceptwin .bpbtn,body.upstreamwin .bpbtn,body.up-modal-open #upPage .bpbtn,
-body.reverseproxywin .bpbtn,body.shortcutswin .bpbtn,body.hostswin .bpbtn,
-body.bpexecwin .bpbtn,body.aiwin .ai-btn,body.rewritewin .bpbtn,body.sslwin .bpbtn{
-  display:inline-flex;align-items:center;justify-content:center;gap:6px;
-  height:28px;min-width:28px;padding:0 11px;box-sizing:border-box;
-  border-radius:var(--r-md);
-  background:var(--btn-bg);border:1px solid var(--btn-bd);box-shadow:var(--btn-sh);
-  color:var(--fg);font:inherit;font-size:12.5px;line-height:1.35;
-  cursor:pointer;white-space:nowrap;flex:0 0 auto;
-  transition:background-color var(--dur-fast,130ms) var(--ease-out,ease),
-             color var(--dur-fast,130ms) var(--ease-out,ease),
-             border-color var(--dur-fast,130ms) var(--ease-out,ease),
-             box-shadow var(--dur-fast,130ms) var(--ease-out,ease);
-}
-body.bpwin .bpbtn:not(:disabled):not([aria-disabled="true"]):hover,
-body.gatewaywin .bpbtn:not(:disabled):not([aria-disabled="true"]):hover,
-body.interceptwin .bpbtn:not(:disabled):not([aria-disabled="true"]):hover,
-body.upstreamwin .bpbtn:not(:disabled):not([aria-disabled="true"]):hover,
-body.up-modal-open #upPage .bpbtn:not(:disabled):not([aria-disabled="true"]):hover,
-body.reverseproxywin .bpbtn:not(:disabled):not([aria-disabled="true"]):hover,
-body.shortcutswin .bpbtn:not(:disabled):not([aria-disabled="true"]):hover,
-body.hostswin .bpbtn:not(:disabled):not([aria-disabled="true"]):hover,
-body.bpexecwin .bpbtn:not(:disabled):not([aria-disabled="true"]):hover,
-body.aiwin .ai-btn:not(:disabled):not([aria-disabled="true"]):hover,
-body.rewritewin .bpbtn:not(:disabled):not([aria-disabled="true"]):hover,
-body.sslwin .bpbtn:not(:disabled):not([aria-disabled="true"]):hover{
-  background:var(--btn-bg-hover);border-color:var(--btn-bd-hover);box-shadow:var(--btn-sh-hover);color:var(--fg);
-}
-body.bpwin .bpbtn:not(.pri):not(:disabled):not([aria-disabled="true"]):active,
-body.gatewaywin .bpbtn:not(.pri):not(:disabled):not([aria-disabled="true"]):active,
-body.interceptwin .bpbtn:not(.pri):not(:disabled):not([aria-disabled="true"]):active,
-body.upstreamwin .bpbtn:not(.pri):not(:disabled):not([aria-disabled="true"]):active,
-body.up-modal-open #upPage .bpbtn:not(.pri):not(:disabled):not([aria-disabled="true"]):active,
-body.reverseproxywin .bpbtn:not(.pri):not(:disabled):not([aria-disabled="true"]):active,
-body.shortcutswin .bpbtn:not(.pri):not(:disabled):not([aria-disabled="true"]):active,
-body.hostswin .bpbtn:not(.pri):not(:disabled):not([aria-disabled="true"]):active,
-body.bpexecwin .bpbtn:not(.pri):not(:disabled):not([aria-disabled="true"]):active,
-body.aiwin .ai-btn:not(.ai-plus):not(.pri):not(:disabled):not([aria-disabled="true"]):active,
-body.rewritewin .bpbtn:not(.pri):not(:disabled):not([aria-disabled="true"]):active,
-body.sslwin .bpbtn:not(.pri):not(:disabled):not([aria-disabled="true"]):active{
-  background:var(--btn-bg-active);box-shadow:var(--btn-sh-active);
-}
-/* 纯图标按钮保持轻量透明悬停与贴盒按压态 */
-#rwMore,#hostsMore,#gwMore,#bpMore,#itcMore{width:28px;min-width:28px;padding:0;justify-content:center}
-#rwMore,#hostsMore,#gwMore,#bpMore,#itcMore,body.aiwin .ai-ctrl .ai-plus{
-  background:transparent;border-color:transparent;box-shadow:none;color:var(--fg2);
-}
-#rwMore:hover,#hostsMore:hover,#gwMore:hover,#bpMore:hover,#itcMore:hover,body.aiwin .ai-ctrl .ai-plus:hover{
-  background:var(--hover);border-color:transparent;box-shadow:none;color:var(--fg);
-}
-#rwMore:active,#hostsMore:active,#gwMore:active,#bpMore:active,#itcMore:active,body.aiwin .ai-ctrl .ai-plus:active{
-  background:var(--btn-press);border-color:transparent;box-shadow:none;color:var(--fg);
-}
-/* 主操作保持琥珀轻立体实底 */
-body.bpwin .bpbtn.pri,body.gatewaywin .bpbtn.pri,body.interceptwin .bpbtn.pri,body.upstreamwin .bpbtn.pri,body.up-modal-open #upPage .bpbtn.pri,
-body.reverseproxywin .bpbtn.pri,body.shortcutswin .bpbtn.pri,body.hostswin .bpbtn.pri,
-body.bpexecwin .bpbtn.pri,body.rewritewin .bpbtn.pri,body.sslwin .bpbtn.pri{
-  background:var(--btn-pri-bg);border-color:var(--btn-pri-solid);box-shadow:var(--btn-pri-sh);
-  color:var(--btn-pri-ink);font-weight:500;
-}
-body.bpwin .bpbtn.pri:not(:disabled):not([aria-disabled="true"]):hover,
-body.gatewaywin .bpbtn.pri:not(:disabled):not([aria-disabled="true"]):hover,
-body.interceptwin .bpbtn.pri:not(:disabled):not([aria-disabled="true"]):hover,
-body.upstreamwin .bpbtn.pri:not(:disabled):not([aria-disabled="true"]):hover,
-body.up-modal-open #upPage .bpbtn.pri:not(:disabled):not([aria-disabled="true"]):hover,
-body.reverseproxywin .bpbtn.pri:not(:disabled):not([aria-disabled="true"]):hover,
-body.shortcutswin .bpbtn.pri:not(:disabled):not([aria-disabled="true"]):hover,
-body.hostswin .bpbtn.pri:not(:disabled):not([aria-disabled="true"]):hover,
-body.bpexecwin .bpbtn.pri:not(:disabled):not([aria-disabled="true"]):hover,
-body.rewritewin .bpbtn.pri:not(:disabled):not([aria-disabled="true"]):hover,
-body.sslwin .bpbtn.pri:not(:disabled):not([aria-disabled="true"]):hover{
-  background:var(--btn-pri-bg-hover);border-color:var(--btn-pri-solid-hover);box-shadow:var(--btn-pri-sh-hover);color:var(--btn-pri-ink);
-}
-body.bpwin .bpbtn.pri:not(:disabled):not([aria-disabled="true"]):active,
-body.gatewaywin .bpbtn.pri:not(:disabled):not([aria-disabled="true"]):active,
-body.interceptwin .bpbtn.pri:not(:disabled):not([aria-disabled="true"]):active,
-body.upstreamwin .bpbtn.pri:not(:disabled):not([aria-disabled="true"]):active,
-body.up-modal-open #upPage .bpbtn.pri:not(:disabled):not([aria-disabled="true"]):active,
-body.reverseproxywin .bpbtn.pri:not(:disabled):not([aria-disabled="true"]):active,
-body.shortcutswin .bpbtn.pri:not(:disabled):not([aria-disabled="true"]):active,
-body.hostswin .bpbtn.pri:not(:disabled):not([aria-disabled="true"]):active,
-body.bpexecwin .bpbtn.pri:not(:disabled):not([aria-disabled="true"]):active,
-body.rewritewin .bpbtn.pri:not(:disabled):not([aria-disabled="true"]):active,
-body.sslwin .bpbtn.pri:not(:disabled):not([aria-disabled="true"]):active{
-  background:var(--btn-pri-solid-active);border-color:var(--btn-pri-solid-active);box-shadow:var(--btn-pri-sh-active);
-}
-/* 危险动作（中止/清空）保留品红字，不跟普通按钮混 */
-body.aiwin .ai-btn.danger,
-body.sslwin .bpbar .bpbtn.danger{color:var(--red)}
-body.sslwin .bpbar .bpbtn[hidden]{display:none !important}
+/* 按钮统一已收口至 web/css/qbtn.css */
 
 /* 搜索框统一：30 高 / --bg2 底 / 聚焦 --accent 边框 */
 body.bpwin .bpsearch,body.gatewaywin .bpsearch,
@@ -578,66 +462,7 @@ body.rewritewin #drawer .bpbar .bpsearch{
   width:auto;
 }
 
-/* ---------- 2. 子窗顶栏按钮：文字按钮轻立体实体，纯图标「···」保持透明悬停 ---------- */
-body.bpwin .bpbar .bpbtn:not(#bpMore):not(.pri),
-body.gatewaywin .bpbar .bpbtn:not(#gwMore):not(.pri),
-body.interceptwin .bpbar .bpbtn:not(#itcMore):not(.pri),
-body.sslwin .bpbar .bpbtn:not(.pri),
-body.rewritewin #drawer .bpbar .bpbtn:not(#rwMore):not(.pri){
-  height:28px;min-height:28px;min-width:28px;padding:0 10px;
-  background:var(--btn-bg);border:1px solid var(--btn-bd);box-shadow:var(--btn-sh);
-  border-radius:var(--r-md);
-  color:var(--fg);font-size:12.5px;font-weight:400;line-height:1.35;
-}
-body.bpwin .bpbar .bpbtn:not(#bpMore):not(.pri):not(:disabled):not([aria-disabled="true"]):hover,
-body.gatewaywin .bpbar .bpbtn:not(#gwMore):not(.pri):not(:disabled):not([aria-disabled="true"]):hover,
-body.interceptwin .bpbar .bpbtn:not(#itcMore):not(.pri):not(:disabled):not([aria-disabled="true"]):hover,
-body.sslwin .bpbar .bpbtn:not(.pri):not(:disabled):not([aria-disabled="true"]):hover,
-body.rewritewin #drawer .bpbar .bpbtn:not(#rwMore):not(.pri):not(:disabled):not([aria-disabled="true"]):hover{
-  background:var(--btn-bg-hover);color:var(--fg);border-color:var(--btn-bd-hover);box-shadow:var(--btn-sh-hover);
-}
-body.bpwin .bpbar .bpbtn:not(#bpMore):not(.pri):not(:disabled):not([aria-disabled="true"]):active,
-body.gatewaywin .bpbar .bpbtn:not(#gwMore):not(.pri):not(:disabled):not([aria-disabled="true"]):active,
-body.interceptwin .bpbar .bpbtn:not(#itcMore):not(.pri):not(:disabled):not([aria-disabled="true"]):active,
-body.sslwin .bpbar .bpbtn:not(.pri):not(:disabled):not([aria-disabled="true"]):active,
-body.rewritewin #drawer .bpbar .bpbtn:not(#rwMore):not(.pri):not(:disabled):not([aria-disabled="true"]):active{
-  background:var(--btn-bg-active);box-shadow:var(--btn-sh-active);
-}
-
-/* 主操作：轻立体琥珀实底 + 深字 */
-body.bpwin .bpbar .bpbtn.pri,
-body.gatewaywin .bpbar .bpbtn.pri,
-body.interceptwin .bpbar .bpbtn.pri,
-body.sslwin .bpbar .bpbtn.pri,
-body.rewritewin #drawer .bpbar .bpbtn.pri{
-  background:var(--btn-pri-bg);border-color:var(--btn-pri-solid);box-shadow:var(--btn-pri-sh);
-  color:var(--btn-pri-ink);font-weight:500;
-}
-body.bpwin .bpbar .bpbtn.pri:not(:disabled):not([aria-disabled="true"]):hover,
-body.gatewaywin .bpbar .bpbtn.pri:not(:disabled):not([aria-disabled="true"]):hover,
-body.interceptwin .bpbar .bpbtn.pri:not(:disabled):not([aria-disabled="true"]):hover,
-body.sslwin .bpbar .bpbtn.pri:not(:disabled):not([aria-disabled="true"]):hover,
-body.rewritewin #drawer .bpbar .bpbtn.pri:not(:disabled):not([aria-disabled="true"]):hover{
-  background:var(--btn-pri-bg-hover);border-color:var(--btn-pri-solid-hover);box-shadow:var(--btn-pri-sh-hover);
-  color:var(--btn-pri-ink);
-}
-body.bpwin .bpbar .bpbtn.pri:not(:disabled):not([aria-disabled="true"]):active,
-body.gatewaywin .bpbar .bpbtn.pri:not(:disabled):not([aria-disabled="true"]):active,
-body.interceptwin .bpbar .bpbtn.pri:not(:disabled):not([aria-disabled="true"]):active,
-body.sslwin .bpbar .bpbtn.pri:not(:disabled):not([aria-disabled="true"]):active,
-body.rewritewin #drawer .bpbar .bpbtn.pri:not(:disabled):not([aria-disabled="true"]):active{
-  background:var(--btn-pri-solid-active);border-color:var(--btn-pri-solid-active);box-shadow:var(--btn-pri-sh-active);
-}
-body.bpwin .bpbar .bpbtn.pri:not(:disabled):not([aria-disabled="true"]):active,
-body.gatewaywin .bpbar .bpbtn.pri:not(:disabled):not([aria-disabled="true"]):active,
-body.interceptwin .bpbar .bpbtn.pri:not(:disabled):not([aria-disabled="true"]):active,
-body.sslwin .bpbar .bpbtn.pri:not(:disabled):not([aria-disabled="true"]):active,
-body.rewritewin #drawer .bpbar .bpbtn.pri:not(:disabled):not([aria-disabled="true"]):active{
-  background:var(--btn-pri-bg-active);box-shadow:var(--btn-pri-sh-active);
-  color:var(--accent-ink);
-}
-
-/* ---------- 3. 复选框标签：外观继承全局，这里只管字与间距 ---------- */
+/* ---------- 2. 复选框标签：外观继承全局，这里只管字与间距 ---------- */
 body.bpwin .bpbar .bpchklab,
 body.gatewaywin .bpbar .bpchklab,
 body.interceptwin .bpbar .bpchklab,

@@ -37,6 +37,7 @@ func TestIIFESplitModuleSymbols(t *testing.T) {
 				"rest.js",
 				"web/js/rest_editor.js",
 				"web/js/rest_response.js",
+				"web/js/rest_ws.js",
 				"web/js/rest_sidebar.js",
 			},
 		},

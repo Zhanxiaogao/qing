@@ -170,7 +170,7 @@ function mcpAiRender(st){
     const rows = devs.length
       ? devs.map(d => '<div class="row"><span class="n">' + esc(QI18N.t('tm.bound_dev')) + '</span><span>' + esc(mcpAiDevName(d)) + '</span><span class="n">' + esc(QI18N.t('tm.n_items', { n: d.rules })) + '</span></div>').join('')
       : '<div class="row"><span class="n">' + esc(QI18N.t('tm.bound_dev')) + '</span><span>' + esc(QI18N.t('tm.no_bound_dev')) + '</span></div>';
-    bind.innerHTML = rows + '<div class="row"><button class="mcp-ai-btn" id="mcpAiDevBtn" type="button">' + esc(QI18N.t('tm.manage_dev')) + '</button></div>';
+    bind.innerHTML = rows + '<div class="row"><button class="btn sm" id="mcpAiDevBtn" type="button">' + esc(QI18N.t('tm.manage_dev')) + '</button></div>';
     const db = document.getElementById('mcpAiDevBtn');
     if(db) db.onclick = mcpAiOpenDevices;
   }
@@ -279,7 +279,7 @@ function mcpDevRender(list){
     : QI18N.t('tm.dev_tip_all');
   mcpAiDlgOpen(QI18N.t('tm.dev_mgr_title'),
     '<div class="mcp-ai-devbar"><span>' + esc(tip) + ' · ' + esc(QI18N.t('tm.total_n_devs', { n: _mcpDevs.length })) + '</span>'
-    + '<span class="sp"></span><button class="mcp-ai-btn" id="mcpDevRefresh" type="button">' + esc(QI18N.t('dp.refresh')) + '</button></div>'
+    + '<span class="sp"></span><button class="btn sm" id="mcpDevRefresh" type="button">' + esc(QI18N.t('dp.refresh')) + '</button></div>'
     + '<div class="mcp-ai-dev">' + rows + '</div>');
 
   const rf = document.getElementById('mcpDevRefresh');

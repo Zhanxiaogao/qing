@@ -17,9 +17,9 @@ import (
 
 const (
 	// appIconCacheMaxFiles / appIconCacheMaxBytes 控制 %APPDATA%\qing\app-icons\ 静默自维护上限。
-	// 500 个图标通常不到 5MB，20MB 上限提供充足余量同时防止长期运行无限膨胀。
-	appIconCacheMaxFiles = 500
-	appIconCacheMaxBytes = 20 << 20
+	// 手机端已安装应用常超过 800 个，提升到 2000 个 / 64MB 可避免正常应用图标被 LRU 互相挤掉。
+	appIconCacheMaxFiles = 2000
+	appIconCacheMaxBytes = 64 << 20
 	// appIconTouchInterval 控制 LRU 命中刷 mtime 的最小间隔，避免每次 GET 都触发磁盘元数据写入。
 	appIconTouchInterval = time.Hour
 	// appIconPruneEvery 每累计写入多少个图标触发一次容量裁剪检查。
@@ -104,6 +104,16 @@ func (c *appIconCache) mobileMetaPath() string {
 func (c *appIconCache) GetDesktop(name string) []byte {
 	_, p := c.desktopPath(name)
 	return c.readIconFile(p)
+}
+
+// HasDesktop 快速检测磁盘是否已有该本机进程的有效图标文件（仅 stat，不读盘）。
+func (c *appIconCache) HasDesktop(name string) bool {
+	_, p := c.desktopPath(name)
+	if p == "" {
+		return false
+	}
+	st, err := os.Stat(p)
+	return err == nil && !st.IsDir() && st.Size() >= int64(len(pngMagic)) && st.Size() <= maxAppIconBytes
 }
 
 // PutDesktop 将本机进程图标原子写入磁盘；内容未变化时跳过重复写盘。

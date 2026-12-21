@@ -26,6 +26,7 @@ import (
 	"time"
 
 	"qing/core/internal/ai"
+	"qing/core/internal/i18n"
 )
 
 const (
@@ -139,7 +140,7 @@ func (a *Server) handleAITaskRun(w http.ResponseWriter, r *http.Request) {
 	}
 	task, ok := a.aiStore.TaskByID(strings.TrimSpace(in.ID))
 	if !ok {
-		http.Error(w, "任务不存在", http.StatusNotFound)
+		http.Error(w, a.tReq(r, i18n.KeyCoreErrTaskNotFound), http.StatusNotFound)
 		return
 	}
 	ctx, cancel := context.WithTimeout(r.Context(), aiTaskRunTimout)

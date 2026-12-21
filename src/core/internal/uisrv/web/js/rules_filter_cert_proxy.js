@@ -42,7 +42,7 @@ function currentRuleFilter(){
   const el = $('#reFilter');
   return String((el ? el.value : (reDraft.filter || '')) || '').trim();
 }
-function resetRuleEditor(){ resetDraft(); toast(QI18N.t('fcp.form_cleared')); }
+function resetRuleEditor(){ resetDraft(); }
 
 // 既有规则的「启用状态」：显式标志优先；旧数据没有标志时按「内容非空即启用」推断
 function rulePartOnFromRule(flag, value){

@@ -493,8 +493,8 @@ function renderDetailStatus(f){
     if(html){
       var acts = (info && info.file)
         ? '<span class="s-acts">' +
-            '<button type="button" class="sbtn primary" data-body-act="save" data-body-id="' + esc(String(id || '')) + '">' + esc(QI18N.t('dp.save_as_btn')) + '</button>' +
-            '<button type="button" class="sbtn" data-body-act="hex" data-body-id="' + esc(String(id || '')) + '">' + esc(QI18N.t('ds.hex_btn')) + '</button>' +
+            '<button type="button" class="btn sm primary" data-body-act="save" data-body-id="' + esc(String(id || '')) + '">' + esc(QI18N.t('dp.save_as_btn')) + '</button>' +
+            '<button type="button" class="btn sm" data-body-act="hex" data-body-id="' + esc(String(id || '')) + '">' + esc(QI18N.t('ds.hex_btn')) + '</button>' +
           '</span>'
         : '';
       respBar.className = 'det-status' + (lvl ? ' ' + lvl : '');

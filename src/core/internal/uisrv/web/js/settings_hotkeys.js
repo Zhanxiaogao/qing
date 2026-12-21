@@ -47,7 +47,8 @@ async function qingReveal(path){
 }
 
 // 返回：'ok' | 'cancel' | 'unsupported' | 'error'
-async function qingSaveFile(name, blob){
+// opts 可选：{ okMsg, ms } —— 覆盖默认「已保存到…」文案与停留时长，仍保留「打开文件夹」动作，避免二次弹窗互相顶掉。
+async function qingSaveFile(name, blob, opts){
   let r;
   try{
     r = await fetch(CORE + '/api/savefile', {
@@ -63,16 +64,19 @@ async function qingSaveFile(name, blob){
   _qingLastSaved = (j && j.path) || '';
   if(_qingLastSaved){
     const label = t((window.QPLAT && QPLAT.isMac) ? 'io.reveal_finder' : 'io.open_folder');
-    toast(t('common.saved_to', { path: _qingLastSaved }), {
+    const msg = (opts && opts.okMsg) ? opts.okMsg : t('common.saved_to', { path: _qingLastSaved });
+    const toastOpts = {
       act: { label: label, onClick: function(){ qingReveal(_qingLastSaved); } }
-    });
+    };
+    if(opts && opts.ms) toastOpts.ms = opts.ms;
+    toast(msg, toastOpts);
   }
   return 'ok';
 }
 // 统一入口：导出 / 另存为都走它
-async function qingDownload(name, blob){
+async function qingDownload(name, blob, opts){
   if(!(blob instanceof Blob)) blob = new Blob([blob]);
-  const st = await qingSaveFile(name, blob);
+  const st = await qingSaveFile(name, blob, opts);
   if(st === 'unsupported') toast(t('io.export_desktop_only'));
   return st;
 }
@@ -172,6 +176,7 @@ function currentReqText(f){
       if(view === 'multiparts') return multipartText(f);
       if(view === 'hex')        return hexDumpText(reqBodyBytes(f));
       if(view === 'decoded'){
+        if(f._lastDecodedText && f._lastDecodedText.req) return f._lastDecodedText.req;
         const r = decodedBodyText(f.reqBodyRaw, f.reqBody || '', headerVal(f.reqHeaders, 'content-type') || '');
         return r.ok ? r.text : '';
       }
@@ -226,6 +231,7 @@ function currentRespText(f){
         return (spec ? spec.rows : []).map(r => r.k + '=' + kvRowText(r)).join('&');
       }
       if(view === 'decoded'){
+        if(f._lastDecodedText && f._lastDecodedText.resp) return f._lastDecodedText.resp;
         const r = decodedBodyText(f.respBodyBase64, body, f.respContentType);
         return r.ok ? r.text : '';
       }
@@ -467,7 +473,9 @@ function syncCertModalUI(){
   const banner = $('#certGateBanner');
   const footClose = $('#btnCloseCertFoot');
 
-  const storeText = t(certStore === 'machine' ? 'cert.store_machine' : (certStore === 'user' ? 'cert.store_user' : (certStore === 'keychain' ? 'cert.store_keychain' : 'cert.store_system')));
+  const storeText = typeof certStoreDisplayText === 'function'
+    ? certStoreDisplayText(certStore)
+    : t(certStore === 'machine' ? 'cert.store_machine' : (certStore === 'user' ? 'cert.store_user' : ((certStore === 'keychain' || certStore === 'login') ? 'cert.store_keychain' : 'cert.store_system')));
   if(certVerified && certInstalled === true){
     if(badge){ badge.className = 'cert-badge ok'; badge.textContent = t('cert.badge_ok'); }
     if(title) title.textContent = t('cert.title_ok');
@@ -505,39 +513,79 @@ function switchCertTab(name, animate){
   }
 }
 
+let _lastCertModalData = null;
+let _lastCertProxyCfg = null;
+
+function renderCertModalDataUI(){
+  const d = _lastCertModalData;
+  if(d){
+    const storeText = typeof certStoreDisplayText === 'function'
+      ? certStoreDisplayText(certStore)
+      : t(certStore === 'machine' ? 'cert.store_machine' : (certStore === 'user' ? 'cert.store_user' : ((certStore === 'keychain' || certStore === 'login') ? 'cert.store_keychain' : 'cert.store_system')));
+    if($('#certPath')) $('#certPath').textContent = d.path || '-';
+    if($('#certPem')) $('#certPem').textContent = d.pem || '';
+    if($('#certMetaSubject')) $('#certMetaSubject').textContent = d.subject || 'qing Root CA';
+    if($('#certMetaTrust')) $('#certMetaTrust').textContent = certVerified ? (certInstalled ? t('cert.meta_trusted', { store: storeText }) : t('cert.meta_not_installed')) : t('cert.meta_unknown');
+    if($('#certMetaValid')) $('#certMetaValid').textContent = (d.notBefore && d.notAfter) ? (d.notBefore + ' ~ ' + d.notAfter + (d.expired ? t('cert.meta_expired_suffix') : '')) : '-';
+    if($('#certMetaSha1')) $('#certMetaSha1').textContent = d.sha1 || '-';
+    if($('#certMetaSha256')) $('#certMetaSha256').textContent = d.sha256 || '-';
+    renderDesktopStaleCertBanner(Array.isArray(d.staleCerts) ? d.staleCerts : []);
+  }
+  const c = _lastCertProxyCfg;
+  if(c){
+    const ip = c.listenIP && c.listenIP !== '127.0.0.1' ? c.listenIP : t('cert.lan_ip_placeholder');
+    if($('#lanProxyHint')) $('#lanProxyHint').textContent = ip + ':' + (c.port || 9000);
+    const host = (!c.listenIP || c.listenIP === '0.0.0.0') ? '127.0.0.1' : c.listenIP;
+    if($('#certProxyHint')) $('#certProxyHint').textContent = host + ':' + (c.port || 9000);
+  }
+}
+
 async function refreshCertModalData(refreshTrust){
   try{
     const res = await coreFetch(CORE + '/api/cert' + (refreshTrust ? '?refresh=1' : ''), { cache:'no-store' });
     if(res.ok){
       const d = await res.json();
+      _lastCertModalData = d;
       if(typeof d.installed === 'boolean') certInstalled = d.installed;
       if(typeof d.verified === 'boolean') certVerified = d.verified;
       if(typeof d.store === 'string') certStore = d.store;
-      if($('#certPath')) $('#certPath').textContent = d.path || '-';
-      if($('#certPem')) $('#certPem').textContent = d.pem || '';
-      if($('#certMetaSubject')) $('#certMetaSubject').textContent = d.subject || 'qing Root CA';
-      if($('#certMetaTrust')) $('#certMetaTrust').textContent = certVerified ? (certInstalled ? t('cert.meta_trusted', { store: (certStore || t('cert.store_system')) }) : t('cert.meta_not_installed')) : t('cert.meta_unknown');
-      if($('#certMetaValid')) $('#certMetaValid').textContent = (d.notBefore && d.notAfter) ? (d.notBefore + ' ~ ' + d.notAfter + (d.expired ? t('cert.meta_expired_suffix') : '')) : '-';
-      if($('#certMetaSha1')) $('#certMetaSha1').textContent = d.sha1 || '-';
-      if($('#certMetaSha256')) $('#certMetaSha256').textContent = d.sha256 || '-';
-      renderDesktopStaleCertBanner(Array.isArray(d.staleCerts) ? d.staleCerts : []);
+      renderCertModalDataUI();
     }else{ throw new Error('HTTP ' + res.status); }
   }catch(e){
+    _lastCertModalData = null;
     if($('#certPath')) $('#certPath').textContent = t('cert.info_unavailable_paren', { msg: coreErrText(e) });
     if($('#certPem')) $('#certPem').textContent = t('cert.info_unavailable', { msg: coreErrText(e) });
   }
   try{
     const nr = await fetch(CORE + '/api/proxy/config', { cache:'no-store' });
     if(nr.ok){
-      const c = await nr.json();
-      const ip = c.listenIP && c.listenIP !== '127.0.0.1' ? c.listenIP : t('cert.lan_ip_placeholder');
-      if($('#lanProxyHint')) $('#lanProxyHint').textContent = ip + ':' + (c.port || 9000);
-      const host = (!c.listenIP || c.listenIP === '0.0.0.0') ? '127.0.0.1' : c.listenIP;
-      if($('#certProxyHint')) $('#certProxyHint').textContent = host + ':' + (c.port || 9000);
+      _lastCertProxyCfg = await nr.json();
+      renderCertModalDataUI();
     }
   }catch(e){}
   syncCertModalUI();
   if(typeof refreshQuickIcons === 'function') refreshQuickIcons();
+}
+
+let _certFocusTimer = null;
+function focusCertGuideTarget(target){
+  if(_certFocusTimer){ clearTimeout(_certFocusTimer); _certFocusTimer = null; }
+  document.querySelectorAll('#certDlg .cert-focus-hl').forEach(el => el.classList.remove('cert-focus-hl'));
+  if(!target) return;
+  const map = {
+    ios: ['#certGuideIos', '#btnDlMobileconfig'],
+    firefox: ['#certGuideFirefox', '#btnDlCrt'],
+  };
+  const sels = map[target];
+  if(!sels) return;
+  const els = sels.map(s => $(s)).filter(Boolean);
+  if(!els.length) return;
+  els.forEach(el => el.classList.add('cert-focus-hl'));
+  try{ els[0].scrollIntoView({ behavior: isMotionReduced() ? 'auto' : 'smooth', block: 'nearest' }); }catch(e){}
+  _certFocusTimer = setTimeout(()=>{
+    els.forEach(el => el.classList.remove('cert-focus-hl'));
+    _certFocusTimer = null;
+  }, 2800);
 }
 
 async function openCertModal(opts){
@@ -545,14 +593,22 @@ async function openCertModal(opts){
   if(!dlg || !ov) return;
   certModalFromGate = !!(opts && opts.reason === 'enable-ssl');
   const tab = (opts && opts.tab) || 'local';
+  const focus = opts && opts.focus;
   renderCertModalOsDocs();
   switchCertTab(tab, false);
+  if(!_lastCertModalData){
+    if($('#certPath')) $('#certPath').textContent = t('htmlui.loading_ascii');
+    if($('#certPem')) $('#certPem').textContent = t('htmlui.loading_ascii');
+  }
   if($('#installHint')) $('#installHint').textContent = '';
   if($('#dlHint')) $('#dlHint').textContent = '';
   dlg.classList.add('show');
   ov.classList.add('show');
   // 弹窗显形后重对齐 .qseg 滑块，避免隐藏态零尺寸测量导致指示条缺位。
-  requestAnimationFrame(() => switchCertTab(tab, false));
+  requestAnimationFrame(() => {
+    switchCertTab(tab, false);
+    if(focus) focusCertGuideTarget(focus);
+  });
   syncCertModalUI();
   await refreshCertModalData(true);
 }
@@ -594,6 +650,12 @@ function renderDesktopStaleCertBanner(staleCerts){
   const btn = $('#btnCertCleanupStale');
   if(btn){
     btn.onclick = async () => {
+      const ok = await openConfirm({
+        text: t('cert.stale_clean_confirm', { n: staleCerts.length }),
+        okText: t('common.delete'),
+        okVariant: 'danger',
+      });
+      if(!ok) return;
       btn.disabled = true;
       btn.textContent = t('cert.cleaning');
       try{
@@ -652,11 +714,34 @@ function bindCertModal(){
   };
 
   const autoBtn = $('#btnAutoInstall');
+  let certModalInstallBusy = false;
   if(autoBtn) autoBtn.onclick = async ()=>{
+    if(certModalInstallBusy) return;
+    let force = false;
+    if(certVerified && certInstalled === true){
+      const storeText = typeof certStoreDisplayText === 'function'
+        ? certStoreDisplayText(certStore)
+        : t(certStore === 'machine' ? 'cert.store_machine' : (certStore === 'user' ? 'cert.store_user' : ((certStore === 'keychain' || certStore === 'login') ? 'cert.store_keychain' : 'cert.store_system')));
+      const ok = await openConfirm({
+        text: t('cert.reinstall_confirm', { store: storeText }),
+        okText: t('cert.btn_reinstall'),
+        okVariant: 'primary',
+      });
+      if(!ok) return;
+      force = true;
+    }else if(!certVerified){
+      force = true;
+    }
+    certModalInstallBusy = true;
+    autoBtn.disabled = true;
     const hint = $('#installHint');
     if(hint){ hint.textContent = t('cert.installing'); hint.style.color = 'var(--fg3)'; }
     try{
-      const res = await fetch(CORE + '/api/cert/install', { method:'POST', headers:{'Content-Type':'application/json'}, body:'{}' });
+      const res = await fetch(CORE + '/api/cert/install', {
+        method:'POST',
+        headers:{'Content-Type':'application/json'},
+        body: JSON.stringify(force ? { force: true } : {}),
+      });
       const d = await res.json();
       if(typeof d.installed === 'boolean') certInstalled = d.installed;
       if(typeof d.verified === 'boolean') certVerified = d.verified;
@@ -664,7 +749,7 @@ function bindCertModal(){
       if(d.ok){
         await refreshCertModalData(true);
         if(certInstalled === true && !sslEnabled){
-          await toggleAutoDecrypt(true);
+          await toggleAutoDecrypt(true, { silent: true });
         }
         syncCertModalUI();
         if(hint){
@@ -688,6 +773,9 @@ function bindCertModal(){
         hint.style.color = 'var(--red)';
       }
       if(typeof probeOnline === 'function') probeOnline();
+    }finally{
+      certModalInstallBusy = false;
+      autoBtn.disabled = false;
     }
   };
 
@@ -728,7 +816,7 @@ function bindCertModal(){
     const st = await exportCACert(kind);
     if(dlHint){
       if(st === 'ok'){ dlHint.textContent = t('cert.exported'); dlHint.style.color = 'var(--green)'; }
-      else if(st === 'cancel'){ dlHint.textContent = t('cert.save_canceled'); dlHint.style.removeProperty('color'); }
+      else if(st === 'cancel'){ dlHint.textContent = ''; dlHint.style.removeProperty('color'); }
     }
   };
   if($('#btnDlMobileconfig')) $('#btnDlMobileconfig').onclick = ()=> dl('mobileconfig');

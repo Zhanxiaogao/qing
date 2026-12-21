@@ -210,16 +210,11 @@ async function handleWorkMenuAct(act, type, key, kind, id, value, pkg, idx){
       const dupIdx = fo.items.findIndex((x, k) => k !== idx && x && x.domain === nd);
       if(dupIdx >= 0){
         fo.items.splice(idx, 1);
-        const nextIdx = dupIdx > idx ? (dupIdx - 1) : dupIdx;
-        if(workLeaf && workLeaf.kind === 'bm' && workLeaf.folderId === fo.id){
-          if(workLeaf.idx === idx) workLeaf = { kind:'bm', folderId: fo.id, idx: nextIdx };
-          else if(workLeaf.idx > idx) workLeaf.idx -= 1;
-        }
         toast(QI18N.t('wp.domain_merged'));
       } else {
         it.domain = nd;
-        toast(QI18N.t('wp.bookmark_updated'));
       }
+      renameWorkBmSelection(fo.id, oldDomain, nd);
       if(oldDomain) dropLostMarks('bm', [{ domain: oldDomain }]);
       (Array.isArray(state.flows) ? state.flows : []).forEach(f => {
         if(flowHost(f) === nd){ f.bookmark = true; f.bookmarkName = nd; }
@@ -229,13 +224,9 @@ async function handleWorkMenuAct(act, type, key, kind, id, value, pkg, idx){
     }
     if(act === 'delbm'){
       const removed = fo.items.splice(idx, 1);
-      if(workLeaf && workLeaf.kind === 'bm' && workLeaf.folderId === fo.id){
-        if(workLeaf.idx === idx) workLeaf = null;
-        else if(workLeaf.idx > idx) workLeaf.idx -= 1;
-      }
+      if(it.domain) removeWorkBmSelection(fo.id, it.domain);
       dropLostMarks('bm', removed);
       saveWorkTree(); applyWorkbenchFilter(); renderWorkbench(); renderList();
-      toast(QI18N.t('wp.bookmark_deleted'));
       return;
     }
     return;
@@ -271,12 +262,12 @@ async function handleWorkMenuAct(act, type, key, kind, id, value, pkg, idx){
     if(addBookmark(d, fo.id)){ renderWorkbench(); renderList(); }
     return;
   }
-  if(act === 'selall' || act === 'selnone'){ selectFolderSessions(fo, act === 'selall'); return; }
+  if(act === 'selall' || act === 'selnone'){ setWorkBmFolderSelection(fo, act === 'selall'); return; }
   if(act === 'clear'){
     const removed = (fo.items || []).slice();
     fo.items = [];
-    // 只清属于这个夹的叶子：别的夹的选中筛选与本次清空无关
-    if(workLeaf && workLeaf.kind === kind && workLeaf.folderId === fo.id) workLeaf = null;
+    // 只清属于这个夹的已选书签：别的夹的选中筛选与本次清空无关
+    if(kind === 'bm') clearWorkBmFolderSelection(fo.id);
     dropLostMarks(kind, removed);
     saveWorkTree(); applyWorkbenchFilter(); renderWorkbench();
     if(kind === 'fav'){
@@ -296,7 +287,7 @@ async function handleWorkMenuAct(act, type, key, kind, id, value, pkg, idx){
     const removed = (fo.items || []).slice();
     dropLostMarks(kind, removed);
     if(workTree.active[kind] === fo.id) workTree.active[kind] = arr[0] ? arr[0].id : '';
-    if(workLeaf && workLeaf.kind === kind && workLeaf.folderId === fo.id) workLeaf = null;
+    if(kind === 'bm') clearWorkBmFolderSelection(fo.id);
     saveWorkTree(); applyWorkbenchFilter(); renderWorkbench(); renderList();
     // 删掉的收藏夹若还开着页签：先关标签（关函数会负责切到相邻 tab）
     if(kind === 'fav'){
@@ -331,9 +322,8 @@ function bindWorkbench(){
   root.addEventListener('mouseover', (e)=>{
     const row = e.target && e.target.closest ? e.target.closest('.work-item, .work-folder, .work-leaf, .work-group-head') : null;
     if(!row || !root.contains(row)) return;
-    const lbl = row.classList.contains('work-item') ? row.querySelector('.wi-name')
+    const lbl = (row.classList.contains('work-item') || row.classList.contains('work-leaf')) ? row.querySelector('.wi-name')
       : row.classList.contains('work-folder') ? row.querySelector('.wf-name')
-      : row.classList.contains('work-leaf') ? row.querySelector('span')
       : row.querySelector('span:not(.caret):not(.num)');
     if(!lbl) return;
     const aliasTip = row.dataset ? (row.dataset.wfull || '') : '';
@@ -798,6 +788,22 @@ async function loadStats(){
   }catch(e){ /* 内核离线时静默，下一次刷新再试 */ }
   finally{ statsState.inFlight = false; }
 }
+function statsKeyLabel(key){
+  switch(key){
+    case '(未知应用)': return QI18N.t('wp.stats_unknown_app'); // i18n-ignore: stats sentinel
+    case '(未知设备)': return QI18N.t('wp.stats_unknown_device'); // i18n-ignore: stats sentinel
+    case '(未知方法)': return QI18N.t('wp.stats_unknown_method'); // i18n-ignore: stats sentinel
+    case '(无响应)': return QI18N.t('wp.stats_no_resp'); // i18n-ignore: stats sentinel
+    case '(未知协议)': return QI18N.t('wp.stats_unknown_proto'); // i18n-ignore: stats sentinel
+    case '(无主机)': return QI18N.t('wp.stats_no_host'); // i18n-ignore: stats sentinel
+    case '(无响应类型)': return QI18N.t('wp.stats_no_mime'); // i18n-ignore: stats sentinel
+    default:
+      if(typeof formatDeviceLabel === 'function' && (key === '本机' || key === '手机' || String(key || '').indexOf('本机 ') === 0 || String(key || '').indexOf('手机 ') === 0)){ // i18n-ignore: internal device key
+        return formatDeviceLabel(key);
+      }
+      return key;
+  }
+}
 function renderStats(){
   const box = $('#statsList'), sumEl = $('#statsSum'), cnt = $('#statsCount');
   if(!box) return;
@@ -820,7 +826,7 @@ function renderStats(){
     return '<div class="stats-item">'
       + '<div class="si-top">'
       + '<span class="si-bar"><i class="stats-bar" style="width:' + w + '%"></i></span>' // ssot-allow: 动态统计进度条宽
-      + '<span class="si-key">' + esc(g.key) + '</span>'
+      + '<span class="si-key">' + esc(statsKeyLabel(g.key)) + '</span>'
       + '<span class="si-size">' + statsFmtSize(g.totalBytes) + '</span>'
       + '</div>'
       + '<div class="si-meta">' + esc(QI18N.t('wp.stats_row_meta', { count: g.count, up: statsFmtSize(g.reqBytes), down: statsFmtSize(g.respBytes), avg: statsFmtMs(g.avgMs), max: statsFmtMs(g.maxMs) }))
@@ -842,7 +848,7 @@ function statsCsv(){
     QI18N.t('wp.csv_down'), d.respBytes, '4xx5xx', d.bad, QI18N.t('wp.csv_failed'), d.errors, QI18N.t('wp.csv_window'), d.durationMs].map(q).join(','));
   lines.push('');
   lines.push([QI18N.t('wp.csv_group'), QI18N.t('wp.csv_count'), QI18N.t('wp.csv_up'), QI18N.t('wp.csv_down'), QI18N.t('wp.csv_total_bytes'), QI18N.t('wp.csv_avg_ms'), QI18N.t('wp.csv_max_ms'), '4xx5xx', QI18N.t('wp.csv_failed')].map(q).join(','));
-  d.rows.forEach(g => lines.push([g.key, g.count, g.reqBytes, g.respBytes, g.totalBytes, g.avgMs, g.maxMs, g.bad, g.errors].map(q).join(',')));
+  d.rows.forEach(g => lines.push([statsKeyLabel(g.key), g.count, g.reqBytes, g.respBytes, g.totalBytes, g.avgMs, g.maxMs, g.bad, g.errors].map(q).join(',')));
   return lines.join('\r\n');
 }
 function downloadStatsCsv(){
@@ -850,8 +856,7 @@ function downloadStatsCsv(){
   if(csv == null){ toast(QI18N.t('wp.stats_no_export')); return; }
   // 前置 BOM：否则 Excel 会按 GBK 解 UTF-8，中文表头变乱码（本工具用户基本都在 Windows 上）
   const blob = new Blob(['\ufeff' + csv], { type:'text/csv;charset=utf-8' });
-  qingDownload('qing-traffic-' + statsState.by + '-' + Date.now() + '.csv', blob);
-  toast(QI18N.t('wp.csv_exported', { n: statsState.last.rows.length }));
+  return qingDownload('qing-traffic-' + statsState.by + '-' + Date.now() + '.csv', blob);
 }
 function collapseStatsPane(){
   const p = $('#statsPane'); if(p) p.hidden = true;
@@ -897,7 +902,7 @@ function bindToolRail(){
   const tc = $('#toolCollections'); if(tc) tc.addEventListener('click', ()=>toggleCollectionsPane());
   const te = $('#toolEnvs'); if(te) te.addEventListener('click', ()=>toggleEnvsPane());
   // 工作台的「清除」：把 facet 选中与叶子选中一起清掉（文件夹树本身不动）
-  const clrW = $('#btnClearWorkbench'); if(clrW) clrW.addEventListener('click', ()=>{ workSelection={}; workLeaf=null; applyWorkbenchFilter(); renderWorkbench(); });
+  const clrW = $('#btnClearWorkbench'); if(clrW) clrW.addEventListener('click', ()=>{ workSelection={}; workLeaf=[]; applyWorkbenchFilter(); renderWorkbench(); });
   const th = $('#toolHistory');
   if(th) th.addEventListener('click', ()=> toggleHistoryPane());
   // 左下角工具列「设置」入口：仅打开独立设置窗口，抽屉不再作为主窗口回退。

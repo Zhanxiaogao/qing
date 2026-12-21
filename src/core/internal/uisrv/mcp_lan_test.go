@@ -29,6 +29,7 @@ func TestMCPLan_StartStopAndPrivateGuard(t *testing.T) {
 	}
 
 	// 启动随机空闲端口（传 0 回落 defaultMCPLanPort，此处直接测 StartMCPLan 实际逻辑用动态端口或先启默认再验证）
+	srv.mcpLan.listenHost = "127.0.0.1"
 	st, err := srv.StartMCPLan(0)
 	if err != nil {
 		t.Fatalf("StartMCPLan 失败: %v", err)
@@ -66,6 +67,7 @@ func TestMCPLan_StartStopAndPrivateGuard(t *testing.T) {
 
 func TestHandleMCPLan_AutoEnablesToken(t *testing.T) {
 	srv := newAIServerIn(t, t.TempDir())
+	srv.mcpLan.listenHost = "127.0.0.1"
 	defer srv.StopMCPLan()
 
 	body := `{"enabled":true,"port":19092}`

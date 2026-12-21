@@ -33,6 +33,8 @@ import (
 	"sync"
 	"sync/atomic"
 	"time"
+
+	"qing/core/internal/i18n"
 )
 
 const (
@@ -630,12 +632,12 @@ func (a *Server) handleJank(w http.ResponseWriter, r *http.Request) {
 	var m map[string]any
 	dec := json.NewDecoder(io.LimitReader(r.Body, 32<<10))
 	if err := dec.Decode(&m); err != nil {
-		writeJSON(w, http.StatusBadRequest, map[string]any{"ok": false, "error": "请求体不是合法 JSON"})
+		writeJSON(w, http.StatusBadRequest, map[string]any{"ok": false, "error": a.tReq(r, i18n.KeyErrInvalidJson)})
 		return
 	}
 	ev, _ := m["ev"].(string)
 	if strings.TrimSpace(ev) == "" {
-		writeJSON(w, http.StatusBadRequest, map[string]any{"ok": false, "error": "缺少 ev"})
+		writeJSON(w, http.StatusBadRequest, map[string]any{"ok": false, "error": a.tReq(r, i18n.KeyCoreErrMissingEv)})
 		return
 	}
 	// 隐私红线：不接受请求内容类字段（正文/头/完整 URL 已在采集侧就不采集，

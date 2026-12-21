@@ -163,31 +163,58 @@ func (a *Server) handleCertRegenerate(w http.ResponseWriter, r *http.Request) {
 }
 
 // handleCertInstall 触发证书自动安装（Windows 下调用 certutil，会弹 UAC）。
+// 默认先检测本机根证书信任状态：已安装且受信任且未显式传 force=true 时直接幂等返回，避免重复弹窗。
 func (a *Server) handleCertInstall(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodPost {
 		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
 		return
 	}
-	err := sysops.InstallCert(a.srv.CACertPath())
+	var req struct {
+		Force bool `json:"force"`
+	}
+	if r.Body != nil {
+		_ = json.NewDecoder(http.MaxBytesReader(w, r.Body, 4096)).Decode(&req)
+	}
+	if !req.Force {
+		st := a.certTrustStatus(true)
+		if st.Verified && st.Installed {
+			writeJSON(w, 200, map[string]any{
+				"ok":               true,
+				"alreadyInstalled": true,
+				"message":          a.tReq(r, i18n.KeyCoreCertAlreadyInstalled),
+				"installed":        st.Installed,
+				"verified":         st.Verified,
+				"store":            st.Store,
+			})
+			return
+		}
+	}
+	installer := a.certInstaller
+	if installer == nil {
+		installer = sysops.InstallCert
+	}
+	err := installer(a.srv.CACertPath())
 	a.invalidateCertTrustCache()
 	if err != nil {
 		st := a.certTrustStatus(true)
 		writeJSON(w, 500, map[string]any{
-			"ok":        false,
-			"error":     err.Error(),
-			"installed": st.Installed,
-			"verified":  st.Verified,
-			"store":     st.Store,
+			"ok":               false,
+			"alreadyInstalled": false,
+			"error":            err.Error(),
+			"installed":        st.Installed,
+			"verified":         st.Verified,
+			"store":            st.Store,
 		})
 		return
 	}
 	st := a.certTrustStatus(true)
 	writeJSON(w, 200, map[string]any{
-		"ok":        true,
-		"message":   a.tReq(r, i18n.KeyCoreCertInstalledRoot),
-		"installed": st.Installed,
-		"verified":  st.Verified,
-		"store":     st.Store,
+		"ok":               true,
+		"alreadyInstalled": false,
+		"message":          a.tReq(r, i18n.KeyCoreCertInstalledRoot),
+		"installed":        st.Installed,
+		"verified":         st.Verified,
+		"store":            st.Store,
 	})
 }
 

@@ -14,11 +14,6 @@
 .det-status .s-body b{color:var(--fg);font-weight:600}
 .det-status .s-sub{display:block;color:var(--fg3);font-size:var(--fs-1);margin-top:1px}
 .det-status .s-acts{flex:0 0 auto;display:flex;align-items:center;gap:6px;margin-left:auto}
-.det-status .sbtn{height:22px;padding:0 9px;border-radius:var(--r-xs);border:1px solid var(--line);background:transparent;
-  color:var(--fg2);font:12px/1 var(--font-ui);cursor:pointer}
-.det-status .sbtn:hover{border-color:var(--hb);color:var(--fg)}
-.det-status .sbtn.primary{border-color:var(--accent);color:var(--accent-text)}
-.det-status .sbtn.primary:hover{background:var(--accent);color:var(--accent-ink)}
 /* 页签名后的「这里有提示」小圆点（本次运行内点开即消） */
 .subtab .ndot{position:absolute;top:2px;right:2px;width:5px;height:5px;border-radius:50%;background:var(--orange)}
 /* 页签内的提示块（拦截器 / WebSocket 用；正文的提示并进状态条，不走这里） */

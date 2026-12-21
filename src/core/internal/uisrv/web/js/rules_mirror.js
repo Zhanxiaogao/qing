@@ -779,8 +779,7 @@ function itcExport(scope){
   const nm = (ctx.kind === 'folder' && ctx.folders.length === 1)
     ? (String(ctx.folders[0]).replace(/[\\/:*?"<>|]/g, '_') + '.config')
     : ('qing-' + (itcS.kind === 'mirror' ? 'mirror' : 'script') + '-rules.config');
-  qingConfigDownload(nm, data);
-  toast(QI18N.t('mr.exported_n', { n: picked.length }));
+  return qingConfigDownload(nm, data);
 }
 function itcImport(){
   qingPickConfig(async (text) => {

@@ -73,6 +73,7 @@ type androidCertStatus struct {
 	InstallReason              string              `json:"installReason"`
 	CanInstall                 bool                `json:"canInstall"`
 	DirectCanInstall           bool                `json:"directCanInstall"`
+	DirectAlreadyInstalled     bool                `json:"directAlreadyInstalled"`
 	DirectReason               string              `json:"directReason"`
 	DirectNeedsRemount         bool                `json:"directNeedsRemount"`
 	ModuleInstalled            bool                `json:"moduleInstalled"`
@@ -112,7 +113,7 @@ func androidRootShell(ctx context.Context, transport, rootMode string, input []b
 	case "su0":
 		return androidADBRun(ctx, input, "-t", transport, "shell", "su 0 sh -c "+shSingleQuote(script))
 	default:
-		return nil, fmt.Errorf("未检测到可用 Root 权限")
+		return nil, fmt.Errorf("%s", i18n.TActive(i18n.KeyCoreAndroidNoRootPerm))
 	}
 }
 
@@ -139,14 +140,14 @@ func androidPushBytes(ctx context.Context, transport, remotePath string, data []
 func buildAndroidCertModuleZip(der []byte) ([]byte, string, error) {
 	cert, err := x509.ParseCertificate(der)
 	if err != nil {
-		return nil, "", fmt.Errorf("无法解析本机 CA: %w", err)
+		return nil, "", fmt.Errorf("%s", i18n.TActive(i18n.KeyCoreAndroidParseCaErr, "err", err))
 	}
 	certName := fmt.Sprintf("%08x.0", subjectHashOfName(cert.RawSubject))
 	pemBytes := pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: der})
 
 	zr, err := zip.NewReader(bytes.NewReader(embeddedAndroidCertModuleZip), int64(len(embeddedAndroidCertModuleZip)))
 	if err != nil {
-		return nil, "", fmt.Errorf("读取内嵌证书模块失败: %w", err)
+		return nil, "", fmt.Errorf("%s", i18n.TActive(i18n.KeyCoreAndroidReadModZipErr, "err", err))
 	}
 	var out bytes.Buffer
 	zw := zip.NewWriter(&out)
@@ -236,7 +237,7 @@ func androidUSBDevices(out, usbSerial string) []map[string]string {
 		if len(fields) < 2 || fields[1] != "device" {
 			continue
 		}
-		usb, model, transport := usbSerial != "" && fields[0] == usbSerial, "未知型号", ""
+		usb, model, transport := usbSerial != "" && fields[0] == usbSerial, i18n.TActive(i18n.KeyCoreAndroidUnknownModel), ""
 		for _, field := range fields[2:] {
 			if strings.HasPrefix(field, "usb:") {
 				usb = true
@@ -264,7 +265,7 @@ func androidAllDevices(out, usbSerial string) []map[string]string {
 			continue
 		}
 		usb := usbSerial != "" && fields[0] == usbSerial
-		model, transport := "未知型号", ""
+		model, transport := i18n.TActive(i18n.KeyCoreAndroidUnknownModel), ""
 		for _, field := range fields[2:] {
 			if strings.HasPrefix(field, "usb:") {
 				usb = true
@@ -313,7 +314,7 @@ func androidDetectRoot(ctx context.Context, transport, adbdUID string) (hasRoot 
 		}
 	}
 	if !hasRoot {
-		return false, "", "", "无 Root"
+		return false, "", "", i18n.TActive(i18n.KeyCoreAndroidNoRoot)
 	}
 	fwProbe := "if [ -d /data/adb/ksu ] || command -v ksud >/dev/null 2>&1; then echo ksu; elif [ -d /data/adb/ap ] || command -v apd >/dev/null 2>&1; then echo apatch; elif [ -d /data/adb/magisk ] || command -v magisk >/dev/null 2>&1; then echo magisk; else echo generic; fi"
 	fwOut, _ := androidRootShell(ctx, transport, rootMode, nil, fwProbe)
@@ -421,7 +422,7 @@ done`
 }
 
 func parseAndroidModuleCert(fileName string, pemBytes, currentDER []byte) androidModuleCert {
-	mc := androidModuleCert{FileName: fileName, SubjectCN: "未知证书"}
+	mc := androidModuleCert{FileName: fileName, SubjectCN: i18n.TActive(i18n.KeyCoreAndroidUnknownCert)}
 	block, _ := pem.Decode(pemBytes)
 	if block == nil || block.Type != "CERTIFICATE" {
 		return mc
@@ -449,20 +450,22 @@ func parseAndroidModuleCert(fileName string, pemBytes, currentDER []byte) androi
 }
 
 func (a *Server) androidInspect(ctx context.Context, serial string) androidCertStatus {
+	t := func(key string, args ...any) string { return i18n.T(a.EffectiveLocale(), key, args...) }
+	checkFailed := t(i18n.KeyCoreAndroidCheckFailed)
 	s := androidCertStatus{
 		OK:                      true,
 		Serial:                  serial,
-		Status:                  "无法确定设备状态",
-		InstallReason:           "设备检查未通过，不能安装",
-		DirectReason:            "设备检查未通过，不能安装",
-		ModuleReason:            "设备检查未通过，不能安装",
+		Status:                  t(i18n.KeyCoreAndroidStatusUnknown),
+		InstallReason:           checkFailed,
+		DirectReason:            checkFailed,
+		ModuleReason:            checkFailed,
 		ModuleState:             "not_installed",
 		ModuleTargetVersion:     androidCertModuleTargetVersion,
 		ModuleTargetVersionCode: androidCertModuleTargetVersionCode,
 		ModuleCerts:             make([]androidModuleCert, 0),
 	}
 	if a.certMgr == nil {
-		s.InstallReason = "证书管理器未初始化"
+		s.InstallReason = t(i18n.KeyCoreErrCertMgrUninit)
 		s.DirectReason = s.InstallReason
 		s.ModuleReason = s.InstallReason
 		return s
@@ -470,7 +473,7 @@ func (a *Server) androidInspect(ctx context.Context, serial string) androidCertS
 	der := a.certMgr.CADERBytes()
 	cert, err := x509.ParseCertificate(der)
 	if err != nil {
-		s.InstallReason = "无法读取本工具 CA"
+		s.InstallReason = t(i18n.KeyCoreAndroidCannotReadCa)
 		s.DirectReason = s.InstallReason
 		s.ModuleReason = s.InstallReason
 		return s
@@ -482,7 +485,7 @@ func (a *Server) androidInspect(ctx context.Context, serial string) androidCertS
 
 	devices, err := androidDeviceList(ctx)
 	if err != nil {
-		s.InstallReason = "无法运行 adb，请确认已安装并加入 PATH"
+		s.InstallReason = t(i18n.KeyCoreAndroidAdbNotFound)
 		s.DirectReason = s.InstallReason
 		s.ModuleReason = s.InstallReason
 		return s
@@ -490,7 +493,7 @@ func (a *Server) androidInspect(ctx context.Context, serial string) androidCertS
 	for _, d := range devices {
 		if d["serial"] == serial {
 			if s.Transport != "" {
-				s.InstallReason = "设备身份不唯一"
+				s.InstallReason = t(i18n.KeyCoreAndroidDupDevice)
 				s.DirectReason = s.InstallReason
 				s.ModuleReason = s.InstallReason
 				return s
@@ -500,7 +503,7 @@ func (a *Server) androidInspect(ctx context.Context, serial string) androidCertS
 		}
 	}
 	if !androidNumber.MatchString(s.Transport) {
-		s.InstallReason = "设备未连接、未授权或缺少 transport ID"
+		s.InstallReason = t(i18n.KeyCoreAndroidNotConnected)
 		s.DirectReason = s.InstallReason
 		s.ModuleReason = s.InstallReason
 		return s
@@ -512,7 +515,7 @@ func (a *Server) androidInspect(ctx context.Context, serial string) androidCertS
 	props, err := run("getprop ro.build.version.sdk; getprop ro.build.type; getprop ro.product.brand; getprop ro.build.fingerprint; id -u; am get-current-user")
 	p := strings.Split(strings.ReplaceAll(props, "\r\n", "\n"), "\n")
 	if err != nil || len(p) < 6 {
-		s.InstallReason = "无法读取设备系统信息"
+		s.InstallReason = t(i18n.KeyCoreAndroidSysinfoFail)
 		s.DirectReason = s.InstallReason
 		s.ModuleReason = s.InstallReason
 		return s
@@ -533,11 +536,11 @@ func (a *Server) androidInspect(ctx context.Context, serial string) androidCertS
 	// 探测 Root（兼容 adb root 与真机 Magisk / KernelSU / SukiSU / APatch 的 su 提权）
 	s.HasRoot, s.RootMode, s.RootFramework, s.RootType = androidDetectRoot(ctx, s.Transport, p[4])
 	if s.HasRoot {
-		s.Root = "已获取 Root 权限（" + s.RootType + "）"
+		s.Root = t(i18n.KeyCoreAndroidRootGranted, "type", s.RootType)
 	} else if androidNumber.MatchString(p[4]) {
-		s.Root = "无 root 权限（ADB uid " + p[4] + "，su 不可用）"
+		s.Root = t(i18n.KeyCoreAndroidRootDeniedUid, "uid", p[4])
 	} else {
-		s.Root = "无法确定 Root 权限"
+		s.Root = t(i18n.KeyCoreAndroidRootUnknown)
 	}
 
 	systemFound, systemErr := androidReadCertDirectory(ctx, s.Transport, "/system/etc/security/cacerts", hashName, der)
@@ -545,18 +548,18 @@ func (a *Server) androidInspect(ctx context.Context, serial string) androidCertS
 	s.SystemMatch = systemFound
 	switch {
 	case systemFound || apexFound:
-		s.Status = "系统信任区已包含当前 CA；部分应用可能采用自定义证书校验策略"
+		s.Status = t(i18n.KeyCoreAndroidStatusHasCa)
 	case systemErr != nil && apexErr != nil:
-		s.Status = "无法读取系统证书目录，无法判断当前 CA 状态"
+		s.Status = t(i18n.KeyCoreAndroidStatusCantReadDirs)
 	case systemErr != nil || apexErr != nil:
-		s.Status = "已读取的系统证书目录未查到当前 CA；另一候选目录不可读"
+		s.Status = t(i18n.KeyCoreAndroidStatusPartialMissing)
 	default:
-		s.Status = "系统信任区未查到当前 CA"
+		s.Status = t(i18n.KeyCoreAndroidStatusMissingCa)
 	}
 
 	// 未获取 Root 权限：两种方式均不可安装
 	if !s.HasRoot {
-		s.DirectReason = "未获取到 Root 权限（请确认已 Root 并在手机上授权 Shell / ADB 的 su 权限）"
+		s.DirectReason = t(i18n.KeyCoreAndroidReasonNoRoot)
 		s.ModuleReason = s.DirectReason
 		s.InstallReason = s.DirectReason
 		return s
@@ -564,7 +567,7 @@ func (a *Server) androidInspect(ctx context.Context, serial string) androidCertS
 
 	// Android 版本基线检查（8.0 / API 26 及以上）
 	if s.SDKInt < 26 {
-		msg := "需要 Android 8.0（SDK 26）及以上系统"
+		msg := t(i18n.KeyCoreAndroidReasonMinSdk)
 		s.DirectReason = msg
 		s.ModuleReason = msg
 		s.InstallReason = msg
@@ -583,13 +586,13 @@ func (a *Server) androidInspect(ctx context.Context, serial string) androidCertS
 	// 方式一：直写系统分区检查
 	if s.SDKInt >= 34 {
 		s.DirectCanInstall = false
-		s.DirectReason = "Android 14+ 系统证书由 APEX 只读托管，直写系统分区不可用，请切换至「证书模块」方式"
+		s.DirectReason = t(i18n.KeyCoreAndroidReasonApexReadonly)
 	} else if !androidNumber.MatchString(p[5]) {
 		s.DirectCanInstall = false
-		s.DirectReason = "无法确定当前 Android 用户"
+		s.DirectReason = t(i18n.KeyCoreAndroidReasonNoUser)
 	} else if systemErr != nil {
 		s.DirectCanInstall = false
-		s.DirectReason = "无法读取 /system/etc/security/cacerts 目录"
+		s.DirectReason = t(i18n.KeyCoreAndroidReasonCantReadCacerts)
 	} else {
 		name := s.CurrentCertFileName
 		path := "/system/etc/security/cacerts/" + name
@@ -600,40 +603,43 @@ func (a *Server) androidInspect(ctx context.Context, serial string) androidCertS
 		state := strings.TrimSpace(string(stateBytes))
 		if perr != nil {
 			s.DirectCanInstall = false
-			s.DirectReason = "无法检查系统证书目录状态"
+			s.DirectReason = t(i18n.KeyCoreAndroidReasonCantCheckCacerts)
 		} else {
 			switch state {
 			case "removed":
-				s.Status = "当前用户已移除此证书或同名证书"
+				s.Status = t(i18n.KeyCoreAndroidStatusRemoved)
 				s.DirectCanInstall = false
-				s.DirectReason = "存在系统移除标记，无法直写"
+				s.DirectReason = t(i18n.KeyCoreAndroidReasonRemoved)
 			case "readonly":
 				if systemFound {
 					s.DirectCanInstall = false
-					s.DirectReason = "系统证书目录已包含当前 CA，无需重复安装"
+					s.DirectAlreadyInstalled = true
+					s.DirectReason = t(i18n.KeyCoreAndroidReasonAlreadyInstalled)
 				} else {
 					s.DirectCanInstall = true
 					s.DirectNeedsRemount = true
-					s.DirectReason = "系统分区当前只读，安装时将尝试安全 remount；若分区不支持写操作请切换至「证书模块」方式"
+					s.DirectReason = t(i18n.KeyCoreAndroidReasonReadonlyRemount)
 				}
 			case "occupied":
 				s.DirectCanInstall = false
 				if systemFound {
-					s.DirectReason = "系统证书目录已包含当前 CA，无需重复安装"
+					s.DirectAlreadyInstalled = true
+					s.DirectReason = t(i18n.KeyCoreAndroidReasonAlreadyInstalled)
 				} else {
-					s.DirectReason = "系统证书文件名冲突或无法读取"
+					s.DirectReason = t(i18n.KeyCoreAndroidReasonOccupied)
 				}
 			case "ready":
 				if systemFound {
 					s.DirectCanInstall = false
-					s.DirectReason = "系统证书目录已包含当前 CA，无需重复安装"
+					s.DirectAlreadyInstalled = true
+					s.DirectReason = t(i18n.KeyCoreAndroidReasonAlreadyInstalled)
 				} else {
 					s.DirectCanInstall = true
 					s.DirectReason = ""
 				}
 			default:
 				s.DirectCanInstall = false
-				s.DirectReason = "无法确定系统证书目录状态"
+				s.DirectReason = t(i18n.KeyCoreAndroidReasonUnknownCacerts)
 			}
 		}
 	}
@@ -647,7 +653,7 @@ func (a *Server) androidInspect(ctx context.Context, serial string) androidCertS
 func androidInstallModuleZip(ctx context.Context, transport, rootMode, rootFramework string, zipBytes []byte) (manualFallback bool, output string, err error) {
 	const remoteTmp = "/data/local/tmp/qing-cert-module.zip"
 	if err := androidPushBytes(ctx, transport, remoteTmp, zipBytes); err != nil {
-		return false, "", fmt.Errorf("推送模块安装包失败: %w", err)
+		return false, "", fmt.Errorf("%s", i18n.TActive(i18n.KeyCoreAndroidPushModFail, "err", err))
 	}
 	defer func() {
 		_, _ = androidRootShell(ctx, transport, rootMode, nil, "rm -f "+remoteTmp)
@@ -672,7 +678,7 @@ func androidInstallModuleZip(ctx context.Context, transport, rootMode, rootFrame
 			_, _ = androidRootShell(ctx, transport, rootMode, nil, "mkdir -p /sdcard/Download && cp -f "+remoteTmp+" /sdcard/Download/qing-cert-module.zip")
 			return true, outStr, nil
 		}
-		return false, outStr, fmt.Errorf("模块刷入失败: %s", outStr)
+		return false, outStr, fmt.Errorf("%s", i18n.TActive(i18n.KeyCoreAndroidFlashModFail, "out", outStr))
 	}
 	return false, outStr, nil
 }
@@ -680,7 +686,7 @@ func androidInstallModuleZip(ctx context.Context, transport, rootMode, rootFrame
 func androidValidateCertNames(names []string) error {
 	for _, n := range names {
 		if !androidCertFileName.MatchString(n) {
-			return fmt.Errorf("非法证书文件名: %s", n)
+			return fmt.Errorf("%s", i18n.TActive(i18n.KeyCoreAndroidBadCertName, "name", n))
 		}
 	}
 	return nil
@@ -785,7 +791,7 @@ func (a *Server) handleAndroidCertDevices(w http.ResponseWriter, r *http.Request
 	}
 	writeJSON(w, 200, map[string]any{
 		"ok":      true,
-		"status":  "已写入并回读系统证书目录；应用可能使用不同信任策略",
+		"status":  a.tReq(r, i18n.KeyCoreAndroidDirectInstalled),
 		"inspect": check,
 	})
 }
@@ -805,7 +811,7 @@ func (a *Server) handleAndroidCertModuleAction(ctx context.Context, w http.Respo
 			writeJSON(w, 500, map[string]any{"ok": false, "error": a.tReq(r, i18n.KeyCoreErrRebootFail, "err", err.Error())})
 			return
 		}
-		writeJSON(w, 200, map[string]any{"ok": true, "status": "已发送重启指令，请等待设备重启完成后重新检测"})
+		writeJSON(w, 200, map[string]any{"ok": true, "status": a.tReq(r, i18n.KeyCoreAndroidRebootSent)})
 		return
 	}
 	if !s.ModuleCanInstall {
@@ -886,7 +892,7 @@ func (a *Server) handleAndroidCertModuleAction(ctx context.Context, w http.Respo
 			cmd := fmt.Sprintf("if [ -x %s ]; then sh %s rm %s; else rm -f %s/%s; fi",
 				androidCertModuleCtl, androidCertModuleCtl, n, androidCertModuleStoreDir, n)
 			if out, err := androidRootShell(ctx, transport, s.RootMode, nil, cmd); err != nil {
-				return removed, fmt.Errorf("删除证书 %s 失败: %s", n, strings.TrimSpace(string(out)))
+				return removed, fmt.Errorf("%s", a.tReq(r, i18n.KeyCoreAndroidRmCertFail, "name", n, "out", strings.TrimSpace(string(out))))
 			}
 			removed++
 		}
@@ -897,7 +903,7 @@ func (a *Server) handleAndroidCertModuleAction(ctx context.Context, w http.Respo
 		hotPatchModuleScripts()
 		const remotePem = "/data/local/tmp/qing-mod-ca.pem"
 		if err := androidPushBytes(ctx, transport, remotePem, pemBytes); err != nil {
-			return fmt.Errorf("推送证书文件失败: %w", err)
+			return fmt.Errorf("%s", a.tReq(r, i18n.KeyCoreAndroidPushCertFail, "err", err))
 		}
 		cmd := fmt.Sprintf("if [ -x %s ]; then sh %s put %s %s; rc=$?; else mkdir -p %s && cp -f %s %s/%s.0 && chmod 644 %s/%s.0; rc=$?; fi; rm -f %s; exit $rc",
 			androidCertModuleCtl, androidCertModuleCtl, hash8, remotePem,
@@ -905,7 +911,7 @@ func (a *Server) handleAndroidCertModuleAction(ctx context.Context, w http.Respo
 			androidCertModuleStoreDir, hash8, remotePem)
 		out, err := androidRootShell(ctx, transport, s.RootMode, nil, cmd)
 		if err != nil {
-			return fmt.Errorf("写入模块证书失败: %s", strings.TrimSpace(string(out)))
+			return fmt.Errorf("%s", a.tReq(r, i18n.KeyCoreAndroidWriteModCertFail, "out", strings.TrimSpace(string(out))))
 		}
 		return nil
 	}
@@ -929,7 +935,7 @@ func (a *Server) handleAndroidCertModuleAction(ctx context.Context, w http.Respo
 		writeJSON(w, 200, map[string]any{
 			"ok":          true,
 			"needsReboot": false,
-			"status":      fmt.Sprintf("已从证书模块删除 %d 张证书并热生效", removed),
+			"status":      a.tReq(r, i18n.KeyCoreAndroidModDeletedN, "n", removed),
 			"inspect":     check,
 		})
 		return
@@ -951,7 +957,7 @@ func (a *Server) handleAndroidCertModuleAction(ctx context.Context, w http.Respo
 				"ok":             true,
 				"manualFallback": true,
 				"needsReboot":    true,
-				"status":         "未找到 Root 管理器命令行，已将模块包（含当前 CA " + certName + "）推送至 /sdcard/Download/qing-cert-module.zip，请在 Root 管理器中手动刷入并重启",
+				"status":         a.tReq(r, i18n.KeyCoreAndroidModManualInstall, "cert", certName),
 				"inspect":        check,
 			})
 			return
@@ -959,7 +965,7 @@ func (a *Server) handleAndroidCertModuleAction(ctx context.Context, w http.Respo
 		writeJSON(w, 200, map[string]any{
 			"ok":          true,
 			"needsReboot": true,
-			"status":      "证书模块（" + androidCertModuleTargetVersion + "）已刷入并内置当前 CA（" + certName + "），请重启设备后生效",
+			"status":      a.tReq(r, i18n.KeyCoreAndroidModInstalled, "ver", androidCertModuleTargetVersion, "cert", certName),
 			"inspect":     check,
 		})
 		return
@@ -1004,13 +1010,13 @@ func (a *Server) handleAndroidCertModuleAction(ctx context.Context, w http.Respo
 		var msg string
 		switch {
 		case added && removed > 0:
-			msg = fmt.Sprintf("已新增当前 CA 并删除 %d 张旧证书，均已热生效（免重启）", removed)
+			msg = a.tReq(r, i18n.KeyCoreAndroidModAddedAndRemoved, "n", removed)
 		case added:
-			msg = "已新增当前 CA 至证书模块并热生效（免重启）"
+			msg = a.tReq(r, i18n.KeyCoreAndroidModAdded)
 		case removed > 0:
-			msg = fmt.Sprintf("当前 CA 已在模块中；已同步删除 %d 张选中证书并热生效", removed)
+			msg = a.tReq(r, i18n.KeyCoreAndroidModAlreadyAndRemoved, "n", removed)
 		default:
-			msg = "当前 CA 已存在于证书模块中，无需重复添加"
+			msg = a.tReq(r, i18n.KeyCoreAndroidModAlreadyExists)
 		}
 		writeJSON(w, 200, map[string]any{
 			"ok":          true,
@@ -1056,7 +1062,7 @@ func (a *Server) handleAndroidCertModuleAction(ctx context.Context, w http.Respo
 					"ok":             true,
 					"manualFallback": true,
 					"needsReboot":    true,
-					"status":         "已清理旧证书；未找到 Root 命令行，已将新模块包推送至 /sdcard/Download/qing-cert-module.zip，请手动刷入并重启",
+					"status":         a.tReq(r, i18n.KeyCoreAndroidModOverwriteManual),
 					"inspect":        check,
 				})
 				return
@@ -1064,7 +1070,7 @@ func (a *Server) handleAndroidCertModuleAction(ctx context.Context, w http.Respo
 			writeJSON(w, 200, map[string]any{
 				"ok":          true,
 				"needsReboot": true,
-				"status":      "已清空其他证书并覆盖升级模块至 " + androidCertModuleTargetVersion + "（含当前 CA " + certName + "），请重启设备生效",
+				"status":      a.tReq(r, i18n.KeyCoreAndroidModOverwriteUpgraded, "ver", androidCertModuleTargetVersion, "cert", certName),
 				"inspect":     check,
 			})
 			return
@@ -1081,7 +1087,7 @@ func (a *Server) handleAndroidCertModuleAction(ctx context.Context, w http.Respo
 		writeJSON(w, 200, map[string]any{
 			"ok":          true,
 			"needsReboot": false,
-			"status":      "已覆盖证书模块内容（仅保留当前 CA）并热生效（免重启）",
+			"status":      a.tReq(r, i18n.KeyCoreAndroidModOverwritten),
 			"inspect":     check,
 		})
 		return

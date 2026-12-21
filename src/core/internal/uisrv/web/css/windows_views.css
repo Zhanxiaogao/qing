@@ -665,6 +665,8 @@
   .qsearch-clear{flex:0 0 auto;cursor:pointer;border:0;background:transparent;color:var(--fg3);font:inherit;padding:0 5px;line-height:1;align-self:center}
   .qsearch-clear:hover,.qsearch-clear:focus-visible{color:var(--fg)}
   .qsearch-clear[hidden]{display:none}
+  .qsearch-wrap{display:inline-flex;align-items:center;gap:4px;min-width:0}
+  .qsearch-wrap > input[data-qsearch]{flex:1 1 auto;min-width:0;width:100%}
 
   /* ---------- 列自定义右键菜单（外壳视觉收口于 qmenu_tokens.css） ---------- */
   .colmenu{
@@ -833,28 +835,10 @@
   .topbar .iconbtn.active{background:var(--tabsel);color:var(--fg)}
   .topbar .iconbtn:active{background:var(--btn-press);color:var(--fg)}
 
-  .qicon{align-items:center;justify-content:center;cursor:pointer}
-  .qicon:focus-visible,.mcp-copy:focus-visible,.det-more:focus-visible{outline:none;box-shadow:var(--btn-ring-inset)}
-  .qicon{
-    position:relative;display:inline-flex;
-    width:32px;height:32px;padding:0;border-radius:var(--r-md);background:transparent;
-    border:1px solid transparent;color:var(--fg2);flex:0 0 auto;
-  }
-  .qicon:hover{background:var(--hover);color:var(--fg)}
-  .qicon:active{background:var(--btn-press)}
-  .qicon.active{color:var(--accent-text)}
-  .qicon svg{width:var(--ico-md);height:var(--ico-md);display:block}
-  .qicon img{width:18px;height:18px;display:block;object-fit:contain;pointer-events:none}
+  .mcp-copy:focus-visible{outline:none;box-shadow:var(--btn-ring-inset)}
   .qicon .qicon-ai-mask{width:var(--ico-md);height:var(--ico-md);display:block;background-color:currentColor;-webkit-mask:url(/web/img/tb_ai.png) center/contain no-repeat;mask:url(/web/img/tb_ai.png) center/contain no-repeat;pointer-events:none}
   /* display:block 会覆盖 hidden 属性的默认表现，需显式隐藏 */
   .qicon svg[hidden], .cap-main svg[hidden]{display:none !important}
-  /* 功能已启用：图标变绿（对齐官方绿色钢笔/绿色盾） */
-  .qicon.on{color:var(--green-icon)}
-  .qicon.on:hover{color:var(--green-icon);background:var(--hover)}
-  .qicon.warn{color:var(--orange)}
-  .qicon.warn:hover{color:var(--orange);background:var(--hover)}
-  .qicon.err{color:var(--red)}
-  .qicon.err:hover{color:var(--red);background:var(--hover)}
   .quickbar{display:inline-flex;align-items:center;gap:1px;margin-right:6px}
   /* 系统代理未设置：地球右下角小叉角标 */
   .qicon .q-sub{position:absolute;right:-4px;bottom:-4px;width:13px;height:13px}
@@ -893,6 +877,7 @@
   .tb-group .quickbar{margin-right:0;margin-left:auto}
   /* 面板内图标 */
   .tb-group .qicon{width:32px;height:32px}
+  .tb-group .qicon svg{width:var(--ico-md);height:var(--ico-md)}
   /* 面板内主按钮：干净轻描边实体 */
   .tb-group .btn.cap-main{
     min-width:84px;height:28px;padding:0 11px;border:1px solid var(--line);
@@ -970,13 +955,13 @@
   .work-item{display:flex;align-items:center;gap:6px;padding:5px 8px 5px 8px;color:var(--fg2);font-size:var(--fs-1);cursor:pointer;min-width:0;overflow:hidden;
     transition:background-color var(--m-micro) var(--ease-enter),color var(--m-micro) var(--ease-enter)}
   .work-item:hover{background-color:var(--hover)}
-  /* 仅带数量的分组项取消整行高亮：保持常规文字色，最右侧占位内用主题色打勾标识选中 */
+  /* 工作台筛选条目取消整行高亮：保持常规文字色，最右侧占位内用主题色打勾标识选中 */
   .work-item.active{background-color:transparent;color:var(--fg)}
   .work-item.active:hover{background-color:var(--hover);color:var(--fg)}
   .work-item .wi-name{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .work-item .wi-count{flex:none;margin-left:auto;white-space:nowrap;color:var(--fg3);font-size:var(--fs-0);font-variant-numeric:tabular-nums}
-  .work-item .wi-check{flex:none;width:14px;height:14px;margin-left:2px;display:inline-flex;align-items:center;justify-content:center;color:var(--qm-check)}
-  .work-item .wi-check .wi-ck-ico{width:13px;height:13px;display:block}
+  .work-list .wi-check{flex:none;width:14px;height:14px;margin-left:2px;display:inline-flex;align-items:center;justify-content:center;color:var(--qm-check)}
+  .work-list .wi-ck-ico{width:13px;height:13px;display:block}
   /* 「应用程序」条目左侧的进程原始图标（/api/appicon 返回 16px 左右即用）。
      图标槽位必须**定宽常驻**：取不到图标或「未知应用」统一显示通用占位 SVG 图标，
      保证文字位置绝不横跳且视觉一致。 */
@@ -1031,13 +1016,16 @@
      （书签组用开启态图标，见 WORK_BM_ICON_OPEN），缩进对所有夹一视同仁。 */
   /* 条目要比文件夹名明显再缩进一级（自验截图里 42px 与父项文字几乎齐平，层次看不出来） */
   .work-leaf{
-    /* 随 .work-folder 一并左移 18px（54 → 36），保持「比文件夹名再深一级」的层次 */
-    display:flex;align-items:center;padding:4px 10px 4px 36px;
+    /* 随 .work-folder 一并左移 18px（54 → 36），保持「比文件夹名再深一级」的层次；
+       右内边距与 .work-item 统一为 8px，确保右侧打勾槽位与应用程序/域名列垂直对齐。 */
+    display:flex;align-items:center;gap:6px;padding:4px 8px 4px 36px;
     color:var(--fg2);font-size:var(--fs-1);cursor:pointer;min-width:0;overflow:hidden;
+    transition:background-color var(--m-micro) var(--ease-enter),color var(--m-micro) var(--ease-enter);
   }
-  .work-leaf:hover{background:var(--hover)}
-  .work-leaf.active,.work-leaf.active:hover{background-color:var(--list-sel);color:var(--list-sel-ink);box-shadow:inset 3px 0 0 var(--accent)}
-  .work-leaf span{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .work-leaf:hover{background-color:var(--hover)}
+  .work-leaf.active{background-color:transparent;color:var(--fg)}
+  .work-leaf.active:hover{background-color:var(--hover);color:var(--fg)}
+  .work-leaf .wi-name{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 
   /* ---------- 页内命名弹窗（新建书签 / 新建文件夹 / 重命名；视觉外壳收口于 qdlg.css） ---------- */
   .namedlg{
@@ -1057,19 +1045,6 @@
   }
   .nd-input:focus{border-color:var(--accent)}
   .nd-foot{display:flex;justify-content:flex-end;gap:20px;padding:13px 16px 14px}
-  .nd-btn{
-    display:inline-flex;align-items:center;justify-content:center;line-height:1;
-    height:28px;padding:0 12px;border-radius:var(--r-md);
-    border:1px solid var(--btn-bd);background:var(--btn-bg);box-shadow:var(--btn-sh);
-    color:var(--fg);font-size:var(--fs-2);cursor:pointer;
-    transition:background-color var(--m-micro) var(--ease-enter),border-color var(--m-micro) var(--ease-enter),color var(--m-micro) var(--ease-enter),box-shadow var(--m-micro) var(--ease-enter);
-  }
-  .nd-btn:not(:disabled):not([aria-disabled="true"]):hover{background:var(--btn-bg-hover);border-color:var(--btn-bd-hover);box-shadow:var(--btn-sh-hover)}
-  .nd-btn:not(:disabled):not([aria-disabled="true"]):active{background:var(--btn-bg-active);box-shadow:var(--btn-sh-active)}
-  .nd-btn.ok:not(:disabled):not([aria-disabled="true"]){background:var(--btn-pri-bg);border-color:var(--btn-pri-solid);color:var(--btn-pri-ink);font-weight:500;box-shadow:var(--btn-pri-sh)}
-  .nd-btn.ok:not(:disabled):not([aria-disabled="true"]):hover{background:var(--btn-pri-bg-hover);border-color:var(--btn-pri-solid-hover);box-shadow:var(--btn-pri-sh-hover)}
-  .nd-btn.ok:not(:disabled):not([aria-disabled="true"]):active{background:var(--btn-pri-solid-active);border-color:var(--btn-pri-solid-active);box-shadow:var(--btn-pri-sh-active)}
-  .nd-btn:disabled,.nd-btn[aria-disabled="true"]{opacity:.48;cursor:not-allowed;color:var(--fg3);box-shadow:none}
   /* G12：HTTP 标签配置弹窗（详情页签「···」→ HTTP标签配置） */
   .hldlg{width:540px}
   .hl-preview{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:4px 16px 12px;min-height:24px}
@@ -1092,72 +1067,13 @@
   .hl-item:hover .hl-box{border-color:var(--accent)}
   .hl-item.on .hl-box{background:var(--accent);border-color:var(--accent)}
   .hl-item.on .hl-box::after{opacity:1;transform:scale(1)}
-  /* 弹窗底部与对话框操作按钮统一恢复轻立体实体并分主次 */
-  .rpd-foot .btn, .namedlg .btn, .bpdlgmask .bpbtn, #gwDlg .gwd-btn, .cgdlg .btn{
-    background:var(--btn-bg);border:1px solid var(--btn-bd);box-shadow:var(--btn-sh);color:var(--fg);
-  }
-  .rpd-foot .btn:not(:disabled):not([aria-disabled="true"]):hover,
-  .namedlg .btn:not(:disabled):not([aria-disabled="true"]):hover,
-  .bpdlgmask .bpbtn:not(:disabled):not([aria-disabled="true"]):hover,
-  #gwDlg .gwd-btn:not(:disabled):not([aria-disabled="true"]):hover,
-  .cgdlg .btn:not(:disabled):not([aria-disabled="true"]):hover{
-    background:var(--btn-bg-hover);border-color:var(--btn-bd-hover);box-shadow:var(--btn-sh-hover);color:var(--fg);filter:none;
-  }
-  .rpd-foot .btn:not(:disabled):not([aria-disabled="true"]):active,
-  .namedlg .btn:not(:disabled):not([aria-disabled="true"]):active,
-  .bpdlgmask .bpbtn:not(:disabled):not([aria-disabled="true"]):active,
-  #gwDlg .gwd-btn:not(:disabled):not([aria-disabled="true"]):active,
-  .cgdlg .btn:not(:disabled):not([aria-disabled="true"]):active{
-    background:var(--btn-bg-active);box-shadow:var(--btn-sh-active);
-  }
-  .rpd-foot .btn.primary, .rpd-foot .btn.pri,
-  .namedlg .btn.primary, .namedlg .btn.pri,
-  .bpdlgmask .bpbtn.pri,
-  #gwDlg .gwd-btn.pri,
-  .cgdlg .btn.primary, .cgdlg .btn.pri{
-    background:var(--btn-pri-bg);border-color:var(--btn-pri-solid);box-shadow:var(--btn-pri-sh);
-    color:var(--btn-pri-ink);font-weight:500;
-  }
-  .rpd-foot .btn.primary:not(:disabled):not([aria-disabled="true"]):hover,
-  .rpd-foot .btn.pri:not(:disabled):not([aria-disabled="true"]):hover,
-  .namedlg .btn.primary:not(:disabled):not([aria-disabled="true"]):hover,
-  .namedlg .btn.pri:not(:disabled):not([aria-disabled="true"]):hover,
-  .bpdlgmask .bpbtn.pri:not(:disabled):not([aria-disabled="true"]):hover,
-  #gwDlg .gwd-btn.pri:not(:disabled):not([aria-disabled="true"]):hover,
-  .cgdlg .btn.primary:not(:disabled):not([aria-disabled="true"]):hover,
-  .cgdlg .btn.pri:not(:disabled):not([aria-disabled="true"]):hover{
-    background:var(--btn-pri-bg-hover);border-color:var(--btn-pri-solid-hover);box-shadow:var(--btn-pri-sh-hover);
-    color:var(--btn-pri-ink);filter:none;
-  }
-  .rpd-foot .btn.primary:not(:disabled):not([aria-disabled="true"]):active,
-  .rpd-foot .btn.pri:not(:disabled):not([aria-disabled="true"]):active,
-  .namedlg .btn.primary:not(:disabled):not([aria-disabled="true"]):active,
-  .namedlg .btn.pri:not(:disabled):not([aria-disabled="true"]):active,
-  .bpdlgmask .bpbtn.pri:not(:disabled):not([aria-disabled="true"]):active,
-  #gwDlg .gwd-btn.pri:not(:disabled):not([aria-disabled="true"]):active,
-  .cgdlg .btn.primary:not(:disabled):not([aria-disabled="true"]):active,
-  .cgdlg .btn.pri:not(:disabled):not([aria-disabled="true"]):active{
-    background:var(--btn-pri-solid-active);border-color:var(--btn-pri-solid-active);box-shadow:var(--btn-pri-sh-active);
-  }
-  .rpd-foot .btn.danger, .namedlg .btn.danger{color:var(--del-red)}
-  .rpd-foot .btn.danger:not(:disabled):not([aria-disabled="true"]):hover,
-  .namedlg .btn.danger:not(:disabled):not([aria-disabled="true"]):hover{background:var(--mdel);border-color:var(--del-red);color:var(--del-red2)}
-  .rpd-foot .btn:disabled, .rpd-foot .btn.primary:disabled, .rpd-foot .btn.pri:disabled,
-  .rpd-foot .btn[aria-disabled="true"], .rpd-foot .btn.primary[aria-disabled="true"], .rpd-foot .btn.pri[aria-disabled="true"],
-  .namedlg .btn:disabled, .namedlg .btn[aria-disabled="true"],
-  .bpdlgmask .bpbtn:disabled, .bpdlgmask .bpbtn.pri:disabled,
-  .bpdlgmask .bpbtn[aria-disabled="true"], .bpdlgmask .bpbtn.pri[aria-disabled="true"],
-  #gwDlg .gwd-btn:disabled, #gwDlg .gwd-btn.pri:disabled,
-  #gwDlg .gwd-btn[aria-disabled="true"], #gwDlg .gwd-btn.pri[aria-disabled="true"],
-  .cgdlg .btn:disabled, .cgdlg .btn.pri:disabled,
-  .cgdlg .btn[aria-disabled="true"], .cgdlg .btn.pri[aria-disabled="true"]{
-    opacity:.48;cursor:not-allowed;filter:none;box-shadow:none;
-  }
+  /* 弹窗按钮视觉已统一收口至 web/css/qbtn.css */
   /* 见 SPEC/ref §10 */
   /* ：全局确认框是最上层模态 —— 必须压过重写详情(61)、重放(60)、
      断点/网速/拦截器(10055~10060) 与各类菜单，否则「放弃并关闭」会被弹窗盖住点不到。 */
   #cfmOverlay{z-index:calc(var(--z-modal-top) + 20)}
   #cfmDlg{z-index:calc(var(--z-modal-top) + 21)}
+  #cfmDlg.has-alt{width:min(440px, calc(100vw - 40px)) !important}
   #cfmDlg .rpd-body{padding:20px 23px 0}
   #cfmDlg .rpd-foot{padding:12px 16px;gap:8px}
   #cfmDlg .btn.sm{height:28px;padding:0 12px;font-size:var(--fs-2);line-height:1;border-radius:var(--r-md)}

@@ -209,6 +209,12 @@ func (a *Server) ApplyInitialListen() string {
 // ProxyEnable=1 会把整机流量导向一个已经不存在的端口 → 全网断网。
 func (a *Server) Shutdown() {
 	cfg := a.CurrentConfig()
+	if a.wsClient != nil {
+		a.wsClient.CloseAll()
+	}
+	if a.grpcMgr != nil {
+		a.grpcMgr.CloseAll()
+	}
 	// Phase 5 E2：退出时第一时间停止 TUN 并恢复系统路由，避免残留分裂路由导致断网。
 	if a.tunCtrl != nil {
 		_ = a.tunCtrl.Stop()

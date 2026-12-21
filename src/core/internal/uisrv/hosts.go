@@ -19,6 +19,7 @@ import (
 	"strconv"
 	"strings"
 
+	"qing/core/internal/i18n"
 	"qing/core/internal/proxy"
 )
 
@@ -117,7 +118,7 @@ func (a *Server) handleHostsImport(w http.ResponseWriter, r *http.Request) {
 func decodeHostsImportPayload(raw []byte) (proxy.HostsConfig, error) {
 	trimmed := bytes.TrimSpace(raw)
 	if len(trimmed) == 0 {
-		return proxy.HostsConfig{}, fmt.Errorf("导入内容为空")
+		return proxy.HostsConfig{}, fmt.Errorf("%s", i18n.TActive(i18n.KeyCoreErrImportEmpty))
 	}
 	if trimmed[0] == '[' {
 		var profiles []proxy.HostsProfile

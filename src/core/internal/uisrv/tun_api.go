@@ -16,6 +16,7 @@ import (
 	"path/filepath"
 
 	"qing/core/internal/atomicfile"
+	"qing/core/internal/i18n"
 	"qing/core/internal/tun"
 )
 
@@ -72,7 +73,7 @@ func (a *Server) handleTUNConfig(w http.ResponseWriter, r *http.Request) {
 	}
 	var cfg tun.Config
 	if err := json.NewDecoder(io.LimitReader(r.Body, 256*1024)).Decode(&cfg); err != nil {
-		writeJSON(w, 400, map[string]string{"error": "JSON 格式错误: " + err.Error()})
+		writeJSON(w, 400, map[string]string{"error": a.tReq(r, i18n.KeyCoreErrJsonFormatErr, "err", err.Error())})
 		return
 	}
 	saved := a.tunCtrl.SetConfig(cfg)

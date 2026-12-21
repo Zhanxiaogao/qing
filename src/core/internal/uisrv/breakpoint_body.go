@@ -15,6 +15,7 @@ import (
 	"net/http"
 	"strconv"
 
+	"qing/core/internal/i18n"
 	"qing/core/internal/proxy"
 )
 
@@ -57,7 +58,7 @@ func (a *Server) handleBreakpointBody(w http.ResponseWriter, r *http.Request) {
 				return
 			}
 			if trunc {
-				txt += "\n…（原文过长，仅显示前 64KB）"
+				txt += "\n" + a.tReq(r, i18n.KeyCoreBpTruncatedNote)
 			}
 			w.Header().Set("Content-Type", "text/plain; charset=utf-8")
 			w.Header().Set("Cache-Control", "no-store")
@@ -123,7 +124,7 @@ func (a *Server) handleBreakpointBody(w http.ResponseWriter, r *http.Request) {
 func writeBpBodyErr(w http.ResponseWriter, err error) {
 	switch {
 	case errors.Is(err, proxy.ErrPendingGone):
-		writeJSON(w, 409, map[string]string{"status": "gone", "message": "该断点已不存在（可能已超时自动放行）"})
+		writeJSON(w, 409, map[string]string{"status": "gone", "message": i18n.TActive(i18n.KeyCoreBpGone)})
 	case errors.Is(err, proxy.ErrBodyPartRange), errors.Is(err, proxy.ErrNoSuchPart):
 		http.Error(w, err.Error(), http.StatusBadRequest)
 	default:

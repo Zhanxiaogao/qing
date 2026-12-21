@@ -840,8 +840,7 @@ function gwExportFile(scope){
   const nm = (sc && fset.size === 1 && idSet.size === 0)
     ? (String(Array.from(fset)[0]).replace(/[\\/:*?"<>|]/g, '_') + '.config')
     : 'qing-gateway.config';
-  qingConfigDownload(nm, data);
-  toast(QI18N.t('gw.exported_n', { n: items.length }));
+  return qingConfigDownload(nm, data);
 }
 
 // 独立网关窗口的启动入口

@@ -5,6 +5,8 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+
+	"qing/core/internal/i18n"
 )
 
 // 「保存路径」占用统计。
@@ -49,7 +51,7 @@ func (a *Server) effectiveStorageRoot(in Config) string {
 // handleStorageStats 见文件头契约。
 func (a *Server) handleStorageStats(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodGet {
-		writeJSON(w, http.StatusMethodNotAllowed, map[string]any{"ok": false, "error": "只支持 GET"})
+		writeJSON(w, http.StatusMethodNotAllowed, map[string]any{"ok": false, "error": a.tReq(r, i18n.KeyCoreErrGetOnly)})
 		return
 	}
 	a.cfgMu.Lock()

@@ -844,7 +844,9 @@
       if(typeof bindImageView === 'function') bindImageView();
       return;
     }
-    if(typeof isRespBodyLite === 'function' && isRespBodyLite(f) && typeof ensureRespBodyLoaded === 'function'){
+    const _ctRespSide = f.respContentType || (typeof headerVal === 'function' ? headerVal(f.respHeaders, 'content-type') : '') || '';
+    const _skipLiteServerDec = curView === 'decoded' && typeof isServerDecodedCT === 'function' && isServerDecodedCT(_ctRespSide, f, 'resp');
+    if(typeof isRespBodyLite === 'function' && isRespBodyLite(f) && !_skipLiteServerDec && typeof ensureRespBodyLoaded === 'function'){
       const isTextLike = curView === 'json' || curView === 'tree' || curView === 'raw';
       if(!(isTextLike && !f._largeBodyLoaded && typeof respBodyOver === 'function' && respBodyOver(f, LARGE_BODY_MAX))){
         if(f._respBodyLoadErr){

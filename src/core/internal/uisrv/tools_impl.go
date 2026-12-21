@@ -14,6 +14,8 @@ import (
 	"os/exec"
 	"strconv"
 	"strings"
+
+	"qing/core/internal/i18n"
 )
 
 // encodePKCS12PublicOnly 打一个**只含证书、不含私钥**的最小 PKCS#12。
@@ -22,7 +24,7 @@ import (
 // 这里用的是 PKCS#12 的「certBag only」形态，口令留空、不做 MAC。
 func encodePKCS12PublicOnly(cert *x509.Certificate) ([]byte, error) {
 	if cert == nil || len(cert.Raw) == 0 {
-		return nil, errors.New("没有可导出的证书")
+		return nil, errors.New(i18n.TActive(i18n.KeyCoreErrNoCertToExport))
 	}
 	// CertBag ::= SEQUENCE { certId OID, certValue [0] EXPLICIT OCTET STRING }
 	certBag := asn1Seq(

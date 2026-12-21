@@ -47,6 +47,8 @@ type childLibNeeds struct {
 	detailDecode  bool // detail_ws_decode.js + detail_forms.js（仅主窗、/detail、/bpexec、/bpresp 需要）
 	history       bool // history_workbench.js（仅主窗需要）
 	hosts         bool // rules_hosts.css + rules_hosts.js（仅主窗与 /hostswin 需要）
+	grpcWin       bool // grpc_proto.css + grpc_win.js（仅 /grpc 需要）
+	protoWin      bool // grpc_proto.css + protobuf_win.js（仅 /protobuf 需要）
 }
 
 // childLibNeedsByRoute 是功能依赖核对后的子路由按需脚本清单。
@@ -70,6 +72,8 @@ var childLibNeedsByRoute = map[string]childLibNeeds{
 	"/upstream":     {},
 	"/shortcuts":    {toolWin: true},
 	"/codec":        {toolWin: true},
+	"/grpc":         {editor: true, hljs: true, toolWin: true, grpcWin: true},
+	"/protobuf":     {editor: true, hljs: true, toolWin: true, protoWin: true},
 	"/dynassist":    {rewriteEditor: true},
 	"/modassist":    {hljs: true, detail: true, detailDecode: true, rewriteEditor: true},
 
@@ -97,6 +101,7 @@ var (
 	childLibTagRestJS           = []byte(`<script src="/rest.js"></script>`)
 	childLibTagRestEditor       = []byte(`<script src="/web/js/rest_editor.js"></script>`)
 	childLibTagRestResponse     = []byte(`<script src="/web/js/rest_response.js"></script>`)
+	childLibTagRestWS           = []byte(`<script src="/web/js/rest_ws.js"></script>`)
 	childLibTagRestSidebar      = []byte(`<script src="/web/js/rest_sidebar.js"></script>`)
 	childLibTagAIChat           = []byte(`<script src="/web/js/ai_chat_settings.js"></script>`)
 	childLibTagAISettingsDrawer = []byte(`<script src="/web/js/ai_settings_drawer.js"></script>`)
@@ -121,6 +126,9 @@ var (
 	childLibTagWorkbenchPan     = []byte(`<script src="/web/js/workbench_panels.js"></script>`)
 	childLibTagHostsCSS         = []byte(`<link rel="stylesheet" href="/web/css/rules_hosts.css">`)
 	childLibTagHostsJS          = []byte(`<script src="/web/js/rules_hosts.js"></script>`)
+	childLibTagGrpcProtoCSS     = []byte(`<link rel="stylesheet" href="/web/css/grpc_proto.css">`)
+	childLibTagGrpcWinJS        = []byte(`<script src="/web/js/grpc_win.js"></script>`)
+	childLibTagProtoWinJS       = []byte(`<script src="/web/js/protobuf_win.js"></script>`)
 )
 
 // trimIndexForChildRoute 按子路由裁剪无关的静态脚本与样式标签；
@@ -152,6 +160,7 @@ func trimIndexForChildRoute(data []byte, route string) ([]byte, bool) {
 		out = bytes.ReplaceAll(out, childLibTagRestJS, nil)
 		out = bytes.ReplaceAll(out, childLibTagRestEditor, nil)
 		out = bytes.ReplaceAll(out, childLibTagRestResponse, nil)
+		out = bytes.ReplaceAll(out, childLibTagRestWS, nil)
 		out = bytes.ReplaceAll(out, childLibTagRestSidebar, nil)
 	}
 	if !needs.ai {
@@ -194,6 +203,15 @@ func trimIndexForChildRoute(data []byte, route string) ([]byte, bool) {
 	if !needs.hosts {
 		out = bytes.ReplaceAll(out, childLibTagHostsCSS, nil)
 		out = bytes.ReplaceAll(out, childLibTagHostsJS, nil)
+	}
+	if !needs.grpcWin && !needs.protoWin {
+		out = bytes.ReplaceAll(out, childLibTagGrpcProtoCSS, nil)
+	}
+	if !needs.grpcWin {
+		out = bytes.ReplaceAll(out, childLibTagGrpcWinJS, nil)
+	}
+	if !needs.protoWin {
+		out = bytes.ReplaceAll(out, childLibTagProtoWinJS, nil)
 	}
 	return out, true
 }

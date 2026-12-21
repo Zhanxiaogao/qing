@@ -16,6 +16,15 @@ const sslMainAbWatch = { initDone: false, count: 0, enabled: false, keys: new Se
 const SSL_OPEN_TAB_KEY = 'qing_open_ssl_tab';
 const SSL_MODE_LABEL = { get include(){ return QI18N.t('ssl.mode_include'); }, get exclude(){ return QI18N.t('ssl.mode_exclude'); } };
 
+function sslProfileDisplayName(p){
+  if(!p) return QI18N.t('ssl.unnamed');
+  if(p.internal){
+    if(p.id === 'qing-internal-include-all') return QI18N.t('ssl.builtin_include_all');
+    if(p.id === 'qing-internal-exclude-all') return QI18N.t('ssl.builtin_exclude_all');
+  }
+  return p.name || QI18N.t('ssl.unnamed');
+}
+
 // sslNormCfg 把后端返回（或导入文件）收敛成前端唯一形状。
 // 后端 Validate 更严，这里只是**展示前**的防御：字段缺失/类型不对时给默认值，
 // 免得一行脏数据把整张表渲染成 undefined。
@@ -132,14 +141,14 @@ function sslRender(){
   const list = sslCfg.profiles.map(function(p, i){ return { p: p, i: i }; })
     .filter(function(x){
       if(!q) return true;
-      const hay = (x.p.name + ' ' + (x.p.rules || []).join(' ')).toLowerCase();
+      const hay = (sslProfileDisplayName(x.p) + ' ' + x.p.name + ' ' + (x.p.rules || []).join(' ')).toLowerCase();
       return hay.indexOf(q) >= 0;
     });
   tb.innerHTML = list.map(function(x){
     const p = x.p, on = x.i === sslCfg.index;
     return '<tr data-i="' + x.i + '" data-sid="' + esc(p.id || String(x.i)) + '">'
       + '<td class="c-chk qlist-chk"><span class="sslradio' + (on ? ' on' : '') + '" role="radio" aria-checked="' + (on ? 'true' : 'false') + '"></span></td>'
-      + '<td><span class="nm"><span>' + esc(p.name || QI18N.t('ssl.unnamed')) + '</span>' + (p.internal ? sslLockSvg() : '') + (on ? '<span class="qlist-badge">' + esc(QI18N.t('ssl.badge_current')) + '</span>' : '') + '</span></td>'
+      + '<td><span class="nm"><span>' + esc(sslProfileDisplayName(p)) + '</span>' + (p.internal ? sslLockSvg() : '') + (on ? '<span class="qlist-badge">' + esc(QI18N.t('ssl.badge_current')) + '</span>' : '') + '</span></td>'
       + '<td class="sslhosts">' + esc(sslHostSummary(p)) + '</td>'
       + '<td class="sslmode">' + esc(SSL_MODE_LABEL[p.mode] || SSL_MODE_LABEL.exclude) + '</td>'
       + '</tr>';
@@ -502,12 +511,6 @@ async function sslImportFile(ev){
   try{ await sslSave(); toast(QI18N.t('ssl.imported_n', { n: add.length })); }
   catch(e){ toast(QI18N.t('ssl.save_fail', { msg: e.message || e })); }
 }
-function sslB64(str){
-  const bytes = new TextEncoder().encode(str);
-  let bin = '';
-  for(let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
-  return btoa(bin);
-}
 async function sslExport(idsOrId){
   if(!sslCfg) return;
   const raw = Array.isArray(idsOrId) ? idsOrId : (idsOrId ? [idsOrId] : []);
@@ -529,17 +532,8 @@ async function sslExport(idsOrId){
     ? (String(picked[0].name || 'ssl-proxying').replace(/[\\/:*?"<>|]/g, '_') + '.config')
     : 'qing-ssl-proxying.config';
   try{
-    const r = await fetch(CORE + '/api/savefile', {
-      method:'POST', headers:{'Content-Type':'application/json'},
-      body: JSON.stringify({ name: name, dir: '', b64: sslB64(JSON.stringify(payload, null, 2)) })
-    });
-    let d = null; try{ d = await r.json(); }catch(e){}
-    if(r.status === 501 || (d && d.reason === 'no-native-dialog')){ toast(QI18N.t('ssl.export_desktop_only')); return; }
-    if(!r.ok || !d || d.ok !== true){
-      toast(QI18N.t('ssl.export_fail', { msg: (d && (d.error || d.reason)) || ('HTTP ' + r.status) })); return;
-    }
-    if(d.canceled) return;
-    toast(QI18N.t('ssl.exported_to', { n: picked.length, path: d.path }));
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+    await qingDownload(name, blob);
   }catch(e){ toast(QI18N.t('ssl.export_fail', { msg: e.message || e })); }
 }
 
@@ -599,10 +593,12 @@ async function toggleAutoDecrypt(enable, opts){
     const chk = document.getElementById('sslEnabledChk');
     if(chk) chk.checked = on;
     if(typeof refreshQuickIcons === 'function') refreshQuickIcons();
-    if(on){
-      toast(QI18N.t(d.forced ? 'ssl.forced_on' : 'ssl.enabled'));
-    }else{
-      toast(QI18N.t('ssl.disabled'));
+    if(!(opts && opts.silent)){
+      if(on){
+        toast(QI18N.t(d.forced ? 'ssl.forced_on' : 'ssl.enabled'));
+      }else{
+        toast(QI18N.t('ssl.disabled'));
+      }
     }
     if(typeof signalCrossWindowSync === 'function') signalCrossWindowSync();
     return true;

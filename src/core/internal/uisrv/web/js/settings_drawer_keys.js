@@ -142,7 +142,6 @@ function bindSettingsDrawer(){
       try{ localStorage.setItem(LAYOUT_KEY, next); }catch(e){}
       saveLayoutToServer(true);
       syncLayoutBtn();
-      toast(t(next === 'vertical' ? 'settings.layout_switched_v' : 'settings.layout_switched_h'));
       return;
     }
     applyLayout(next, true);
@@ -156,7 +155,6 @@ function bindSettingsDrawer(){
     const mode = b.dataset.theme;
     if(typeof applyThemeInteractive === 'function') applyThemeInteractive(mode, e, b);
     else applyTheme(mode, true);
-    toast(t(mode==='system' ? 'theme.mode_system' : (mode==='light' ? 'theme.mode_light' : 'theme.mode_dark')));
   });
 
   // ==================== 本轮：设置项「改完即时生效」====================
@@ -810,6 +808,7 @@ function bindSettingsDrawer(){
     if(_lastStorageEff) renderStoragePathEffective(_lastStorageEff);
     if(_lastTunData) renderTunPanelState(_lastTunData);
     if(_lastStickyData) renderStickyHint(_lastStickyData);
+    if(typeof refreshFlowBytesWarn === 'function') refreshFlowBytesWarn();
     refreshHostClientCertLocale();
     const conflictBar = $('#scConflictBar');
     if(conflictBar && !conflictBar.hidden && scPendingConflict){
@@ -1101,9 +1100,9 @@ function scRowHTML(it, conflicts, recId){
     + '</div>'
     + '<div class="sc-row-key"><span class="' + kbdCls + '">' + esc(keyText) + '</span></div>'
     + '<div class="sc-row-acts">'
-    +   '<button type="button" class="sc-act-btn' + (isRec ? ' pri' : '') + '" data-scact="edit">' + (isRec ? t('common.cancel') : t('sc.edit')) + '</button>'
-    +   (mod ? '<button type="button" class="sc-act-btn ghost" data-scact="reset" data-tip="' + esc(t('sc.reset_tip')) + '">' + esc(t('sc.reset')) + '</button>' : '')
-    +   (!unbound ? '<button type="button" class="sc-act-btn ghost" data-scact="clear" data-tip="' + esc(t('sc.unbind_tip')) + '">' + esc(t('sc.unbind')) + '</button>' : '')
+    +   '<button type="button" class="btn sm sc-act-btn' + (isRec ? ' on' : '') + '" data-scact="edit">' + (isRec ? t('common.cancel') : t('sc.edit')) + '</button>'
+    +   (mod ? '<button type="button" class="btn sm ghost sc-act-btn" data-scact="reset" data-tip="' + esc(t('sc.reset_tip')) + '">' + esc(t('sc.reset')) + '</button>' : '')
+    +   (!unbound ? '<button type="button" class="btn sm ghost sc-act-btn" data-scact="clear" data-tip="' + esc(t('sc.unbind_tip')) + '">' + esc(t('sc.unbind')) + '</button>' : '')
     + '</div>'
     + '</div>';
 }
@@ -1184,8 +1183,8 @@ function renderScTable(){
       html += '<div class="sc-hl-banner">'
         + '<span>' + esc(t('sc.hl_batch_tip')) + '</span>'
         + '<span class="sc-hl-banner-btns">'
-        +   '<button type="button" class="sc-act-btn' + (curMod === 'alt' ? ' pri' : '') + '" data-schlmod="alt">' + esc(t('sc.hl_all_alt')) + '</button>'
-        +   '<button type="button" class="sc-act-btn' + (curMod === 'ctrl' ? ' pri' : '') + '" data-schlmod="ctrl">' + esc(t('sc.hl_all_ctrl')) + '</button>'
+        +   '<button type="button" class="btn sm sc-act-btn' + (curMod === 'alt' ? ' on' : '') + '" data-schlmod="alt">' + esc(t('sc.hl_all_alt')) + '</button>'
+        +   '<button type="button" class="btn sm sc-act-btn' + (curMod === 'ctrl' ? ' on' : '') + '" data-schlmod="ctrl">' + esc(t('sc.hl_all_ctrl')) + '</button>'
         + '</span>'
         + '</div>';
     }
@@ -1254,7 +1253,6 @@ function bindScTable(){
         if(QSC.getRecording() === id){
           scSetRecordingId('');
           renderScTable();
-          toast(t('sc.edit_canceled'));
         }else{
           startScCapture(id);
         }
@@ -1296,7 +1294,6 @@ function bindScTable(){
   if(cCancel){
     cCancel.onclick = () => {
       scHideConflictBar();
-      toast(t('sc.replace_canceled'));
     };
   }
 }
@@ -1405,7 +1402,6 @@ function initShortcutsWindow(){
     if(e.key === 'Escape'){
       scSetRecordingId('');
       renderScTable();
-      toast(t('sc.edit_canceled'));
       return;
     }
     if(['Control','Shift','Alt','Meta'].includes(e.key)) return;
@@ -1449,7 +1445,6 @@ function toggleZenMode(on){
   }
   document.body.classList.toggle('zen', zenOn);
   try{ window.dispatchEvent(new Event('resize')); }catch(e){}
-  if(typeof toast === 'function') toast(t(zenOn ? 'sc.zen_on' : 'sc.zen_off'));
 }
 async function doClearFlows(){
   hideTransientOverlays();

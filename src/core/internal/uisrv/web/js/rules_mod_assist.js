@@ -1658,8 +1658,8 @@
       return `<div class="re-mod-valcell"><div class="re-json-valwrap" data-json-wrap="1">`
         + `<textarea class="re-input ma-json-ta" id="maBVal" rows="2" placeholder="${esc(QI18N.t('re.json_eg_ph'))}" spellcheck="false">${esc(b.value)}</textarea>`
         + `<div class="re-json-acts">`
-        + `<button class="re-json-btn" type="button" data-json-fmt="pretty" data-tip="${esc(QI18N.t('re.fmt_json_tip'))}">${esc(QI18N.t('re.act_format'))}</button>`
-        + `<button class="re-json-btn" type="button" data-json-fmt="min" data-tip="${esc(QI18N.t('re.min_json_tip'))}">${esc(QI18N.t('re.act_minify'))}</button>`
+        + `<button class="btn sm re-json-btn" type="button" data-json-fmt="pretty" data-tip="${esc(QI18N.t('re.fmt_json_tip'))}">${esc(QI18N.t('re.act_format'))}</button>`
+        + `<button class="btn sm re-json-btn" type="button" data-json-fmt="min" data-tip="${esc(QI18N.t('re.min_json_tip'))}">${esc(QI18N.t('re.act_minify'))}</button>`
         + `</div></div><div class="re-json-err-tip" hidden></div></div>`;
     }
     const ph = b.valueType === 'number' ? QI18N.t('re.num_ph') : QI18N.t('ma.target_val');

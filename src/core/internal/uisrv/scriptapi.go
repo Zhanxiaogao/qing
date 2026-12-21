@@ -153,7 +153,7 @@ func probeInterpreter(exe, fallback string) (path, version, errText string) {
 	} else if filepath.IsAbs(target) {
 		path = target
 	} else {
-		return "", "", "未在 PATH 中找到 " + target
+		return "", "", i18n.TActive(i18n.KeyCoreErrNotInPath, "target", target)
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
 	defer cancel()

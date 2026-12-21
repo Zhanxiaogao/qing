@@ -13,6 +13,7 @@ import (
 	"strconv"
 	"strings"
 
+	"qing/core/internal/i18n"
 	"qing/core/internal/proxy"
 )
 
@@ -70,7 +71,7 @@ func (a *Server) handleDynamicInspect(w http.ResponseWriter, r *http.Request) {
 		if flow == nil {
 			writeJSON(w, 200, map[string]any{
 				"ok":    false,
-				"error": "未找到对应的抓包记录（可能已被清空）",
+				"error": a.tReq(r, i18n.KeyCoreErrFlowNotFound),
 			})
 			return
 		}

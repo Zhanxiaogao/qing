@@ -913,6 +913,37 @@ var QMOTION = (function(){
     rows.forEach(function(r){ r.classList.add('qm-row-out'); });
     setTimeout(function(){ if(onDone) onDone(); }, ms);
   }
+  // 等待指定元素的单个 CSS 属性过渡完成（避免短时属性提前触发 transitionend 截断长时动画）。
+  // 返回幂等 cancel() 句柄，供打断/重入场景安全清理监听与兜底定时器。
+  function waitTransition(el, propName, fallbackMs, onDone){
+    var settled = false;
+    var timer = 0;
+    var onEnd = null;
+    var cancel = function(){
+      if(settled) return;
+      settled = true;
+      if(timer){ clearTimeout(timer); timer = 0; }
+      if(onEnd && el){ el.removeEventListener('transitionend', onEnd); onEnd = null; }
+    };
+    if(!el){
+      return cancel;
+    }
+    var ms = (typeof fallbackMs === 'number' && isFinite(fallbackMs) && fallbackMs >= 0)
+      ? fallbackMs
+      : (dur('--m-base', 220) + 60);
+    var finish = function(){
+      if(settled) return;
+      cancel();
+      if(onDone) onDone();
+    };
+    onEnd = function(ev){
+      if(ev && ev.target === el && (!propName || ev.propertyName === propName)) finish();
+    };
+    el.addEventListener('transitionend', onEnd);
+    timer = setTimeout(finish, ms);
+    return cancel;
+  }
+
   return {
     boot: boot,
     isReduced: isReduced,
@@ -922,6 +953,7 @@ var QMOTION = (function(){
     leaveAndRemove: leaveAndRemove,
     leaveStyle: leaveStyle,
     animateHeight: animateHeight,
+    waitTransition: waitTransition,
     revealRows: revealRows,
     collapseRows: collapseRows
   };

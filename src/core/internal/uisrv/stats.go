@@ -87,27 +87,27 @@ func statsKeyBy(f *proxy.Flow, by string) string {
 		if s := strings.TrimSpace(f.AppName); s != "" {
 			return s
 		}
-		return "(未知应用)"
+		return "(未知应用)" // i18n-ignore: stats sentinel
 	case "device":
 		if s := strings.TrimSpace(f.DeviceName); s != "" {
 			return s
 		}
-		return "(未知设备)"
+		return "(未知设备)" // i18n-ignore: stats sentinel
 	case "method":
 		if s := strings.TrimSpace(f.Method); s != "" {
 			return strings.ToUpper(s)
 		}
-		return "(未知方法)"
+		return "(未知方法)" // i18n-ignore: stats sentinel
 	case "status":
 		if f.StatusCode == 0 {
-			return "(无响应)"
+			return "(无响应)" // i18n-ignore: stats sentinel
 		}
 		return strconv.Itoa(f.StatusCode)
 	case "proto":
 		if s := strings.TrimSpace(f.Protocol); s != "" {
 			return s
 		}
-		return "(未知协议)"
+		return "(未知协议)" // i18n-ignore: stats sentinel
 	case "mime":
 		return statsMimeKey(f.RespContentType)
 	default: // host
@@ -125,7 +125,7 @@ func statsKeyBy(f *proxy.Flow, by string) string {
 func statsHostKey(host string) string {
 	h := strings.TrimSpace(host)
 	if h == "" {
-		return "(无主机)"
+		return "(无主机)" // i18n-ignore: stats sentinel
 	}
 	if strings.HasPrefix(h, "[") {
 		// IPv6 字面量：[::1]:443 → ::1
@@ -138,7 +138,7 @@ func statsHostKey(host string) string {
 	}
 	h = strings.ToLower(strings.Trim(h, "[]"))
 	if h == "" {
-		return "(无主机)"
+		return "(无主机)" // i18n-ignore: stats sentinel
 	}
 	return h
 }
@@ -148,14 +148,14 @@ func statsHostKey(host string) string {
 func statsMimeKey(ct string) string {
 	s := strings.TrimSpace(ct)
 	if s == "" {
-		return "(无响应类型)"
+		return "(无响应类型)" // i18n-ignore: stats sentinel
 	}
 	if i := strings.Index(s, ";"); i >= 0 {
 		s = s[:i]
 	}
 	s = strings.ToLower(strings.TrimSpace(s))
 	if s == "" {
-		return "(无响应类型)"
+		return "(无响应类型)" // i18n-ignore: stats sentinel
 	}
 	return s
 }
@@ -233,7 +233,7 @@ func buildStatsReport(flows []*proxy.Flow, by, order string, top int, kw string)
 		// hostCount 只统计**通过过滤**的会话 —— 它和总计、表格是同一套口径。
 		// 早先写成全量去重，结果过滤后摘要显示「共 1 条 … 域名 2 个」，
 		// 表里只有一行，自相矛盾（用户在界面上看得到这个不一致）。
-		if h := statsHostKey(f.Host); h != "" && h != "(无主机)" {
+		if h := statsHostKey(f.Host); h != "" && h != "(无主机)" { // i18n-ignore: stats sentinel
 			hosts[h] = struct{}{}
 		}
 		rep.TotalFlows++

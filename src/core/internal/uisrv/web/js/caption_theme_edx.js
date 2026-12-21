@@ -180,7 +180,7 @@ async function exportTabHar(key){
       const _ft = fileTabById(id);
       if(!_ft || !Array.isArray(_ft.flows)){ toast(t('io.file_tab_loading')); return; }
       if(!_ft.flows.length){ toast(t('io.no_export_flows')); return; }
-      await exportPayload('har', { batchId: id, ids: [] }, t('io.export_file_label', { n: _ft.flows.length }));
+      await exportPayload('har', { batchId: id, ids: [] });
       return;
     }
     if(!isFavTabId(id)) await ensureBatchFlows(id);   // 明细懒加载：导出前先拉齐
@@ -196,13 +196,13 @@ async function exportTabHar(key){
     if(isFavTabId(id)){
       const ids = flows.map(f => String(f.id || '')).filter(x => x && x.indexOf('url:') !== 0);
       if(!ids.length){ toast(t('io.no_export_complete_flows')); return; }
-      await exportPayload('har', { ids }, t('io.export_batch_label', { n: ids.length }));
+      await exportPayload('har', { ids });
     }else{
-      await exportPayload('har', { batchId: id, ids: [] }, t('io.export_batch_label', { n: flows.length }));
+      await exportPayload('har', { batchId: id, ids: [] });
     }
     return;
   }
-  await exportPayload('har', { ids: [] }, t('io.export_all_debug'));   // 空 ids = 内核侧全部实时会话
+  await exportPayload('har', { ids: [] });   // 空 ids = 内核侧全部实时会话
 }
 
 // importFlowsFile kind = 'auto' | 'har' | 'flow'
@@ -506,20 +506,40 @@ function importFlowsToHistory(flows, reason){
 }
 
 async function setProxyType(ptype){
+  const target = (ptype === 'socks5') ? 'socks5' : 'http';
+  const typeLabel = target === 'socks5' ? 'Socks' : 'Web';
   try{
+    let curRaw = (_menuCfg && typeof _menuCfg.proxyType === 'string') ? _menuCfg.proxyType : '';
+    if(!curRaw){
+      try{
+        const cfg = await coreRequestJson('/api/proxy/config', { cache:'no-store' });
+        if(cfg && typeof cfg.proxyType === 'string'){
+          curRaw = cfg.proxyType;
+          if(!_menuCfg) _menuCfg = cfg;
+          else _menuCfg.proxyType = cfg.proxyType;
+        }
+      }catch(_){}
+    }
+    if(curRaw){
+      const cur = (curRaw === 'socks5') ? 'socks5' : 'http';
+      if(cur === target){
+        toast(t('io.sys_proxy_type_already', { type: typeLabel }));
+        return;
+      }
+    }
     const d = await coreRequestJson('/api/proxy/config', {
       method:'POST', headers:{'Content-Type':'application/json'},
-      body: JSON.stringify({ proxyType: ptype })
+      body: JSON.stringify({ proxyType: target })
     });
     if(d && d.ok){
       const ptSel = $('#setProxyType');
       if(ptSel){
-        ptSel.value = ptype === 'socks5' ? 'socks5' : 'http';
+        ptSel.value = target;
         if(typeof qsSyncEl === 'function') qsSyncEl(ptSel);
       }
-      if(_menuCfg) _menuCfg.proxyType = ptype;
+      if(_menuCfg) _menuCfg.proxyType = target;
       if(typeof signalCrossWindowSync === 'function') signalCrossWindowSync();
-      toast(t('io.sys_proxy_type', { type: (ptype === 'socks5' ? 'Socks' : 'Web') }));
+      toast(t('io.sys_proxy_type', { type: typeLabel }));
     } else toast((d && d.error) || t('io.switch_failed'));
   }catch(e){ toast(t('io.switch_failed_msg', { msg: coreErrText(e) })); }
 }

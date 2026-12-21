@@ -16,8 +16,7 @@ function bpExport(){
   const nm = (scoped && (c0.folders || []).length === 1 && !(c0.ids || []).length)
     ? (String(c0.folders[0]).replace(/[\\/:*?"<>|]/g, '_') + '.config')
     : 'qing-breakpoints.config';
-  qingConfigDownload(nm, data);
-  toast(QI18N.t('bi.exported_n', { n: data.items.length }));
+  return qingConfigDownload(nm, data);
 }
 
 // （批二）：导入 = 全局导入；文件夹与条目重名一律加全角序号（首次从（1）开始）。

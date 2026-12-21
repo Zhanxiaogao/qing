@@ -5,13 +5,15 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+
+	"qing/core/internal/i18n"
 )
 
 func docsFolderForExecutable(executable string) string {
 	dir := filepath.Dir(executable)
 	candidates := []string{filepath.Join(dir, "docs")}
 	parent := filepath.Dir(dir)
-	if filepath.Base(dir) == "本体" {
+	if filepath.Base(dir) == "本体" { // i18n-ignore: release folder name
 		module, err := os.ReadFile(filepath.Join(parent, "core", "go.mod"))
 		if err == nil && strings.TrimSpace(strings.SplitN(string(module), "\n", 2)[0]) == "module qing/core" {
 			candidates = append(candidates, filepath.Join(parent, "docs"))
@@ -43,7 +45,7 @@ func docsFolderForExecutable(executable string) string {
 func (a *Server) handleDocsFolder(w http.ResponseWriter, r *http.Request) {
 	executable, err := os.Executable()
 	if err != nil {
-		writeJSON(w, http.StatusOK, map[string]any{"ok": true, "available": false, "reason": "无法确定程序目录"})
+		writeJSON(w, http.StatusOK, map[string]any{"ok": true, "available": false, "reason": a.tReq(r, i18n.KeyCoreDocsNoExeDir)})
 		return
 	}
 	a.handleDocsFolderAt(w, r, executable)
@@ -51,22 +53,22 @@ func (a *Server) handleDocsFolder(w http.ResponseWriter, r *http.Request) {
 
 func (a *Server) handleDocsFolderAt(w http.ResponseWriter, r *http.Request, executable string) {
 	if r.Method != http.MethodGet && r.Method != http.MethodPost {
-		writeJSON(w, http.StatusMethodNotAllowed, map[string]any{"ok": false, "error": "只支持 GET 和 POST"})
+		writeJSON(w, http.StatusMethodNotAllowed, map[string]any{"ok": false, "error": a.tReq(r, i18n.KeyCoreDocsGetPostOnly)})
 		return
 	}
 	hook := currentRevealHook()
 	if hook == nil {
-		writeJSON(w, http.StatusOK, map[string]any{"ok": true, "available": false, "reason": "当前运行方式不支持打开文件夹"})
+		writeJSON(w, http.StatusOK, map[string]any{"ok": true, "available": false, "reason": a.tReq(r, i18n.KeyCoreDocsOpenFolderUnsupported)})
 		return
 	}
 	path := docsFolderForExecutable(executable)
 	if path == "" {
-		writeJSON(w, http.StatusOK, map[string]any{"ok": true, "available": false, "reason": "未找到随附文档目录或目录中没有文档"})
+		writeJSON(w, http.StatusOK, map[string]any{"ok": true, "available": false, "reason": a.tReq(r, i18n.KeyCoreDocsDirMissing)})
 		return
 	}
 	if r.Method == http.MethodPost {
 		if err := hook(path); err != nil {
-			writeJSON(w, http.StatusInternalServerError, map[string]any{"ok": false, "error": "打开文档目录失败"})
+			writeJSON(w, http.StatusInternalServerError, map[string]any{"ok": false, "error": a.tReq(r, i18n.KeyCoreDocsOpenFail)})
 			return
 		}
 	}

@@ -264,7 +264,7 @@ var QFINDBAR = (function(){
     function makeNavBtn(html, title){
       var b = document.createElement('button');
       b.type = 'button';
-      b.className = 'qfind-btn' + (o.btnClass ? ' ' + o.btnClass : '');
+      b.className = 'qicon sm qfind-btn' + (o.btnClass ? ' ' + o.btnClass : '');
       b.innerHTML = html;
       if(title) b.title = title;
       return b;

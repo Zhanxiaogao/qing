@@ -34,6 +34,8 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+
+	"qing/core/internal/i18n"
 )
 
 // listUIFileName 是列表视图配置的文件名（落在 config.json 同目录）。
@@ -290,11 +292,11 @@ func (a *Server) handleListUI(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		if in.Columns == nil && in.Filters == nil && in.MarkRead == nil && in.Tables == nil && in.QuickBar == nil && in.Shortcuts == nil {
-			http.Error(w, "请求体必须至少包含 columns / filters / markRead / tables / quickbar / shortcuts 之一", http.StatusBadRequest)
+			http.Error(w, a.tReq(r, i18n.KeyCoreErrListuiFieldsRequired), http.StatusBadRequest)
 			return
 		}
 		if in.Shortcuts != nil && in.Shortcuts.HlMod != "" && in.Shortcuts.HlMod != "alt" && in.Shortcuts.HlMod != "ctrl" {
-			http.Error(w, "shortcuts.hlMod 仅支持 alt 或 ctrl", http.StatusBadRequest)
+			http.Error(w, a.tReq(r, i18n.KeyCoreErrListuiHlmodInvalid), http.StatusBadRequest)
 			return
 		}
 

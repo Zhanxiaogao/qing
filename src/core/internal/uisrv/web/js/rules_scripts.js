@@ -182,10 +182,10 @@
       '</div>' +
       '<div class="qs-body" id="qsBody"></div>' +
       '<div class="qlist-foot qs-foot">' +
-        '<button class="qs-btn" id="qsNew">' + esc(QI18N.t('sc.new_btn')) + '</button>' +
-        '<button class="qs-btn" id="qsNewFolder">' + esc(QI18N.t('rl.new_folder')) + '</button>' +
+        '<button class="btn sm" id="qsNew">' + esc(QI18N.t('sc.new_btn')) + '</button>' +
+        '<button class="btn sm" id="qsNewFolder">' + esc(QI18N.t('rl.new_folder')) + '</button>' +
         '<span class="qs-sp"></span>' +
-        '<button class="qs-btn" id="qsImport">' + esc(QI18N.t('rl.import')) + '</button>' +
+        '<button class="btn sm" id="qsImport">' + esc(QI18N.t('rl.import')) + '</button>' +
         '<input type="file" id="qsImportFile" accept=".config,.json" hidden>' +
       '</div>';
     document.body.appendChild(root);
@@ -239,8 +239,8 @@
     d.innerHTML = '<div class="box"><h3 id="qsMaskTitle"></h3><div class="bd">' +
       '<label id="qsMaskLabel" class="qs-mask-lbl"></label>' +
       '<input id="qsMaskInput" autocomplete="off"></div>' +
-      '<div class="ft"><button class="qs-btn" id="qsMaskCancel">' + esc(QI18N.t('common.cancel')) + '</button>' +
-      '<button class="qs-btn pri" id="qsMaskOk">' + esc(QI18N.t('da.done')) + '</button></div></div>';
+      '<div class="ft"><button class="btn" id="qsMaskCancel">' + esc(QI18N.t('common.cancel')) + '</button>' +
+      '<button class="btn primary" id="qsMaskOk">' + esc(QI18N.t('da.done')) + '</button></div></div>';
     return d;
   }
 
@@ -894,8 +894,7 @@
     var nm = (ctx.kind === 'folder' && ctx.folders.length === 1)
       ? (String(ctx.folders[0]).replace(/[\\/:*?"<>|]/g, '_') + '.config')
       : 'qing-scripts.config';
-    qingDownload(nm, blob);
-    qtoast(QI18N.t('sc.exported_n', { n: picked.length }));
+    return qingDownload(nm, blob);
   }
   function importRules(){
     var inp = document.getElementById('qsImportFile');
@@ -1466,8 +1465,8 @@
             '<div class="qs-tab" data-tab="repo">' + qesc(QI18N.t('sc.builtin_tpl')) + '</div>' +
           '</div>' +
           '<div class="qs-tpllist" id="qsTplList"></div>' +
-          '<div class="qlist-foot qs-foot qs-tpl-foot"><button class="qs-btn" id="qsTplNew">' + qesc(QI18N.t('sc.new_plus')) + '</button>' +
-            '<span class="qs-sp"></span><button class="qs-btn" id="qsTplRefresh">' + qesc(QI18N.t('dp.refresh')) + '</button></div>' +
+          '<div class="qlist-foot qs-foot qs-tpl-foot"><button class="btn sm" id="qsTplNew">' + qesc(QI18N.t('sc.new_plus')) + '</button>' +
+            '<span class="qs-sp"></span><button class="btn sm" id="qsTplRefresh">' + qesc(QI18N.t('dp.refresh')) + '</button></div>' +
         '</div>' +
         '<div class="qs-tplright">' +
           '<div class="qs-status qs-tpl-status"><span id="qsTplHint">' + qesc(QI18N.t('sc.local_tpl')) + '</span>' +
@@ -1487,7 +1486,7 @@
   }
 
   function loadTpl(){
-    getTpl().then(function(j){
+    return getTpl().then(function(j){
       T.items = j.items || [];
       paintTpl();
     }).catch(function(e){
@@ -1545,7 +1544,7 @@
       var bi = e.target.closest('[data-b]');
       if(bi){ T.builtinSel = bi.getAttribute('data-b'); paintTpl(); }
     };
-    document.getElementById('qsTplRefresh').onclick = function(){ loadTpl(); qtoast(QI18N.t('sc.refreshed')); };
+    document.getElementById('qsTplRefresh').onclick = function(){ loadTpl(); };
     document.getElementById('qsTplNew').onclick = function(){
       ask(QI18N.t('sc.new_tpl'), QI18N.t('sc.name_req'), QI18N.t('rl.unnamed'), function(name){
         if(!name) return;
@@ -1692,8 +1691,8 @@
           '<input id="qsEnvNode" value="' + qesc(info.node || '') + '" placeholder="' + qesc(QI18N.t('sc.env_ph')) + '" class="u-mt4">' +
         '</div>' +
         '<div class="ft">' +
-          '<button class="qs-btn" id="qsEnvCancel" type="button">' + qesc(QI18N.t('common.cancel')) + '</button>' +
-          '<button class="qs-btn pri" id="qsEnvOk" type="button">' + qesc(QI18N.t('da.done')) + '</button>' +
+          '<button class="btn" id="qsEnvCancel" type="button">' + qesc(QI18N.t('common.cancel')) + '</button>' +
+          '<button class="btn primary" id="qsEnvOk" type="button">' + qesc(QI18N.t('da.done')) + '</button>' +
         '</div></div>';
       document.body.appendChild(mask);
       var closeMask = function(){ if(window.QMOTION) QMOTION.leaveAndRemove(mask, 'dlg'); else mask.remove(); };

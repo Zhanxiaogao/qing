@@ -753,7 +753,6 @@ var QLIST = (function(){
     entry.order = mid;
     apply(entry);
     saveState(entry);
-    if(typeof toast === 'function') toast(t('qlist.order_saved'));
   }
 
   function toggleSort(entry, col){
@@ -769,10 +768,6 @@ var QLIST = (function(){
     entry.sort = next;
     apply(entry);
     saveState(entry);
-    if(typeof toast === 'function'){
-      if(!next.key) toast(t('qlist.order_reset'));
-      else toast(t(next.dir === 'asc' ? 'qlist.sorted_asc' : 'qlist.sorted_desc', { col: (col.label || col.key) }));
-    }
   }
 
   function toggleColVisible(entry, col){
@@ -918,7 +913,6 @@ var QLIST = (function(){
     entry._userResized = true;
     apply(entry);
     saveState(entry);
-    if(typeof toast === 'function') toast(t('qlist.col_width_reset'));
   }
   function resetAllCols(entry){
     entry.cols.forEach(function(c){
@@ -932,7 +926,6 @@ var QLIST = (function(){
     apply(entry);
     autoFitInitialWidths(entry, true);
     saveState(entry);
-    if(typeof toast === 'function') toast(t('qlist.cols_reset_default'));
   }
   function renderColMenu(m, entry, ctxCol, posX, posY){
     var items = [];

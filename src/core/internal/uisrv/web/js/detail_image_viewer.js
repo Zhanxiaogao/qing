@@ -812,10 +812,13 @@ function renderSseTab(f){
     <div class="sse-wrap" data-sse-flow="${esc(fid)}">
       <div class="sse-bar">
         <span class="sse-badge" id="sseStatusBadge">${esc(QI18N.t('di.loading_sse'))}</span>
-        <span class="u-flex1"></span>
-        <input id="sseFilterInp" class="sse-filter-in" type="text" value="${esc(keepFilter)}" placeholder="${esc(QI18N.t('di.filter_sse_ph'))}">
-        <button class="tb ${keepMode==='events'?'on':''}" id="sseModeEvents" type="button">${esc(QI18N.t('di.event_stream'))}</button>
-        <button class="tb ${keepMode==='raw'?'on':''}" id="sseModeRaw" type="button">${esc(QI18N.t('di.raw_text'))}</button>
+        <div class="qsearch-wrap sse-filter-wrap">
+          <input id="sseFilterInp" class="sse-filter-in" type="text" data-qsearch value="${esc(keepFilter)}" placeholder="${esc(QI18N.t('di.filter_sse_ph'))}">
+        </div>
+        <div class="sse-mode-grp">
+          <button class="tb ${keepMode==='events'?'on':''}" id="sseModeEvents" type="button">${esc(QI18N.t('di.event_stream'))}</button>
+          <button class="tb ${keepMode==='raw'?'on':''}" id="sseModeRaw" type="button">${esc(QI18N.t('di.raw_text'))}</button>
+        </div>
       </div>
       <div id="sseContent" class="sse-content"></div>
     </div>`;
@@ -980,10 +983,13 @@ function renderTcpTab(f){
     <div class="sse-wrap" data-tcp-flow="${esc(fid)}">
       <div class="sse-bar">
         <span class="sse-badge" id="tcpStatusBadge">${esc(QI18N.t('di.loading_tcp'))}</span>
-        <span class="u-flex1"></span>
-        <input id="tcpFilterInp" class="sse-filter-in" type="text" data-qsearch value="${esc(keepFilter)}" placeholder="${esc(QI18N.t('di.filter_tcp_ph'))}">
-        <button class="tb ${keepMode==='text'?'on':''}" id="tcpModeText" type="button">${esc(QI18N.t('fl.mime_text'))}</button>
-        <button class="tb ${keepMode==='hex'?'on':''}" id="tcpModeHex" type="button">HEX</button>
+        <div class="qsearch-wrap sse-filter-wrap">
+          <input id="tcpFilterInp" class="sse-filter-in" type="text" data-qsearch value="${esc(keepFilter)}" placeholder="${esc(QI18N.t('di.filter_tcp_ph'))}">
+        </div>
+        <div class="sse-mode-grp">
+          <button class="tb ${keepMode==='text'?'on':''}" id="tcpModeText" type="button">${esc(QI18N.t('fl.mime_text'))}</button>
+          <button class="tb ${keepMode==='hex'?'on':''}" id="tcpModeHex" type="button">HEX</button>
+        </div>
       </div>
       <div id="tcpContent" class="sse-content"></div>
     </div>`;
@@ -1110,8 +1116,10 @@ function renderResponseBody(f){
   }
   // 图片视图不依赖 respBody —— 二进制经 JSON 序列化会被 U+FFFD 破坏，它走 respBodyBase64 或 /body/decoded
   if(view === 'image') return renderImageView(f);
-  // ?lite=1 剥离了大响应体：非图片视图按需拉取
-  if(isRespBodyLite(f)){
+  // ?lite=1 剥离了大响应体：非图片视图按需拉取（gRPC/Protobuf 等服务端解码视图跳过整份 /body/decoded）
+  const _ctRespEarly = f.respContentType || headerVal(f.respHeaders, 'content-type') || '';
+  const _skipLiteForServerDec = view === 'decoded' && typeof isServerDecodedCT === 'function' && isServerDecodedCT(_ctRespEarly, f, 'resp');
+  if(isRespBodyLite(f) && !_skipLiteForServerDec){
     if(f._respBodyLoadErr){
       return `<div class="det-scroll"><div class="empty-hdr">${esc(QI18N.t('dr.load_resp_body_fail', { msg: f._respBodyLoadErr }))}</div></div>`;
     }
@@ -1191,8 +1199,8 @@ const WS_CLOSE_CODES = {
   get 1014(){ return QI18N.t('di.ws_1014'); },
   get 1015(){ return QI18N.t('di.ws_1015'); },
 };
-const WS_BIN_MODES = ['hex', 'b64', 'utf8'];
-const WS_BIN_LABELS = { hex: 'HEX', b64: 'B64', utf8: 'UTF-8' };
+const WS_BIN_MODES = ['hex', 'b64', 'utf8', 'pb'];
+const WS_BIN_LABELS = { hex: 'HEX', b64: 'B64', utf8: 'UTF-8', pb: 'PB' };
 const WS_VIEW_MODE_KEY = 'qing.ws.viewMode';
 const WS_HIDE_HB_KEY = 'qing.ws.hideHeartbeat';
 
@@ -1351,7 +1359,113 @@ function wsIsBinaryLike(m){
 function wsBinModeOf(m){
   if(!wsPanel || !m) return 'hex';
   const k = wsMsgKey(m, -1);
-  return (wsPanel.binModes && wsPanel.binModes.get(k)) || 'hex';
+  if(wsPanel.binModes && wsPanel.binModes.has(k)) return wsPanel.binModes.get(k);
+  const pm = wsPanel.pbMatch;
+  if(pm){
+    const isUp = m.dir === 'up';
+    if((isUp && pm.matchedReq) || (!isUp && pm.matchedResp)) return 'pb';
+  }
+  return 'hex';
+}
+
+function wsCheckProtoMatch(panel){
+  if(!panel || !panel.host) return;
+  const url = '/api/proto/match?host=' + encodeURIComponent(panel.host) + '&path=' + encodeURIComponent(panel.path || '');
+  fetch(url, { cache: 'no-store' })
+    .then(r => r.ok ? r.json() : null)
+    .then(d => {
+      if(!d || wsPanel !== panel) return;
+      const prev = panel.pbMatch;
+      panel.pbMatch = d;
+      if((d.matchedReq || d.matchedResp) || (prev && (prev.matchedReq || prev.matchedResp))){
+        if(panel.pbCache) panel.pbCache.clear();
+        wsRenderList();
+      }
+    })
+    .catch(() => {});
+}
+
+const _wsPbQueue = [];
+let _wsPbActive = 0;
+function _wsPbPump(){
+  while(_wsPbActive < 4 && _wsPbQueue.length){
+    const task = _wsPbQueue.shift();
+    if(!task) continue;
+    _wsPbActive++;
+    Promise.resolve().then(task).finally(() => {
+      _wsPbActive--;
+      _wsPbPump();
+    });
+  }
+}
+
+function wsDecodeProtoMsg(m, key){
+  if(!wsPanel || !m) return { loading: false, ok: false, text: '', err: '' };
+  if(!wsPanel.pbCache) wsPanel.pbCache = new Map();
+  const cached = wsPanel.pbCache.get(key);
+  if(cached) return cached;
+  const panel = wsPanel;
+  const rec = { loading: true, ok: false, text: '', messageType: '', matchedBy: '', err: '' };
+  panel.pbCache.set(key, rec);
+  _wsPbQueue.push(() => {
+    if(wsPanel !== panel) return;
+    const loadB64 = (m.trunc && m.fileLen > 0 && typeof wsFullBytes === 'function')
+      ? wsFullBytes(m).then(u8 => (u8 && u8.length && typeof bytesToBase64 === 'function') ? bytesToBase64(u8) : wsMsgBase64(m))
+      : Promise.resolve(wsMsgBase64(m));
+    return loadB64.then(b64 => {
+      if(wsPanel !== panel) return;
+      const side = m.dir === 'up' ? 'req' : 'resp';
+      return fetch('/api/proto/decode', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          rawB64: b64 || '',
+          format: 'raw',
+          host: panel.host || '',
+          path: panel.path || '',
+          side: side,
+          omitMessages: true,
+        }),
+      }).then(r => r.json()).then(d => {
+        if(wsPanel !== panel) return;
+        const fr = (d && Array.isArray(d.frames) && d.frames.length) ? d.frames[0] : null;
+        const obj = fr ? ((fr.json !== undefined && fr.json !== null) ? fr.json : fr.wire) : null;
+        const next = {
+          loading: false,
+          ok: !!(d && d.ok && obj !== null && obj !== undefined),
+          text: (obj !== null && obj !== undefined) ? JSON.stringify(obj, null, 2) : '',
+          compact: (obj !== null && obj !== undefined) ? JSON.stringify(obj) : '',
+          messageType: (fr && fr.messageType) || '',
+          matchedBy: (d && d.matchedBy) || '',
+          err: (d && !d.ok ? d.error : '') || (fr && fr.error) || '',
+        };
+        panel.pbCache.set(key, next);
+        if(!(typeof wsPatchMsgItem === 'function' && wsPatchMsgItem(key))) wsRenderList();
+      });
+    }).catch(e => {
+      if(wsPanel !== panel) return;
+      panel.pbCache.set(key, { loading: false, ok: false, text: '', compact: '', messageType: '', matchedBy: '', err: String(e && e.message || e) });
+      if(!(typeof wsPatchMsgItem === 'function' && wsPatchMsgItem(key))) wsRenderList();
+    });
+  });
+  _wsPbPump();
+  return rec;
+}
+
+function wsProtoHTML(rec, expanded){
+  if(!rec || rec.loading){
+    return `<span class="ws-pb-meta">${esc(QI18N.t('dw.ws_pb_decoding'))}</span>`;
+  }
+  const tag = rec.messageType || QI18N.t('dw.ws_pb_wire');
+  const badge = `<span class="ws-pb-tag">${esc(tag)}</span>`;
+  if(!rec.text){
+    return `${badge}<span class="ws-pb-err">${esc(rec.err || QI18N.t('dw.decode_failed'))}</span>`;
+  }
+  const txt = expanded ? rec.text : (rec.compact || rec.text);
+  const hl = (window.QHLCore && typeof QHLCore.qhl === 'function')
+    ? QHLCore.qhl(txt, 'json')
+    : esc(txt);
+  return `${badge}${hl}`;
 }
 
 function wsSyncActionButtons(){
@@ -1406,14 +1520,26 @@ function renderWSPanel(f){
     wsStopPolling();
     const prefs = wsLoadPrefs();
     wsPanel = {
-      id: f.id, source: flowSource(f), timer: 0, count: 0, msgs: [], open: !f.wsClosed,
+      id: f.id, source: flowSource(f), host: f.host || '', path: String(f.path || '').split('?')[0],
+      timer: 0, count: 0, msgs: [], open: !f.wsClosed,
       dropped: 0, loaded: false, loadErr: '',
       filter: '', viewMode: prefs.viewMode, hideHeartbeat: prefs.hideHeartbeat,
       autoScroll: true, wrap: false, expanded: new Set(), prettyJson: new Set(), binModes: new Map(),
+      pbMatch: null, pbCache: new Map(),
       holds: [], state: null, editorOpen: false, holdOpen: false,
       editMode: 'send', editHoldId: 0, editSeq: -1, editDir: 'up', editKind: 'text', editText: '',
       pending: false,
     };
+    wsCheckProtoMatch(wsPanel);
+    if(!window.__wsProtoSubBound && typeof window.subscribeConfigChanges === 'function'){
+      window.__wsProtoSubBound = true;
+      window.subscribeConfigChanges('proto', () => {
+        if(wsPanel){
+          if(wsPanel.pbCache) wsPanel.pbCache.clear();
+          wsCheckProtoMatch(wsPanel);
+        }
+      });
+    }
   }
   // 拉一次；实时活跃会话才轮询（历史批次是静态快照，不轮询）。
   wsFetch();
@@ -1429,7 +1555,9 @@ function renderWSPanel(f){
   return `
     <div class="ws-view" id="wsView">
       <div class="ws-bar">
-        <input data-qsearch class="finput ws-filter" id="wsFilter" placeholder="${esc(QI18N.t('di.ws_filter_ph'))}" value="${esc(wsPanel.filter)}">
+        <div class="qsearch-wrap ws-filter-wrap">
+          <input data-qsearch class="finput ws-filter" id="wsFilter" placeholder="${esc(QI18N.t('di.ws_filter_ph'))}" value="${esc(wsPanel.filter)}">
+        </div>
         <button type="button" class="tb ${isChat?'on':''}" id="wsMode" data-tip="${esc(isChat ? QI18N.t('di.ws_mode_chat') : QI18N.t('di.ws_mode_list'))}" aria-label="${esc(QI18N.t('di.ws_mode_aria'))}">${qSvg('ic_editor_chat')}</button>
         <button type="button" class="tb ${showHb?'on':''}" id="wsHeartbeat" data-tip="${esc(showHb ? QI18N.t('di.ws_hb_shown') : QI18N.t('di.ws_hb_hidden'))}" aria-label="${esc(QI18N.t('di.ws_hb_aria'))}">${qSvg('ic_editor_event')}</button>
         <span class="ws-bar-sep" aria-hidden="true"></span>
@@ -1679,6 +1807,10 @@ function wsListBodyColHTML(m, i){
     } else if(mode === 'b64'){
       const b64 = wsMsgBase64(m);
       contentHtml = esc(expanded ? b64 : b64.slice(0, 256) + (b64.length > 256 ? '…' : ''));
+    } else if(mode === 'pb'){
+      const rec = wsDecodeProtoMsg(m, key);
+      contentHtml = wsProtoHTML(rec, expanded);
+      if(expanded) extraCls = ' ws-pb';
     } else {
       contentHtml = esc(m._fullText !== undefined ? m._fullText : (m.text || utf8FromBytes(u8)));
     }
@@ -1722,6 +1854,12 @@ function wsChatBubbleInnerHTML(m, i){
       const b64 = wsMsgBase64(m);
       mayFold = wsTextMayOverflow(b64);
       contentHtml = esc(b64);
+      if(!expanded) textCls += ' clamped';
+    } else if(mode === 'pb'){
+      const rec = wsDecodeProtoMsg(m, key);
+      mayFold = wsTextMayOverflow(rec.text || '');
+      contentHtml = wsProtoHTML(rec, true);
+      textCls += ' ws-pb';
       if(!expanded) textCls += ' clamped';
     } else {
       const utf8Txt = m._fullText !== undefined ? m._fullText : (m.text || utf8FromBytes(u8));
@@ -1808,14 +1946,14 @@ function wsMsgHTML(m, i){
   const drop = m.dropped ? '<span class="ws-badge ws-badge-drop" data-tip="' + esc(QI18N.t('di.ws_badge_drop_tip')) + '">' + esc(QI18N.t('di.ws_badge_drop')) + '</span>' : '';
   const acts = [];
   if(held){
-    acts.push(`<button type="button" data-wsact="allow" data-hold="${held.id}" data-tip="${esc(QI18N.t('di.ws_act_allow_tip'))}">${esc(QI18N.t('di.ws_act_allow'))}</button>`);
-    acts.push(`<button type="button" data-wsact="modify" data-hold="${held.id}" class="ws-live" data-tip="${esc(QI18N.t('di.ws_act_modify_tip'))}">${esc(QI18N.t('dw.modify_forward'))}</button>`);
-    acts.push(`<button type="button" data-wsact="drop" data-hold="${held.id}" class="danger" data-tip="${esc(QI18N.t('di.ws_act_drop_tip'))}">${esc(QI18N.t('di.ws_act_drop'))}</button>`);
+    acts.push(`<button type="button" class="btn sm" data-wsact="allow" data-hold="${held.id}" data-tip="${esc(QI18N.t('di.ws_act_allow_tip'))}">${esc(QI18N.t('di.ws_act_allow'))}</button>`);
+    acts.push(`<button type="button" class="btn sm ws-live" data-wsact="modify" data-hold="${held.id}" data-tip="${esc(QI18N.t('di.ws_act_modify_tip'))}">${esc(QI18N.t('dw.modify_forward'))}</button>`);
+    acts.push(`<button type="button" class="btn sm danger" data-wsact="drop" data-hold="${held.id}" data-tip="${esc(QI18N.t('di.ws_act_drop_tip'))}">${esc(QI18N.t('di.ws_act_drop'))}</button>`);
   } else if(!label && m.editable && !isBatchTab() && wsPanel.open){
-    acts.push(`<button type="button" data-wsedit="1" data-tip="${esc(QI18N.t('di.ws_act_edit_tip'))}">${esc(QI18N.t('di.ws_act_edit'))}</button>`);
+    acts.push(`<button type="button" class="btn sm" data-wsedit="1" data-tip="${esc(QI18N.t('di.ws_act_edit_tip'))}">${esc(QI18N.t('di.ws_act_edit'))}</button>`);
   }
   if(!label && m.trunc && m.fileLen > 0){
-    acts.push(`<button type="button" data-wsfull="${key}" data-tip="${esc(QI18N.t('di.ws_act_full_tip'))}">${esc(QI18N.t('di.ws_act_full'))}</button>`);
+    acts.push(`<button type="button" class="btn sm" data-wsfull="${key}" data-tip="${esc(QI18N.t('di.ws_act_full_tip'))}">${esc(QI18N.t('di.ws_act_full'))}</button>`);
   }
   return `<div class="ws-item ${m.dir} ${m.kind}${m.dropped ? ' dropped' : ''}${held ? ' held' : ''}" data-wsidx="${i}" data-seq="${key}">
     <span class="ws-dir">${arrow}</span>
@@ -1871,19 +2009,19 @@ function wsChatMsgHTML(m, i){
 
   const acts = [];
   if(held){
-    acts.push(`<button type="button" data-wsact="allow" data-hold="${held.id}" data-tip="${esc(QI18N.t('di.ws_act_allow_tip'))}">${esc(QI18N.t('di.ws_act_allow'))}</button>`);
-    acts.push(`<button type="button" data-wsact="modify" data-hold="${held.id}" class="ws-live" data-tip="${esc(QI18N.t('di.ws_act_modify_tip'))}">${esc(QI18N.t('dw.modify_forward'))}</button>`);
-    acts.push(`<button type="button" data-wsact="drop" data-hold="${held.id}" class="danger" data-tip="${esc(QI18N.t('di.ws_act_drop_tip'))}">${esc(QI18N.t('di.ws_act_drop'))}</button>`);
+    acts.push(`<button type="button" class="btn sm" data-wsact="allow" data-hold="${held.id}" data-tip="${esc(QI18N.t('di.ws_act_allow_tip'))}">${esc(QI18N.t('di.ws_act_allow'))}</button>`);
+    acts.push(`<button type="button" class="btn sm ws-live" data-wsact="modify" data-hold="${held.id}" data-tip="${esc(QI18N.t('di.ws_act_modify_tip'))}">${esc(QI18N.t('dw.modify_forward'))}</button>`);
+    acts.push(`<button type="button" class="btn sm danger" data-wsact="drop" data-hold="${held.id}" data-tip="${esc(QI18N.t('di.ws_act_drop_tip'))}">${esc(QI18N.t('di.ws_act_drop'))}</button>`);
   }
-  acts.push(`<button type="button" data-wscopy="${key}" data-tip="${esc(QI18N.t('di.ws_copy_tip'))}">${esc(QI18N.t('common.copy'))}</button>`);
+  acts.push(`<button type="button" class="btn sm" data-wscopy="${key}" data-tip="${esc(QI18N.t('di.ws_copy_tip'))}">${esc(QI18N.t('common.copy'))}</button>`);
   if(isJson){
-    acts.push(`<button type="button" class="${isPretty ? 'on' : ''}" data-wsfmt-json="${key}" data-tip="${esc(isPretty ? QI18N.t('di.ws_json_compact') : QI18N.t('di.ws_json_pretty'))}">${esc(QI18N.t('di.ws_json_fmt_btn'))}</button>`);
+    acts.push(`<button type="button" class="btn sm${isPretty ? ' on' : ''}" data-wsfmt-json="${key}" data-tip="${esc(isPretty ? QI18N.t('di.ws_json_compact') : QI18N.t('di.ws_json_pretty'))}">${esc(QI18N.t('di.ws_json_fmt_btn'))}</button>`);
   }
   if(!held && m.editable && !isBatchTab() && wsPanel.open){
-    acts.push(`<button type="button" data-wsedit="1" data-tip="${esc(QI18N.t('di.ws_act_edit_tip'))}">${esc(QI18N.t('di.ws_act_edit'))}</button>`);
+    acts.push(`<button type="button" class="btn sm" data-wsedit="1" data-tip="${esc(QI18N.t('di.ws_act_edit_tip'))}">${esc(QI18N.t('di.ws_act_edit'))}</button>`);
   }
   if(m.trunc && m.fileLen > 0){
-    acts.push(`<button type="button" data-wsfull="${key}" data-tip="${esc(QI18N.t('di.ws_act_full_tip'))}">${esc(QI18N.t('di.ws_act_full'))}</button>`);
+    acts.push(`<button type="button" class="btn sm" data-wsfull="${key}" data-tip="${esc(QI18N.t('di.ws_act_full_tip'))}">${esc(QI18N.t('di.ws_act_full'))}</button>`);
   }
 
   return `<div class="ws-chat-row ws-item ${m.dir} ${m.kind}${m.dropped ? ' dropped' : ''}${held ? ' held' : ''}" data-wsidx="${i}" data-seq="${key}">

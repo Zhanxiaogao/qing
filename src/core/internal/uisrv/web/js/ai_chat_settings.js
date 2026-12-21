@@ -353,7 +353,7 @@ function aiAddErrorMsg(text, retryItem){
   el.appendChild(aiEl('div', 'ai-err-txt', text || QI18N.t('aih.error_generic')));
   if(retryItem){
     const acts = aiEl('div', 'ai-err-acts');
-    const btn = aiEl('button', 'ai-btn ai-err-retry', QI18N.t('aih.edit_retry'));
+    const btn = aiEl('button', 'btn sm ai-err-retry', QI18N.t('aih.edit_retry'));
     btn.type = 'button';
     btn.onclick = function(){ aiRetryDraft(retryItem); };
     acts.appendChild(btn);
@@ -528,7 +528,9 @@ function aiFillModels(cfg, opts){
 async function aiFillEfforts(){
   const sel = document.getElementById('aiEffort');
   const lbl = document.getElementById('aiEffortLbl');
+  const grp = document.getElementById('aiEffortGrp');
   const show = function(on){
+    if(grp) grp.hidden = !on;
     if(lbl) lbl.hidden = !on;
     if(!sel) return;
     sel.hidden = !on;
@@ -628,9 +630,9 @@ function aiApprovalCard(ev, container){
     card.appendChild(pv);
   }
   const btns = aiEl('div', 'btns');
-  const bAllow = aiEl('button', 'ai-btn pri', QI18N.t('aih.allow')); bAllow.type = 'button';
-  const bDeny = aiEl('button', 'ai-btn danger', QI18N.t('aih.deny')); bDeny.type = 'button';
-  const bAlways = aiEl('button', 'ai-btn', QI18N.t('aih.always_allow')); bAlways.type = 'button';
+  const bAllow = aiEl('button', 'btn sm primary', QI18N.t('aih.allow')); bAllow.type = 'button';
+  const bDeny = aiEl('button', 'btn sm danger', QI18N.t('aih.deny')); bDeny.type = 'button';
+  const bAlways = aiEl('button', 'btn sm', QI18N.t('aih.always_allow')); bAlways.type = 'button';
   btns.appendChild(bAllow); btns.appendChild(bDeny); btns.appendChild(bAlways);
   card.appendChild(btns);
   const chat = container || document.getElementById('aiChat');

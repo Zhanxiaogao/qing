@@ -680,16 +680,28 @@ function kindMotionReduced(){
 
 function cancelKindWidthWatch(btn){
   if(!btn) return;
-  if(btn._kwT){ clearTimeout(btn._kwT); btn._kwT = 0; }
-  if(btn._kwEnd){ btn.removeEventListener('transitionend', btn._kwEnd); btn._kwEnd = null; }
+  if(btn._kwRaf){ cancelAnimationFrame(btn._kwRaf); btn._kwRaf = 0; }
+  if(btn._kwCancel){ btn._kwCancel(); btn._kwCancel = null; }
+  btn.classList.remove('is-width-anim', 'kf-val-enter');
+}
+
+function kindBtnValText(btn){
+  if(!btn || !btn.classList.contains('has-val')) return '';
+  const el = btn.querySelector('[data-qfval], [data-qfsaved-val]');
+  return el ? (el.textContent || '') : '';
 }
 
 function animateKindWidths(btns, before, apply){
+  const prevVals = before ? btns.map(kindBtnValText) : null;
+  btns.forEach(btn => {
+    cancelKindWidthWatch(btn);
+    btn.style.transition = 'none';
+    btn.style.width = '';
+  });
   apply();
   const reduced = kindMotionReduced();
   btns.forEach((btn, i) => {
     if(!before || reduced){
-      cancelKindWidthWatch(btn);
       btn.style.width = '';
       btn.style.transition = '';
       return;
@@ -697,27 +709,47 @@ function animateKindWidths(btns, before, apply){
     const target = btn.getBoundingClientRect().width;
     const from = before[i];
     if(!from || Math.abs(target - from) < 0.5){
-      cancelKindWidthWatch(btn);
       btn.style.width = '';
       btn.style.transition = '';
       return;
     }
-    cancelKindWidthWatch(btn);
-    btn.style.transition = 'none';
+    const nextVal = kindBtnValText(btn);
+    const valChanged = !!nextVal && nextVal !== (prevVals ? prevVals[i] : '');
+    btn.classList.add('is-width-anim');
+    if(valChanged) btn.classList.add('kf-val-enter');
     btn.style.width = from + 'px';
     void btn.offsetWidth;
     btn.style.transition = '';
-    requestAnimationFrame(() => {
+    btn._kwRaf = requestAnimationFrame(() => {
+      btn._kwRaf = 0;
       btn.style.width = target + 'px';
       const finish = () => {
-        if(btn._kwEnd !== finish) return;
-        cancelKindWidthWatch(btn);
+        btn._kwCancel = null;
+        btn.classList.remove('is-width-anim', 'kf-val-enter');
         btn.style.width = '';
         btn.style.transition = '';
       };
-      btn._kwEnd = finish;
-      btn.addEventListener('transitionend', finish, { once: true });
-      btn._kwT = setTimeout(finish, 360);
+      if(window.QMOTION && typeof QMOTION.waitTransition === 'function'){
+        btn._kwCancel = QMOTION.waitTransition(btn, 'width', QMOTION.dur('--m-base', 220) + 140, finish);
+      } else {
+        let done = false;
+        const onEnd = (ev) => {
+          if(ev && (ev.target !== btn || ev.propertyName !== 'width')) return;
+          if(done) return;
+          done = true;
+          clearTimeout(t);
+          btn.removeEventListener('transitionend', onEnd);
+          finish();
+        };
+        const t = setTimeout(() => onEnd(null), 360);
+        btn.addEventListener('transitionend', onEnd);
+        btn._kwCancel = () => {
+          if(done) return;
+          done = true;
+          clearTimeout(t);
+          btn.removeEventListener('transitionend', onEnd);
+        };
+      }
     });
   });
 }
@@ -742,7 +774,6 @@ function savedFilterConfig(){
         renderList();
         updateListStats(null);
         scheduleSrvFind();
-        toast(QI18N.t('ms.cond_cleared', { name: hit.name || '' }));
       }
     },
     onToggle: (key) => {
@@ -1078,7 +1109,6 @@ function applySavedFilter(i){
     syncKindBar(true);
     renderList(); updateListStats(null);
     scheduleSrvFind();   // 无 active 服务端规则 ⇒ runSrvFind 内部走 clearSrvFind，恢复纯本地
-    toast(QI18N.t('ms.cond_cleared', { name: f.name || '' }));
     return;
   }
   const items = ((f.options || {}).options) || [];
@@ -1097,7 +1127,6 @@ function applySavedFilter(i){
   renderList(); updateListStats(null);
   scheduleSrvFind();   // 已存条件里可能有头/体类服务端字段
   if(allRules.length > FIND_MAX_RULES) toast(QI18N.t('ms.cond_truncated', { n: allRules.length, max: FIND_MAX_RULES }));
-  else toast(QI18N.t('ms.cond_applied', { name: f.name || '' }));
 }
 async function deleteSavedFilter(i){
   const f = (state.savedFilters || [])[i];
@@ -1217,14 +1246,16 @@ function renderFindRow(r, i){
     <select data-qsel class="fr-field" data-tip="${esc(QI18N.t('ms.filter_field_tip'))}">${fieldHtml}</select>
     <select data-qsel class="fr-op" data-tip="${esc(QI18N.t('ms.cond_op_tip'))}">${opHtml}</select>
     <div class="fr-val">${valHtml}</div>
-    <button class="fr-btn${r.deep ? ' on' : ''}" type="button" data-deep="1" data-tip="${esc(QI18N.t('ms.deep_search_tip'))}">${qSvg('ic_action_dig')}</button>
-    <button class="fr-btn${r.cs ? ' on' : ''}" type="button" data-case="1" data-tip="${esc(QI18N.t('ms.match_case_tip'))}">Aa</button>
-    <button class="fr-btn" type="button" data-del="1" data-tip="${esc(QI18N.t('ms.del_item_tip'))}">${qSvg('ic_action_remove')}</button>
-    ${(i === 0 && (state.findRules || []).length > 1)
-      // 2026-10-30（需求4）：有 2 条以上条件时，**第一行**的「＋」换成「或」开关；
-      // 打开后条件之间改成「任一命中」（见 passFindRulesAny），其余行仍保留「＋」继续加条件。
-      ? `<button class="fr-btn${state.findOrMode ? ' on' : ''}" type="button" data-or="1" data-tip="${esc(QI18N.t('ms.or_mode_tip'))}">${qSvg('ic_editor_or')}</button>`
-      : `<button class="fr-btn" type="button" data-add="1"${atMax ? ' disabled' : ''} data-tip="${esc(atMax ? QI18N.t('ms.max_rules_tip', { max: FIND_MAX_RULES }) : QI18N.t('ms.add_cond_tip'))}">＋</button>`}
+    <div class="fr-acts">
+      <button class="fr-btn${r.deep ? ' on' : ''}" type="button" data-deep="1" data-tip="${esc(QI18N.t('ms.deep_search_tip'))}">${qSvg('ic_action_dig')}</button>
+      <button class="fr-btn${r.cs ? ' on' : ''}" type="button" data-case="1" data-tip="${esc(QI18N.t('ms.match_case_tip'))}">Aa</button>
+      <button class="fr-btn" type="button" data-del="1" data-tip="${esc(QI18N.t('ms.del_item_tip'))}">${qSvg('ic_action_remove')}</button>
+      ${(i === 0 && (state.findRules || []).length > 1)
+        // 2026-10-30（需求4）：有 2 条以上条件时，**第一行**的「＋」换成「或」开关；
+        // 打开后条件之间改成「任一命中」（见 passFindRulesAny），其余行仍保留「＋」继续加条件。
+        ? `<button class="fr-btn${state.findOrMode ? ' on' : ''}" type="button" data-or="1" data-tip="${esc(QI18N.t('ms.or_mode_tip'))}">${qSvg('ic_editor_or')}</button>`
+        : `<button class="fr-btn" type="button" data-add="1"${atMax ? ' disabled' : ''} data-tip="${esc(atMax ? QI18N.t('ms.max_rules_tip', { max: FIND_MAX_RULES }) : QI18N.t('ms.add_cond_tip'))}">＋</button>`}
+    </div>
   </div>`;
 }
 // 条件变化 → 延时重筛（不重绘搜索行，避免输入框失焦）

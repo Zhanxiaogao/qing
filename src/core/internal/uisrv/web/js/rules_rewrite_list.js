@@ -957,7 +957,7 @@ async function rwMenuAction(act){
 function qingConfigDownload(name, obj){
   // ：改走统一「另存为」（桌面壳弹系统框；浏览器回退下载）
   const blob = new Blob([JSON.stringify(obj, null, 2)], { type:'application/json' });
-  qingDownload(name, blob);
+  return qingDownload(name, blob);
 }
 // 重名后缀：**全角括号**，首次重复从（1）开始
 function qingUniqName(base, exists){
@@ -1009,8 +1009,7 @@ function rwExport(){
   const nm = (scoped && ctx.folders && ctx.folders.length === 1 && !(ctx.ids || []).length)
     ? (String(ctx.folders[0]).replace(/[\\/:*?"<>|]/g, '_') + '.config')
     : 'qing-rewrite.config';
-  qingConfigDownload(nm, data);
-  toast(QI18N.t('rw.exported_n', { n: data.items.length }));
+  return qingConfigDownload(nm, data);
 }
 
 // （批二）：导入 = **全局导入**（文件夹与规则直接进列表，不落指定文件夹）；

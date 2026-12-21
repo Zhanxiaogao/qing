@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"net"
 	"net/http"
+	"qing/core/internal/i18n"
 	"qing/core/internal/sysnet"
 	"sort"
 	"strings"
@@ -17,13 +18,14 @@ import (
 const defaultMCPLanPort = 19002
 
 type mcpLanState struct {
-	mu      sync.Mutex
-	enabled bool
-	port    int
-	srv     *http.Server
-	ln      net.Listener
-	addr    string
-	lastErr string
+	mu         sync.Mutex
+	enabled    bool
+	port       int
+	srv        *http.Server
+	ln         net.Listener
+	addr       string
+	lastErr    string
+	listenHost string // 默认为空（绑定 0.0.0.0）；单测可设为 127.0.0.1 以避免 Windows 防火墙弹窗
 }
 
 // mcpLanStatus 是 GET /api/mcp 与 /api/mcp/lan 返回的局域网 MCP 状态视图。
@@ -84,7 +86,7 @@ func (a *Server) StartMCPLan(port int) (mcpLanStatus, error) {
 	mcpErr := a.mcp.lastErr
 	a.mcp.mu.RUnlock()
 	if !hasMCP {
-		err := fmt.Errorf("MCP 服务未就绪：%s", mcpErr)
+		err := fmt.Errorf("%s", i18n.T(a.EffectiveLocale(), i18n.KeyCoreErrMcpNotReady, "err", mcpErr))
 		a.mcpLan.mu.Lock()
 		a.mcpLan.lastErr = err.Error()
 		a.mcpLan.mu.Unlock()
@@ -110,7 +112,13 @@ func (a *Server) StartMCPLan(port int) (mcpLanStatus, error) {
 		cancel()
 	}
 
-	listenAddr := fmt.Sprintf("0.0.0.0:%d", port)
+	a.mcpLan.mu.Lock()
+	listenHost := a.mcpLan.listenHost
+	a.mcpLan.mu.Unlock()
+	if listenHost == "" {
+		listenHost = "0.0.0.0"
+	}
+	listenAddr := net.JoinHostPort(listenHost, fmt.Sprintf("%d", port))
 	ln, err := sysnet.ListenTCP(listenAddr)
 	if err != nil {
 		a.mcpLan.mu.Lock()
@@ -259,11 +267,11 @@ func (a *Server) handleMCPLan(w http.ResponseWriter, r *http.Request) {
 			port = a.MCPLanStatus().Port
 		}
 		if port <= 0 || port > 65535 {
-			writeJSON(w, http.StatusBadRequest, map[string]string{"error": "端口需在 1–65535 之间"})
+			writeJSON(w, http.StatusBadRequest, map[string]string{"error": a.tReq(r, i18n.KeyCoreErrPortRange)})
 			return
 		}
 		if in.Enabled == nil {
-			writeJSON(w, http.StatusBadRequest, map[string]string{"error": "enabled 必填"})
+			writeJSON(w, http.StatusBadRequest, map[string]string{"error": a.tReq(r, i18n.KeyCoreErrEnabledRequired)})
 			return
 		}
 		if !*in.Enabled {

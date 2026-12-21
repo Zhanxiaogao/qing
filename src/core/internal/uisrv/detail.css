@@ -13,6 +13,20 @@
   min-width: 0;
 }
 
+/* ---------- 详情页顶部 gRPC 状态徽标 ---------- */
+.det-grpc-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 6px;
+  border-radius: var(--r-pill);
+  font-size: var(--fs-0);
+  font-weight: 600;
+  margin-left: 6px;
+  white-space: nowrap;
+}
+.det-grpc-badge.ok { color: var(--green); background: var(--ok-bg); border: 1px solid var(--ok-bd); }
+.det-grpc-badge.err { color: var(--red); background: var(--err-bg); border: 1px solid var(--err-bd); }
+
 /* ---------- 2. 扁平总览中的阶段耗时瀑布条（无异色卡片外壳） ---------- */
 .qd-timing {
   padding: 8px 12px 4px;
@@ -1332,9 +1346,11 @@ body.motion-reduced .det-ab-bar {
 /* 详情子视图辅助类（从 JS 模板内联 style 收口） */
 .qd-wf-bar.total { left: 0%; width: 100%; }
 .sse-wrap { display: flex; flex-direction: column; height: 100%; min-height: 0; }
-.sse-bar { display: flex; align-items: center; gap: 8px; padding: 6px 10px; border-bottom: 1px solid var(--line); font-size: var(--fs-1); flex-shrink: 0; }
-.sse-badge { color: var(--fg2); }
-.sse-filter-in { width: 170px; height: 24px; padding: 0 8px; border: 1px solid var(--line); border-radius: var(--r-xs); background: var(--bg2); color: var(--fg); font-size: var(--fs-1); }
+.sse-bar { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 8px; padding: 6px 10px; border-bottom: 1px solid var(--line); font-size: var(--fs-1); flex-shrink: 0; }
+.sse-badge { color: var(--fg2); margin-right: auto; white-space: nowrap; }
+.sse-filter-wrap { flex: 1 1 140px; min-width: 110px; max-width: 240px; }
+.sse-filter-in { height: 24px; padding: 0 8px; border: 1px solid var(--line); border-radius: var(--r-xs); background: var(--bg2); color: var(--fg); font-size: var(--fs-1); }
+.sse-mode-grp { display: inline-flex; align-items: center; gap: 4px; flex: 0 0 auto; }
 .sse-content { flex: 1; min-height: 0; overflow: auto; }
 .ws-hto-in { width: 58px; }
 .qdec-sel { max-width: 260px; }

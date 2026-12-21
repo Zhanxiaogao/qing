@@ -12,6 +12,7 @@ import (
 	"qing/core/internal/ai"
 	"qing/core/internal/appver"
 	"qing/core/internal/certmgr"
+	"qing/core/internal/grpcclient"
 	"qing/core/internal/history"
 	"qing/core/internal/i18n"
 	"qing/core/internal/proxy"
@@ -174,9 +175,10 @@ type Server struct {
 	mcpSubs mcpSubsState
 	// apiAddrMu / apiAddr 记下 ListenAndServe / StartUIServer 实际用的本机地址，
 	// 让设置页能显示一个「可直接填进 MCP 客户端」的端点 URL；uiSrv 供 Shutdown 优雅关闭。
-	apiAddrMu sync.Mutex
-	apiAddr   string
-	uiSrv     *http.Server
+	apiAddrMu           sync.Mutex
+	apiAddr             string
+	uiSrv               *http.Server
+	disableLANDiscovery bool
 
 	// ---- 手机应用信息同步与图标持久缓存----
 	// appMetaCache 缓存「Android 包名 → 应用名 / 图标」表：启动时从 app-icons/mobile/meta.json
@@ -198,6 +200,7 @@ type Server struct {
 	// ---- 本机证书信任检测与自动解密门禁----
 	certTrustGate   bool
 	certChecker     func(certPath string) sysops.CertTrustStatus
+	certInstaller   func(certPath string) error
 	certStatusMu    sync.Mutex
 	certStatusCache sysops.CertTrustStatus
 	certStatusAt    time.Time
@@ -213,9 +216,19 @@ type Server struct {
 	cfgSubs   map[chan configChangeEvent]struct{}
 	cfgRev    atomic.Int64
 
-	// ---- REST API 测试（自主发送请求 / 集合 / 环境变量）----
+	// ---- REST API 测试（自主发送请求 / 集合 / 环境变量 / WebSocket 客户端）----
 	restStore  *rest.Store
 	restClient *rest.Client
+	wsClient   *rest.WSManager
+
+	// ---- gRPC 调试客户端与 Protobuf Reflection 缓存 ----
+	grpcMgr          *grpcclient.SessionManager
+	grpcStore        *grpcclient.Store
+	protoReflMu      sync.Mutex
+	protoReflCache   map[string]proxy.ReflectionCacheEntry
+	protoReflSeq     uint64
+	protoReflSaveMu  sync.Mutex
+	protoReflWritten uint64
 }
 
 // New 构造一个管理服务。
@@ -442,7 +455,7 @@ func New(httpSrv *proxy.Server, cm *certmgr.Manager, initial Config) *Server {
 	// 保存路径 / 正文与历史落盘目录。
 	// 即使上面策略恢复失败也要设：否则正文不落盘，用户看到的是「大响应抓不到」。
 	a.applyBodySpool(a.cfg)
-	a.loadProtoSchemas()
+	a.initGRPC()
 	a.initTUNController()
 	// ：恢复代理认证 / 来源白名单（与 HTTP 代理、SOCKS5 两侧同步）
 	bootMark("policy")
@@ -718,6 +731,7 @@ func (a *Server) routes() {
 	// 集中在一处注册，见 tools_api.go 的文件头。
 	a.registerToolRoutes()
 	a.registerRESTRoutes()
+	a.registerGRPCRoutes()
 	a.mux.HandleFunc("/api/appmeta", a.handleAppMeta) // 手机应用的「包名 → 应用名」表（CMFA 推送后缓存在内存）
 	a.mux.HandleFunc("/api/apps", a.handleApps)       // 已知应用聚合列表（本机进程 + 手机包名，供网关应用规则速选）
 	// ---- MCP server（供外部 AI 调用）----

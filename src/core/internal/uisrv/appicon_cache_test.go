@@ -31,8 +31,17 @@ func TestAppIconCache_DesktopAndMobileRoundtrip(t *testing.T) {
 
 	// 本机进程大小写不敏感存取
 	c.PutDesktop("Chrome.exe", png)
+	if !c.HasDesktop("chrome.exe") {
+		t.Fatalf("HasDesktop 应命中已落盘图标")
+	}
+	if c.HasDesktop("missing.exe") {
+		t.Fatalf("HasDesktop 不应命中不存在的图标")
+	}
 	if got := c.GetDesktop("chrome.exe"); !bytes.Equal(got, png) {
 		t.Fatalf("GetDesktop 大小写不敏感读取失败")
+	}
+	if appIconCacheMaxFiles != 2000 || appIconCacheMaxBytes != 64<<20 {
+		t.Fatalf("图标缓存默认上限不符合预期：files=%d bytes=%d", appIconCacheMaxFiles, appIconCacheMaxBytes)
 	}
 
 	// 非 PNG 脏数据被拒绝落盘

@@ -23,7 +23,7 @@
    六个独立窗口共用：body.<kind>win 时只显示自己的面板。
    与既有 /ssl、/gateway 等窗口同一套约定（隐藏主界面，只留子页面）。
    ============================================================ */
-body.terminalwin,body.codecwin,body.devtoolswin,body.ipquerywin,body.curloptwin,body.reverseproxywin,body.shortcutswin{
+body.terminalwin,body.codecwin,body.devtoolswin,body.ipquerywin,body.curloptwin,body.reverseproxywin,body.shortcutswin,body.grpcwin,body.protobufwin{
   overflow:hidden;
 }
 /* （用户验收 #4）：工具窗用自绘标题栏（#childTitleBar 由 Go 侧
@@ -47,7 +47,11 @@ body.curloptwin .statusbar,body.curloptwin #overlay,body.curloptwin #setOverlay,
 body.reverseproxywin .menubar,body.reverseproxywin .topbar,body.reverseproxywin .filterbar,body.reverseproxywin .main,
 body.reverseproxywin .statusbar,body.reverseproxywin #overlay,body.reverseproxywin #setOverlay,body.reverseproxywin .bodyrow,
 body.shortcutswin .menubar,body.shortcutswin .topbar,body.shortcutswin .filterbar,body.shortcutswin .main,
-body.shortcutswin .statusbar,body.shortcutswin #overlay,body.shortcutswin #setOverlay,body.shortcutswin .bodyrow{
+body.shortcutswin .statusbar,body.shortcutswin #overlay,body.shortcutswin #setOverlay,body.shortcutswin .bodyrow,
+body.grpcwin .menubar,body.grpcwin .topbar,body.grpcwin .filterbar,body.grpcwin .main,
+body.grpcwin .statusbar,body.grpcwin #overlay,body.grpcwin #setOverlay,body.grpcwin .bodyrow,
+body.protobufwin .menubar,body.protobufwin .topbar,body.protobufwin .filterbar,body.protobufwin .main,
+body.protobufwin .statusbar,body.protobufwin #overlay,body.protobufwin #setOverlay,body.protobufwin .bodyrow{
   display:none !important;
 }
 body.terminalwin #termPage,body.codecwin #codecPage,body.devtoolswin #dtPage,

@@ -79,11 +79,30 @@ func (a *Server) handleCertInstallJava(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if r.Method == http.MethodGet {
-		writeJSON(w, http.StatusOK, map[string]any{"ok": true, "cacerts": cacerts, "keytool": keytool})
+		ctx, cancel := context.WithTimeout(r.Context(), 30*time.Second)
+		defer cancel()
+		status, errCode, errDetail := a.inspectJavaCertStatus(ctx, keytool, cacerts)
+		if errCode != "" {
+			if errCode == "JAVA_READ_FAIL" {
+				a.writeAPIError(w, r, http.StatusOK, errCode, i18n.KeyCoreErrJavaReadFail, "err", errDetail)
+			} else {
+				a.writeAPIError(w, r, http.StatusOK, errCode, i18n.KeyCoreErrJavaAliasCheckFail, "err", errDetail)
+			}
+			return
+		}
+		writeJSON(w, http.StatusOK, map[string]any{
+			"ok":        true,
+			"cacerts":   cacerts,
+			"keytool":   keytool,
+			"status":    status,
+			"installed": status == "installed",
+			"conflict":  status == "alias_conflict",
+		})
 		return
 	}
 	var request struct {
 		Cacerts string `json:"cacerts"`
+		Replace bool   `json:"replace"`
 	}
 	if !decodeJSONBody(w, r, 4096, &request) {
 		return
@@ -92,18 +111,10 @@ func (a *Server) handleCertInstallJava(w http.ResponseWriter, r *http.Request) {
 		a.writeAPIError(w, r, http.StatusConflict, "JAVA_CACERTS_CHANGED", i18n.KeyCoreErrJavaCacertsChanged)
 		return
 	}
-	a.importJavaCert(w, r, keytool, jdkHome, cacerts)
+	a.importJavaCertWithOptions(w, r, keytool, jdkHome, cacerts, request.Replace)
 }
 
-func (a *Server) importJavaCert(w http.ResponseWriter, r *http.Request, keytool, jdkHome, cacerts string) {
-	caPEM := a.certMgr.CAPEMPath()
-	if _, statErr := os.Stat(caPEM); statErr != nil {
-		a.writeAPIError(w, r, http.StatusOK, "JAVA_CA_MISSING", i18n.KeyCoreErrJavaCaMissing, "path", caPEM)
-		return
-	}
-
-	ctx, cancel := context.WithTimeout(r.Context(), 90*time.Second)
-	defer cancel()
+func (a *Server) inspectJavaCertStatus(ctx context.Context, keytool, cacerts string) (status, errCode, errDetail string) {
 	check := exec.CommandContext(ctx, keytool, "-J-Duser.language=en", "-J-Duser.country=US", "-exportcert", "-alias", "qing-proxy-ca", "-keystore", cacerts, "-storepass", "changeit")
 	applyHideWindow(check)
 	var existing, checkErr bytes.Buffer
@@ -111,19 +122,16 @@ func (a *Server) importJavaCert(w http.ResponseWriter, r *http.Request, keytool,
 	check.Stderr = &checkErr
 	if err := check.Run(); err == nil {
 		if bytes.Equal(existing.Bytes(), a.certMgr.CADERBytes()) {
-			writeJSON(w, http.StatusOK, map[string]any{"ok": true, "message": a.tReq(r, i18n.KeyCoreJavaCaInstalled, "path", cacerts)})
-		} else {
-			a.writeAPIError(w, r, http.StatusOK, "JAVA_ALIAS_CONFLICT", i18n.KeyCoreErrJavaAliasConflict)
+			return "installed", "", ""
 		}
-		return
+		return "alias_conflict", "", ""
 	}
-	// 先验证库及口令，避免 keytool 在目标库不存在时创建新库。
+	// 先验证库及口令，避免 keytool 在目标库不存在时创建新库，同时检查是否已以其他别名导入同一 CA。
 	list := exec.CommandContext(ctx, keytool, "-list", "-rfc", "-keystore", cacerts, "-storepass", "changeit")
 	applyHideWindow(list)
 	output, err := list.CombinedOutput()
 	if err != nil {
-		a.writeAPIError(w, r, http.StatusOK, "JAVA_READ_FAIL", i18n.KeyCoreErrJavaReadFail, "err", strings.TrimSpace(string(output)))
-		return
+		return "", "JAVA_READ_FAIL", strings.TrimSpace(string(output))
 	}
 	for len(output) > 0 {
 		block, rest := pem.Decode(output)
@@ -132,14 +140,83 @@ func (a *Server) importJavaCert(w http.ResponseWriter, r *http.Request, keytool,
 		}
 		output = rest
 		if block.Type == "CERTIFICATE" && bytes.Equal(block.Bytes, a.certMgr.CADERBytes()) {
-			writeJSON(w, http.StatusOK, map[string]any{"ok": true, "message": a.tReq(r, i18n.KeyCoreJavaCaInstalled, "path", cacerts)})
-			return
+			return "installed", "", ""
 		}
 	}
 	checkMessage := strings.ToLower(checkErr.String() + existing.String())
 	if !strings.Contains(checkMessage, "does not exist") && !strings.Contains(checkMessage, "不存在") {
-		a.writeAPIError(w, r, http.StatusOK, "JAVA_ALIAS_CHECK_FAIL", i18n.KeyCoreErrJavaAliasCheckFail, "err", strings.TrimSpace(checkErr.String()+existing.String()))
+		return "", "JAVA_ALIAS_CHECK_FAIL", strings.TrimSpace(checkErr.String() + existing.String())
+	}
+	return "not_installed", "", ""
+}
+
+func (a *Server) importJavaCert(w http.ResponseWriter, r *http.Request, keytool, jdkHome, cacerts string) {
+	a.importJavaCertWithOptions(w, r, keytool, jdkHome, cacerts, false)
+}
+
+func (a *Server) importJavaCertWithOptions(w http.ResponseWriter, r *http.Request, keytool, jdkHome, cacerts string, replace bool) {
+	caPEM := a.certMgr.CAPEMPath()
+	if _, statErr := os.Stat(caPEM); statErr != nil {
+		a.writeAPIError(w, r, http.StatusOK, "JAVA_CA_MISSING", i18n.KeyCoreErrJavaCaMissing, "path", caPEM)
 		return
+	}
+
+	ctx, cancel := context.WithTimeout(r.Context(), 90*time.Second)
+	defer cancel()
+	status, errCode, errDetail := a.inspectJavaCertStatus(ctx, keytool, cacerts)
+	if errCode != "" {
+		if errCode == "JAVA_READ_FAIL" {
+			a.writeAPIError(w, r, http.StatusOK, errCode, i18n.KeyCoreErrJavaReadFail, "err", errDetail)
+		} else {
+			a.writeAPIError(w, r, http.StatusOK, errCode, i18n.KeyCoreErrJavaAliasCheckFail, "err", errDetail)
+		}
+		return
+	}
+	if status == "installed" {
+		writeJSON(w, http.StatusOK, map[string]any{
+			"ok":               true,
+			"alreadyInstalled": true,
+			"status":           "installed",
+			"message":          a.tReq(r, i18n.KeyCoreJavaCaInstalled, "path", cacerts),
+		})
+		return
+	}
+	replaced := false
+	if status == "alias_conflict" {
+		if !replace {
+			a.writeAPIError(w, r, http.StatusOK, "JAVA_ALIAS_CONFLICT", i18n.KeyCoreErrJavaAliasConflict)
+			return
+		}
+		delCmd := exec.CommandContext(ctx, keytool,
+			"-delete", "-noprompt",
+			"-alias", "qing-proxy-ca",
+			"-keystore", cacerts,
+			"-storepass", "changeit",
+		)
+		applyHideWindow(delCmd)
+		var delOut, delErr bytes.Buffer
+		delCmd.Stdout = &delOut
+		delCmd.Stderr = &delErr
+		if derr := delCmd.Run(); derr != nil {
+			errText := strings.ToLower(delErr.String() + delOut.String() + derr.Error())
+			resp := map[string]any{
+				"ok":      false,
+				"keytool": keytool,
+				"cacerts": cacerts,
+				"jdkHome": jdkHome,
+				"stdout":  strings.TrimSpace(delOut.String()),
+				"stderr":  strings.TrimSpace(delErr.String()),
+			}
+			if runtime.GOOS == "darwin" && (strings.Contains(errText, "permission denied") || strings.Contains(errText, "operation not permitted")) {
+				resp["error"] = a.tReq(r, i18n.KeyCoreJavaPermDeleteHint, "keytool", fmt.Sprintf("%q", keytool), "cacerts", fmt.Sprintf("%q", cacerts))
+			} else {
+				resp["code"] = "JAVA_DELETE_FAIL"
+				resp["error"] = a.tReq(r, i18n.KeyCoreErrJavaDeleteFail, "err", derr.Error())
+			}
+			writeJSON(w, http.StatusOK, resp)
+			return
+		}
+		replaced = true
 	}
 	cmd := exec.CommandContext(ctx, keytool,
 		"-importcert", "-noprompt", "-trustcacerts",
@@ -155,17 +232,18 @@ func (a *Server) importJavaCert(w http.ResponseWriter, r *http.Request, keytool,
 	runErr := cmd.Run()
 
 	resp := map[string]any{
-		"ok":      runErr == nil,
-		"keytool": keytool,
-		"cacerts": cacerts,
-		"jdkHome": jdkHome,
-		"stdout":  strings.TrimSpace(stdout.String()),
-		"stderr":  strings.TrimSpace(stderr.String()),
+		"ok":       runErr == nil,
+		"replaced": replaced,
+		"keytool":  keytool,
+		"cacerts":  cacerts,
+		"jdkHome":  jdkHome,
+		"stdout":   strings.TrimSpace(stdout.String()),
+		"stderr":   strings.TrimSpace(stderr.String()),
 	}
 	if runErr != nil {
 		errText := strings.ToLower(stderr.String() + stdout.String() + runErr.Error())
 		if runtime.GOOS == "darwin" && (strings.Contains(errText, "permission denied") || strings.Contains(errText, "operation not permitted")) {
-			resp["error"] = fmt.Sprintf("无权写入系统 Java 信任库（请用管理员权限执行）：sudo %q -importcert -noprompt -trustcacerts -alias qing-proxy-ca -file %q -keystore %q -storepass changeit", keytool, caPEM, cacerts)
+			resp["error"] = a.tReq(r, i18n.KeyCoreJavaPermImportHint, "keytool", fmt.Sprintf("%q", keytool), "ca", fmt.Sprintf("%q", caPEM), "cacerts", fmt.Sprintf("%q", cacerts))
 		} else {
 			resp["code"] = "JAVA_KEYTOOL_FAIL"
 			resp["error"] = a.tReq(r, i18n.KeyCoreErrJavaKeytoolFail, "err", runErr.Error())
@@ -173,7 +251,11 @@ func (a *Server) importJavaCert(w http.ResponseWriter, r *http.Request, keytool,
 		writeJSON(w, http.StatusOK, resp)
 		return
 	}
-	resp["message"] = "已把 qing 根证书导入 " + cacerts
+	if replaced {
+		resp["message"] = a.tReq(r, i18n.KeyCoreJavaCaReplaced, "path", cacerts)
+	} else {
+		resp["message"] = a.tReq(r, i18n.KeyCoreJavaCaImported, "path", cacerts)
+	}
 	writeJSON(w, http.StatusOK, resp)
 }
 
@@ -183,22 +265,22 @@ func (a *Server) importJavaCert(w http.ResponseWriter, r *http.Request, keytool,
 // 不是「给别人当 CA 用」。私钥永远不离开 qing 的证书目录。
 func (a *Server) handleCertP12(w http.ResponseWriter, r *http.Request) {
 	if a.certMgr == nil {
-		http.Error(w, "证书不可用", http.StatusInternalServerError)
+		http.Error(w, a.tReq(r, i18n.KeyCoreErrCertUnavailable), http.StatusInternalServerError)
 		return
 	}
 	der := a.certMgr.CADERBytes()
 	if len(der) == 0 {
-		http.Error(w, "证书不可用", http.StatusInternalServerError)
+		http.Error(w, a.tReq(r, i18n.KeyCoreErrCertUnavailable), http.StatusInternalServerError)
 		return
 	}
 	cert, err := x509.ParseCertificate(der)
 	if err != nil {
-		http.Error(w, "证书解析失败："+err.Error(), http.StatusInternalServerError)
+		http.Error(w, a.tReq(r, i18n.KeyCoreErrCertParseFail, "err", err.Error()), http.StatusInternalServerError)
 		return
 	}
 	blob, err := encodePKCS12PublicOnly(cert)
 	if err != nil {
-		http.Error(w, "p12 打包失败："+err.Error(), http.StatusInternalServerError)
+		http.Error(w, a.tReq(r, i18n.KeyCoreErrP12PackFail, "err", err.Error()), http.StatusInternalServerError)
 		return
 	}
 	w.Header().Set("Content-Type", "application/x-pkcs12")
@@ -292,7 +374,7 @@ func findKeytool() (string, string, error) {
 		p := candidates[len(candidates)-1]
 		return p, filepath.Dir(filepath.Dir(p)), nil
 	}
-	return "", "", fmt.Errorf("未在 JAVA_HOME / PATH / 常见安装目录中找到 keytool")
+	return "", "", fmt.Errorf("%s", i18n.TActive(i18n.KeyCoreJavaKeytoolNotFound))
 }
 
 // ---------------- 反向代理 HTTP 端点 ----------------
@@ -337,7 +419,7 @@ func (a *Server) handleOpenURL(w http.ResponseWriter, r *http.Request) {
 	raw := strings.TrimSpace(req.URL)
 	u, err := url.Parse(raw)
 	if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" {
-		writeJSON(w, http.StatusBadRequest, map[string]any{"ok": false, "error": "仅支持打开 http/https URL"})
+		writeJSON(w, http.StatusBadRequest, map[string]any{"ok": false, "error": a.tReq(r, i18n.KeyCoreErrHttpUrlOnly)})
 		return
 	}
 	if err := openExternalURL(u.String()); err != nil {

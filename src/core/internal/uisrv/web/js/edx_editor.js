@@ -410,7 +410,6 @@ var EDX = (function(){
       if(!applyText(st, 0, v.length, px)) return;
       if(st.open){ compute(st, true); paintHits(st); syncGeom(st); }
       updCount(st);
-      toast(QI18N.t('ex.prettified'));
       return;
     }
     // JSON（剥掉 BOM / 反 XSSI 前缀再解析，避免合法内容被挡）
@@ -433,7 +432,6 @@ var EDX = (function(){
     if(!applyText(st, 0, v.length, out)) return;
     if(st.open){ compute(st, true); paintHits(st); syncGeom(st); }
     updCount(st);
-    toast(kind === 'min' ? QI18N.t('ex.minified') : QI18N.t('ex.prettified'));
   }
 
   function updActs(st){
@@ -452,7 +450,7 @@ var EDX = (function(){
     w.hidden = true;
     w._edxSt = st;
 
-    var chev = el('button', 'qfind-btn edx-ico edx-chev', '\u203a'); chev.type = 'button'; QI18N.setTip(chev, 'ex.toggle_replace');
+    var chev = el('button', 'qicon sm qfind-btn edx-ico edx-chev', '\u203a'); chev.type = 'button'; QI18N.setTip(chev, 'ex.toggle_replace');
     var ui = QFINDBAR.createFindRow({
       leadingEl: chev,
       rowClass: 'edx-frow',

@@ -61,6 +61,8 @@ var childDOMKeepRoutes = map[string]map[string]bool{
 	"bpPage":       {"/breakpoint": true, "/bpedit": true},
 	"bpexecPage":   {"/bpexec": true, "/bpresp": true},
 	"itcPage":      {"/mirror": true, "/script": true, "/scriptedit": true, "/scripttpl": true},
+	"grpcPage":     {"/grpc": true},
+	"protoPage":    {"/protobuf": true},
 }
 
 // childDOMOrder 固定遍历顺序，保证每次编译输出字节完全确定。
@@ -69,6 +71,7 @@ var childDOMOrder = []string{
 	"termPage", "codecPage", "dtPage", "ipqPage", "coPage", "rpPage", "scPage",
 	"mcpPage", "throttlePage", "hostsPage",
 	"gwPage", "sslPage", "qwPage", "bpPage", "bpexecPage", "itcPage",
+	"grpcPage", "protoPage",
 }
 
 // trimDOMForChildRoute 仅对已知子路由裁剪无关的独立顶层窗口容器；
@@ -92,7 +95,12 @@ func trimDOMForChildRoute(data []byte, route string) []byte {
 func trimMainWindowUnused(data []byte) []byte {
 	out := bytes.ReplaceAll(data, childLibTagHostsCSS, nil)
 	out = bytes.ReplaceAll(out, childLibTagHostsJS, nil)
+	out = bytes.ReplaceAll(out, childLibTagGrpcProtoCSS, nil)
+	out = bytes.ReplaceAll(out, childLibTagGrpcWinJS, nil)
+	out = bytes.ReplaceAll(out, childLibTagProtoWinJS, nil)
 	out = removeDivByID(out, "hostsPage")
+	out = removeDivByID(out, "grpcPage")
+	out = removeDivByID(out, "protoPage")
 	return out
 }
 

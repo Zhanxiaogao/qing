@@ -8,11 +8,14 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"qing/core/internal/testutil"
 )
 
 // 回归测试：当首选端口被「接受 TCP 连接但永不应答」的 IPv4 黑洞占位进程占住时（截图复现场景），
 // StartUIServer 必须在毫秒~百毫秒级直接检测失败并顺延到下一个空闲端口，绝不双栈分裂，也绝不假死。
 func TestStartUIServer_FallsBackOnOccupiedSilentIPv4Port(t *testing.T) {
+	testutil.RequireWildcardBind(t)
 	// 1) 占住一个 IPv4 0.0.0.0 端口，接受连接但永不应答
 	squatter, err := net.Listen("tcp4", "0.0.0.0:0")
 	if err != nil {
@@ -79,6 +82,7 @@ func TestStartUIServer_DetectsHijackedLoopbackInstanceID(t *testing.T) {
 
 	srv := newTestServerWithProxy(t)
 	forceCapturingOff(t, srv)
+	srv.disableLANDiscovery = true
 
 	// 模拟 OS 允许二次绑定（如 macOS 下 0.0.0.0 与 127.0.0.1 共存）：
 	// 首次候选端口返回一个假 listener（假装绑定了 hijackPort），后续候选走真实绑定。

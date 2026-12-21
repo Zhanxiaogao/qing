@@ -102,6 +102,8 @@ const TOOL_WIN_KEYS = {
   '/curlopt':      'curlopt',
   '/reverseproxy': 'reverseproxy',
   '/shortcuts':    'shortcuts',
+  '/grpc':         'grpc',
+  '/protobuf':     'protobuf',
 };
 const TOOL_WIN_KIND = (() => {
   const p = location.pathname.replace(/\/+$/, '') || '/';

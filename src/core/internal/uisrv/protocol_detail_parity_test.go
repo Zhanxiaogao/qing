@@ -19,6 +19,7 @@ import (
 	"qing/core/internal/certmgr"
 	"qing/core/internal/history"
 	"qing/core/internal/proxy"
+	"qing/core/internal/testutil"
 )
 
 func freeTestPort(t *testing.T) string {
@@ -178,20 +179,20 @@ func TestProtocolDetail_SOCKSAndTCPAndUDP(t *testing.T) {
 	_, _ = uctrl.Write([]byte{0x05, 0x03, 0x00, 0x01, 0, 0, 0, 0, 0, 0})
 	_, _ = io.ReadFull(uctrl, rep[:])
 	bndPort := int(binary.BigEndian.Uint16(rep[8:10]))
-	uc, err := net.DialUDP("udp", nil, &net.UDPAddr{IP: net.ParseIP("127.0.0.1"), Port: bndPort})
+	uc, err := net.DialUDP("udp", &net.UDPAddr{IP: net.IPv4(127, 0, 0, 1), Port: 0}, &net.UDPAddr{IP: net.ParseIP("127.0.0.1"), Port: bndPort})
 	if err != nil {
 		t.Fatalf("dial udp relay: %v", err)
 	}
 	pkt := []byte{0, 0, 0, 1, 127, 0, 0, 1, byte(uPort >> 8), byte(uPort)}
 	pkt = append(pkt, []byte("UDP-REQ-PAYLOAD")...)
 	_, _ = uc.Write(pkt)
-	_ = uc.SetReadDeadline(time.Now().Add(2 * time.Second))
+	_ = uc.SetReadDeadline(time.Now().Add(testutil.RelaxUpper(2 * time.Second)))
 	rb := make([]byte, 1024)
 	_, _ = uc.Read(rb)
 	_ = uc.Close()
 	_ = uctrl.Close()
 
-	time.Sleep(150 * time.Millisecond)
+	time.Sleep(testutil.RelaxUpper(150 * time.Millisecond))
 
 	flows := srv.Flows()
 	var socks5Flow, socks4Flow, tcpFlow, udpFlow, octetFlow *proxy.Flow

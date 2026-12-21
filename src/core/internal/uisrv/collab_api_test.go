@@ -12,6 +12,7 @@ import (
 
 	"qing/core/internal/certmgr"
 	"qing/core/internal/proxy"
+	"qing/core/internal/testutil"
 )
 
 func newCollabTestServer(t *testing.T) *Server {
@@ -273,12 +274,14 @@ func TestCollabTokenPersistsAcrossRestartsAndConfigUpdate(t *testing.T) {
 		}
 		srv := proxy.New("127.0.0.1:0", cm)
 		t.Cleanup(func() { _ = srv.Shutdown() })
-		return New(srv, cm, Config{
+		s := New(srv, cm, Config{
 			ProxyType: "http",
-			ListenIP:  "0.0.0.0",
+			ListenIP:  "127.0.0.1",
 			Port:      9000,
 			Capturing: false,
 		})
+		forceCapturingOff(t, s)
+		return s
 	}
 
 	s1 := newSrv()
@@ -323,19 +326,22 @@ func TestCollabStartCaptureRebindsStaleListenIP(t *testing.T) {
 		t.Fatal("0.0.0.0 listenIP should not require rebind")
 	}
 
-	tok := s.collabPairToken()
-	req := httptest.NewRequest(http.MethodPost, "http://100.125.221.124:9001/qing/collab/start-capture", bytes.NewBufferString(`{}`))
-	req.RemoteAddr = "100.125.221.55:50003"
-	req.Header.Set("Content-Type", "application/json")
-	req.Header.Set("X-Qing-Collab-Token", tok)
-	rec := httptest.NewRecorder()
-	s.Handler().ServeHTTP(rec, req)
-	if rec.Code != http.StatusOK {
-		t.Fatalf("start-capture from CGNAT with stale listenIP = %d, body=%s", rec.Code, rec.Body.String())
-	}
-	if got := s.CurrentConfig().ListenIP; got != "0.0.0.0" {
-		t.Fatalf("listenIP after collab start-capture = %q, want 0.0.0.0", got)
-	}
+	t.Run("rebind_wildcard", func(t *testing.T) {
+		testutil.RequireWildcardBind(t)
+		tok := s.collabPairToken()
+		req := httptest.NewRequest(http.MethodPost, "http://100.125.221.124:9001/qing/collab/start-capture", bytes.NewBufferString(`{}`))
+		req.RemoteAddr = "100.125.221.55:50003"
+		req.Header.Set("Content-Type", "application/json")
+		req.Header.Set("X-Qing-Collab-Token", tok)
+		rec := httptest.NewRecorder()
+		s.Handler().ServeHTTP(rec, req)
+		if rec.Code != http.StatusOK {
+			t.Fatalf("start-capture from CGNAT with stale listenIP = %d, body=%s", rec.Code, rec.Body.String())
+		}
+		if got := s.CurrentConfig().ListenIP; got != "0.0.0.0" {
+			t.Fatalf("listenIP after collab start-capture = %q, want 0.0.0.0", got)
+		}
+	})
 }
 
 func TestCollabRewriteAssistEndpoints(t *testing.T) {

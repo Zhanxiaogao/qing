@@ -13,6 +13,8 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+
+	"qing/core/internal/i18n"
 )
 
 func TestAndroidInstallRejectsInvalidRequest(t *testing.T) {
@@ -42,7 +44,9 @@ func TestAndroidReadOnlyUnsupportedDevice(t *testing.T) {
 		}
 	}
 	got := s.androidInspect(context.Background(), "ABC")
-	if !strings.Contains(got.Root, "无 root 权限") || !strings.Contains(got.Status, "无法读取") || got.HasRoot {
+	wantRoot := i18n.T(s.EffectiveLocale(), i18n.KeyCoreAndroidRootDeniedUid, "uid", "2000")
+	wantStatus := i18n.T(s.EffectiveLocale(), i18n.KeyCoreAndroidStatusCantReadDirs)
+	if got.Root != wantRoot || got.Status != wantStatus || got.HasRoot {
 		t.Fatalf("missing read-only result: %+v", got)
 	}
 }
@@ -76,11 +80,17 @@ func TestAndroidReadOnlyCertificateSlots(t *testing.T) {
 			return nil, fmt.Errorf("unexpected: %s", cmd)
 		}
 	}
-	for _, tt := range []struct{ state, want string }{{"slot1", "包含当前 CA"}, {"empty", "未查到当前 CA"}, {"failure", "无法读取"}} {
+	loc := s.EffectiveLocale()
+	wantNoRoot := i18n.T(loc, i18n.KeyCoreAndroidRootDeniedUid, "uid", "2000")
+	for _, tt := range []struct{ state, want string }{
+		{"slot1", i18n.T(loc, i18n.KeyCoreAndroidStatusHasCa)},
+		{"empty", i18n.T(loc, i18n.KeyCoreAndroidStatusMissingCa)},
+		{"failure", i18n.T(loc, i18n.KeyCoreAndroidStatusCantReadDirs)},
+	} {
 		t.Run(tt.state, func(t *testing.T) {
 			state = tt.state
 			got := s.androidInspect(context.Background(), "ABC")
-			if !strings.Contains(got.Status, tt.want) || !strings.Contains(got.Root, "无 root 权限") || got.CanInstall || got.DirectCanInstall || got.ModuleCanInstall || got.Model != "PLU110" || got.SDK != "36" || got.Release != "16" {
+			if got.Status != tt.want || got.Root != wantNoRoot || got.CanInstall || got.DirectCanInstall || got.ModuleCanInstall || got.Model != "PLU110" || got.SDK != "36" || got.Release != "16" {
 				t.Fatalf("status: %+v", got)
 			}
 		})
@@ -153,7 +163,7 @@ func TestAndroidInstallFakeADB(t *testing.T) {
 		return v
 	}
 	ready := read()
-	if !ready.CanInstall || !ready.DirectCanInstall || ready.Transport != "12" || ready.Fingerprint == "" {
+	if !ready.CanInstall || !ready.DirectCanInstall || ready.DirectAlreadyInstalled || ready.Transport != "12" || ready.Fingerprint == "" {
 		t.Fatalf("not ready: %+v", ready)
 	}
 	for _, scenario := range []struct {
@@ -188,7 +198,7 @@ func TestAndroidInstallFakeADB(t *testing.T) {
 	if w.Code != 200 || writes != 1 {
 		t.Fatalf("install: %d writes=%d %s", w.Code, writes, w.Body.String())
 	}
-	if got := read(); got.CanInstall || got.DirectCanInstall || !strings.Contains(got.Status, "包含当前 CA") {
+	if got := read(); got.CanInstall || got.DirectCanInstall || !got.DirectAlreadyInstalled || got.Status != i18n.T(s.EffectiveLocale(), i18n.KeyCoreAndroidStatusHasCa) {
 		t.Fatalf("installed: %+v", got)
 	}
 	if w = request("POST", ready); w.Code != http.StatusConflict || writes != 1 {
@@ -336,7 +346,7 @@ func TestAndroidRootedRetailDeviceAndModuleWorkflow(t *testing.T) {
 	if !st.HasRoot || st.RootFramework != "ksu" || st.DirectCanInstall || !st.ModuleCanInstall || st.ModuleInstalled {
 		t.Fatalf("unexpected inspect: %+v", st)
 	}
-	if !strings.Contains(st.DirectReason, "证书模块") {
+	if st.DirectReason != i18n.T(s.EffectiveLocale(), i18n.KeyCoreAndroidReasonApexReadonly) {
 		t.Fatalf("direct reason should guide to module: %s", st.DirectReason)
 	}
 

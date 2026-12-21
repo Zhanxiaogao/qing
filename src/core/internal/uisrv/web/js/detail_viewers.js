@@ -638,7 +638,7 @@
       host.innerHTML =
         `<div class="qd-empty">` +
           `<div>${esc(QI18N.t('dv.big_json_tree', { mb: mb }))}</div>` +
-          `<button type="button" class="btn sm pri" data-jt-build="1">${esc(QI18N.t('dv.build_json_tree'))}</button>` +
+          `<button type="button" class="btn sm primary" data-jt-build="1">${esc(QI18N.t('dv.build_json_tree'))}</button>` +
         `</div>`;
       const btn = host.querySelector('[data-jt-build="1"]');
       if(btn) btn.onclick = () => buildAndRender();

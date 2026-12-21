@@ -828,6 +828,28 @@ function syncLabelBadges(side, f){
     st.className = 'badge-status ' + statusClassFor(f);
     show(st, cfg.status);
   }
+  if(st && st.parentElement){
+    let gb = document.getElementById('respGrpcBadge');
+    const gst = (f.grpcStatus !== undefined && f.grpcStatus !== null && String(f.grpcStatus) !== '')
+      ? String(f.grpcStatus)
+      : '';
+    if(gst !== ''){
+      if(!gb){
+        gb = document.createElement('span');
+        gb.id = 'respGrpcBadge';
+        st.parentElement.insertBefore(gb, st.nextSibling);
+      }
+      const gNames = {'0':'OK','1':'CANCELLED','2':'UNKNOWN','3':'INVALID_ARGUMENT','4':'DEADLINE_EXCEEDED','5':'NOT_FOUND','6':'ALREADY_EXISTS','7':'PERMISSION_DENIED','8':'RESOURCE_EXHAUSTED','9':'FAILED_PRECONDITION','10':'ABORTED','11':'OUT_OF_RANGE','12':'UNIMPLEMENTED','13':'INTERNAL','14':'UNAVAILABLE','15':'DATA_LOSS','16':'UNAUTHENTICATED'};
+      const nm = gNames[gst] || '';
+      gb.textContent = 'gRPC ' + gst + (nm ? ' ' + nm : '');
+      gb.className = 'det-grpc-badge ' + (gst === '0' ? 'ok' : 'err');
+      if(f.grpcMessage) gb.setAttribute('data-tip', String(f.grpcMessage));
+      else gb.removeAttribute('data-tip');
+      gb.hidden = false;
+    } else if(gb){
+      gb.hidden = true;
+    }
+  }
   const tm = $('#respTimeBadge');
   if(tm){ tm.textContent = fmtDuration(f.durationMs); show(tm, cfg.time); }
   const sy = $('#respSizeBadge');
@@ -1175,15 +1197,6 @@ function selectAllFlows(){
   state.selDimmed = false;
   paintSelection();
   renderDetail();
-  // ：虚拟滚动下只有视口内的几十行有 DOM，选上千条时看起来像「没生效」。
-  // 明确告知「已全选多少条」——只告知，不缩小范围（全选就该选全部）。
-  if(order.length > 50){
-    let shown = 0;
-    try{ shown = $('#flowBody').querySelectorAll('tr[data-id]').length; }catch(e){ shown = 0; }
-    if(shown && order.length > shown){
-      toast(QI18N.t('fa.selected_all_toast', { total: order.length, shown: shown }));
-    }
-  }
 }
 function updateSelCount(){
   // ：`#selCount`（右上角已选计数）与三个批量按钮均已移除 ——

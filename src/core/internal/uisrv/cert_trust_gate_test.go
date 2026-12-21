@@ -164,3 +164,58 @@ func TestCertGate_RespectsExistingSSLProxyingFile(t *testing.T) {
 		t.Fatalf("已有 sslproxying.json 时不应被首次启动逻辑覆盖")
 	}
 }
+
+func TestCertInstall_SkipsWhenAlreadyInstalledUnlessForced(t *testing.T) {
+	s, _ := newCertGateServer(t, true)
+	status := sysops.CertTrustStatus{Installed: true, Verified: true, Store: "user"}
+	installCalls := 0
+	s.certChecker = func(string) sysops.CertTrustStatus { return status }
+	s.certInstaller = func(string) error {
+		installCalls++
+		status.Installed = true
+		status.Verified = true
+		return nil
+	}
+	s.invalidateCertTrustCache()
+
+	post := func(body string) (int, map[string]any) {
+		t.Helper()
+		rec := httptest.NewRecorder()
+		req := httptest.NewRequest(http.MethodPost, "/api/cert/install", bytes.NewReader([]byte(body)))
+		req.Header.Set("Content-Type", "application/json")
+		s.handleCertInstall(rec, req)
+		var out map[string]any
+		if err := json.Unmarshal(rec.Body.Bytes(), &out); err != nil {
+			t.Fatalf("unmarshal: %v body=%s", err, rec.Body.String())
+		}
+		return rec.Code, out
+	}
+
+	// 1) 已安装且未传 force ⇒ 幂等跳过，不触发底层安装
+	code, r1 := post(`{}`)
+	if code != 200 || r1["ok"] != true || r1["alreadyInstalled"] != true || installCalls != 0 {
+		t.Fatalf("已安装未 force 应直接跳过: code=%d calls=%d body=%+v", code, installCalls, r1)
+	}
+
+	// 2) 已安装但显式传 force:true ⇒ 执行重装
+	code, r2 := post(`{"force":true}`)
+	if code != 200 || r2["ok"] != true || r2["alreadyInstalled"] != false || installCalls != 1 {
+		t.Fatalf("force=true 应触发重装: code=%d calls=%d body=%+v", code, installCalls, r2)
+	}
+
+	// 3) 未安装且可验证 ⇒ 正常安装
+	status = sysops.CertTrustStatus{Installed: false, Verified: true}
+	s.invalidateCertTrustCache()
+	code, r3 := post(`{}`)
+	if code != 200 || r3["ok"] != true || r3["alreadyInstalled"] != false || installCalls != 2 {
+		t.Fatalf("未安装应正常触发安装: code=%d calls=%d body=%+v", code, installCalls, r3)
+	}
+
+	// 4) 无法验证环境（如 Linux 桩）⇒ 不拦截，正常尝试安装
+	status = sysops.CertTrustStatus{Installed: false, Verified: false}
+	s.invalidateCertTrustCache()
+	code, r4 := post(`{}`)
+	if code != 200 || r4["ok"] != true || r4["alreadyInstalled"] != false || installCalls != 3 {
+		t.Fatalf("无法验证环境应允许尝试安装: code=%d calls=%d body=%+v", code, installCalls, r4)
+	}
+}

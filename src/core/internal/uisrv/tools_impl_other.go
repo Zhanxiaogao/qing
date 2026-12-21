@@ -8,6 +8,8 @@ import (
 	"fmt"
 	"os/exec"
 	"runtime"
+
+	"qing/core/internal/i18n"
 )
 
 func init() {
@@ -19,7 +21,7 @@ func init() {
 		}
 		cmd := exec.Command(bin, rawURL)
 		if err := cmd.Start(); err != nil {
-			return fmt.Errorf("无法打开浏览器：%w", err)
+			return fmt.Errorf("%s", i18n.TActive(i18n.KeyCoreErrOpenBrowserFail, "err", err))
 		}
 		go func() { _ = cmd.Wait() }()
 		return nil

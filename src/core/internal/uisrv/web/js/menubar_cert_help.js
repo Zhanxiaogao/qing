@@ -3,18 +3,89 @@ function openCertDrawer(){
   openCertModal({ tab:'local' });
 }
 
-function installCertLocal(){
-  fetch(CORE + '/api/cert/install', { method:'POST', headers:{'Content-Type':'application/json'}, body:'{}' })
-    .then(async r => { const j = await r.json(); if(!r.ok) throw new Error(j.error || ('HTTP ' + r.status)); return j; })
-    .then(j => {
-      if(typeof j.installed === 'boolean') certInstalled = j.installed;
-      if(typeof j.verified === 'boolean') certVerified = j.verified;
-      if(typeof j.store === 'string') certStore = j.store;
+let _localCertBusy = false;
+let _javaCertBusy = false;
+
+function certStoreDisplayText(store){
+  return t(
+    store === 'machine' ? 'cert.store_machine'
+      : (store === 'user' ? 'cert.store_user'
+        : ((store === 'keychain' || store === 'login') ? 'cert.store_keychain' : 'cert.store_system'))
+  );
+}
+
+async function installCertLocal(){
+  if(_localCertBusy){
+    toast(t('cert.local_busy'));
+    return;
+  }
+  _localCertBusy = true;
+  try{
+    const stRes = await fetch(CORE + '/api/cert?refresh=1', { cache:'no-store' });
+    const st = await stRes.json().catch(()=>({}));
+    if(!stRes.ok) throw new Error((st && st.error) || ('HTTP ' + stRes.status));
+    if(typeof st.installed === 'boolean') certInstalled = st.installed;
+    if(typeof st.verified === 'boolean') certVerified = st.verified;
+    if(typeof st.store === 'string') certStore = st.store;
+    if(typeof refreshQuickIcons === 'function') refreshQuickIcons();
+
+    let force = false;
+    if(st.verified && st.installed === true){
+      const storeText = certStoreDisplayText(st.store);
+      const staleCount = Array.isArray(st.staleCerts) ? st.staleCerts.length : 0;
+      let msg = t('cert.local_already_confirm', { store: storeText });
+      if(staleCount > 0) msg += t('cert.local_already_stale_suffix', { n: staleCount });
+      const ans = await openConfirm({
+        text: msg,
+        okText: t('cert.btn_reinstall'),
+        altText: t('cert.btn_open_manage'),
+        okVariant: 'primary',
+      });
+      if(ans === 'alt'){ openCertDrawer(); return; }
+      if(ans !== 'ok') return;
+      force = true;
+    }else if(!st.verified){
+      const ans = await openConfirm({
+        text: t('cert.local_unverified_confirm'),
+        okText: t('cert.btn_try_install'),
+        altText: t('cert.btn_open_manage'),
+        okVariant: 'primary',
+      });
+      if(ans === 'alt'){ openCertDrawer(); return; }
+      if(ans !== 'ok') return;
+      force = true;
+    }
+
+    const r = await fetch(CORE + '/api/cert/install', {
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body: JSON.stringify(force ? { force: true } : {}),
+    });
+    const j = await r.json().catch(()=>({}));
+    if(typeof j.installed === 'boolean') certInstalled = j.installed;
+    if(typeof j.verified === 'boolean') certVerified = j.verified;
+    if(typeof j.store === 'string') certStore = j.store;
+    if(!r.ok || !j.ok) throw new Error((j && j.error) || ('HTTP ' + r.status));
+    if(j.alreadyInstalled){
       if(typeof refreshQuickIcons === 'function') refreshQuickIcons();
       if(typeof signalCrossWindowSync === 'function') signalCrossWindowSync();
-      toast(j && j.ok ? t('cert.local_installed_restart', { msg: (j.message || t('cert.local_installed_default')) }) : (j && j.error || t('cert.install_fail')));
-    })
-    .catch(e=>toast(t('cert.install_fail_msg', { msg: (e.message || e) })));
+      toast(j.message || t('cert.recheck_ok'));
+      return;
+    }
+    let autoSslEnabled = false;
+    if(certInstalled === true && typeof sslEnabled !== 'undefined' && !sslEnabled && typeof toggleAutoDecrypt === 'function'){
+      autoSslEnabled = !!(await toggleAutoDecrypt(true, { silent: true }));
+    }
+    if(typeof refreshQuickIcons === 'function') refreshQuickIcons();
+    if(typeof signalCrossWindowSync === 'function') signalCrossWindowSync();
+    toast(autoSslEnabled
+      ? t('cert.install_toast_ssl')
+      : t('cert.local_installed_restart', { msg: (j.message || t('cert.local_installed_default')) }));
+  }catch(e){
+    toast(t('cert.install_fail_msg', { msg: (e.message || e) }));
+  }finally{
+    _localCertBusy = false;
+  }
 }
 
 function closeAndroidCertDialog(){
@@ -141,7 +212,9 @@ function syncAndroidCertStatusCard(j){
       statusEl.textContent = t('acert.module_missing_ca');
     }
   }else{
-    if(j.directCanInstall){
+    if(j.directAlreadyInstalled){
+      statusEl.textContent = t('acert.direct_already_tip');
+    }else if(j.directCanInstall){
       statusEl.textContent = j.directNeedsRemount
         ? t('acert.direct_ro_tip')
         : t('acert.direct_rw_tip');
@@ -182,11 +255,16 @@ function syncAndroidCertPrimaryBtn(j){
       }
     }
   }else{
-    installBtn.textContent = t('acert.btn_direct_install');
-    if(j.directCanInstall){
-      _acSetBtn(installBtn, false, '');
+    if(j.directAlreadyInstalled){
+      installBtn.textContent = t('acert.btn_installed');
+      _acSetBtn(installBtn, true, j.directReason || t('acert.direct_already_tip'));
     }else{
-      _acSetBtn(installBtn, true, j.directReason || t('acert.direct_unsupported'));
+      installBtn.textContent = t('acert.btn_direct_install');
+      if(j.directCanInstall){
+        _acSetBtn(installBtn, false, '');
+      }else{
+        _acSetBtn(installBtn, true, j.directReason || t('acert.direct_unsupported'));
+      }
     }
   }
 }
@@ -417,7 +495,10 @@ function renderAndroidCertState(j){
 
   // 渲染「直写系统分区」区域
   if(dirBox){
-    if(j.directCanInstall){
+    if(j.directAlreadyInstalled){
+      const msg = t('acert.direct_already_long', { fn: (j.currentCertFileName || '') });
+      dirBox.innerHTML = '<div class="ac-banner ok"><span>' + esc(msg) + '</span></div>';
+    }else if(j.directCanInstall){
       const msg = j.directNeedsRemount
         ? t('acert.direct_ro_long', { fn: (j.currentCertFileName || '') })
         : t('acert.direct_rw_long', { fn: (j.currentCertFileName || '') });
@@ -643,29 +724,69 @@ async function rebootAndroidCertDevice(){
 }
 
 async function installCertIOS(){
-  const st = await exportCACert('mobileconfig');
-  if(st === 'ok') toast(t('cert.ios_export_toast'));
+  if(typeof openCertModal === 'function'){
+    openCertModal({ tab:'mobile', focus:'ios' });
+    return;
+  }
+  await exportCACert('mobileconfig', { okMsg: t('cert.ios_export_toast'), ms: 6000 });
 }
 
 async function installCertFirefox(){
-  const st = await exportCACert('crt');
-  if(st === 'ok') toast(t('cert.ff_export_toast'));
+  if(typeof openCertModal === 'function'){
+    openCertModal({ tab:'mobile', focus:'firefox' });
+    return;
+  }
+  await exportCACert('crt', { okMsg: t('cert.ff_export_toast'), ms: 6000 });
 }
 
 async function installCertJavaVM(){
+  if(_javaCertBusy){
+    toast(t('cert.java_busy'));
+    return;
+  }
+  _javaCertBusy = true;
   try{
     const infoResponse = await fetch(CORE + '/api/cert/install-java', {cache:'no-store'});
     const info = await infoResponse.json();
     if(!infoResponse.ok || !info.ok) throw new Error(info.error || ('HTTP ' + infoResponse.status));
-    if(!await openConfirm({text: t('cert.java_confirm', { path: info.cacerts }), okText: t('cert.java_btn_import')})) return;
-    const response = await fetch(CORE + '/api/cert/install-java', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({cacerts:info.cacerts})});
+    if(info.status === 'installed' || info.installed === true){
+      toast(t('cert.java_already_installed', { path: info.cacerts }), { ms: 3600 });
+      return;
+    }
+    let replace = false;
+    if(info.status === 'alias_conflict' || info.conflict === true){
+      const ok = await openConfirm({
+        text: t('cert.java_conflict_confirm', { path: info.cacerts }),
+        okText: t('cert.java_btn_replace'),
+        okVariant: 'primary',
+      });
+      if(!ok) return;
+      replace = true;
+    }else{
+      const ok = await openConfirm({
+        text: t('cert.java_confirm', { path: info.cacerts }),
+        okText: t('cert.java_btn_import'),
+        okVariant: 'primary',
+      });
+      if(!ok) return;
+    }
+    toast(t('cert.java_importing'), { ms: 2400 });
+    const response = await fetch(CORE + '/api/cert/install-java', {
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({ cacerts: info.cacerts, replace }),
+    });
     const result = await response.json();
     if(!response.ok || !result.ok) throw new Error(result.error || result.stderr || ('HTTP ' + response.status));
     toast(result.message || t('cert.java_done'));
-  }catch(e){ toast(t('cert.java_fail', { msg: (e.message || e) })); }
+  }catch(e){
+    toast(t('cert.java_fail', { msg: (e.message || e) }));
+  }finally{
+    _javaCertBusy = false;
+  }
 }
 
-async function exportCACert(kind){
+async function exportCACert(kind, opts){
   const map = {
     mobileconfig: { url:'/api/cert/download?format=mobileconfig', name:'qing-ca.mobileconfig' },
     crt:  { url:'/api/cert/download?format=crt', name:'qing-ca.crt' },
@@ -681,7 +802,7 @@ async function exportCACert(kind){
     const cd = r.headers.get('Content-Disposition') || '';
     const match = kind === 'zero' && /filename=\"([0-9a-fA-F]{8}\.0)\"/i.exec(cd);
     if(kind === 'zero' && !match) throw new Error(t('cert.export_no_android_name'));
-    return await qingDownload(match ? match[1] : m.name, await r.blob());
+    return await qingDownload(match ? match[1] : m.name, await r.blob(), opts);
   }catch(e){ toast(t('cert.export_fail_msg', { msg: (e.message || e) })); return 'error'; }
 }
 
@@ -1132,7 +1253,10 @@ function _bindUpdateCheckDialog(){
   }
 }
 
+let _lastUpdateResultData = null;
+
 function _renderUpdateResult(data){
+  _lastUpdateResultData = data || null;
   const body = document.getElementById('updBody');
   const openBtn = document.getElementById('updOpenReleases');
   if(!body) return;
@@ -1245,3 +1369,10 @@ async function openUpdateCheckDialog(){
     });
   }
 }
+
+window.refreshUpdateDialogLocale = function(){
+  const dlg = document.getElementById('updDlg');
+  if(dlg && dlg.classList.contains('show') && _lastUpdateResultData){
+    _renderUpdateResult(_lastUpdateResultData);
+  }
+};

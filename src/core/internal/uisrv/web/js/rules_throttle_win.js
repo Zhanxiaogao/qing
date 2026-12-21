@@ -358,7 +358,7 @@ function thOpenDlg(i){
   if(wc) wc.checked = !(p.wildcard === false);
   const sel = document.getElementById('thMode');
   sel.innerHTML = (thState.presets || []).map(x =>
-    '<option value="' + x.mode + '"' + (x.mode === p.mode ? ' selected' : '') + '>' + esc(x.name) + '</option>')
+    '<option value="' + x.mode + '"' + (x.mode === p.mode ? ' selected' : '') + '>' + esc(thModeName(x)) + '</option>')
     .join('') + '<option value="delay"' + (p.mode === 'delay' ? ' selected' : '') + '>' + esc(QI18N.t('tm.th_delay')) + '</option>'
     + '<option value="mindur"' + (p.mode === 'mindur' ? ' selected' : '') + '>' + esc(QI18N.t('tm.th_mindur')) + '</option>'
     + '<option value="custom"' + (p.mode === 'custom' ? ' selected' : '') + '>' + esc(QI18N.t('common.custom')) + '</option>';
@@ -717,13 +717,11 @@ function thExport(idxsArg){
       profiles: picked,
     };
     const txt = JSON.stringify(payload, null, 2);
-    qingDownload('qing-throttle.json', new Blob([txt], { type:'application/json' }));
-    toast(QI18N.t('mr.exported_n', { n: picked.length }));
-    return;
+    return qingDownload('qing-throttle.json', new Blob([txt], { type:'application/json' }));
   }
   fetch(CORE + '/api/throttle/export?native=1', { cache:'no-store' })
     .then(r => r.ok ? r.text() : Promise.reject(new Error('HTTP ' + r.status)))
-    .then(txt => { qingDownload('qing-throttle.json', new Blob([txt], { type:'application/json' })); toast(QI18N.t('tw.exported_n_rules', { n: thState.profiles.length })); })
+    .then(txt => qingDownload('qing-throttle.json', new Blob([txt], { type:'application/json' })))
     .catch(() => toast(QI18N.t('common.export_failed')));
 }
 // ---- 窗口交互绑定 + 快捷键 ----
@@ -1086,7 +1084,7 @@ function thRefreshDlgLocale(){
   if(sel){
     const curMode = sel.value || 'custom';
     sel.innerHTML = (thState.presets || []).map(x =>
-      '<option value="' + x.mode + '"' + (x.mode === curMode ? ' selected' : '') + '>' + esc(x.name) + '</option>')
+      '<option value="' + x.mode + '"' + (x.mode === curMode ? ' selected' : '') + '>' + esc(thModeName(x)) + '</option>')
       .join('') + '<option value="delay"' + (curMode === 'delay' ? ' selected' : '') + '>' + esc(QI18N.t('tm.th_delay')) + '</option>'
       + '<option value="mindur"' + (curMode === 'mindur' ? ' selected' : '') + '>' + esc(QI18N.t('tm.th_mindur')) + '</option>'
       + '<option value="custom"' + (curMode === 'custom' ? ' selected' : '') + '>' + esc(QI18N.t('common.custom')) + '</option>';

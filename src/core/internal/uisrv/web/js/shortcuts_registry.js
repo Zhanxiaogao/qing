@@ -168,11 +168,8 @@
         const allBm = hosts.every(h => isHostBookmarked(h));
         if(allBm){
           hosts.forEach(h => removeBookmark(h));
-          toast(QI18N.t('qsc.bm_removed_n', { n: hosts.length }));
         }else{
-          let added = 0;
-          hosts.forEach(h => { if(!isHostBookmarked(h) && addBookmark(h, workTree.active.bm)) added++; });
-          toast(added ? QI18N.t('qsc.bm_added_n', { n: added }) : QI18N.t('qsc.bm_all_exist'));
+          hosts.forEach(h => { if(!isHostBookmarked(h)) addBookmark(h, workTree.active.bm); });
         }
         renderList(); renderWorkbench();
         return;
@@ -183,7 +180,6 @@
       if(isHostBookmarked(host)){
         removeBookmark(host);
         renderList(); renderWorkbench();
-        toast(QI18N.t('qsc.bm_removed'));
         return;
       }
       const d = await openNameDialog({ title: QI18N.t('qsc.new_bm_title'), label: QI18N.t('fx.bookmark_label'), placeholder:'qing.com', value: host });
@@ -222,10 +218,7 @@
       return;
     }
     const allRead = metaTarget.flows.every(x => !!x.read);
-    const ok = await applyFlowMeta({ read: !allRead }, metaTarget);
-    if(ok && typeof toast === 'function'){
-      toast(QI18N.t(!allRead ? 'qsc.marked_read' : 'qsc.marked_unread'));
-    }
+    await applyFlowMeta({ read: !allRead }, metaTarget);
   }
 
   function openUrlViewDialog(){
@@ -380,6 +373,8 @@
     { id:'view.devices',    cat:'general', get label(){ return QI18N.t('menu.view.devices'); },     get desc(){ return QI18N.t('qsc.e.view_dev_d'); },      def:F('F5'), allowInDlg:true, run:()=>toast(QI18N.t('qsc.no_device_pane')) },
     { id:'view.toolbox',    cat:'general', get label(){ return QI18N.t('menu.view.toolbox'); },     get desc(){ return QI18N.t('qsc.e.view_tb_d'); },       def:F('F6'), allowInDlg:true, run:()=>openToolWindow('codec') },
     { id:'tools.terminal',  cat:'general', get label(){ return QI18N.t('menu.tools.terminal'); },   get desc(){ return QI18N.t('qsc.e.tools_term_d'); },    def:A('t'), run:()=>openToolWindow('terminal') },
+    { id:'tools.grpc',      cat:'general', get label(){ return QI18N.t('qsc.tools_grpc'); },        get desc(){ return QI18N.t('qb.grpc_desc'); },          def:EMPTY_BIND(), run:()=>openToolWindow('grpc') },
+    { id:'tools.protobuf',  cat:'general', get label(){ return QI18N.t('qsc.tools_protobuf'); },    get desc(){ return QI18N.t('qb.pb_desc'); },            def:EMPTY_BIND(), run:()=>openToolWindow('protobuf') },
     { id:'tools.scriptEnv', cat:'general', get label(){ return QI18N.t('menu.tools.script_env'); }, get desc(){ return QI18N.t('qsc.e.tools_scenv_d'); },   def:EMPTY_BIND(), run:()=>openScriptEnvDialog() },
     { id:'tools.mcp',       cat:'general', get label(){ return QI18N.t('qsc.e.tools_mcp_l'); },     get desc(){ return QI18N.t('qsc.e.tools_mcp_d'); },     def:EMPTY_BIND(), run:()=>openMcpWin() },
     { id:'tools.curlOpt',   cat:'general', get label(){ return QI18N.t('menu.tools.curl_opt'); },   get desc(){ return QI18N.t('qsc.e.tools_curl_d'); },    def:EMPTY_BIND(), run:()=>openToolWindow('curlopt') },
@@ -396,6 +391,7 @@
 
     // ── 文件与标签 ──
     { id:'file.newHttp',       cat:'file', get label(){ return QI18N.t('menu.file.new_http'); },       get desc(){ return QI18N.t('qsc.e.file_newhttp_d'); },  def:C('t'), run:()=>openNewRequest('http') },
+    { id:'file.newWs',         cat:'file', get label(){ return QI18N.t('menu.file.new_ws'); },         get desc(){ return QI18N.t('qsc.e.file_newws_d'); },    def:CS('t'), run:()=>openNewRequest('ws') },
     { id:'file.newRaw',        cat:'file', get label(){ return QI18N.t('menu.file.new_raw'); },        get desc(){ return QI18N.t('qsc.e.file_newraw_d'); },   def:EMPTY_BIND(), run:()=>openNewRequest('raw') },
     { id:'file.open',          cat:'file', get label(){ return QI18N.t('menu.file.open'); },           get desc(){ return QI18N.t('qsc.e.file_open_d'); },     def:C('o'), run:()=>openFileDialog() },
     { id:'file.openClipboard', cat:'file', get label(){ return QI18N.t('menu.file.open_clip'); },      get desc(){ return QI18N.t('qsc.e.file_clip_d'); },     def:CS('o'), run:()=>openFromClipboard() },

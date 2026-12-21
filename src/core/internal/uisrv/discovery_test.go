@@ -47,13 +47,13 @@ func TestLANDiscoveryResponder(t *testing.T) {
 			ProxyType: "http",
 		},
 	}
-	ln, err := srv.startLANDiscoveryAt(0)
+	ln, err := srv.startLANDiscoveryOn(net.IPv4(127, 0, 0, 1), 0)
 	if err != nil {
-		t.Fatalf("startLANDiscoveryAt: %v", err)
+		t.Fatalf("startLANDiscoveryOn: %v", err)
 	}
 	defer ln.Close()
 
-	cli, err := net.DialUDP("udp4", nil, ln.LocalAddr().(*net.UDPAddr))
+	cli, err := net.DialUDP("udp4", &net.UDPAddr{IP: net.IPv4(127, 0, 0, 1), Port: 0}, ln.LocalAddr().(*net.UDPAddr))
 	if err != nil {
 		t.Fatalf("dial udp: %v", err)
 	}

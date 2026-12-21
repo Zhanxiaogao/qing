@@ -22,6 +22,7 @@ import (
 	"io"
 	"net/http"
 
+	"qing/core/internal/i18n"
 	"qing/core/internal/proxy"
 )
 
@@ -50,7 +51,7 @@ func (a *Server) handleBreakpointDraftSync(w http.ResponseWriter, r *http.Reques
 		// 已不在挂起列表里（超时自动放行 / 已处置）：不报错，安静告知
 		writeJSON(w, 200, map[string]interface{}{
 			"status": "gone",
-			"reason": "pending 已不在（超时自动放行或已处置）",
+			"reason": a.tReq(r, i18n.KeyCoreBpPendingGone),
 		})
 		return
 	}

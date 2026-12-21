@@ -4,7 +4,7 @@
 Object.defineProperty(window, 'KIND_LIST', {
   get(){
     return [
-      ['all','All'], ['http','HTTP'], ['https','HTTPS'], ['ws','WebSocket'], ['sse','SSE'],
+      ['all','All'], ['http','HTTP'], ['https','HTTPS'], ['ws','WebSocket'], ['sse','SSE'], ['grpc','gRPC'],
       ['h1','HTTP1'], ['h2','HTTP2'],
       ['json','JSON'], ['xml','XML'], ['text', QI18N.t('fl.mime_text')], ['html','HTML'], ['js','JS'],
       ['image', QI18N.t('fl.mime_image')], ['media', QI18N.t('fl.mime_media')], ['binary', QI18N.t('fl.mime_binary')],
@@ -13,12 +13,12 @@ Object.defineProperty(window, 'KIND_LIST', {
   },
   configurable: true,
 });
-const KIND_SEP_AFTER = { all:1, sse:1, h2:1, binary:1 };
+const KIND_SEP_AFTER = { all:1, grpc:1, h2:1, binary:1 };
 
 // flowKindSet 给一条会话打上它所属的资源类型标签（可多个）
 // ---------- B2-1：快捷筛选三段 ----------
 // 分组用谓词从 KIND_LIST 推，不硬编码 key 清单（以后加 kind 也不会漏）。
-const QF_PROTO_KEYS = ['http', 'https', 'ws', 'sse', 'h1', 'h2'];
+const QF_PROTO_KEYS = ['http', 'https', 'ws', 'sse', 'grpc', 'h1', 'h2'];
 function qfGroupOf(key){
   if(key === 'all') return null;
   if(QF_PROTO_KEYS.indexOf(key) >= 0) return 'proto';
@@ -64,6 +64,8 @@ function flowKindSet(f){
     if(up.indexOf('websocket') >= 0 || ct.indexOf('websocket') >= 0) out.add('ws');
   }
   if(ct.indexOf('event-stream') >= 0) out.add('sse');
+  const reqCT = String(f.reqContentType || '').toLowerCase();
+  if(f.isGrpc || ct.indexOf('grpc') >= 0 || reqCT.indexOf('grpc') >= 0) out.add('grpc');
   if(ct.indexOf('json') >= 0) out.add('json');
   else if(ct.indexOf('xml') >= 0) out.add('xml');
   else if(ct.indexOf('html') >= 0) out.add('html');
@@ -394,6 +396,8 @@ function findFieldValues(f, field, deep){
     // 工作台用到的字段：取值口径必须与 WORK_GROUPS 里那个分组的显示值**逐字一致**，
     // 否则点条目会筛出 0 条（域名的 host/port、设备的「本机」兜底尤其容易踩）。
     case 'domain':      return [flowHost(f)];
+    // 书签多选使用独立字段键，与「域名」分组解耦，使选中书签时下方「域名」候选与计数同步收敛。
+    case 'bmDomain':    return [flowHost(f)];
     case 'struct':      return [typeof flowStructPath === 'function' ? flowStructPath(f) : ''];
     // （批二）：筛选按**真实设备名**（别名只是展示层）—— 否则选中设备条目会筛出 0 条
     case 'device':      return [flowDeviceRaw(f)];
@@ -708,7 +712,6 @@ async function loadOlderFlows(){
       _older.loaded += list.length;
       if(list.length < PAGE_OLDER) _older.done = true;
       renderList();
-      toast(QI18N.t('fl.loaded_older', { n: list.length }));
     }
   }catch(e){
     toast(QI18N.t('fl.load_failed', { msg: (e && e.message ? e.message : e) }));

@@ -627,7 +627,11 @@ func (a *Server) readHistoryFlowRawBytes(bid string, f *proxy.Flow, side string)
 		return nil
 	}
 	if side == "req" {
-		if p, ok := a.hist.ReqBodyPath(bid, f.ID); ok {
+		if f.ReqBodyFile != "" {
+			if b, err := readFilePrefix(f.ReqBodyFile, maxHistDecodeBytes); err == nil && len(b) > 0 {
+				return b
+			}
+		} else if p, ok := a.hist.ReqBodyPath(bid, f.ID); ok {
 			if b, err := readFilePrefix(p, maxHistDecodeBytes); err == nil && len(b) > 0 {
 				return b
 			}
@@ -641,7 +645,11 @@ func (a *Server) readHistoryFlowRawBytes(bid string, f *proxy.Flow, side string)
 		}
 		return []byte(f.ReqBody)
 	}
-	if p, ok := a.hist.BodyPath(bid, f.ID); ok {
+	if f.RespBodyFile != "" {
+		if b, err := readFilePrefix(f.RespBodyFile, maxHistDecodeBytes); err == nil && len(b) > 0 {
+			return b
+		}
+	} else if p, ok := a.hist.BodyPath(bid, f.ID); ok {
 		if b, err := readFilePrefix(p, maxHistDecodeBytes); err == nil && len(b) > 0 {
 			return b
 		}

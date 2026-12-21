@@ -26,6 +26,8 @@ select.qsel-hidden{display:none !important}
     color var(--m-micro) var(--ease-enter),
     box-shadow var(--m-micro) var(--ease-enter);
 }
+/* 宽度伸缩动画期间改用 clip 裁切揭示，避免过渡途中每帧闪烁省略号「...」，结束后恢复 ellipsis。 */
+.qsel-btn.qsel-btn.kind-filter-btn.is-width-anim .qsel-lbl{text-overflow:clip}
 .qsel-lbl{flex:1 1 auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left;padding-block:1px;margin-block:-1px}
 .qsel-btn.is-ph .qsel-lbl{color:var(--fg3)}
 .qsel-car{flex:0 0 auto;width:10px;height:10px;color:var(--fg3);transition:transform var(--m-fast) var(--ease-enter),color var(--m-micro) var(--ease-enter)}

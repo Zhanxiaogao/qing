@@ -152,19 +152,6 @@ body.zen #histSplitter{display:none}
   .lanwarn .lw-ico{ flex:0 0 auto; color:var(--orange); }
   .lanwarn .lw-txt{ flex:1 1 auto; min-width:0; }
   .lanwarn .lw-txt b{ color:var(--orange); font-weight:600; }
-  .lanwarn .lw-btn{
-    flex:0 0 auto; white-space:nowrap; cursor:pointer;
-    padding:3px 10px; border-radius:var(--r-md); font-size:var(--fs-2);
-    border:1px solid var(--line); background:var(--bg); color:var(--fg);
-  }
-  .lanwarn .lw-btn:hover{ background:var(--hover); }
-  .lanwarn .lw-btn.primary{ background:var(--orange); border-color:var(--orange); color:var(--badge-on-accent-fg); }
-  .lanwarn .lw-btn.primary:hover{ background:color-mix(in srgb, var(--orange) 86%, var(--fg)); border-color:color-mix(in srgb, var(--orange) 86%, var(--fg)); }
-  .lanwarn .lw-x{
-    flex:0 0 auto; cursor:pointer; padding:0 4px; border:0;
-    background:transparent; color:var(--fg2); font-size:17px; line-height:1;
-  }
-  .lanwarn .lw-x:hover{ color:var(--fg); }
   /* 提示条是 topbar 的兄弟节点，不会被各窗口模式隐藏 .topbar/.main 的规则带走，
      所以这里显式在 6 种「非主界面」模式下隐藏它，避免设置/重写/断点/详情窗多出一条横幅。 */
   body.setwin .lanwarn,
@@ -191,29 +178,7 @@ body.zen #histSplitter{display:none}
   .topbar #tbGroupLeft{flex:1 1 auto;min-width:0;flex-wrap:wrap;row-gap:4px;
     height:auto;min-height:34px}   /* R6d/R6e：窄窗框内折行不溢出（D3）；高度自适应，否则固定高 34px 会让折行内容溢出框体并与右框相交（R6d-D1） */
   .tb-group .tb-flex{flex:1}
-  .btn,.bpbtn{display:inline-flex;align-items:center;justify-content:center;line-height:1.35;border-radius:var(--r-md);border:1px solid;color:var(--fg);cursor:pointer;font-size:var(--fs-2);box-sizing:border-box;white-space:nowrap}
-  .btn[hidden],.bpbtn[hidden]{display:none}
-  .btn svg,.bpbtn svg{width:var(--ico-xs);height:var(--ico-xs);display:block;flex:0 0 auto}
-  .btn .qi,.bpbtn .qi,.cbtn .qi,.gwd-btn .qi,.det-more .qi,.qicon .qi{vertical-align:middle;display:block}
-  /* 标准按钮视觉与几何唯一真源：圆角 var(--r-md) + 标准 28px / 紧凑 .sm 24px */
-  .btn{
-    height:28px;gap:6px;padding:0 11px;
-    background:var(--btn-bg);border-color:var(--btn-bd);box-shadow:var(--btn-sh);
-    -webkit-user-select:none;user-select:none;
-    transition:background-color var(--m-micro) var(--ease-enter),border-color var(--m-micro) var(--ease-enter),color var(--m-micro) var(--ease-enter),box-shadow var(--m-micro) var(--ease-enter);
-  }
-  .btn:not(:disabled):not([aria-disabled="true"]):hover{background:var(--btn-bg-hover);border-color:var(--btn-bd-hover);box-shadow:var(--btn-sh-hover)}
-  .btn:active:not(.primary):not(:disabled):not([aria-disabled="true"]){background:var(--btn-bg-active);box-shadow:var(--btn-sh-active)}
-  .btn.primary{
-    background:var(--btn-pri-bg);border-color:var(--btn-pri-solid);color:var(--btn-pri-ink);font-weight:500;
-    box-shadow:var(--btn-pri-sh);
-  }
-  .btn.primary:not(:disabled):not([aria-disabled="true"]):hover{background:var(--btn-pri-bg-hover);border-color:var(--btn-pri-solid-hover);box-shadow:var(--btn-pri-sh-hover)}
-  .btn.primary:not(:disabled):not([aria-disabled="true"]):active{background:var(--btn-pri-solid-active);border-color:var(--btn-pri-solid-active);box-shadow:var(--btn-pri-sh-active)}
-  .btn.danger:not(:disabled):not([aria-disabled="true"]):hover{border-color:var(--del-red);color:var(--del-red)}
-  .btn:disabled,.btn[aria-disabled="true"],
-  .btn.primary:disabled,.btn.primary[aria-disabled="true"]{opacity:.48;cursor:not-allowed;filter:none;box-shadow:none}
-  .btn.sm{height:24px;padding:0 9px;font-size:var(--fs-1);border-radius:var(--r-md)}
+  /* 按钮视觉与交互真源已收口至 web/css/qbtn.css */
 
   /* ---------- 搜索栏（多条件） ---------- */
   /* 顶部筛选栏已下线（筛选能力移到列表区的结构化搜索行）。
@@ -296,12 +261,6 @@ body.zen #histSplitter{display:none}
     white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:0 1 auto;min-width:0;
   }
   .float-head .fh-spacer{flex:1}
-  .fh-close{
-    width:24px;height:24px;border-radius:var(--r-sm);border:1px solid transparent;
-    background:transparent;color:var(--fg2);cursor:pointer;display:inline-flex;
-    align-items:center;justify-content:center;flex:0 0 auto;padding:0;
-  }
-  .fh-close:hover{background:var(--hover);color:var(--fg)}
 
   /* 请求面板 / 响应面板（各自独立子标签与工具条） */
   .reqpane,.resppane{flex:1;display:flex;flex-direction:column;min-width:0;min-height:0;position:relative}
@@ -316,10 +275,7 @@ body.zen #histSplitter{display:none}
   .ro-title{font-size:var(--fs-2);color:var(--fg2)}
   .ro-sub{font-size:var(--fs-1);color:var(--fg3);line-height:1.65;word-break:break-all}
   .ro-icon svg{width:58px;height:58px;fill:var(--fg3);stroke:none}
-  .resp-overlay .ro-close{position:absolute;top:8px;right:12px;width:24px;height:24px;display:flex;
-    align-items:center;justify-content:center;border:none;background:transparent;color:var(--fg2);
-    font-size:var(--fs-3);cursor:pointer;border-radius:var(--r-sm)}
-  .resp-overlay .ro-close:hover{background:var(--hover);color:var(--fg)}
+  .resp-overlay .ro-close{position:absolute;top:8px;right:12px}
 
   /* 请求↔响应 分隔条：随布局切换方向（需求5：悬停不高亮，仅显示拖动光标） */
   .det-splitter{
@@ -344,8 +300,6 @@ body.zen #histSplitter{display:none}
   .pane-head .title{font-weight:600;font-size:var(--fs-2)}
   .pane-head .count{font-size:var(--fs-1);color:var(--fg3)}
   .pane-head .sel-count{font-size:var(--fs-1);color:var(--accent-text);font-weight:600;font-variant-numeric:tabular-nums}
-  .btn.danger{border-color:var(--line);color:var(--del-red)}
-  .btn.danger:not(:disabled):not([aria-disabled="true"]):hover{background:var(--mdel);border-color:var(--del-red);color:var(--del-red2)}
 
   /* ---------- 会话表格 ---------- */
   /* .tablewrap 建立独立层叠上下文：保证 sticky 表头始终压在行内容之上，
@@ -570,6 +524,9 @@ body.zen #histSplitter{display:none}
   .kindbar .kind-filter-btn.has-val .kf-name{color:var(--fg)}
   .kindbar .kind-filter-btn .kf-sep{color:var(--fg3);margin:0 4px}
   .kindbar .kind-filter-btn .kf-val{color:var(--fg)}
+  @keyframes kfValFadeIn{from{opacity:0}to{opacity:1}}
+  .kindbar .kind-filter-btn.kf-val-enter .kf-sep,
+  .kindbar .kind-filter-btn.kf-val-enter .kf-val{animation:kfValFadeIn var(--m-fast) var(--ease-enter) both}
   .kindbar .kind-clear-btn,.kindbar .kind-save-btn{flex:0 0 auto;white-space:nowrap}
   .kindbar .ksep{flex:none;width:1px;height:14px;background:var(--line);margin:0 2px}
 
@@ -588,7 +545,7 @@ body.zen #histSplitter{display:none}
   @starting-style{
     .findrows:not([hidden]){opacity:0;transform:translate3d(0,-4px,0)}
   }
-  .findrow{display:flex;align-items:center;gap:6px}
+  .findrow{display:flex;align-items:center;gap:6px;flex-wrap:wrap;row-gap:4px}
   .findrow .fr-enable{flex:none;accent-color:var(--accent);cursor:pointer}
   .findrow .fr-field,.findrow .fr-op{
     flex:none;background:var(--bg);border:1px solid var(--line);border-radius:var(--r-xs);color:var(--fg);
@@ -596,10 +553,11 @@ body.zen #histSplitter{display:none}
   }
   .findrow .fr-field:focus,.findrow .fr-op:focus{border-color:var(--accent)}
   .findrow .fr-val{
-    flex:1;min-width:140px;display:flex;align-items:center;gap:4px;flex-wrap:wrap;
+    flex:1 1 160px;min-width:120px;display:flex;align-items:center;gap:4px;flex-wrap:wrap;
     background:var(--bg);border:1px solid var(--line);border-radius:var(--r-xs);
     padding:2px 6px;min-height:24px;
   }
+  .findrow .fr-acts{display:inline-flex;align-items:center;gap:4px;flex:0 0 auto;margin-left:auto}
   .findrow .fr-val:focus-within{border-color:var(--accent)}
   .findrow .fr-input{
     flex:1;min-width:80px;background:transparent;border:none;outline:none;
@@ -822,12 +780,6 @@ body.zen #histSplitter{display:none}
     font-size:var(--fs-3);font-weight:600;color:var(--fg);
   }
   .qr-head .spacer{flex:1}
-  .qr-close{
-    display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;
-    border:0;border-radius:var(--r-md);background:transparent;color:var(--fg2);cursor:pointer;
-  }
-  .qr-close svg{width:14px;height:14px;display:block;flex:none}
-  .qr-close:hover{background:var(--qm-hover);color:var(--fg)}
   .qr-body{padding:16px 18px 16px}
   .qr-stage{
     width:228px;height:228px;margin:0 auto 14px;background:#fff;border-radius:var(--r-xl); /* ssot-allow: 物理内容色（二维码扫码白底） */
@@ -894,6 +846,9 @@ body.zen #histSplitter{display:none}
   .cert-fold-body{padding:0 12px 11px;font-size:var(--fs-2);color:var(--fg2);line-height:1.85;border-top:1px solid var(--glass-div, var(--line));padding-top:9px}
   .cert-fold-body ol{margin:0;padding-left:18px}
   .cert-grid2{display:grid;grid-template-columns:repeat(2, minmax(0, 1fr));gap:10px}
+  .cert-guide-item{padding:6px 8px;border-radius:var(--r-md);border:1px solid transparent;transition:background var(--m-fast) var(--ease-enter),border-color var(--m-fast) var(--ease-enter)}
+  .cert-guide-ff{grid-column:1 / -1;border-top:1px solid var(--glass-div, var(--line));padding-top:8px}
+  .cert-focus-hl{border-color:var(--accent) !important;background:var(--accent-a15) !important}
   .cert-kv{display:grid;grid-template-columns:108px 1fr;gap:6px 10px;font-size:var(--fs-2);align-items:baseline}
   .cert-kv .k{color:var(--fg3)}
   .cert-kv .v{color:var(--fg);font-family:var(--font-mono);font-size:var(--fs-1);word-break:break-all}

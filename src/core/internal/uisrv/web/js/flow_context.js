@@ -144,6 +144,11 @@ function flowMenuCap(f){
   const hosts = uniqueFlowHosts(flows);
   const http = flows.some(function(x){ return /^https?:\/\//i.test(flowURL(x) || x.url || ''); });
   const replayable = flows.some(function(x){ return replayBlockReason(x) === ''; });
+  const isWebSocket = !!(f && f.isWebSocket);
+  const fReqCT = String((primary && (primary.reqContentType || headerVal(primary.reqHeaders, 'Content-Type'))) || '').toLowerCase();
+  const fRespCT = String((primary && (primary.respContentType || headerVal(primary.respHeaders, 'Content-Type'))) || '').toLowerCase();
+  const isGrpc = !!(primary && (primary.isGrpc || fReqCT.indexOf('grpc') >= 0 || fRespCT.indexOf('grpc') >= 0));
+  const isProtobuf = !!(primary && (fReqCT.indexOf('protobuf') >= 0 || fRespCT.indexOf('protobuf') >= 0));
   const bookmarked = isMulti
     ? (hosts.length > 0 && hosts.every(isHostBookmarked))
     : (primary ? isBookmarked(primary) : false);
@@ -154,6 +159,9 @@ function flowMenuCap(f){
     flow: primary ? {
       http: http, url: url, host: hosts[0] || '', hosts: hosts,
       replayable: replayable,
+      isWebSocket: isWebSocket,
+      isGrpc: isGrpc,
+      isProtobuf: isProtobuf,
       collected: isCollected(primary),
       bookmarked: bookmarked,
     } : null,
@@ -250,13 +258,17 @@ function flowMenuSpec(cap){
     { label:QI18N.t('fx.diff'), attr:{'data-flowact':'diff'}, sub:true, always:true, disabled:true, why:QI18N.t('fx.diff_todo') },
     { label:QI18N.t('fx.export'), attr:{'data-flowact':'export'}, sub:true, when:S('export') },
     { sep:true },
-    { label:QI18N.t('fx.edit'), attr:{'data-flowact':'replayedit'}, sc:(window.QSC ? QSC.getTextPlain('flow.editResend') : 'Ctrl+Shift+Enter'),
-      when:function(c){ return c.isMulti ? !!(c.flows && c.flows.length) : !!(c.flow && c.flow.replayable); },
+    { label: (cap && !cap.isMulti && cap.flow && cap.flow.isWebSocket && !cap.flow.replayable) ? QI18N.t('rws.open_ws_in_wb') : QI18N.t('fx.edit'), attr:{'data-flowact':'replayedit'}, sc:(window.QSC ? QSC.getTextPlain('flow.editResend') : 'Ctrl+Shift+Enter'),
+      when:function(c){ return c.isMulti ? !!(c.flows && c.flows.length) : !!(c.flow && (c.flow.replayable || c.flow.isWebSocket)); },
       disabled: isMulti,
       env:function(c){ return c.env.coreOnline; },
       why: isMulti ? singleWhy : QI18N.t('fx.core_offline_resend') },
     { label:QI18N.t('fa.resend'), attr:{'data-flowact':'replay'}, sub:true, when:function(c){ return !!(c.flow && c.flow.replayable); },
       env:function(c){ return c.env.coreOnline; }, why:QI18N.t('fx.core_offline_resend') },
+    { label:QI18N.t('fx.replay_grpc'), attr:{'data-flowact':'replaygrpc'},
+      when:function(c){ return !c.isMulti && !!(c.flow && c.flow.isGrpc); } },
+    { label:QI18N.t('fx.send_proto_lab'), attr:{'data-flowact':'protolab'},
+      when:function(c){ return !c.isMulti && !!(c.flow && (c.flow.isGrpc || c.flow.isProtobuf)); } },
     { label:QI18N.t('fx.add_remark'), attr:{'data-flowact':'remark'}, when:function(c){ return !!(c.flows && c.flows.length); } },
     { sep:true },
     { label:QI18N.t('fx.ssl_proxy'), attr:{'data-flowact':'sslproxy'}, sub:true, when:S('sslproxy') },
@@ -477,6 +489,12 @@ function bindFlowMenu(){
     } else if(a==='replayedit'){
       if(window.QRest && typeof window.QRest.composeFromFlow === 'function'){ window.QRest.composeFromFlow(f); } else { rpdOpen(f); }
       return;
+    } else if(a==='replaygrpc'){
+      if(typeof replayFlowInGrpc === 'function') replayFlowInGrpc(f);
+      return;
+    } else if(a==='protolab'){
+      if(typeof sendFlowToProtoLab === 'function') sendFlowToProtoLab(f, 'resp');
+      return;
     } else if(a==='bookmark'){
       if(flows.length > 1){
         const hosts = uniqueFlowHosts(flows);
@@ -485,17 +503,16 @@ function bindFlowMenu(){
           let removed = 0;
           hosts.forEach(h => { if(removeBookmark(h)) removed++; });
           renderList(); renderWorkbench();
-          toast(removed ? QI18N.t('fx.bookmark_removed', { n: removed }) : QI18N.t('fx.bookmark_none_to_remove'));
+          if(!removed) toast(QI18N.t('fx.bookmark_none_to_remove'));
           return;
         }
-        let added = 0, skipped = 0;
+        let added = 0;
         hosts.forEach(h => {
-          if(isHostBookmarked(h)){ skipped++; return; }
+          if(isHostBookmarked(h)) return;
           if(addBookmark(h, workTree.active.bm)) added++;
         });
         renderList(); renderWorkbench();
-        if(!added){ toast(QI18N.t('fx.bookmark_all_exist')); return; }
-        toast(QI18N.t('fx.bookmark_added', { n: added, skipPart: skipped ? QI18N.t('fx.bookmark_skipped', { n: skipped }) : '' }));
+        if(!added) toast(QI18N.t('fx.bookmark_all_exist'));
         return;
       }
       if(it.dataset.mode === 'clear'){
@@ -1022,19 +1039,15 @@ async function setFlowRead(on){
     setReadLocal(k, v, fbid);
     try{ refreshReadRow(k); }catch(e){}
   });
-  const okMsg = flows.length > 1
-    ? (v ? QI18N.t('fx.marked_read_multi', { n: flows.length }) : QI18N.t('fx.unmarked_read_multi', { n: flows.length }))
-    : (v ? QI18N.t('fx.marked_read_one') : QI18N.t('fx.unmarked_read_one'));
   try{
-    if(bid && isFavTabId(bid)){ saveWorkTree(); toast(okMsg); return; }
-    if(bid){ await saveBatchFlowMeta(flows, {read:v}, bid); toast(okMsg); return; }
+    if(bid && isFavTabId(bid)){ saveWorkTree(); return; }
+    if(bid){ await saveBatchFlowMeta(flows, {read:v}, bid); return; }
     const r = await coreFetch(CORE + '/api/flows/read', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ ids: ids, value: v }),
     });
     if(!r.ok){ toast(QI18N.t('fx.mark_failed_http', { status: r.status })); return; }
     if(!v) persistBatchRead();
-    toast(okMsg);
   }catch(e){ toast(QI18N.t('fx.mark_failed_msg', { msg: coreErrText(e) })); }
 }
 

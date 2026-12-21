@@ -77,9 +77,9 @@ function bpPartRowHTML(p, pt){
   const file = pt.filename ? `<span class="bpfn">${bpEsc(pt.filename)}</span>` : '';
   const badge = pt.replaced ? `<span class="bprepl">${esc(QI18N.t('be.replaced'))}${pt.replacedName ? ': ' + bpEsc(pt.replacedName) : ''}</span>` : '';
   const acts = `<span class="bppacts">`
-    + `<button class="bpbtn mini" data-bpact="replace" data-part="${pt.index}">${pt.isImage ? QI18N.t('be.change_img') : QI18N.t('be.change_file')}</button>`
-    + `<button class="bpbtn mini" data-bpact="download" data-part="${pt.index}">${esc(QI18N.t('be.download'))}</button>`
-    + (pt.replaced ? `<button class="bpbtn mini" data-bpact="revert" data-part="${pt.index}">${esc(QI18N.t('fa.restore'))}</button>` : '')
+    + `<button class="btn sm" data-bpact="replace" data-part="${pt.index}">${pt.isImage ? QI18N.t('be.change_img') : QI18N.t('be.change_file')}</button>`
+    + `<button class="btn sm" data-bpact="download" data-part="${pt.index}">${esc(QI18N.t('be.download'))}</button>`
+    + (pt.replaced ? `<button class="btn sm" data-bpact="revert" data-part="${pt.index}">${esc(QI18N.t('fa.restore'))}</button>` : '')
     + `</span>`;
   const hd = `<div class="bppart-hd"><span class="bpn">${bpEsc(name)}</span>${file}<span class="bpm">${bpEsc(meta)}</span>${badge}${acts}</div>`;
   if(pt.isImage){
@@ -98,7 +98,7 @@ function bpBodyPaneHTML(p, d){
     + `<span class="bpkind">${bpEsc(bpKindLabel(kind))}</span>`
     + `<span class="bpsize">${bpFmtSize(size)}${ct ? ' · ' + bpEsc(ct) : ''}</span>`
     + (hasRepl ? `<span class="bprepl">${esc(QI18N.t('be.replaced_pending_hint'))}</span>` : '')
-    + (hasRepl ? `<button class="bpbtn mini" data-bpact="revert-all">${esc(QI18N.t('be.revert_all'))}</button>` : '')
+    + (hasRepl ? `<button class="btn sm" data-bpact="revert-all">${esc(QI18N.t('be.revert_all'))}</button>` : '')
     + `</div>`;
 
   if(kind === 'multipart'){
@@ -108,16 +108,16 @@ function bpBodyPaneHTML(p, d){
   if(kind === 'image'){
     return head + `<div class="bpimgbox">`
       + `<div class="bpimgwrap"><img class="bpimg-el" data-bpimg="${bpEsc(p.id + '|' + side + '|-1')}" alt=""></div>`
-      + `<div class="bpimgacts"><button class="bpbtn mini" data-bpact="replace" data-part="-1">${esc(QI18N.t('be.change_img'))}</button>`
-      + `<button class="bpbtn mini" data-bpact="download" data-part="-1">${esc(QI18N.t('be.download_orig'))}</button>`
-      + (hasRepl ? `<button class="bpbtn mini" data-bpact="revert" data-part="-1">${esc(QI18N.t('be.revert_orig'))}</button>` : '')
+      + `<div class="bpimgacts"><button class="btn sm" data-bpact="replace" data-part="-1">${esc(QI18N.t('be.change_img'))}</button>`
+      + `<button class="btn sm" data-bpact="download" data-part="-1">${esc(QI18N.t('be.download_orig'))}</button>`
+      + (hasRepl ? `<button class="btn sm" data-bpact="revert" data-part="-1">${esc(QI18N.t('be.revert_orig'))}</button>` : '')
       + `</div></div>`;
   }
   if(kind === 'binary'){
     return head + `<div class="bpexec-hint">${esc(QI18N.t('be.bin_hint'))}</div>`
-      + `<div class="bpimgacts"><button class="bpbtn mini" data-bpact="replace" data-part="-1">${esc(QI18N.t('be.change_file'))}</button>`
-      + `<button class="bpbtn mini" data-bpact="download" data-part="-1">${esc(QI18N.t('be.download'))}</button>`
-      + (hasRepl ? `<button class="bpbtn mini" data-bpact="revert" data-part="-1">${esc(QI18N.t('fa.restore'))}</button>` : '')
+      + `<div class="bpimgacts"><button class="btn sm" data-bpact="replace" data-part="-1">${esc(QI18N.t('be.change_file'))}</button>`
+      + `<button class="btn sm" data-bpact="download" data-part="-1">${esc(QI18N.t('be.download'))}</button>`
+      + (hasRepl ? `<button class="btn sm" data-bpact="revert" data-part="-1">${esc(QI18N.t('fa.restore'))}</button>` : '')
       + `</div>`;
   }
 
@@ -130,7 +130,7 @@ function bpBodyPaneHTML(p, d){
     + types.map(t => `<option value="${t[0]}"${cur === t[0] ? ' selected' : ''}>${t[1]}</option>`).join('')
     + `</select><span class="edx-acts" id="bpBodyActs"></span></div>`;
   if(!d.bodyLoaded){
-    return head + sel + `<div class="bpbodyload"><button class="bpbtn" data-bpact="load">${esc(QI18N.t('be.load_body_btn', { size: bpFmtSize(size) }))}</button>`
+    return head + sel + `<div class="bpbodyload"><button class="btn" data-bpact="load">${esc(QI18N.t('be.load_body_btn', { size: bpFmtSize(size) }))}</button>`
       + `<span class="bpexec-hint">${esc(QI18N.t('be.big_body_hint'))}</span></div>`;
   }
   if(p.phase === 'request' && cur === 'form'){
@@ -147,7 +147,7 @@ function bpRawPaneHTML(p, d){
   if(kind === 'multipart' || kind === 'binary' || kind === 'image'){
     const note = `<div class="bpexec-hint">${esc(QI18N.t('be.raw_ro_hint'))}</div>`;
     if(!d.rawLoaded){
-      return note + `<div class="bpbodyload"><button class="bpbtn" data-bpact="load-raw">${esc(QI18N.t('be.load_raw_btn', { size: bpFmtSize(size) }))}</button></div>`;
+      return note + `<div class="bpbodyload"><button class="btn" data-bpact="load-raw">${esc(QI18N.t('be.load_raw_btn', { size: bpFmtSize(size) }))}</button></div>`;
     }
     const raw = d.rawText || '';
     let rawHtml = bpEsc(raw);
@@ -160,7 +160,7 @@ function bpRawPaneHTML(p, d){
     return note + `<pre class="bpedit bpraw" id="bpRawView">${rawHtml}</pre>`;
   }
   if(!d.bodyLoaded){
-    return `<div class="bpbodyload"><button class="bpbtn" data-bpact="load">${esc(QI18N.t('be.load_body_btn', { size: bpFmtSize(size) }))}</button></div>`;
+    return `<div class="bpbodyload"><button class="btn" data-bpact="load">${esc(QI18N.t('be.load_body_btn', { size: bpFmtSize(size) }))}</button></div>`;
   }
   const txt = d.phase === 'response' ? (d.respBody || '') : (d.reqBody || '');
   return `<textarea class="bpedit" id="bpBodyEdit" spellcheck="false">${bpEsc(txt)}</textarea>`;
@@ -879,8 +879,8 @@ function ensureBpJsonDlg(){
     + '<div class="rpd-foot">'
     +   '<span class="bp-json-hint">' + esc(QI18N.t('be.json_apply_hint')) + '</span>'
     +   '<span class="spacer"></span>'
-    +   '<button type="button" class="bpbtn" id="bpJsonCancel">' + esc(QI18N.t('common.cancel')) + '</button>'
-    +   '<button type="button" class="bpbtn pri" id="bpJsonApply">' + esc(QI18N.t('common.apply')) + '</button>'
+    +   '<button type="button" class="btn" id="bpJsonCancel">' + esc(QI18N.t('common.cancel')) + '</button>'
+    +   '<button type="button" class="btn primary" id="bpJsonApply">' + esc(QI18N.t('common.apply')) + '</button>'
     + '</div>';
 
   document.body.appendChild(ov);

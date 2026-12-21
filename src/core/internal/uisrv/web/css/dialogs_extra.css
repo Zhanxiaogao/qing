@@ -3,7 +3,6 @@
 .bpbodyhead{display:flex;align-items:center;gap:8px;margin:0 0 10px;font-size:var(--fs-1);color:var(--fg3);flex-wrap:wrap}
 .bpbodyhead .bpkind{color:var(--fg);font-weight:600}
 .bpbodyhead .bprepl{color:var(--orange)}
-.bpbtn.mini{padding:2px 8px;font-size:var(--fs-1);border-radius:var(--r-sm)}
 .bpparts{display:flex;flex-direction:column;gap:8px}
 .bppart{border:1px solid var(--hairline);border-radius:var(--r-lg);padding:8px 10px;background:var(--bg2)}
 .bppart-hd{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:var(--fs-1)}
@@ -91,7 +90,6 @@ body.aiwin .ai-top{gap:8px;padding:0 10px 0 12px}
 .ai-ctxlist .ai-chips{border:0;background:transparent;padding:8px 10px 2px;flex-wrap:wrap;max-height:112px;overflow-y:auto}
 .ai-ctxbar{display:flex;align-items:center;gap:8px;padding:0 10px 8px;font-size:var(--fs-1);color:var(--fg3)}
 .ai-ctxbar .sp{flex:1}
-.ai-ctxbar .ai-btn{font-size:var(--fs-1);padding:1px 8px;height:24px}
 
 /* 聊天区：居中 820；助手正文无气泡 */
 body.aiwin #aiChat{flex:1;min-height:0;overflow:auto;padding:18px max(16px,calc((100% - 820px)/2));display:flex;flex-direction:column;gap:12px}
@@ -115,11 +113,13 @@ body.aiwin .ai-composer{position:relative;padding:0 max(16px,calc((100% - 820px)
 .ai-box:focus-within{border-color:var(--accent);box-shadow:var(--ring)}
 body.aiwin .ai-composer textarea{width:100%;min-height:40px;max-height:200px;resize:none;background:transparent;border:0;border-radius:var(--r-lg);
   color:var(--fg);padding:6px 8px;font-size:var(--fs-2);font-family:inherit;outline:none;line-height:1.55;overflow-y:auto}
-body.aiwin .ai-ctrl{padding:2px 0 0;gap:6px;flex-wrap:nowrap}
+body.aiwin .ai-ctrl{padding:2px 0 0;gap:6px}
+.ai-ctrl-grp{display:inline-flex;align-items:center;gap:4px;flex:0 0 auto;min-width:0}
+.ai-ctrl-grp[hidden]{display:none}
 body.aiwin .ai-ctrl .ai-sel{height:26px;padding:0 6px;font-size:var(--fs-1);max-width:200px}
+body.aiwin .ai-ctrl .qsel-btn.qsel-btn.ai-sel{height:26px;padding:0 6px;font-size:var(--fs-1);min-width:72px;max-width:200px}
 body.aiwin .ai-ctrl .ai-lbl{font-size:var(--fs-1);flex:none}
-body.aiwin .ai-ctrl .ai-btn{height:24px;padding:0 9px;font-size:var(--fs-1)}
-.ai-modelbtn{max-width:260px;border:1px solid var(--line);background:var(--bg);
+.ai-modelbtn{display:inline-flex;align-items:center;gap:5px;height:24px;padding:0 8px;border-radius:var(--r-md);font-size:var(--fs-1);color:var(--fg);cursor:pointer;box-sizing:border-box;min-width:0;flex:0 1 auto;max-width:260px;border:1px solid var(--line);background:var(--bg);
   transition:border-color var(--m-micro) var(--ease-enter),background-color var(--m-micro) var(--ease-enter),color var(--m-micro) var(--ease-enter),box-shadow var(--m-micro) var(--ease-enter)}
 .ai-modelbtn:hover{border-color:var(--hb);background-color:var(--hover);color:var(--fg)}
 .ai-modelbtn:active{background-color:var(--btn-press)}
@@ -201,7 +201,6 @@ body.motion-reduced .ai-pend{transition:none}
 .amp-add{display:flex;gap:6px;padding:8px;border-top:1px solid var(--qm-div);flex:none;align-items:center}
 .amp-add input{flex:1;min-width:0;height:28px;padding:0 8px;border:1px solid var(--line);border-radius:7px;background:var(--bg2);color:var(--fg);font:inherit;font-size:var(--fs-1);outline:none}
 .amp-add input:focus{border-color:var(--accent)}
-.amp-add .ai-btn{height:28px;font-size:var(--fs-1)}
 
 /* 历史：**左侧停靠栏**
    打开时 #aiPage 让出同宽左内边距 ⇒ 聊天区与输入框整体收窄（居中 820 列随容器重算），
@@ -223,7 +222,6 @@ body.aiwin .ai-hist[hidden]{display:none}
 /* 抽屉头部在 340px 宽里要放得下：标签不换行、按钮紧凑（否则「历史」会被压成两行） */
 body.aiwin .ai-hist-top{gap:6px}
 body.aiwin .ai-hist-top .ai-hist-lbl{flex:none;white-space:nowrap}
-body.aiwin .ai-hist-top .ai-btn{font-size:var(--fs-1);padding:2px 6px;height:24px}
 body.aiwin .ai-hist-list{padding:8px;gap:6px}
 body.aiwin .ai-hist-item{background:var(--glass-card-bg, var(--bg2));border-color:var(--glass-div, var(--line))}
 .ai-hist-del{margin-left:auto;border:0;background:transparent;color:var(--fg3);cursor:pointer;font-size:var(--fs-1);padding:0 4px;border-radius:var(--r-xs)}
@@ -301,7 +299,7 @@ body.aiwin .ai-hist-item{background:var(--glass-card-bg, var(--bg2));border-colo
   ::view-transition-new(root){z-index:2}
 
   /* ---- 控件色值微过渡：仅动色值/边框，禁止交互缩放防像素抖动 ---- */
-  .btn,.bpbtn,.qicon,.tb,.pill-capture,.theme-btn,.acc-sw,
+  .btn,.qicon,.tb,.pill-capture,.theme-btn,.acc-sw,
   .work-head button,.hh-icon,.det-more,.det-close,.ai-hist-del,.amp-refresh,.amp-gact,.ai-upchip,.ai-pf-hd,.det-status .sbtn{
     transition:background-color var(--m-micro) var(--ease-enter),border-color var(--m-micro) var(--ease-enter),
       color var(--m-micro) var(--ease-enter);
@@ -461,8 +459,8 @@ body.aiwin .ai-hist-item{background:var(--glass-card-bg, var(--bg2));border-colo
     display:inline-flex;align-items:center;gap:7px;
   }
 
-  /* 工作台右侧打勾入场微弹 */
-  .work-item .wi-check .wi-ck-ico{animation:qmCheckPop var(--m-fast) var(--ease-spring) both}
+  /* 工作台右侧打勾入场微弹：仅新勾选条目挂 .wi-ck-pop，避免多选或邻组刷新时已选对勾重播闪烁 */
+  .wi-check .wi-ck-ico.wi-ck-pop{animation:qmCheckPop var(--m-fast) var(--ease-spring) both}
 
   /* 菜单 / 下拉 / 弹窗 / 遮罩的开合改用过渡，统一写在下文「浮层开合 · 过渡版」（不再在这里挂入场关键帧）。
      居中弹窗在独立全窗编辑形态（重写 / 断点详情）没有居中位移，那边的规则带 body:not(.rewriteeditwin) 等限定。 */
@@ -499,6 +497,7 @@ body.aiwin .ai-hist-item{background:var(--glass-card-bg, var(--bg2));border-colo
   .wb-leave{overflow:hidden;pointer-events:none;animation:wbItemOut var(--m-fast) var(--ease-exit) forwards}
   .listtabs .ltab.ltab-enter{animation:qmTabIn var(--m-fast) var(--ease-enter) backwards}
   .listtabs .ltab.ltab-leave{overflow:hidden;pointer-events:none;animation:qmTabOut var(--m-micro) var(--ease-exit) forwards}
+  .listtabs .ltab.ltab-leave .lt-label{text-overflow:clip}
   .win-page.open{transition:opacity var(--m-page) var(--ease-enter),transform var(--m-page) var(--ease-enter)}
   @starting-style{.win-page.open{opacity:0;transform:translate3d(0,5px,0)}}
 
@@ -788,6 +787,7 @@ body.aiwin .ai-hist-item{background:var(--glass-card-bg, var(--bg2));border-colo
   body.motion-reduced .rwtable tr.frow,
   body.motion-reduced .bptable tbody tr,
   body.motion-reduced .work-item,
+  body.motion-reduced .work-leaf,
   body.motion-reduced .hist-batch,
   body.motion-reduced .ai-hist-item,
   body.motion-reduced #listPane,body.motion-reduced #flowBody.det-sink-anim,body.motion-reduced .det-edge::before,body.motion-reduced .det-splitter::before,body.motion-reduced .hist-splitter::before,body.motion-reduced #rcTip,
@@ -797,7 +797,7 @@ body.aiwin .ai-hist-item{background:var(--glass-card-bg, var(--bg2));border-colo
   body.motion-reduced .work-items,body.motion-reduced .work-items[hidden]{transition:none !important}
   body.motion-reduced .wb-enter,body.motion-reduced .wb-leave,body.motion-reduced .ltab-enter,body.motion-reduced .ltab-leave{animation:none !important}
   body.motion-reduced #rcTip{transition:none;transform:none}
-  body.motion-reduced .btn:active,body.motion-reduced .bpbtn:active,body.motion-reduced .qicon:active,body.motion-reduced .tb:active,body.motion-reduced .cert-tab:active,body.motion-reduced .qsel-btn:active,body.motion-reduced .fontpick-btn:active,body.motion-reduced .ai-modelbtn:active{transform:none}
+  body.motion-reduced .btn:active,body.motion-reduced .qicon:active,body.motion-reduced .tb:active,body.motion-reduced .cert-tab:active,body.motion-reduced .qsel-btn:active,body.motion-reduced .fontpick-btn:active,body.motion-reduced .ai-modelbtn:active{transform:none}
   body.motion-reduced :where(input[type="checkbox"]):active,
   body.motion-reduced :where(input[type="radio"]):active,
   body.motion-reduced .rwchk:active,body.motion-reduced .bpchk:active,body.motion-reduced .cchk input:active{transform:none}
@@ -816,7 +816,7 @@ body.aiwin .ai-hist-item{background:var(--glass-card-bg, var(--bg2));border-colo
   body.motion-reduced .sslradio::after{
     transform:scale(1);transition:opacity var(--m-micro) linear;
   }
-  body.motion-reduced .work-item .wi-check .wi-ck-ico{animation:qmFadeIn var(--m-micro) linear both}
+  body.motion-reduced .wi-check .wi-ck-ico.wi-ck-pop{animation:qmFadeIn var(--m-micro) linear both}
   body.motion-reduced .win-page.open{transform:none !important;transition-timing-function:linear !important}
   body.motion-reduced .workpane.pane-switching,
   body.motion-reduced .histpane.pane-switching,
@@ -838,7 +838,7 @@ body.aiwin .ai-hist-item{background:var(--glass-card-bg, var(--bg2));border-colo
     body[data-motion="system"] #aiSettingsModal .ai-set-nav-ind,
     body[data-motion="system"] #aiSettingsModal .ai-set-pane:not([hidden]),
     body[data-motion="system"] .kindbar .kind-filter-btn,
-    body[data-motion="system"] .work-item .wi-check .wi-ck-ico,
+    body[data-motion="system"] .wi-check .wi-ck-ico.wi-ck-pop,
     body[data-motion="system"] .ac-view.ac-view-fwd,
     body[data-motion="system"] .ac-view.ac-view-back,
     body[data-motion="system"] .ac-mode-box:not([hidden]),
@@ -1070,8 +1070,16 @@ input.qtime-hidden{display:none}
 .qfold > summary:hover{background:var(--hover)}
 .qfold-body{margin:4px 0 0;white-space:pre-wrap;word-break:break-all;font-family:var(--mono);font-size:var(--fs-1);color:var(--fg2);background:var(--bg2);border:1px solid var(--line);border-radius:var(--r-sm);padding:6px 8px}
 
-.qdec-bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:6px 10px;border-bottom:1px solid var(--line);font-size:var(--fs-1);background:var(--bg2)}
+.qdec-bar{display:flex;align-items:center;justify-content:space-between;gap:6px 10px;flex-wrap:wrap;padding:6px 10px;border-bottom:1px solid var(--line);font-size:var(--fs-1);background:var(--bg2)}
+.qdec-bar-info{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap;min-width:0}
+.qdec-bar-acts{display:inline-flex;align-items:center;gap:5px;flex-wrap:wrap;min-width:0}
 .qdec-bar b{color:var(--fg);font-weight:600}
+.qdec-modal{width:min(480px,calc(100vw - 40px))}
+.qdec-modal .rp-lbl{width:96px;flex:0 0 auto}
+.qdec-modal .rpd-in{flex:1 1 auto;min-width:0}
+.qdec-in-grp{flex:1 1 auto;min-width:0;display:flex;align-items:center;gap:6px}
+.qdec-in-grp .finput{flex:1 1 auto;min-width:0}
+.qdec-chk-row{gap:16px;padding-left:104px;font-size:var(--fs-1);color:var(--fg2)}
 .qdec-meta{color:var(--fg3);font-size:var(--fs-1)}
 .qdec-warn{padding:6px 12px;color:var(--orange);font-size:var(--fs-1);border-bottom:1px solid var(--line)}
 .qdec-err{padding:4px 12px;color:var(--red);font-size:var(--fs-1)}
@@ -1138,9 +1146,8 @@ input.qtime-hidden{display:none}
   outline:none;
 }
 :where(
-  .btn, .bpbtn, .cbtn, .gwd-btn, .nd-btn, .mcp-ai-btn,
-  .qicon, .mcp-copy, .det-more, .det-close, .tb, .fh-close, .ro-close, .qr-close, .redlg-x, .ai-set-close,
-  .qseg-btn, .qsel-btn, .fontpick-btn, .ai-modelbtn, .ai-set-nav-item, .ai-btn, .ai-plus,
+  .mcp-copy, .tb, .ai-set-close,
+  .qseg-btn, .qsel-btn, .fontpick-btn, .ai-modelbtn, .ai-set-nav-item,
   .theme-btn, .surface-btn, .set-nav-pill, .set-fold-all, .surface-alpha-reset, .zonefold-head,
   .toolrail .tool, .qfbtn, .det-tab, .viewtab, .subtab, .ltab, .re-tab,
   .rest-tab, .rest-env-btn, .rest-dbg-btn, .rest-proto-btn, .rest-mode-pill, .rest-tab-add,
@@ -1153,37 +1160,9 @@ input.qtime-hidden{display:none}
   box-shadow:var(--btn-ring-inset);
 }
 
-/* 1. 实体操作按钮（含主按钮按压态，杜绝按压闪灰或禁用态误触发） */
-:where(.btn.primary, .btn.pri, .bpbtn.pri, .cbtn.primary, .gwd-btn.pri, .nd-btn.ok):not(:disabled):not([aria-disabled="true"]):active{
-  background:var(--btn-pri-bg-active);
-  box-shadow:var(--btn-pri-sh-active);
-}
-:where(.btn, .bpbtn, .cbtn, .gwd-btn, .nd-btn, .mcp-ai-btn):is(:disabled, [aria-disabled="true"]):active{
-  box-shadow:none;
-}
-
 /* 2. 纯图标与幽灵按钮：贴盒透明底 + 居中 + 无外扩 3D 阴影 */
-body.aiwin .ai-ctrl .ai-plus{
-  width:28px;height:28px;min-width:28px;padding:0;border-radius:50%;
-  background:transparent;border-color:transparent;box-shadow:none;color:var(--fg2);
-}
-body.aiwin .ai-ctrl .ai-plus:hover{
-  background:var(--hover);border-color:transparent;box-shadow:none;color:var(--fg);
-}
-body.aiwin .ai-ctrl .ai-plus:active{
-  background:var(--btn-press);border-color:transparent;box-shadow:none;color:var(--fg);
-}
-#gwDlg #gwDlgX.gwd-btn{
-  width:26px;height:26px;min-width:26px;padding:0;
-  background:transparent;border-color:transparent;box-shadow:none;color:var(--fg3);border-radius:var(--r-md);
-}
-#gwDlg #gwDlgX.gwd-btn:hover{
-  background:var(--qm-hover);border-color:transparent;box-shadow:none;color:var(--fg);
-}
-#gwDlg #gwDlgX.gwd-btn:active{
-  background:var(--btn-press);border-color:transparent;box-shadow:none;color:var(--fg);
-}
-:where(.fh-close, .ro-close, .qr-close, .redlg-x, .ai-set-close, .det-more, .det-close, .fr-btn, .qd-ip-close):not(:disabled):not([aria-disabled="true"]):active{
+body.aiwin .ai-ctrl .ai-plus{border-radius:50%}
+:where(.ai-set-close, .fr-btn, .qd-ip-close):not(:disabled):not([aria-disabled="true"]):active{
   background:var(--btn-press);
   color:var(--fg);
 }

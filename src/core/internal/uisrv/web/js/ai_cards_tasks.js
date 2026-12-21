@@ -893,14 +893,24 @@ function aiReasoningFinalizeOne(st){
     st.prev.style.maxWidth = Math.ceil(prevW) + 'px';
     const startCollapse = function(){
       st.wrap.classList.add('ai-rsn-collapsing');
-      let settled = false;
-      const doneOnce = function(){
-        if(settled) return;
-        settled = true;
-        finishCollapsePreview();
-      };
-      st.prev.addEventListener('transitionend', doneOnce, { once: true });
-      setTimeout(doneOnce, mode === 'eco' ? 180 : 280);
+      const baseMs = (window.QMOTION && QMOTION.dur) ? QMOTION.dur('--m-base', 220) : 220;
+      const fallbackMs = Math.max(120, baseMs + 60);
+      if(window.QMOTION && typeof QMOTION.waitTransition === 'function'){
+        QMOTION.waitTransition(st.prev, 'max-width', fallbackMs, finishCollapsePreview);
+      } else {
+        let settled = false;
+        let timer = 0;
+        const onEnd = function(ev){
+          if(ev && (ev.target !== st.prev || ev.propertyName !== 'max-width')) return;
+          if(settled) return;
+          settled = true;
+          clearTimeout(timer);
+          st.prev.removeEventListener('transitionend', onEnd);
+          finishCollapsePreview();
+        };
+        st.prev.addEventListener('transitionend', onEnd);
+        timer = setTimeout(function(){ onEnd(null); }, fallbackMs);
+      }
     };
     if(typeof requestAnimationFrame === 'function') requestAnimationFrame(startCollapse);
     else startCollapse();
@@ -1066,7 +1076,7 @@ function aiToolCard(ev, container){
     }
     if(ev2 && ev2.failed){
       wrap.classList.add('err');
-      const btn = aiEl('button', 'ai-copybtn', 'Copy error');
+      const btn = aiEl('button', 'btn sm ai-copybtn', 'Copy error');
       btn.type = 'button';
       btn.onclick = function(e){
         e.stopPropagation();

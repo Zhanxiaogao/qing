@@ -219,6 +219,8 @@ const CHILD_TITLES = {
   upstreamwin:    { get title(){ return (window.QI18N && window.QI18N.t) ? window.QI18N.t('win.title.upstreamwin') : 'upstreamwin'; } },
   reverseproxywin:{ get title(){ return (window.QI18N && window.QI18N.t) ? window.QI18N.t('win.title.reverseproxywin') : 'reverseproxywin'; } },
   shortcutswin:   { get title(){ return (window.QI18N && window.QI18N.t) ? window.QI18N.t('win.title.shortcutswin') : 'shortcutswin'; } },
+  grpcwin:        { get title(){ return (window.QI18N && window.QI18N.t) ? window.QI18N.t('win.title.grpcwin') : 'grpcwin'; } },
+  protobufwin:    { get title(){ return (window.QI18N && window.QI18N.t) ? window.QI18N.t('win.title.protobufwin') : 'protobufwin'; } },
 };
 
 // whichChildWin 返回当前 body 上是哪个子窗口 class（没有则返回空串）。

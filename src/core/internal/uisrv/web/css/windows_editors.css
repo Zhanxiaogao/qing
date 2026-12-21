@@ -13,9 +13,12 @@
      「合计」列被挤到可视区外。所以每条分组改成**两行卡片**：
      上行 = 占比条 + 分组键 + 合计大小；下行 = 小号明细。
      这样从 170px（面板最小宽度）到任意宽都能完整显示，且不需要横向滚动。 */
-  .stats-tools{display:flex;gap:6px;padding:6px 10px;align-items:center;flex:0 0 auto;border-bottom:1px solid var(--line)}
+  .stats-tools{display:flex;flex-direction:column;gap:6px;padding:6px 10px;flex:0 0 auto;border-bottom:1px solid var(--line)}
+  .stats-tools .qsearch-wrap{display:flex;width:100%}
+  .stats-tools .stats-selects{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px;min-width:0}
+  .stats-tools .stats-selects .qsel-btn.qsel-btn{width:100%;min-width:0}
   .stats-tools .finput{padding:0 6px;font-size:var(--fs-1);height:24px}
-  .stats-tools select.finput{min-width:0;flex:0 0 auto}
+  .stats-tools select.finput{min-width:0;width:100%}
   .stats-sum{padding:6px 10px;flex:0 0 auto;border-bottom:1px solid var(--line);font-size:var(--fs-1);line-height:1.6}
   .stats-sum .ss-main{color:var(--fg2)}
   .stats-sum .ss-main b{color:var(--fg)}
@@ -39,11 +42,6 @@
   }
   .hist-head .title{font-weight:600;font-size:var(--fs-2)}
   .hist-head .count{font-size:var(--fs-1);color:var(--fg3)}
-  .hist-head .hist-clear{
-    margin-left:auto;background:transparent;border:1px solid var(--line);color:var(--fg3);
-    border-radius:var(--r-sm);padding:2px 8px;font-size:var(--fs-1);cursor:pointer;
-  }
-  .hist-head .hist-clear:hover{border-color:var(--red);color:var(--red)}
   .hist-list{flex:1;overflow:auto;padding:4px 0}
   /* 见 SPEC/ref §10 */
   #histPane .hist-head{
@@ -52,13 +50,7 @@
   .hist-head .hh-prefix{font-size:var(--fs-2);color:var(--fg3)}
   .hist-head .hh-value{font-size:var(--fs-2);color:var(--fg);margin-left:7px}
   .hist-head .hh-spacer{flex:1 1 auto}
-  .hist-head .hh-icon{
-    flex:0 0 auto;width:16px;height:16px;padding:0;background:transparent;border:none;
-    color:var(--fg3);cursor:pointer;display:flex;align-items:center;justify-content:center;
-  }
-  .hist-head .hh-icon svg{width:var(--ico-sm);height:var(--ico-sm)}
-  .hist-head .hh-icon:hover{color:var(--fg)}
-  .hist-head .hh-icon + .hh-icon{margin-left:10px}
+  .hist-head .hh-icon + .hh-icon{margin-left:4px}
   /* ---------- 历史记录：按批次展示（需求4） ---------- */
   /* 一个批次 = 一次"抓包会话"（点击暂停 / 退出应用时存档） */
   .hist-batch{position:relative;
@@ -304,14 +296,8 @@
   .sc-badge.conflict{background:var(--err-bg);color:var(--red);border:1px solid var(--err-bd)}
   .sc-row-key{display:flex;align-items:center;justify-content:flex-end;min-width:116px}
   .sc-row-acts{display:inline-flex;align-items:center;gap:4px;min-width:128px;justify-content:flex-end}
-  .sc-act-btn{
-    height:24px;padding:0 8px;border-radius:var(--r-sm);border:1px solid var(--hairline);
-    background:var(--bg2);color:var(--fg2);font-size:var(--fs-0);cursor:pointer;white-space:nowrap;
-  }
-  .sc-act-btn:hover{background:var(--hover);color:var(--fg);border-color:var(--hb)}
-  .sc-act-btn.pri{border-color:var(--accent);color:var(--accent-text);background:var(--accent-a15)}
-  .sc-act-btn.ghost{background:transparent;border-color:transparent;color:var(--fg3)}
-  .sc-act-btn.ghost:hover{background:var(--hover);color:var(--fg)}
+  .sc-act-btn.on{border-color:var(--btn-sel-bd);color:var(--btn-sel-fg);background:var(--btn-sel-bg)}
+  .sc-act-btn.on:hover{background:var(--btn-sel-bg-hover)}
   .sc-empty{padding:44px 16px;text-align:center;color:var(--fg3);font-size:var(--fs-2);display:none}
   .sc-empty.show{display:block}
   @media (max-width:720px){
@@ -439,11 +425,6 @@
   }
   .redlg-head .redlg-title{font-size:var(--fs-3);font-weight:600;color:var(--fg)}
   .redlg-head .spacer{flex:1}
-  .redlg-x{
-    width:26px;height:26px;border-radius:var(--r-sm);background:transparent;border:1px solid transparent;
-    color:var(--fg3);font-size:var(--fs-3);cursor:pointer;line-height:1;flex:0 0 auto;
-  }
-  .redlg-x:hover{background:var(--hover);color:var(--fg)}
   .redlg-body{flex:1;overflow:hidden;padding:10px 14px;display:flex;flex-direction:column;min-height:0}
   /* （需求）：弹窗正文不再外层滚动 —— 编辑器占满剩余高度并随之伸缩，
      窗口最大化/改宽高都适配（min-height 兜住小窗口，内容不会被裁）。 */
@@ -702,14 +683,7 @@
   .re-json-valwrap .re-mod-ta,
   .re-json-valwrap .ma-json-ta{flex:1 1 0;min-width:0;width:100%}
   .re-json-acts{display:inline-flex;align-items:center;gap:3px;flex:0 0 auto;padding-top:2px}
-  .re-json-btn{
-    height:24px;padding:0 6px;border-radius:var(--r-xs);
-    border:1px solid var(--btn-bd);background:var(--btn-bg);color:var(--fg2);
-    font-size:var(--fs-0);line-height:1;cursor:pointer;white-space:nowrap;font-family:inherit;
-    transition:background-color var(--m-micro) var(--ease-enter),border-color var(--m-micro) var(--ease-enter),color var(--m-micro) var(--ease-enter);
-  }
-  .re-json-btn:hover{background:var(--btn-bg-hover);border-color:var(--hb);color:var(--fg)}
-  .re-json-btn:active{background:var(--btn-bg-active)}
+  .re-json-acts .btn.sm{padding:0 7px;font-size:var(--fs-0)}
   .re-json-valwrap.is-json-err .re-mod-ta,
   .re-json-valwrap.is-json-err .ma-json-ta{border-color:var(--red)}
   .re-json-err-tip{font-size:var(--fs-0);color:var(--red);line-height:1.35;word-break:break-word}
@@ -1146,11 +1120,11 @@
   }
   body.modassistwin .da-topbar,
   body.dynassistwin .da-topbar{background:var(--surface-1, var(--bg2))}
-  .da-flow-pick{display:flex;align-items:center;gap:8px;width:100%;min-width:0;flex-wrap:nowrap}
-  .da-flow-pick .qsel-btn.qsel-btn{flex:1 1 0;min-width:120px;width:0;max-width:none;overflow:hidden;line-height:1.4}
-  .da-flow-sel{flex:1 1 0;min-width:120px;max-width:none}
+  .da-flow-pick{display:flex;align-items:center;gap:6px 8px;width:100%;min-width:0;flex-wrap:wrap}
+  .da-flow-pick .qsel-btn.qsel-btn{flex:1 1 200px;min-width:160px;width:auto;max-width:none;overflow:hidden;line-height:1.4}
+  .da-flow-sel{flex:1 1 200px;min-width:160px;max-width:none}
   .da-kw-wrap{
-    display:flex;align-items:center;width:168px;flex:0 1 180px;min-width:110px;
+    display:flex;align-items:center;flex:1 1 150px;min-width:130px;max-width:260px;
     border:1px solid var(--hairline, var(--line));border-radius:var(--r-md);
     background:var(--surface-0, var(--bg));box-sizing:border-box;
     transition:border-color var(--m-micro) var(--ease-enter),box-shadow var(--m-micro) var(--ease-enter);

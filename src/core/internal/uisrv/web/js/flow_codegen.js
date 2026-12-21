@@ -984,7 +984,6 @@ function runSelectAction(kind){
     state.selectedId = next[0] || null;
     state.selAnchor = next[0] || null;
     paintSelection(); renderDetail(); updateSelCount();
-    toast(QI18N.t('fg.inverted_n', { n: next.length }));
     return;
   }
   if(kind === 'samehost'){
@@ -998,8 +997,6 @@ function runSelectAction(kind){
     state.selectedId = hit[0] || (picked[0] && picked[0].id) || null;
     state.selAnchor = hit[0] || null;
     paintSelection(); renderDetail(); updateSelCount();
-    const tip = hosts.length === 1 ? (' (' + hosts[0] + ')') : QI18N.t('fg.same_host_multi', { n: hosts.length });
-    toast(QI18N.t('fg.selected_same_host', { n: hit.length, tip: tip }));
   }
 }
 

@@ -505,7 +505,6 @@ function resetCols(){
   colState.widths = {};                 // 同时恢复默认列宽
   sortState.key = 'id'; sortState.dir = 'desc'; // 恢复默认排序
   refreshColumns();
-  toast(QI18N.t('fcu.reset_done'));
 }
 
 // 列变化后：重绘表头 + 全量重绘列表 + 持久化
@@ -537,7 +536,7 @@ function bindMenuEvents(){
       e.stopPropagation();
       if(el.classList.contains('disabled')){ if(el.dataset.why) toast(el.dataset.why); return; }
       const k = el.getAttribute('data-reset-one');
-      if(k){ delete colState.widths[k]; refreshColumns(); toast(QI18N.t('fcu.reset_one_done')); }
+      if(k){ delete colState.widths[k]; refreshColumns(); }
       closeColMenu();
     };
   });

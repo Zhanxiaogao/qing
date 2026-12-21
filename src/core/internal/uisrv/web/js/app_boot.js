@@ -361,8 +361,10 @@
       safe(typeof initCodeTheme === 'function' ? initCodeTheme : null);
       safe(typeof syncUiFontBtn === 'function' && typeof uiFontSavedVal === 'function' ? function(){ syncUiFontBtn(uiFontSavedVal()); } : null);
       safe(typeof syncThemeButtons === 'function' ? function(){ syncThemeButtons(false); } : null);
+      safe(typeof syncAccentRow === 'function' ? syncAccentRow : null);
       safe(typeof syncSurfaceRow === 'function' ? function(){ syncSurfaceRow(document.body.getAttribute('data-surface') || 'glass', false); } : null);
       safe(typeof syncMotionButtons === 'function' ? syncMotionButtons : null);
+      safe(typeof syncOlderBtn === 'function' ? syncOlderBtn : null);
       safe(typeof window.syncSettingsDynamicLocale === 'function' ? window.syncSettingsDynamicLocale : null);
       safe(typeof window.setAiRefreshLocale === 'function' ? window.setAiRefreshLocale : null);
       safe(typeof window.setAiTaskRefreshLocale === 'function' ? window.setAiTaskRefreshLocale : null);
@@ -397,7 +399,9 @@
       safe(typeof renderScTable === 'function' ? renderScTable : null);
       safe(typeof menuCfgRefresh === 'function' ? menuCfgRefresh : null);
       safe(typeof renderCertModalOsDocs === 'function' ? renderCertModalOsDocs : null);
+      safe(typeof renderCertModalDataUI === 'function' ? renderCertModalDataUI : null);
       safe(typeof syncCertModalUI === 'function' ? syncCertModalUI : null);
+      safe(typeof window.refreshUpdateDialogLocale === 'function' ? window.refreshUpdateDialogLocale : null);
       safe(typeof renderAndroidCertState === 'function' && typeof androidCertCandidate !== 'undefined' ? function(){
         var dlg = document.getElementById('androidCertDlg');
         if(dlg && dlg.classList.contains('show')) renderAndroidCertState(androidCertCandidate);

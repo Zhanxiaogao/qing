@@ -1,6 +1,7 @@
 package uisrv
 
 import (
+	"context"
 	"encoding/json"
 	"net/http/httptest"
 	"os/exec"
@@ -29,23 +30,46 @@ func TestJavaCertImportIsolatedKeystore(t *testing.T) {
 		}
 		return path
 	}
-	check := func(path string, want bool) {
+	check := func(path string, replace bool, want bool) map[string]any {
 		t.Helper()
 		rec := httptest.NewRecorder()
-		srv.importJavaCert(rec, httptest.NewRequest("POST", "/", nil), keytool, "temporary", path)
-		var result struct {
-			OK    bool   `json:"ok"`
-			Error string `json:"error"`
-		}
+		srv.importJavaCertWithOptions(rec, httptest.NewRequest("POST", "/", nil), keytool, "temporary", path, replace)
+		var result map[string]any
 		if err := json.Unmarshal(rec.Body.Bytes(), &result); err != nil {
 			t.Fatal(err)
 		}
-		if result.OK != want {
-			t.Fatalf("ok=%v error=%s", result.OK, result.Error)
+		if result["ok"] != want {
+			t.Fatalf("ok=%v want=%v body=%+v", result["ok"], want, result)
 		}
+		return result
 	}
+
 	store := newStore("seed")
-	check(store, true)
-	check(store, true)
-	check(newStore("qing-proxy-ca"), false)
+	if st, code, detail := srv.inspectJavaCertStatus(context.Background(), keytool, store); st != "not_installed" || code != "" {
+		t.Fatalf("clean store status=%q code=%q detail=%q", st, code, detail)
+	}
+	check(store, false, true)
+	if st, code, detail := srv.inspectJavaCertStatus(context.Background(), keytool, store); st != "installed" || code != "" {
+		t.Fatalf("installed store status=%q code=%q detail=%q", st, code, detail)
+	}
+	rRepeat := check(store, false, true)
+	if rRepeat["alreadyInstalled"] != true {
+		t.Fatalf("repeat import should mark alreadyInstalled=true: %+v", rRepeat)
+	}
+
+	conflictStore := newStore("qing-proxy-ca")
+	if st, code, detail := srv.inspectJavaCertStatus(context.Background(), keytool, conflictStore); st != "alias_conflict" || code != "" {
+		t.Fatalf("conflict store status=%q code=%q detail=%q", st, code, detail)
+	}
+	rConflict := check(conflictStore, false, false)
+	if rConflict["code"] != "JAVA_ALIAS_CONFLICT" {
+		t.Fatalf("conflict without replace should return JAVA_ALIAS_CONFLICT: %+v", rConflict)
+	}
+	rReplaced := check(conflictStore, true, true)
+	if rReplaced["replaced"] != true {
+		t.Fatalf("conflict with replace=true should succeed with replaced=true: %+v", rReplaced)
+	}
+	if st, code, detail := srv.inspectJavaCertStatus(context.Background(), keytool, conflictStore); st != "installed" || code != "" {
+		t.Fatalf("after replace status=%q code=%q detail=%q", st, code, detail)
+	}
 }

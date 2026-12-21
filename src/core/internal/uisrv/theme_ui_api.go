@@ -262,7 +262,8 @@ func (a *Server) handleUI(w http.ResponseWriter, r *http.Request) {
 		p == "rewriteedit" || p == "bpedit" || p == "dynassist" || p == "modassist" ||
 		// ：工具类窗口（见 cmd/desktop/toolwindows_windows.go）
 		p == "terminal" || p == "codec" || p == "devtools" ||
-		p == "ipquery" || p == "curlopt" || p == "reverseproxy" || p == "upstream" || p == "shortcuts" {
+		p == "ipquery" || p == "curlopt" || p == "reverseproxy" || p == "upstream" || p == "shortcuts" ||
+		p == "grpc" || p == "protobuf" {
 		p = "index.html"
 	}
 	if p == "index.html" {

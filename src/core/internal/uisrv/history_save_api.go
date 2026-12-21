@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"net/http"
 	"qing/core/internal/history"
+	"qing/core/internal/i18n"
 	"qing/core/internal/proxy"
 	"strings"
 	"time"
@@ -217,7 +218,7 @@ func (a *Server) handleHistorySave(w http.ResponseWriter, r *http.Request) {
 // 表示落盘失败（磁盘不可用等）—— 调用方照常继续退出链，不得因此挂死退出。
 func (a *Server) FlushHistoryNow(reason string) (*history.SaveResult, error) {
 	if a.hist == nil || a.hist.Dir() == "" {
-		return nil, errors.New("历史记录目录不可用")
+		return nil, errors.New(i18n.TActive(i18n.KeyCoreErrHistoryDirUnavailable))
 	}
 	// 无痕模式：退出链的兜底落盘同样跳过 —— 否则「无痕」只在
 	// 定时保存里生效、退出时又被写进历史，语义自相矛盾。
@@ -407,23 +408,27 @@ func (a *Server) handleHistoryConfig(w http.ResponseWriter, r *http.Request) {
 			// （用户定板）：历史目录已并入「保存路径」，不再是独立设置项。
 			// 拒绝而非静默忽略 —— 界面若还留着旧入口，必须给出明确去处。
 			writeJSON(w, http.StatusBadRequest, map[string]string{
-				"error": "历史目录已并入「保存路径」，请在设置 → 保存路径中修改（改后历史会自动迁移）",
+				"error": a.tReq(r, i18n.KeyCoreErrHistoryDirMerged),
 			})
 			return
 		}
 		a.cfgMu.Lock()
 		removed := 0
-		if in.RetentionDays != nil {
-			d := *in.RetentionDays
-			if d < 0 {
-				d = 0
+		hasRetention := in.RetentionDays != nil
+		retentionDays := 0
+		if hasRetention {
+			retentionDays = *in.RetentionDays
+			if retentionDays < 0 {
+				retentionDays = 0
 			}
-			a.cfg.HistoryRetentionDays = d
+			a.cfg.HistoryRetentionDays = retentionDays
 			a.historyRetentionExplicit = true
-			a.hist.SetRetention(d)
-			removed, _ = a.hist.PurgeExpired(d)
 		}
 		a.cfgMu.Unlock()
+		if hasRetention {
+			a.hist.SetRetention(retentionDays)
+			removed, _ = a.hist.PurgeExpired(retentionDays)
+		}
 		a.saveConfig()
 		writeJSON(w, http.StatusOK, map[string]any{
 			"dir":           a.hist.Dir(),

@@ -28,6 +28,7 @@ import (
 	"time"
 
 	"qing/core/internal/ai"
+	"qing/core/internal/i18n"
 	"qing/core/internal/proxy"
 )
 
@@ -103,7 +104,7 @@ func newHistoryID() string {
 func (a *Server) deleteAIHistoryRecord(day, id string) (bool, error) {
 	p := a.aiHistoryFile(day)
 	if p == "" {
-		return false, fmt.Errorf("没有配置目录")
+		return false, fmt.Errorf("%s", i18n.T(a.EffectiveLocale(), i18n.KeyCoreErrNoConfigDir))
 	}
 	data, err := os.ReadFile(p)
 	if err != nil {
@@ -270,13 +271,13 @@ func (a *Server) handleAIHistoryImage(w http.ResponseWriter, r *http.Request) {
 	day := strings.TrimSpace(q.Get("date"))
 	name := strings.TrimSpace(q.Get("name"))
 	if !reHistImageDate.MatchString(day) || !reHistImageName.MatchString(name) {
-		http.Error(w, "非法参数", http.StatusBadRequest)
+		http.Error(w, a.tReq(r, i18n.KeyCoreErrInvalidParams), http.StatusBadRequest)
 		return
 	}
 	p := filepath.Join(a.aiHistoryImageDir(day), name)
 	data, err := os.ReadFile(p)
 	if err != nil {
-		http.Error(w, "图片不存在（可能已被清理）", http.StatusNotFound)
+		http.Error(w, a.tReq(r, i18n.KeyCoreErrImageNotFound), http.StatusNotFound)
 		return
 	}
 	w.Header().Set("Content-Type", mimeOfImageName(name))
@@ -323,7 +324,7 @@ func (a *Server) handleAIHistory(w http.ResponseWriter, r *http.Request) {
 				return
 			}
 			if !ok {
-				http.Error(w, "记录不存在（可能已被删除）", http.StatusNotFound)
+				http.Error(w, a.tReq(r, i18n.KeyCoreErrRecordNotFound), http.StatusNotFound)
 				return
 			}
 			writeJSON(w, 200, map[string]string{"status": "ok", "deleted": id})
@@ -331,7 +332,7 @@ func (a *Server) handleAIHistory(w http.ResponseWriter, r *http.Request) {
 		}
 		dir := a.aiHistoryDir()
 		if dir == "" {
-			http.Error(w, "没有配置目录", http.StatusBadRequest)
+			http.Error(w, a.tReq(r, i18n.KeyCoreErrNoConfigDir), http.StatusBadRequest)
 			return
 		}
 		if day == "" || day == "all" {
