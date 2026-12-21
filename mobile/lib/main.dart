@@ -207,6 +207,7 @@ class _MainShell extends StatefulWidget {
 
 class _MainShellState extends State<_MainShell> {
   int _tabIndex = 0;
+  bool _navDragging = false;
 
   void _switchTab(int idx) {
     if (idx == _tabIndex) return;
@@ -223,6 +224,7 @@ class _MainShellState extends State<_MainShell> {
         extendBody: true,
         body: _SmoothIndexedTabs(
           index: _tabIndex,
+          animateTransition: !_navDragging,
           children: [
             CaptureListPage(
               ctrl: widget.captureCtrl,
@@ -253,6 +255,7 @@ class _MainShellState extends State<_MainShell> {
             return GlassFloatingNavBar(
               selectedIndex: _tabIndex,
               onSelected: _switchTab,
+              onDragStateChanged: (dragging) => _navDragging = dragging,
               items: [
                 GlassNavItem(
                   icon: Icons.radar_outlined,
@@ -290,13 +293,15 @@ class _MainShellState extends State<_MainShell> {
   }
 }
 
-/// 保持各 Tab 页面状态存活的同时提供轻盈的切换淡入与微缩放动效。
+/// 保持各 Tab 页面状态存活的同时提供点击淡入动效；拖拽连切时跳过淡入防止闪暗。
 class _SmoothIndexedTabs extends StatefulWidget {
   final int index;
+  final bool animateTransition;
   final List<Widget> children;
 
   const _SmoothIndexedTabs({
     required this.index,
+    this.animateTransition = true,
     required this.children,
   });
 
@@ -314,7 +319,7 @@ class _SmoothIndexedTabsState extends State<_SmoothIndexedTabs>
     super.initState();
     _anim = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 190),
+      duration: const Duration(milliseconds: 170),
       value: 1.0,
     );
     _fade = CurvedAnimation(parent: _anim, curve: Curves.easeOutCubic);
@@ -324,7 +329,11 @@ class _SmoothIndexedTabsState extends State<_SmoothIndexedTabs>
   void didUpdateWidget(covariant _SmoothIndexedTabs oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.index != widget.index) {
-      _anim.forward(from: 0.72);
+      if (widget.animateTransition) {
+        _anim.forward(from: 0.78);
+      } else {
+        _anim.value = 1.0;
+      }
     }
   }
 

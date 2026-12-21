@@ -348,15 +348,106 @@ void main() {
       await tester.pump();
       expect(currentMode, 'adb');
 
-      // 验证 GlassFloatingNavBar 不再使用过冲曲线 easeOutBack
-      final navAlign = tester.widget<AnimatedAlign>(
-        find.descendant(
-          of: find.byType(GlassFloatingNavBar),
-          matching: find.byType(AnimatedAlign),
-        ),
-      );
-      expect(navAlign.curve, Curves.easeOutCubic);
-      expect(navAlign.alignment, isA<AlignmentDirectional>());
+      // 验证点击切换与弹簧收敛稳健无越界裁剪异常
+      await tester.tap(find.text('Settings'));
+      await tester.pumpAndSettle();
+      expect(currentNav, 1);
+
+      await tester.tap(find.text('Capture'));
+      await tester.pumpAndSettle();
+      expect(currentNav, 0);
     });
+
+    testWidgets(
+      'GlassFloatingNavBar 支持长按浮起拖拽实时切换、边缘阻尼回弹、角标与长语种标签',
+      (tester) async {
+        final dragStates = <bool>[];
+        final switchedHistory = <int>[];
+        int currentNav = 0;
+
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: buildQingTheme(kDefaultAccentColor, Brightness.dark),
+            home: StatefulBuilder(
+              builder: (context, setState) => Scaffold(
+                extendBody: true,
+                body: const SizedBox.expand(),
+                bottomNavigationBar: GlassFloatingNavBar(
+                  selectedIndex: currentNav,
+                  onDragStateChanged: dragStates.add,
+                  onSelected: (idx) {
+                    switchedHistory.add(idx);
+                    setState(() => currentNav = idx);
+                  },
+                  items: const [
+                    GlassNavItem(
+                      icon: Icons.radar_outlined,
+                      selectedIcon: Icons.radar_rounded,
+                      label: 'キャプチャ',
+                    ),
+                    GlassNavItem(
+                      icon: Icons.construction_outlined,
+                      selectedIcon: Icons.construction_rounded,
+                      label: 'ツール',
+                      badgeCount: 12,
+                    ),
+                    GlassNavItem(
+                      icon: Icons.desktop_windows_outlined,
+                      selectedIcon: Icons.desktop_windows_rounded,
+                      label: '連携',
+                    ),
+                    GlassNavItem(
+                      icon: Icons.verified_user_outlined,
+                      selectedIcon: Icons.verified_user_rounded,
+                      label: '証明書',
+                    ),
+                    GlassNavItem(
+                      icon: Icons.settings_outlined,
+                      selectedIcon: Icons.settings_rounded,
+                      label: '設定',
+                      showDot: true,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.text('12'), findsOneWidget);
+
+        // 1. 长按非当前选中 Tab（第 4 个：証明書），触发浮起并直接切至该页
+        final certCenter = tester.getCenter(find.text('証明書'));
+        final holdGesture = await tester.startGesture(certCenter);
+        await tester.pump(const Duration(milliseconds: 170));
+        expect(dragStates, contains(true));
+        expect(currentNav, 3);
+
+        // 2. 按住状态下先向右下轻微纵向偏离并拖至最末项并越过右边缘，验证实时跟手与边缘橡皮筋回弹
+        final settingsCenter = tester.getCenter(find.text('設定'));
+        await holdGesture.moveTo(Offset(settingsCenter.dx + 40, settingsCenter.dy - 14));
+        await tester.pump(const Duration(milliseconds: 32));
+        expect(currentNav, 4);
+
+        // 3. 持续向左滑回第 2 项（ツール），验证跨格实时切换
+        final toolsCenter = tester.getCenter(find.text('ツール'));
+        await holdGesture.moveTo(Offset(toolsCenter.dx, toolsCenter.dy + 12));
+        await tester.pump(const Duration(milliseconds: 32));
+        expect(currentNav, 1);
+
+        // 4. 松手后弹簧收敛并通知结束拖拽
+        await holdGesture.up();
+        await tester.pumpAndSettle();
+        expect(dragStates.last, isFalse);
+        expect(currentNav, 1);
+        expect(switchedHistory, containsAllInOrder([3, 4, 1]));
+
+        // 5. 快速点击切回首项
+        await tester.tap(find.text('キャプチャ'));
+        await tester.pumpAndSettle();
+        expect(currentNav, 0);
+      },
+    );
   });
 }
