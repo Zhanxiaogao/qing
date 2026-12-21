@@ -74,6 +74,14 @@
     <string name="main_err_sys_cert_launch">启动系统证书安装失败</string>
     <string name="main_err_unsupported_install">不支持的安装方式: %1$s</string>
     <string name="main_err_unsupported_license">不支持的许可文件</string>
+    <string name="main_err_upd_all_sources">无法连接更新源（%1$s），可切换线路或直接前往 Releases 页面查看</string>
+    <string name="main_err_upd_dl_all_failed">全部下载线路均失败：%1$s</string>
+    <string name="main_err_upd_dl_cancelled">下载已取消</string>
+    <string name="main_err_upd_install_failed">启动系统安装器失败：%1$s</string>
+    <string name="main_err_upd_install_perm">请在系统设置中允许 Qing 安装未知应用，授权返回后将自动继续安装</string>
+    <string name="main_err_upd_invalid_mirror">自定义镜像前缀必须为有效的公网 HTTPS 地址（不支持本机或内网地址）</string>
+    <string name="main_err_upd_missing_sha">该安装包缺少 SHA256 校验值，已禁止通过加速源下载，请使用浏览器打开官方原链</string>
+    <string name="main_err_upd_sha_mismatch">SHA256 校验未通过，已自动删除异常安装包</string>
     <string name="main_err_user_cert_timeout">用户证书安装超时</string>
     <string name="main_err_vpn_cancelled">用户取消了 VPN 抓包授权</string>
     <string name="main_err_write_downloads_cached">写入下载目录失败，已暂存至 %1$s</string>

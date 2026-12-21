@@ -26,6 +26,7 @@
   "desktop.fx.bypass_hosts": "Bypass SSL for Selected Domains",
   "desktop.fx.click_add_val": "Click to add value",
   "desktop.fx.client_addr": "Client Address",
+  "desktop.fx.client_ip": "Client IP",
   "desktop.fx.codegen": "Generate Code",
   "desktop.fx.copy_curl": "Copy cURL",
   "desktop.fx.core_offline_export": "Core is offline; cannot export",

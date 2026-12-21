@@ -469,6 +469,12 @@ abstract class AppLocalizations {
   /// **'发行产物（未匹配到当前架构专属包）'**
   String get aboutAllDownloads;
 
+  /// 保存自定义反代并重新检查按钮
+  ///
+  /// In zh, this message translates to:
+  /// **'应用并重试'**
+  String get aboutApplyRecheck;
+
   /// No description provided for @aboutAutoCheckSub.
   ///
   /// In zh, this message translates to:
@@ -480,6 +486,12 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'启动时自动检查更新'**
   String get aboutAutoCheckTitle;
+
+  /// 通过浏览器下载按钮
+  ///
+  /// In zh, this message translates to:
+  /// **'浏览器'**
+  String get aboutBrowserDlBtn;
 
   /// No description provided for @aboutCannotOpenBrowser.
   ///
@@ -559,6 +571,12 @@ abstract class AppLocalizations {
   /// **'复制环境'**
   String get aboutCopyEnvShort;
 
+  /// 自定义反代前缀输入框提示
+  ///
+  /// In zh, this message translates to:
+  /// **'输入自定义镜像前缀（以 / 结尾）'**
+  String get aboutCustomMirrorHint;
+
   /// No description provided for @aboutDevBuildBadge.
   ///
   /// In zh, this message translates to:
@@ -570,6 +588,54 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'当前为开发构建，最新正式版 {ver}'**
   String aboutDevBuildLatest(String ver);
+
+  /// 当前下载尝试线路
+  ///
+  /// In zh, this message translates to:
+  /// **'线路 {cur}/{total} · {src}'**
+  String aboutDlAttempt(int cur, int total, String src);
+
+  /// 取消下载按钮
+  ///
+  /// In zh, this message translates to:
+  /// **'取消下载'**
+  String get aboutDlCancelBtn;
+
+  /// 下载并校验完成
+  ///
+  /// In zh, this message translates to:
+  /// **'SHA256 校验通过，可立即安装'**
+  String get aboutDlDoneVerified;
+
+  /// 带总大小的下载进度文案
+  ///
+  /// In zh, this message translates to:
+  /// **'下载中 {pct}%（{done} / {total} · {speed}）'**
+  String aboutDlProgress(int pct, String done, String total, String speed);
+
+  /// 无总大小的下载进度文案
+  ///
+  /// In zh, this message translates to:
+  /// **'下载中 {done}（{speed}）'**
+  String aboutDlProgressNosize(String done, String speed);
+
+  /// 复用缓存已校验 APK
+  ///
+  /// In zh, this message translates to:
+  /// **'已复用本地缓存中校验通过的安装包'**
+  String get aboutDlReused;
+
+  /// 正在连接下载源提示
+  ///
+  /// In zh, this message translates to:
+  /// **'正在连接下载源…'**
+  String get aboutDlStarting;
+
+  /// 正在校验 SHA256
+  ///
+  /// In zh, this message translates to:
+  /// **'正在校验 SHA256…'**
+  String get aboutDlVerifying;
 
   /// No description provided for @aboutDownloadBtn.
   ///
@@ -636,6 +702,18 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'已忽略版本 {ver}'**
   String aboutIgnoredVerTitle(String ver);
+
+  /// 应用内下载并校验安装按钮
+  ///
+  /// In zh, this message translates to:
+  /// **'下载安装'**
+  String get aboutInappDlBtn;
+
+  /// 校验通过后立即安装按钮
+  ///
+  /// In zh, this message translates to:
+  /// **'立即安装'**
+  String get aboutInstallNowBtn;
 
   /// No description provided for @aboutLastCheck.
   ///
@@ -787,6 +865,12 @@ abstract class AppLocalizations {
   /// **'无法调用系统浏览器，已将链接复制到剪贴板'**
   String get aboutNoBrowserCopied;
 
+  /// 打开国内镜像发布页按钮
+  ///
+  /// In zh, this message translates to:
+  /// **'国内镜像页'**
+  String get aboutOpenCnReleases;
+
   /// No description provided for @aboutOpenIssuesDirect.
   ///
   /// In zh, this message translates to:
@@ -798,6 +882,12 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'前往问题与建议模板选择页'**
   String get aboutOpenIssuesDirectSub;
+
+  /// 打开官方原链按钮
+  ///
+  /// In zh, this message translates to:
+  /// **'打开官方原链'**
+  String get aboutOpenOfficialBtn;
 
   /// No description provided for @aboutOpenReleaseOne.
   ///
@@ -835,11 +925,35 @@ abstract class AppLocalizations {
   /// **'最新 {tag}'**
   String aboutPillLatest(String tag);
 
+  /// 直连胶囊
+  ///
+  /// In zh, this message translates to:
+  /// **'直连'**
+  String get aboutPillProxyDirect;
+
+  /// 通过系统代理胶囊
+  ///
+  /// In zh, this message translates to:
+  /// **'系统代理'**
+  String get aboutPillProxySystem;
+
+  /// 通过二级代理胶囊
+  ///
+  /// In zh, this message translates to:
+  /// **'二级代理'**
+  String get aboutPillProxyUpstream;
+
   /// No description provided for @aboutPillPublished.
   ///
   /// In zh, this message translates to:
   /// **'发布 {date}'**
   String aboutPillPublished(String date);
+
+  /// 命中更新源胶囊
+  ///
+  /// In zh, this message translates to:
+  /// **'来源 {src}'**
+  String aboutPillSource(String src);
 
   /// No description provided for @aboutPrivDiscBody.
   ///
@@ -934,7 +1048,7 @@ abstract class AppLocalizations {
   /// No description provided for @aboutRecDownloads.
   ///
   /// In zh, this message translates to:
-  /// **'推荐下载（已匹配当前设备架构，通过浏览器下载）'**
+  /// **'推荐下载（已匹配当前设备架构）'**
   String get aboutRecDownloads;
 
   /// No description provided for @aboutRecheck.
@@ -966,6 +1080,96 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'查看全部历史版本、校验和与多平台安装包'**
   String get aboutReleasesSub;
+
+  /// SHA256 已校验徽标
+  ///
+  /// In zh, this message translates to:
+  /// **'SHA256 已校验'**
+  String get aboutShaVerifiedBadge;
+
+  /// 移动端更新源标签
+  ///
+  /// In zh, this message translates to:
+  /// **'更新源'**
+  String get aboutSourceLabel;
+
+  /// 更新源模式：自动
+  ///
+  /// In zh, this message translates to:
+  /// **'自动'**
+  String get aboutSrcAuto;
+
+  /// 更新源模式：国内加速
+  ///
+  /// In zh, this message translates to:
+  /// **'国内加速'**
+  String get aboutSrcCn;
+
+  /// 更新源模式：自定义反代
+  ///
+  /// In zh, this message translates to:
+  /// **'自定义'**
+  String get aboutSrcCustom;
+
+  /// 更新源模式：GitHub 直连
+  ///
+  /// In zh, this message translates to:
+  /// **'GitHub 直连'**
+  String get aboutSrcGithub;
+
+  /// 更新源名称：CNB 国内直链
+  ///
+  /// In zh, this message translates to:
+  /// **'CNB 国内直链'**
+  String get aboutSrcNameCnb;
+
+  /// 更新源名称：自定义反代
+  ///
+  /// In zh, this message translates to:
+  /// **'自定义镜像'**
+  String get aboutSrcNameCustom;
+
+  /// 更新源名称：GitHub 原链
+  ///
+  /// In zh, this message translates to:
+  /// **'GitHub 原链'**
+  String get aboutSrcNameGithub;
+
+  /// 更新源名称：GitHub API
+  ///
+  /// In zh, this message translates to:
+  /// **'GitHub API'**
+  String get aboutSrcNameGithubApi;
+
+  /// 更新源名称：GitHub Raw
+  ///
+  /// In zh, this message translates to:
+  /// **'GitHub Raw'**
+  String get aboutSrcNameGithubRaw;
+
+  /// 更新源名称：jsDelivr CDN
+  ///
+  /// In zh, this message translates to:
+  /// **'国内 CDN (jsDelivr)'**
+  String get aboutSrcNameJsdelivrCdn;
+
+  /// 更新源名称：Fastly CDN
+  ///
+  /// In zh, this message translates to:
+  /// **'国内 CDN (Fastly)'**
+  String get aboutSrcNameJsdelivrFastly;
+
+  /// 更新源名称：公益加速镜像
+  ///
+  /// In zh, this message translates to:
+  /// **'公益加速镜像'**
+  String get aboutSrcNameMirror;
+
+  /// 更新源名称：GitHub Pages
+  ///
+  /// In zh, this message translates to:
+  /// **'GitHub Pages'**
+  String get aboutSrcNamePages;
 
   /// No description provided for @aboutTitle.
   ///
@@ -1008,6 +1212,18 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'本机单体'**
   String get aboutValLocalStandalone;
+
+  /// 移动端已是最新版本时折叠展示当前版本更新说明的标题
+  ///
+  /// In zh, this message translates to:
+  /// **'查看当前版本更新说明'**
+  String get aboutViewCurNotes;
+
+  /// 移动端已是最新版本时折叠展示安装包列表的标题
+  ///
+  /// In zh, this message translates to:
+  /// **'重新下载 / 查看安装包（{count} 项）'**
+  String aboutViewCurPkgs(int count);
 
   /// No description provided for @aboutViewNewVer.
   ///

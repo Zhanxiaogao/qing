@@ -223,10 +223,16 @@ class AppLocalizationsKo extends AppLocalizations {
   String get aboutAllDownloads => '릴리스 파일';
 
   @override
+  String get aboutApplyRecheck => '적용 및 재시도';
+
+  @override
   String get aboutAutoCheckSub => '24시간마다 한 번 조용히 확인(배지만 표시)';
 
   @override
   String get aboutAutoCheckTitle => '시작 시 자동 업데이트 확인';
+
+  @override
+  String get aboutBrowserDlBtn => '브라우저';
 
   @override
   String get aboutCannotOpenBrowser => '브라우저를 열 수 없습니다';
@@ -273,6 +279,9 @@ class AppLocalizationsKo extends AppLocalizations {
   String get aboutCopyEnvShort => '환경 복사';
 
   @override
+  String get aboutCustomMirrorHint => '공용 HTTPS 미러 접두사 입력(/로 끝남)';
+
+  @override
   String aboutDevBuildBadge(String ver) {
     return '개발 빌드 · 최신 $ver';
   }
@@ -281,6 +290,36 @@ class AppLocalizationsKo extends AppLocalizations {
   String aboutDevBuildLatest(String ver) {
     return '개발 빌드 · 최신 릴리스 $ver';
   }
+
+  @override
+  String aboutDlAttempt(int cur, int total, String src) {
+    return '경로 $cur/$total · $src';
+  }
+
+  @override
+  String get aboutDlCancelBtn => '취소';
+
+  @override
+  String get aboutDlDoneVerified => 'SHA256 검증 완료 · 설치 준비됨';
+
+  @override
+  String aboutDlProgress(int pct, String done, String total, String speed) {
+    return '다운로드 중 $pct% ($done / $total · $speed)';
+  }
+
+  @override
+  String aboutDlProgressNosize(String done, String speed) {
+    return '다운로드 중 $done ($speed)';
+  }
+
+  @override
+  String get aboutDlReused => '앱 캐시의 검증된 APK를 재사용했습니다';
+
+  @override
+  String get aboutDlStarting => '다운로드 소스에 연결 중…';
+
+  @override
+  String get aboutDlVerifying => 'SHA256 검증 중…';
 
   @override
   String get aboutDownloadBtn => '다운로드';
@@ -320,6 +359,12 @@ class AppLocalizationsKo extends AppLocalizations {
   String aboutIgnoredVerTitle(String ver) {
     return '무시된 버전 $ver';
   }
+
+  @override
+  String get aboutInappDlBtn => '다운로드 및 설치';
+
+  @override
+  String get aboutInstallNowBtn => '지금 설치';
 
   @override
   String aboutLastCheck(String time) {
@@ -401,10 +446,16 @@ class AppLocalizationsKo extends AppLocalizations {
   String get aboutNoBrowserCopied => '브라우저를 열 수 없어 링크를 복사했습니다';
 
   @override
+  String get aboutOpenCnReleases => '중국 미러 페이지';
+
+  @override
   String get aboutOpenIssuesDirect => 'GitHub Issues 직접 열기';
 
   @override
   String get aboutOpenIssuesDirectSub => '버그 및 기능 제안 템플릿 열기';
+
+  @override
+  String get aboutOpenOfficialBtn => '공식 링크 열기';
 
   @override
   String get aboutOpenReleaseOne => 'Release 페이지 열기';
@@ -433,8 +484,22 @@ class AppLocalizationsKo extends AppLocalizations {
   }
 
   @override
+  String get aboutPillProxyDirect => '직접 연결';
+
+  @override
+  String get aboutPillProxySystem => '시스템 프록시';
+
+  @override
+  String get aboutPillProxyUpstream => '업스트림 프록시';
+
+  @override
   String aboutPillPublished(String date) {
     return '배포 $date';
+  }
+
+  @override
+  String aboutPillSource(String src) {
+    return '소스 $src';
   }
 
   @override
@@ -506,6 +571,51 @@ class AppLocalizationsKo extends AppLocalizations {
   String get aboutReleasesSub => '전체 버전, 체크섬 및 다운로드';
 
   @override
+  String get aboutShaVerifiedBadge => 'SHA256 검증됨';
+
+  @override
+  String get aboutSourceLabel => '업데이트 소스';
+
+  @override
+  String get aboutSrcAuto => '자동';
+
+  @override
+  String get aboutSrcCn => '중국 미러';
+
+  @override
+  String get aboutSrcCustom => '사용자 지정 미러';
+
+  @override
+  String get aboutSrcGithub => 'GitHub 직접';
+
+  @override
+  String get aboutSrcNameCnb => 'CNB 미러';
+
+  @override
+  String get aboutSrcNameCustom => '사용자 지정 미러';
+
+  @override
+  String get aboutSrcNameGithub => 'GitHub 직접';
+
+  @override
+  String get aboutSrcNameGithubApi => 'GitHub API';
+
+  @override
+  String get aboutSrcNameGithubRaw => 'GitHub Raw';
+
+  @override
+  String get aboutSrcNameJsdelivrCdn => 'jsDelivr CDN';
+
+  @override
+  String get aboutSrcNameJsdelivrFastly => 'jsDelivr Fastly';
+
+  @override
+  String get aboutSrcNameMirror => '공개 미러';
+
+  @override
+  String get aboutSrcNamePages => 'GitHub Pages';
+
+  @override
   String get aboutTitle => '정보';
 
   @override
@@ -527,6 +637,14 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get aboutValLocalStandalone => '로컬 단독';
+
+  @override
+  String get aboutViewCurNotes => '현재 버전 릴리스 노트 보기';
+
+  @override
+  String aboutViewCurPkgs(int count) {
+    return '다시 다운로드 / 패키지 보기 ($count개)';
+  }
 
   @override
   String aboutViewNewVer(String ver) {

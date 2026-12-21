@@ -166,8 +166,16 @@
   "errMethodNotAllowed": "不支持的请求方法",
   "localeSystem": "跟随系统",
   "aboutAllDownloads": "发行产物（未匹配到当前架构专属包）",
+  "aboutApplyRecheck": "应用并重试",
+  "@aboutApplyRecheck": {
+    "description": "保存自定义反代并重新检查按钮"
+  },
   "aboutAutoCheckSub": "每 24 小时最多静默检查一次正式版，仅显示提示徽章不弹窗打扰",
   "aboutAutoCheckTitle": "启动时自动检查更新",
+  "aboutBrowserDlBtn": "浏览器",
+  "@aboutBrowserDlBtn": {
+    "description": "通过浏览器下载按钮"
+  },
   "aboutCannotOpenBrowser": "无法打开浏览器",
   "aboutCheckFailedTitle": "检查更新失败",
   "aboutCheckUpdates": "检查更新",
@@ -198,6 +206,10 @@
   "aboutCopyEnvOpenIssue": "复制环境信息并前往反馈",
   "aboutCopyEnvOpenIssueSub": "自动复制版本、机型、ABI 与内核状态后打开 GitHub Issues",
   "aboutCopyEnvShort": "复制环境",
+  "aboutCustomMirrorHint": "输入自定义镜像前缀（以 / 结尾）",
+  "@aboutCustomMirrorHint": {
+    "description": "自定义反代前缀输入框提示"
+  },
   "aboutDevBuildBadge": "当前为开发构建 · 最新正式版 {ver}",
   "@aboutDevBuildBadge": {
     "placeholders": {
@@ -213,6 +225,71 @@
         "type": "String"
       }
     }
+  },
+  "aboutDlAttempt": "线路 {cur}/{total} · {src}",
+  "@aboutDlAttempt": {
+    "description": "当前下载尝试线路",
+    "placeholders": {
+      "cur": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      },
+      "src": {
+        "type": "String"
+      }
+    }
+  },
+  "aboutDlCancelBtn": "取消下载",
+  "@aboutDlCancelBtn": {
+    "description": "取消下载按钮"
+  },
+  "aboutDlDoneVerified": "SHA256 校验通过，可立即安装",
+  "@aboutDlDoneVerified": {
+    "description": "下载并校验完成"
+  },
+  "aboutDlProgress": "下载中 {pct}%（{done} / {total} · {speed}）",
+  "@aboutDlProgress": {
+    "description": "带总大小的下载进度文案",
+    "placeholders": {
+      "pct": {
+        "type": "int"
+      },
+      "done": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      },
+      "speed": {
+        "type": "String"
+      }
+    }
+  },
+  "aboutDlProgressNosize": "下载中 {done}（{speed}）",
+  "@aboutDlProgressNosize": {
+    "description": "无总大小的下载进度文案",
+    "placeholders": {
+      "done": {
+        "type": "String"
+      },
+      "speed": {
+        "type": "String"
+      }
+    }
+  },
+  "aboutDlReused": "已复用本地缓存中校验通过的安装包",
+  "@aboutDlReused": {
+    "description": "复用缓存已校验 APK"
+  },
+  "aboutDlStarting": "正在连接下载源…",
+  "@aboutDlStarting": {
+    "description": "正在连接下载源提示"
+  },
+  "aboutDlVerifying": "正在校验 SHA256…",
+  "@aboutDlVerifying": {
+    "description": "正在校验 SHA256"
   },
   "aboutDownloadBtn": "下载",
   "aboutEnvCardTitle": "版本与环境信息",
@@ -245,6 +322,14 @@
         "type": "String"
       }
     }
+  },
+  "aboutInappDlBtn": "下载安装",
+  "@aboutInappDlBtn": {
+    "description": "应用内下载并校验安装按钮"
+  },
+  "aboutInstallNowBtn": "立即安装",
+  "@aboutInstallNowBtn": {
+    "description": "校验通过后立即安装按钮"
   },
   "aboutLastCheck": "上次检查：{time}",
   "@aboutLastCheck": {
@@ -288,8 +373,16 @@
     }
   },
   "aboutNoBrowserCopied": "无法调用系统浏览器，已将链接复制到剪贴板",
+  "aboutOpenCnReleases": "国内镜像页",
+  "@aboutOpenCnReleases": {
+    "description": "打开国内镜像发布页按钮"
+  },
   "aboutOpenIssuesDirect": "直接打开 GitHub Issues",
   "aboutOpenIssuesDirectSub": "前往问题与建议模板选择页",
+  "aboutOpenOfficialBtn": "打开官方原链",
+  "@aboutOpenOfficialBtn": {
+    "description": "打开官方原链按钮"
+  },
   "aboutOpenReleaseOne": "前往 Release 页面",
   "aboutOpenReleasesAll": "前往 Releases 页面",
   "aboutOtherPlatforms": "其他平台产物（{count} 项）",
@@ -324,10 +417,31 @@
       }
     }
   },
+  "aboutPillProxyDirect": "直连",
+  "@aboutPillProxyDirect": {
+    "description": "直连胶囊"
+  },
+  "aboutPillProxySystem": "系统代理",
+  "@aboutPillProxySystem": {
+    "description": "通过系统代理胶囊"
+  },
+  "aboutPillProxyUpstream": "二级代理",
+  "@aboutPillProxyUpstream": {
+    "description": "通过二级代理胶囊"
+  },
   "aboutPillPublished": "发布 {date}",
   "@aboutPillPublished": {
     "placeholders": {
       "date": {
+        "type": "String"
+      }
+    }
+  },
+  "aboutPillSource": "来源 {src}",
+  "@aboutPillSource": {
+    "description": "命中更新源胶囊",
+    "placeholders": {
+      "src": {
         "type": "String"
       }
     }
@@ -347,12 +461,72 @@
   "aboutPrivacySub": "本地抓包数据说明、无遥测政策与免责声明",
   "aboutPrivacyTitle": "隐私与合规说明",
   "aboutRateLimited": "请求频率受限",
-  "aboutRecDownloads": "推荐下载（已匹配当前设备架构，通过浏览器下载）",
+  "aboutRecDownloads": "推荐下载（已匹配当前设备架构）",
   "aboutRecheck": "重新检查",
   "aboutRecommendedBadge": "推荐",
   "aboutReleaseNotesTitle": "更新说明",
   "aboutReleasesPage": "Releases 发行页",
   "aboutReleasesSub": "查看全部历史版本、校验和与多平台安装包",
+  "aboutShaVerifiedBadge": "SHA256 已校验",
+  "@aboutShaVerifiedBadge": {
+    "description": "SHA256 已校验徽标"
+  },
+  "aboutSourceLabel": "更新源",
+  "@aboutSourceLabel": {
+    "description": "移动端更新源标签"
+  },
+  "aboutSrcAuto": "自动",
+  "@aboutSrcAuto": {
+    "description": "更新源模式：自动"
+  },
+  "aboutSrcCn": "国内加速",
+  "@aboutSrcCn": {
+    "description": "更新源模式：国内加速"
+  },
+  "aboutSrcCustom": "自定义",
+  "@aboutSrcCustom": {
+    "description": "更新源模式：自定义反代"
+  },
+  "aboutSrcGithub": "GitHub 直连",
+  "@aboutSrcGithub": {
+    "description": "更新源模式：GitHub 直连"
+  },
+  "aboutSrcNameCnb": "CNB 国内直链",
+  "@aboutSrcNameCnb": {
+    "description": "更新源名称：CNB 国内直链"
+  },
+  "aboutSrcNameCustom": "自定义镜像",
+  "@aboutSrcNameCustom": {
+    "description": "更新源名称：自定义反代"
+  },
+  "aboutSrcNameGithub": "GitHub 原链",
+  "@aboutSrcNameGithub": {
+    "description": "更新源名称：GitHub 原链"
+  },
+  "aboutSrcNameGithubApi": "GitHub API",
+  "@aboutSrcNameGithubApi": {
+    "description": "更新源名称：GitHub API"
+  },
+  "aboutSrcNameGithubRaw": "GitHub Raw",
+  "@aboutSrcNameGithubRaw": {
+    "description": "更新源名称：GitHub Raw"
+  },
+  "aboutSrcNameJsdelivrCdn": "国内 CDN (jsDelivr)",
+  "@aboutSrcNameJsdelivrCdn": {
+    "description": "更新源名称：jsDelivr CDN"
+  },
+  "aboutSrcNameJsdelivrFastly": "国内 CDN (Fastly)",
+  "@aboutSrcNameJsdelivrFastly": {
+    "description": "更新源名称：Fastly CDN"
+  },
+  "aboutSrcNameMirror": "公益加速镜像",
+  "@aboutSrcNameMirror": {
+    "description": "更新源名称：公益加速镜像"
+  },
+  "aboutSrcNamePages": "GitHub Pages",
+  "@aboutSrcNamePages": {
+    "description": "更新源名称：GitHub Pages"
+  },
   "aboutTitle": "关于",
   "aboutUnsignedBadge": "未签名",
   "aboutUnsignedWarn": "提示：当前产物标注为未签名（unsigned），无法直接覆盖安装正式签名版；安装前请核对签名来源。",
@@ -367,6 +541,19 @@
   "aboutUpToDateTitle": "当前已是最新版本",
   "aboutValDesktopCollab": "桌面端协同",
   "aboutValLocalStandalone": "本机单体",
+  "aboutViewCurNotes": "查看当前版本更新说明",
+  "@aboutViewCurNotes": {
+    "description": "移动端已是最新版本时折叠展示当前版本更新说明的标题"
+  },
+  "aboutViewCurPkgs": "重新下载 / 查看安装包（{count} 项）",
+  "@aboutViewCurPkgs": {
+    "description": "移动端已是最新版本时折叠展示安装包列表的标题",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "aboutViewNewVer": "查看新版本 {ver}",
   "@aboutViewNewVer": {
     "placeholders": {

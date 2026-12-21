@@ -223,11 +223,17 @@ class AppLocalizationsEn extends AppLocalizations {
   String get aboutAllDownloads => 'Release Assets (no exact ABI match)';
 
   @override
+  String get aboutApplyRecheck => 'Apply & Retry';
+
+  @override
   String get aboutAutoCheckSub =>
       'Checks silently at most every 24h; badge only, no popups';
 
   @override
   String get aboutAutoCheckTitle => 'Auto-check updates on launch';
+
+  @override
+  String get aboutBrowserDlBtn => 'Browser';
 
   @override
   String get aboutCannotOpenBrowser => 'Cannot open browser';
@@ -274,6 +280,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get aboutCopyEnvShort => 'Copy Env';
 
   @override
+  String get aboutCustomMirrorHint =>
+      'Enter public HTTPS mirror prefix (ending with /)';
+
+  @override
   String aboutDevBuildBadge(String ver) {
     return 'Dev build · Latest $ver';
   }
@@ -282,6 +292,36 @@ class AppLocalizationsEn extends AppLocalizations {
   String aboutDevBuildLatest(String ver) {
     return 'Dev build · Latest release $ver';
   }
+
+  @override
+  String aboutDlAttempt(int cur, int total, String src) {
+    return 'Source $cur/$total · $src';
+  }
+
+  @override
+  String get aboutDlCancelBtn => 'Cancel';
+
+  @override
+  String get aboutDlDoneVerified => 'SHA256 verified and ready to install';
+
+  @override
+  String aboutDlProgress(int pct, String done, String total, String speed) {
+    return 'Downloading $pct% ($done / $total · $speed)';
+  }
+
+  @override
+  String aboutDlProgressNosize(String done, String speed) {
+    return 'Downloading $done ($speed)';
+  }
+
+  @override
+  String get aboutDlReused => 'Reused verified APK from app cache';
+
+  @override
+  String get aboutDlStarting => 'Connecting to download source…';
+
+  @override
+  String get aboutDlVerifying => 'Verifying SHA256…';
 
   @override
   String get aboutDownloadBtn => 'Download';
@@ -322,6 +362,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String aboutIgnoredVerTitle(String ver) {
     return 'Ignored version $ver';
   }
+
+  @override
+  String get aboutInappDlBtn => 'Download & Install';
+
+  @override
+  String get aboutInstallNowBtn => 'Install Now';
 
   @override
   String aboutLastCheck(String time) {
@@ -405,11 +451,17 @@ class AppLocalizationsEn extends AppLocalizations {
       'No browser available; link copied to clipboard.';
 
   @override
+  String get aboutOpenCnReleases => 'CN Mirror Page';
+
+  @override
   String get aboutOpenIssuesDirect => 'Open GitHub Issues Directly';
 
   @override
   String get aboutOpenIssuesDirectSub =>
       'Open bug report & feature request templates';
+
+  @override
+  String get aboutOpenOfficialBtn => 'Open Official Link';
 
   @override
   String get aboutOpenReleaseOne => 'Open Release Page';
@@ -438,8 +490,22 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get aboutPillProxyDirect => 'Direct';
+
+  @override
+  String get aboutPillProxySystem => 'System Proxy';
+
+  @override
+  String get aboutPillProxyUpstream => 'Upstream Proxy';
+
+  @override
   String aboutPillPublished(String date) {
     return 'Released $date';
+  }
+
+  @override
+  String aboutPillSource(String src) {
+    return 'Source $src';
   }
 
   @override
@@ -512,6 +578,51 @@ class AppLocalizationsEn extends AppLocalizations {
   String get aboutReleasesSub => 'All versions, checksums & downloads';
 
   @override
+  String get aboutShaVerifiedBadge => 'SHA256 Verified';
+
+  @override
+  String get aboutSourceLabel => 'Update Source';
+
+  @override
+  String get aboutSrcAuto => 'Auto';
+
+  @override
+  String get aboutSrcCn => 'CN Mirror';
+
+  @override
+  String get aboutSrcCustom => 'Custom Mirror';
+
+  @override
+  String get aboutSrcGithub => 'GitHub Direct';
+
+  @override
+  String get aboutSrcNameCnb => 'CNB Mirror';
+
+  @override
+  String get aboutSrcNameCustom => 'Custom Mirror';
+
+  @override
+  String get aboutSrcNameGithub => 'GitHub Direct';
+
+  @override
+  String get aboutSrcNameGithubApi => 'GitHub API';
+
+  @override
+  String get aboutSrcNameGithubRaw => 'GitHub Raw';
+
+  @override
+  String get aboutSrcNameJsdelivrCdn => 'jsDelivr CDN';
+
+  @override
+  String get aboutSrcNameJsdelivrFastly => 'jsDelivr Fastly';
+
+  @override
+  String get aboutSrcNameMirror => 'Public Mirror';
+
+  @override
+  String get aboutSrcNamePages => 'GitHub Pages';
+
+  @override
   String get aboutTitle => 'About';
 
   @override
@@ -534,6 +645,14 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get aboutValLocalStandalone => 'Local Standalone';
+
+  @override
+  String get aboutViewCurNotes => 'View Current Release Notes';
+
+  @override
+  String aboutViewCurPkgs(int count) {
+    return 'Re-download / View Packages ($count)';
+  }
 
   @override
   String aboutViewNewVer(String ver) {

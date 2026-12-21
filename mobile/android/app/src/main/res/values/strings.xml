@@ -74,6 +74,14 @@
     <string name="main_err_sys_cert_launch">Failed to start system certificate installation</string>
     <string name="main_err_unsupported_install">Unsupported install method: %1$s</string>
     <string name="main_err_unsupported_license">Unsupported license file</string>
+    <string name="main_err_upd_all_sources">Unable to reach any update source (%1$s); switch source or open Releases directly</string>
+    <string name="main_err_upd_dl_all_failed">All download mirrors failed: %1$s</string>
+    <string name="main_err_upd_dl_cancelled">Download cancelled</string>
+    <string name="main_err_upd_install_failed">Failed to launch system installer: %1$s</string>
+    <string name="main_err_upd_install_perm">Please allow Qing to install unknown apps in system settings; installation will resume automatically upon return</string>
+    <string name="main_err_upd_invalid_mirror">Custom mirror prefix must be a valid public HTTPS URL (localhost and private networks are not allowed)</string>
+    <string name="main_err_upd_missing_sha">Missing SHA256 checksum; mirror download is blocked for security. Please open the official GitHub link in your browser</string>
+    <string name="main_err_upd_sha_mismatch">SHA256 verification failed; corrupted APK has been deleted</string>
     <string name="main_err_user_cert_timeout">User certificate installation timed out</string>
     <string name="main_err_vpn_cancelled">VPN capture authorization was cancelled</string>
     <string name="main_err_write_downloads_cached">Failed to save to Downloads; cached at %1$s</string>

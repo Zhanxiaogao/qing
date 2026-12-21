@@ -458,6 +458,18 @@
   "core.clip.osascript_timeout": {
     "desc": "macOS osascript 写剪贴板超时"
   },
+  "core.clip.pbcopy_fail": {
+    "desc": "macOS pbcopy 写文本剪贴板失败",
+    "platforms": [
+      "go"
+    ]
+  },
+  "core.clip.pbcopy_timeout": {
+    "desc": "macOS pbcopy 写文本剪贴板超时",
+    "platforms": [
+      "go"
+    ]
+  },
   "core.clip.tmp_close": {
     "desc": "macOS 剪贴板关闭临时文件失败"
   },
@@ -1769,6 +1781,9 @@
   "core.tun.admin_required": {
     "desc": "Windows TUN 开启需要管理员权限"
   },
+  "core.tun.route_conflict": {
+    "desc": "检测到系统存在其他代理或 VPN 的分裂默认路由警告"
+  },
   "core.tun.session_start_fail": {
     "desc": "启动 Wintun 会话失败"
   },
@@ -1778,6 +1793,15 @@
   "core.tun.wintun_missing": {
     "desc": "Windows TUN 缺少 wintun.dll"
   },
+  "core.upd.all_sources_fail": {
+    "desc": "全部更新源均无法连接时的错误提示"
+  },
+  "core.upd.bad_custom_mirror": {
+    "desc": "自定义更新反代前缀校验失败提示"
+  },
+  "core.upd.bad_source": {
+    "desc": "无效更新源模式错误提示"
+  },
   "core.upd.bad_status": {
     "desc": "GitHub 更新服务返回异常 HTTP 状态"
   },
@@ -1786,6 +1810,30 @@
   },
   "core.upd.connect_fail": {
     "desc": "无法连接 GitHub 更新服务"
+  },
+  "core.upd.dl_all_failed": {
+    "desc": "全部下载线路均失败"
+  },
+  "core.upd.dl_busy": {
+    "desc": "已有下载任务进行中"
+  },
+  "core.upd.dl_cancelled": {
+    "desc": "更新下载已取消"
+  },
+  "core.upd.dl_dir_fail": {
+    "desc": "无法定位系统下载目录"
+  },
+  "core.upd.dl_invalid_req": {
+    "desc": "更新下载请求参数无效"
+  },
+  "core.upd.dl_missing_sha": {
+    "desc": "缺少 SHA256 校验值时拒绝第三方反代提示"
+  },
+  "core.upd.dl_no_sources": {
+    "desc": "未找到可用下载地址"
+  },
+  "core.upd.dl_sha_mismatch": {
+    "desc": "下载文件 SHA256 校验失败"
   },
   "core.upd.no_release": {
     "desc": "仓库尚未发布正式 Release"

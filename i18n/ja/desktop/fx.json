@@ -26,6 +26,7 @@
   "desktop.fx.bypass_hosts": "選択ドメインの復号をスキップ",
   "desktop.fx.click_add_val": "クリックして値を追加",
   "desktop.fx.client_addr": "クライアントアドレス",
+  "desktop.fx.client_ip": "クライアントIP",
   "desktop.fx.codegen": "コード生成",
   "desktop.fx.copy_curl": "cURLをコピー",
   "desktop.fx.core_offline_export": "コア未接続のためエクスポートできません",

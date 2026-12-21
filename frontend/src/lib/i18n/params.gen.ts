@@ -714,6 +714,7 @@ export interface I18nParams {
   'tun.error_prefix': { msg: string | number };
   'tun.filter_save_failed': { msg: string | number };
   'tun.op_failed': { msg: string | number };
+  'tun.outbound_iface': { name: string | number };
   'tun.status_running': { active: string | number; total: string | number };
   'tw.create_fail': { msg: string | number };
   'tw.cur_suffix': { mode: string | number };
@@ -784,10 +785,17 @@ export interface I18nParams {
   'up.test_fail_msg': { msg: string | number };
   'up.toggle_fail_msg': { msg: string | number };
   'up.unreachable_msg': { msg: string | number };
+  'upd.attempt_info': { cur: string | number; src: string | number; total: string | number };
   'upd.check_fail_msg': { msg: string | number };
   'upd.dev_build': { ver: string | number };
+  'upd.dl_downloading': { done: string | number; pct: string | number; speed: string | number; total: string | number };
+  'upd.dl_downloading_nosize': { done: string | number; speed: string | number };
+  'upd.dl_fail': { msg: string | number };
   'upd.found_new': { ver: string | number };
+  'upd.hit_source': { src: string | number };
   'upd.other_pkgs': { n: string | number };
+  'upd.save_src_fail': { msg: string | number };
+  'upd.view_cur_pkgs': { n: string | number };
   'win.open_desktop_only': { label: string | number };
   'win.open_failed_msg': { label: string | number; msg: string | number };
   'win.unknown_tool': { kind: string | number };

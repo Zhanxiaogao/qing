@@ -74,6 +74,14 @@
     <string name="main_err_sys_cert_launch">システム証明書のインストール開始に失敗しました</string>
     <string name="main_err_unsupported_install">未対応のインストール方式: %1$s</string>
     <string name="main_err_unsupported_license">未対応のライセンスファイルです</string>
+    <string name="main_err_upd_all_sources">更新ソースに接続できません（%1$s）。回線を切り替えるか Releases ページを開いてください</string>
+    <string name="main_err_upd_dl_all_failed">すべてのダウンロード経路が失敗しました: %1$s</string>
+    <string name="main_err_upd_dl_cancelled">ダウンロードをキャンセルしました</string>
+    <string name="main_err_upd_install_failed">システムインストーラーの起動に失敗しました: %1$s</string>
+    <string name="main_err_upd_install_perm">システム設定で Qing の不明なアプリのインストールを許可してください。戻ると自動的に続行されます</string>
+    <string name="main_err_upd_invalid_mirror">カスタムミラーのプレフィックスは有効な公開 HTTPS URL である必要があります（ローカル・プライベートアドレス不可）</string>
+    <string name="main_err_upd_missing_sha">SHA256 チェックサムがないためミラー経由のダウンロードを中止しました。ブラウザで公式リンクを開いてください</string>
+    <string name="main_err_upd_sha_mismatch">SHA256 検証に失敗したため、破損した APK を削除しました</string>
     <string name="main_err_user_cert_timeout">ユーザー証明書のインストールがタイムアウトしました</string>
     <string name="main_err_vpn_cancelled">VPN キャプチャの許可がキャンセルされました</string>
     <string name="main_err_write_downloads_cached">ダウンロードフォルダへの保存に失敗しました。一時保存先: %1$s</string>

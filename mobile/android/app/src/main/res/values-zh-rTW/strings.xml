@@ -74,6 +74,14 @@
     <string name="main_err_sys_cert_launch">啟動系統憑證安裝失敗</string>
     <string name="main_err_unsupported_install">不支援的安裝方式: %1$s</string>
     <string name="main_err_unsupported_license">不支援的授權檔案</string>
+    <string name="main_err_upd_all_sources">無法連線更新來源（%1$s），可切換線路或直接前往 Releases 頁面查看</string>
+    <string name="main_err_upd_dl_all_failed">全部下載線路均失敗：%1$s</string>
+    <string name="main_err_upd_dl_cancelled">下載已取消</string>
+    <string name="main_err_upd_install_failed">啟動系統安裝器失敗：%1$s</string>
+    <string name="main_err_upd_install_perm">請在系統設定中允許 Qing 安裝未知應用程式，授權返回後將自動繼續安裝</string>
+    <string name="main_err_upd_invalid_mirror">自訂鏡像前綴必須為有效的公網 HTTPS 位址（不支援本機或內網位址）</string>
+    <string name="main_err_upd_missing_sha">該安裝包缺少 SHA256 校驗值，已禁止透過加速來源下載，請使用瀏覽器開啟官方原鏈</string>
+    <string name="main_err_upd_sha_mismatch">SHA256 校驗未通過，已自動刪除異常安裝包</string>
     <string name="main_err_user_cert_timeout">使用者憑證安裝逾時</string>
     <string name="main_err_vpn_cancelled">使用者取消了 VPN 抓包授權</string>
     <string name="main_err_write_downloads_cached">寫入下載目錄失敗，已暫存至 %1$s</string>

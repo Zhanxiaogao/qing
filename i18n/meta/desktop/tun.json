@@ -8,6 +8,9 @@
   "desktop.tun.btn_stop": {
     "desc": "停止 TUN 按钮"
   },
+  "desktop.tun.elevation_cancelled": {
+    "desc": "用户取消 UAC 管理员授权提示"
+  },
   "desktop.tun.error_prefix": {
     "desc": "错误前缀"
   },
@@ -17,11 +20,26 @@
   "desktop.tun.filter_saved": {
     "desc": "已保存 TUN 进程过滤规则"
   },
+  "desktop.tun.helper_active": {
+    "desc": "提权 Helper 服务已就绪状态"
+  },
   "desktop.tun.non_admin": {
     "desc": "非管理员状态"
   },
   "desktop.tun.op_failed": {
     "desc": "TUN 操作失败"
+  },
+  "desktop.tun.outbound_iface": {
+    "desc": "物理默认出口网卡状态"
+  },
+  "desktop.tun.recover_none": {
+    "desc": "未发现有效残留路由提示"
+  },
+  "desktop.tun.recovered": {
+    "desc": "清理残留路由并恢复网络连接提示"
+  },
+  "desktop.tun.stale_routes_warn": {
+    "desc": "普通权限启动检测到残留 TUN 分裂路由警告"
   },
   "desktop.tun.started": {
     "desc": "已开启 Windows TUN"
@@ -34,6 +52,12 @@
   },
   "desktop.tun.stopped": {
     "desc": "已停止 Windows TUN"
+  },
+  "desktop.tun.uac_on_demand": {
+    "desc": "按需 UAC 提权状态提示"
+  },
+  "desktop.tun.wintun_embedded": {
+    "desc": "内置官方签名 wintun.dll 就绪状态"
   },
   "desktop.tun.wintun_missing": {
     "desc": "缺少 wintun.dll"

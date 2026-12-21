@@ -1235,14 +1235,32 @@
   "desktop.htmlui.set_theme_title": {
     "desc": "index.html static UI: Appearance Mode"
   },
+  "desktop.htmlui.set_tun_adv_summary": {
+    "desc": "index.html static UI: Collapsible advanced options summary in TUN panel"
+  },
+  "desktop.htmlui.set_tun_bypass_cidr_ph": {
+    "desc": "index.html static UI: Bypass CIDRs input placeholder"
+  },
   "desktop.htmlui.set_tun_desc": {
-    "desc": "index.html static UI: Requires Administrator privileges and wintun.dll next to qin"
+    "desc": "index.html static UI: Windows TUN description with built-in wintun.dll and on-demand UAC"
+  },
+  "desktop.htmlui.set_tun_dns_ph": {
+    "desc": "index.html static UI: Custom upstream DNS input placeholder"
   },
   "desktop.htmlui.set_tun_exc_ph": {
     "desc": "index.html static UI: Exclude processes (comma-separated, qing.exe excluded by def"
   },
   "desktop.htmlui.set_tun_inc_ph": {
     "desc": "index.html static UI: Include processes (comma-separated, blank = all)"
+  },
+  "desktop.htmlui.set_tun_ipv6_label": {
+    "desc": "index.html static UI: Enable IPv6 dual-stack capture checkbox label"
+  },
+  "desktop.htmlui.set_tun_recover_btn": {
+    "desc": "index.html static UI: Recover stale TUN routes with UAC button"
+  },
+  "desktop.htmlui.set_tun_save_all": {
+    "desc": "index.html static UI: Save TUN configuration button"
   },
   "desktop.htmlui.set_tun_save_filter": {
     "desc": "index.html static UI: Save Filter"

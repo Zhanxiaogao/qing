@@ -223,10 +223,16 @@ class AppLocalizationsJa extends AppLocalizations {
   String get aboutAllDownloads => 'リリース配布物';
 
   @override
+  String get aboutApplyRecheck => '適用して再試行';
+
+  @override
   String get aboutAutoCheckSub => '24 時間毎に静かに確認（バッジ表示のみ）';
 
   @override
   String get aboutAutoCheckTitle => '起動時に自動で更新確認';
+
+  @override
+  String get aboutBrowserDlBtn => 'ブラウザ';
 
   @override
   String get aboutCannotOpenBrowser => 'ブラウザを開けません';
@@ -272,6 +278,9 @@ class AppLocalizationsJa extends AppLocalizations {
   String get aboutCopyEnvShort => '環境コピー';
 
   @override
+  String get aboutCustomMirrorHint => '公開 HTTPS ミラープレフィックスを入力（末尾 /）';
+
+  @override
   String aboutDevBuildBadge(String ver) {
     return '開発ビルド · 最新 $ver';
   }
@@ -280,6 +289,36 @@ class AppLocalizationsJa extends AppLocalizations {
   String aboutDevBuildLatest(String ver) {
     return '開発ビルド（最新正式版 $ver）';
   }
+
+  @override
+  String aboutDlAttempt(int cur, int total, String src) {
+    return '経路 $cur/$total · $src';
+  }
+
+  @override
+  String get aboutDlCancelBtn => 'キャンセル';
+
+  @override
+  String get aboutDlDoneVerified => 'SHA256 検証済み・インストール可能';
+
+  @override
+  String aboutDlProgress(int pct, String done, String total, String speed) {
+    return 'ダウンロード中 $pct%（$done / $total · $speed）';
+  }
+
+  @override
+  String aboutDlProgressNosize(String done, String speed) {
+    return 'ダウンロード中 $done（$speed）';
+  }
+
+  @override
+  String get aboutDlReused => 'キャッシュ内の検証済み APK を再利用しました';
+
+  @override
+  String get aboutDlStarting => 'ダウンロードソースに接続中…';
+
+  @override
+  String get aboutDlVerifying => 'SHA256 を検証中…';
 
   @override
   String get aboutDownloadBtn => 'ダウンロード';
@@ -319,6 +358,12 @@ class AppLocalizationsJa extends AppLocalizations {
   String aboutIgnoredVerTitle(String ver) {
     return 'スキップ済み：$ver';
   }
+
+  @override
+  String get aboutInappDlBtn => 'ダウンロードしてインストール';
+
+  @override
+  String get aboutInstallNowBtn => '今すぐインストール';
 
   @override
   String aboutLastCheck(String time) {
@@ -400,10 +445,16 @@ class AppLocalizationsJa extends AppLocalizations {
   String get aboutNoBrowserCopied => 'ブラウザを起動できません。リンクをコピーしました';
 
   @override
+  String get aboutOpenCnReleases => '中国ミラーページ';
+
+  @override
   String get aboutOpenIssuesDirect => 'GitHub Issues を直接開く';
 
   @override
   String get aboutOpenIssuesDirectSub => 'テンプレート選択ページを開きます';
+
+  @override
+  String get aboutOpenOfficialBtn => '公式リンクを開く';
 
   @override
   String get aboutOpenReleaseOne => 'Release ページを開く';
@@ -432,8 +483,22 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
+  String get aboutPillProxyDirect => '直接接続';
+
+  @override
+  String get aboutPillProxySystem => 'システムプロキシ';
+
+  @override
+  String get aboutPillProxyUpstream => 'アップストリームプロキシ';
+
+  @override
   String aboutPillPublished(String date) {
     return '公開 $date';
+  }
+
+  @override
+  String aboutPillSource(String src) {
+    return '取得元 $src';
   }
 
   @override
@@ -505,6 +570,51 @@ class AppLocalizationsJa extends AppLocalizations {
   String get aboutReleasesSub => '過去バージョン・ハッシュ・配布物';
 
   @override
+  String get aboutShaVerifiedBadge => 'SHA256 検証済';
+
+  @override
+  String get aboutSourceLabel => '更新ソース';
+
+  @override
+  String get aboutSrcAuto => '自動';
+
+  @override
+  String get aboutSrcCn => '中国ミラー';
+
+  @override
+  String get aboutSrcCustom => 'カスタムミラー';
+
+  @override
+  String get aboutSrcGithub => 'GitHub 直接';
+
+  @override
+  String get aboutSrcNameCnb => 'CNB ミラー';
+
+  @override
+  String get aboutSrcNameCustom => 'カスタムミラー';
+
+  @override
+  String get aboutSrcNameGithub => 'GitHub 直接';
+
+  @override
+  String get aboutSrcNameGithubApi => 'GitHub API';
+
+  @override
+  String get aboutSrcNameGithubRaw => 'GitHub Raw';
+
+  @override
+  String get aboutSrcNameJsdelivrCdn => 'jsDelivr CDN';
+
+  @override
+  String get aboutSrcNameJsdelivrFastly => 'jsDelivr Fastly';
+
+  @override
+  String get aboutSrcNameMirror => '公開ミラー';
+
+  @override
+  String get aboutSrcNamePages => 'GitHub Pages';
+
+  @override
   String get aboutTitle => 'このアプリについて';
 
   @override
@@ -526,6 +636,14 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get aboutValLocalStandalone => 'ローカル単体';
+
+  @override
+  String get aboutViewCurNotes => '現在のリリースノートを表示';
+
+  @override
+  String aboutViewCurPkgs(int count) {
+    return '再ダウンロード / パッケージを表示（$count 件）';
+  }
 
   @override
   String aboutViewNewVer(String ver) {

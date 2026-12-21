@@ -26,6 +26,7 @@
   "desktop.fx.bypass_hosts": "略過解密選取網域",
   "desktop.fx.click_add_val": "點擊新增值",
   "desktop.fx.client_addr": "用戶端位址",
+  "desktop.fx.client_ip": "用戶端IP",
   "desktop.fx.codegen": "產生程式碼",
   "desktop.fx.copy_curl": "複製 cURL",
   "desktop.fx.core_offline_export": "核心未連線，無法匯出",

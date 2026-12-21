@@ -362,6 +362,48 @@
   "android.main_err_unsupported_license": {
     "legacy": true
   },
+  "android.main_err_upd_all_sources": {
+    "androidFormat": {
+      "p1": "s"
+    },
+    "args": [
+      "p1"
+    ],
+    "desc": "全部更新元数据源均连接失败提示"
+  },
+  "android.main_err_upd_dl_all_failed": {
+    "androidFormat": {
+      "p1": "s"
+    },
+    "args": [
+      "p1"
+    ],
+    "desc": "全部 APK 下载线路均失败"
+  },
+  "android.main_err_upd_dl_cancelled": {
+    "desc": "APK 内置下载已取消"
+  },
+  "android.main_err_upd_install_failed": {
+    "androidFormat": {
+      "p1": "s"
+    },
+    "args": [
+      "p1"
+    ],
+    "desc": "拉起系统 APK 安装器失败"
+  },
+  "android.main_err_upd_install_perm": {
+    "desc": "需要未知来源应用安装权限提示"
+  },
+  "android.main_err_upd_invalid_mirror": {
+    "desc": "自定义更新反代前缀无效提示"
+  },
+  "android.main_err_upd_missing_sha": {
+    "desc": "缺少 SHA256 时禁止通过第三方镜像下载 APK"
+  },
+  "android.main_err_upd_sha_mismatch": {
+    "desc": "APK SHA256 校验失败"
+  },
   "android.main_err_user_cert_timeout": {
     "legacy": true
   },

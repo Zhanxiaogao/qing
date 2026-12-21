@@ -223,10 +223,16 @@ class AppLocalizationsZh extends AppLocalizations {
   String get aboutAllDownloads => '发行产物（未匹配到当前架构专属包）';
 
   @override
+  String get aboutApplyRecheck => '应用并重试';
+
+  @override
   String get aboutAutoCheckSub => '每 24 小时最多静默检查一次正式版，仅显示提示徽章不弹窗打扰';
 
   @override
   String get aboutAutoCheckTitle => '启动时自动检查更新';
+
+  @override
+  String get aboutBrowserDlBtn => '浏览器';
 
   @override
   String get aboutCannotOpenBrowser => '无法打开浏览器';
@@ -272,6 +278,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get aboutCopyEnvShort => '复制环境';
 
   @override
+  String get aboutCustomMirrorHint => '输入自定义镜像前缀（以 / 结尾）';
+
+  @override
   String aboutDevBuildBadge(String ver) {
     return '当前为开发构建 · 最新正式版 $ver';
   }
@@ -280,6 +289,36 @@ class AppLocalizationsZh extends AppLocalizations {
   String aboutDevBuildLatest(String ver) {
     return '当前为开发构建，最新正式版 $ver';
   }
+
+  @override
+  String aboutDlAttempt(int cur, int total, String src) {
+    return '线路 $cur/$total · $src';
+  }
+
+  @override
+  String get aboutDlCancelBtn => '取消下载';
+
+  @override
+  String get aboutDlDoneVerified => 'SHA256 校验通过，可立即安装';
+
+  @override
+  String aboutDlProgress(int pct, String done, String total, String speed) {
+    return '下载中 $pct%（$done / $total · $speed）';
+  }
+
+  @override
+  String aboutDlProgressNosize(String done, String speed) {
+    return '下载中 $done（$speed）';
+  }
+
+  @override
+  String get aboutDlReused => '已复用本地缓存中校验通过的安装包';
+
+  @override
+  String get aboutDlStarting => '正在连接下载源…';
+
+  @override
+  String get aboutDlVerifying => '正在校验 SHA256…';
 
   @override
   String get aboutDownloadBtn => '下载';
@@ -319,6 +358,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String aboutIgnoredVerTitle(String ver) {
     return '已忽略版本 $ver';
   }
+
+  @override
+  String get aboutInappDlBtn => '下载安装';
+
+  @override
+  String get aboutInstallNowBtn => '立即安装';
 
   @override
   String aboutLastCheck(String time) {
@@ -400,10 +445,16 @@ class AppLocalizationsZh extends AppLocalizations {
   String get aboutNoBrowserCopied => '无法调用系统浏览器，已将链接复制到剪贴板';
 
   @override
+  String get aboutOpenCnReleases => '国内镜像页';
+
+  @override
   String get aboutOpenIssuesDirect => '直接打开 GitHub Issues';
 
   @override
   String get aboutOpenIssuesDirectSub => '前往问题与建议模板选择页';
+
+  @override
+  String get aboutOpenOfficialBtn => '打开官方原链';
 
   @override
   String get aboutOpenReleaseOne => '前往 Release 页面';
@@ -432,8 +483,22 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
+  String get aboutPillProxyDirect => '直连';
+
+  @override
+  String get aboutPillProxySystem => '系统代理';
+
+  @override
+  String get aboutPillProxyUpstream => '二级代理';
+
+  @override
   String aboutPillPublished(String date) {
     return '发布 $date';
+  }
+
+  @override
+  String aboutPillSource(String src) {
+    return '来源 $src';
   }
 
   @override
@@ -487,7 +552,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get aboutRateLimited => '请求频率受限';
 
   @override
-  String get aboutRecDownloads => '推荐下载（已匹配当前设备架构，通过浏览器下载）';
+  String get aboutRecDownloads => '推荐下载（已匹配当前设备架构）';
 
   @override
   String get aboutRecheck => '重新检查';
@@ -503,6 +568,51 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get aboutReleasesSub => '查看全部历史版本、校验和与多平台安装包';
+
+  @override
+  String get aboutShaVerifiedBadge => 'SHA256 已校验';
+
+  @override
+  String get aboutSourceLabel => '更新源';
+
+  @override
+  String get aboutSrcAuto => '自动';
+
+  @override
+  String get aboutSrcCn => '国内加速';
+
+  @override
+  String get aboutSrcCustom => '自定义';
+
+  @override
+  String get aboutSrcGithub => 'GitHub 直连';
+
+  @override
+  String get aboutSrcNameCnb => 'CNB 国内直链';
+
+  @override
+  String get aboutSrcNameCustom => '自定义镜像';
+
+  @override
+  String get aboutSrcNameGithub => 'GitHub 原链';
+
+  @override
+  String get aboutSrcNameGithubApi => 'GitHub API';
+
+  @override
+  String get aboutSrcNameGithubRaw => 'GitHub Raw';
+
+  @override
+  String get aboutSrcNameJsdelivrCdn => '国内 CDN (jsDelivr)';
+
+  @override
+  String get aboutSrcNameJsdelivrFastly => '国内 CDN (Fastly)';
+
+  @override
+  String get aboutSrcNameMirror => '公益加速镜像';
+
+  @override
+  String get aboutSrcNamePages => 'GitHub Pages';
 
   @override
   String get aboutTitle => '关于';
@@ -527,6 +637,14 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get aboutValLocalStandalone => '本机单体';
+
+  @override
+  String get aboutViewCurNotes => '查看当前版本更新说明';
+
+  @override
+  String aboutViewCurPkgs(int count) {
+    return '重新下载 / 查看安装包（$count 项）';
+  }
 
   @override
   String aboutViewNewVer(String ver) {
@@ -7849,10 +7967,16 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get aboutAllDownloads => '發行產物（未比對到目前架構專屬包）';
 
   @override
+  String get aboutApplyRecheck => '套用並重試';
+
+  @override
   String get aboutAutoCheckSub => '每 24 小時最多靜默檢查一次正式版，僅顯示提示徽章不彈窗打擾';
 
   @override
   String get aboutAutoCheckTitle => '啟動時自動檢查更新';
+
+  @override
+  String get aboutBrowserDlBtn => '瀏覽器';
 
   @override
   String get aboutCannotOpenBrowser => '無法開啟瀏覽器';
@@ -7898,6 +8022,9 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get aboutCopyEnvShort => '複製環境';
 
   @override
+  String get aboutCustomMirrorHint => '輸入自訂鏡像前綴（以 / 結尾）';
+
+  @override
   String aboutDevBuildBadge(String ver) {
     return '目前為開發建置 · 最新正式版 $ver';
   }
@@ -7906,6 +8033,36 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String aboutDevBuildLatest(String ver) {
     return '目前為開發建置，最新正式版 $ver';
   }
+
+  @override
+  String aboutDlAttempt(int cur, int total, String src) {
+    return '線路 $cur/$total · $src';
+  }
+
+  @override
+  String get aboutDlCancelBtn => '取消下載';
+
+  @override
+  String get aboutDlDoneVerified => 'SHA256 校驗通過，可立即安裝';
+
+  @override
+  String aboutDlProgress(int pct, String done, String total, String speed) {
+    return '下載中 $pct%（$done / $total · $speed）';
+  }
+
+  @override
+  String aboutDlProgressNosize(String done, String speed) {
+    return '下載中 $done（$speed）';
+  }
+
+  @override
+  String get aboutDlReused => '已沿用本機快取中校驗通過的安裝包';
+
+  @override
+  String get aboutDlStarting => '正在連線下載來源…';
+
+  @override
+  String get aboutDlVerifying => '正在校驗 SHA256…';
 
   @override
   String get aboutDownloadBtn => '下載';
@@ -7945,6 +8102,12 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String aboutIgnoredVerTitle(String ver) {
     return '已忽略版本 $ver';
   }
+
+  @override
+  String get aboutInappDlBtn => '下載安裝';
+
+  @override
+  String get aboutInstallNowBtn => '立即安裝';
 
   @override
   String aboutLastCheck(String time) {
@@ -8026,10 +8189,16 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get aboutNoBrowserCopied => '無法呼叫系統瀏覽器，已將連結複製到剪貼簿';
 
   @override
+  String get aboutOpenCnReleases => '國內鏡像頁';
+
+  @override
   String get aboutOpenIssuesDirect => '直接開啟 GitHub Issues';
 
   @override
   String get aboutOpenIssuesDirectSub => '前往問題與建議範本選擇頁';
+
+  @override
+  String get aboutOpenOfficialBtn => '開啟官方原鏈';
 
   @override
   String get aboutOpenReleaseOne => '前往 Release 頁面';
@@ -8058,8 +8227,22 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   }
 
   @override
+  String get aboutPillProxyDirect => '直連';
+
+  @override
+  String get aboutPillProxySystem => '系統代理';
+
+  @override
+  String get aboutPillProxyUpstream => '二級代理';
+
+  @override
   String aboutPillPublished(String date) {
     return '發布 $date';
+  }
+
+  @override
+  String aboutPillSource(String src) {
+    return '來源 $src';
   }
 
   @override
@@ -8113,7 +8296,7 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get aboutRateLimited => '請求頻率受限';
 
   @override
-  String get aboutRecDownloads => '推薦下載（已比對目前裝置架構，透過瀏覽器下載）';
+  String get aboutRecDownloads => '推薦下載（已比對目前裝置架構）';
 
   @override
   String get aboutRecheck => '重新檢查';
@@ -8129,6 +8312,51 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get aboutReleasesSub => '檢視全部歷史版本、校驗和與多平台安裝包';
+
+  @override
+  String get aboutShaVerifiedBadge => 'SHA256 已校驗';
+
+  @override
+  String get aboutSourceLabel => '更新來源';
+
+  @override
+  String get aboutSrcAuto => '自動';
+
+  @override
+  String get aboutSrcCn => '國內加速';
+
+  @override
+  String get aboutSrcCustom => '自訂';
+
+  @override
+  String get aboutSrcGithub => 'GitHub 直連';
+
+  @override
+  String get aboutSrcNameCnb => 'CNB 國內直連';
+
+  @override
+  String get aboutSrcNameCustom => '自訂鏡像';
+
+  @override
+  String get aboutSrcNameGithub => 'GitHub 原鏈';
+
+  @override
+  String get aboutSrcNameGithubApi => 'GitHub API';
+
+  @override
+  String get aboutSrcNameGithubRaw => 'GitHub Raw';
+
+  @override
+  String get aboutSrcNameJsdelivrCdn => '國內 CDN (jsDelivr)';
+
+  @override
+  String get aboutSrcNameJsdelivrFastly => '國內 CDN (Fastly)';
+
+  @override
+  String get aboutSrcNameMirror => '公益加速鏡像';
+
+  @override
+  String get aboutSrcNamePages => 'GitHub Pages';
 
   @override
   String get aboutTitle => '關於';
@@ -8153,6 +8381,14 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get aboutValLocalStandalone => '本機單體';
+
+  @override
+  String get aboutViewCurNotes => '檢視目前版本更新說明';
+
+  @override
+  String aboutViewCurPkgs(int count) {
+    return '重新下載 / 檢視安裝包（$count 項）';
+  }
 
   @override
   String aboutViewNewVer(String ver) {

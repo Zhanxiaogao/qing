@@ -3,6 +3,9 @@
     "legacy": true,
     "ref": "mobile/lib/pages/about_page.dart:824"
   },
+  "mobile.about.apply_recheck": {
+    "desc": "保存自定义反代并重新检查按钮"
+  },
   "mobile.about.auto_check_sub": {
     "legacy": true,
     "ref": "mobile/lib/pages/about_page.dart:438"
@@ -10,6 +13,9 @@
   "mobile.about.auto_check_title": {
     "legacy": true,
     "ref": "mobile/lib/pages/about_page.dart:436"
+  },
+  "mobile.about.browser_dl_btn": {
+    "desc": "通过浏览器下载按钮"
   },
   "mobile.about.cannot_open_browser": {
     "legacy": true,
@@ -70,6 +76,9 @@
     "legacy": true,
     "ref": "mobile/lib/pages/about_page.dart:379"
   },
+  "mobile.about.custom_mirror_hint": {
+    "desc": "自定义反代前缀输入框提示"
+  },
   "mobile.about.dev_build_badge": {
     "legacy": true,
     "ref": "mobile/lib/pages/about_page.dart:705",
@@ -83,6 +92,45 @@
     "types": {
       "ver": "String"
     }
+  },
+  "mobile.about.dl_attempt": {
+    "desc": "当前下载尝试线路",
+    "types": {
+      "cur": "int",
+      "src": "String",
+      "total": "int"
+    }
+  },
+  "mobile.about.dl_cancel_btn": {
+    "desc": "取消下载按钮"
+  },
+  "mobile.about.dl_done_verified": {
+    "desc": "下载并校验完成"
+  },
+  "mobile.about.dl_progress": {
+    "desc": "带总大小的下载进度文案",
+    "types": {
+      "done": "String",
+      "pct": "int",
+      "speed": "String",
+      "total": "String"
+    }
+  },
+  "mobile.about.dl_progress_nosize": {
+    "desc": "无总大小的下载进度文案",
+    "types": {
+      "done": "String",
+      "speed": "String"
+    }
+  },
+  "mobile.about.dl_reused": {
+    "desc": "复用缓存已校验 APK"
+  },
+  "mobile.about.dl_starting": {
+    "desc": "正在连接下载源提示"
+  },
+  "mobile.about.dl_verifying": {
+    "desc": "正在校验 SHA256"
   },
   "mobile.about.download_btn": {
     "legacy": true,
@@ -136,6 +184,12 @@
     "types": {
       "ver": "String"
     }
+  },
+  "mobile.about.inapp_dl_btn": {
+    "desc": "应用内下载并校验安装按钮"
+  },
+  "mobile.about.install_now_btn": {
+    "desc": "校验通过后立即安装按钮"
   },
   "mobile.about.last_check": {
     "legacy": true,
@@ -244,6 +298,9 @@
     "legacy": true,
     "ref": "mobile/lib/pages/about_page.dart:100"
   },
+  "mobile.about.open_cn_releases": {
+    "desc": "打开国内镜像发布页按钮"
+  },
   "mobile.about.open_issues_direct": {
     "legacy": true,
     "ref": "mobile/lib/pages/about_page.dart:179"
@@ -251,6 +308,9 @@
   "mobile.about.open_issues_direct_sub": {
     "legacy": true,
     "ref": "mobile/lib/pages/about_page.dart:180"
+  },
+  "mobile.about.open_official_btn": {
+    "desc": "打开官方原链按钮"
   },
   "mobile.about.open_release_one": {
     "legacy": true,
@@ -288,11 +348,26 @@
       "tag": "String"
     }
   },
+  "mobile.about.pill_proxy_direct": {
+    "desc": "直连胶囊"
+  },
+  "mobile.about.pill_proxy_system": {
+    "desc": "通过系统代理胶囊"
+  },
+  "mobile.about.pill_proxy_upstream": {
+    "desc": "通过二级代理胶囊"
+  },
   "mobile.about.pill_published": {
     "legacy": true,
     "ref": "mobile/lib/pages/about_page.dart:813",
     "types": {
       "date": "String"
+    }
+  },
+  "mobile.about.pill_source": {
+    "desc": "命中更新源胶囊",
+    "types": {
+      "src": "String"
     }
   },
   "mobile.about.priv_disc_body": {
@@ -379,6 +454,51 @@
     "legacy": true,
     "ref": "mobile/lib/pages/about_page.dart:479"
   },
+  "mobile.about.sha_verified_badge": {
+    "desc": "SHA256 已校验徽标"
+  },
+  "mobile.about.source_label": {
+    "desc": "移动端更新源标签"
+  },
+  "mobile.about.src_auto": {
+    "desc": "更新源模式：自动"
+  },
+  "mobile.about.src_cn": {
+    "desc": "更新源模式：国内加速"
+  },
+  "mobile.about.src_custom": {
+    "desc": "更新源模式：自定义反代"
+  },
+  "mobile.about.src_github": {
+    "desc": "更新源模式：GitHub 直连"
+  },
+  "mobile.about.src_name_cnb": {
+    "desc": "更新源名称：CNB 国内直链"
+  },
+  "mobile.about.src_name_custom": {
+    "desc": "更新源名称：自定义反代"
+  },
+  "mobile.about.src_name_github": {
+    "desc": "更新源名称：GitHub 原链"
+  },
+  "mobile.about.src_name_github_api": {
+    "desc": "更新源名称：GitHub API"
+  },
+  "mobile.about.src_name_github_raw": {
+    "desc": "更新源名称：GitHub Raw"
+  },
+  "mobile.about.src_name_jsdelivr_cdn": {
+    "desc": "更新源名称：jsDelivr CDN"
+  },
+  "mobile.about.src_name_jsdelivr_fastly": {
+    "desc": "更新源名称：Fastly CDN"
+  },
+  "mobile.about.src_name_mirror": {
+    "desc": "更新源名称：公益加速镜像"
+  },
+  "mobile.about.src_name_pages": {
+    "desc": "更新源名称：GitHub Pages"
+  },
   "mobile.about.title": {
     "legacy": true,
     "ref": "mobile/lib/pages/about_page.dart:246"
@@ -409,6 +529,15 @@
   "mobile.about.val_local_standalone": {
     "legacy": true,
     "ref": "mobile/lib/pages/about_page.dart:398"
+  },
+  "mobile.about.view_cur_notes": {
+    "desc": "移动端已是最新版本时折叠展示当前版本更新说明的标题"
+  },
+  "mobile.about.view_cur_pkgs": {
+    "desc": "移动端已是最新版本时折叠展示安装包列表的标题",
+    "types": {
+      "count": "int"
+    }
   },
   "mobile.about.view_new_ver": {
     "legacy": true,

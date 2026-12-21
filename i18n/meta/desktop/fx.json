@@ -161,6 +161,12 @@
       "web"
     ]
   },
+  "desktop.fx.client_ip": {
+    "desc": "flow_context: 客户端IP",
+    "platforms": [
+      "web"
+    ]
+  },
   "desktop.fx.codegen": {
     "desc": "flow_context: 生成代码",
     "platforms": [

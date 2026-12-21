@@ -108,7 +108,6 @@
   "src/core/internal/sysproc/sysproc_windows.go": 7,
   "src/core/internal/tun/config.go": 1,
   "src/core/internal/tun/device_wintun_windows.go": 1,
-  "src/core/internal/tun/route_guard_windows.go": 1,
   "src/core/internal/tunbridge/collab_dial.go": 9,
   "src/core/internal/tunbridge/discovery.go": 1,
   "src/core/internal/uisrv/ai.go": 13,

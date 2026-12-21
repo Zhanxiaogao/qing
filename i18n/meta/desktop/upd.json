@@ -2,6 +2,15 @@
   "desktop.upd.all_pkgs_label": {
     "desc": "发行产物标签"
   },
+  "desktop.upd.apply_recheck": {
+    "desc": "应用自定义反代并重新检查更新按钮"
+  },
+  "desktop.upd.attempt_info": {
+    "desc": "下载线路尝试进度标签"
+  },
+  "desktop.upd.browser_dl": {
+    "desc": "使用浏览器打开下载链接按钮"
+  },
   "desktop.upd.check_fail": {
     "desc": "检查更新失败默认文案"
   },
@@ -14,20 +23,59 @@
   "desktop.upd.checksum_label": {
     "desc": "完整性校验标签"
   },
+  "desktop.upd.copied_link": {
+    "desc": "已复制下载链接提示"
+  },
+  "desktop.upd.copy_link": {
+    "desc": "复制下载链接按钮"
+  },
   "desktop.upd.cur_dev_label": {
     "desc": "当前设备标签"
   },
   "desktop.upd.cur_ver_label": {
     "desc": "当前版本标签"
   },
+  "desktop.upd.custom_ph": {
+    "desc": "自定义反代前缀输入框占位符"
+  },
   "desktop.upd.dev_build": {
     "desc": "开发构建提示"
+  },
+  "desktop.upd.dl_cancel": {
+    "desc": "取消下载按钮"
+  },
+  "desktop.upd.dl_cancelled": {
+    "desc": "已取消下载提示"
+  },
+  "desktop.upd.dl_done": {
+    "desc": "下载并校验完成提示"
+  },
+  "desktop.upd.dl_downloading": {
+    "desc": "带总大小的下载进度文案"
+  },
+  "desktop.upd.dl_downloading_nosize": {
+    "desc": "无总大小的下载进度文案"
+  },
+  "desktop.upd.dl_fail": {
+    "desc": "下载失败提示"
+  },
+  "desktop.upd.dl_reused": {
+    "desc": "复用本地已校验安装包提示"
+  },
+  "desktop.upd.dl_starting": {
+    "desc": "开始连接下载源提示"
+  },
+  "desktop.upd.dl_verifying": {
+    "desc": "正在校验 SHA256 提示"
   },
   "desktop.upd.download": {
     "desc": "下载按钮"
   },
   "desktop.upd.found_new": {
     "desc": "发现新版本"
+  },
+  "desktop.upd.hit_source": {
+    "desc": "展示本次命中的更新源"
   },
   "desktop.upd.invalid_resp": {
     "desc": "返回数据格式无效"
@@ -40,6 +88,15 @@
   },
   "desktop.upd.notes_label": {
     "desc": "更新说明标签"
+  },
+  "desktop.upd.open_cn_releases": {
+    "desc": "打开国内镜像发布页按钮"
+  },
+  "desktop.upd.open_folder": {
+    "desc": "打开下载目录并选中文件按钮"
+  },
+  "desktop.upd.open_official": {
+    "desc": "打开官方原链按钮"
   },
   "desktop.upd.open_release": {
     "desc": "前往 Release 页面"
@@ -56,10 +113,73 @@
   "desktop.upd.rec_dl_label": {
     "desc": "推荐下载标签"
   },
+  "desktop.upd.recheck": {
+    "desc": "重新检查更新按钮"
+  },
+  "desktop.upd.save_src_fail": {
+    "desc": "保存更新源配置失败提示"
+  },
+  "desktop.upd.sha_verified": {
+    "desc": "SHA256 校验通过徽标"
+  },
+  "desktop.upd.source_label": {
+    "desc": "更新源标签"
+  },
+  "desktop.upd.src_auto": {
+    "desc": "自动更新源模式"
+  },
+  "desktop.upd.src_cn": {
+    "desc": "国内加速更新源模式"
+  },
+  "desktop.upd.src_custom": {
+    "desc": "自定义反代更新源模式"
+  },
+  "desktop.upd.src_github": {
+    "desc": "GitHub 直连更新源模式"
+  },
+  "desktop.upd.src_name_cnb": {
+    "desc": "更新源显示名：CNB 国内源"
+  },
+  "desktop.upd.src_name_custom": {
+    "desc": "更新源显示名：自定义反代"
+  },
+  "desktop.upd.src_name_github": {
+    "desc": "更新源显示名：GitHub 原链"
+  },
+  "desktop.upd.src_name_github_api": {
+    "desc": "更新源显示名：GitHub API"
+  },
+  "desktop.upd.src_name_github_raw": {
+    "desc": "更新源显示名：GitHub Raw"
+  },
+  "desktop.upd.src_name_jsdelivr_cdn": {
+    "desc": "更新源显示名：jsDelivr CDN"
+  },
+  "desktop.upd.src_name_jsdelivr_fastly": {
+    "desc": "更新源显示名：jsDelivr Fastly"
+  },
+  "desktop.upd.src_name_mirror": {
+    "desc": "更新源显示名：公益反代"
+  },
+  "desktop.upd.src_name_pages": {
+    "desc": "更新源显示名：GitHub Pages"
+  },
   "desktop.upd.up_to_date": {
     "desc": "当前已是最新版本"
   },
+  "desktop.upd.via_direct": {
+    "desc": "直连查询提示"
+  },
+  "desktop.upd.via_sysproxy": {
+    "desc": "通过系统代理查询提示"
+  },
   "desktop.upd.via_upstream": {
     "desc": "已通过二级代理查询"
+  },
+  "desktop.upd.view_cur_notes": {
+    "desc": "已是最新版本时折叠展示当前版本更新说明的标题"
+  },
+  "desktop.upd.view_cur_pkgs": {
+    "desc": "已是最新版本时折叠展示安装包列表的标题"
   }
 }
