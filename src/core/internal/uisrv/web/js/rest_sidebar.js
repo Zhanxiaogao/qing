@@ -5,12 +5,14 @@ const {
   REST_METHODS, ENV_TAGS, enhanceSelects, restState, app, esc, toast, q, uid,
   apiFetch, blankAPI, normalizeApiItem, cloneObj, confirmAction, closeRestMenu,
   showRestMenu, scheduleSaveWorkspace, flushWorkspace, initRest, getTabs, findTab,
-  newApiTab, parseRawHTTPText, openApiFromCollection, openCollTab, openEnvTab,
+  newApiTab, newWsTab, parseRawHTTPText, openApiFromCollection, openWsFromCollection, openCollTab, openEnvTab,
   closeTab, composeFromFlow, saveFlowToCollection, saveFlowsToCollection, importCurlText, bindTabBarExtras,
   renderEnvSwitcher, buildUrlFromSpec, activeTab, markDirty, activateTab,
-  onLayoutChange, resolveVarsInText, renderApiTab, sendApiTab, sendAllTabs,
+  onLayoutChange, resolveVarsInText, blankWS, normalizeWsConfig, isDefaultWsName,
+  renderApiTab, sendApiTab, sendAllTabs,
   cancelAllTabs, findCollectionNode, textToKv, toggleTextAreaComments,
-  renderKVEditor, renderReqAuthPane, toggleRespMax
+  renderKVEditor, renderReqAuthPane, toggleRespMax,
+  renderWsTab, saveWsTab, connectWsTab, disconnectWsTab, getWsTabRuntime, isWsStatusActive
 } = _QR;
 // ---------- 集合侧栏（F2）与集合管理标签页 ----------
 function renderCollectionsPane(){
@@ -40,7 +42,9 @@ function renderCollectionTreeRows(host, nodes, kw, animParentId){
   const walk = (list, depth, rootId, parentId) => {
     (list || []).forEach(n => {
       const rid = rootId || n.id;
-      const match = !kw || (n.name || '').toLowerCase().includes(kw) || (n.api && (n.api.url && n.api.url.base || '').toLowerCase().includes(kw));
+      const match = !kw || (n.name || '').toLowerCase().includes(kw) ||
+        (n.api && (n.api.url && n.api.url.base || '').toLowerCase().includes(kw)) ||
+        (n.ws && (n.ws.url && n.ws.url.base || '').toLowerCase().includes(kw));
       const hasChild = n.items && n.items.length > 0;
       const exp = kw ? true : restState.collExpanded.has(n.id);
       if(match || hasChild){
@@ -58,9 +62,11 @@ function renderCollectionTreeRows(host, nodes, kw, animParentId){
   const doAnim = animCount > 0 && animCount <= 40;
   host.innerHTML = rows.map(({ n, depth, rootId, exp, parentId }) => {
     const pad = 8 + depth * 14;
-    const badge = n.type === 'api' && n.api
-      ? `<span class="rest-lt-method m-${esc((n.api.method||'get').toLowerCase())}">${esc(n.api.method||'GET')}</span>`
-      : `<span><span class="rest-tree-caret${exp ? ' open' : ''}">▸</span> ${qSvg(exp ? 'ic_action_folder_expand' : 'ic_action_folder_collapse')}</span>`;
+    const badge = n.type === 'ws'
+      ? `<span class="rest-lt-method m-ws">WS</span>`
+      : (n.type === 'api' && n.api
+        ? `<span class="rest-lt-method m-${esc((n.api.method||'get').toLowerCase())}">${esc(n.api.method||'GET')}</span>`
+        : `<span><span class="rest-tree-caret${exp ? ' open' : ''}">▸</span> ${qSvg(exp ? 'ic_action_folder_expand' : 'ic_action_folder_collapse')}</span>`);
     const cls = 'rest-tree-row' + (doAnim && parentId === animParentId ? ' rest-row-in' : '');
     return `<div class="${cls}" data-nid="${esc(n.id)}" data-rid="${esc(rootId)}" data-ntype="${esc(n.type)}" style="padding-left:${pad}px">${badge}<span class="rest-tree-name">${esc(n.name)}</span></div>`; // ssot-allow: 动态树层级缩进
   }).join('');
@@ -74,6 +80,8 @@ function renderCollectionTreeRows(host, nodes, kw, animParentId){
       if(!node) return;
       if(ntype === 'api'){
         openApiFromCollection(node, rid);
+      } else if(ntype === 'ws'){
+        openWsFromCollection(node, rid);
       } else {
         const willOpen = !restState.collExpanded.has(nid);
         if(willOpen){
@@ -111,7 +119,7 @@ function renderCollectionTreeRows(host, nodes, kw, animParentId){
     };
     row.ondblclick = () => {
       const node = findCollectionNode(restState.collections, nid);
-      if(node && ntype !== 'api') openCollTab(node);
+      if(node && ntype !== 'api' && ntype !== 'ws') openCollTab(node);
     };
     row.oncontextmenu = (e) => {
       e.preventDefault(); e.stopPropagation();
@@ -157,7 +165,7 @@ function renderCollectionTab(stage, tab){
         <button class="btn sm" id="collExpQing" type="button">${esc(QI18N.t('rs.exp_qing'))}</button>
         <button class="btn sm" id="collExpPm" type="button">${esc(QI18N.t('rs.exp_pm'))}</button>
         <button class="btn sm" id="collExpMd" type="button">${esc(QI18N.t('rs.exp_md'))}</button>
-        <button class="btn sm pri" id="collSaveBtn" type="button">${esc(QI18N.t('rs.save_coll_cfg'))}</button>
+        <button class="btn sm primary" id="collSaveBtn" type="button">${esc(QI18N.t('rs.save_coll_cfg'))}</button>
       </span>
     </div>
     <div class="rest-form-row"><span class="rest-form-lbl">${esc(QI18N.t('rs.coll_doc'))}</span><textarea class="finput u-flex1" id="collDocTa" rows="3">${esc(node.documentation.content || '')}</textarea></div>
@@ -202,7 +210,12 @@ function renderCollectionTab(stage, tab){
 
 async function exportCollection(id, format, fname){
   const res = await apiFetch('/api/rest/collections/export', { method:'POST', body: JSON.stringify({ id, format }) });
-  if(res && res.ok && app().qingDownload) app().qingDownload(fname, res.content);
+  if(res && res.ok && app().qingDownload){
+    app().qingDownload(fname, res.content);
+    if(format === 'postman' && res.skippedWs > 0){
+      toast(QI18N.t('rws.postman_skip_ws', { n: res.skippedWs }));
+    }
+  }
 }
 
 // ---------- 环境变量侧栏（F3）与编辑标签页 ----------
@@ -285,7 +298,7 @@ function renderEnvTab(stage, tab){
       <span class="rest-form-acts">
         <button class="btn sm" id="envExpBtn" type="button">${esc(QI18N.t('fx.export'))}</button>
         ${!isGlobal ? `<button class="btn sm" id="envDelBtn" type="button">${esc(QI18N.t('rs.del_env'))}</button>` : ''}
-        <button class="btn sm pri" id="envSaveBtn" type="button">${esc(QI18N.t('rs.save_env'))}</button>
+        <button class="btn sm primary" id="envSaveBtn" type="button">${esc(QI18N.t('rs.save_env'))}</button>
       </span>
     </div>
     <div class="rest-kv-bar">
@@ -394,7 +407,7 @@ function openEnvImportDialog(){
   const { close } = ensureModalShell('restEnvImpDlg', QI18N.t('rs.imp_env_title'),
     `<div class="rpd-row"><span class="rp-lbl">${esc(QI18N.t('re2.pick_file'))}</span><div class="qfile"><input type="file" id="envImpFile"><button class="btn sm qfile-btn" id="envImpPick" type="button">${esc(QI18N.t('re2.pick_file'))}</button><span class="qfile-name" id="envImpName">${esc(QI18N.t('re2.no_file'))}</span></div></div>
      <textarea class="rpd-ta" id="envImpTa" rows="7" placeholder='${esc(QI18N.t('rs.env_imp_ph'))}'></textarea>`,
-    `<span class="spacer"></span><button class="btn sm" id="envImpCancel" type="button">${esc(QI18N.t('common.cancel'))}</button><button class="btn sm pri" id="envImpOk" type="button">${esc(QI18N.t('rl.import'))}</button>`,
+    `<span class="spacer"></span><button class="btn sm" id="envImpCancel" type="button">${esc(QI18N.t('common.cancel'))}</button><button class="btn sm primary" id="envImpOk" type="button">${esc(QI18N.t('rl.import'))}</button>`,
     'min(480px, calc(100vw - 40px))');
   if(q('envImpPick') && q('envImpFile')) q('envImpPick').onclick = () => q('envImpFile').click();
   q('envImpFile').onchange = (e) => {
@@ -496,10 +509,14 @@ function renderApiHistory(){
     });
   }
   list.innerHTML = `
-    <div class="rest-kv-bar">
-      <input data-qsearch class="finput rest-hist-search" id="apiHistSearch" value="${esc(restState.apiHistFilter)}" placeholder="${esc(QI18N.t('rs.hist_search_ph'))}">
-      <button class="btn sm" id="apiHistGroupBtn" type="button">${esc(QI18N.t(restState.apiHistGroup === 'timeline' ? 'rs.hist_timeline' : 'rs.hist_by_url'))}</button>
-      <button class="btn sm" id="apiHistClearBtn" type="button">${esc(QI18N.t('rs.clear_btn'))}</button>
+    <div class="rest-hist-tools">
+      <div class="qsearch-wrap">
+        <input data-qsearch class="finput rest-hist-search" id="apiHistSearch" value="${esc(restState.apiHistFilter)}" placeholder="${esc(QI18N.t('rs.hist_search_ph'))}">
+      </div>
+      <div class="rest-hist-acts">
+        <button class="btn sm" id="apiHistGroupBtn" type="button">${esc(QI18N.t(restState.apiHistGroup === 'timeline' ? 'rs.hist_timeline' : 'rs.hist_by_url'))}</button>
+        <button class="btn sm" id="apiHistClearBtn" type="button">${esc(QI18N.t('rs.clear_btn'))}</button>
+      </div>
     </div>
     ${bodyHtml}`;
 
@@ -554,7 +571,11 @@ function renderApiHistory(){
   });
   list.querySelectorAll('[data-hid]').forEach(el => {
     const h = items.find(x => x.id === el.dataset.hid);
-    el.onclick = () => { if(h && h.request) newApiTab('http', h.request); };
+    el.onclick = () => {
+      if(!h) return;
+      if(h.kind === 'ws' && h.wsConfig) newWsTab(h.wsConfig);
+      else if(h.request) newApiTab('http', h.request);
+    };
     el.oncontextmenu = (e) => {
       e.preventDefault(); e.stopPropagation();
       if(!h) return;
@@ -566,13 +587,14 @@ function renderApiHistory(){
 function openApiHistoryMenu(h, x, y, anchor){
   let menu = q('restHistCtxMenu');
   if(!menu){ menu = document.createElement('div'); menu.id = 'restHistCtxMenu'; menu.className = 'colmenu'; document.body.appendChild(menu); }
+  const isWsHist = h && h.kind === 'ws' && h.wsConfig;
   const curTab = activeTab();
-  const canRestore = !!(curTab && curTab.kind === 'api' && app().state && app().state.listTab === curTab.key);
+  const canRestore = !!(curTab && app().state && app().state.listTab === curTab.key && ((isWsHist && curTab.kind === 'ws') || (!isWsHist && curTab.kind === 'api')));
   menu.innerHTML = `
     <div class="item" data-ha="open"><span>${esc(QI18N.t('rs.open_new_tab'))}</span></div>
     ${canRestore ? `<div class="item" data-ha="restore"><span>${esc(QI18N.t('rs.restore_cur_tab'))}</span></div>` : ''}
     <div class="item" data-ha="copyurl"><span>${esc(QI18N.t('rs.copy_url'))}</span></div>
-    <div class="item" data-ha="copycurl"><span>${esc(QI18N.t('rs.copy_curl'))}</span></div>
+    ${isWsHist ? '' : `<div class="item" data-ha="copycurl"><span>${esc(QI18N.t('rs.copy_curl'))}</span></div>`}
     <div class="item" data-ha="savecoll"><span>${esc(QI18N.t('rs.save_to_coll_dots'))}</span></div>
     <div class="sep"></div>
     <div class="item qm-danger" data-ha="del"><span>${esc(QI18N.t('rs.del_record'))}</span></div>`;
@@ -582,22 +604,37 @@ function openApiHistoryMenu(h, x, y, anchor){
     if(!it) return;
     closeRestMenu('restHistCtxMenu');
     const a = it.dataset.ha;
-    if(a === 'open' && h.request) newApiTab('http', h.request);
-    else if(a === 'restore' && h.request && canRestore){
+    if(a === 'open'){
+      if(isWsHist) newWsTab(h.wsConfig);
+      else if(h.request) newApiTab('http', h.request);
+    }
+    else if(a === 'restore' && canRestore){
       if(!(await confirmAction(QI18N.t('rs.restore_hist_title'), QI18N.t('rs.restore_hist_cfm')))) return;
-      const next = normalizeApiItem(h.request);
-      next.id = curTab.api.id;
-      next.collectionId = curTab.api.collectionId;
-      curTab.api = next;
-      curTab.lastResult = h.result || null;
-      markDirty(curTab);
-      renderApiTab(q('restStage'), curTab);
+      if(isWsHist){
+        const next = normalizeWsConfig(h.wsConfig);
+        next.id = curTab.ws.id;
+        next.collectionId = curTab.ws.collectionId;
+        curTab.ws = next;
+        markDirty(curTab);
+        renderWsTab(q('restStage'), curTab);
+      } else if(h.request){
+        const next = normalizeApiItem(h.request);
+        next.id = curTab.api.id;
+        next.collectionId = curTab.api.collectionId;
+        curTab.api = next;
+        curTab.lastResult = h.result || null;
+        markDirty(curTab);
+        renderApiTab(q('restStage'), curTab);
+      }
     }
     else if(a === 'copyurl') app().copyText(h.url || '', QI18N.t('rs.copied_url'));
     else if(a === 'copycurl' && h.request){
       const res = await apiFetch('/api/rest/curl/export', { method:'POST', body: JSON.stringify({ api: h.request, options: { multiline: true, shell: 'bash', resolveEnv: true } }) });
       if(res && res.ok) app().copyText(res.curl, QI18N.t('rs.copied_curl'));
-    } else if(a === 'savecoll' && h.request) openSaveToCollDialog(h.request, null);
+    } else if(a === 'savecoll'){
+      if(isWsHist) openSaveToCollDialog(h.wsConfig, null);
+      else if(h.request) openSaveToCollDialog(h.request, null);
+    }
     else if(a === 'del'){
       await apiFetch('/api/rest/history?id=' + encodeURIComponent(h.id), { method:'DELETE' });
       restState.history = (restState.history || []).filter(x => x.id !== h.id);
@@ -652,7 +689,7 @@ function openInputModal(title, label, initVal){
   return new Promise(resolve => {
     const { close } = ensureModalShell('restInputDlg', title,
       `<div class="rpd-row"><span class="rp-lbl">${esc(label)}</span><input class="rpd-in" id="restInputVal" value="${esc(initVal||'')}"></div>`,
-      `<span class="spacer"></span><button class="btn sm" id="restInCancel" type="button">${esc(QI18N.t('common.cancel'))}</button><button class="btn sm pri" id="restInOk" type="button">${esc(QI18N.t('rs.ok_btn'))}</button>`,
+      `<span class="spacer"></span><button class="btn sm" id="restInCancel" type="button">${esc(QI18N.t('common.cancel'))}</button><button class="btn sm primary" id="restInOk" type="button">${esc(QI18N.t('rs.ok_btn'))}</button>`,
       'min(420px, calc(100vw - 40px))');
     const inp = q('restInputVal');
     inp.focus(); inp.select();
@@ -698,38 +735,55 @@ function collectFolderOptions(nodes, depth, rootId){
   return out;
 }
 
-async function openSaveToCollDialog(api, tab){
+async function openSaveToCollDialog(item, tab){
+  const isWs = item && item.type === 'ws';
   if(!restState.collections.length){
     const def = { id: uid(), name: QI18N.t('rs.default_coll'), type: 'collection', items: [] };
     await apiFetch('/api/rest/collections', { method:'POST', body: JSON.stringify(def) }).then(r => { if(r && r.collections) restState.collections = r.collections; });
   }
   const opts = collectFolderOptions(restState.collections, 0, '');
+  const defName = isWs
+    ? ((item.name && !isDefaultWsName(item.name)) ? item.name : ((item.url && item.url.base) || QI18N.t('rws.new_ws')))
+    : ((item.name && !(typeof _QR.isDefaultApiName === 'function' && _QR.isDefaultApiName(item.name))) ? item.name : ((item.url && item.url.base) || QI18N.t('rs.new_api_name')));
   const { close } = ensureModalShell('restSaveCollDlg', QI18N.t('rs.save_to_coll'),
-    `<div class="rpd-row"><span class="rp-lbl">${esc(QI18N.t('rs.api_name_lbl'))}</span><input class="rpd-in" id="restSaveName" value="${esc((api.name && !(typeof _QR.isDefaultApiName === 'function' && _QR.isDefaultApiName(api.name))) ? api.name : ((api.url && api.url.base) || QI18N.t('rs.new_api_name')))}"></div>
+    `<div class="rpd-row"><span class="rp-lbl">${esc(QI18N.t(isWs ? 'rws.save_coll_ws' : 'rs.api_name_lbl'))}</span><input class="rpd-in" id="restSaveName" value="${esc(defName)}"></div>
      <div class="rpd-row"><span class="rp-lbl">${esc(QI18N.t('rs.target_pos'))}</span><select data-qsel class="rpd-in" id="restSaveColSel">${opts.map(o=>`<option value="${esc(o.id)}" data-rid="${esc(o.rootId)}">${esc(o.label)}</option>`).join('')}</select></div>`,
-    `<span class="spacer"></span><button class="btn sm" id="restSaveCancel" type="button">${esc(QI18N.t('common.cancel'))}</button><button class="btn sm pri" id="restSaveOk" type="button">${esc(QI18N.t('common.save'))}</button>`,
+    `<span class="spacer"></span><button class="btn sm" id="restSaveCancel" type="button">${esc(QI18N.t('common.cancel'))}</button><button class="btn sm primary" id="restSaveOk" type="button">${esc(QI18N.t('common.save'))}</button>`,
     'min(440px, calc(100vw - 40px))');
   q('restSaveCancel').onclick = close;
   q('restSaveOk').onclick = async () => {
-    const name = q('restSaveName').value.trim() || QI18N.t('rs.unnamed_api');
+    const name = q('restSaveName').value.trim() || QI18N.t(isWs ? 'rws.new_ws' : 'rs.unnamed_api');
     const sel = q('restSaveColSel');
     if(!sel) return;
     const targetId = sel.value;
     const rootId = (sel.selectedOptions && sel.selectedOptions[0] && sel.selectedOptions[0].dataset.rid) || targetId;
     const targetNode = findCollectionNode(restState.collections, targetId);
     if(!targetNode) return;
-    const cp = cloneObj(api);
+    const cp = cloneObj(item);
     cp.name = name;
     cp.collectionId = rootId;
     targetNode.items = targetNode.items || [];
-    targetNode.items.push({ id: cp.id, name, type: 'api', api: cp });
+    if(isWs){
+      cp.type = 'ws';
+      targetNode.items.push({ id: cp.id, name, type: 'ws', ws: cp });
+    } else {
+      targetNode.items.push({ id: cp.id, name, type: 'api', api: cp });
+    }
     restState.collExpanded.add(targetId);
     const res = await apiFetch('/api/rest/collections', { method:'PUT', body: JSON.stringify({ collections: restState.collections }) });
     if(res && res.ok){
       restState.collections = res.collections || [];
-      // 这里换了 tab.api 对象：编辑器的事件闭包仍指着旧对象，不重渲染会让保存后的输入
-      // 写进已废弃的那份（再保存时静默丢失），所以当前页签必须立刻按新对象重画。
-      if(tab){ tab.api = cp; tab.refId = cp.id; tab.title = name; tab.dirty = false; tab.originApi = cloneObj(cp); app().renderListTabs(); if(restState.activeKey === tab.key){ const st = q('restStage'); if(st) renderApiTab(st, tab); } }
+      if(tab){
+        if(isWs){
+          tab.ws = cp; tab.refId = cp.id; tab.title = name; tab.dirty = false; tab.originWs = cloneObj(cp);
+          app().renderListTabs();
+          if(restState.activeKey === tab.key){ const st = q('restStage'); if(st) renderWsTab(st, tab); }
+        } else {
+          tab.api = cp; tab.refId = cp.id; tab.title = name; tab.dirty = false; tab.originApi = cloneObj(cp);
+          app().renderListTabs();
+          if(restState.activeKey === tab.key){ const st = q('restStage'); if(st) renderApiTab(st, tab); }
+        }
+      }
       renderCollectionsPane();
       close();
       toast(QI18N.t('rs.saved_to_named', { name: targetNode.name }));
@@ -751,7 +805,7 @@ async function openBatchSaveToCollDialog(flows, convertFlow){
   const { close } = ensureModalShell('restSaveCollDlg', QI18N.t('rs.batch_save_title'),
     `<div class="rpd-row"><span class="rp-lbl">${esc(QI18N.t('rs.batch_save_cnt'))}</span><span class="u-flex1-min0">${esc(QI18N.t('rs.batch_save_desc', { n: list.length }))}</span></div>
      <div class="rpd-row"><span class="rp-lbl">${esc(QI18N.t('rs.target_pos'))}</span><select data-qsel class="rpd-in" id="restSaveColSel">${opts.map(o=>`<option value="${esc(o.id)}" data-rid="${esc(o.rootId)}">${esc(o.label)}</option>`).join('')}</select></div>`,
-    `<span class="spacer"></span><button class="btn sm" id="restSaveCancel" type="button">${esc(QI18N.t('common.cancel'))}</button><button class="btn sm pri" id="restSaveOk" type="button">${esc(QI18N.t('common.save'))}</button>`,
+    `<span class="spacer"></span><button class="btn sm" id="restSaveCancel" type="button">${esc(QI18N.t('common.cancel'))}</button><button class="btn sm primary" id="restSaveOk" type="button">${esc(QI18N.t('common.save'))}</button>`,
     'min(440px, calc(100vw - 40px))');
   q('restSaveCancel').onclick = close;
   let busy = false;
@@ -782,12 +836,15 @@ async function openBatchSaveToCollDialog(flows, convertFlow){
       }
       targetNode.items = targetNode.items || [];
       const prevLen = targetNode.items.length;
-      okApis.forEach(api => {
-        const cp = cloneObj(api);
-        const name = (cp.name || (cp.url && cp.url.base) || QI18N.t('rs.unnamed_api')).trim() || QI18N.t('rs.unnamed_api');
+      okApis.forEach(item => {
+        const cp = cloneObj(item);
+        const isWs = cp.type === 'ws';
+        const fallback = QI18N.t(isWs ? 'rws.new_ws' : 'rs.unnamed_api');
+        const name = (cp.name || (cp.url && cp.url.base) || fallback).trim() || fallback;
         cp.name = name;
         cp.collectionId = rootId;
-        targetNode.items.push({ id: cp.id, name, type: 'api', api: cp });
+        if(isWs) targetNode.items.push({ id: cp.id, name, type: 'ws', ws: cp });
+        else targetNode.items.push({ id: cp.id, name, type: 'api', api: cp });
       });
       restState.collExpanded.add(targetId);
       const res = await apiFetch('/api/rest/collections', { method:'PUT', body: JSON.stringify({ collections: restState.collections }) });
@@ -821,7 +878,7 @@ function openCollectionImportDialog(){
      </div>
      <div class="rpd-row"><span class="rp-lbl">${esc(QI18N.t('re2.pick_file'))}</span><div class="qfile"><input type="file" id="restImpFile"><button class="btn sm qfile-btn" id="restImpPick" type="button">${esc(QI18N.t('re2.pick_file'))}</button><span class="qfile-name" id="restImpName">${esc(QI18N.t('re2.no_file'))}</span></div></div>
      <textarea class="rpd-ta" id="restImpTa" rows="8" placeholder="${esc(QI18N.t('rs.imp_col_ph'))}"></textarea>`,
-    `<span class="spacer"></span><button class="btn sm" id="restImpCancel" type="button">${esc(QI18N.t('common.cancel'))}</button><button class="btn sm pri" id="restImpOk" type="button">${esc(QI18N.t('rl.import'))}</button>`,
+    `<span class="spacer"></span><button class="btn sm" id="restImpCancel" type="button">${esc(QI18N.t('common.cancel'))}</button><button class="btn sm primary" id="restImpOk" type="button">${esc(QI18N.t('rl.import'))}</button>`,
     'min(560px, calc(100vw - 40px))');
   if(q('restImpPick') && q('restImpFile')) q('restImpPick').onclick = () => q('restImpFile').click();
   q('restImpFile').onchange = (e) => {
@@ -884,14 +941,14 @@ function openCookieManager(editIdx){
        <div class="rest-form-row"><span class="rest-form-lbl">${esc(QI18N.t('rs.ck_attrs'))}</span>
          <label><input type="checkbox" id="ckEdSec"${editing.secure?' checked':''}> Secure</label>
          <label><input type="checkbox" id="ckEdHttp"${editing.httpOnly?' checked':''}> HttpOnly</label>
-         <button class="btn sm pri u-mla" id="ckEdSave" type="button">${esc(QI18N.t('rs.ck_save'))}</button>
+         <button class="btn sm primary u-mla" id="ckEdSave" type="button">${esc(QI18N.t('rs.ck_save'))}</button>
        </div>
      </div>` : ''}
      <div class="rest-ck-scroll">
        <table class="rest-kv-table"><thead><tr><th>${esc(QI18N.t('rs.col_dom'))}</th><th>${esc(QI18N.t('rs.col_path'))}</th><th>${esc(QI18N.t('rs.name_lbl'))}</th><th>${esc(QI18N.t('re2.col_val'))}</th><th class="rest-col-act">${esc(QI18N.t('ssl.col_act'))}</th></tr></thead>
        <tbody id="ckBody">${list.map(({ c, i })=>`<tr><td>${esc(c.domain)}</td><td>${esc(c.path||'/')}</td><td>${esc(c.name)}</td><td class="rest-ck-val">${esc(c.value)}</td><td><button class="btn sm" data-ckedit="${i}" type="button">${esc(QI18N.t('rs.ck_edit_short'))}</button> <button class="rest-kv-del" data-ckdel="${i}" type="button" data-tip="${esc(QI18N.t('common.delete'))}">×</button></td></tr>`).join('') || `<tr><td colspan="5" class="rest-ck-empty">${esc(QI18N.t('rs.ck_empty'))}</td></tr>`}</tbody></table>
      </div>`,
-    `<span class="spacer"></span><button class="btn sm pri" id="ckCloseOk" type="button">${esc(QI18N.t('rs.done_btn'))}</button>`,
+    `<span class="spacer"></span><button class="btn sm primary" id="ckCloseOk" type="button">${esc(QI18N.t('rs.done_btn'))}</button>`,
     'min(640px, calc(100vw - 40px))');
 
   q('ckCloseOk').onclick = close;
@@ -943,7 +1000,7 @@ function openCookieManager(editIdx){
 function openCurlImportDialog(){
   const { close } = ensureModalShell('restCurlInDlg', QI18N.t('rs.imp_curl_title'),
     `<textarea class="rpd-ta" id="restCurlInTa" rows="7" placeholder="curl -X POST 'https:// api.example.com' -H 'Content-Type: application/json' -d '{}'"></textarea>`,
-    `<span class="spacer"></span><button class="btn sm" id="restCiCancel" type="button">${esc(QI18N.t('common.cancel'))}</button><button class="btn sm pri" id="restCiOk" type="button">${esc(QI18N.t('rs.imp_and_open'))}</button>`,
+    `<span class="spacer"></span><button class="btn sm" id="restCiCancel" type="button">${esc(QI18N.t('common.cancel'))}</button><button class="btn sm primary" id="restCiOk" type="button">${esc(QI18N.t('rs.imp_and_open'))}</button>`,
     'min(540px, calc(100vw - 40px))');
   q('restCiCancel').onclick = close;
   q('restCiOk').onclick = async () => {
@@ -967,7 +1024,7 @@ async function openCurlExportDialog(tab){
        <select data-qsel class="finput rest-ce-shell" id="ceShell"><option value="bash">Bash</option><option value="cmd">CMD</option><option value="powershell">PowerShell</option></select>
      </div>
      <textarea class="rpd-ta" id="restCurlOutTa" rows="7" readonly></textarea>`,
-    `<span class="spacer"></span><button class="btn sm" id="ceClose" type="button">${esc(QI18N.t('rr.find_close'))}</button><button class="btn sm pri" id="ceCopy" type="button">${esc(QI18N.t('rr.copy_tip'))}</button>`,
+    `<span class="spacer"></span><button class="btn sm" id="ceClose" type="button">${esc(QI18N.t('rr.find_close'))}</button><button class="btn sm primary" id="ceCopy" type="button">${esc(QI18N.t('rr.copy_tip'))}</button>`,
     'min(580px, calc(100vw - 40px))');
   const refresh = () => run({
     multiline: q('ceMulti').checked,
@@ -986,9 +1043,9 @@ async function openCurlExportDialog(tab){
 function openCustomMethodsDialog(){
   const list = restState.customMethods || [];
   const { close } = ensureModalShell('restMethodsDlg', QI18N.t('rs.rm_title'),
-    `<div class="rpd-row"><input class="rpd-in" id="rmNewIn" placeholder="${esc(QI18N.t('rs.rm_ph'))}"><button class="btn sm pri" id="rmAddBtn" type="button">${esc(QI18N.t('ho.btn_add'))}</button></div>
+    `<div class="rpd-row"><input class="rpd-in" id="rmNewIn" placeholder="${esc(QI18N.t('rs.rm_ph'))}"><button class="btn sm primary" id="rmAddBtn" type="button">${esc(QI18N.t('ho.btn_add'))}</button></div>
      <div class="rest-rm-list">${list.map((m,i)=>`<span class="rest-mode-pill">${esc(m)} <b data-rmdel="${i}" class="u-ptr">×</b></span>`).join('') || `<span class="rest-form-hint">${esc(QI18N.t('rs.rm_empty'))}</span>`}</div>`,
-    `<span class="spacer"></span><button class="btn sm pri" id="rmDone" type="button">${esc(QI18N.t('rs.done_btn'))}</button>`,
+    `<span class="spacer"></span><button class="btn sm primary" id="rmDone" type="button">${esc(QI18N.t('rs.done_btn'))}</button>`,
     'min(400px, calc(100vw - 40px))');
   q('rmDone').onclick = close;
   q('rmAddBtn').onclick = () => {
@@ -1062,7 +1119,7 @@ async function importRequestIntoNode(node, rid, mode){
   const ph = mode === 'curl' ? "curl -X GET 'https://api.example.com'" : 'GET /api/ping HTTP/1.1\nHost: api.example.com\n\n';
   const { close } = ensureModalShell('restCollImpReqDlg', label,
     `<textarea class="rpd-ta" id="collImpReqTa" rows="7" placeholder="${esc(ph)}"></textarea>`,
-    `<span class="spacer"></span><button class="btn sm" id="collImpReqCancel" type="button">${esc(QI18N.t('common.cancel'))}</button><button class="btn sm pri" id="collImpReqOk" type="button">${esc(QI18N.t('rl.import'))}</button>`,
+    `<span class="spacer"></span><button class="btn sm" id="collImpReqCancel" type="button">${esc(QI18N.t('common.cancel'))}</button><button class="btn sm primary" id="collImpReqOk" type="button">${esc(QI18N.t('rl.import'))}</button>`,
     'min(520px, calc(100vw - 40px))');
   q('collImpReqCancel').onclick = close;
   q('collImpReqOk').onclick = async () => {
@@ -1097,8 +1154,10 @@ function openCollContextMenu(nid, rid, ntype, x, y, anchor){
   if(!menu){ menu = document.createElement('div'); menu.id = 'restCollCtxMenu'; menu.className = 'colmenu'; document.body.appendChild(menu); }
   const node = findCollectionNode(restState.collections, nid);
   if(!node) return;
-  menu.innerHTML = (ntype !== 'api'
+  const isLeaf = ntype === 'api' || ntype === 'ws';
+  menu.innerHTML = (!isLeaf
     ? `<div class="item" data-ca="newapi"><span>${esc(QI18N.t('rs.menu_new_api'))}</span></div>
+       <div class="item" data-ca="newws"><span>${esc(QI18N.t('rws.menu_new_ws'))}</span></div>
        <div class="item" data-ca="newdir"><span>${esc(QI18N.t('rs.new_folder'))}</span></div>
        <div class="item" data-ca="impcurl"><span>${esc(QI18N.t('rs.menu_imp_curl'))}</span></div>
        <div class="item" data-ca="impraw"><span>${esc(QI18N.t('rs.menu_imp_raw'))}</span></div>
@@ -1113,7 +1172,10 @@ function openCollContextMenu(nid, rid, ntype, x, y, anchor){
     if(!it) return;
     closeRestMenu('restCollCtxMenu');
     const a = it.dataset.ca;
-    if(a === 'open') openApiFromCollection(node, rid);
+    if(a === 'open'){
+      if(ntype === 'ws') openWsFromCollection(node, rid);
+      else openApiFromCollection(node, rid);
+    }
     else if(a === 'settings') openCollTab(node);
     else if(a === 'newdir') createCollectionPrompt(node, 'folder');
     else if(a === 'impcurl') importRequestIntoNode(node, rid, 'curl');
@@ -1126,11 +1188,20 @@ function openCollContextMenu(nid, rid, ntype, x, y, anchor){
       const res = await apiFetch('/api/rest/collections', { method:'PUT', body: JSON.stringify({ collections: restState.collections }) });
       if(res && res.ok){ restState.collections = res.collections || []; renderCollectionsPane(); openApiFromCollection(node.items[node.items.length - 1], rid); }
       else { node.items.pop(); toast((res && res.error) || QI18N.t('rs.create_fail')); }
+    } else if(a === 'newws'){
+      const ws = blankWS(); ws.name = QI18N.t('rws.new_ws'); ws.collectionId = rid;
+      node.items = node.items || [];
+      node.items.push({ id: ws.id, name: ws.name, type: 'ws', ws });
+      restState.collExpanded.add(node.id);
+      const res = await apiFetch('/api/rest/collections', { method:'PUT', body: JSON.stringify({ collections: restState.collections }) });
+      if(res && res.ok){ restState.collections = res.collections || []; renderCollectionsPane(); openWsFromCollection(node.items[node.items.length - 1], rid); }
+      else { node.items.pop(); toast((res && res.error) || QI18N.t('rs.create_fail')); }
     } else if(a === 'rename'){
       const nv = await openInputModal(QI18N.t('tse.rename'), QI18N.t('rs.new_name_lbl'), node.name);
       if(!nv) return;
       node.name = nv;
       if(node.api) node.api.name = nv;
+      if(node.ws) node.ws.name = nv;
       const res = await apiFetch('/api/rest/collections', { method:'PUT', body: JSON.stringify({ collections: restState.collections }) });
       if(res && res.ok){ restState.collections = res.collections || []; renderCollectionsPane(); }
     } else if(a === 'delete'){
@@ -1161,11 +1232,19 @@ function openRestTabMenu(key, x, y, anchor){
   let menu = q('restTabMenu');
   if(!menu){ menu = document.createElement('div'); menu.id = 'restTabMenu'; menu.className = 'colmenu'; document.body.appendChild(menu); }
   const isApi = tab.kind === 'api';
+  const isWs = tab.kind === 'ws';
+  const wsRt = isWs ? getWsTabRuntime(key) : null;
+  const wsActive = !!(wsRt && isWsStatusActive(wsRt.status));
   menu.innerHTML = `
     ${isApi ? `<div class="item" data-ta="send"><span>${esc(QI18N.t('rs.send_req'))}</span><span class="sc">Ctrl+Enter</span></div>
       <div class="item" data-ta="dup"><span>${esc(QI18N.t('rs.dup_tab'))}</span></div>
       <div class="item" data-ta="save"><span>${esc(QI18N.t('rs.save_to_coll_short'))}</span><span class="sc">Ctrl+S</span></div>
       <div class="item" data-ta="expcurl"><span>${esc(QI18N.t('rs.exp_curl_dots'))}</span></div>
+      <div class="item" data-ta="reset"><span>${esc(QI18N.t('rs.reset_edits'))}</span></div>
+      <div class="sep"></div>` : ''}
+    ${isWs ? `<div class="item" data-ta="wsconn"><span>${esc(QI18N.t(wsActive ? 'rws.disconnect' : 'rws.connect'))}</span><span class="sc">Ctrl+Enter</span></div>
+      <div class="item" data-ta="dup"><span>${esc(QI18N.t('rws.dup_ws'))}</span></div>
+      <div class="item" data-ta="save"><span>${esc(QI18N.t('rs.save_to_coll_short'))}</span><span class="sc">Ctrl+S</span></div>
       <div class="item" data-ta="reset"><span>${esc(QI18N.t('rs.reset_edits'))}</span></div>
       <div class="sep"></div>` : ''}
     <div class="item" data-ta="sendall"><span>${esc(QI18N.t('rs.send_all'))}</span></div>
@@ -1175,30 +1254,45 @@ function openRestTabMenu(key, x, y, anchor){
     <div class="item" data-ta="closeright"><span>${esc(QI18N.t('rs.close_right'))}</span></div>
     <div class="item" data-ta="closeother"><span>${esc(QI18N.t('rs.close_other_rest'))}</span></div>`;
   showRestMenu('restTabMenu', menu, x, y, [anchor]);
-  menu.onclick = (e) => {
+  menu.onclick = async (e) => {
     const it = e.target.closest('[data-ta]');
     if(!it) return;
     closeRestMenu('restTabMenu');
     const a = it.dataset.ta;
     if(a === 'send' && isApi){ app().setActiveListTab(key); sendApiTab(tab); }
+    else if(a === 'wsconn' && isWs){
+      app().setActiveListTab(key);
+      if(wsActive) disconnectWsTab(key);
+      else connectWsTab(tab);
+    }
     else if(a === 'dup' && isApi){ const cp = cloneObj(tab.api); cp.id = uid(); cp.collectionId = ''; newApiTab('http', cp); }
+    else if(a === 'dup' && isWs){ const cp = cloneObj(tab.ws); cp.id = uid(); cp.collectionId = ''; newWsTab(cp); }
     else if(a === 'save' && isApi) saveApiTab(tab);
+    else if(a === 'save' && isWs) saveWsTab(tab);
     else if(a === 'expcurl' && isApi) openCurlExportDialog(tab);
     else if(a === 'reset' && isApi && tab.originApi){ tab.api = normalizeApiItem(tab.originApi); tab.dirty = false; if(activeTab()===tab) renderApiTab(q('restStage'), tab); app().renderListTabs(); }
+    else if(a === 'reset' && isWs && tab.originWs){ tab.ws = normalizeWsConfig(tab.originWs); tab.dirty = false; if(activeTab()===tab) renderWsTab(q('restStage'), tab); app().renderListTabs(); }
     else if(a === 'sendall') sendAllTabs();
     else if(a === 'cancelall') cancelAllTabs();
     else if(a === 'close') closeTab(key);
-    else if(a === 'closeright'){
+    else if(a === 'closeright' || a === 'closeother'){
       const idx = restState.tabs.findIndex(t => t.key === key);
-      if(idx >= 0){
-        restState.tabs = restState.tabs.slice(0, idx + 1);
-        scheduleSaveWorkspace();
-        app().setActiveListTab(key);
+      if(idx < 0) return;
+      const targets = a === 'closeright' ? restState.tabs.slice(idx + 1) : restState.tabs.filter(t => t.key !== key);
+      if(!targets.length) return;
+      const dirtyCount = targets.filter(t => t.dirty).length;
+      const wsActiveCount = targets.filter(t => {
+        if(t.kind !== 'ws') return false;
+        const rt = getWsTabRuntime(t.key);
+        return !!(rt && isWsStatusActive(rt.status));
+      }).length;
+      if(dirtyCount > 0 || wsActiveCount > 0){
+        const ok = await confirmAction(QI18N.t('rs.close_tab_title'), QI18N.t('tab.close_batch_confirm_ws', { n: targets.length, ws: wsActiveCount, dirty: dirtyCount }), true);
+        if(!ok) return;
       }
-    }
-    else if(a === 'closeother'){
-      restState.tabs = restState.tabs.filter(t => t.key === key);
-      scheduleSaveWorkspace();
+      for(const tt of targets.slice()){
+        await closeTab(tt.key, true);
+      }
       app().setActiveListTab(key);
     }
   };
@@ -1213,13 +1307,33 @@ function registerModals(){
       const t = activeTab();
       if(!t) return;
       if(t.kind === 'api') saveApiTab(t);
+      else if(t.kind === 'ws') saveWsTab(t);
       else if(t.kind === 'coll' && q('collSaveBtn')) q('collSaveBtn').click();
       else if(t.kind === 'env' && q('envSaveBtn')) q('envSaveBtn').click();
     });
   }
   document.addEventListener('keydown', (e) => {
     const t = activeTab();
-    if(!t || t.kind !== 'api' || !app().state || app().state.listTab !== t.key) return;
+    if(!t || !app().state || app().state.listTab !== t.key) return;
+    if(t.kind === 'ws'){
+      const ek = window.QPLAT ? QPLAT.eventKey(e) : String(e.key || '').toLowerCase();
+      if((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.key === 'Enter'){
+        e.preventDefault();
+        const rt = getWsTabRuntime(t.key);
+        if(rt && isWsStatusActive(rt.status)) return;
+        connectWsTab(t);
+        return;
+      }
+      if(!e.ctrlKey && !e.metaKey && e.altKey && /^[1-6]$/.test(ek)){
+        const map = ['send','params','headers','protocols','auth','settings'];
+        t.requestTab = map[Number(ek) - 1];
+        e.preventDefault();
+        renderWsTab(q('restStage'), t);
+        return;
+      }
+      return;
+    }
+    if(t.kind !== 'api') return;
     const k = e.key;
     const ek = window.QPLAT ? QPLAT.eventKey(e) : String(k || '').toLowerCase();
     if((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && k === 'Enter'){
@@ -1277,7 +1391,9 @@ window.QRest = Object.assign(window.QRest || {}, {
   initRest,
   getTabs,
   newApiTab,
+  newWsTab,
   openApiFromCollection,
+  openWsFromCollection,
   openCollTab,
   openEnvTab,
   closeTab,
@@ -1299,7 +1415,7 @@ window.QRest = Object.assign(window.QRest || {}, {
 Object.assign(_QR, {
   renderCollectionsPane, renderCollectionTab, renderEnvsPane, renderEnvTab,
   bindHistoryModeSwitch, renderApiHistory, openInputModal, openSaveToCollDialog, openBatchSaveToCollDialog,
-  saveApiTab, openCustomMethodsDialog, openSendComboMenu, openApiMoreMenu, registerModals
+  openCookieManager, saveApiTab, openCustomMethodsDialog, openSendComboMenu, openApiMoreMenu, registerModals
 });
 if(document.readyState === 'loading'){
   document.addEventListener('DOMContentLoaded', initRest);

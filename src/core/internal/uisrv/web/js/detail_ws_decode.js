@@ -273,6 +273,13 @@ function bindWSAddedEvents(){
           };
           if(wsIsBinaryLike(m)){
             const mode = wsBinModeOf(m);
+            if(mode === 'pb' && wsPanel && wsPanel.pbCache){
+              const cached = wsPanel.pbCache.get(key);
+              if(cached && cached.text){
+                doCopy(cached.text);
+                return;
+              }
+            }
             const load = (m.trunc && m.fileLen > 0) ? wsFullBytes(m) : Promise.resolve(wsMsgBytes(m));
             load.then(u8 => {
               if(mode === 'b64') doCopy(u8.length ? bytesToBase64(u8) : wsMsgBase64(m));
@@ -337,7 +344,8 @@ function bindWSAddedEvents(){
         e.stopImmediatePropagation();
         const seq = parseInt(fmtPill.dataset.wsfmt, 10);
         if(!Number.isNaN(seq) && wsPanel){
-          const cur = wsPanel.binModes.get(seq) || 'hex';
+          const m = findMsgByItem(e.target.closest('.ws-item'));
+          const cur = m ? wsBinModeOf(m) : (wsPanel.binModes.get(seq) || 'hex');
           const next = WS_BIN_MODES[(WS_BIN_MODES.indexOf(cur) + 1) % WS_BIN_MODES.length];
           wsPanel.binModes.set(seq, next);
           if(!(typeof wsPatchMsgItem === 'function' && wsPatchMsgItem(seq))) wsRenderList();
@@ -521,12 +529,13 @@ function mpDecode(u8){
   const n = u8.length;
   const dv = (off, len, fn) => { const d = new DataView(u8.buffer, u8.byteOffset + off, len); return fn(d); };
   function need(k){ if(p + k > n) throw new Error(QI18N.t('dw.msgpack_incomplete')); }
-  function rd(){
+  function rd(depth){
+    if(depth > 64) throw new Error(QI18N.t('dw.msgpack_bad_pfx', { hex: 'depth' }));
     need(1); const b = u8[p++];
     if(b <= 0x7f) return b;                                  // positive fixint
     if(b >= 0xe0) return b - 256;                            // negative fixint
-    if(b >= 0x80 && b <= 0x8f) return rdMap(b & 0x0f);        // fixmap
-    if(b >= 0x90 && b <= 0x9f) return rdArr(b & 0x0f);        // fixarray
+    if(b >= 0x80 && b <= 0x8f) return rdMap(b & 0x0f, depth + 1);        // fixmap
+    if(b >= 0x90 && b <= 0x9f) return rdArr(b & 0x0f, depth + 1);        // fixarray
     if(b >= 0xa0 && b <= 0xbf) return rdStr(b & 0x1f);        // fixstr
     switch(b){
       case 0xc0: return null;
@@ -548,10 +557,10 @@ function mpDecode(u8){
       case 0xd9: need(1); { const l = u8[p++]; return rdStr(l); }
       case 0xda: need(3); { const l = (u8[p] << 8) | u8[p+1]; p += 2; return rdStr(l); }
       case 0xdb: need(5); { const l = ((u8[p] << 24 >>> 0) | (u8[p+1] << 16) | (u8[p+2] << 8) | u8[p+3]); p += 4; return rdStr(l); }
-      case 0xdc: need(3); { const l = (u8[p] << 8) | u8[p+1]; p += 2; return rdArr(l); }
-      case 0xdd: need(5); { const l = ((u8[p] << 24 >>> 0) | (u8[p+1] << 16) | (u8[p+2] << 8) | u8[p+3]); p += 4; return rdArr(l); }
-      case 0xde: need(3); { const l = (u8[p] << 8) | u8[p+1]; p += 2; return rdMap(l); }
-      case 0xdf: need(5); { const l = ((u8[p] << 24 >>> 0) | (u8[p+1] << 16) | (u8[p+2] << 8) | u8[p+3]); p += 4; return rdMap(l); }
+      case 0xdc: need(3); { const l = (u8[p] << 8) | u8[p+1]; p += 2; return rdArr(l, depth + 1); }
+      case 0xdd: need(5); { const l = ((u8[p] << 24 >>> 0) | (u8[p+1] << 16) | (u8[p+2] << 8) | u8[p+3]); p += 4; return rdArr(l, depth + 1); }
+      case 0xde: need(3); { const l = (u8[p] << 8) | u8[p+1]; p += 2; return rdMap(l, depth + 1); }
+      case 0xdf: need(5); { const l = ((u8[p] << 24 >>> 0) | (u8[p+1] << 16) | (u8[p+2] << 8) | u8[p+3]); p += 4; return rdMap(l, depth + 1); }
       default: throw new Error(QI18N.t('dw.msgpack_bad_pfx', { hex: b.toString(16) }));
     }
   }
@@ -571,42 +580,50 @@ function mpDecode(u8){
     p += len;
     return { '$bin': len, '$hex': hexOfBytes(b) };
   }
-  function rdArr(len){ const a = []; for(let i = 0; i < len; i++) a.push(rd()); return a; }
-  function rdMap(len){
+  function rdArr(len, depth){ const a = []; for(let i = 0; i < len; i++) a.push(rd(depth)); return a; }
+  function rdMap(len, depth){
     const o = {};
-    for(let i = 0; i < len; i++){ const k = rd(); const v = rd(); o[typeof k === 'string' ? k : String(k)] = v; }
+    for(let i = 0; i < len; i++){ const k = rd(depth); const v = rd(depth); o[typeof k === 'string' ? k : String(k)] = v; }
     return o;
   }
-  const value = rd();
+  const value = rd(0);
   return { value: value, consumed: p };
 }
 
 // ---------- protobuf（wire format，无 schema） ----------
 // 返回 [{ field, wt, val }]，val.kind ∈ varint / fixed32 / fixed64 / bytes。
 // length-delimited 会尝试递归解码（能解成合法 protobuf 就展开成 nested）。
-function pbDecode(u8, depth){
+function pbDecode(u8, depth, budget){
   depth = depth || 0;
+  budget = budget || { nodes: 0, maxNodes: 5000 };
   const out = [];
   let p = 0;
-  function rv(){
-    let r = 0, s = 0;
+  const maxSafeBig = BigInt(Number.MAX_SAFE_INTEGER);
+  function rvBig(){
+    let r = 0n, s = 0n;
     while(p < u8.length){
       const b = u8[p++];
-      r += (b & 0x7f) * Math.pow(2, s);
-      s += 7;
+      if(s === 63n && (b & 0xfe) !== 0) throw new Error(QI18N.t('dw.varint_too_long'));
+      r |= BigInt(b & 0x7f) << s;
       if(!(b & 0x80)) return r;
-      if(s > 63) throw new Error(QI18N.t('dw.varint_too_long'));
+      s += 7n;
+      if(s > 63n) throw new Error(QI18N.t('dw.varint_too_long'));
     }
     throw new Error(QI18N.t('dw.varint_unterminated'));
   }
+  function fmtBig(v){
+    return v <= maxSafeBig ? Number(v) : v.toString();
+  }
   while(p < u8.length){
-    const key = rv();
-    const field = Math.floor(key / 8);
-    const wt = key % 8;
+    if(budget.nodes >= budget.maxNodes) break;
+    budget.nodes++;
+    const key = rvBig();
+    const field = Number(key >> 3n);
+    const wt = Number(key & 7n);
     if(field <= 0) throw new Error(QI18N.t('dw.pb_field_zero'));
     let val;
     if(wt === 0){
-      val = { kind:'varint', value: rv() };
+      val = { kind:'varint', value: fmtBig(rvBig()) };
     } else if(wt === 5){
       if(p + 4 > u8.length) throw new Error(QI18N.t('dw.pb_fixed32_oob'));
       val = { kind:'fixed32', value: ((u8[p] | (u8[p+1] << 8) | (u8[p+2] << 16) | (u8[p+3] << 24)) >>> 0) };
@@ -616,17 +633,19 @@ function pbDecode(u8, depth){
       val = { kind:'fixed64', value: new DataView(u8.buffer, u8.byteOffset + p, 8).getBigUint64(0, true).toString() };
       p += 8;
     } else if(wt === 2){
-      const len = rv();
-      if(p + len > u8.length) throw new Error(QI18N.t('dw.pb_ld_oob'));
+      const lenBig = rvBig();
+      if(lenBig > BigInt(u8.length - p)) throw new Error(QI18N.t('dw.pb_ld_oob'));
+      const len = Number(lenBig);
       const sub = u8.subarray(p, p + len);
       p += len;
       const asText = utf8FromBytes(sub);
       const printableOk = /^[\t\n\r\x20-\x7e\u00a0-\uffff]*$/.test(asText);
       let nested = null;
-      if(depth < 4 && len > 0){
-        try{ nested = pbDecode(sub, depth + 1); }catch(e){ nested = null; }
+      if(depth < 4 && len > 0 && !printableOk && budget.nodes < budget.maxNodes){
+        try{ nested = pbDecode(sub, depth + 1, budget); }catch(e){ nested = null; }
       }
-      val = { kind:'bytes', len: len, text: printableOk ? asText : '', hex: hexOfBytes(sub), nested: nested };
+      const hexPreview = len > 4096 ? hexOfBytes(sub.subarray(0, 4096)) + '...' : hexOfBytes(sub);
+      val = { kind:'bytes', len: len, text: printableOk ? asText : '', hex: hexPreview, nested: nested };
     } else {
       throw new Error(QI18N.t('dw.pb_bad_wt', { wt: wt }));
     }
@@ -665,6 +684,10 @@ function graphqlParse(text){
 // 刻意不做激进猜测 —— 猜错会让普通响应多出一个空的「解码」页签。
 // 只有 Content-Type 为空或泛二进制时，bodyCodecOf 才需要原始字节做 msgpack/protobuf 探测；
 // 其他明确类型（image/*、json、html、pdf 等）直接跳过 decBodyBytes，避免白解码大图/大正文。
+function isServerDecodedCT(ct, flow, side){
+  const c = String(ct || '').toLowerCase();
+  return c.indexOf('grpc') >= 0 || c.indexOf('protobuf') >= 0 || c.indexOf('cbor') >= 0 || c.indexOf('dns-message') >= 0 || isDnsFlow(flow, side);
+}
 function bodyCodecNeedsBytes(ct){
   const c = String(ct || '').toLowerCase().trim();
   return c === '' || c.indexOf('octet-stream') >= 0 || c.indexOf('application/binary') >= 0;
@@ -691,8 +714,8 @@ function bodyCodecOf(ct, text, bytes, flow, side){
   if(c.indexOf('graphql') >= 0) return graphqlParse(text) ? 'graphql' : '';
   if(graphqlParse(text)) return 'graphql';
   const vague = (c === '' || c.indexOf('octet-stream') >= 0 || c.indexOf('application/binary') >= 0);
-  if(vague && bytes && bytes.length >= 2){
-    // 完整解出且吃满全部字节才算命中（否则可能是别的二进制格式）
+  if(vague && bytes && bytes.length >= 2 && bytes.length <= 16384){
+    // 仅在小体积泛二进制上做完整试解，避免大二进制切换历史行时阻塞主线程
     try{ if(mpDecode(bytes).consumed === bytes.length) return 'msgpack'; }catch(e){}
     try{ pbDecode(bytes, 0); return 'protobuf'; }catch(e){}
   }
@@ -734,72 +757,547 @@ function renderDecodedBody(b64, text, ct, side, flow){
   return '<div class="det-scroll' + wrap + '">' + head + renderJSONView(r.text, { wrap: wrapped }) + '</div>';
 }
 
+const _protoDecodeInflight = Object.create(null);
 async function loadServerProtoDecode(boxId, flow, side, explicitMsg){
   const el = document.getElementById(boxId);
   if(!el) return;
+  const sideKey = side || 'resp';
+  const prev = _protoDecodeInflight[sideKey];
+  if(prev && prev.ctrl){
+    try{ prev.ctrl.abort(); }catch(_e){}
+  }
+  const ctrl = (typeof AbortController === 'function') ? new AbortController() : null;
+  const seq = ((prev && prev.seq) || 0) + 1;
+  _protoDecodeInflight[sideKey] = { ctrl, seq };
   try{
     const resp = await fetch('/api/proto/decode', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ flowId: flow.id, batchId: typeof flowSource === 'function' ? (flowSource(flow) || '') : '', side: side, message: explicitMsg || '' })
+      signal: ctrl ? ctrl.signal : undefined,
+      body: JSON.stringify({ flowId: flow.id, batchId: typeof flowSource === 'function' ? (flowSource(flow) || '') : '', side: sideKey, message: explicitMsg || '' })
     });
     const d = await resp.json();
-    if(!document.body.contains(el)) return;
+    const curReq = _protoDecodeInflight[sideKey];
+    if(!curReq || curReq.seq !== seq || !document.body.contains(el)) return;
     const msgs = Array.isArray(d.availableMessages) ? d.availableMessages : [];
     const optHtml = '<option value="">' + esc(QI18N.t('dw.proto_auto')) + '</option>' +
       msgs.map(m => `<option value="${esc(m)}"${m === explicitMsg ? ' selected' : ''}>${esc(m)}</option>`).join('');
     const protoTag = d.isGrpcWebText ? 'gRPC-Web-Text' : (d.isGrpcWeb ? 'gRPC-Web' : (d.isGrpc ? 'gRPC' : 'Protobuf'));
     const matchLabel = { explicit: QI18N.t('dw.match_explicit'), rule: QI18N.t('dw.match_rule'), service: QI18N.t('dw.match_service'), wire: QI18N.t('dw.match_wire') }[d.matchedBy] || 'Wire-Format';
     const encTag = d.grpcEncoding ? QI18N.t('dw.enc_tag', { enc: d.grpcEncoding }) : '';
+    const gsTag = (d.grpcStatus !== undefined && d.grpcStatus !== null && String(d.grpcStatus) !== '')
+      ? `<span class="det-grpc-badge ${String(d.grpcStatus) === '0' ? 'ok' : 'err'}"${d.grpcMessage ? ` data-tip="${esc(d.grpcMessage)}"` : ''}>gRPC ${esc(d.grpcStatus)}${d.grpcStatusName ? ' ' + esc(d.grpcStatusName) : ''}</span>`
+      : '';
     let html = `<div class="qdec-bar">
-      <b>${protoTag}</b><span class="qdec-meta">${matchLabel}${encTag}</span>
-      <select data-qsel data-qsel-sm class="qdec-sel" id="${boxId}_sel">${optHtml}</select>
-      <button class="btn sm" type="button" id="${boxId}_mgr">${esc(QI18N.t('dw.manage_proto'))}</button>
+      <div class="qdec-bar-info"><b>${protoTag}</b>${gsTag}<span class="qdec-meta">${matchLabel}${encTag}</span></div>
+      <div class="qdec-bar-acts">
+        <select data-qsel data-qsel-sm class="qdec-sel" id="${boxId}_sel">${optHtml}</select>
+        <button class="btn sm" type="button" id="${boxId}_bind">${esc(QI18N.t('dw.bind_rule'))}</button>
+        ${d.isGrpc ? `<button class="btn sm" type="button" id="${boxId}_refl">${esc(QI18N.t('dw.fetch_refl'))}</button>` : ''}
+        ${d.isGrpc ? `<button class="btn sm" type="button" id="${boxId}_replay">${esc(QI18N.t('dw.replay_grpc'))}</button>` : ''}
+        <button class="btn sm" type="button" id="${boxId}_lab">${esc(QI18N.t('dw.send_proto_lab'))}</button>
+        <button class="btn sm" type="button" id="${boxId}_mgr">${esc(QI18N.t('dw.manage_proto'))}</button>
+      </div>
     </div>`;
     if(d.warning){
       html += `<div class="qdec-warn">⚠ ${esc(d.warning)}</div>`;
     }
+    const frames = Array.isArray(d.frames) ? d.frames : [];
+    const copyParts = [];
+    const renderFrameHTML = (fr, idx, wrapped) => {
+      const fMeta = QI18N.t('dw.frame_meta', { idx: (fr.index || idx) + 1, size: fr.decodedSize || fr.rawSize || 0 }) +
+        (fr.compressed ? QI18N.t('dw.decompressed', { enc: fr.encoding || 'gzip' }) : '') +
+        (fr.messageType ? ` · ${esc(fr.messageType)}` : '');
+      let fh = `<div class="qdec-frame"><div class="qdec-frame-hd">${fMeta}</div>`;
+      if(fr.error){
+        fh += `<div class="qdec-err">${esc(fr.error)}</div>`;
+      }
+      const payloadObj = (fr.json !== undefined && fr.json !== null) ? fr.json : fr.wire;
+      if(payloadObj !== undefined && payloadObj !== null){
+        const rawSizeHint = fr.decodedSize || fr.rawSize || 0;
+        if(idx >= 3 && rawSizeHint > 128 * 1024){
+          fh += `<div class="det-note u-muted-pad6"><button class="btn sm" type="button" data-qdec-expand="${idx}">Show frame #${(fr.index || idx) + 1} (${rawSizeHint} B)</button></div>`;
+        } else {
+          const pretty = JSON.stringify(payloadObj, null, 2);
+          fh += renderJSONView(pretty, { wrap: wrapped });
+        }
+      }
+      fh += `</div>`;
+      return fh;
+    };
+    const PAGE_FRAMES = 10;
+    let shownCount = Math.min(frames.length, PAGE_FRAMES);
     if(!d.ok){
       html += `<div class="empty-hdr">${esc(d.error || QI18N.t('dw.decode_failed'))}</div>`;
     } else {
-      const frames = Array.isArray(d.frames) ? d.frames : [];
+      const wrapped = isSideWrapped(sideKey);
       if(!frames.length){
         html += `<div class="empty-hdr">${esc(QI18N.t('dw.no_msg_frames'))}</div>`;
       } else {
-        const wrapped = isSideWrapped(side || 'resp');
-        frames.forEach(fr => {
-          const fMeta = QI18N.t('dw.frame_meta', { idx: (fr.index || 0) + 1, size: fr.decodedSize || fr.rawSize || 0 }) +
-            (fr.compressed ? QI18N.t('dw.decompressed', { enc: fr.encoding || 'gzip' }) : '') +
-            (fr.messageType ? ` · ${esc(fr.messageType)}` : '');
-          html += `<div class="qdec-frame">
-            <div class="qdec-frame-hd">${fMeta}</div>`;
-          if(fr.error){
-            html += `<div class="qdec-err">${esc(fr.error)}</div>`;
-          }
-          const payloadObj = (fr.json !== undefined && fr.json !== null) ? fr.json : fr.wire;
-          if(payloadObj !== undefined && payloadObj !== null){
-            html += renderJSONView(JSON.stringify(payloadObj, null, 2), { wrap: wrapped });
-          }
-          html += `</div>`;
+        frames.slice(0, shownCount).forEach((fr, idx) => {
+          html += renderFrameHTML(fr, idx, wrapped);
+        });
+        if(frames.length > shownCount){
+          html += `<div class="det-note u-muted-pad6" id="${boxId}_moreWrap"><button class="btn sm" type="button" id="${boxId}_more">Load more frames (${shownCount}/${frames.length})</button></div>`;
+        }
+        // 缓存文本副本供快捷键复制使用（限制前 50 帧避免占满内存）
+        frames.slice(0, 50).forEach(fr => {
+          const p = (fr.json !== undefined && fr.json !== null) ? fr.json : fr.wire;
+          if(p !== undefined && p !== null) copyParts.push(JSON.stringify(p, null, 2));
         });
       }
       if(Array.isArray(d.trailers) && d.trailers.length){
-        html += `<div class="qdec-sec-hd">gRPC-Web Trailers</div>` +
+        html += `<div class="qdec-sec-hd">${esc(QI18N.t('dw.trailers_title'))}</div>` +
           `<div class="qdec-trailers">` +
           d.trailers.map(kv => `<div><span class="k">${esc(kv[0])}</span>: ${esc(kv[1])}</div>`).join('') + `</div>`;
       }
     }
+    if(flow){
+      flow._lastDecodedText = flow._lastDecodedText || {};
+      flow._lastDecodedText[sideKey] = copyParts.join('\n---\n');
+    }
     el.innerHTML = html;
     if(window.qsEnhance) qsEnhance(el);
+    const bindExpandBtns = (root) => {
+      root.querySelectorAll('[data-qdec-expand]').forEach(btn => {
+        btn.onclick = () => {
+          const i = +btn.dataset.qdecExpand;
+          const fr = frames[i];
+          if(!fr) return;
+          const p = (fr.json !== undefined && fr.json !== null) ? fr.json : fr.wire;
+          if(p === undefined || p === null) return;
+          const wrap = btn.closest('.det-note');
+          if(wrap) wrap.outerHTML = renderJSONView(JSON.stringify(p, null, 2), { wrap: isSideWrapped(sideKey) });
+        };
+      });
+    };
+    bindExpandBtns(el);
+    const moreBtn = document.getElementById(boxId + '_more');
+    if(moreBtn){
+      moreBtn.onclick = () => {
+        const nextEnd = Math.min(frames.length, shownCount + PAGE_FRAMES);
+        const frag = frames.slice(shownCount, nextEnd).map((fr, k) => renderFrameHTML(fr, shownCount + k, isSideWrapped(sideKey))).join('');
+        shownCount = nextEnd;
+        const wrap = document.getElementById(boxId + '_moreWrap');
+        if(wrap){
+          wrap.insertAdjacentHTML('beforebegin', frag);
+          bindExpandBtns(el);
+          if(shownCount >= frames.length) wrap.remove();
+          else moreBtn.textContent = `Load more frames (${shownCount}/${frames.length})`;
+        }
+      };
+    }
     const sel = document.getElementById(boxId + '_sel');
-    if(sel) sel.addEventListener('change', () => loadServerProtoDecode(boxId, flow, side, sel.value));
+    if(sel) sel.addEventListener('change', () => loadServerProtoDecode(boxId, flow, sideKey, sel.value));
+    const bindBtn = document.getElementById(boxId + '_bind');
+    if(bindBtn) bindBtn.addEventListener('click', () => {
+      const fr0 = frames.length ? frames[0] : null;
+      const curMsg = (sel && sel.value) || (fr0 && fr0.messageType) || '';
+      openQuickProtoBindDialog(flow, sideKey, curMsg, msgs, () => loadServerProtoDecode(boxId, flow, sideKey, ''));
+    });
+    const reflBtn = document.getElementById(boxId + '_refl');
+    if(reflBtn) reflBtn.addEventListener('click', () => openQuickProtoReflDialog(flow, () => loadServerProtoDecode(boxId, flow, sideKey, sel ? sel.value : '')));
+    const replayBtn = document.getElementById(boxId + '_replay');
+    if(replayBtn) replayBtn.addEventListener('click', () => replayFlowInGrpc(flow));
+    const labBtn = document.getElementById(boxId + '_lab');
+    if(labBtn) labBtn.addEventListener('click', () => sendFlowToProtoLab(flow, sideKey));
     const mgr = document.getElementById(boxId + '_mgr');
-    if(mgr) mgr.addEventListener('click', () => openProtoSchemaManager(() => loadServerProtoDecode(boxId, flow, side, sel ? sel.value : '')));
+    if(mgr) mgr.addEventListener('click', () => {
+      if(typeof openToolWindow === 'function') openToolWindow('protobuf');
+      else openProtoSchemaManager(() => loadServerProtoDecode(boxId, flow, sideKey, sel ? sel.value : ''));
+    });
+    window.__lastProtoDecodeCtx = { boxId, flow, side: sideKey };
+    if(!window.__protoCfgSubBound && typeof window.subscribeConfigChanges === 'function'){
+      window.__protoCfgSubBound = true;
+      window.subscribeConfigChanges('proto', () => {
+        const ctx = window.__lastProtoDecodeCtx;
+        if(!ctx) return;
+        const box = document.getElementById(ctx.boxId);
+        if(!box || !document.body.contains(box)) return;
+        const s = document.getElementById(ctx.boxId + '_sel');
+        loadServerProtoDecode(ctx.boxId, ctx.flow, ctx.side, s ? s.value : '');
+      });
+    }
   }catch(e){
+    if(e && e.name === 'AbortError') return;
     if(document.body.contains(el)){
       el.innerHTML = `<div class="empty-hdr">${esc(QI18N.t('dw.decode_api_fail', { msg: e && e.message || String(e) }))}</div>`;
     }
   }
+}
+
+function _gpStripHeader(headers, skip){
+  const out = [];
+  (headers || []).forEach(kv => {
+    const k = String(kv[0] || '').trim();
+    const kl = k.toLowerCase();
+    if(!k || kl.startsWith(':') || skip.has(kl)) return;
+    out.push([k, String(kv[1] || '')]);
+  });
+  return out;
+}
+
+function _gpProtoFromCT(ct, scheme){
+  const c = String(ct || '').toLowerCase();
+  if(c.indexOf('grpc-web-text') >= 0) return 'grpc-web-text';
+  if(c.indexOf('grpc-web') >= 0) return 'grpc-web';
+  return String(scheme || '').toLowerCase() === 'http' ? 'grpc-h2c' : 'grpc';
+}
+
+window.replayFlowInGrpc = async function(flow){
+  if(!flow || !flow.id) return;
+  const bid = typeof flowSource === 'function' ? (flowSource(flow) || '') : '';
+  let full = flow;
+  try{
+    const base = typeof flowApiBase === 'function' ? flowApiBase(flow.id, bid) : `/api/flow/${encodeURIComponent(flow.id)}`;
+    const r = await fetch(base, { cache:'no-store' });
+    if(r.ok) full = await r.json();
+  }catch(_e){}
+  const reqCT = full.reqContentType || (typeof headerVal === 'function' ? headerVal(full.reqHeaders, 'Content-Type') : '') || '';
+  const proto = _gpProtoFromCT(reqCT, full.scheme);
+  const target = (full.host || '') + (full.serverPort && String(full.host || '').indexOf(':') < 0 && full.serverPort !== 443 && full.serverPort !== 80 ? ':' + full.serverPort : '');
+  const skip = new Set(['host','content-length','content-type','te','connection','transfer-encoding','accept-encoding','grpc-accept-encoding','grpc-encoding']);
+  const metadata = _gpStripHeader(full.reqHeaders, skip);
+
+  let payloadMode = 'raw-b64';
+  let payload = full.reqBodyRawB64 || full.reqBodyBase64 || '';
+  let reqMessage = '';
+  try{
+    const dr = await fetch('/api/proto/decode', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ flowId: flow.id, batchId: bid, side: 'req' }),
+    });
+    if(dr.ok){
+      const d = await dr.json();
+      if(d.ok && Array.isArray(d.frames) && d.frames.length && d.frames[0].schemaMatched && d.frames[0].json !== undefined){
+        payloadMode = 'json';
+        payload = JSON.stringify(d.frames[0].json, null, 2);
+        reqMessage = d.frames[0].messageType || '';
+      }
+    }
+  }catch(_e){}
+
+  if(typeof window.openGrpcWithIntent === 'function'){
+    window.openGrpcWithIntent({
+      newTab: true,
+      target: target,
+      fullPath: full.path || '',
+      protocol: proto,
+      payloadMode: payloadMode,
+      payload: payload,
+      reqMessage: reqMessage,
+      transport: {
+        target: target,
+        protocol: proto,
+        insecureSkipVerify: true,
+        metadata: metadata,
+      },
+    });
+  }
+};
+
+window.sendFlowToProtoLab = async function(flow, preferSide){
+  if(!flow || !flow.id) return;
+  const side = preferSide === 'req' ? 'req' : 'resp';
+  const bid = typeof flowSource === 'function' ? (flowSource(flow) || '') : '';
+  let full = flow;
+  try{
+    const base = typeof flowApiBase === 'function' ? flowApiBase(flow.id, bid) : `/api/flow/${encodeURIComponent(flow.id)}`;
+    const r = await fetch(base, { cache:'no-store' });
+    if(r.ok) full = await r.json();
+  }catch(_e){}
+  let useSide = side;
+  let b64 = side === 'req' ? (full.reqBodyRawB64 || full.reqBodyBase64 || '') : (full.respBodyBase64 || '');
+  if(!b64 && side === 'resp' && (full.reqBodyRawB64 || full.reqBodyBase64)){
+    useSide = 'req';
+    b64 = full.reqBodyRawB64 || full.reqBodyBase64 || '';
+  }
+  const ct = useSide === 'req'
+    ? (full.reqContentType || (typeof headerVal === 'function' ? headerVal(full.reqHeaders, 'Content-Type') : '') || '')
+    : (full.respContentType || (typeof headerVal === 'function' ? headerVal(full.respHeaders, 'Content-Type') : '') || '');
+  const enc = (typeof headerVal === 'function' ? headerVal(useSide === 'req' ? full.reqHeaders : full.respHeaders, 'Grpc-Encoding') : '') || '';
+  const cl = String(ct).toLowerCase();
+  const format = cl.indexOf('grpc-web-text') >= 0 ? 'grpc-web-text' : (cl.indexOf('grpc-web') >= 0 ? 'grpc-web' : (cl.indexOf('grpc') >= 0 ? 'grpc' : 'raw'));
+  let labInput = b64;
+  if(format === 'grpc-web-text' && b64){
+    try{ labInput = atob(b64); }catch(_e){ labInput = b64; }
+  }
+
+  if(typeof window.openProtobufWithIntent === 'function'){
+    window.openProtobufWithIntent({
+      dir: 'dec',
+      format: format,
+      encoding: 'b64',
+      compression: String(enc).toLowerCase() === 'gzip' ? 'gzip' : '',
+      input: labInput,
+      autoRun: !!labInput,
+    });
+  }
+};
+
+function _qpbSyncLayerDialog(id, dlgId, ovId, closeFn){
+  window.__qpbLayerClosers = window.__qpbLayerClosers || Object.create(null);
+  window.__qpbLayerClosers[id] = closeFn;
+  if(!window.LAYER || typeof LAYER.reg !== 'function') return;
+  window.__qpbLayerRegged = window.__qpbLayerRegged || Object.create(null);
+  if(!window.__qpbLayerRegged[id]){
+    window.__qpbLayerRegged[id] = true;
+    LAYER.reg({
+      id: id,
+      els: [() => document.getElementById(dlgId), () => document.getElementById(ovId)],
+      close: () => {
+        const fn = window.__qpbLayerClosers && window.__qpbLayerClosers[id];
+        if(typeof fn === 'function') fn();
+      },
+    });
+  }
+  if(typeof LAYER.sync === 'function') LAYER.sync();
+}
+
+function openQuickProtoBindDialog(flow, side, curMsg, availableMsgs, onSaved){
+  const prevOv = document.getElementById('qpbBindOv');
+  const prevDlg = document.getElementById('qpbBindDlg');
+  if(prevOv) prevOv.remove();
+  if(prevDlg) prevDlg.remove();
+
+  const rawHost = String((flow && flow.host) || '').replace(/:\d+$/, '');
+  const rawPath = String((flow && flow.path) || '').split('?')[0];
+  const msgs = Array.isArray(availableMsgs) ? availableMsgs : [];
+  const initReq = side === 'req' ? (curMsg || '') : '';
+  const initResp = side !== 'req' ? (curMsg || '') : '';
+
+  const ov = document.createElement('div');
+  ov.className = 'overlay show';
+  ov.id = 'qpbBindOv';
+  const dlg = document.createElement('div');
+  dlg.className = 'rpd qdec-modal show';
+  dlg.id = 'qpbBindDlg';
+  dlg.innerHTML = `<div class="rpd-head">
+      <span>${esc(QI18N.t('dw.bind_rule_title'))}</span>
+      <span class="spacer"></span>
+      <button class="qicon sm" type="button" id="qpbClose" data-tip="${esc(QI18N.t('common.close'))}">${qSvg('ic_close')}</button>
+    </div>
+    <div class="rpd-body">
+      <div class="rpd-row">
+        <label class="rp-lbl" for="qpbHost">${esc(QI18N.t('pb.rule_host'))}</label>
+        <div class="qdec-in-grp">
+          <input class="finput mono" id="qpbHost" value="${esc(rawHost)}" placeholder="*.example.com">
+          <button class="btn sm" type="button" id="qpbHostWild">${esc(QI18N.t('dw.bind_wildcard_host'))}</button>
+        </div>
+      </div>
+      <div class="rpd-row">
+        <label class="rp-lbl" for="qpbPath">${esc(QI18N.t('pb.rule_path'))}</label>
+        <div class="qdec-in-grp">
+          <input class="finput mono" id="qpbPath" value="${esc(rawPath)}" placeholder="/pkg.Service/*">
+          <button class="btn sm" type="button" id="qpbPathWild">${esc(QI18N.t('dw.bind_wildcard_path'))}</button>
+        </div>
+      </div>
+      <div class="rpd-row">
+        <label class="rp-lbl" for="qpbReq">${esc(QI18N.t('pb.rule_req_msg'))}</label>
+        <input class="finput rpd-in mono" id="qpbReq" list="qpbMsgDL" value="${esc(initReq)}">
+      </div>
+      <div class="rpd-row">
+        <label class="rp-lbl" for="qpbResp">${esc(QI18N.t('pb.rule_resp_msg'))}</label>
+        <input class="finput rpd-in mono" id="qpbResp" list="qpbMsgDL" value="${esc(initResp)}">
+      </div>
+      <datalist id="qpbMsgDL">${msgs.map(m => `<option value="${esc(m)}">`).join('')}</datalist>
+    </div>
+    <div class="rpd-foot">
+      <span class="spacer"></span>
+      <button class="btn sm" type="button" id="qpbCancel">${esc(QI18N.t('common.cancel'))}</button>
+      <button class="btn sm primary" type="button" id="qpbOk">${esc(QI18N.t('common.save'))}</button>
+    </div>`;
+  document.body.appendChild(ov);
+  document.body.appendChild(dlg);
+
+  const close = () => {
+    if(window.QSAVE && typeof QSAVE.unregister === 'function'){
+      try{ QSAVE.unregister('qpbBindDlg'); }catch(_e){}
+    }
+    if(window.QMOTION && typeof QMOTION.leaveAndRemove === 'function'){
+      QMOTION.leaveAndRemove(ov, 'dlg');
+      QMOTION.leaveAndRemove(dlg, 'dlg');
+    } else {
+      ov.remove();
+      dlg.remove();
+    }
+  };
+  const save = async () => {
+    const host = dlg.querySelector('#qpbHost').value.trim();
+    const path = dlg.querySelector('#qpbPath').value.trim();
+    const reqMsg = dlg.querySelector('#qpbReq').value.trim();
+    const respMsg = dlg.querySelector('#qpbResp').value.trim();
+    if((!host && !path) || (!reqMsg && !respMsg)){
+      if(typeof toast === 'function') toast(QI18N.t('pb.err_rule_required'));
+      return;
+    }
+    const okBtn = dlg.querySelector('#qpbOk');
+    if(okBtn) okBtn.disabled = true;
+    try{
+      const r0 = await fetch('/api/proto/config', { cache: 'no-store' });
+      const d0 = await r0.json();
+      const cfg = Object.assign({ importPaths: [], sources: [], inline: [], descriptors: [], rules: [] }, d0.config || {});
+      cfg.rules = Array.isArray(cfg.rules) ? cfg.rules.slice() : [];
+      const hitIdx = cfg.rules.findIndex(x => x && (x.hostPattern || '') === host && (x.pathPattern || '') === path);
+      if(hitIdx >= 0){
+        const cur = Object.assign({}, cfg.rules[hitIdx], { enabled: true });
+        if(reqMsg) cur.reqMessage = reqMsg;
+        if(respMsg) cur.respMessage = respMsg;
+        cfg.rules[hitIdx] = cur;
+      } else {
+        cfg.rules.push({
+          id: 'pr-' + Date.now(),
+          enabled: true,
+          hostPattern: host,
+          pathPattern: path,
+          reqMessage: reqMsg,
+          respMessage: respMsg,
+        });
+      }
+      const r1 = await fetch('/api/proto/config', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(cfg),
+      });
+      const d1 = await r1.json();
+      if(d1 && d1.error){
+        if(typeof toast === 'function') toast(d1.error);
+        return;
+      }
+      if(typeof toast === 'function') toast(QI18N.t('dw.bind_rule_saved'));
+      if(window.LAYER) LAYER.closeById('qpbBindDlg'); else close();
+      if(typeof onSaved === 'function') onSaved();
+    }catch(e){
+      if(typeof toast === 'function') toast(String(e && e.message || e));
+    } finally {
+      if(okBtn) okBtn.disabled = false;
+    }
+  };
+
+  _qpbSyncLayerDialog('qpbBindDlg', 'qpbBindDlg', 'qpbBindOv', close);
+  if(window.QSAVE && typeof QSAVE.register === 'function'){
+    try{ QSAVE.register('qpbBindDlg', () => !!document.getElementById('qpbBindDlg'), save); }catch(_e){}
+  }
+  ov.onclick = () => { if(window.LAYER) LAYER.closeById('qpbBindDlg'); else close(); };
+  dlg.querySelector('#qpbClose').onclick = ov.onclick;
+  dlg.querySelector('#qpbCancel').onclick = ov.onclick;
+  dlg.querySelector('#qpbOk').onclick = save;
+  dlg.querySelector('#qpbHostWild').onclick = () => {
+    const inp = dlg.querySelector('#qpbHost');
+    const v = inp.value.trim().replace(/^\*\./, '');
+    const parts = v.split('.').filter(Boolean);
+    inp.value = parts.length >= 2 ? ('*.' + parts.slice(-2).join('.')) : '*';
+  };
+  dlg.querySelector('#qpbPathWild').onclick = () => {
+    const inp = dlg.querySelector('#qpbPath');
+    const v = inp.value.trim();
+    const idx = v.lastIndexOf('/');
+    inp.value = idx > 0 ? (v.slice(0, idx + 1) + '*') : '/*';
+  };
+  const focusEl = side === 'req' ? dlg.querySelector('#qpbReq') : dlg.querySelector('#qpbResp');
+  if(focusEl) setTimeout(() => { try{ focusEl.focus(); }catch(_e){} }, 0);
+}
+
+function openQuickProtoReflDialog(flow, onFetched){
+  const prevOv = document.getElementById('qpbReflOv');
+  const prevDlg = document.getElementById('qpbReflDlg');
+  if(prevOv) prevOv.remove();
+  if(prevDlg) prevDlg.remove();
+
+  const target = String((flow && flow.host) || '') +
+    (flow && flow.serverPort && String(flow.host || '').indexOf(':') < 0 && flow.serverPort !== 443 && flow.serverPort !== 80 ? ':' + flow.serverPort : '');
+  const initProto = String((flow && flow.scheme) || '').toLowerCase() === 'http' ? 'grpc-h2c' : 'grpc';
+
+  const ov = document.createElement('div');
+  ov.className = 'overlay show';
+  ov.id = 'qpbReflOv';
+  const dlg = document.createElement('div');
+  dlg.className = 'rpd qdec-modal show';
+  dlg.id = 'qpbReflDlg';
+  dlg.innerHTML = `<div class="rpd-head">
+      <span>${esc(QI18N.t('dw.refl_dlg_title'))}</span>
+      <span class="spacer"></span>
+      <button class="qicon sm" type="button" id="qprClose" data-tip="${esc(QI18N.t('common.close'))}">${qSvg('ic_close')}</button>
+    </div>
+    <div class="rpd-body">
+      <div class="rpd-row">
+        <label class="rp-lbl" for="qprTarget">Target</label>
+        <input class="finput rpd-in mono" id="qprTarget" value="${esc(target)}" placeholder="${esc(QI18N.t('grpc.target_ph'))}">
+      </div>
+      <div class="rpd-row">
+        <label class="rp-lbl" for="qprProto">Protocol</label>
+        <select data-qsel id="qprProto" class="rpd-in">
+          <option value="grpc"${initProto === 'grpc' ? ' selected' : ''}>${esc(QI18N.t('grpc.proto_tls'))}</option>
+          <option value="grpc-h2c"${initProto === 'grpc-h2c' ? ' selected' : ''}>${esc(QI18N.t('grpc.proto_h2c'))}</option>
+        </select>
+      </div>
+      <div class="rpd-row qdec-chk-row">
+        <label><input type="checkbox" id="qprInsecure" checked><span>${esc(QI18N.t('grpc.opt_insecure'))}</span></label>
+        <label><input type="checkbox" id="qprProxy"><span>${esc(QI18N.t('grpc.opt_proxy'))}</span></label>
+      </div>
+      <div id="qprErr" class="qdec-err qdec-err-inline"></div>
+    </div>
+    <div class="rpd-foot">
+      <span class="spacer"></span>
+      <button class="btn sm" type="button" id="qprCancel">${esc(QI18N.t('common.cancel'))}</button>
+      <button class="btn sm primary" type="button" id="qprOk">${esc(QI18N.t('dw.fetch_refl'))}</button>
+    </div>`;
+  document.body.appendChild(ov);
+  document.body.appendChild(dlg);
+  if(window.qsEnhance) qsEnhance(dlg);
+
+  const close = () => {
+    if(window.QMOTION && typeof QMOTION.leaveAndRemove === 'function'){
+      QMOTION.leaveAndRemove(ov, 'dlg');
+      QMOTION.leaveAndRemove(dlg, 'dlg');
+    } else {
+      ov.remove();
+      dlg.remove();
+    }
+  };
+  _qpbSyncLayerDialog('qpbReflDlg', 'qpbReflDlg', 'qpbReflOv', close);
+  ov.onclick = () => { if(window.LAYER) LAYER.closeById('qpbReflDlg'); else close(); };
+  dlg.querySelector('#qprClose').onclick = ov.onclick;
+  dlg.querySelector('#qprCancel').onclick = ov.onclick;
+  dlg.querySelector('#qprOk').onclick = async () => {
+    const t = dlg.querySelector('#qprTarget').value.trim();
+    if(!t){
+      if(typeof toast === 'function') toast(QI18N.t('grpc.need_target'));
+      return;
+    }
+    const okBtn = dlg.querySelector('#qprOk');
+    const errEl = dlg.querySelector('#qprErr');
+    if(errEl) errEl.textContent = '';
+    if(okBtn){ okBtn.disabled = true; okBtn.textContent = QI18N.t('dw.refl_fetching'); }
+    try{
+      const r = await fetch('/api/proto/reflection/fetch', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          transport: {
+            target: t,
+            protocol: dlg.querySelector('#qprProto').value,
+            insecureSkipVerify: !!dlg.querySelector('#qprInsecure').checked,
+            useLocalProxy: !!dlg.querySelector('#qprProxy').checked,
+            timeoutMs: 15000,
+          },
+        }),
+      });
+      const res = await r.json();
+      if(!res || !res.ok){
+        if(errEl) errEl.textContent = (res && res.error) || QI18N.t('pb.err_refl_failed');
+        return;
+      }
+      if(typeof toast === 'function') toast(QI18N.t('grpc.refl_ok', { target: res.item.target, n: (res.item.services || []).length }));
+      if(window.LAYER) LAYER.closeById('qpbReflDlg'); else close();
+      if(typeof onFetched === 'function') onFetched();
+    }catch(e){
+      if(errEl) errEl.textContent = String(e && e.message || e);
+    } finally {
+      if(okBtn){ okBtn.disabled = false; okBtn.textContent = QI18N.t('dw.fetch_refl'); }
+    }
+  };
 }
 
 async function openProtoSchemaManager(onSaved){
@@ -856,10 +1354,7 @@ async function openProtoSchemaManager(onSaved){
       dlg.remove();
     }
   };
-  if(window.LAYER){
-    LAYER.reg({ id: 'protoMgrDlg', els: [dlg, overlay], close: close });
-    LAYER.sync();
-  }
+  _qpbSyncLayerDialog('protoMgrDlg', 'protoMgrDlg', 'protoMgrOv', close);
   overlay.onclick = () => { if(window.LAYER) LAYER.closeById('protoMgrDlg'); else close(); };
   dlg.querySelector('#pmClose').onclick = () => { if(window.LAYER) LAYER.closeById('protoMgrDlg'); else close(); };
   dlg.querySelector('#pmCancel').onclick = () => { if(window.LAYER) LAYER.closeById('protoMgrDlg'); else close(); };

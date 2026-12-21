@@ -18,6 +18,7 @@ import (
 	"google.golang.org/protobuf/encoding/protowire"
 
 	"qing/core/internal/certmgr"
+	"qing/core/internal/testutil"
 )
 
 func buildGRPCFrame(flag byte, payload []byte) []byte {
@@ -86,7 +87,7 @@ func TestP3_SSE_LiveIncrementalStream(t *testing.T) {
 
 	// 轮询等待第 1 条事件在流仍 open 时已落入 sseSession
 	var flow *Flow
-	deadline := time.Now().Add(3 * time.Second)
+	deadline := time.Now().Add(testutil.RelaxUpper(3 * time.Second))
 	for time.Now().Before(deadline) {
 		for _, sm := range s.Flows() {
 			if sm.Path == "/v1/chat/stream" {
@@ -117,7 +118,7 @@ func TestP3_SSE_LiveIncrementalStream(t *testing.T) {
 
 	// 放行第 2 条事件，验证 after=1 增量拉取
 	close(releaseSecond)
-	deadline = time.Now().Add(2 * time.Second)
+	deadline = time.Now().Add(testutil.RelaxUpper(2 * time.Second))
 	var evs2 []SSEEvent
 	for time.Now().Before(deadline) {
 		evs2, _, _, _ = flow.SnapshotSSE(1)

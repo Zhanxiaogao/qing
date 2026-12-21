@@ -144,9 +144,34 @@ func ExportCollectionJSON(format string, cols []*CollectionNode) (string, error)
 	}
 }
 
+// CountCollectionWSNodes 统计集合树中 WebSocket 节点的数量（用于 Postman 导出跳过提示）。
+func CountCollectionWSNodes(cols []*CollectionNode) int {
+	n := 0
+	var walk func(nodes []*CollectionNode)
+	walk = func(nodes []*CollectionNode) {
+		for _, node := range nodes {
+			if node == nil {
+				continue
+			}
+			if node.Type == "ws" {
+				n++
+				continue
+			}
+			if len(node.Items) > 0 {
+				walk(node.Items)
+			}
+		}
+	}
+	walk(cols)
+	return n
+}
+
 func toPostmanItems(nodes []*CollectionNode) []interface{} {
 	var out []interface{}
 	for _, n := range nodes {
+		if n == nil || n.Type == "ws" {
+			continue
+		}
 		if n.Type == "api" && n.API != nil {
 			hdrs := make([]map[string]interface{}, 0)
 			for _, h := range n.API.Headers {
@@ -213,7 +238,35 @@ func ExportCollectionMarkdownLocale(c *CollectionNode, locale string) string {
 	var walk func(nodes []*CollectionNode, level int)
 	walk = func(nodes []*CollectionNode, level int) {
 		for _, n := range nodes {
-			if n.Type == "api" && n.API != nil {
+			if n.Type == "ws" && n.WS != nil {
+				sb.WriteString(fmt.Sprintf("%s %s `WS %s`\n\n", strings.Repeat("#", level), n.Name, buildDisplayURL(n.WS.URL)))
+				if len(n.WS.Subprotocols) > 0 {
+					sb.WriteString(i18n.T(locale, i18n.KeyCoreRestWsMdSubproto) + strings.Join(n.WS.Subprotocols, ", ") + "\n\n")
+				}
+				if len(n.WS.URL.Query) > 0 {
+					sb.WriteString(i18n.T(locale, i18n.KeyCoreRestMdQueryHdr))
+					for _, q := range n.WS.URL.Query {
+						sb.WriteString(fmt.Sprintf("| %s | %s | %s |\n", q.Key, q.Value, q.Desc))
+					}
+					sb.WriteString("\n")
+				}
+				if len(n.WS.Headers) > 0 {
+					sb.WriteString(i18n.T(locale, i18n.KeyCoreRestMdHeadersHdr))
+					for _, h := range n.WS.Headers {
+						if !h.Internal {
+							sb.WriteString(fmt.Sprintf("| %s | %s |\n", h.Key, h.Value))
+						}
+					}
+					sb.WriteString("\n")
+				}
+				if len(n.WS.Presets) > 0 {
+					sb.WriteString(i18n.T(locale, i18n.KeyCoreRestWsMdPresets))
+					for _, p := range n.WS.Presets {
+						sb.WriteString(fmt.Sprintf("- **%s** (`%s`): `%s`\n", p.Name, p.Mode, strings.ReplaceAll(p.Payload, "\n", " ")))
+					}
+					sb.WriteString("\n")
+				}
+			} else if n.Type == "api" && n.API != nil {
 				sb.WriteString(fmt.Sprintf("%s %s `%s`\n\n", strings.Repeat("#", level), n.Name, n.API.Method+" "+buildDisplayURL(n.API.URL)))
 				if n.API.Documentation.Content != "" {
 					sb.WriteString(n.API.Documentation.Content + "\n\n")

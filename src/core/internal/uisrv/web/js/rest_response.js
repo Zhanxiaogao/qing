@@ -526,7 +526,7 @@ function renderRespPane(tab){
         ${res.truncated ? `<span class="rest-status-badge s3" data-tip="${esc(res.truncatedReason || QI18N.t('rr.truncated_tip'))}">${esc(QI18N.t('rr.truncated'))}</span>` : ''}
         ${bh.has('time') ? '' : `<span class="rest-meta-num" data-tip="${esc(timingTip)}">${fmtMs(m.totalMs)}</span>`}
         ${bh.has('size') ? '' : `<span class="rest-meta-num">${fmtBytes(res.size)}${res.truncated ? '+' : ''}</span>`}
-        <span class="det-more" id="restRespMore" tabindex="0" role="button" data-tip="${esc(QI18N.t('rr.more_settings'))}">${qSvg('ic_action_more')}</span>
+        <span class="qicon sm det-more" id="restRespMore" tabindex="0" role="button" data-tip="${esc(QI18N.t('rr.more_settings'))}">${qSvg('ic_action_more')}</span>
       </div>
     </div>
     <div class="rest-pane-body" id="restRespBody"></div>`;
@@ -580,9 +580,9 @@ function buildRestFindBarHTML(fs){
         </div>
         <span class="qfind-count cf-count" id="restRespFindCnt"></span>
         <div class="qfind-nav">
-          <button type="button" class="qfind-btn cf-btn" id="restRespFindPrev" data-tip="${esc(QI18N.t('rr.find_prev'))}" data-tip-k="Shift+Enter">${RESP_VIEW_ICONS.prev}</button>
-          <button type="button" class="qfind-btn cf-btn" id="restRespFindNext" data-tip="${esc(QI18N.t('rr.find_next'))}" data-tip-k="Enter">${RESP_VIEW_ICONS.next}</button>
-          <button type="button" class="qfind-btn cf-btn" id="restRespFindClose" data-tip="${esc(QI18N.t('rr.find_close'))}" data-tip-k="Esc">${RESP_VIEW_ICONS.close}</button>
+          <button type="button" class="qicon sm qfind-btn cf-btn" id="restRespFindPrev" data-tip="${esc(QI18N.t('rr.find_prev'))}" data-tip-k="Shift+Enter">${RESP_VIEW_ICONS.prev}</button>
+          <button type="button" class="qicon sm qfind-btn cf-btn" id="restRespFindNext" data-tip="${esc(QI18N.t('rr.find_next'))}" data-tip-k="Enter">${RESP_VIEW_ICONS.next}</button>
+          <button type="button" class="qicon sm qfind-btn cf-btn" id="restRespFindClose" data-tip="${esc(QI18N.t('rr.find_close'))}" data-tip-k="Esc">${RESP_VIEW_ICONS.close}</button>
         </div>
       </div>
     </div>`;

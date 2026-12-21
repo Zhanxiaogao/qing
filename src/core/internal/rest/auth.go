@@ -30,7 +30,7 @@ func ResolveInheritance(roots []*CollectionNode, item APIItem) APIItem {
 	inheritedScriptOn := false
 
 	for _, anc := range chain {
-		if anc.Type == "api" {
+		if anc.Type == "api" || anc.Type == "ws" {
 			continue
 		}
 		inheritedQuery = mergeKV(inheritedQuery, anc.Query)
@@ -52,6 +52,40 @@ func ResolveInheritance(roots []*CollectionNode, item APIItem) APIItem {
 	if !item.Script.IsEnabled && inheritedScriptOn && strings.TrimSpace(item.Script.Code) == "" {
 		out.Script.IsEnabled = true
 		out.Script.Code = inheritedScript
+	}
+	return out
+}
+
+// ResolveWSInheritance 从集合树中解析 WebSocket 连接的公共 Query、Headers 与 Auth 继承。
+func ResolveWSInheritance(roots []*CollectionNode, cfg WSConfig) WSConfig {
+	if cfg.CollectionID == "" || len(roots) == 0 {
+		return cfg
+	}
+	chain := findAncestorChain(roots, cfg.CollectionID, cfg.ID)
+	if len(chain) == 0 {
+		return cfg
+	}
+
+	out := cfg
+	var inheritedQuery []KVItem
+	var inheritedHeaders []KVItem
+	effectiveAuth := AuthSpec{Mode: "none"}
+
+	for _, anc := range chain {
+		if anc.Type == "api" || anc.Type == "ws" {
+			continue
+		}
+		inheritedQuery = mergeKV(inheritedQuery, anc.Query)
+		inheritedHeaders = mergeKV(inheritedHeaders, anc.Headers)
+		if anc.Auth.Mode != "" && anc.Auth.Mode != "inherit" {
+			effectiveAuth = anc.Auth
+		}
+	}
+
+	out.URL.Query = mergeKV(inheritedQuery, cfg.URL.Query)
+	out.Headers = mergeKV(inheritedHeaders, cfg.Headers)
+	if cfg.Auth.Mode == "" || cfg.Auth.Mode == "inherit" {
+		out.Auth = effectiveAuth
 	}
 	return out
 }

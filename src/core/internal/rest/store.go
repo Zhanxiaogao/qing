@@ -352,6 +352,47 @@ func (s *Store) AddHistory(item APIItem, res *SendResult) {
 	_ = writeJSONAtomic(filepath.Join(s.dir, "history.json"), s.history)
 }
 
+// AddWSHistory 记录一条 WebSocket 连接握手历史。
+func (s *Store) AddWSHistory(cfg WSConfig, hs *WSHandshakeResult, errMsg string) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	cp := cfg
+	cp.Type = "ws"
+	if len(cfg.Headers) > 0 {
+		cp.Headers = append([]KVItem(nil), cfg.Headers...)
+	}
+	if len(cfg.URL.Query) > 0 {
+		cp.URL.Query = append([]KVItem(nil), cfg.URL.Query...)
+	}
+	if len(cfg.Subprotocols) > 0 {
+		cp.Subprotocols = append([]string(nil), cfg.Subprotocols...)
+	}
+	if len(cfg.Presets) > 0 {
+		cp.Presets = append([]WSPreset(nil), cfg.Presets...)
+	}
+	entry := HistoryEntry{
+		ID:        newUUIDv4(),
+		Kind:      "ws",
+		Timestamp: time.Now().UnixMilli(),
+		Name:      cfg.Name,
+		Method:    "WS",
+		URL:       buildDisplayURL(cfg.URL),
+		Error:     errMsg,
+		WSConfig:  &cp,
+	}
+	if hs != nil {
+		entry.StatusCode = hs.StatusCode
+		entry.Protocol = hs.Protocol
+		entry.DurationMs = hs.Metrics.TotalMs
+		if entry.Error == "" {
+			entry.Error = hs.Error
+		}
+	}
+	s.history = append([]HistoryEntry{entry}, s.history...)
+	s.pruneHistoryLocked()
+	_ = writeJSONAtomic(filepath.Join(s.dir, "history.json"), s.history)
+}
+
 func (s *Store) DeleteHistory(id string) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()

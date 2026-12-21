@@ -324,3 +324,118 @@ func inferBinaryName(reqPath, mimeType string) string {
 	}
 	return "request.bin"
 }
+
+// WSConfigFromFlow 将抓包列表中的 WebSocket 会话转换为可编辑调试的 WSConfig。
+// 自动将 http/https 转为 ws/wss，清洗瞬态升级头，并将 Sec-WebSocket-Protocol 抽离至 Subprotocols。
+func WSConfigFromFlow(f *proxy.Flow, defaults RequestSettings) WSConfig {
+	wsDef := DefaultWSSettings(defaults)
+	if f == nil {
+		return WSConfig{
+			ID:       newUUIDv4(),
+			Type:     "ws",
+			Name:     "新建 WebSocket", // i18n-ignore: default ws sentinel
+			Auth:     AuthSpec{Mode: "none"},
+			Settings: wsDef,
+		}
+	}
+
+	rawURL := strings.TrimSpace(f.URL)
+	if rawURL == "" {
+		scheme := strings.ToLower(strings.TrimSpace(f.Scheme))
+		if scheme == "" {
+			scheme = "wss"
+		}
+		rawURL = scheme + "://" + strings.TrimSpace(f.Host) + f.Path
+	}
+
+	var frag string
+	if idx := strings.IndexByte(rawURL, '#'); idx >= 0 {
+		frag = rawURL[idx+1:]
+		rawURL = rawURL[:idx]
+	}
+
+	baseURL := rawURL
+	var qItems []KVItem
+	if idx := strings.IndexByte(rawURL, '?'); idx >= 0 {
+		qStr := rawURL[idx+1:]
+		baseURL = rawURL[:idx]
+		for _, part := range strings.Split(qStr, "&") {
+			if part == "" {
+				continue
+			}
+			k, v, _ := strings.Cut(part, "=")
+			qItems = append(qItems, KVItem{
+				Key:   safeQueryUnescape(k),
+				Value: safeQueryUnescape(v),
+			})
+		}
+	}
+
+	if low := strings.ToLower(baseURL); strings.HasPrefix(low, "https://") {
+		baseURL = "wss://" + baseURL[len("https://"):]
+	} else if strings.HasPrefix(low, "http://") {
+		baseURL = "ws://" + baseURL[len("http://"):]
+	}
+
+	parsedBase, _ := url.Parse(baseURL)
+	urlHost := ""
+	if parsedBase != nil {
+		urlHost = parsedBase.Host
+	}
+
+	var hdrs []KVItem
+	var subprotos []string
+	seenProto := map[string]bool{}
+	for _, h := range f.ReqHeaders {
+		k := strings.TrimSpace(h[0])
+		v := h[1]
+		if k == "" || strings.HasPrefix(k, ":") {
+			continue
+		}
+		lowK := strings.ToLower(k)
+		switch lowK {
+		case "sec-websocket-key", "sec-websocket-version", "sec-websocket-extensions",
+			"upgrade", "connection", "content-length":
+			continue
+		case "sec-websocket-protocol":
+			for _, p := range strings.Split(v, ",") {
+				p = strings.TrimSpace(p)
+				if p != "" && !seenProto[p] {
+					seenProto[p] = true
+					subprotos = append(subprotos, p)
+				}
+			}
+			continue
+		case "host":
+			if sameHost(v, urlHost, parsedBase) {
+				continue
+			}
+		}
+		hdrs = append(hdrs, KVItem{Key: k, Value: v})
+	}
+
+	name := baseURL
+	if parsedBase != nil {
+		if parsedBase.Path != "" && parsedBase.Path != "/" {
+			name = parsedBase.Path
+		} else if parsedBase.Host != "" {
+			name = parsedBase.Host + parsedBase.Path
+		}
+	}
+
+	id := "compose-ws-" + f.ID
+	if strings.TrimSpace(f.ID) == "" {
+		id = newUUIDv4()
+	}
+
+	return WSConfig{
+		ID:           id,
+		Type:         "ws",
+		Name:         name,
+		URL:          URLSpec{Base: baseURL, Fragment: frag, Query: qItems},
+		Headers:      hdrs,
+		Subprotocols: subprotos,
+		Auth:         AuthSpec{Mode: "none"},
+		Settings:     wsDef,
+	}
+}

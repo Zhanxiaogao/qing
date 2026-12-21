@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/base64"
 	"errors"
+	"io"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -312,9 +313,25 @@ func contentLengthHeader(headers [][2]string) int64 {
 //
 // 独立成函数是为了能脱离 HTTP 直接单测（临时文件 + 三种编码 + 超限）。
 func decodeSpooledBody(path, contentEncoding string) ([]byte, int, string) {
-	raw, err := os.ReadFile(path)
+	enc := strings.TrimSpace(contentEncoding)
+	fh, err := os.Open(path)
 	if err != nil {
 		return nil, http.StatusNotFound, i18n.TActive(i18n.KeyCoreBodyReadSpoolFail)
+	}
+	defer fh.Close()
+	if enc == "" {
+		if st, serr := fh.Stat(); serr == nil && st.Size() > maxDecodedBodyBytes {
+			return nil, http.StatusRequestEntityTooLarge,
+				i18n.TActive(i18n.KeyCoreBodyTooLarge, "size", humanBytes(st.Size()), "limit", humanBytes(maxDecodedBodyBytes))
+		}
+	}
+	raw, err := io.ReadAll(io.LimitReader(fh, maxDecodedBodyBytes+1))
+	if err != nil {
+		return nil, http.StatusNotFound, i18n.TActive(i18n.KeyCoreBodyReadSpoolFail)
+	}
+	if enc == "" && len(raw) > maxDecodedBodyBytes {
+		return nil, http.StatusRequestEntityTooLarge,
+			i18n.TActive(i18n.KeyCoreBodyTooLarge, "size", humanBytes(int64(len(raw))), "limit", humanBytes(maxDecodedBodyBytes))
 	}
 	return decodeRawBody(raw, contentEncoding)
 }

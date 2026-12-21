@@ -14,9 +14,16 @@ function openInputModal(...a){ return _QR.openInputModal.apply(this, a); }
 function openSaveToCollDialog(...a){ return _QR.openSaveToCollDialog.apply(this, a); }
 function openBatchSaveToCollDialog(...a){ return _QR.openBatchSaveToCollDialog.apply(this, a); }
 function registerModals(...a){ return _QR.registerModals.apply(this, a); }
+function renderWsTab(...a){ return _QR.renderWsTab.apply(this, a); }
+function saveWsTab(...a){ return _QR.saveWsTab.apply(this, a); }
+function disconnectWsTab(...a){ return _QR.disconnectWsTab.apply(this, a); }
+function getWsTabRuntime(...a){ return _QR.getWsTabRuntime ? _QR.getWsTabRuntime.apply(this, a) : null; }
+function clearWsUnread(...a){ return _QR.clearWsUnread ? _QR.clearWsUnread.apply(this, a) : undefined; }
+function disposeWsRuntime(...a){ return _QR.disposeWsRuntime ? _QR.disposeWsRuntime.apply(this, a) : undefined; }
 
 const REST_METHODS = ['GET','POST','PUT','PATCH','DELETE','HEAD','OPTIONS','CONNECT','TRACE'];
 const DEFAULT_API_NAME = '新建请求'; // i18n-ignore: default api sentinel
+const DEFAULT_WS_NAME = '新建 WebSocket'; // i18n-ignore: default ws sentinel
 const ENV_TAGS = [
   { id:'unset',  get name(){ return QI18N.t('rs.color_unset'); }, color:'var(--fg3)' },
   { id:'green',  get name(){ return QI18N.t('fl.hl_green'); }, color:'#22c55e' },
@@ -113,9 +120,78 @@ function isDefaultApiName(name){
   return !s || s === DEFAULT_API_NAME || s === QI18N.t('rs.new_req');
 }
 
+function isDefaultWsName(name){
+  const s = String(name || '').trim();
+  return !s || s === DEFAULT_WS_NAME || s === QI18N.t('rws.new_ws');
+}
+
+function defaultWsSettings(){
+  const d = defaultSettings();
+  return {
+    proxy: Object.assign({ type: 'system', value: '' }, d.proxy || {}),
+    autoSave: d.autoSave !== false,
+    autoCookie: d.autoCookie !== false,
+    autoId: d.autoId !== false,
+    sslVerify: !!d.sslVerify,
+    omitEqualSign: d.omitEqualSign !== false,
+    urlAutocomplete: d.urlAutocomplete !== false,
+    timeoutMs: d.timeoutMs || 60000,
+    heartbeatEnabled: false,
+    heartbeatIntervalMs: 30000,
+    reconnectEnabled: false,
+    reconnectMaxAttempts: 5,
+    reconnectBaseMs: 1000,
+    reconnectMaxMs: 30000,
+  };
+}
+
+function blankWS(){
+  return {
+    id: uid(),
+    type: 'ws',
+    name: DEFAULT_WS_NAME,
+    url: { base: '', fragment: '', query: [] },
+    headers: [],
+    subprotocols: [],
+    auth: { mode: 'none' },
+    settings: defaultWsSettings(),
+    presets: [],
+    collectionId: '',
+  };
+}
+
+function normalizeWsConfig(raw){
+  const b = blankWS();
+  if(!raw || typeof raw !== 'object') return b;
+  const ws = cloneObj(raw);
+  ws.id = ws.id || b.id;
+  ws.type = 'ws';
+  ws.name = ws.name || DEFAULT_WS_NAME;
+  ws.url = ws.url || { base: '', fragment: '', query: [] };
+  ws.url.base = ws.url.base || '';
+  ws.url.fragment = ws.url.fragment || '';
+  ws.url.query = Array.isArray(ws.url.query) ? ws.url.query : [];
+  ws.headers = Array.isArray(ws.headers) ? ws.headers : [];
+  ws.subprotocols = Array.isArray(ws.subprotocols) ? ws.subprotocols.filter(Boolean).map(String) : [];
+  ws.auth = Object.assign({ mode: 'none' }, ws.auth || {});
+  ws.settings = Object.assign(defaultWsSettings(), ws.settings || {});
+  ws.settings.proxy = Object.assign({ type: 'system', value: '' }, ws.settings.proxy || {});
+  if(ws.settings.urlAutocomplete == null) ws.settings.urlAutocomplete = true;
+  if(!ws.settings.heartbeatIntervalMs || ws.settings.heartbeatIntervalMs < 1000) ws.settings.heartbeatIntervalMs = 30000;
+  if(!ws.settings.reconnectMaxAttempts || ws.settings.reconnectMaxAttempts < 1) ws.settings.reconnectMaxAttempts = 5;
+  if(!ws.settings.reconnectBaseMs || ws.settings.reconnectBaseMs < 100) ws.settings.reconnectBaseMs = 1000;
+  if(!ws.settings.reconnectMaxMs || ws.settings.reconnectMaxMs < ws.settings.reconnectBaseMs) ws.settings.reconnectMaxMs = 30000;
+  ws.presets = Array.isArray(ws.presets) ? ws.presets : [];
+  return ws;
+}
+
 function displayTabTitle(t){
   if(!t) return 'API';
   if(t.kind === 'env' && t.refId === 'environment-global') return QI18N.t('rs.global_vars');
+  if(t.kind === 'ws'){
+    const raw = t.title || (t.ws ? t.ws.name : '');
+    return isDefaultWsName(raw) ? QI18N.t('rws.new_ws') : raw;
+  }
   if(t.kind === 'api'){
     const raw = t.title || (t.api ? t.api.name : '');
     return isDefaultApiName(raw) ? QI18N.t('rs.new_req') : raw;
@@ -293,6 +369,7 @@ async function initRest(){
     ]);
     restState.tabs = Array.isArray(ws.tabs) ? ws.tabs.map(t => {
       if(t.kind === 'api' && t.api) t.api = normalizeApiItem(t.api);
+      if(t.kind === 'ws' && t.ws) t.ws = normalizeWsConfig(t.ws);
       return t;
     }) : [];
     restState.defaults = ws.defaults || null;
@@ -313,15 +390,34 @@ async function initRest(){
 
 // ---------- 顶层 Tab 管理 ----------
 function getTabs(){
-  return restState.tabs.map(t => ({
-    key: t.key,
-    rest: true,
-    kind: t.kind,
-    label: displayTabTitle(t),
-    badge: t.kind === 'api' && t.api ? t.api.method : '',
-    ico: t.kind === 'coll' ? qSvg('ic_action_folder_collapse', 'qi', 'width="12" height="12"') : (t.kind === 'env' ? qSvg('ic_tab_variable', 'qi', 'width="12" height="12"') : ''),
-    dirty: !!t.dirty,
-  }));
+  return restState.tabs.map(t => {
+    if(t.kind === 'ws'){
+      const rt = getWsTabRuntime(t.key);
+      const wsStatus = rt ? (rt.status || 'disconnected') : 'disconnected';
+      const wsActive = wsStatus === 'connected' || wsStatus === 'connecting' || wsStatus === 'reconnecting';
+      return {
+        key: t.key,
+        rest: true,
+        kind: 'ws',
+        label: displayTabTitle(t),
+        badge: 'WS',
+        ico: '',
+        dirty: !!t.dirty,
+        wsStatus,
+        wsActive,
+        unread: rt ? (rt.unread || 0) : 0,
+      };
+    }
+    return {
+      key: t.key,
+      rest: true,
+      kind: t.kind,
+      label: displayTabTitle(t),
+      badge: t.kind === 'api' && t.api ? t.api.method : '',
+      ico: t.kind === 'coll' ? qSvg('ic_action_folder_collapse', 'qi', 'width="12" height="12"') : (t.kind === 'env' ? qSvg('ic_tab_variable', 'qi', 'width="12" height="12"') : ''),
+      dirty: !!t.dirty,
+    };
+  });
 }
 
 function findTab(key){ return restState.tabs.find(t => t.key === key); }
@@ -432,6 +528,49 @@ function openApiFromCollection(node, collId){
   if(app().setActiveListTab) app().setActiveListTab(key);
 }
 
+function newWsTab(prefill){
+  const ws = normalizeWsConfig(prefill);
+  const key = 'ws:' + uid();
+  const tab = {
+    key, kind: 'ws', refId: ws.collectionId ? ws.id : '',
+    title: !isDefaultWsName(ws.name) ? ws.name : (ws.url.base || DEFAULT_WS_NAME),
+    dirty: false,
+    originWs: cloneObj(ws),
+    ws,
+    requestTab: 'params',
+    responseTab: 'messages',
+    fraction: 0.46,
+  };
+  restState.tabs.push(tab);
+  scheduleSaveWorkspace();
+  if(app().setActiveListTab) app().setActiveListTab(key);
+  return tab;
+}
+
+function openWsFromCollection(node, collId){
+  const exist = restState.tabs.find(t => t.kind === 'ws' && t.refId === node.id);
+  if(exist){
+    if(app().setActiveListTab) app().setActiveListTab(exist.key);
+    return;
+  }
+  const ws = normalizeWsConfig(node.ws || blankWS());
+  ws.id = node.id;
+  ws.name = node.name || ws.name;
+  ws.collectionId = collId || ws.collectionId || '';
+  const key = 'ws:' + uid();
+  const tab = {
+    key, kind: 'ws', refId: node.id,
+    title: ws.name, dirty: false,
+    originWs: cloneObj(ws), ws,
+    requestTab: 'params',
+    responseTab: 'messages',
+    fraction: 0.46,
+  };
+  restState.tabs.push(tab);
+  scheduleSaveWorkspace();
+  if(app().setActiveListTab) app().setActiveListTab(key);
+}
+
 function openCollTab(node){
   const exist = restState.tabs.find(t => t.kind === 'coll' && t.refId === node.id);
   if(exist){ if(app().setActiveListTab) app().setActiveListTab(exist.key); return; }
@@ -457,10 +596,20 @@ async function closeTab(key, skipConfirm){
   const idx = restState.tabs.findIndex(t => t.key === key);
   if(idx < 0) return;
   const tab = restState.tabs[idx];
-  if(!skipConfirm && tab.dirty){
+  const isWs = tab.kind === 'ws';
+  const rt = isWs ? getWsTabRuntime(key) : null;
+  const wsActive = !!(rt && (rt.status === 'connected' || rt.status === 'connecting' || rt.status === 'reconnecting'));
+  if(!skipConfirm && (wsActive || tab.dirty)){
     const tabDisp = displayTabTitle(tab) || QI18N.t('rl.unnamed');
-    const ok = await confirmAction(QI18N.t('rs.close_tab_title'), QI18N.t('rs.close_tab_dirty_cfm', { title: tabDisp }), true);
+    let msg = QI18N.t('rs.close_tab_dirty_cfm', { title: tabDisp });
+    if(wsActive && tab.dirty) msg = QI18N.t('rws.close_active_dirty_cfm', { title: tabDisp });
+    else if(wsActive) msg = QI18N.t('rws.close_active_cfm', { title: tabDisp });
+    const ok = await confirmAction(QI18N.t('rs.close_tab_title'), msg, true);
     if(!ok) return;
+  }
+  if(isWs){
+    try{ await disconnectWsTab(key, true); }catch(_){}
+    try{ disposeWsRuntime(key); }catch(_){}
   }
   restState.tabs.splice(idx, 1);
   scheduleSaveWorkspace();
@@ -496,6 +645,10 @@ async function composeFromFlow(f){
       method: 'POST',
       body: JSON.stringify({ id: f.id || '', batchId: info.batchId, flow: info.flow }),
     });
+    if(res && res.ok && res.kind === 'ws' && res.ws){
+      newWsTab(res.ws);
+      return;
+    }
     if(res && res.ok && res.api){
       newApiTab('http', res.api);
       return;
@@ -512,6 +665,7 @@ async function convertFlowToRestApi(f){
     method: 'POST',
     body: JSON.stringify({ id: f.id || '', batchId: info.batchId, flow: info.flow }),
   });
+  if(res && res.ok && res.kind === 'ws' && res.ws) return normalizeWsConfig(res.ws);
   if(res && res.ok && res.api) return normalizeApiItem(res.api);
   throw new Error((res && res.error) || QI18N.t('rs.read_flow_fail'));
 }
@@ -549,26 +703,57 @@ async function importCurlText(text){
   return false;
 }
 
+async function importFromClipboardForTabBar(){
+  try{
+    const txt = await navigator.clipboard.readText();
+    if(/^curl(\.exe)?\s+/i.test(txt.trim())){
+      await importCurlText(txt);
+    } else if(/^[A-Z]{3,7}\s+\S+\s+HTTP\/\d/i.test(txt.trim())){
+      localStorage.setItem('qing.newreq.raw', txt);
+      newApiTab('raw');
+    } else {
+      toast(QI18N.t('rs.clip_no_curl_blank'));
+      newApiTab('http');
+    }
+  }catch(err){
+    newApiTab('http');
+  }
+}
+
+function openNewTabMenu(anchor, x, y){
+  let menu = q('restNewTabMenu');
+  if(!menu){
+    menu = document.createElement('div');
+    menu.id = 'restNewTabMenu';
+    menu.className = 'colmenu';
+    document.body.appendChild(menu);
+  }
+  menu.innerHTML = `
+    <div class="item" data-nt="http"><span>${esc(QI18N.t('rws.menu_new_http'))}</span><span class="sc">Ctrl+T</span></div>
+    <div class="item" data-nt="ws"><span>${esc(QI18N.t('rws.menu_new_ws'))}</span><span class="sc">Shift+Ctrl+T</span></div>
+    <div class="item" data-nt="raw"><span>${esc(QI18N.t('rws.menu_new_raw'))}</span></div>
+    <div class="sep"></div>
+    <div class="item" data-nt="clip"><span>${esc(QI18N.t('rws.menu_from_clip'))}</span></div>`;
+  showRestMenu('restNewTabMenu', menu, x, y, [anchor]);
+  menu.onclick = async (e) => {
+    const it = e.target.closest('[data-nt]');
+    if(!it) return;
+    closeRestMenu('restNewTabMenu');
+    const a = it.dataset.nt;
+    if(a === 'http') newApiTab('http');
+    else if(a === 'ws') newWsTab();
+    else if(a === 'raw') newApiTab('raw');
+    else if(a === 'clip') await importFromClipboardForTabBar();
+  };
+}
+
 function bindTabBarExtras(){
   const addBtn = q('btnNewApiTab');
   if(addBtn){
     addBtn.onclick = () => newApiTab('http');
-    addBtn.oncontextmenu = async (e) => {
+    addBtn.oncontextmenu = (e) => {
       e.preventDefault(); e.stopPropagation();
-      try{
-        const txt = await navigator.clipboard.readText();
-        if(/^curl(\.exe)?\s+/i.test(txt.trim())){
-          await importCurlText(txt);
-        } else if(/^[A-Z]{3,7}\s+\S+\s+HTTP\/\d/i.test(txt.trim())){
-          localStorage.setItem('qing.newreq.raw', txt);
-          newApiTab('raw');
-        } else {
-          toast(QI18N.t('rs.clip_no_curl_blank'));
-          newApiTab('http');
-        }
-      }catch(err){
-        newApiTab('http');
-      }
+      openNewTabMenu(addBtn, e.clientX, e.clientY);
     };
   }
   renderEnvSwitcher();
@@ -739,6 +924,8 @@ function markDirty(tab){
   if(tab.kind === 'api' && tab.api){
     tab.title = !isDefaultApiName(tab.api.name) ? tab.api.name : (tab.api.url.base || DEFAULT_API_NAME);
     syncReqTabBadges(tab);
+  } else if(tab.kind === 'ws' && tab.ws){
+    tab.title = !isDefaultWsName(tab.ws.name) ? tab.ws.name : (tab.ws.url.base || DEFAULT_WS_NAME);
   }
   if(app().renderListTabs) app().renderListTabs();
   scheduleSaveWorkspace();
@@ -751,6 +938,7 @@ function activateTab(key){
   const tab = findTab(key);
   if(!tab){ stage.innerHTML = ''; return; }
   if(tab.kind === 'api') renderApiTab(stage, tab);
+  else if(tab.kind === 'ws'){ clearWsUnread(key); renderWsTab(stage, tab); }
   else if(tab.kind === 'coll') renderCollectionTab(stage, tab);
   else if(tab.kind === 'env') renderEnvTab(stage, tab);
 }
@@ -894,7 +1082,7 @@ function showVarPreviewAtCaret(inputEl){
       <div class="vp-head"><span class="vp-miss">${esc(QI18N.t('rs.var_undefined'))}</span><span>${esc(hitName)}</span></div>
       <div class="rest-form-hint">${esc(QI18N.t('rs.var_undefined_hint'))}</div>
       <div class="u-row-6-wrap">
-        ${actEnv ? `<button class="btn sm pri" id="vpAddAct" type="button">${esc(QI18N.t('rs.add_to_env', { name: actEnv.name }))}</button>` : ''}
+        ${actEnv ? `<button class="btn sm primary" id="vpAddAct" type="button">${esc(QI18N.t('rs.add_to_env', { name: actEnv.name }))}</button>` : ''}
         <button class="btn sm" id="vpAddGlobal" type="button">${esc(QI18N.t('rs.add_to_global'))}</button>
       </div>`;
     const addTo = async (envId) => {
@@ -1019,6 +1207,8 @@ function collectUrlCandidates(kw){
     (nodes || []).forEach(n => {
       if(n.type === 'api' && n.api && n.api.url && n.api.url.base){
         push(buildUrlFromSpec(n.api.url, true), n.name || QI18N.t('menu.view.collections'));
+      } else if(n.type === 'ws' && n.ws && n.ws.url && n.ws.url.base){
+        push(buildUrlFromSpec(n.ws.url, true), n.name || QI18N.t('menu.view.collections'));
       }
       if(n.items) walkCol(n.items);
     });
@@ -1106,11 +1296,12 @@ Object.assign(_QR, {
   REST_METHODS, ENV_TAGS, COMMON_HEADERS, enhanceSelects, restState, app, esc, toast, q,
   uid, apiFetch, defaultSettings, blankAPI, normalizeApiItem, cloneObj, confirmAction,
   closeRestMenu, showRestMenu, scheduleSaveWorkspace, flushWorkspace, initRest,
-  getTabs, findTab, newApiTab, parseRawHTTPText, openApiFromCollection, openCollTab,
+  getTabs, findTab, newApiTab, newWsTab, parseRawHTTPText, openApiFromCollection, openWsFromCollection, openCollTab,
   openEnvTab, closeTab, composeFromFlow, saveFlowToCollection, saveFlowsToCollection, importCurlText,
   bindTabBarExtras, renderEnvSwitcher, splitUrlToSpec, buildUrlFromSpec, activeTab,
   syncRestReqIndicator, syncRestRespIndicator, syncReqTabBadges, markDirty, activateTab,
   onLayoutChange, resolveVarsInText, attachVarAutocomplete, attachUrlAutocomplete,
-  isDefaultApiName, displayTabTitle, refreshRestLocale
+  isDefaultApiName, isDefaultWsName, blankWS, normalizeWsConfig, defaultWsSettings,
+  displayTabTitle, refreshRestLocale
 });
 })();

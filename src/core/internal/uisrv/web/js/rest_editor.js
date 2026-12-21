@@ -40,7 +40,7 @@ function renderApiTab(stage, tab){
         </button>
       </div>
       <div class="rest-send-grp">
-        <button class="rest-send-btn${busy ? ' busy' : ''}" id="restSendBtn" type="button" data-tip="${esc(QI18N.t('re2.send_tip'))}" data-tip-k="Ctrl+Enter">${esc(QI18N.t(busy ? 'common.cancel' : 're2.send_btn'))}</button>
+        <button class="btn primary rest-send-btn${busy ? ' busy' : ''}" id="restSendBtn" type="button" data-tip="${esc(QI18N.t('re2.send_tip'))}" data-tip-k="Ctrl+Enter">${esc(QI18N.t(busy ? 'common.cancel' : 're2.send_btn'))}</button>
         <button class="rest-send-arr${busy ? ' busy' : ''}" id="restSendArr" type="button" data-tip="${esc(QI18N.t('re2.batch_tip'))}">▾</button>
       </div>
       <button class="btn sm" id="restSaveBtn" type="button" data-tip="${esc(QI18N.t('re2.save_tip'))}" data-tip-k="Ctrl+S">${esc(QI18N.t('common.save'))}</button>
@@ -1124,7 +1124,7 @@ function renderReqSettingsPane(body, tab){
     <div class="rest-form-row"><span class="rest-form-lbl">${esc(QI18N.t('re2.set_urlac'))}</span><label class="rest-form-ctrl"><input type="checkbox" id="rsUrlAc"${s.urlAutocomplete !== false ? ' checked' : ''}><span>${esc(QI18N.t('re2.set_urlac_lbl'))}</span></label></div>
     <div class="rest-form-row u-mt6">
       <button class="btn sm" id="rsReset" type="button">${esc(QI18N.t('re2.set_reset'))}</button>
-      <button class="btn sm pri" id="rsAsGlobal" type="button">${esc(QI18N.t('re2.set_as_global'))}</button>
+      <button class="btn sm primary" id="rsAsGlobal" type="button">${esc(QI18N.t('re2.set_as_global'))}</button>
     </div>
   </div>`;
 
@@ -1163,6 +1163,6 @@ function renderReqSettingsPane(body, tab){
 Object.assign(_QR, {
   renderApiTab, sendApiTab, cancelApiTab, sendAllTabs, cancelAllTabs,
   findCollectionNode, textToKv, toggleTextAreaComments, renderKVEditor,
-  renderReqSubPane, renderReqAuthPane
+  renderReqSubPane, renderReqAuthPane, bindRestSplitter
 });
 })();

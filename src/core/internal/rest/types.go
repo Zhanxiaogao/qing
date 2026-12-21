@@ -1,5 +1,7 @@
 package rest
 
+import "strings"
+
 // KVItem 表示请求参数或请求头中的一条键值项。
 type KVItem struct {
 	Key      string `json:"key"`
@@ -143,17 +145,18 @@ type APIItem struct {
 	UpdatedAt           int64           `json:"updatedAt,omitempty"`
 }
 
-// CollectionNode 表示集合树节点（集合 / 文件夹 / API）。
+// CollectionNode 表示集合树节点（集合 / 文件夹 / API / WebSocket）。
 type CollectionNode struct {
 	ID            string            `json:"id"`
 	Name          string            `json:"name"`
-	Type          string            `json:"type"` // collection|folder|api
+	Type          string            `json:"type"` // collection|folder|api|ws
 	Query         []KVItem          `json:"query,omitempty"`
 	Headers       []KVItem          `json:"headers,omitempty"`
 	Auth          AuthSpec          `json:"auth,omitempty"`
 	Script        ScriptSpec        `json:"script,omitempty"`
 	Documentation DocSpec           `json:"documentation,omitempty"`
 	API           *APIItem          `json:"api,omitempty"`
+	WS            *WSConfig         `json:"ws,omitempty"`
 	Items         []*CollectionNode `json:"items,omitempty"`
 	UpdatedAt     int64             `json:"updatedAt,omitempty"`
 }
@@ -282,9 +285,10 @@ type SendResult struct {
 	Cancelled       bool              `json:"cancelled,omitempty"`
 }
 
-// HistoryEntry 描述一条 API 请求历史记录。
+// HistoryEntry 描述一条 API 请求或 WebSocket 连接历史记录。
 type HistoryEntry struct {
 	ID         string      `json:"id"`
+	Kind       string      `json:"kind,omitempty"` // ""|"api"|"ws"
 	Timestamp  int64       `json:"timestamp"`
 	Name       string      `json:"name"`
 	Method     string      `json:"method"`
@@ -295,18 +299,21 @@ type HistoryEntry struct {
 	RespSize   int64       `json:"respSize"`
 	Error      string      `json:"error,omitempty"`
 	Request    APIItem     `json:"request"`
+	WSConfig   *WSConfig   `json:"wsConfig,omitempty"`
 	Result     *SendResult `json:"result,omitempty"`
 }
 
 // RestTabState 保存前端打开的单个 REST 标签页状态。
 type RestTabState struct {
 	Key         string      `json:"key"`
-	Kind        string      `json:"kind"` // api|coll|env
+	Kind        string      `json:"kind"` // api|ws|coll|env
 	RefID       string      `json:"refId,omitempty"`
 	Title       string      `json:"title"`
 	Dirty       bool        `json:"dirty,omitempty"`
 	OriginAPI   *APIItem    `json:"originApi,omitempty"`
 	API         *APIItem    `json:"api,omitempty"`
+	OriginWS    *WSConfig   `json:"originWs,omitempty"`
+	WS          *WSConfig   `json:"ws,omitempty"`
 	RequestTab  string      `json:"requestTab,omitempty"`
 	ResponseTab string      `json:"responseTab,omitempty"`
 	Fraction    float64     `json:"fraction,omitempty"`
@@ -336,5 +343,123 @@ func DefaultRequestSettings() RequestSettings {
 		OmitEqualSign:   true,
 		URLAutocomplete: &urlAC,
 		TimeoutMs:       60000,
+	}
+}
+
+// WSPreset 描述单条 WebSocket 接口下保存的常用消息预设。
+type WSPreset struct {
+	ID      string `json:"id"`
+	Name    string `json:"name"`
+	Mode    string `json:"mode"` // text|json|hex|base64
+	Payload string `json:"payload"`
+}
+
+// WSSettings 描述单个 WebSocket 连接的行为设置。
+type WSSettings struct {
+	Proxy                ProxySetting `json:"proxy"`
+	AutoSave             bool         `json:"autoSave"`
+	AutoCookie           bool         `json:"autoCookie"`
+	AutoID               bool         `json:"autoId"`
+	SSLVerify            bool         `json:"sslVerify"`
+	OmitEqualSign        bool         `json:"omitEqualSign"`
+	URLAutocomplete      *bool        `json:"urlAutocomplete,omitempty"`
+	TimeoutMs            int          `json:"timeoutMs"`
+	HeartbeatEnabled     bool         `json:"heartbeatEnabled"`
+	HeartbeatIntervalMs  int          `json:"heartbeatIntervalMs"`
+	ReconnectEnabled     bool         `json:"reconnectEnabled"`
+	ReconnectMaxAttempts int          `json:"reconnectMaxAttempts"`
+	ReconnectBaseMs      int          `json:"reconnectBaseMs"`
+	ReconnectMaxMs       int          `json:"reconnectMaxMs"`
+}
+
+// WSConfig 描述一个完整的 WebSocket 连接配置定义。
+type WSConfig struct {
+	ID           string     `json:"id"`
+	Type         string     `json:"type"` // ws
+	Name         string     `json:"name"`
+	URL          URLSpec    `json:"url"`
+	Headers      []KVItem   `json:"headers,omitempty"`
+	Subprotocols []string   `json:"subprotocols,omitempty"`
+	Auth         AuthSpec   `json:"auth"`
+	Settings     WSSettings `json:"settings"`
+	Presets      []WSPreset `json:"presets,omitempty"`
+	CollectionID string     `json:"collectionId,omitempty"`
+	UpdatedAt    int64      `json:"updatedAt,omitempty"`
+}
+
+// WSMessage 描述 WebSocket 会话中的一条收发帧或系统事件。
+type WSMessage struct {
+	Seq         int    `json:"seq"`
+	Dir         string `json:"dir"`  // up|down|sys
+	Kind        string `json:"kind"` // text|binary|ping|pong|close|sys
+	Opcode      int    `json:"opcode,omitempty"`
+	Text        string `json:"text,omitempty"`
+	RawB64      string `json:"rawB64,omitempty"`
+	FullLen     int    `json:"fullLen,omitempty"`
+	Truncated   bool   `json:"trunc,omitempty"`
+	CloseCode   int    `json:"closeCode,omitempty"`
+	CloseReason string `json:"closeReason,omitempty"`
+	SysEvent    string `json:"sysEvent,omitempty"` // connected|disconnected|reconnecting|error|heartbeat
+	TimeMs      int64  `json:"timeMs"`
+}
+
+// WSHandshakeResult 记录 WebSocket 握手响应、协商参数、TLS 信息与耗时。
+type WSHandshakeResult struct {
+	StatusCode  int           `json:"statusCode"`
+	StatusText  string        `json:"statusText,omitempty"`
+	Protocol    string        `json:"protocol,omitempty"`
+	URL         string        `json:"url,omitempty"`
+	Subprotocol string        `json:"subprotocol,omitempty"`
+	ReqHeaders  [][2]string   `json:"reqHeaders,omitempty"`
+	RespHeaders [][2]string   `json:"respHeaders,omitempty"`
+	Metrics     TimingMetrics `json:"metrics"`
+	Error       string        `json:"error,omitempty"`
+}
+
+// WSSessionState 描述单个 WS 标签页的实时连接快照。
+type WSSessionState struct {
+	TabKey           string             `json:"tabKey"`
+	Status           string             `json:"status"` // disconnected|connecting|connected|reconnecting|error
+	URL              string             `json:"url,omitempty"`
+	Subprotocol      string             `json:"subprotocol,omitempty"`
+	ConnectedAt      int64              `json:"connectedAt,omitempty"`
+	ReconnectAttempt int                `json:"reconnectAttempt,omitempty"`
+	Error            string             `json:"error,omitempty"`
+	Handshake        *WSHandshakeResult `json:"handshake,omitempty"`
+	MsgCount         int                `json:"msgCount"`
+	Dropped          int                `json:"dropped,omitempty"`
+	Messages         []WSMessage        `json:"messages,omitempty"`
+}
+
+// DefaultWSSettings 返回新建 WebSocket 标签页的默认设置（心跳与重连默认关闭）。
+func DefaultWSSettings(defaults RequestSettings) WSSettings {
+	urlAC := true
+	if defaults.URLAutocomplete != nil {
+		v := *defaults.URLAutocomplete
+		urlAC = v
+	}
+	proxyType := strings.TrimSpace(defaults.Proxy.Type)
+	if proxyType == "" {
+		proxyType = "system"
+	}
+	timeout := defaults.TimeoutMs
+	if timeout <= 0 {
+		timeout = 60000
+	}
+	return WSSettings{
+		Proxy:                ProxySetting{Type: proxyType, Value: defaults.Proxy.Value},
+		AutoSave:             defaults.AutoSave,
+		AutoCookie:           defaults.AutoCookie,
+		AutoID:               defaults.AutoID,
+		SSLVerify:            defaults.SSLVerify,
+		OmitEqualSign:        defaults.OmitEqualSign,
+		URLAutocomplete:      &urlAC,
+		TimeoutMs:            timeout,
+		HeartbeatEnabled:     false,
+		HeartbeatIntervalMs:  30000,
+		ReconnectEnabled:     false,
+		ReconnectMaxAttempts: 5,
+		ReconnectBaseMs:      1000,
+		ReconnectMaxMs:       30000,
 	}
 }

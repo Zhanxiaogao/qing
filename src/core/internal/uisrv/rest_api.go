@@ -110,6 +110,7 @@ func (a *Server) initREST() {
 	}
 	a.restStore = rest.NewStore(dir)
 	a.restClient = rest.NewClient(a.restStore, &uisrvRestBridge{a: a})
+	a.wsClient = rest.NewWSManager(a.restStore, &uisrvRestBridge{a: a})
 	// 环境变量展开挂在重放入口（而不是 REST 发送路径）：重放可能由 AI/MCP 直接发起，
 	// 前端没有机会参与；只有内核注入才覆盖「按 id / 按 spec / 工具调用」全部路径。
 	if a.srv != nil {
@@ -135,6 +136,7 @@ func (a *Server) registerRESTRoutes() {
 	a.mux.HandleFunc("/api/rest/curl/parse", a.handleRestCurlParse)
 	a.mux.HandleFunc("/api/rest/curl/export", a.handleRestCurlExport)
 	a.mux.HandleFunc("/api/rest/from-flow", a.handleRestFromFlow)
+	a.registerWSClientRoutes()
 }
 
 func (a *Server) handleRestSend(w http.ResponseWriter, r *http.Request) {
@@ -307,7 +309,11 @@ func (a *Server) handleRestCollectionsExport(w http.ResponseWriter, r *http.Requ
 		writeJSON(w, 400, map[string]interface{}{"ok": false, "error": err.Error()})
 		return
 	}
-	writeJSON(w, 200, map[string]interface{}{"ok": true, "content": txt})
+	resp := map[string]interface{}{"ok": true, "content": txt}
+	if strings.EqualFold(strings.TrimSpace(in.Format), "postman") {
+		resp["skippedWs"] = rest.CountCollectionWSNodes(cols)
+	}
+	writeJSON(w, 200, resp)
 }
 
 func (a *Server) handleRestCollectionsDoc(w http.ResponseWriter, r *http.Request) {
@@ -563,6 +569,12 @@ func (a *Server) handleRestFromFlow(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	if f.IsWebSocket {
+		wsCfg := rest.WSConfigFromFlow(f, a.restStore.Workspace().Defaults)
+		writeJSON(w, 200, map[string]interface{}{"ok": true, "kind": "ws", "ws": wsCfg})
+		return
+	}
+
 	api := rest.APIItemFromFlow(f, fullBody, a.restStore.Workspace().Defaults)
-	writeJSON(w, 200, map[string]interface{}{"ok": true, "api": api})
+	writeJSON(w, 200, map[string]interface{}{"ok": true, "kind": "api", "api": api})
 }
