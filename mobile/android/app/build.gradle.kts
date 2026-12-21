@@ -17,6 +17,37 @@ val keystoreProps = Properties().apply {
 val resolvedCompileSdk = rootProject.extra["resolvedCompileSdk"] as Int
 val resolvedNdkVersion = rootProject.extra["resolvedNdkVersion"] as String
 
+// 直接从 mobile/pubspec.yaml 解析版本真源，防止本地直接调用 gradlew 时
+// 被未刷新的 local.properties 历史缓存（flutter.versionName）污染版本号。
+val pubspecVersionPair: Pair<String?, Int?> = run {
+    val f = rootProject.file("../pubspec.yaml")
+    if (!f.isFile) {
+        null to null
+    } else {
+        val re = Regex("""^\s*version:\s*([^\s+#]+)(?:\+(\d+))?""")
+        var vName: String? = null
+        var vCode: Int? = null
+        for (line in f.readLines(Charsets.UTF_8)) {
+            val m = re.find(line)
+            if (m != null) {
+                vName = m.groupValues[1].trim().ifEmpty { null }
+                vCode = m.groupValues[2].trim().toIntOrNull()
+                break
+            }
+        }
+        vName to vCode
+    }
+}
+
+val resolvedVersionName: String =
+    project.findProperty("qingVersionName")?.toString()?.trim()?.ifEmpty { null }
+        ?: pubspecVersionPair.first
+        ?: flutter.versionName
+val resolvedVersionCode: Int =
+    project.findProperty("qingVersionCode")?.toString()?.trim()?.toIntOrNull()
+        ?: pubspecVersionPair.second
+        ?: flutter.versionCode
+
 android {
     namespace = "com.qing.proxy"
     compileSdk = resolvedCompileSdk
@@ -32,8 +63,8 @@ android {
         applicationId = "com.qing.proxy"
         minSdk = 26
         targetSdk = 35
-        versionCode = flutter.versionCode
-        versionName = flutter.versionName
+        versionCode = resolvedVersionCode
+        versionName = resolvedVersionName
         if (project.findProperty("split-per-abi")?.toString()?.toBoolean() != true) {
             ndk {
                 abiFilters += listOf("x86_64", "arm64-v8a")

@@ -363,13 +363,44 @@ html[data-theme="dark"] .icon-moon, html[data-theme="light"] .icon-sun { display
 }
 .dl-os { font-size: 20px; font-weight: 700; }
 .dl-card p { margin: 0; color: var(--fg-muted); font-size: 14px; flex: 1; }
+.dl-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
 .btn-dl {
-  height: 42px;
+  height: 40px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 10px;
+  text-decoration: none;
+  font-weight: 600;
   background: var(--accent);
   color: var(--accent-ink);
-  font-size: 14px;
+  font-size: 13.5px;
+  transition: background .18s ease, transform .18s ease;
 }
 .btn-dl:hover { background: var(--accent-hover); transform: translateY(-1px); }
+.btn-dl-secondary {
+  height: 40px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 10px;
+  text-decoration: none;
+  font-weight: 600;
+  font-size: 13.5px;
+  color: var(--fg);
+  background: transparent;
+  border: 1px solid var(--border-strong);
+  transition: background .18s ease, border-color .18s ease, transform .18s ease;
+}
+.btn-dl-secondary:hover {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  transform: translateY(-1px);
+}
 .cmd-chip {
   display: flex;
   align-items: center;

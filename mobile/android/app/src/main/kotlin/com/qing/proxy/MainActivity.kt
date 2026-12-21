@@ -63,11 +63,9 @@ class MainActivity : FlutterActivity() {
         private const val REQ_PICK_FOLDER = 4007
         private const val REQ_ALL_FILES_ACCESS = 4008
         private const val REQ_LEGACY_STORAGE = 4009
+        private const val REQ_INSTALL_PACKAGES = 4010
 
         const val EXTRA_OPEN_ROUTE = "open_route"
-        private const val LATEST_RELEASE_API_URL = "https://api.github.com/repos/qover12/qing/releases/latest"
-        private const val UPDATE_CHECK_TIMEOUT_MS = 10_000
-        private const val UPDATE_CHECK_MAX_BYTES = 2 * 1024 * 1024
         private val ALLOWED_NOTICE_FILES = setOf("LICENSE", "THIRD_PARTY_NOTICES.md")
     }
 
@@ -85,10 +83,13 @@ class MainActivity : FlutterActivity() {
     private var pendingLegacyStorageResult: MethodChannel.Result? = null
     @Volatile
     private var pendingRoute: String = ""
+    @Volatile
+    private var pendingInstallApkPath: String = ""
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         NetworkMonitor.start(applicationContext)
+        bgExec.execute { UpdateManager.cleanupOldUpdates(applicationContext) }
         if (!QingVpnService.running.get()) {
             QingPrefs.setCapturing(applicationContext, false)
         }
@@ -1130,10 +1131,71 @@ class MainActivity : FlutterActivity() {
                 result.success(openExternalHttpUrl(rawUrl))
             }
 
+            "getUpdateConfig" -> {
+                result.success(UpdateManager.getUpdateConfig(applicationContext))
+            }
+
+            "setUpdateConfig" -> {
+                val source = call.argument<String>("source").orEmpty()
+                val customMirror = call.argument<String>("customMirror").orEmpty()
+                result.success(UpdateManager.setUpdateConfig(applicationContext, source, customMirror))
+            }
+
             "checkLatestRelease" -> bgExec.execute {
                 val curVer = call.argument<String>("currentVersion").orEmpty().trim().ifEmpty { "dev" }
-                val res = fetchLatestRelease(curVer)
+                val overrideSource = call.argument<String>("source")
+                val overrideMirror = call.argument<String>("customMirror")
+                val res = UpdateManager.checkLatestRelease(
+                    applicationContext,
+                    curVer,
+                    overrideSource,
+                    overrideMirror,
+                )
                 mainHandler.post { result.success(res) }
+            }
+
+            "startUpdateDownload" -> {
+                val fileName = call.argument<String>("fileName").orEmpty().trim()
+                val githubUrl = call.argument<String>("githubUrl").orEmpty().trim()
+                val cnUrls = (call.argument<List<*>>("cnUrls") ?: emptyList<Any>()).mapNotNull { it?.toString() }
+                val mirrors = (call.argument<List<*>>("mirrors") ?: emptyList<Any>()).mapNotNull { it?.toString() }
+                val expectedSha = call.argument<String>("sha256").orEmpty().trim()
+                val checksumUrl = call.argument<String>("checksumUrl").orEmpty().trim()
+                val expectedSize = (call.argument<Number>("size")?.toLong()) ?: 0L
+                val sourceMode = call.argument<String>("source").orEmpty().ifBlank {
+                    QingPrefs.getUpdateSource(applicationContext)
+                }
+                val customMirror = call.argument<String>("customMirror") ?: QingPrefs.getUpdateCustomMirror(applicationContext)
+                val initStatus = UpdateManager.markDownloadPending(fileName, expectedSize, githubUrl)
+                bgExec.execute {
+                    UpdateManager.downloadApk(
+                        ctx = applicationContext,
+                        fileName = fileName,
+                        githubUrl = githubUrl,
+                        cnUrls = cnUrls,
+                        mirrors = mirrors,
+                        rawExpectedSha256 = expectedSha,
+                        checksumUrl = checksumUrl,
+                        expectedSize = expectedSize,
+                        sourceMode = sourceMode,
+                        customMirror = customMirror,
+                        onProgress = {},
+                    )
+                }
+                result.success(initStatus)
+            }
+
+            "getUpdateDownloadStatus" -> {
+                result.success(UpdateManager.getDownloadStatus())
+            }
+
+            "cancelUpdateDownload" -> {
+                result.success(UpdateManager.cancelDownload(applicationContext))
+            }
+
+            "installUpdateApk" -> {
+                val filePath = call.argument<String>("filePath").orEmpty().trim()
+                result.success(launchApkInstaller(filePath))
             }
 
             else -> result.notImplemented()
@@ -1295,6 +1357,15 @@ class MainActivity : FlutterActivity() {
                 pendingAllFilesResult = null
                 // 部分 ROM 即便用户已打开授权开关也返回 RESULT_CANCELED，以系统 API 实测为准。
                 cb?.success(mapOf("granted" to hasAllFilesAccess(), "requested" to true))
+            }
+            REQ_INSTALL_PACKAGES -> {
+                val apkPath = pendingInstallApkPath
+                pendingInstallApkPath = ""
+                if (apkPath.isNotEmpty() &&
+                    (Build.VERSION.SDK_INT < Build.VERSION_CODES.O || packageManager.canRequestPackageInstalls())
+                ) {
+                    launchApkInstaller(apkPath)
+                }
             }
             REQ_PICK_FOLDER -> {
                 val cb = pendingPickFolderResult
@@ -1524,143 +1595,53 @@ class MainActivity : FlutterActivity() {
         }
     }
 
-    private fun resolveSafeUpstreamProxy(): Proxy? {
-        val raw = QingPrefs.getUpstreamProxy(applicationContext).trim()
-        if (raw.isEmpty() || raw.equals("none", ignoreCase = true) || raw.equals("direct", ignoreCase = true)) {
-            return null
-        }
-        val normalized = if (raw.contains("://")) raw else "http://$raw"
-        return try {
-            val uri = URI(normalized)
-            val host = uri.host?.trim().orEmpty()
-            if (host.isEmpty()) return null
-            val scheme = uri.scheme?.lowercase().orEmpty()
-            val proxyType = when (scheme) {
-                "http", "https" -> Proxy.Type.HTTP
-                "socks", "socks5", "socks5h" -> Proxy.Type.SOCKS
-                else -> return null
-            }
-            val port = if (uri.port > 0) {
-                uri.port
-            } else {
-                when (proxyType) {
-                    Proxy.Type.SOCKS -> 1080
-                    else -> if (scheme == "https") 443 else 80
-                }
-            }
-            // 防止指向本机自身监听端口造成死锁回环
-            val lowHost = host.lowercase()
-            if (lowHost == "127.0.0.1" || lowHost == "localhost" || lowHost == "::1" || lowHost == "0.0.0.0") {
-                return null
-            }
-            Proxy(proxyType, InetSocketAddress(host, port))
-        } catch (_: Exception) {
-            null
-        }
-    }
-
-    private fun fetchLatestRelease(currentVersion: String): Map<String, Any> {
-        var conn: HttpURLConnection? = null
-        return try {
-            val url = URL(LATEST_RELEASE_API_URL)
-            val proxy = resolveSafeUpstreamProxy() ?: Proxy.NO_PROXY
-            conn = (url.openConnection(proxy) as HttpURLConnection).apply {
-                requestMethod = "GET"
-                connectTimeout = UPDATE_CHECK_TIMEOUT_MS
-                readTimeout = UPDATE_CHECK_TIMEOUT_MS
-                instanceFollowRedirects = true
-                useCaches = false
-                setRequestProperty("Accept", "application/vnd.github+json")
-                setRequestProperty("User-Agent", "qing-android/$currentVersion")
-                setRequestProperty("X-GitHub-Api-Version", "2022-11-28")
-            }
-            val code = conn.responseCode
-            if (code == HttpURLConnection.HTTP_FORBIDDEN || code == 429) {
-                return mapOf(
-                    "ok" to false,
-                    "statusCode" to code,
-                    "rateLimited" to true,
-                    "error" to QingLocaleHelper.getString(applicationContext, R.string.main_err_github_rate_limit),
-                )
-            }
-            if (code == HttpURLConnection.HTTP_NOT_FOUND) {
-                return mapOf(
-                    "ok" to false,
-                    "statusCode" to code,
-                    "error" to QingLocaleHelper.getString(applicationContext, R.string.main_err_github_no_release),
-                )
-            }
-            if (code != HttpURLConnection.HTTP_OK) {
-                return mapOf(
-                    "ok" to false,
-                    "statusCode" to code,
-                    "error" to QingLocaleHelper.getString(applicationContext, R.string.main_err_github_http, code),
-                )
-            }
-            val bytes = conn.inputStream.use { input ->
-                val out = ByteArrayOutputStream()
-                val buf = ByteArray(8192)
-                var total = 0
-                while (true) {
-                    val n = input.read(buf)
-                    if (n < 0) break
-                    total += n
-                    if (total > UPDATE_CHECK_MAX_BYTES) {
-                        return mapOf(
-                            "ok" to false,
-                            "error" to QingLocaleHelper.getString(applicationContext, R.string.main_err_github_too_large),
-                        )
-                    }
-                    out.write(buf, 0, n)
-                }
-                out.toByteArray()
-            }
-            val obj = JSONObject(String(bytes, Charsets.UTF_8))
-            mapOf(
-                "ok" to true,
-                "statusCode" to code,
-                "usedUpstreamProxy" to (proxy != Proxy.NO_PROXY),
-                "payload" to jsonToPlatformValue(obj),
+    private fun launchApkInstaller(filePath: String): Map<String, Any> {
+        if (filePath.isBlank()) {
+            return mapOf(
+                "ok" to false,
+                "error" to QingLocaleHelper.getString(applicationContext, R.string.main_err_upd_install_failed, "empty path"),
             )
+        }
+        return try {
+            val updatesRoot = UpdateManager.updatesDir(applicationContext).canonicalFile
+            val apkFile = File(filePath).canonicalFile
+            if (!apkFile.isFile || !apkFile.path.startsWith(updatesRoot.path + File.separator)) {
+                return mapOf(
+                    "ok" to false,
+                    "error" to QingLocaleHelper.getString(applicationContext, R.string.main_err_upd_install_failed, "invalid apk path"),
+                )
+            }
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && !packageManager.canRequestPackageInstalls()) {
+                pendingInstallApkPath = apkFile.absolutePath
+                val permIntent = Intent(
+                    Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                    Uri.parse("package:$packageName"),
+                )
+                @Suppress("DEPRECATION")
+                startActivityForResult(permIntent, REQ_INSTALL_PACKAGES)
+                return mapOf(
+                    "ok" to false,
+                    "needsPermission" to true,
+                    "error" to QingLocaleHelper.getString(applicationContext, R.string.main_err_upd_install_perm),
+                )
+            }
+            val uri = FileProvider.getUriForFile(this, "$packageName.fileprovider", apkFile)
+            val intent = Intent(Intent.ACTION_VIEW).apply {
+                setDataAndType(uri, "application/vnd.android.package-archive")
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            startActivity(intent)
+            mapOf("ok" to true)
         } catch (e: Exception) {
-            val detail = e.message?.takeIf { it.isNotBlank() } ?: e.javaClass.simpleName
             mapOf(
                 "ok" to false,
-                "error" to QingLocaleHelper.getString(applicationContext, R.string.main_err_github_connect, detail),
+                "error" to QingLocaleHelper.getString(
+                    applicationContext,
+                    R.string.main_err_upd_install_failed,
+                    e.message ?: e.javaClass.simpleName,
+                ),
             )
-        } finally {
-            conn?.disconnect()
-        }
-    }
-
-    private fun jsonToPlatformValue(v: Any?): Any {
-        return when (v) {
-            null, JSONObject.NULL -> ""
-            is JSONObject -> {
-                val map = HashMap<String, Any>()
-                val keys = v.keys()
-                while (keys.hasNext()) {
-                    val k = keys.next()
-                    val item = v.opt(k)
-                    if (item != null && item !== JSONObject.NULL) {
-                        map[k] = jsonToPlatformValue(item)
-                    }
-                }
-                map
-            }
-            is JSONArray -> {
-                val list = ArrayList<Any>(v.length())
-                for (i in 0 until v.length()) {
-                    val item = v.opt(i)
-                    if (item != null && item !== JSONObject.NULL) {
-                        list.add(jsonToPlatformValue(item))
-                    }
-                }
-                list
-            }
-            is Boolean, is Int, is Long, is Double, is String -> v
-            is Number -> v.toDouble()
-            else -> v.toString()
         }
     }
 

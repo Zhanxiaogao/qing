@@ -1213,12 +1213,76 @@ class NativeBridge {
     return Map<String, dynamic>.from(res ?? const {});
   }
 
-  static Future<Map<String, dynamic>> checkLatestRelease({
-    String currentVersion = 'dev',
+  static Future<Map<String, dynamic>> getUpdateConfig() async {
+    final res = await _ch.invokeMethod<Map>('getUpdateConfig');
+    return Map<String, dynamic>.from(res ?? const {});
+  }
+
+  static Future<Map<String, dynamic>> setUpdateConfig({
+    required String source,
+    String customMirror = '',
   }) async {
     final res = await _ch.invokeMethod<Map>(
-      'checkLatestRelease',
-      {'currentVersion': currentVersion},
+      'setUpdateConfig',
+      {'source': source, 'customMirror': customMirror},
+    );
+    return Map<String, dynamic>.from(res ?? const {});
+  }
+
+  static Future<Map<String, dynamic>> checkLatestRelease({
+    String currentVersion = 'dev',
+    String? source,
+    String? customMirror,
+  }) async {
+    final args = <String, dynamic>{'currentVersion': currentVersion};
+    if (source != null) args['source'] = source;
+    if (customMirror != null) args['customMirror'] = customMirror;
+    final res = await _ch.invokeMethod<Map>('checkLatestRelease', args);
+    return Map<String, dynamic>.from(res ?? const {});
+  }
+
+  static Future<Map<String, dynamic>> startUpdateDownload({
+    required String fileName,
+    required String githubUrl,
+    List<String> cnUrls = const [],
+    List<String> mirrors = const [],
+    String sha256 = '',
+    String checksumUrl = '',
+    int size = 0,
+    String source = 'auto',
+    String customMirror = '',
+  }) async {
+    final res = await _ch.invokeMethod<Map>(
+      'startUpdateDownload',
+      {
+        'fileName': fileName,
+        'githubUrl': githubUrl,
+        'cnUrls': cnUrls,
+        'mirrors': mirrors,
+        'sha256': sha256,
+        'checksumUrl': checksumUrl,
+        'size': size,
+        'source': source,
+        'customMirror': customMirror,
+      },
+    );
+    return Map<String, dynamic>.from(res ?? const {});
+  }
+
+  static Future<Map<String, dynamic>> getUpdateDownloadStatus() async {
+    final res = await _ch.invokeMethod<Map>('getUpdateDownloadStatus');
+    return Map<String, dynamic>.from(res ?? const {});
+  }
+
+  static Future<Map<String, dynamic>> cancelUpdateDownload() async {
+    final res = await _ch.invokeMethod<Map>('cancelUpdateDownload');
+    return Map<String, dynamic>.from(res ?? const {});
+  }
+
+  static Future<Map<String, dynamic>> installUpdateApk(String filePath) async {
+    final res = await _ch.invokeMethod<Map>(
+      'installUpdateApk',
+      {'filePath': filePath},
     );
     return Map<String, dynamic>.from(res ?? const {});
   }

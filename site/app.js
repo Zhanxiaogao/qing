@@ -60,6 +60,8 @@ const I18N = {
     "dl.mac.btn": "下载 macOS 版",
     "dl.and.desc": "Android 8.0–17，内置 VPNService 抓包、桌面协同与 qing-cert-magisk 系统证书模块。",
     "dl.and.btn": "下载 Android APK",
+    "dl.cnBtn": "国内加速下载",
+    "dl.ghBtn": "GitHub 原链",
     "dl.copy": "复制",
     "dl.copied": "已复制",
   },
@@ -124,6 +126,8 @@ const I18N = {
     "dl.mac.btn": "Download macOS",
     "dl.and.desc": "Android 8.0–17 with built-in VPNService, LAN collab & qing-cert-magisk.",
     "dl.and.btn": "Download Android APK",
+    "dl.cnBtn": "CN Mirror",
+    "dl.ghBtn": "GitHub Direct",
     "dl.copy": "Copy",
     "dl.copied": "Copied",
   },
@@ -289,30 +293,92 @@ function initCopyButtons() {
   });
 }
 
-async function hydrateLatestRelease() {
+const DEFAULT_SITE_MIRROR = "https://ghfast.top/";
+
+function normalizeSiteRelease(raw) {
+  if (!raw || typeof raw !== "object") return null;
+  if (raw.schemaVersion >= 1 && raw.tag) {
+    const mirrors = Array.isArray(raw.mirrors) && raw.mirrors.length ? raw.mirrors : [DEFAULT_SITE_MIRROR];
+    const assets = (Array.isArray(raw.assets) ? raw.assets : []).map((a) => ({
+      name: String(a.name || ""),
+      githubUrl: String(a.githubUrl || ""),
+      cnUrl: (Array.isArray(a.cnUrls) && a.cnUrls[0]) || (a.githubUrl ? `${mirrors[0]}${a.githubUrl}` : ""),
+    }));
+    return { tag: String(raw.tag), assets };
+  }
+  if (raw.tag_name) {
+    const assets = (Array.isArray(raw.assets) ? raw.assets : []).map((a) => {
+      const gh = String(a.browser_download_url || "");
+      return {
+        name: String(a.name || ""),
+        githubUrl: gh,
+        cnUrl: gh ? `${DEFAULT_SITE_MIRROR}${gh}` : "",
+      };
+    });
+    return { tag: String(raw.tag_name), assets };
+  }
+  return null;
+}
+
+async function fetchJsonWithTimeout(url, timeoutMs = 4500) {
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), timeoutMs);
   try {
-    const res = await fetch("https://api.github.com/repos/qover12/qing/releases/latest");
-    if (!res.ok) return;
-    const data = await res.json();
-    const tag = data.tag_name;
-    if (tag) {
-      const ver = document.getElementById("navVersion");
-      if (ver) ver.textContent = tag;
+    const res = await fetch(url, { signal: ctrl.signal, cache: "no-cache" });
+    if (!res.ok) return null;
+    return await res.json();
+  } catch (_) {
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function hydrateLatestRelease() {
+  const endpoints = [
+    "./latest.json",
+    "https://fastly.jsdelivr.net/gh/qover12/qing@release-meta/latest.json",
+    "https://api.github.com/repos/qover12/qing/releases/latest",
+  ];
+  let rel = null;
+  for (const ep of endpoints) {
+    const raw = await fetchJsonWithTimeout(ep);
+    const parsed = normalizeSiteRelease(raw);
+    if (parsed && parsed.tag) {
+      rel = parsed;
+      break;
     }
-    const assets = Array.isArray(data.assets) ? data.assets : [];
-    const pick = (re) => assets.find((a) => re.test(a.name || ""))?.browser_download_url;
-    const win = pick(/windows|win|\.exe$/i);
-    const mac = pick(/macos|darwin|\.dmg$|\.app\.zip$/i);
-    const and = pick(/\.apk$/i);
-    if (win) document.getElementById("dlWin")?.setAttribute("href", win);
-    if (mac) document.getElementById("dlMac")?.setAttribute("href", mac);
-    if (and) document.getElementById("dlAndroid")?.setAttribute("href", and);
-    if (win && /windows/i.test(navigator.userAgent)) {
-      document.getElementById("heroPrimaryDownload")?.setAttribute("href", win);
-    } else if (mac && /mac/i.test(navigator.userAgent)) {
-      document.getElementById("heroPrimaryDownload")?.setAttribute("href", mac);
+  }
+  if (!rel) return;
+
+  const ver = document.getElementById("navVersion");
+  if (ver) ver.textContent = rel.tag;
+
+  const pick = (re) => rel.assets.find((a) => re.test(a.name || ""));
+  const win = pick(/windows|win|\.exe$/i);
+  const mac = pick(/mac|macos|darwin|\.dmg$|\.app\.zip$/i);
+  const and = pick(/android.*arm64.*\.apk$/i) || pick(/\.apk$/i);
+
+  const bindPair = (ghId, cnId, item) => {
+    if (!item) return;
+    if (item.githubUrl) document.getElementById(ghId)?.setAttribute("href", item.githubUrl);
+    if (item.cnUrl || item.githubUrl) {
+      document.getElementById(cnId)?.setAttribute("href", item.cnUrl || item.githubUrl);
     }
-  } catch (_) {}
+  };
+  bindPair("dlWin", "dlWinCn", win);
+  bindPair("dlMac", "dlMacCn", mac);
+  bindPair("dlAndroid", "dlAndroidCn", and);
+
+  const preferCn = currentLang === "zh";
+  const pickUrl = (item) => (item ? (preferCn ? item.cnUrl || item.githubUrl : item.githubUrl) : "");
+  if (win && /windows/i.test(navigator.userAgent)) {
+    document.getElementById("heroPrimaryDownload")?.setAttribute("href", pickUrl(win));
+  } else if (mac && /mac/i.test(navigator.userAgent)) {
+    document.getElementById("heroPrimaryDownload")?.setAttribute("href", pickUrl(mac));
+  } else if (and && /android/i.test(navigator.userAgent)) {
+    document.getElementById("heroPrimaryDownload")?.setAttribute("href", pickUrl(and));
+  }
 }
 
 document.getElementById("themeToggle")?.addEventListener("click", () => {

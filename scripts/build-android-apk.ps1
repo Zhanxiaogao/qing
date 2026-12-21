@@ -3,12 +3,62 @@
     [switch]$Release,
     [switch]$SplitPerAbi = $true,
     [switch]$UseAliyunMirror,
+    [string]$TargetPlatform = "android-arm64,android-x64",
     [string]$AsciiLinkPath = ""
 )
 
 $ErrorActionPreference = "Stop"
 
 $RepoRoot = Split-Path -Parent $PSScriptRoot
+
+# 校验根目录 VERSION 与 mobile/pubspec.yaml 一致，并自动同步 local.properties 中的版本缓存，
+# 避免跳过 flutter CLI 直接调 gradlew 时沿用历史版本号。
+function Sync-AndroidLocalVersion {
+    param(
+        [string]$RootDir,
+        [string]$LocalPropsPath
+    )
+    $verFile = Join-Path $RootDir "VERSION"
+    $pubFile = Join-Path $RootDir "mobile\pubspec.yaml"
+    if (-not (Test-Path $pubFile)) { return }
+
+    $pubText = Get-Content -Path $pubFile -Raw -Encoding UTF8
+    $pubMatch = [regex]::Match($pubText, '(?m)^\s*version:\s*([^\s+#]+)(?:\+(\d+))?')
+    if (-not $pubMatch.Success) {
+        throw "Failed to parse version from $pubFile"
+    }
+    $pubVerName = $pubMatch.Groups[1].Value.Trim()
+    $pubVerCode = $pubMatch.Groups[2].Value.Trim()
+
+    if (Test-Path $verFile) {
+        $rootTag = (Get-Content -Path $verFile -Encoding UTF8 | Where-Object { $_.Trim() -and -not $_.Trim().StartsWith('#') } | Select-Object -First 1).Trim()
+        $rootPlain = $rootTag -replace '^[vV]', ''
+        $pubBase = ($pubVerName -split '-')[0]
+        if ($rootPlain -and $pubBase -ne $rootPlain) {
+            throw "Version mismatch: VERSION=$rootTag vs mobile/pubspec.yaml=$pubVerName"
+        }
+    }
+
+    if (-not (Test-Path $LocalPropsPath)) { return }
+    $lines = [System.Collections.Generic.List[string]](Get-Content -Path $LocalPropsPath -Encoding UTF8)
+    $foundName = $false
+    $foundCode = $false
+    for ($i = 0; $i -lt $lines.Count; $i++) {
+        if ($lines[$i] -match '^\s*flutter\.versionName=') {
+            $lines[$i] = "flutter.versionName=$pubVerName"
+            $foundName = $true
+        } elseif ($pubVerCode -and ($lines[$i] -match '^\s*flutter\.versionCode=')) {
+            $lines[$i] = "flutter.versionCode=$pubVerCode"
+            $foundCode = $true
+        }
+    }
+    if (-not $foundName) { $lines.Add("flutter.versionName=$pubVerName") }
+    if ($pubVerCode -and -not $foundCode) { $lines.Add("flutter.versionCode=$pubVerCode") }
+    [System.IO.File]::WriteAllLines($LocalPropsPath, $lines, [System.Text.UTF8Encoding]::new($false))
+    Write-Host "[build-android-apk] Synced local.properties version -> $pubVerName+$pubVerCode"
+}
+
+Sync-AndroidLocalVersion -RootDir $RepoRoot -LocalPropsPath (Join-Path $RepoRoot "mobile\android\local.properties")
 
 if (-not $SkipCore) {
     & pwsh -NoProfile -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot "build-android-core.ps1")
@@ -47,7 +97,7 @@ if ($UseAliyunMirror -and (Test-Path $WorkMirror)) {
 
 if ($Release) {
     $argsList += @(
-        "-Ptarget-platform=android-arm64,android-x64",
+        "-Ptarget-platform=$TargetPlatform",
         "-Ptree-shake-icons=true"
     )
     if ($SplitPerAbi) {

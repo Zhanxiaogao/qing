@@ -1,8 +1,11 @@
 name: Deploy Site to GitHub Pages
 
 on:
-  # 仓库尚未启用 GitHub Pages，暂改为仅手动触发，避免修改 site/** 时自动推送失败红灯。
+  # 不监听 push main，避免修改 site/** 时自动触发部署；改为手动触发或在 release 成功后联动更新。
   workflow_dispatch:
+  workflow_run:
+    workflows: ["release"]
+    types: [completed]
 
 permissions:
   contents: read
@@ -15,15 +18,18 @@ concurrency:
 
 jobs:
   deploy:
+    if: ${{ github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success' }}
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout
+      - name: Checkout main site sources
         uses: actions/checkout@v4
+        with:
+          ref: main
 
-      - name: Assemble static site
+      - name: Assemble static site & merge release-meta latest.json
         run: |
           rm -rf _site
           mkdir -p _site/assets/showcase
@@ -33,6 +39,13 @@ jobs:
           fi
           if [ -f src/assets/icon_master_1024.png ]; then
             cp src/assets/icon_master_1024.png _site/assets/icon.png
+          fi
+          if git fetch origin release-meta --depth=1 2>/dev/null; then
+            if git show FETCH_HEAD:latest.json > _site/latest.json 2>/dev/null; then
+              python3 scripts/gen-release-meta.py --check _site/latest.json
+            else
+              rm -f _site/latest.json
+            fi
           fi
           touch _site/.nojekyll
 

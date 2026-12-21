@@ -430,3 +430,58 @@ jobs:
           generate_release_notes: false
           body_path: release-notes.md
           files: release-assets/*
+
+      - name: Sync release assets to CNB.cool (optional)
+        env:
+          CNB_TOKEN: ${{ secrets.CNB_TOKEN }}
+          CNB_REPO: ${{ vars.CNB_REPO || secrets.CNB_REPO }}
+        run: |
+          python3 scripts/sync-cnb-release.py \
+            --tag "${{ needs.meta.outputs.tag }}" \
+            --assets-dir release-assets \
+            --notes-file release-notes.md \
+            --out-map cnb-map.json \
+            --soft-fail
+
+      - name: Generate & validate latest.json manifest
+        run: |
+          python3 scripts/gen-release-meta.py \
+            --tag "${{ needs.meta.outputs.tag }}" \
+            --assets-dir release-assets \
+            --notes-file release-notes.md \
+            --checksums release-assets/SHA256SUMS.txt \
+            --cn-map cnb-map.json \
+            --out latest.json
+          python3 scripts/gen-release-meta.py --check latest.json
+
+      - name: Publish latest.json to release-meta branch (GitHub & optional CNB)
+        env:
+          RELEASE_TAG: ${{ needs.meta.outputs.tag }}
+          CNB_TOKEN: ${{ secrets.CNB_TOKEN }}
+          CNB_REPO: ${{ vars.CNB_REPO || secrets.CNB_REPO }}
+        run: |
+          META_DIR="$(mktemp -d)"
+          if git fetch origin release-meta --depth=1 2>/dev/null; then
+            git worktree add "$META_DIR" FETCH_HEAD
+            cd "$META_DIR"
+            git checkout -B release-meta
+          else
+            git worktree add --orphan -b release-meta "$META_DIR"
+            cd "$META_DIR"
+          fi
+          mkdir -p versions
+          cp "$GITHUB_WORKSPACE/latest.json" latest.json
+          cp "$GITHUB_WORKSPACE/latest.json" "versions/${RELEASE_TAG}.json"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add latest.json "versions/${RELEASE_TAG}.json"
+          if ! git diff --cached --quiet; then
+            git commit -m "chore(release-meta): publish ${RELEASE_TAG}"
+            git push origin HEAD:refs/heads/release-meta
+          fi
+          if [ -n "$CNB_TOKEN" ] && [ -n "$CNB_REPO" ]; then
+            CNB_GIT_URL="https://cnb:${CNB_TOKEN}@cnb.cool/${CNB_REPO}.git"
+            git push "$CNB_GIT_URL" HEAD:refs/heads/release-meta || echo "::warning::Push release-meta to CNB failed; skipped."
+          fi
+          cd "$GITHUB_WORKSPACE"
+          git worktree remove --force "$META_DIR" || true

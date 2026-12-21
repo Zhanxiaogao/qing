@@ -140,11 +140,26 @@ String formatAssetSize(int bytes) {
   return '$bytes B';
 }
 
+/// 格式化下载速率（字节/秒）。
+String formatDownloadSpeed(int bps) {
+  if (bps <= 0) return '0 B/s';
+  if (bps >= 1024 * 1024) {
+    return '${(bps / (1024 * 1024)).toStringAsFixed(1)} MB/s';
+  }
+  if (bps >= 1024) {
+    return '${(bps / 1024).toStringAsFixed(1)} KB/s';
+  }
+  return '$bps B/s';
+}
+
 /// Release 产物摘要。
 class ReleaseAsset {
   final String name;
   final int size;
   final String downloadUrl;
+  final String githubUrl;
+  final List<String> cnUrls;
+  final String sha256;
   final String kind; // package | checksum | meta
   final String platform; // android | windows | macos | linux | ''
   final bool recommended;
@@ -154,16 +169,57 @@ class ReleaseAsset {
     required this.name,
     this.size = 0,
     required this.downloadUrl,
+    this.githubUrl = '',
+    this.cnUrls = const [],
+    this.sha256 = '',
     this.kind = 'meta',
     this.platform = '',
     this.recommended = false,
     this.unsigned = false,
   });
 
+  String get effectiveGithubUrl =>
+      githubUrl.isNotEmpty ? githubUrl : downloadUrl;
+
+  /// 根据当前更新源与代理状态挑选适合浏览器打开的下载直链。
+  String preferredBrowserUrl({
+    required String sourceMode,
+    String customMirror = '',
+    List<String> mirrors = const [],
+    String proxyMode = 'direct',
+  }) {
+    final gh = effectiveGithubUrl;
+    switch (sourceMode) {
+      case 'github':
+        return gh;
+      case 'custom':
+        if (customMirror.isNotEmpty && gh.isNotEmpty) {
+          final prefix =
+              customMirror.endsWith('/') ? customMirror : '$customMirror/';
+          return '$prefix$gh';
+        }
+        return gh;
+      case 'cn':
+        if (cnUrls.isNotEmpty) return cnUrls.first;
+        if (mirrors.isNotEmpty && gh.isNotEmpty) return '${mirrors.first}$gh';
+        return gh;
+      default:
+        if (proxyMode == 'upstream' || proxyMode == 'system') {
+          return gh;
+        }
+        if (cnUrls.isNotEmpty) return cnUrls.first;
+        if (mirrors.isNotEmpty && gh.isNotEmpty) return '${mirrors.first}$gh';
+        return gh;
+    }
+  }
+
   ReleaseAsset copyWith({bool? recommended}) => ReleaseAsset(
         name: name,
         size: size,
         downloadUrl: downloadUrl,
+        githubUrl: githubUrl,
+        cnUrls: cnUrls,
+        sha256: sha256,
         kind: kind,
         platform: platform,
         recommended: recommended ?? this.recommended,
@@ -353,15 +409,29 @@ List<ReleaseAsset> buildReleaseAssets(
   for (final raw in rawAssets) {
     if (raw is! Map) continue;
     final name = (raw['name'] ?? '').toString().trim();
-    final url = (raw['browser_download_url'] ?? '').toString().trim();
+    final ghUrl = (raw['githubUrl'] ?? raw['browser_download_url'] ?? '')
+        .toString()
+        .trim();
+    final url = (raw['browser_download_url'] ?? ghUrl).toString().trim();
     if (name.isEmpty || url.isEmpty) continue;
     final size = (raw['size'] as num?)?.toInt() ?? 0;
+    final sha256 = (raw['sha256'] ?? '').toString().trim().toLowerCase();
+    final rawCn = raw['cnUrls'];
+    final cnUrls = rawCn is List
+        ? rawCn
+            .map((e) => e.toString().trim())
+            .where((e) => e.isNotEmpty)
+            .toList(growable: false)
+        : const <String>[];
     final info = classifyReleaseAsset(name);
     items.add(
       ReleaseAsset(
         name: name,
         size: size,
         downloadUrl: url,
+        githubUrl: ghUrl,
+        cnUrls: cnUrls,
+        sha256: sha256,
         kind: info.kind,
         platform: info.platform,
         unsigned: info.unsigned,
@@ -398,6 +468,78 @@ List<ReleaseAsset> buildReleaseAssets(
   return items;
 }
 
+/// 应用内 APK 下载与校验状态快照。
+class UpdateDownloadState {
+  final String state; // idle | starting | downloading | verifying | done | error | cancelled
+  final String assetName;
+  final String filePath;
+  final int bytesDone;
+  final int bytesTotal;
+  final int speedBps;
+  final int attempt;
+  final int totalAttempts;
+  final String currentSource;
+  final String sha256;
+  final bool verified;
+  final bool reused;
+  final bool missingSha;
+  final String officialUrl;
+  final String error;
+
+  const UpdateDownloadState({
+    this.state = 'idle',
+    this.assetName = '',
+    this.filePath = '',
+    this.bytesDone = 0,
+    this.bytesTotal = 0,
+    this.speedBps = 0,
+    this.attempt = 0,
+    this.totalAttempts = 0,
+    this.currentSource = '',
+    this.sha256 = '',
+    this.verified = false,
+    this.reused = false,
+    this.missingSha = false,
+    this.officialUrl = '',
+    this.error = '',
+  });
+
+  bool get isActive =>
+      state == 'starting' || state == 'downloading' || state == 'verifying';
+
+  bool get isDone => state == 'done';
+
+  bool get isError => state == 'error';
+
+  double? get progress {
+    if (isDone) return 1.0;
+    if (bytesTotal > 0 && bytesDone >= 0) {
+      return (bytesDone / bytesTotal).clamp(0.0, 0.99);
+    }
+    return null;
+  }
+
+  factory UpdateDownloadState.fromMap(Map<String, dynamic> map) {
+    return UpdateDownloadState(
+      state: (map['state'] ?? 'idle').toString().trim(),
+      assetName: (map['assetName'] ?? '').toString().trim(),
+      filePath: (map['filePath'] ?? '').toString().trim(),
+      bytesDone: (map['bytesDone'] as num?)?.toInt() ?? 0,
+      bytesTotal: (map['bytesTotal'] as num?)?.toInt() ?? 0,
+      speedBps: (map['speedBps'] as num?)?.toInt() ?? 0,
+      attempt: (map['attempt'] as num?)?.toInt() ?? 0,
+      totalAttempts: (map['totalAttempts'] as num?)?.toInt() ?? 0,
+      currentSource: (map['currentSource'] ?? '').toString().trim(),
+      sha256: (map['sha256'] ?? '').toString().trim(),
+      verified: map['verified'] == true,
+      reused: map['reused'] == true,
+      missingSha: map['missingSha'] == true,
+      officialUrl: (map['officialUrl'] ?? '').toString().trim(),
+      error: (map['error'] ?? '').toString().trim(),
+    );
+  }
+}
+
 /// 单次检查更新结果。
 class UpdateCheckResult {
   final bool ok;
@@ -412,6 +554,12 @@ class UpdateCheckResult {
   final String notes;
   final String htmlUrl;
   final String releasesUrl;
+  final String cnReleasesUrl;
+  final String proxyMode; // upstream | system | direct
+  final String sourceMode; // auto | cn | github | custom
+  final String customMirror;
+  final String hitSource;
+  final List<String> mirrors;
   final List<ReleaseAsset> assets;
   final DateTime checkedAt;
 
@@ -428,6 +576,12 @@ class UpdateCheckResult {
     this.notes = '',
     this.htmlUrl = '',
     this.releasesUrl = QingAppConstants.releasesUrl,
+    this.cnReleasesUrl = '',
+    this.proxyMode = 'direct',
+    this.sourceMode = 'auto',
+    this.customMirror = '',
+    this.hitSource = '',
+    this.mirrors = const [],
     this.assets = const [],
     required this.checkedAt,
   });
@@ -440,6 +594,14 @@ class UpdateCheckResult {
     DateTime? now,
   }) {
     final checkedAt = now ?? DateTime.now();
+    final proxyMode = (res['proxyMode'] ??
+            (res['usedUpstreamProxy'] == true ? 'upstream' : 'direct'))
+        .toString()
+        .trim();
+    final sourceMode = (res['sourceMode'] ?? 'auto').toString().trim();
+    final customMirror = (res['customMirror'] ?? '').toString().trim();
+    final hitSource = (res['hitSource'] ?? '').toString().trim();
+
     if (res['ok'] != true) {
       final statusCode = (res['statusCode'] as num?)?.toInt() ?? 0;
       final rateLimited =
@@ -452,6 +614,10 @@ class UpdateCheckResult {
         rateLimited: rateLimited,
         currentVersion: currentVersion,
         currentIsDev: Semver.parse(currentVersion) == null,
+        proxyMode: proxyMode,
+        sourceMode: sourceMode,
+        customMirror: customMirror,
+        hitSource: hitSource,
         checkedAt: checkedAt,
       );
     }
@@ -463,26 +629,44 @@ class UpdateCheckResult {
         error: LocaleController.currentL10n.updateInvalidResp,
         currentVersion: currentVersion,
         currentIsDev: Semver.parse(currentVersion) == null,
+        proxyMode: proxyMode,
+        sourceMode: sourceMode,
+        customMirror: customMirror,
+        hitSource: hitSource,
         checkedAt: checkedAt,
       );
     }
 
     final draft = payload['draft'] == true;
     final prerelease = payload['prerelease'] == true;
-    final tag = (payload['tag_name'] ?? '').toString().trim();
+    final tag = (payload['tag_name'] ?? payload['tag'] ?? '').toString().trim();
     if (draft || prerelease || tag.isEmpty) {
       return UpdateCheckResult(
         ok: false,
         error: LocaleController.currentL10n.updateNoRelease,
         currentVersion: currentVersion,
         currentIsDev: Semver.parse(currentVersion) == null,
+        proxyMode: proxyMode,
+        sourceMode: sourceMode,
+        customMirror: customMirror,
+        hitSource: hitSource,
         checkedAt: checkedAt,
       );
     }
 
     final cmp = Semver.checkNewer(currentVersion, tag);
     final rawName = (payload['name'] ?? '').toString().trim();
-    final htmlUrl = (payload['html_url'] ?? '').toString().trim();
+    final htmlUrl =
+        (payload['html_url'] ?? payload['htmlUrl'] ?? '').toString().trim();
+    final relUrl = (payload['releasesUrl'] ?? '').toString().trim();
+    final cnRelUrl = (payload['cnReleasesUrl'] ?? '').toString().trim();
+    final rawMirrors = payload['mirrors'];
+    final mirrors = rawMirrors is List
+        ? rawMirrors
+            .map((e) => e.toString().trim())
+            .where((e) => e.isNotEmpty)
+            .toList(growable: false)
+        : const <String>[];
     final rawAssets = payload['assets'];
     final assets = rawAssets is List
         ? buildReleaseAssets(rawAssets, supportedAbis)
@@ -495,10 +679,17 @@ class UpdateCheckResult {
       latestVersion: tag,
       hasUpdate: cmp.hasUpdate,
       releaseName: rawName.isEmpty ? '${QingAppConstants.appName} $tag' : rawName,
-      publishedAt: (payload['published_at'] ?? '').toString().trim(),
-      notes: (payload['body'] ?? '').toString().trim(),
+      publishedAt:
+          (payload['published_at'] ?? payload['publishedAt'] ?? '').toString().trim(),
+      notes: (payload['body'] ?? payload['notes'] ?? '').toString().trim(),
       htmlUrl: htmlUrl.isEmpty ? QingAppConstants.releasesUrl : htmlUrl,
-      releasesUrl: QingAppConstants.releasesUrl,
+      releasesUrl: relUrl.isEmpty ? QingAppConstants.releasesUrl : relUrl,
+      cnReleasesUrl: cnRelUrl,
+      proxyMode: proxyMode,
+      sourceMode: sourceMode,
+      customMirror: customMirror,
+      hitSource: hitSource,
+      mirrors: mirrors,
       assets: assets,
       checkedAt: checkedAt,
     );

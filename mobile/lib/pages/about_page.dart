@@ -118,15 +118,10 @@ class _AboutPageState extends State<AboutPage> {
     await _showUpdateSheet(res);
   }
 
-  Future<void> _handleForceRecheck() async {
-    final res = await widget.updateCtrl.checkForUpdates(silent: false);
-    if (!mounted) return;
-    await _showUpdateSheet(res);
-  }
-
   Future<void> _showUpdateSheet(UpdateCheckResult result) async {
     if (_openingSheet || !mounted) return;
     _openingSheet = true;
+    widget.updateCtrl.syncDownloadStatus();
     try {
       await showModalBottomSheet<void>(
         context: context,
@@ -134,13 +129,9 @@ class _AboutPageState extends State<AboutPage> {
         useSafeArea: true,
         showDragHandle: true,
         builder: (ctx) => _UpdateResultSheet(
-          result: result,
+          initialResult: result,
           updateCtrl: widget.updateCtrl,
           onOpenUrl: _openUrl,
-          onRecheck: () {
-            Navigator.pop(ctx);
-            _handleForceRecheck();
-          },
         ),
       );
     } finally {
@@ -664,335 +655,1030 @@ class _MetaRow extends StatelessWidget {
   }
 }
 
-/// 检查更新结果底栏弹层（展示状态、Markdown 说明、按 ABI 推荐 APK 与校验和）。
-class _UpdateResultSheet extends StatelessWidget {
-  final UpdateCheckResult result;
+/// 检查更新结果底栏弹层（支持更新源直切、自定义反代、内置下载与 SHA256 校验安装）。
+class _UpdateResultSheet extends StatefulWidget {
+  final UpdateCheckResult initialResult;
   final UpdateController updateCtrl;
   final ValueChanged<String> onOpenUrl;
-  final VoidCallback onRecheck;
 
   const _UpdateResultSheet({
-    required this.result,
+    required this.initialResult,
     required this.updateCtrl,
     required this.onOpenUrl,
-    required this.onRecheck,
+  });
+
+  @override
+  State<_UpdateResultSheet> createState() => _UpdateResultSheetState();
+}
+
+class _UpdateResultSheetState extends State<_UpdateResultSheet> {
+  late String _editingSource;
+  late TextEditingController _mirrorCtrl;
+  String _mirrorError = '';
+
+  @override
+  void initState() {
+    super.initState();
+    _editingSource = widget.updateCtrl.sourceMode;
+    _mirrorCtrl = TextEditingController(text: widget.updateCtrl.customMirror);
+  }
+
+  @override
+  void dispose() {
+    _mirrorCtrl.dispose();
+    super.dispose();
+  }
+
+  String _sourceDisplayName(AppLocalizations l10n, String id) {
+    return switch (id.toLowerCase()) {
+      'jsdelivr_fastly' => l10n.aboutSrcNameJsdelivrFastly,
+      'jsdelivr_cdn' => l10n.aboutSrcNameJsdelivrCdn,
+      'cnb' => l10n.aboutSrcNameCnb,
+      'pages' => l10n.aboutSrcNamePages,
+      'github_raw' => l10n.aboutSrcNameGithubRaw,
+      'github_api' => l10n.aboutSrcNameGithubApi,
+      'custom' => l10n.aboutSrcNameCustom,
+      'mirror' => l10n.aboutSrcNameMirror,
+      'github' => l10n.aboutSrcNameGithub,
+      _ => id,
+    };
+  }
+
+  String _proxyDisplayLabel(AppLocalizations l10n, String proxyMode) {
+    return switch (proxyMode.toLowerCase()) {
+      'upstream' => l10n.aboutPillProxyUpstream,
+      'system' => l10n.aboutPillProxySystem,
+      _ => l10n.aboutPillProxyDirect,
+    };
+  }
+
+  Future<void> _selectSource(String mode) async {
+    setState(() {
+      _editingSource = mode;
+      _mirrorError = '';
+    });
+    if (mode == 'custom') {
+      return;
+    }
+    final res = await widget.updateCtrl.saveUpdateSourceConfig(
+      source: mode,
+      customMirror: _mirrorCtrl.text.trim(),
+    );
+    if (!mounted) return;
+    if (!res.ok) {
+      setState(() => _mirrorError = res.error);
+      return;
+    }
+    await widget.updateCtrl.checkForUpdates(silent: false);
+  }
+
+  Future<void> _applyCustomMirror() async {
+    final res = await widget.updateCtrl.saveUpdateSourceConfig(
+      source: 'custom',
+      customMirror: _mirrorCtrl.text.trim(),
+    );
+    if (!mounted) return;
+    if (!res.ok) {
+      setState(() => _mirrorError = res.error);
+      return;
+    }
+    setState(() {
+      _mirrorError = '';
+      _mirrorCtrl.text = widget.updateCtrl.customMirror;
+    });
+    await widget.updateCtrl.checkForUpdates(silent: false);
+  }
+
+  void _showNotice(String msg) {
+    if (!mounted || msg.trim().isEmpty) return;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
+  }
+
+  Future<void> _handleInAppDownload(
+    ReleaseAsset asset,
+    UpdateCheckResult res,
+    List<ReleaseAsset> checksums,
+  ) async {
+    final checksumUrl = checksums.isNotEmpty
+        ? checksums.first.effectiveGithubUrl
+        : '';
+    await widget.updateCtrl.startInAppDownload(
+      asset,
+      checksumUrl: checksumUrl,
+      mirrors: res.mirrors,
+      onInstallNotice: _showNotice,
+    );
+  }
+
+  Future<void> _handleInstallNow(String filePath) async {
+    final inst = await widget.updateCtrl.installDownloadedApk(filePath: filePath);
+    if (!mounted) return;
+    if (!inst.ok && inst.error.isNotEmpty) {
+      _showNotice(inst.error);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return ListenableBuilder(
+      listenable: widget.updateCtrl,
+      builder: (context, _) {
+        final l10n = AppLocalizations.of(context)!;
+        final theme = Theme.of(context);
+        final accent = theme.colorScheme.primary;
+        final isDark = theme.brightness == Brightness.dark;
+        final result = widget.updateCtrl.lastResult ?? widget.initialResult;
+        final dl = widget.updateCtrl.downloadState;
+        final curTag = formatVersionTag(result.currentVersion);
+        final latestTag = formatVersionTag(result.latestVersion);
+        final pubDate = formatPublishedDate(result.publishedAt);
+        final primaryAbi = widget.updateCtrl.appInfo.primaryAbi;
+
+        Color bannerColor;
+        IconData bannerIcon;
+        String bannerTitle;
+        if (!result.ok) {
+          bannerColor = const Color(0xFFDC2626);
+          bannerIcon = Icons.error_outline_rounded;
+          bannerTitle = result.rateLimited
+              ? l10n.aboutRateLimited
+              : l10n.aboutCheckFailedTitle;
+        } else if (result.hasUpdate) {
+          bannerColor = const Color(0xFF16A34A);
+          bannerIcon = Icons.system_update_rounded;
+          bannerTitle = l10n.aboutFoundNewVer(latestTag);
+        } else if (result.currentIsDev) {
+          bannerColor = const Color(0xFFD97706);
+          bannerIcon = Icons.science_outlined;
+          bannerTitle = l10n.aboutDevBuildBadge(latestTag);
+        } else {
+          bannerColor = const Color(0xFF16A34A);
+          bannerIcon = Icons.verified_rounded;
+          bannerTitle = l10n.aboutUpToDateTitle;
+        }
+
+        final pkgs = result.assets
+            .where((a) => a.kind == 'package')
+            .toList(growable: false);
+        final recPkgs =
+            pkgs.where((a) => a.recommended).toList(growable: false);
+        final otherPkgs =
+            pkgs.where((a) => !a.recommended).toList(growable: false);
+        final checksums = result.assets
+            .where((a) => a.kind == 'checksum')
+            .toList(growable: false);
+        final hasUnsignedRec = recPkgs.any((a) => a.unsigned);
+        final isUpToDate =
+            result.ok && !result.hasUpdate && !result.currentIsDev;
+        final alreadyIgnored = result.ok &&
+            result.latestVersion.isNotEmpty &&
+            widget.updateCtrl.ignoredVersion.toLowerCase() ==
+                formatVersionTag(result.latestVersion).toLowerCase();
+
+        final srcOptions = <(String, String)>[
+          ('auto', l10n.aboutSrcAuto),
+          ('cn', l10n.aboutSrcCn),
+          ('github', l10n.aboutSrcGithub),
+          ('custom', l10n.aboutSrcCustom),
+        ];
+
+        return DraggableScrollableSheet(
+          expand: false,
+          initialChildSize: isUpToDate
+              ? 0.64
+              : (result.ok && result.notes.isNotEmpty ? 0.78 : 0.56),
+          minChildSize: 0.40,
+          maxChildSize: 0.94,
+          builder: (ctx, scrollCtrl) => Column(
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        l10n.aboutCheckUpdates,
+                        style: const TextStyle(
+                          fontSize: 17,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ),
+                    TextButton.icon(
+                      style: TextButton.styleFrom(
+                        visualDensity: VisualDensity.compact,
+                      ),
+                      onPressed: widget.updateCtrl.checking
+                          ? null
+                          : () => widget.updateCtrl.checkForUpdates(silent: false),
+                      icon: widget.updateCtrl.checking
+                          ? const SizedBox(
+                              width: 14,
+                              height: 14,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : const Icon(Icons.refresh_rounded, size: 16),
+                      label: Text(l10n.aboutRecheck),
+                    ),
+                  ],
+                ),
+              ),
+              Expanded(
+                child: ListView(
+                  controller: scrollCtrl,
+                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
+                  children: [
+                    // 更新源切换条（支持自动 / 国内加速 / GitHub 直连 / 自定义反代）
+                    Container(
+                      padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
+                      decoration: BoxDecoration(
+                        color: theme.colorScheme.surfaceContainerHighest
+                            .withValues(alpha: isDark ? 0.42 : 0.55),
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(
+                          color: theme.colorScheme.outlineVariant
+                              .withValues(alpha: 0.45),
+                        ),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            l10n.aboutSourceLabel,
+                            style: TextStyle(
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w700,
+                              color: theme.colorScheme.onSurfaceVariant,
+                            ),
+                          ),
+                          const SizedBox(height: 6),
+                          Wrap(
+                            spacing: 6,
+                            runSpacing: 6,
+                            children: [
+                              for (final (id, label) in srcOptions)
+                                ChoiceChip(
+                                  showCheckmark: false,
+                                  visualDensity: VisualDensity.compact,
+                                  materialTapTargetSize:
+                                      MaterialTapTargetSize.shrinkWrap,
+                                  label: Text(
+                                    label,
+                                    style: const TextStyle(fontSize: 12),
+                                  ),
+                                  selected: _editingSource == id,
+                                  onSelected: widget.updateCtrl.checking
+                                      ? null
+                                      : (_) => _selectSource(id),
+                                ),
+                            ],
+                          ),
+                          if (_editingSource == 'custom') ...[
+                            const SizedBox(height: 8),
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: TextField(
+                                    controller: _mirrorCtrl,
+                                    keyboardType: TextInputType.url,
+                                    style: const TextStyle(
+                                      fontSize: 12,
+                                      fontFamily: 'monospace',
+                                    ),
+                                    decoration: InputDecoration(
+                                      isDense: true,
+                                      hintText: l10n.aboutCustomMirrorHint,
+                                      contentPadding: const EdgeInsets.symmetric(
+                                        horizontal: 10,
+                                        vertical: 8,
+                                      ),
+                                      border: OutlineInputBorder(
+                                        borderRadius: BorderRadius.circular(8),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                FilledButton(
+                                  style: FilledButton.styleFrom(
+                                    backgroundColor: accent,
+                                    foregroundColor: inkOnAccent(accent),
+                                    visualDensity: VisualDensity.compact,
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 10,
+                                      vertical: 8,
+                                    ),
+                                  ),
+                                  onPressed: widget.updateCtrl.checking
+                                      ? null
+                                      : _applyCustomMirror,
+                                  child: Text(
+                                    l10n.aboutApplyRecheck,
+                                    style: const TextStyle(fontSize: 12),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ],
+                          if (_mirrorError.isNotEmpty) ...[
+                            const SizedBox(height: 6),
+                            Text(
+                              _mirrorError,
+                              style: const TextStyle(
+                                fontSize: 11.5,
+                                color: Color(0xFFDC2626),
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+
+                    // 状态提示横幅
+                    Container(
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: bannerColor.withValues(alpha: isDark ? 0.18 : 0.10),
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(
+                          color:
+                              bannerColor.withValues(alpha: isDark ? 0.42 : 0.30),
+                        ),
+                      ),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Icon(bannerIcon, color: bannerColor, size: 20),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  bannerTitle,
+                                  style: TextStyle(
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.w700,
+                                    color: readableAccentText(
+                                      bannerColor,
+                                      theme.brightness,
+                                    ),
+                                  ),
+                                ),
+                                if (!result.ok && result.error.isNotEmpty) ...[
+                                  const SizedBox(height: 4),
+                                  Text(
+                                    result.error,
+                                    style: TextStyle(
+                                      fontSize: 12.5,
+                                      height: 1.45,
+                                      color: theme.colorScheme.onSurfaceVariant,
+                                    ),
+                                  ),
+                                ],
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+
+                    // 版本与线路胶囊摘要
+                    Wrap(
+                      spacing: 6,
+                      runSpacing: 6,
+                      children: [
+                        _InfoPill(label: l10n.aboutPillCurrent(curTag)),
+                        if (result.ok)
+                          _InfoPill(label: l10n.aboutPillLatest(latestTag)),
+                        if (pubDate.isNotEmpty)
+                          _InfoPill(label: l10n.aboutPillPublished(pubDate)),
+                        if (primaryAbi.isNotEmpty)
+                          _InfoPill(label: l10n.aboutPillAbi(primaryAbi)),
+                        if (result.hitSource.isNotEmpty)
+                          _InfoPill(
+                            label: l10n.aboutPillSource(
+                              _sourceDisplayName(l10n, result.hitSource),
+                            ),
+                          ),
+                        _InfoPill(
+                          label: _proxyDisplayLabel(l10n, result.proxyMode),
+                        ),
+                      ],
+                    ),
+
+                    // 应用内 APK 下载进度与校验状态卡片
+                    if (dl.state != 'idle' && dl.state.isNotEmpty) ...[
+                      const SizedBox(height: 12),
+                      _DownloadStatusCard(
+                        state: dl,
+                        sourceLabelBuilder: (id) => _sourceDisplayName(l10n, id),
+                        onCancel: widget.updateCtrl.cancelInAppDownload,
+                        onInstall: () => _handleInstallNow(dl.filePath),
+                        onOpenOfficial: dl.officialUrl.isNotEmpty
+                            ? () => widget.onOpenUrl(dl.officialUrl)
+                            : null,
+                      ),
+                    ],
+
+                    // 已是最新版本：默认将安装包与更新说明收进折叠抽屉，不直接引导更新；有新版本或 dev 构建则完整展开。
+                    if (result.ok && isUpToDate) ...[
+                      if (result.notes.isNotEmpty) ...[
+                        const SizedBox(height: 8),
+                        Theme(
+                          data: theme.copyWith(dividerColor: Colors.transparent),
+                          child: ExpansionTile(
+                            tilePadding: EdgeInsets.zero,
+                            childrenPadding: const EdgeInsets.only(bottom: 4),
+                            title: Text(
+                              l10n.aboutViewCurNotes,
+                              style: TextStyle(
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.w600,
+                                color: theme.colorScheme.onSurfaceVariant,
+                              ),
+                            ),
+                            children: [
+                              Container(
+                                width: double.infinity,
+                                padding: const EdgeInsets.all(12),
+                                decoration: BoxDecoration(
+                                  color: theme
+                                      .colorScheme.surfaceContainerHighest
+                                      .withValues(alpha: isDark ? 0.45 : 0.55),
+                                  borderRadius: BorderRadius.circular(12),
+                                  border: Border.all(
+                                    color: theme.colorScheme.outlineVariant
+                                        .withValues(alpha: 0.5),
+                                  ),
+                                ),
+                                child: _SimpleMarkdownView(
+                                  source: result.notes,
+                                  onOpenUrl: widget.onOpenUrl,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                      if (pkgs.isNotEmpty || checksums.isNotEmpty) ...[
+                        const SizedBox(height: 4),
+                        Theme(
+                          data: theme.copyWith(dividerColor: Colors.transparent),
+                          child: ExpansionTile(
+                            tilePadding: EdgeInsets.zero,
+                            childrenPadding: const EdgeInsets.only(bottom: 4),
+                            title: Text(
+                              l10n.aboutViewCurPkgs(pkgs.length),
+                              style: TextStyle(
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.w600,
+                                color: theme.colorScheme.onSurfaceVariant,
+                              ),
+                            ),
+                            children: [
+                              for (final a in [...recPkgs, ...otherPkgs])
+                                _AssetDownloadTile(
+                                  asset: a,
+                                  emphasize: false,
+                                  demotePrimary: true,
+                                  downloading:
+                                      dl.isActive && dl.assetName == a.name,
+                                  onInAppDownload: (a.platform == 'android' &&
+                                          a.name.toLowerCase().endsWith('.apk'))
+                                      ? () => _handleInAppDownload(
+                                          a, result, checksums)
+                                      : null,
+                                  onBrowserDownload: () => widget.onOpenUrl(
+                                    a.preferredBrowserUrl(
+                                      sourceMode: widget.updateCtrl.sourceMode,
+                                      customMirror:
+                                          widget.updateCtrl.customMirror,
+                                      mirrors: result.mirrors,
+                                      proxyMode: result.proxyMode,
+                                    ),
+                                  ),
+                                ),
+                              if (checksums.isNotEmpty) ...[
+                                const SizedBox(height: 4),
+                                Align(
+                                  alignment: Alignment.centerLeft,
+                                  child: Wrap(
+                                    spacing: 8,
+                                    runSpacing: 6,
+                                    crossAxisAlignment:
+                                        WrapCrossAlignment.center,
+                                    children: [
+                                      Text(
+                                        l10n.aboutChecksumTitle,
+                                        style: TextStyle(
+                                          fontSize: 12,
+                                          fontWeight: FontWeight.w600,
+                                          color: theme
+                                              .colorScheme.onSurfaceVariant,
+                                        ),
+                                      ),
+                                      for (final c in checksums)
+                                        ActionChip(
+                                          visualDensity: VisualDensity.compact,
+                                          avatar: const Icon(
+                                            Icons.verified_outlined,
+                                            size: 15,
+                                          ),
+                                          label: Text(
+                                            formatAssetSize(c.size).isNotEmpty
+                                                ? '${c.name} (${formatAssetSize(c.size)})'
+                                                : c.name,
+                                            style:
+                                                const TextStyle(fontSize: 11.5),
+                                          ),
+                                          onPressed: () => widget.onOpenUrl(
+                                            c.preferredBrowserUrl(
+                                              sourceMode:
+                                                  widget.updateCtrl.sourceMode,
+                                              customMirror: widget
+                                                  .updateCtrl.customMirror,
+                                              mirrors: result.mirrors,
+                                              proxyMode: result.proxyMode,
+                                            ),
+                                          ),
+                                        ),
+                                    ],
+                                  ),
+                                ),
+                              ],
+                            ],
+                          ),
+                        ),
+                      ],
+                    ] else ...[
+                      // 推荐安装包（按当前 ABI 匹配）
+                      if (result.ok && pkgs.isNotEmpty) ...[
+                        const SizedBox(height: 16),
+                        Text(
+                          recPkgs.isNotEmpty
+                              ? l10n.aboutRecDownloads
+                              : l10n.aboutAllDownloads,
+                          style: TextStyle(
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w700,
+                            color: theme.colorScheme.onSurfaceVariant,
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        for (final a in (recPkgs.isNotEmpty ? recPkgs : pkgs))
+                          _AssetDownloadTile(
+                            asset: a,
+                            emphasize: recPkgs.isNotEmpty,
+                            downloading: dl.isActive && dl.assetName == a.name,
+                            onInAppDownload: (a.platform == 'android' &&
+                                    a.name.toLowerCase().endsWith('.apk'))
+                                ? () => _handleInAppDownload(
+                                    a, result, checksums)
+                                : null,
+                            onBrowserDownload: () => widget.onOpenUrl(
+                              a.preferredBrowserUrl(
+                                sourceMode: widget.updateCtrl.sourceMode,
+                                customMirror: widget.updateCtrl.customMirror,
+                                mirrors: result.mirrors,
+                                proxyMode: result.proxyMode,
+                              ),
+                            ),
+                          ),
+                        if (hasUnsignedRec) ...[
+                          const SizedBox(height: 4),
+                          Text(
+                            l10n.aboutUnsignedWarn,
+                            style: TextStyle(
+                              fontSize: 11.5,
+                              height: 1.4,
+                              color: isDark
+                                  ? const Color(0xFFFBBF24)
+                                  : const Color(0xFFB45309),
+                            ),
+                          ),
+                        ],
+                        if (recPkgs.isNotEmpty && otherPkgs.isNotEmpty) ...[
+                          const SizedBox(height: 6),
+                          Theme(
+                            data:
+                                theme.copyWith(dividerColor: Colors.transparent),
+                            child: ExpansionTile(
+                              tilePadding: EdgeInsets.zero,
+                              childrenPadding: const EdgeInsets.only(bottom: 4),
+                              title: Text(
+                                l10n.aboutOtherPlatforms(otherPkgs.length),
+                                style: TextStyle(
+                                  fontSize: 12.5,
+                                  fontWeight: FontWeight.w600,
+                                  color: theme.colorScheme.onSurfaceVariant,
+                                ),
+                              ),
+                              children: [
+                                for (final a in otherPkgs)
+                                  _AssetDownloadTile(
+                                    asset: a,
+                                    emphasize: false,
+                                    downloading:
+                                        dl.isActive && dl.assetName == a.name,
+                                    onInAppDownload: (a.platform == 'android' &&
+                                            a.name
+                                                .toLowerCase()
+                                                .endsWith('.apk'))
+                                        ? () => _handleInAppDownload(
+                                            a, result, checksums)
+                                        : null,
+                                    onBrowserDownload: () => widget.onOpenUrl(
+                                      a.preferredBrowserUrl(
+                                        sourceMode:
+                                            widget.updateCtrl.sourceMode,
+                                        customMirror:
+                                            widget.updateCtrl.customMirror,
+                                        mirrors: result.mirrors,
+                                        proxyMode: result.proxyMode,
+                                      ),
+                                    ),
+                                  ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ],
+
+                      // 完整性校验文件
+                      if (result.ok && checksums.isNotEmpty) ...[
+                        const SizedBox(height: 8),
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 6,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          children: [
+                            Text(
+                              l10n.aboutChecksumTitle,
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                                color: theme.colorScheme.onSurfaceVariant,
+                              ),
+                            ),
+                            for (final c in checksums)
+                              ActionChip(
+                                visualDensity: VisualDensity.compact,
+                                avatar: const Icon(
+                                  Icons.verified_outlined,
+                                  size: 15,
+                                ),
+                                label: Text(
+                                  formatAssetSize(c.size).isNotEmpty
+                                      ? '${c.name} (${formatAssetSize(c.size)})'
+                                      : c.name,
+                                  style: const TextStyle(fontSize: 11.5),
+                                ),
+                                onPressed: () => widget.onOpenUrl(
+                                  c.preferredBrowserUrl(
+                                    sourceMode: widget.updateCtrl.sourceMode,
+                                    customMirror:
+                                        widget.updateCtrl.customMirror,
+                                    mirrors: result.mirrors,
+                                    proxyMode: result.proxyMode,
+                                  ),
+                                ),
+                              ),
+                          ],
+                        ),
+                      ],
+
+                      // Markdown 更新说明
+                      if (result.ok && result.notes.isNotEmpty) ...[
+                        const SizedBox(height: 16),
+                        Text(
+                          l10n.aboutReleaseNotesTitle,
+                          style: TextStyle(
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w700,
+                            color: theme.colorScheme.onSurfaceVariant,
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.all(12),
+                          decoration: BoxDecoration(
+                            color: theme.colorScheme.surfaceContainerHighest
+                                .withValues(alpha: isDark ? 0.45 : 0.55),
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(
+                              color: theme.colorScheme.outlineVariant
+                                  .withValues(alpha: 0.5),
+                            ),
+                          ),
+                          child: _SimpleMarkdownView(
+                            source: result.notes,
+                            onOpenUrl: widget.onOpenUrl,
+                          ),
+                        ),
+                      ],
+                    ],
+                  ],
+                ),
+              ),
+              // 底部固定操作栏
+              Container(
+                padding: const EdgeInsets.fromLTRB(16, 10, 16, 14),
+                decoration: BoxDecoration(
+                  border: Border(
+                    top: BorderSide(
+                      color: theme.colorScheme.outlineVariant
+                          .withValues(alpha: 0.5),
+                    ),
+                  ),
+                ),
+                child: Row(
+                  children: isUpToDate
+                      ? [
+                          if (result.cnReleasesUrl.isNotEmpty) ...[
+                            Expanded(
+                              child: OutlinedButton(
+                                onPressed: () =>
+                                    widget.onOpenUrl(result.cnReleasesUrl),
+                                child: Text(
+                                  l10n.aboutOpenCnReleases,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                          ],
+                          Expanded(
+                            child: OutlinedButton(
+                              onPressed: () => widget.onOpenUrl(
+                                result.htmlUrl.isNotEmpty
+                                    ? result.htmlUrl
+                                    : result.releasesUrl,
+                              ),
+                              child: Text(
+                                l10n.aboutOpenReleasesAll,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: FilledButton(
+                              style: FilledButton.styleFrom(
+                                backgroundColor: accent,
+                                foregroundColor: inkOnAccent(accent),
+                              ),
+                              onPressed: () => Navigator.pop(ctx),
+                              child: Text(
+                                l10n.commonClose,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                          ),
+                        ]
+                      : [
+                          if (result.ok &&
+                              result.hasUpdate &&
+                              !alreadyIgnored) ...[
+                            Expanded(
+                              child: OutlinedButton(
+                                onPressed: () async {
+                                  await widget.updateCtrl
+                                      .ignoreVersion(result.latestVersion);
+                                  if (!ctx.mounted) return;
+                                  Navigator.pop(ctx);
+                                  _showNotice(
+                                      l10n.aboutIgnoredVerTitle(latestTag));
+                                },
+                                child: Text(
+                                  l10n.aboutIgnoreVerBtn,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                          ],
+                          if (result.cnReleasesUrl.isNotEmpty) ...[
+                            Expanded(
+                              child: OutlinedButton(
+                                onPressed: () =>
+                                    widget.onOpenUrl(result.cnReleasesUrl),
+                                child: Text(
+                                  l10n.aboutOpenCnReleases,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                          ],
+                          Expanded(
+                            flex: 2,
+                            child: FilledButton.icon(
+                              style: FilledButton.styleFrom(
+                                backgroundColor: accent,
+                                foregroundColor: inkOnAccent(accent),
+                              ),
+                              onPressed: () => widget.onOpenUrl(
+                                result.htmlUrl.isNotEmpty
+                                    ? result.htmlUrl
+                                    : result.releasesUrl,
+                              ),
+                              icon: const Icon(
+                                Icons.open_in_new_rounded,
+                                size: 17,
+                              ),
+                              label: Text(
+                                result.ok && result.hasUpdate
+                                    ? l10n.aboutOpenReleaseOne
+                                    : l10n.aboutOpenReleasesAll,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                          ),
+                        ],
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+}
+
+class _DownloadStatusCard extends StatelessWidget {
+  final UpdateDownloadState state;
+  final String Function(String id) sourceLabelBuilder;
+  final VoidCallback onCancel;
+  final VoidCallback onInstall;
+  final VoidCallback? onOpenOfficial;
+
+  const _DownloadStatusCard({
+    required this.state,
+    required this.sourceLabelBuilder,
+    required this.onCancel,
+    required this.onInstall,
+    this.onOpenOfficial,
   });
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     final theme = Theme.of(context);
     final accent = theme.colorScheme.primary;
     final isDark = theme.brightness == Brightness.dark;
-    final curTag = formatVersionTag(result.currentVersion);
-    final latestTag = formatVersionTag(result.latestVersion);
-    final pubDate = formatPublishedDate(result.publishedAt);
-    final primaryAbi = updateCtrl.appInfo.primaryAbi;
 
-    Color bannerColor;
-    IconData bannerIcon;
-    String bannerTitle;
-    if (!result.ok) {
-      bannerColor = const Color(0xFFDC2626);
-      bannerIcon = Icons.error_outline_rounded;
-      bannerTitle = result.rateLimited ? AppLocalizations.of(context)!.aboutRateLimited : AppLocalizations.of(context)!.aboutCheckFailedTitle;
-    } else if (result.hasUpdate) {
-      bannerColor = const Color(0xFF16A34A);
-      bannerIcon = Icons.system_update_rounded;
-      bannerTitle = AppLocalizations.of(context)!.aboutFoundNewVer(latestTag);
-    } else if (result.currentIsDev) {
-      bannerColor = const Color(0xFFD97706);
-      bannerIcon = Icons.science_outlined;
-      bannerTitle = AppLocalizations.of(context)!.aboutDevBuildBadge(latestTag);
+    final Color borderColor = state.isDone
+        ? const Color(0xFF16A34A)
+        : state.isError
+            ? const Color(0xFFDC2626)
+            : accent.withValues(alpha: 0.55);
+
+    String statusText;
+    if (state.state == 'starting') {
+      statusText = l10n.aboutDlStarting;
+    } else if (state.state == 'downloading') {
+      final doneStr = formatAssetSize(state.bytesDone).isNotEmpty
+          ? formatAssetSize(state.bytesDone)
+          : '0 B';
+      final speedStr = formatDownloadSpeed(state.speedBps);
+      if (state.bytesTotal > 0) {
+        final pct = ((state.bytesDone * 100) ~/ state.bytesTotal).clamp(0, 99);
+        statusText = l10n.aboutDlProgress(
+          pct,
+          doneStr,
+          formatAssetSize(state.bytesTotal),
+          speedStr,
+        );
+      } else {
+        statusText = l10n.aboutDlProgressNosize(doneStr, speedStr);
+      }
+    } else if (state.state == 'verifying') {
+      statusText = l10n.aboutDlVerifying;
+    } else if (state.isDone) {
+      statusText =
+          state.reused ? l10n.aboutDlReused : l10n.aboutDlDoneVerified;
     } else {
-      bannerColor = const Color(0xFF16A34A);
-      bannerIcon = Icons.verified_rounded;
-      bannerTitle = AppLocalizations.of(context)!.aboutUpToDateTitle;
+      statusText = state.error;
     }
 
-    final pkgs =
-        result.assets.where((a) => a.kind == 'package').toList(growable: false);
-    final recPkgs = pkgs.where((a) => a.recommended).toList(growable: false);
-    final otherPkgs = pkgs.where((a) => !a.recommended).toList(growable: false);
-    final checksums =
-        result.assets.where((a) => a.kind == 'checksum').toList(growable: false);
-    final hasUnsignedRec = recPkgs.any((a) => a.unsigned);
-    final alreadyIgnored = result.ok &&
-        result.latestVersion.isNotEmpty &&
-        updateCtrl.ignoredVersion.toLowerCase() ==
-            formatVersionTag(result.latestVersion).toLowerCase();
-
-    return DraggableScrollableSheet(
-      expand: false,
-      initialChildSize: result.ok && result.notes.isNotEmpty ? 0.72 : 0.48,
-      minChildSize: 0.35,
-      maxChildSize: 0.92,
-      builder: (ctx, scrollCtrl) => Column(
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: theme.colorScheme.surfaceContainerHighest
+            .withValues(alpha: isDark ? 0.45 : 0.60),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: borderColor.withValues(alpha: 0.7)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    AppLocalizations.of(context)!.aboutCheckUpdates,
-                    style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  state.assetName,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 12,
+                    fontFamily: 'monospace',
+                    fontWeight: FontWeight.w700,
                   ),
-                ),
-                TextButton.icon(
-                  style: TextButton.styleFrom(
-                    visualDensity: VisualDensity.compact,
-                  ),
-                  onPressed: onRecheck,
-                  icon: const Icon(Icons.refresh_rounded, size: 16),
-                  label: Text(AppLocalizations.of(context)!.aboutRecheck),
-                ),
-              ],
-            ),
-          ),
-          Expanded(
-            child: ListView(
-              controller: scrollCtrl,
-              padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
-              children: [
-                // 状态提示横幅
-                Container(
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    color: bannerColor.withValues(alpha: isDark ? 0.18 : 0.10),
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(
-                      color: bannerColor.withValues(alpha: isDark ? 0.42 : 0.30),
-                    ),
-                  ),
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Icon(bannerIcon, color: bannerColor, size: 20),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              bannerTitle,
-                              style: TextStyle(
-                                fontSize: 14,
-                                fontWeight: FontWeight.w700,
-                                color: readableAccentText(
-                                  bannerColor,
-                                  theme.brightness,
-                                ),
-                              ),
-                            ),
-                            if (!result.ok && result.error.isNotEmpty) ...[
-                              const SizedBox(height: 4),
-                              Text(
-                                result.error,
-                                style: TextStyle(
-                                  fontSize: 12.5,
-                                  height: 1.45,
-                                  color: theme.colorScheme.onSurfaceVariant,
-                                ),
-                              ),
-                            ],
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 10),
-
-                // 版本胶囊摘要
-                Wrap(
-                  spacing: 6,
-                  runSpacing: 6,
-                  children: [
-                    _InfoPill(label: AppLocalizations.of(context)!.aboutPillCurrent(curTag)),
-                    if (result.ok) _InfoPill(label: AppLocalizations.of(context)!.aboutPillLatest(latestTag)),
-                    if (pubDate.isNotEmpty) _InfoPill(label: AppLocalizations.of(context)!.aboutPillPublished(pubDate)),
-                    if (primaryAbi.isNotEmpty) _InfoPill(label: AppLocalizations.of(context)!.aboutPillAbi(primaryAbi)),
-                  ],
-                ),
-
-                // 推荐安装包（按当前 ABI 匹配）
-                if (result.ok && pkgs.isNotEmpty) ...[
-                  const SizedBox(height: 16),
-                  Text(
-                    recPkgs.isNotEmpty
-                        ? AppLocalizations.of(context)!.aboutRecDownloads
-                        : AppLocalizations.of(context)!.aboutAllDownloads,
-                    style: TextStyle(
-                      fontSize: 12.5,
-                      fontWeight: FontWeight.w700,
-                      color: theme.colorScheme.onSurfaceVariant,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  for (final a in (recPkgs.isNotEmpty ? recPkgs : pkgs))
-                    _AssetDownloadTile(
-                      asset: a,
-                      emphasize: recPkgs.isNotEmpty,
-                      onDownload: () => onOpenUrl(a.downloadUrl),
-                    ),
-                  if (hasUnsignedRec) ...[
-                    const SizedBox(height: 4),
-                    Text(
-                      AppLocalizations.of(context)!.aboutUnsignedWarn,
-                      style: TextStyle(
-                        fontSize: 11.5,
-                        height: 1.4,
-                        color: isDark
-                            ? const Color(0xFFFBBF24)
-                            : const Color(0xFFB45309),
-                      ),
-                    ),
-                  ],
-                  if (recPkgs.isNotEmpty && otherPkgs.isNotEmpty) ...[
-                    const SizedBox(height: 6),
-                    Theme(
-                      data: theme.copyWith(dividerColor: Colors.transparent),
-                      child: ExpansionTile(
-                        tilePadding: EdgeInsets.zero,
-                        childrenPadding: const EdgeInsets.only(bottom: 4),
-                        title: Text(
-                          AppLocalizations.of(context)!.aboutOtherPlatforms(otherPkgs.length),
-                          style: TextStyle(
-                            fontSize: 12.5,
-                            fontWeight: FontWeight.w600,
-                            color: theme.colorScheme.onSurfaceVariant,
-                          ),
-                        ),
-                        children: [
-                          for (final a in otherPkgs)
-                            _AssetDownloadTile(
-                              asset: a,
-                              emphasize: false,
-                              onDownload: () => onOpenUrl(a.downloadUrl),
-                            ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ],
-
-                // 完整性校验文件
-                if (result.ok && checksums.isNotEmpty) ...[
-                  const SizedBox(height: 8),
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 6,
-                    crossAxisAlignment: WrapCrossAlignment.center,
-                    children: [
-                      Text(
-                        AppLocalizations.of(context)!.aboutChecksumTitle,
-                        style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w600,
-                          color: theme.colorScheme.onSurfaceVariant,
-                        ),
-                      ),
-                      for (final c in checksums)
-                        ActionChip(
-                          visualDensity: VisualDensity.compact,
-                          avatar: const Icon(Icons.verified_outlined, size: 15),
-                          label: Text(
-                            formatAssetSize(c.size).isNotEmpty
-                                ? '${c.name} (${formatAssetSize(c.size)})'
-                                : c.name,
-                            style: const TextStyle(fontSize: 11.5),
-                          ),
-                          onPressed: () => onOpenUrl(c.downloadUrl),
-                        ),
-                    ],
-                  ),
-                ],
-
-                // Markdown 更新说明
-                if (result.ok && result.notes.isNotEmpty) ...[
-                  const SizedBox(height: 16),
-                  Text(
-                    AppLocalizations.of(context)!.aboutReleaseNotesTitle,
-                    style: TextStyle(
-                      fontSize: 12.5,
-                      fontWeight: FontWeight.w700,
-                      color: theme.colorScheme.onSurfaceVariant,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  Container(
-                    width: double.infinity,
-                    padding: const EdgeInsets.all(12),
-                    decoration: BoxDecoration(
-                      color: theme.colorScheme.surfaceContainerHighest
-                          .withValues(alpha: isDark ? 0.45 : 0.55),
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(
-                        color: theme.colorScheme.outlineVariant
-                            .withValues(alpha: 0.5),
-                      ),
-                    ),
-                    child: _SimpleMarkdownView(
-                      source: result.notes,
-                      onOpenUrl: onOpenUrl,
-                    ),
-                  ),
-                ],
-              ],
-            ),
-          ),
-          // 底部固定操作栏
-          Container(
-            padding: const EdgeInsets.fromLTRB(16, 10, 16, 14),
-            decoration: BoxDecoration(
-              border: Border(
-                top: BorderSide(
-                  color: theme.colorScheme.outlineVariant.withValues(alpha: 0.5),
                 ),
               ),
-            ),
-            child: Row(
-              children: [
-                if (result.ok && result.hasUpdate && !alreadyIgnored) ...[
-                  Expanded(
-                    child: OutlinedButton(
-                      onPressed: () async {
-                        await updateCtrl.ignoreVersion(result.latestVersion);
-                        if (!ctx.mounted) return;
-                        Navigator.pop(ctx);
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(
-                            content: Text(AppLocalizations.of(context)!.aboutIgnoredVerTitle(latestTag)),
-                          ),
-                        );
-                      },
-                      child: Text(AppLocalizations.of(context)!.aboutIgnoreVerBtn),
-                    ),
+              if (state.verified) ...[
+                const SizedBox(width: 6),
+                QingBadgeTag(
+                  text: l10n.aboutShaVerifiedBadge,
+                  color: const Color(0xFF16A34A),
+                ),
+              ] else if (state.isActive &&
+                  state.totalAttempts > 0 &&
+                  state.currentSource.isNotEmpty) ...[
+                const SizedBox(width: 6),
+                Text(
+                  l10n.aboutDlAttempt(
+                    state.attempt,
+                    state.totalAttempts,
+                    sourceLabelBuilder(state.currentSource),
                   ),
-                  const SizedBox(width: 10),
-                ],
-                Expanded(
-                  flex: 2,
-                  child: FilledButton.icon(
-                    style: FilledButton.styleFrom(
-                      backgroundColor: accent,
-                      foregroundColor: inkOnAccent(accent),
-                    ),
-                    onPressed: () => onOpenUrl(
-                      result.htmlUrl.isNotEmpty
-                          ? result.htmlUrl
-                          : result.releasesUrl,
-                    ),
-                    icon: const Icon(Icons.open_in_new_rounded, size: 17),
-                    label: Text(
-                      result.ok && result.hasUpdate
-                          ? AppLocalizations.of(context)!.aboutOpenReleaseOne
-                          : AppLocalizations.of(context)!.aboutOpenReleasesAll,
-                    ),
+                  style: TextStyle(
+                    fontSize: 11,
+                    color: theme.colorScheme.onSurfaceVariant,
                   ),
                 ),
               ],
+            ],
+          ),
+          if (state.isActive || state.isDone) ...[
+            const SizedBox(height: 8),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(999),
+              child: LinearProgressIndicator(
+                value: state.progress,
+                minHeight: 6,
+                color: state.isDone ? const Color(0xFF16A34A) : accent,
+              ),
             ),
+          ],
+          if (statusText.isNotEmpty) ...[
+            const SizedBox(height: 6),
+            Text(
+              statusText,
+              style: TextStyle(
+                fontSize: 12,
+                height: 1.4,
+                color: state.isError
+                    ? const Color(0xFFDC2626)
+                    : theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
+          ],
+          const SizedBox(height: 8),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.end,
+            children: [
+              if (state.isActive)
+                OutlinedButton(
+                  style: OutlinedButton.styleFrom(
+                    visualDensity: VisualDensity.compact,
+                  ),
+                  onPressed: onCancel,
+                  child: Text(l10n.aboutDlCancelBtn),
+                ),
+              if (state.isDone && state.verified && state.filePath.isNotEmpty)
+                FilledButton.icon(
+                  style: FilledButton.styleFrom(
+                    backgroundColor: const Color(0xFF16A34A),
+                    foregroundColor: Colors.white,
+                    visualDensity: VisualDensity.compact,
+                  ),
+                  onPressed: onInstall,
+                  icon: const Icon(Icons.install_mobile_rounded, size: 16),
+                  label: Text(l10n.aboutInstallNowBtn),
+                ),
+              if (state.isError && onOpenOfficial != null)
+                FilledButton.icon(
+                  style: FilledButton.styleFrom(
+                    backgroundColor: accent,
+                    foregroundColor: inkOnAccent(accent),
+                    visualDensity: VisualDensity.compact,
+                  ),
+                  onPressed: onOpenOfficial,
+                  icon: const Icon(Icons.open_in_new_rounded, size: 15),
+                  label: Text(l10n.aboutOpenOfficialBtn),
+                ),
+            ],
           ),
         ],
       ),
@@ -1029,16 +1715,23 @@ class _InfoPill extends StatelessWidget {
 class _AssetDownloadTile extends StatelessWidget {
   final ReleaseAsset asset;
   final bool emphasize;
-  final VoidCallback onDownload;
+  final bool demotePrimary;
+  final bool downloading;
+  final VoidCallback? onInAppDownload;
+  final VoidCallback onBrowserDownload;
 
   const _AssetDownloadTile({
     required this.asset,
     required this.emphasize,
-    required this.onDownload,
+    this.demotePrimary = false,
+    this.downloading = false,
+    this.onInAppDownload,
+    required this.onBrowserDownload,
   });
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     final theme = Theme.of(context);
     final accent = theme.colorScheme.primary;
     final sz = formatAssetSize(asset.size);
@@ -1059,32 +1752,35 @@ class _AssetDownloadTile extends StatelessWidget {
               : theme.colorScheme.outlineVariant.withValues(alpha: 0.4),
         ),
       ),
-      child: Row(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  asset.name,
-                  style: const TextStyle(
-                    fontSize: 12.5,
-                    fontFamily: 'monospace',
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Wrap(
+          Text(
+            asset.name,
+            style: const TextStyle(
+              fontSize: 12.5,
+              fontFamily: 'monospace',
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+          const SizedBox(height: 6),
+          Row(
+            children: [
+              Expanded(
+                child: Wrap(
                   spacing: 6,
                   runSpacing: 4,
                   crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
                     if (emphasize)
-                      QingBadgeTag(text: AppLocalizations.of(context)!.aboutRecommendedBadge, color: accent),
+                      QingBadgeTag(
+                        text: l10n.aboutRecommendedBadge,
+                        color: accent,
+                      ),
                     if (asset.unsigned)
                       QingBadgeTag(
-                        text: AppLocalizations.of(context)!.aboutUnsignedBadge,
-                        color: Color(0xFFD97706),
+                        text: l10n.aboutUnsignedBadge,
+                        color: const Color(0xFFD97706),
                       ),
                     if (sz.isNotEmpty)
                       Text(
@@ -1096,30 +1792,69 @@ class _AssetDownloadTile extends StatelessWidget {
                       ),
                   ],
                 ),
-              ],
-            ),
+              ),
+              const SizedBox(width: 8),
+              if (onInAppDownload != null) ...[
+                OutlinedButton(
+                  style: OutlinedButton.styleFrom(
+                    visualDensity: VisualDensity.compact,
+                    padding: const EdgeInsets.symmetric(horizontal: 10),
+                  ),
+                  onPressed: onBrowserDownload,
+                  child: Text(
+                    l10n.aboutBrowserDlBtn,
+                    style: const TextStyle(fontSize: 12),
+                  ),
+                ),
+                const SizedBox(width: 6),
+                if (demotePrimary)
+                  FilledButton.tonal(
+                    style: FilledButton.styleFrom(
+                      visualDensity: VisualDensity.compact,
+                      padding: const EdgeInsets.symmetric(horizontal: 12),
+                    ),
+                    onPressed: downloading ? null : onInAppDownload,
+                    child: Text(
+                      l10n.aboutInappDlBtn,
+                      style: const TextStyle(fontSize: 12),
+                    ),
+                  )
+                else
+                  FilledButton(
+                    style: FilledButton.styleFrom(
+                      backgroundColor: accent,
+                      foregroundColor: inkOnAccent(accent),
+                      visualDensity: VisualDensity.compact,
+                      padding: const EdgeInsets.symmetric(horizontal: 12),
+                    ),
+                    onPressed: downloading ? null : onInAppDownload,
+                    child: Text(
+                      l10n.aboutInappDlBtn,
+                      style: const TextStyle(fontSize: 12),
+                    ),
+                  ),
+              ] else if (emphasize)
+                FilledButton(
+                  style: FilledButton.styleFrom(
+                    backgroundColor: accent,
+                    foregroundColor: inkOnAccent(accent),
+                    visualDensity: VisualDensity.compact,
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                  ),
+                  onPressed: onBrowserDownload,
+                  child: Text(l10n.aboutDownloadBtn),
+                )
+              else
+                OutlinedButton(
+                  style: OutlinedButton.styleFrom(
+                    visualDensity: VisualDensity.compact,
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                  ),
+                  onPressed: onBrowserDownload,
+                  child: Text(l10n.aboutDownloadBtn),
+                ),
+            ],
           ),
-          const SizedBox(width: 8),
-          if (emphasize)
-            FilledButton(
-              style: FilledButton.styleFrom(
-                backgroundColor: accent,
-                foregroundColor: inkOnAccent(accent),
-                visualDensity: VisualDensity.compact,
-                padding: const EdgeInsets.symmetric(horizontal: 12),
-              ),
-              onPressed: onDownload,
-              child: Text(AppLocalizations.of(context)!.aboutDownloadBtn),
-            )
-          else
-            OutlinedButton(
-              style: OutlinedButton.styleFrom(
-                visualDensity: VisualDensity.compact,
-                padding: const EdgeInsets.symmetric(horizontal: 12),
-              ),
-              onPressed: onDownload,
-              child: Text(AppLocalizations.of(context)!.aboutDownloadBtn),
-            ),
         ],
       ),
     );

@@ -30,6 +30,8 @@ object QingPrefs {
     private const val KEY_MCP_LAN_ENABLED = "mcp_lan_enabled"
     private const val KEY_MCP_LAN_PORT = "mcp_lan_port"
     private const val KEY_APP_LOCALE = "app_locale"
+    private const val KEY_UPDATE_SOURCE = "update_source"
+    private const val KEY_UPDATE_CUSTOM_MIRROR = "update_custom_mirror"
 
     const val MODE_STANDALONE = "standalone"
     const val MODE_COLLABORATIVE = "collaborative"
@@ -544,6 +546,29 @@ object QingPrefs {
 
     fun setAppLocale(ctx: Context, mode: String) {
         sp(ctx).edit().putString(KEY_APP_LOCALE, QingLocaleHelper.normalizeMode(mode)).apply()
+    }
+
+    fun getUpdateSource(ctx: Context): String {
+        val raw = sp(ctx).getString(KEY_UPDATE_SOURCE, "auto")?.trim()?.lowercase().orEmpty()
+        return when (raw) {
+            "auto", "cn", "github", "custom" -> raw
+            else -> "auto"
+        }
+    }
+
+    fun setUpdateSource(ctx: Context, source: String) {
+        val norm = when (source.trim().lowercase()) {
+            "cn", "github", "custom" -> source.trim().lowercase()
+            else -> "auto"
+        }
+        sp(ctx).edit().putString(KEY_UPDATE_SOURCE, norm).apply()
+    }
+
+    fun getUpdateCustomMirror(ctx: Context): String =
+        sp(ctx).getString(KEY_UPDATE_CUSTOM_MIRROR, "")?.trim().orEmpty()
+
+    fun setUpdateCustomMirror(ctx: Context, prefix: String) {
+        sp(ctx).edit().putString(KEY_UPDATE_CUSTOM_MIRROR, prefix.trim()).apply()
     }
 
     fun toMap(ctx: Context): Map<String, Any> {

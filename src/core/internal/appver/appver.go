@@ -13,10 +13,22 @@ const (
 	RepoName = "qing"
 	// License 是项目开源协议名称。
 	License = "MIT License"
+	// MetaBranch 是承载静态更新清单 latest.json 的独立分支名。
+	MetaBranch = "release-meta"
+	// MetaFileName 是静态更新清单文件名。
+	MetaFileName = "latest.json"
 
-	githubScheme  = "https://"
-	githubHost    = "github.com"
-	githubAPIHost = "api.github.com"
+	githubScheme   = "https://"
+	githubHost     = "github.com"
+	githubAPIHost  = "api.github.com"
+	githubRawHost  = "raw.githubusercontent.com"
+	pagesHost      = RepoOwner + ".github.io"
+	jsdelivrFastly = "fastly.jsdelivr.net"
+	jsdelivrCDN    = "cdn.jsdelivr.net"
+	cnbHost        = "cnb.cool"
+	mirrorHost1    = "ghfast.top"
+	mirrorHost2    = "gh-proxy.com"
+	mirrorHost3    = "ghproxy.net"
 )
 
 // Version 为编译期通过 -ldflags "-X qing/core/internal/appver.Version=vX.Y.Z" 注入的版本号。
@@ -41,6 +53,40 @@ func IssuesNewURL() string {
 // LatestReleaseAPIURL 返回 GitHub 最新正式 Release 查询接口地址。
 func LatestReleaseAPIURL() string {
 	return githubScheme + githubAPIHost + "/repos/" + RepoOwner + "/" + RepoName + "/releases/latest"
+}
+
+// FastlyJsDelivrManifestURL 返回 fastly.jsdelivr.net 节点上的静态更新清单地址。
+func FastlyJsDelivrManifestURL() string {
+	return githubScheme + jsdelivrFastly + "/gh/" + RepoOwner + "/" + RepoName + "@" + MetaBranch + "/" + MetaFileName
+}
+
+// CDNJsDelivrManifestURL 返回 cdn.jsdelivr.net 节点上的静态更新清单地址。
+func CDNJsDelivrManifestURL() string {
+	return githubScheme + jsdelivrCDN + "/gh/" + RepoOwner + "/" + RepoName + "@" + MetaBranch + "/" + MetaFileName
+}
+
+// CNBManifestURL 返回 CNB.cool 镜像仓库上的静态更新清单地址。
+func CNBManifestURL() string {
+	return githubScheme + cnbHost + "/" + RepoOwner + "/" + RepoName + "/-/git/raw/" + MetaBranch + "/" + MetaFileName
+}
+
+// PagesManifestURL 返回 GitHub Pages 托管的静态更新清单地址。
+func PagesManifestURL() string {
+	return githubScheme + pagesHost + "/" + RepoName + "/" + MetaFileName
+}
+
+// GitHubRawManifestURL 返回 GitHub Raw 上的静态更新清单地址。
+func GitHubRawManifestURL() string {
+	return githubScheme + githubRawHost + "/" + RepoOwner + "/" + RepoName + "/" + MetaBranch + "/" + MetaFileName
+}
+
+// DefaultMirrors 返回客户端内置的公益反代前缀兜底列表（优先采用 latest.json 下发的动态列表）。
+func DefaultMirrors() []string {
+	return []string{
+		githubScheme + mirrorHost1 + "/",
+		githubScheme + mirrorHost2 + "/",
+		githubScheme + mirrorHost3 + "/",
+	}
 }
 
 // Current 返回规范化后的当前版本号（去首尾空白；为空时回退 "dev"）。

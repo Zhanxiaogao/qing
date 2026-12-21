@@ -1,13 +1,21 @@
 package uisrv
 
 import (
+	"bytes"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"os"
+	"path/filepath"
 	"qing/core/internal/appver"
 	"qing/core/internal/i18n"
+	"strings"
+	"sync/atomic"
 	"testing"
+	"time"
 )
 
 func TestHandleUpdateCheck_NewVersionAndAssets(t *testing.T) {
@@ -211,5 +219,289 @@ func TestClassifyAssetAndTranslatedFallback(t *testing.T) {
 	}
 	if lbl := formatDeviceLabel("windows", "amd64", "amd64", false); lbl != "Windows · amd64" {
 		t.Fatalf("unexpected native label: %q", lbl)
+	}
+}
+
+func TestHandleUpdateCheck_ManifestFallbackAndProxyAwareness(t *testing.T) {
+	origOverride := updateMetaSourcesOverride
+	origSysProxy := systemProxySnapshotFunc
+	origVer := appver.Version
+	t.Cleanup(func() {
+		updateMetaSourcesOverride = origOverride
+		systemProxySnapshotFunc = origSysProxy
+		appver.Version = origVer
+	})
+
+	appver.Version = "v1.1.0"
+	systemProxySnapshotFunc = func() (bool, string) { return false, "" }
+
+	var badHits atomic.Int32
+	badSrv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		badHits.Add(1)
+		w.WriteHeader(http.StatusServiceUnavailable)
+	}))
+	defer badSrv.Close()
+
+	wantSHA := strings.Repeat("a", 64)
+	goodSrv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		payload := map[string]any{
+			"schemaVersion": 1,
+			"tag":           "v1.3.0",
+			"name":          "qing v1.3.0",
+			"publishedAt":   "2026-12-21T00:00:00Z",
+			"notes":         "## 更新\n- 支持国内加速",
+			"htmlUrl":       "https://github.com/qover12/qing/releases/tag/v1.3.0",
+			"releasesUrl":   "https://github.com/qover12/qing/releases",
+			"cnReleasesUrl": "https://example.com/cn/releases/tag/v1.3.0",
+			"mirrors":       []string{"https://mirror-a.example.com/", "http://insecure.example.com/", "https://127.0.0.1/"},
+			"assets": []map[string]any{
+				{
+					"name":      "qing-v1.3.0-windows-amd64.zip",
+					"size":      1024,
+					"sha256":    wantSHA,
+					"githubUrl": "https://github.com/qover12/qing/releases/download/v1.3.0/qing-v1.3.0-windows-amd64.zip",
+					"cnUrls":    []string{"https://example.com/cn/qing-v1.3.0-windows-amd64.zip"},
+				},
+			},
+		}
+		w.Header().Set("Content-Type", "application/json")
+		_ = json.NewEncoder(w).Encode(payload)
+	}))
+	defer goodSrv.Close()
+
+	updateMetaSourcesOverride = func(mode, customMirror, proxyMode string) []updateMetaSource {
+		return []updateMetaSource{
+			{ID: "jsdelivr_fastly", URL: badSrv.URL},
+			{ID: "cnb", URL: goodSrv.URL},
+		}
+	}
+
+	srv := &Server{}
+	rec := httptest.NewRecorder()
+	srv.handleUpdateCheck(rec, httptest.NewRequest(http.MethodGet, "/api/update/check", nil))
+
+	var got updateCheckResponse
+	if err := json.Unmarshal(rec.Body.Bytes(), &got); err != nil {
+		t.Fatalf("unmarshal: %v", err)
+	}
+	if !got.OK || !got.HasUpdate || got.LatestVersion != "v1.3.0" {
+		t.Fatalf("unexpected resp: %+v", got)
+	}
+	if badHits.Load() != 1 {
+		t.Fatalf("expected primary source to be tried once, got %d", badHits.Load())
+	}
+	if got.HitSource != "cnb" || got.ProxyMode != updateProxyDirect {
+		t.Fatalf("hitSource=%q proxyMode=%q, want cnb/direct", got.HitSource, got.ProxyMode)
+	}
+	if len(got.Mirrors) != 1 || got.Mirrors[0] != "https://mirror-a.example.com/" {
+		t.Fatalf("insecure/loopback mirrors should be filtered out, got %+v", got.Mirrors)
+	}
+	if len(got.Assets) != 1 || got.Assets[0].SHA256 != wantSHA || got.Assets[0].BrowserURL != "https://example.com/cn/qing-v1.3.0-windows-amd64.zip" {
+		t.Fatalf("unexpected asset: %+v", got.Assets)
+	}
+
+	// 验证代理感知顺序：无代理优先国内源，有代理优先 GitHub 源。
+	updateMetaSourcesOverride = nil
+	directOrder := buildUpdateMetaSources(updateSourceAuto, "", updateProxyDirect)
+	if len(directOrder) == 0 || directOrder[0].ID != "jsdelivr_fastly" {
+		t.Fatalf("direct auto should prefer jsdelivr_fastly, got %+v", directOrder)
+	}
+	proxyOrder := buildUpdateMetaSources(updateSourceAuto, "", updateProxySystem)
+	if len(proxyOrder) == 0 || proxyOrder[0].ID != "github_raw" {
+		t.Fatalf("proxy auto should prefer github_raw, got %+v", proxyOrder)
+	}
+}
+
+func TestSafeSystemProxyURL_SelfLoopBlocked(t *testing.T) {
+	origSysProxy := systemProxySnapshotFunc
+	t.Cleanup(func() { systemProxySnapshotFunc = origSysProxy })
+
+	srv := &Server{
+		cfg: Config{
+			ListenIP:        "127.0.0.1",
+			Port:            9000,
+			SysProxyWritten: "127.0.0.1:9000",
+		},
+	}
+
+	// 指向自身端口 9000 的系统代理必须拦截，防回环死锁。
+	systemProxySnapshotFunc = func() (bool, string) {
+		return true, "http=127.0.0.1:9000;https=127.0.0.1:9000"
+	}
+	if u := srv.safeSystemProxyURL(); u != nil {
+		t.Fatalf("self-loop system proxy must be rejected, got %v", u)
+	}
+
+	// 指向外部代理端口 7890 时应安全复用。
+	systemProxySnapshotFunc = func() (bool, string) {
+		return true, "http=127.0.0.1:7890;https=127.0.0.1:7890"
+	}
+	u := srv.safeSystemProxyURL()
+	if u == nil || u.Host != "127.0.0.1:7890" {
+		t.Fatalf("expected external system proxy 127.0.0.1:7890, got %v", u)
+	}
+}
+
+func TestHandleUpdateConfig_Validation(t *testing.T) {
+	srv := &Server{}
+
+	badCases := []struct {
+		name string
+		body string
+	}{
+		{"bad source", `{"source":"unknown"}`},
+		{"http custom", `{"source":"custom","customMirror":"http://mirror.example.com/"}`},
+		{"localhost custom", `{"source":"custom","customMirror":"https://localhost:8443/"}`},
+		{"private ip custom", `{"source":"custom","customMirror":"https://192.168.1.5/"}`},
+		{"empty custom", `{"source":"custom","customMirror":""}`},
+	}
+	for _, tc := range badCases {
+		t.Run(tc.name, func(t *testing.T) {
+			req := httptest.NewRequest(http.MethodPost, "/api/update/config", strings.NewReader(tc.body))
+			req.Header.Set("Content-Type", "application/json")
+			rec := httptest.NewRecorder()
+			srv.handleUpdateConfig(rec, req)
+			if rec.Code != http.StatusBadRequest {
+				t.Fatalf("status=%d, want 400, body=%s", rec.Code, rec.Body.String())
+			}
+		})
+	}
+
+	okReq := httptest.NewRequest(http.MethodPost, "/api/update/config", strings.NewReader(`{"source":"custom","customMirror":"https://proxy.example.com"}`))
+	okReq.Header.Set("Content-Type", "application/json")
+	okRec := httptest.NewRecorder()
+	srv.handleUpdateConfig(okRec, okReq)
+	if okRec.Code != http.StatusOK {
+		t.Fatalf("status=%d, want 200, body=%s", okRec.Code, okRec.Body.String())
+	}
+	var cfg updateConfigPayload
+	if err := json.Unmarshal(okRec.Body.Bytes(), &cfg); err != nil {
+		t.Fatalf("unmarshal: %v", err)
+	}
+	if !cfg.OK || cfg.Source != updateSourceCustom || cfg.CustomMirror != "https://proxy.example.com/" {
+		t.Fatalf("unexpected saved config: %+v", cfg)
+	}
+}
+
+func TestUpdateDownload_FailoverVerifyAndReuse(t *testing.T) {
+	origDirFn := updateDownloadsDirFunc
+	origAllowLocal := updateAllowInsecureLocalURLForTest
+	origSysProxy := systemProxySnapshotFunc
+	t.Cleanup(func() {
+		updateDownloadsDirFunc = origDirFn
+		updateAllowInsecureLocalURLForTest = origAllowLocal
+		systemProxySnapshotFunc = origSysProxy
+	})
+
+	systemProxySnapshotFunc = func() (bool, string) { return false, "" }
+	updateAllowInsecureLocalURLForTest = true
+	dlDir := t.TempDir()
+	updateDownloadsDirFunc = func() (string, error) { return dlDir, nil }
+
+	goodBody := []byte("verified-qing-release-binary-content")
+	sum := sha256.Sum256(goodBody)
+	goodSHA := hex.EncodeToString(sum[:])
+
+	var badHits, goodHits atomic.Int32
+	tamperedSrv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		badHits.Add(1)
+		_, _ = w.Write([]byte("tampered-corrupted-bytes"))
+	}))
+	defer tamperedSrv.Close()
+
+	goodSrv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		goodHits.Add(1)
+		w.Header().Set("Content-Type", "application/octet-stream")
+		_, _ = w.Write(goodBody)
+	}))
+	defer goodSrv.Close()
+
+	srv := &Server{}
+	srv.updState.storeSnapshot(updateCheckResponse{
+		OK:            true,
+		LatestVersion: "v1.3.0",
+		Assets: []updateAssetInfo{
+			{
+				Name:        "qing-v1.3.0-windows-amd64.zip",
+				Size:        int64(len(goodBody)),
+				SHA256:      goodSHA,
+				DownloadURL: goodSrv.URL + "/good.zip",
+				GitHubURL:   goodSrv.URL + "/good.zip",
+				CNURLs:      []string{tamperedSrv.URL + "/bad.zip"},
+				Kind:        "package",
+				Platform:    "windows",
+			},
+			{
+				Name:        "qing-v1.3.0-no-sha.zip",
+				Size:        128,
+				DownloadURL: goodSrv.URL + "/nosha.zip",
+				GitHubURL:   goodSrv.URL + "/nosha.zip",
+				Kind:        "package",
+				Platform:    "windows",
+			},
+		},
+	})
+
+	// 1. 缺少 SHA256 必须拦截并返回 missingSha=true。
+	reqNoSha := httptest.NewRequest(http.MethodPost, "/api/update/download/start", strings.NewReader(`{"name":"qing-v1.3.0-no-sha.zip"}`))
+	reqNoSha.Header.Set("Content-Type", "application/json")
+	recNoSha := httptest.NewRecorder()
+	srv.handleUpdateDownloadStart(recNoSha, reqNoSha)
+	var stNoSha updateDownloadStatus
+	if err := json.Unmarshal(recNoSha.Body.Bytes(), &stNoSha); err != nil {
+		t.Fatalf("unmarshal no-sha: %v", err)
+	}
+	if stNoSha.OK || !stNoSha.MissingSHA || stNoSha.OfficialURL == "" {
+		t.Fatalf("missing SHA256 should block mirror download: %+v", stNoSha)
+	}
+
+	// 2. 首源篡改 → 自动删 .part 并切 GitHub 原链下载校验成功。
+	reqStart := httptest.NewRequest(http.MethodPost, "/api/update/download/start", strings.NewReader(`{"name":"qing-v1.3.0-windows-amd64.zip","source":"cn"}`))
+	reqStart.Header.Set("Content-Type", "application/json")
+	recStart := httptest.NewRecorder()
+	srv.handleUpdateDownloadStart(recStart, reqStart)
+	if recStart.Code != http.StatusOK {
+		t.Fatalf("start status=%d body=%s", recStart.Code, recStart.Body.String())
+	}
+
+	deadline := time.Now().Add(5 * time.Second)
+	var finalSt updateDownloadStatus
+	for time.Now().Before(deadline) {
+		recSt := httptest.NewRecorder()
+		srv.handleUpdateDownloadStatus(recSt, httptest.NewRequest(http.MethodGet, "/api/update/download/status", nil))
+		_ = json.Unmarshal(recSt.Body.Bytes(), &finalSt)
+		if finalSt.State == "done" || finalSt.State == "error" || finalSt.State == "cancelled" {
+			break
+		}
+		time.Sleep(25 * time.Millisecond)
+	}
+	if finalSt.State != "done" || !finalSt.Verified || finalSt.Reused {
+		t.Fatalf("expected verified done status, got %+v", finalSt)
+	}
+	if badHits.Load() != 1 || goodHits.Load() != 1 {
+		t.Fatalf("expected failover from tampered(%d) to good(%d)", badHits.Load(), goodHits.Load())
+	}
+	gotBytes, err := os.ReadFile(filepath.Join(dlDir, "qing-v1.3.0-windows-amd64.zip"))
+	if err != nil || !bytes.Equal(gotBytes, goodBody) {
+		t.Fatalf("downloaded file mismatch: err=%v len=%d", err, len(gotBytes))
+	}
+	if _, err := os.Stat(filepath.Join(dlDir, "qing-v1.3.0-windows-amd64.zip.part")); !os.IsNotExist(err) {
+		t.Fatalf(".part file should not remain after promotion")
+	}
+
+	// 3. 再次点击下载同包：目标目录已存在校验通过的文件，应直接秒复用且不发请求。
+	reqReuse := httptest.NewRequest(http.MethodPost, "/api/update/download/start", strings.NewReader(`{"name":"qing-v1.3.0-windows-amd64.zip","source":"cn"}`))
+	reqReuse.Header.Set("Content-Type", "application/json")
+	recReuse := httptest.NewRecorder()
+	srv.handleUpdateDownloadStart(recReuse, reqReuse)
+	var stReuse updateDownloadStatus
+	if err := json.Unmarshal(recReuse.Body.Bytes(), &stReuse); err != nil {
+		t.Fatalf("unmarshal reuse: %v", err)
+	}
+	if !stReuse.OK || stReuse.State != "done" || !stReuse.Reused || !stReuse.Verified {
+		t.Fatalf("expected instant reuse, got %+v", stReuse)
+	}
+	if goodHits.Load() != 1 {
+		t.Fatalf("reuse should not trigger network request, goodHits=%d", goodHits.Load())
 	}
 }

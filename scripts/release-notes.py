@@ -27,6 +27,8 @@ CHANGELOG_FILE = ROOT / "CHANGELOG.md"
 FOOTER_FILE = ROOT / ".github" / "release-notes-footer.md"
 APP_RC_FILE = ROOT / "src" / "assets" / "app.rc"
 PUBSPEC_FILE = ROOT / "mobile" / "pubspec.yaml"
+ANDROID_LOCAL_PROPS_FILE = ROOT / "mobile" / "android" / "local.properties"
+SITE_INDEX_FILE = ROOT / "site" / "index.html"
 
 REPO_URL = "https://github.com/qover12/qing"
 MAX_NOTES_CHARS = 16000
@@ -94,6 +96,29 @@ def check_multi_platform_versions(tag: str, nums: tuple[int, int, int]) -> list[
             )
     else:
         errors.append("缺少 mobile/pubspec.yaml，无法校验 Android 版本号")
+
+    # 本地开发环境存在 local.properties 时，拦住过期的 flutter.versionName 缓存，避免本地打错版本号。
+    if ANDROID_LOCAL_PROPS_FILE.is_file():
+        lp_text = ANDROID_LOCAL_PROPS_FILE.read_text(encoding="utf-8", errors="replace")
+        m = re.search(r"^\s*flutter\.versionName\s*=\s*([^\s#]+)", lp_text, re.M)
+        if m:
+            got = m.group(1).strip().lstrip("vV")
+            got_base = got.split("-", 1)[0]
+            if got_base != ver_plain:
+                errors.append(
+                    f"mobile/android/local.properties 的 flutter.versionName 为 {got!r}，"
+                    f"与 {tag} 期望的 {ver_plain!r} 不一致（请同步或运行 scripts/build-android-apk.ps1）"
+                )
+
+    if SITE_INDEX_FILE.is_file():
+        site_text = SITE_INDEX_FILE.read_text(encoding="utf-8", errors="replace")
+        m = re.search(r'id="navVersion"[^>]*>\s*(v?[0-9]+\.[0-9]+\.[0-9]+(?:-[0-9A-Za-z.-]+)?)\s*<', site_text)
+        if m:
+            got_site = m.group(1).strip()
+            if got_site != tag:
+                errors.append(
+                    f"site/index.html 的默认版本号为 {got_site!r}，与 {tag} 不一致"
+                )
 
     return errors
 
