@@ -269,6 +269,12 @@ type Flow struct {
 	rewriteTargetHost   string
 	rewriteHostOverride string
 	rewriteHostLocked   bool
+
+	// IsGRPC / GRPCStatus / GRPCMessage 在 Summary 与 ArchiveSummary 中派生，
+	// 供抓包列表筛选、协议列标识与详情页顶栏徽标直接使用。
+	IsGRPC      bool   `json:"isGrpc,omitempty"`
+	GRPCStatus  string `json:"grpcStatus,omitempty"`
+	GRPCMessage string `json:"grpcMessage,omitempty"`
 }
 
 // Summary 返回不含 Body 的轻量副本，供列表展示，显著降低传输与渲染压力。
@@ -286,6 +292,28 @@ func truncateSummaryHeader(v string, maxBytes int) string {
 	return v[:maxBytes]
 }
 
+func fillGRPCSummaryFields(c *Flow, src *Flow) {
+	if c == nil || src == nil {
+		return
+	}
+	reqCT := c.ReqContentType
+	if reqCT == "" {
+		reqCT = headerValue(src.ReqHeaders, "Content-Type")
+	}
+	respCT := c.RespContentType
+	if respCT == "" {
+		respCT = headerValue(src.RespHeaders, "Content-Type")
+	}
+	c.IsGRPC = IsGRPCContentType(reqCT) || IsGRPCContentType(respCT)
+	st, msg := ExtractGRPCStatus(src.RespTrailers, src.RespHeaders)
+	if st != "" {
+		c.GRPCStatus = st
+	}
+	if msg != "" {
+		c.GRPCMessage = truncateSummaryHeader(msg, 256)
+	}
+}
+
 func (f *Flow) Summary() *Flow {
 	c := *f
 	// 列表里不带头，但「请求体是不是图片/二进制」与自定义头列（Cookie / Server）
@@ -293,6 +321,7 @@ func (f *Flow) Summary() *Flow {
 	c.ReqContentType = headerValue(f.ReqHeaders, "Content-Type")
 	c.ReqCookie = truncateSummaryHeader(headerValue(f.ReqHeaders, "Cookie"), 512)
 	c.RespServer = truncateSummaryHeader(headerValue(f.RespHeaders, "Server"), 256)
+	fillGRPCSummaryFields(&c, f)
 	c.ReqHeaders = nil
 	c.RespHeaders = nil
 	c.ReqBody = ""
@@ -315,6 +344,7 @@ func (f *Flow) ArchiveSummary() *Flow {
 	c.ReqContentType = headerValue(f.ReqHeaders, "Content-Type")
 	c.ReqCookie = truncateSummaryHeader(headerValue(f.ReqHeaders, "Cookie"), 512)
 	c.RespServer = truncateSummaryHeader(headerValue(f.RespHeaders, "Server"), 256)
+	fillGRPCSummaryFields(&c, f)
 	c.ReqBody = ""
 	c.ReqBodyRawB64 = ""
 	c.RespBody = ""

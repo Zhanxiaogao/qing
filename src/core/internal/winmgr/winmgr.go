@@ -79,6 +79,10 @@ type Config struct {
 	// MainGeom 主窗几何提供者，是无记忆开窗「居中于主窗」的计算基准；
 	// nil 或返回 false 时视为主窗几何未知（新窗落在原点，见 defaultGeom）。
 	MainGeom func() (shellgeom.Geom, bool)
+	// WorkArea 显示器可用工作区提供者（逻辑点坐标）：pointValid=true 时返回包含
+	// (x,y) 的显示器工作区（不在任何屏幕内则回退主屏工作区）；pointValid=false 时
+	// 返回主窗所在屏（或主屏）工作区。nil 或返回 false 时退化为无工作区边界约束。
+	WorkArea func(x, y int32, pointValid bool) (shellgeom.WorkArea, bool)
 	// HiddenLimit 是隐藏 LRU 缓存容量，与 Windows 壳 childHiddenLimit 同义
 	// 。
 	// 0 或负值取默认 1。
@@ -91,6 +95,7 @@ type Manager struct {
 	platform    Platform
 	geom        GeomStore
 	mainGeom    func() (shellgeom.Geom, bool)
+	workArea    func(x, y int32, pointValid bool) (shellgeom.WorkArea, bool)
 	hiddenLimit int
 	// windows 是活窗登记表：多实例窗口按 id 隔离（key.ID 即实例 id），
 	// 单实例窗口 key.ID 恒为空。
@@ -129,10 +134,15 @@ func New(cfg Config) *Manager {
 	if mainGeom == nil {
 		mainGeom = func() (shellgeom.Geom, bool) { return shellgeom.Geom{}, false }
 	}
+	workArea := cfg.WorkArea
+	if workArea == nil {
+		workArea = func(int32, int32, bool) (shellgeom.WorkArea, bool) { return shellgeom.WorkArea{}, false }
+	}
 	return &Manager{
 		platform:    cfg.Platform,
 		geom:        geom,
 		mainGeom:    mainGeom,
+		workArea:    workArea,
 		hiddenLimit: limit,
 		windows:     map[winKey]*windowState{},
 	}
@@ -166,11 +176,35 @@ func (m *Manager) Open(name, id string) bool {
 }
 
 // createLocked 是「新建并登记」决策：先查几何记忆，无记忆则按 Spec 默认尺寸
-// 居中于主窗；平台 Show 成功才登记（失败不产生半开状态）。
+// （受目标屏工作区 90% 封顶与最小尺寸保底）居中于主窗；有记忆时按目标屏工作区
+// 执行出屏/超屏自愈与最小尺寸（MinW×MinH）保底抬升，介于最小与默认之间的用户
+// 自定义尺寸原样保留；平台 Show 成功才登记（失败不产生半开状态）。
 func (m *Manager) createLocked(spec shellapi.Spec, key winKey) bool {
-	g, ok := m.geom.Load(spec.GeomKeyFor(key.id))
-	if !ok {
-		g = m.defaultGeomLocked(spec)
+	minW, minH := spec.MinSize()
+	geomKey := spec.GeomKeyFor(key.id)
+	mainWork, _ := m.workArea(0, 0, false)
+
+	var g shellgeom.Geom
+	saved, ok := m.geom.Load(geomKey)
+	if !ok || !saved.Valid() {
+		g = m.defaultGeomLocked(spec, mainWork)
+	} else {
+		savedWork, hasSavedWork := m.workArea(saved.X, saved.Y, true)
+		if !hasSavedWork {
+			savedWork = mainWork
+		}
+		resolved, usedSaved, persist := shellgeom.ResolveWindowGeom(
+			saved, true, spec.DefaultW, spec.DefaultH, minW, minH, 96, savedWork,
+		)
+		if !usedSaved {
+			g = m.defaultGeomLocked(spec, mainWork)
+			m.geom.Save(geomKey, g)
+		} else {
+			g = resolved
+			if persist {
+				m.geom.Save(geomKey, g)
+			}
+		}
 	}
 	req := ShowRequest{Name: spec.Name, ID: key.id, Path: spec.PathFor(key.id), Geom: g}
 	if !m.platform.Show(req) {
@@ -180,15 +214,23 @@ func (m *Manager) createLocked(spec shellapi.Spec, key winKey) bool {
 	return true
 }
 
-// defaultGeomLocked 计算无记忆时的默认开窗几何：Spec 默认尺寸居中于主窗。
-// 主窗几何未知（provider 返回 false 或宽高非法）时落原点——适配层的
-// MainGeom 应总能给出可用值（如主窗未显示完可给默认 1440×900 居中值）。
-func (m *Manager) defaultGeomLocked(spec shellapi.Spec) shellgeom.Geom {
-	g := shellgeom.Geom{W: spec.DefaultW, H: spec.DefaultH}
+// defaultGeomLocked 计算无记忆时的默认开窗几何：按工作区 90% 封顶与最小尺寸保底
+// 计算目标尺寸，优先居中于主窗（并夹回工作区），主窗几何未知时居中于工作区或落原点。
+func (m *Manager) defaultGeomLocked(spec shellapi.Spec, work shellgeom.WorkArea) shellgeom.Geom {
+	minW, minH := spec.MinSize()
+	targetW, targetH := shellgeom.TargetWindowSize(spec.DefaultW, spec.DefaultH, minW, minH, 96, work)
+	g := shellgeom.Geom{W: targetW, H: targetH}
 	main, ok := m.mainGeom()
 	if ok && main.W > 0 && main.H > 0 {
 		g.X = main.X + (main.W-g.W)/2
 		g.Y = main.Y + (main.H-g.H)/2
+		if work.Valid() {
+			g.X, g.Y = shellgeom.ClampPositionToWorkArea(g.X, g.Y, g.W, g.H, work)
+		}
+		return g
+	}
+	if work.Valid() {
+		g.X, g.Y = shellgeom.CenterInWorkArea(g.W, g.H, work)
 	}
 	return g
 }

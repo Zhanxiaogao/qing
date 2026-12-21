@@ -383,6 +383,9 @@ func wildcardMatchURL(pattern, rawURL string) bool {
 
 // matchExtRules 返回命中当前流+阶段的所有规则（按列表顺序：用户规则在前，AI 独立规则在后）。
 func (s *Server) matchExtRules(kind string, f *Flow, phase string) []*ExtRule {
+	if f != nil && f.Hidden {
+		return nil
+	}
 	s.ensureOrigin(f)
 	var out []*ExtRule
 	for _, r := range s.snapshotExtRules() {
@@ -455,6 +458,9 @@ func (s *Server) HasScriptRule(f *Flow, phase string) bool {
 // ⚠ 这里**不再有 goroutine**：改向是转发本身的一部分，必须同步完成。
 // 也因此本函数**可以**写 `f.*`（旧注释里「绝不碰 Flow」的约束随语义一起作废）。
 func (s *Server) ApplyMirror(f *Flow, rawBody []byte) *mirrorTarget {
+	if f != nil && f.Hidden {
+		return nil
+	}
 	t := s.MirrorTargetFor(f)
 	if t == nil || t.URL == nil {
 		return nil
@@ -526,6 +532,9 @@ type scriptWire struct {
 // 所以一旦脚本回传了 body，就记一条 Notes 明确告诉用户「改是改了、但没生效」——
 // 静默忽略是最坏的选择（用户会以为脚本写错了）。
 func (s *Server) ApplyScriptRequest(f *Flow, req *nethttp.Request, body []byte, bodyComplete bool) []byte {
+	if f != nil && f.Hidden {
+		return body
+	}
 	rules := s.matchExtRules(ExtKindScript, f, phaseRequest)
 	if len(rules) == 0 {
 		return body
@@ -588,6 +597,9 @@ func (s *Server) ApplyScriptRequest(f *Flow, req *nethttp.Request, body []byte, 
 // ApplyScriptResponse 在响应写出前执行命中响应阶段的脚本。
 // 返回（可能被改写的）响应体。
 func (s *Server) ApplyScriptResponse(f *Flow, resp *nethttp.Response, body []byte) []byte {
+	if f != nil && f.Hidden {
+		return body
+	}
 	rules := s.matchExtRules(ExtKindScript, f, phaseResponse)
 	if len(rules) == 0 {
 		return body

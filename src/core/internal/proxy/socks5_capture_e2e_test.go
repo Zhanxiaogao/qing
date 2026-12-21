@@ -176,6 +176,7 @@ func decodeB64(s string) string {
 }
 
 func TestSinglePortMux_HTTPProxy(t *testing.T) {
+	testutil.RequireWildcardBind(t)
 	lan := localNonLoopbackIP()
 	if lan == "" {
 		t.Skip("没有非回环网卡，无法验证 HTTP 代理路径（本地目标会被 isLocalHost 豁免）")

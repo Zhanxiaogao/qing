@@ -269,8 +269,13 @@ func (s *Server) Replay(spec ReplaySpec) (*Flow, error) {
 
 	start := time.Now()
 	proto := strings.TrimSpace(spec.Protocol)
+	isGRPCReplay := IsGRPCContentType(headerValue(spec.Headers, "Content-Type"))
 	if proto == "" {
-		proto = "HTTP/1.1"
+		if isGRPCReplay {
+			proto = "HTTP/2"
+		} else {
+			proto = "HTTP/1.1"
+		}
 	}
 
 	f := &Flow{
@@ -361,6 +366,11 @@ func (s *Server) Replay(spec ReplaySpec) (*Flow, error) {
 	}
 	// 逐跳头必须剥掉（复用转发路径同一套，语义一致）；重放不做 ws 升级，keepUpgrade=false
 	sanitizeRequestHeaders(hdr, false)
+	if isGRPCReplay || strings.EqualFold(proto, "HTTP/2") || strings.EqualFold(proto, "h2") {
+		if isGRPCReplay {
+			hdr.Set("Te", "trailers")
+		}
+	}
 	// Content-Length 由 Go 按实际 body 重算 —— 原始头里的长度可能来自被截断的捕获体
 	hdr.Del("Content-Length")
 	// 例外：Body 被 maxBodyCapture 截断过的会话，重放出去的体跟当初不是同一个长度，

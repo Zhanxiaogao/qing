@@ -19,9 +19,6 @@ import (
 )
 
 const (
-	rewriteWinW = 980
-	rewriteWinH = 680
-
 	rewritePosSaveInterval = 1500 * time.Millisecond
 )
 
@@ -36,7 +33,9 @@ const rewriteWinName = "rewrite-window"
 
 // loadRewriteWinRect 读取上次记住的窗口位置；读不到时返回「默认尺寸居中」。
 func loadRewriteWinRect(mainHwnd uintptr) (winRect, bool) {
-	g, ok := loadChildGeom(rewriteWinName, rewriteWinW, rewriteWinH, mainHwnd)
+	w, h := childDefaultSize("openRewriteWindow")
+	minW, minH := childMinSize("openRewriteWindow")
+	g, ok := loadChildGeom(rewriteWinName, w, h, minW, minH, mainHwnd)
 	return winRect{Left: g.X, Top: g.Y, Right: g.X + g.W, Bottom: g.Y + g.H}, ok
 }
 
@@ -88,6 +87,9 @@ func createRewriteWindow(mainHwnd uintptr, uiURL string, dark bool) {
 		rw.Destroy()
 		return
 	}
+
+	minW, minH := childMinSize("openRewriteWindow")
+	setWindowMinSize(hwnd, minW, minH)
 
 	// 摆好位置（读不到记忆时 loadRewriteWinRect 已给出「默认尺寸居中」的几何）。
 	r, _ := loadRewriteWinRect(mainHwnd)

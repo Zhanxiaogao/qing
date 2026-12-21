@@ -129,6 +129,7 @@ func main() {
 	mgr := winmgr.New(winmgr.Config{
 		Platform:    platform,
 		MainGeom:    platform.mainGeometry,
+		WorkArea:    platform.workAreaForPoint,
 		HiddenLimit: 1,
 	})
 	platform.setSinks(mgr.Close, mgr.Remember)
@@ -152,6 +153,10 @@ func main() {
 	})
 	app.Event.OnApplicationEvent(events.Mac.ApplicationDidFinishLaunching, func(_ *application.ApplicationEvent) {
 		sysproc.SetNativeIconMainThreadRunner(application.InvokeSync)
+		go platform.syncMainWindowOnLaunch()
+	})
+	app.Event.OnApplicationEvent(events.Mac.ApplicationDidChangeScreenParameters, func(_ *application.ApplicationEvent) {
+		go platform.syncAllWindowsConstraints()
 	})
 	app.Event.OnApplicationEvent(events.Mac.ApplicationShouldHandleReopen, func(_ *application.ApplicationEvent) {
 		go platform.reopenMainWindow()

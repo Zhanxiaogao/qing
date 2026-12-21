@@ -18,11 +18,6 @@ import (
 	webview "github.com/webview/webview_go"
 )
 
-const (
-	bpEditWinW = 720
-	bpEditWinH = 560
-)
-
 var (
 	bpEditMu   sync.Mutex
 	bpEditWins = map[string]*childWin{}
@@ -47,8 +42,9 @@ func openBreakpointEditWindow(mainWin webview.WebView, mainHwnd uintptr, uiURL, 
 	// （定板）：编辑窗同样关闭即销毁 —— 隐藏复用会让页面停在保存前的表单，
 	// 重开后按保存会新增一条重复断点（与重写详情同一根因）。
 	c.destroyOnClose = true
+	w, h := childDefaultSize("openBreakpointEditWindow")
 	return c.open(mainWin, mainHwnd, uiURL, path,
-		title, bpEditWinW, bpEditWinH, dark)
+		title, w, h, dark)
 }
 
 // bpEditChildWin 取（或创建）该 key 对应的子窗状态。
@@ -57,7 +53,7 @@ func bpEditChildWin(key string) *childWin {
 	defer bpEditMu.Unlock()
 	c := bpEditWins[key]
 	if c == nil {
-		c = &childWin{posName: "bpedit-" + key}
+		c = &childWin{posName: "bpedit-" + key, specName: "openBreakpointEditWindow"}
 		bpEditWins[key] = c
 	}
 	return c

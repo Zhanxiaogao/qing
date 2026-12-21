@@ -111,6 +111,12 @@ func bindAllWindowOpeners(v, mainWin webview.WebView, mainHwnd uintptr, uiURL st
 	v.Bind("openShortcutsWindow", func() bool {
 		return openShortcutsWindow(resolveMain(), mainHwnd, uiURL, darkNow())
 	})
+	v.Bind("openGrpcWindow", func() bool {
+		return openGrpcWindow(resolveMain(), mainHwnd, uiURL, darkNow())
+	})
+	v.Bind("openProtobufWindow", func() bool {
+		return openProtobufWindow(resolveMain(), mainHwnd, uiURL, darkNow())
+	})
 	v.Bind("activateBreakpointExec", func() bool {
 		if activateBreakpointExec() {
 			return true

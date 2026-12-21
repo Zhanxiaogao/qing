@@ -314,7 +314,7 @@ func (s *Server) handleH2Connect(w http.ResponseWriter, r *http.Request) {
 
 	sc := newH2StreamConn(r, w)
 	defer sc.Close()
-	s.ServeTunnel(sc, host, port, pkg, proxyProto, dec.Bypass)
+	s.serveTunnelWithLocalApp(sc, host, port, pkg, proxyProto, dec.Bypass, dec.LocalApp)
 }
 
 // ---- h2StreamConn：把一条 HTTP/2 stream（r.Body + ResponseWriter）适配为支持 ReadDeadline 的 net.Conn ----
@@ -340,8 +340,10 @@ type h2StreamConn struct {
 	readDL     time.Time
 	deadlineCh chan struct{}
 
-	wmu    sync.Mutex
-	closed atomic.Bool
+	wmu       sync.Mutex
+	closed    atomic.Bool
+	done      chan struct{}
+	closeOnce sync.Once
 }
 
 type h2StaticAddr string
@@ -364,6 +366,7 @@ func newH2StreamConn(r *http.Request, w http.ResponseWriter) *h2StreamConn {
 		remoteAddr: h2StaticAddr(r.RemoteAddr),
 		readCh:     make(chan h2ReadChunk, 8),
 		deadlineCh: make(chan struct{}, 1),
+		done:       make(chan struct{}),
 	}
 	go sc.readPump()
 	return sc
@@ -377,10 +380,20 @@ func (c *h2StreamConn) readPump() {
 		if n > 0 {
 			cp := make([]byte, n)
 			copy(cp, tmp[:n])
-			c.readCh <- h2ReadChunk{data: cp}
+			select {
+			case c.readCh <- h2ReadChunk{data: cp}:
+			case <-c.done:
+				return
+			case <-c.ctx.Done():
+				return
+			}
 		}
 		if err != nil {
-			c.readCh <- h2ReadChunk{err: err}
+			select {
+			case c.readCh <- h2ReadChunk{err: err}:
+			case <-c.done:
+			case <-c.ctx.Done():
+			}
 			return
 		}
 	}
@@ -464,6 +477,11 @@ func (c *h2StreamConn) Close() error {
 	if c.closed.Swap(true) {
 		return nil
 	}
+	c.closeOnce.Do(func() {
+		if c.done != nil {
+			close(c.done)
+		}
+	})
 	_ = c.r.Close()
 	c.notifyDeadline()
 	return nil

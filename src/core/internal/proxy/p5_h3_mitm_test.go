@@ -70,7 +70,7 @@ func TestP5_HTTP3_MITM_DecryptAndH2Fallback(t *testing.T) {
 			NextProtos: []string{http3.NextProtoH3},
 		},
 		Dial: func(ctx context.Context, _ string, tlsCfg *tls.Config, cfg *quic.Config) (*quic.Conn, error) {
-			return quic.DialAddr(ctx, mitmUDPAddr, tlsCfg, cfg)
+			return dialLoopbackQUIC(t, ctx, mitmUDPAddr, tlsCfg, cfg)
 		},
 	}
 	defer h3ClientTr.Close()
@@ -167,7 +167,7 @@ func TestP5_HTTP3_TrueH3Upstream(t *testing.T) {
 			NextProtos: []string{http3.NextProtoH3},
 		},
 		Dial: func(ctx context.Context, _ string, tlsCfg *tls.Config, cfg *quic.Config) (*quic.Conn, error) {
-			return quic.DialAddr(ctx, mitmPC.LocalAddr().String(), tlsCfg, cfg)
+			return dialLoopbackQUIC(t, ctx, mitmPC.LocalAddr().String(), tlsCfg, cfg)
 		},
 	}
 	defer clientTr.Close()
@@ -185,4 +185,30 @@ func TestP5_HTTP3_TrueH3Upstream(t *testing.T) {
 	if string(b) != "true-h3-upstream:HTTP/3.0" {
 		t.Fatalf("expected true-h3-upstream:HTTP/3.0, got %q", string(b))
 	}
+}
+
+// dialLoopbackQUIC 使用显式 127.0.0.1:0 UDP socket 发起 QUIC 拨号，
+// 避免 quic.DialAddr 内部绑定 0.0.0.0:0 在 Windows 本地跑 go test 时反复触发防火墙弹窗。
+func dialLoopbackQUIC(t *testing.T, ctx context.Context, addr string, tlsCfg *tls.Config, cfg *quic.Config) (*quic.Conn, error) {
+	t.Helper()
+	udpAddr, err := net.ResolveUDPAddr("udp", addr)
+	if err != nil {
+		return nil, err
+	}
+	pc, err := net.ListenPacket("udp", "127.0.0.1:0")
+	if err != nil {
+		return nil, err
+	}
+	tr := &quic.Transport{Conn: pc}
+	conn, err := tr.Dial(ctx, udpAddr, tlsCfg, cfg)
+	if err != nil {
+		_ = tr.Close()
+		_ = pc.Close()
+		return nil, err
+	}
+	t.Cleanup(func() {
+		_ = tr.Close()
+		_ = pc.Close()
+	})
+	return conn, nil
 }

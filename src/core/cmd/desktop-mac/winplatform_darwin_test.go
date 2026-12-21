@@ -203,30 +203,68 @@ func TestChildWindowOptionsMultiInstanceName(t *testing.T) {
 	}
 }
 
-// 最小尺寸（工单 #13）：窗口不可缩到荒谬尺寸，阈值与 shellgeom.Valid 的拒收
-// 阈值同源（旧 Windows 壳 loadWinGeom 的 400×300）。
+// 最小尺寸：按 shellapi 三档真源（主窗 760×540、常规子窗 640×480、极简子窗 440×380）。
 func TestChildWindowOptionsMinSize(t *testing.T) {
-	req := winmgr.ShowRequest{
+	reqStd := winmgr.ShowRequest{
 		Name: "openSettingsWindow",
 		Path: "/settings",
 		Geom: shellgeom.Geom{X: 0, Y: 0, W: 800, H: 600},
 	}
-	opts := childWindowOptions(req, shellapi.Spec{Name: "openSettingsWindow"}, "127.0.0.1:9001", "BRIDGE_JS", "dark")
-	if opts.MinWidth != 400 || opts.MinHeight != 300 {
-		t.Errorf("最小尺寸 = %dx%d, want 400x300（与 shellgeom.Valid 阈值一致）", opts.MinWidth, opts.MinHeight)
+	optsStd := childWindowOptions(reqStd, shellapi.Spec{Name: "openSettingsWindow"}, "127.0.0.1:9001", "BRIDGE_JS", "dark")
+	if optsStd.MinWidth != int(shellapi.MinChildStandardW) || optsStd.MinHeight != int(shellapi.MinChildStandardH) {
+		t.Errorf("常规子窗最小尺寸 = %dx%d, want %dx%d", optsStd.MinWidth, optsStd.MinHeight, shellapi.MinChildStandardW, shellapi.MinChildStandardH)
+	}
+
+	reqCompact := winmgr.ShowRequest{
+		Name: "openQRWindow",
+		Path: "/qr",
+		Geom: shellgeom.Geom{X: 0, Y: 0, W: 720, H: 560},
+	}
+	specQR, _ := shellapi.ByName("openQRWindow")
+	optsCompact := childWindowOptions(reqCompact, specQR, "127.0.0.1:9001", "BRIDGE_JS", "dark")
+	if optsCompact.MinWidth != int(shellapi.MinChildCompactW) || optsCompact.MinHeight != int(shellapi.MinChildCompactH) {
+		t.Errorf("极简子窗最小尺寸 = %dx%d, want %dx%d", optsCompact.MinWidth, optsCompact.MinHeight, shellapi.MinChildCompactW, shellapi.MinChildCompactH)
+	}
+
+	// 小屏工作区动态 90% 封顶（如 600×500 → 540×450）。
+	tinyWork := shellgeom.WorkArea{Left: 0, Top: 25, Right: 600, Bottom: 525}
+	optsTiny := childWindowOptionsWithWorkArea(reqStd, shellapi.Spec{Name: "openSettingsWindow"}, "127.0.0.1:9001", "BRIDGE_JS", "dark", tinyWork)
+	if optsTiny.MinWidth != 540 || optsTiny.MinHeight != 450 {
+		t.Errorf("小屏子窗动态最小尺寸 = %dx%d, want 540x450", optsTiny.MinWidth, optsTiny.MinHeight)
 	}
 }
 
 func TestMainWindowOptionsMinSize(t *testing.T) {
 	g := shellgeom.Geom{X: 0, Y: 0, W: 1280, H: 800}
 	opts := mainWindowOptions("127.0.0.1:9001", "BRIDGE_JS", g, true, "dark")
-	if opts.MinWidth != 400 || opts.MinHeight != 300 {
-		t.Errorf("主窗最小尺寸 = %dx%d, want 400x300", opts.MinWidth, opts.MinHeight)
+	if opts.MinWidth != int(shellapi.MinMainW) || opts.MinHeight != int(shellapi.MinMainH) {
+		t.Errorf("主窗最小尺寸 = %dx%d, want %dx%d", opts.MinWidth, opts.MinHeight, shellapi.MinMainW, shellapi.MinMainH)
 	}
-	// 无几何记忆的默认分支同样要有最小尺寸。
+	// 无几何记忆的默认分支同样要有主窗最小尺寸。
 	opts2 := mainWindowOptions("127.0.0.1:9001", "BRIDGE_JS", shellgeom.Geom{}, false, "dark")
-	if opts2.MinWidth != 400 || opts2.MinHeight != 300 {
-		t.Errorf("主窗默认分支最小尺寸 = %dx%d, want 400x300", opts2.MinWidth, opts2.MinHeight)
+	if opts2.MinWidth != int(shellapi.MinMainW) || opts2.MinHeight != int(shellapi.MinMainH) {
+		t.Errorf("主窗默认分支最小尺寸 = %dx%d, want %dx%d", opts2.MinWidth, opts2.MinHeight, shellapi.MinMainW, shellapi.MinMainH)
+	}
+	// 历史记忆小于主窗最小尺寸时自动抬升至 760×540。
+	small := shellgeom.Geom{X: 20, Y: 30, W: 600, H: 400}
+	optsSmall := mainWindowOptions("127.0.0.1:9001", "BRIDGE_JS", small, true, "dark")
+	if optsSmall.Width != int(shellapi.MinMainW) || optsSmall.Height != int(shellapi.MinMainH) {
+		t.Errorf("小记忆主窗尺寸 = %dx%d, want 抬升至 %dx%d", optsSmall.Width, optsSmall.Height, shellapi.MinMainW, shellapi.MinMainH)
+	}
+	// 小屏工作区（1280×720，可见工作区 1280×660）：无记忆默认 1440×900 封顶到 90% = 1152×594 并居中。
+	smallWork := shellgeom.WorkArea{Left: 0, Top: 25, Right: 1280, Bottom: 685}
+	optsCap := mainWindowOptionsWithWorkArea("127.0.0.1:9001", "BRIDGE_JS", shellgeom.Geom{}, false, "dark", smallWork)
+	if optsCap.Width != 1152 || optsCap.Height != 594 {
+		t.Errorf("小屏主窗默认封顶尺寸 = %dx%d, want 1152x594", optsCap.Width, optsCap.Height)
+	}
+	if optsCap.InitialPosition != application.WindowXY {
+		t.Errorf("有工作区居中时 InitialPosition = %d, want WindowXY", optsCap.InitialPosition)
+	}
+	// 出屏记忆自愈为工作区内居中默认。
+	off := shellgeom.Geom{X: 3000, Y: 100, W: 1000, H: 600}
+	optsOff := mainWindowOptionsWithWorkArea("127.0.0.1:9001", "BRIDGE_JS", off, true, "dark", smallWork)
+	if optsOff.Width != 1152 || optsOff.Height != 594 || optsOff.X < 0 || optsOff.Y < 25 {
+		t.Errorf("出屏主窗自愈 = (%d,%d) %dx%d, want 工作区内 1152x594", optsOff.X, optsOff.Y, optsOff.Width, optsOff.Height)
 	}
 }
 

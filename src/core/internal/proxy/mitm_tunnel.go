@@ -919,6 +919,11 @@ func (s *Server) blindTunnelWithPrefix(clientConn net.Conn, host, sni string, pr
 	target := targetHostPort(host, 443)
 	upstream, err := s.dialBranch(opt, target)
 	if err != nil {
+		if silent {
+			// 网关绕行语义是彻底不抓包、不留痕：拨号失败同样不上屏、不计入未捕获计数。
+			diagLog("BRANCH-1a-FAIL", "gateway-bypass-dial-fail host=%s sni=%q err=%v", host, sni, err)
+			return
+		}
 		// 连不上上游也要在列表里留一行 + 原因（用户 定板：
 		// 「拨号失败」属于必须可见的 100% 场景，不能只加未捕获计数）。
 		clientAddr := ""

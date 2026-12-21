@@ -99,6 +99,8 @@
     { "name": "openReverseProxyWindow", "group": "openWindow" },
     { "name": "openUpstreamWindow", "group": "openWindow" },
     { "name": "openShortcutsWindow", "group": "openWindow" },
+    { "name": "openGrpcWindow", "group": "openWindow" },
+    { "name": "openProtobufWindow", "group": "openWindow" },
     { "name": "activateBreakpointExec", "group": "activate" },
     { "name": "activateBreakpointResp", "group": "activate" },
     { "name": "winMinimize", "group": "windowControl" },

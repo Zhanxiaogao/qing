@@ -246,7 +246,7 @@ func main() {
 		// 9001 被占位或被劫持时毫秒级自动顺延至空闲端口，彻底消除双栈分裂与 10 分钟假死。
 		bind, berr := api.StartUIServer(uiListenAddr, true)
 		if berr != nil {
-			r.err = fmt.Errorf("启动 UI 服务失败: %w", berr)
+			r.err = fmt.Errorf("%s", shellT(i18n.KeyShellErrUiStartFail, "err", berr))
 			ch <- r
 			return
 		}

@@ -14,12 +14,7 @@ import (
 	webview "github.com/webview/webview_go"
 )
 
-const (
-	modAssistWinW = 1040
-	modAssistWinH = 700
-)
-
-var modAssistWin = childWin{posName: "modassist-window"}
+var modAssistWin = childWin{posName: "modassist-window", specName: "openModifyAssistWindow"}
 
 func openModifyAssistWindow(mainWin webview.WebView, mainHwnd uintptr, uiURL, sid, title string, dark bool) bool {
 	path := "/modassist"
@@ -29,7 +24,8 @@ func openModifyAssistWindow(mainWin webview.WebView, mainHwnd uintptr, uiURL, si
 	if title == "" {
 		title = shellT(i18n.KeyShellTitleModAssist)
 	}
-	return modAssistWin.open(mainWin, mainHwnd, uiURL, path, title, modAssistWinW, modAssistWinH, dark)
+	w, h := childDefaultSize("openModifyAssistWindow")
+	return modAssistWin.open(mainWin, mainHwnd, uiURL, path, title, w, h, dark)
 }
 
 func closeModifyAssistWindowNow() {

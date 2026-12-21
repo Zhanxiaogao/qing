@@ -23,9 +23,6 @@ import (
 )
 
 const (
-	detailWinW = 1040
-	detailWinH = 720
-
 	detailPosSaveInterval = 1500 * time.Millisecond
 )
 
@@ -40,7 +37,9 @@ const detailWinName = "detail-window"
 
 // loadDetailWinRect 读取上次记住的窗口位置；读不到时返回「默认尺寸居中」。
 func loadDetailWinRect(mainHwnd uintptr) (winRect, bool) {
-	g, ok := loadChildGeom(detailWinName, detailWinW, detailWinH, mainHwnd)
+	w, h := childDefaultSize("openDetailWindow")
+	minW, minH := childMinSize("openDetailWindow")
+	g, ok := loadChildGeom(detailWinName, w, h, minW, minH, mainHwnd)
 	return winRect{Left: g.X, Top: g.Y, Right: g.X + g.W, Bottom: g.Y + g.H}, ok
 }
 
@@ -92,6 +91,9 @@ func createDetailWindow(mainHwnd uintptr, uiURL string, dark bool) {
 		dw.Destroy()
 		return
 	}
+
+	minW, minH := childMinSize("openDetailWindow")
+	setWindowMinSize(hwnd, minW, minH)
 
 	// 摆好位置（读不到记忆时 loadDetailWinRect 已给出「默认尺寸居中」的几何）。
 	r, _ := loadDetailWinRect(mainHwnd)

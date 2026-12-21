@@ -539,7 +539,7 @@ func TestOpenDefaultsToOriginWhenMainGeomUnknown(t *testing.T) {
 	if !mgr.Open("openQRWindow", "") {
 		t.Fatal("Open 应成功")
 	}
-	want := shellgeom.Geom{X: 0, Y: 0, W: 600, H: 500}
+	want := shellgeom.Geom{X: 0, Y: 0, W: shellapi.DefaultChildCompactW, H: shellapi.DefaultChildCompactH}
 	if got := p.actionsOf("show")[0].geom; got != want {
 		t.Errorf("主窗几何未知时开窗几何 = %+v，want 原点默认 %+v", got, want)
 	}
@@ -665,13 +665,12 @@ func TestClosePolicyClassificationOverAllSpecs(t *testing.T) {
 	}
 }
 
-// TestOpenWithMemoryUsesSavedGeometry 开窗决策：有几何记忆用记忆（含 Maximized
-// 透传，Windows showChildWindowAt 的 SW_MAXIMIZE 语义由适配层按该标记执行）。
-// 记忆几何原样使用，不做居中改写。
+// TestOpenWithMemoryUsesSavedGeometry 开窗决策：有几何记忆且不小于新默认值时原样使用
+// （含位置保留，不做居中改写）。
 func TestOpenWithMemoryUsesSavedGeometry(t *testing.T) {
 	p := &fakePlatform{}
 	gs := &fakeGeom{data: map[string]shellgeom.Geom{
-		"settings-window": {X: 11, Y: 22, W: 900, H: 700},
+		"settings-window": {X: 11, Y: 22, W: 1280, H: 820},
 	}}
 	mgr := newTestManager(p, gs, shellgeom.Geom{X: 0, Y: 0, W: 1440, H: 900})
 
@@ -682,9 +681,114 @@ func TestOpenWithMemoryUsesSavedGeometry(t *testing.T) {
 	if len(shows) != 1 {
 		t.Fatalf("应恰好一次 show 动作，实际 %d 次", len(shows))
 	}
-	want := shellgeom.Geom{X: 11, Y: 22, W: 900, H: 700}
+	want := shellgeom.Geom{X: 11, Y: 22, W: 1280, H: 820}
 	if shows[0].geom != want {
 		t.Errorf("有记忆开窗几何 = %+v，want 记忆值 %+v", shows[0].geom, want)
+	}
+}
+
+// TestOpenWithMemoryBetweenMinAndDefaultPreservesSaved 用户把子窗缩到「最小与默认之间」
+// 并关闭后，重开原样保留该尺寸（不强行抬回默认尺寸，不触发无意义回写）。
+func TestOpenWithMemoryBetweenMinAndDefaultPreservesSaved(t *testing.T) {
+	p := &fakePlatform{}
+	gs := &fakeGeom{data: map[string]shellgeom.Geom{
+		"settings-window": {X: 11, Y: 22, W: 900, H: 600},
+		"qr-window":       {X: 30, Y: 40, W: 520, H: 460},
+	}}
+	mgr := newTestManager(p, gs, shellgeom.Geom{X: 0, Y: 0, W: 1440, H: 900})
+
+	if !mgr.Open("openSettingsWindow", "") || !mgr.Open("openQRWindow", "") {
+		t.Fatal("Open 应成功")
+	}
+	shows := p.actionsOf("show")
+	if len(shows) != 2 {
+		t.Fatalf("应有 2 次 show 动作，实际 %d 次", len(shows))
+	}
+	if shows[0].geom != (shellgeom.Geom{X: 11, Y: 22, W: 900, H: 600}) {
+		t.Errorf("settings 区间尺寸应原样保留，got %+v", shows[0].geom)
+	}
+	if shows[1].geom != (shellgeom.Geom{X: 30, Y: 40, W: 520, H: 460}) {
+		t.Errorf("qr 区间尺寸应原样保留，got %+v", shows[1].geom)
+	}
+}
+
+// TestOpenWithSmallMemoryLiftsToMinAndPersists 旧几何记忆宽或高小于最小尺寸（MinW×MinH）时，
+// 保底抬升至最小尺寸（保留更大边、坐标与 Maximized 标记）并回写记忆存储。
+func TestOpenWithSmallMemoryLiftsToMinAndPersists(t *testing.T) {
+	p := &fakePlatform{}
+	gs := &fakeGeom{data: map[string]shellgeom.Geom{
+		"settings-window": {X: 11, Y: 22, W: 500, H: 400},
+		"qr-window":       {X: 30, Y: 40, W: 410, H: 420},
+		"ssl-window":      {X: 5, Y: 6, W: 600, H: 450, Maximized: true},
+	}}
+	mgr := newTestManager(p, gs, shellgeom.Geom{X: 0, Y: 0, W: 1440, H: 900})
+
+	if !mgr.Open("openSettingsWindow", "") {
+		t.Fatal("Open(openSettingsWindow) 应成功")
+	}
+	if !mgr.Open("openQRWindow", "") {
+		t.Fatal("Open(openQRWindow) 应成功")
+	}
+	if !mgr.Open("openSSLWindow", "") {
+		t.Fatal("Open(openSSLWindow) 应成功")
+	}
+
+	shows := p.actionsOf("show")
+	if len(shows) != 3 {
+		t.Fatalf("应有 3 次 show 动作，实际 %d 次", len(shows))
+	}
+	wantSettings := shellgeom.Geom{X: 11, Y: 22, W: shellapi.MinChildStandardW, H: shellapi.MinChildStandardH}
+	if shows[0].geom != wantSettings {
+		t.Errorf("settings 抬升几何 = %+v，want %+v", shows[0].geom, wantSettings)
+	}
+	if saved, _ := gs.Load("settings-window"); saved != wantSettings {
+		t.Errorf("settings 回写记忆 = %+v，want %+v", saved, wantSettings)
+	}
+
+	wantQR := shellgeom.Geom{X: 30, Y: 40, W: shellapi.MinChildCompactW, H: 420}
+	if shows[1].geom != wantQR {
+		t.Errorf("qr 单边抬升几何 = %+v，want %+v", shows[1].geom, wantQR)
+	}
+	if saved, _ := gs.Load("qr-window"); saved != wantQR {
+		t.Errorf("qr 回写记忆 = %+v，want %+v", saved, wantQR)
+	}
+
+	wantSSL := shellgeom.Geom{X: 5, Y: 6, W: shellapi.MinChildStandardW, H: shellapi.MinChildStandardH, Maximized: true}
+	if shows[2].geom != wantSSL {
+		t.Errorf("ssl 抬升且保留 Maximized = %+v，want %+v", shows[2].geom, wantSSL)
+	}
+	if saved, _ := gs.Load("ssl-window"); saved != wantSSL {
+		t.Errorf("ssl 回写记忆 = %+v，want %+v", saved, wantSSL)
+	}
+}
+
+// TestOpenWithWorkAreaHealsOffscreenAndCapsSmallScreen 提供工作区时，出屏记忆自愈为主屏居中，
+// 小屏默认尺寸按工作区 90% 封顶。
+func TestOpenWithWorkAreaHealsOffscreenAndCapsSmallScreen(t *testing.T) {
+	p := &fakePlatform{}
+	work := shellgeom.WorkArea{Left: 0, Top: 25, Right: 1280, Bottom: 720} // 1280x695
+	gs := &fakeGeom{data: map[string]shellgeom.Geom{
+		"settings-window": {X: 3000, Y: 100, W: 900, H: 600}, // 已拔副屏出屏
+	}}
+	mgr := New(Config{
+		Platform: p,
+		Geom:     gs,
+		MainGeom: func() (shellgeom.Geom, bool) { return shellgeom.Geom{X: 60, Y: 40, W: 1152, H: 625}, true },
+		WorkArea: func(int32, int32, bool) (shellgeom.WorkArea, bool) { return work, true },
+	})
+	if !mgr.Open("openSettingsWindow", "") {
+		t.Fatal("Open 应成功")
+	}
+	got := p.actionsOf("show")[0].geom
+	// 1280x695 的 90% 上限为 1152x625：1160x760 封顶到 1152x625。
+	if got.W != 1152 || got.H != 625 {
+		t.Fatalf("小屏自愈尺寸 = %dx%d，want 1152x625", got.W, got.H)
+	}
+	if got.X < work.Left || got.Y < work.Top || got.X+got.W > work.Right || got.Y+got.H > work.Bottom {
+		t.Fatalf("自愈坐标越出工作区: got=%+v work=%+v", got, work)
+	}
+	if saved, _ := gs.Load("settings-window"); saved != got {
+		t.Errorf("出屏自愈应回写记忆: saved=%+v want=%+v", saved, got)
 	}
 }
 
@@ -693,7 +797,7 @@ func TestOpenWithMemoryUsesSavedGeometry(t *testing.T) {
 func TestOpenWithMaximizedMemoryPassesThrough(t *testing.T) {
 	p := &fakePlatform{}
 	gs := &fakeGeom{data: map[string]shellgeom.Geom{
-		"ssl-window": {X: 5, Y: 6, W: 1144, H: 740, Maximized: true},
+		"ssl-window": {X: 5, Y: 6, W: 1200, H: 800, Maximized: true},
 	}}
 	mgr := newTestManager(p, gs, shellgeom.Geom{X: 0, Y: 0, W: 1440, H: 900})
 
@@ -704,7 +808,7 @@ func TestOpenWithMaximizedMemoryPassesThrough(t *testing.T) {
 	if len(shows) != 1 {
 		t.Fatalf("应恰好一次 show 动作，实际 %d 次", len(shows))
 	}
-	want := shellgeom.Geom{X: 5, Y: 6, W: 1144, H: 740, Maximized: true}
+	want := shellgeom.Geom{X: 5, Y: 6, W: 1200, H: 800, Maximized: true}
 	if shows[0].geom != want {
 		t.Errorf("Maximized 记忆 = %+v，want 原样透传 %+v", shows[0].geom, want)
 	}
@@ -763,7 +867,7 @@ func TestOpenUnknownNameReturnsFalse(t *testing.T) {
 
 // TestOpenWithoutMemoryDefaultsCenteredOnMainWindow 开窗决策：无几何记忆时按
 // Spec 默认尺寸居中于主窗（shellapi.Spec 注释契约、工单 #7 AC 第 1 条）。
-// 期望值独立手算：X = 100+(1440-800)/2 = 420，Y = 50+(900-600)/2 = 200。
+// 期望值独立手算：X = 100+(1440-1160)/2 = 240，Y = 50+(900-760)/2 = 120。
 func TestOpenWithoutMemoryDefaultsCenteredOnMainWindow(t *testing.T) {
 	p := &fakePlatform{}
 	mgr := newTestManager(p, &fakeGeom{}, shellgeom.Geom{X: 100, Y: 50, W: 1440, H: 900})
@@ -776,7 +880,7 @@ func TestOpenWithoutMemoryDefaultsCenteredOnMainWindow(t *testing.T) {
 		t.Fatalf("应恰好一次 show 动作，实际 %d 次", len(shows))
 	}
 	c := shows[0]
-	want := shellgeom.Geom{X: 420, Y: 200, W: 800, H: 600}
+	want := shellgeom.Geom{X: 240, Y: 120, W: 1160, H: 760}
 	if c.geom != want {
 		t.Errorf("无记忆开窗几何 = %+v，want 居中于主窗的 %+v", c.geom, want)
 	}

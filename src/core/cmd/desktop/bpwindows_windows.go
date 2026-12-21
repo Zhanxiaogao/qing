@@ -18,33 +18,29 @@ package main
 // 让以后修 bug 时漏改一处。
 
 import (
-	"qing/core/internal/i18n"
 	"log"
 	"sync"
 	"sync/atomic"
 	"time"
 
+	"qing/core/internal/i18n"
+	"qing/core/internal/shellapi"
+
 	webview "github.com/webview/webview_go"
 )
 
 const (
-	breakpointWinW = 980
-	breakpointWinH = 680
-
-	// 执行器要并排显示「被拦请求 tab + 请求头表格」，给得比列表窗口宽一点
-	bpExecWinW = 1020
-	bpExecWinH = 700
-
 	childPosSaveInterval = 1500 * time.Millisecond
 )
 
 // childWin 是一个子窗口的最小状态。
 type childWin struct {
-	mu      sync.Mutex
-	view    webview.WebView
-	hwnd    uintptr
-	shown   int32
-	posName string // 位置记忆文件名（不含 .json），实例化时固定
+	mu       sync.Mutex
+	view     webview.WebView
+	hwnd     uintptr
+	shown    int32
+	posName  string // 位置记忆文件名（不含 .json），实例化时固定
+	specName string // shellapi.Specs 名（用于查最小逻辑尺寸）
 
 	// destroyOnClose：关闭时**不缓存**（直接销毁，下次重开重新加载页面）。
 	// 新增：/bpedit 的「新建」意图窗必须单次使用 —— 隐藏复用会让页面
@@ -56,11 +52,21 @@ type childWin struct {
 	closed         int32 // track() 确认销毁后置 1，供多实例表安全回收
 }
 
+func (c *childWin) minSize(defW, defH int32) (int32, int32) {
+	if c.specName != "" {
+		return childMinSize(c.specName)
+	}
+	if defW > 0 && defH > 0 && defW <= shellapi.DefaultChildCompactW && defH <= shellapi.DefaultChildCompactH {
+		return shellapi.MinChildCompactW, shellapi.MinChildCompactH
+	}
+	return shellapi.MinChildStandardW, shellapi.MinChildStandardH
+}
+
 // loadChildWinRect 读取某个子窗口上次记住的位置；读不到时返回「默认尺寸居中」。
 //
 // 几何的读盘 / 自愈 / 最大化状态一律由 loadChildGeom 负责（见 windowgeom_windows.go）。
-func loadChildWinRect(name string, defW, defH int32, mainHwnd uintptr) (winRect, bool) {
-	g, ok := loadChildGeom(name, defW, defH, mainHwnd)
+func loadChildWinRect(name string, defW, defH, minW, minH int32, mainHwnd uintptr) (winRect, bool) {
+	g, ok := loadChildGeom(name, defW, defH, minW, minH, mainHwnd)
 	return winRect{Left: g.X, Top: g.Y, Right: g.X + g.W, Bottom: g.Y + g.H}, ok
 }
 
@@ -159,8 +165,11 @@ func (c *childWin) createWithMode(mainHwnd uintptr, uiURL, path, title string, w
 		markPrewarmKeepAliveHwnd(hwnd)
 	}
 
+	minW, minH := c.minSize(w, h)
+	setWindowMinSize(hwnd, minW, minH)
+
 	// 摆好位置（读不到记忆时 loadChildWinRect 已给出「默认尺寸居中」的几何）。
-	r, _ := loadChildWinRect(c.posName, w, h, mainHwnd)
+	r, _ := loadChildWinRect(c.posName, w, h, minW, minH, mainHwnd)
 	if c.cascadeOffset != 0 {
 		winW, winH := r.Right-r.Left, r.Bottom-r.Top
 		r.Left += c.cascadeOffset
@@ -345,8 +354,8 @@ func (c *childWin) track() {
 // ---------- 两个窗口实例 ----------
 
 var (
-	bpListWin = childWin{posName: "breakpoint-window"}
-	bpExecWin = childWin{posName: "bpexec-window"}
+	bpListWin = childWin{posName: "breakpoint-window", specName: "openBreakpointWindow"}
+	bpExecWin = childWin{posName: "bpexec-window", specName: "openBreakpointExecWindow"}
 	// bpRespWin 是「断点执行器·响应窗」。
 	//
 	// 为什么要单独一个窗口：原先 /bpexec 把**请求断点**与**响应断点**混在同一条 tab 里，
@@ -354,7 +363,7 @@ var (
 	// 混在一起既容易误操作，页签标题也会在两者间反复跳变
 	// 。
 	// 现在：/bpexec 只管 phase=request，/bpresp 只管 phase=response，各带自己的左侧列表。
-	bpRespWin = childWin{posName: "bpresp-window"}
+	bpRespWin = childWin{posName: "bpresp-window", specName: "openBreakpointRespWindow"}
 
 	bpPrewarmWantReq     int32
 	bpPrewarmWantResp    int32
@@ -434,8 +443,11 @@ func syncBreakpointPrewarm(mainWin webview.WebView, mainHwnd uintptr, uiURL stri
 		})
 	}
 
+	execW, execH := childDefaultSize("openBreakpointExecWindow")
+	respW, respH := childDefaultSize("openBreakpointRespWindow")
+
 	if wantReq {
-		bpExecWin.prewarm(mainWin, mainHwnd, uiURL, "/bpexec", shellT(i18n.KeyShellTitleBpExec), bpExecWinW, bpExecWinH)
+		bpExecWin.prewarm(mainWin, mainHwnd, uiURL, "/bpexec", shellT(i18n.KeyShellTitleBpExec), execW, execH)
 	} else {
 		releaseIfHidden(&bpExecWin)
 	}
@@ -444,11 +456,11 @@ func syncBreakpointPrewarm(mainWin webview.WebView, mainHwnd uintptr, uiURL stri
 		if wantReq {
 			time.AfterFunc(300*time.Millisecond, func() {
 				if atomic.LoadInt32(&bpPrewarmWantResp) != 0 {
-					bpRespWin.prewarm(mainWin, mainHwnd, uiURL, "/bpresp", shellT(i18n.KeyShellTitleBpResp), bpExecWinW, bpExecWinH)
+					bpRespWin.prewarm(mainWin, mainHwnd, uiURL, "/bpresp", shellT(i18n.KeyShellTitleBpResp), respW, respH)
 				}
 			})
 		} else {
-			bpRespWin.prewarm(mainWin, mainHwnd, uiURL, "/bpresp", shellT(i18n.KeyShellTitleBpResp), bpExecWinW, bpExecWinH)
+			bpRespWin.prewarm(mainWin, mainHwnd, uiURL, "/bpresp", shellT(i18n.KeyShellTitleBpResp), respW, respH)
 		}
 	} else {
 		releaseIfHidden(&bpRespWin)
@@ -457,23 +469,26 @@ func syncBreakpointPrewarm(mainWin webview.WebView, mainHwnd uintptr, uiURL stri
 
 // openBreakpointWindow 打开断点列表窗口（管理规则）。
 func openBreakpointWindow(mainWin webview.WebView, mainHwnd uintptr, uiURL string, dark bool) bool {
+	w, h := childDefaultSize("openBreakpointWindow")
 	return bpListWin.open(mainWin, mainHwnd, uiURL, "/breakpoint",
-		shellT(i18n.KeyShellTitleBreakpoint), breakpointWinW, breakpointWinH, dark)
+		shellT(i18n.KeyShellTitleBreakpoint), w, h, dark)
 }
 
 // openBreakpointExecWindow 打开断点执行器·请求窗（处置被拦下的**请求**）。
 //
 // ⚠ ：标题与响应窗区分开（响应去 openBreakpointRespWindow）。
 func openBreakpointExecWindow(mainWin webview.WebView, mainHwnd uintptr, uiURL string, dark bool) bool {
+	w, h := childDefaultSize("openBreakpointExecWindow")
 	return bpExecWin.open(mainWin, mainHwnd, uiURL, "/bpexec",
-		shellT(i18n.KeyShellTitleBpExec), bpExecWinW, bpExecWinH, dark)
+		shellT(i18n.KeyShellTitleBpExec), w, h, dark)
 }
 
 // openBreakpointRespWindow 打开断点执行器·响应窗（处置被拦下的**响应**）。
 // 已存在则激活置前；位置记忆存 %APPDATA%\qing\bpresp-window.json。
 func openBreakpointRespWindow(mainWin webview.WebView, mainHwnd uintptr, uiURL string, dark bool) bool {
+	w, h := childDefaultSize("openBreakpointRespWindow")
 	return bpRespWin.open(mainWin, mainHwnd, uiURL, "/bpresp",
-		shellT(i18n.KeyShellTitleBpResp), bpExecWinW, bpExecWinH, dark)
+		shellT(i18n.KeyShellTitleBpResp), w, h, dark)
 }
 
 // closeBreakpointWindowsNow 在主窗口关闭时带走两个断点窗口
@@ -488,15 +503,13 @@ func closeBreakpointWindowsNow() {
 //
 // 见 SPEC/ref §9
 // 复用同一个 childWin：生命周期逻辑完全一样，抄一遍只会让以后修 bug 时漏改一处。
-const gatewayWinW = 980
-const gatewayWinH = 680
-
-var gwListWin = childWin{posName: "gateway-window"}
+var gwListWin = childWin{posName: "gateway-window", specName: "openGatewayWindow"}
 
 // openGatewayWindow 打开网关列表窗口（管理流量控制规则）。
 func openGatewayWindow(mainWin webview.WebView, mainHwnd uintptr, uiURL string, dark bool) bool {
+	w, h := childDefaultSize("openGatewayWindow")
 	return gwListWin.open(mainWin, mainHwnd, uiURL, "/gateway",
-		shellT(i18n.KeyShellTitleGateway), gatewayWinW, gatewayWinH, dark)
+		shellT(i18n.KeyShellTitleGateway), w, h, dark)
 }
 
 // closeGatewayWindowNow 在主窗口关闭时带走网关窗口（与断点窗口同理：不设 owner 就得手动关）。
@@ -517,18 +530,14 @@ func activateBreakpointResp() bool {
 
 // ---------- 二维码窗口----------
 //
-// 独立的 Flutter 子窗口「二维码」，600×500（§r5_qr 截图）。尺寸按实测写死，位置记忆
-// 复用 childWin（存 %APPDATA%\qing\qr-window.json）。
-const (
-	qrWinW = 600
-	qrWinH = 500
-)
-
-var qrWin = childWin{posName: "qr-window"}
+// 独立的二维码子窗口，默认逻辑尺寸由 shellapi.Specs 统一维护（紧凑档），
+// 位置记忆复用 childWin（存 %APPDATA%\qing\qr-window.json）。
+var qrWin = childWin{posName: "qr-window", specName: "openQRWindow"}
 
 // openQRWindow 打开二维码窗口；已存在则激活置前（内容靠 localStorage 信号 + storage 事件同步）。
 func openQRWindow(mainWin webview.WebView, mainHwnd uintptr, uiURL string, dark bool) bool {
-	return qrWin.open(mainWin, mainHwnd, uiURL, "/qr", shellT(i18n.KeyShellTitleQr), qrWinW, qrWinH, dark)
+	w, h := childDefaultSize("openQRWindow")
+	return qrWin.open(mainWin, mainHwnd, uiURL, "/qr", shellT(i18n.KeyShellTitleQr), w, h, dark)
 }
 
 // closeQRWindowNow 在主窗口关闭时带走二维码窗口（不设 owner 就得手动关，理由同断点/网关窗口）。

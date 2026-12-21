@@ -19,7 +19,6 @@ import (
 	"testing"
 	"time"
 
-	"github.com/quic-go/quic-go"
 	"github.com/quic-go/quic-go/http3"
 	"golang.org/x/net/http2"
 
@@ -758,7 +757,7 @@ func TestAutoBypass_H3QUICInterop(t *testing.T) {
 
 	ctx1, cancel1 := context.WithTimeout(context.Background(), 2*time.Second)
 	defer cancel1()
-	if c, derr := quic.DialAddr(ctx1, pc1.LocalAddr().String(), &tls.Config{
+	if c, derr := dialLoopbackQUIC(t, ctx1, pc1.LocalAddr().String(), &tls.Config{
 		InsecureSkipVerify: true,
 		ServerName:         "a3.h3skip.test",
 		NextProtos:         []string{http3.NextProtoH3},
@@ -788,7 +787,7 @@ func TestAutoBypass_H3QUICInterop(t *testing.T) {
 	emptyPool := x509.NewCertPool()
 	ctx2, cancel2 := context.WithTimeout(context.Background(), 2*time.Second)
 	defer cancel2()
-	if c, derr := quic.DialAddr(ctx2, pc2.LocalAddr().String(), &tls.Config{
+	if c, derr := dialLoopbackQUIC(t, ctx2, pc2.LocalAddr().String(), &tls.Config{
 		RootCAs:    emptyPool,
 		ServerName: "h3pinned.test",
 		NextProtos: []string{http3.NextProtoH3},

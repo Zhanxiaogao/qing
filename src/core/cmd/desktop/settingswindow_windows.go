@@ -36,16 +36,11 @@ import (
 	"sync"
 	"sync/atomic"
 	"time"
-	"unsafe"
 
 	webview "github.com/webview/webview_go"
 )
 
 const (
-	// 设置窗口的整体尺寸（含系统标题栏与边框），对齐左右分栏视觉比例。
-	settingsWinW = 880
-	settingsWinH = 640
-
 	// 位置写盘的最小间隔，避免拖动过程中频繁写文件
 	settingsPosSaveInterval = 1500 * time.Millisecond
 
@@ -74,7 +69,9 @@ const settingsWinName = "settings-window"
 //
 // 几何的读盘 / 自愈 / 最大化状态一律由 loadChildGeom 负责（见 windowgeom_windows.go）。
 func loadSettingsWinRect(mainHwnd uintptr) (winRect, bool) {
-	g, ok := loadChildGeom(settingsWinName, settingsWinW, settingsWinH, mainHwnd)
+	w, h := childDefaultSize("openSettingsWindow")
+	minW, minH := childMinSize("openSettingsWindow")
+	g, ok := loadChildGeom(settingsWinName, w, h, minW, minH, mainHwnd)
 	return winRect{Left: g.X, Top: g.Y, Right: g.X + g.W, Bottom: g.Y + g.H}, ok
 }
 
@@ -136,6 +133,9 @@ func createSettingsWindow(mainHwnd uintptr, uiURL string, dark bool) {
 		return
 	}
 
+	minW, minH := childMinSize("openSettingsWindow")
+	setWindowMinSize(hwnd, minW, minH)
+
 	// 摆好位置。此时窗口还是隐藏的 —— webview 创建窗口时不会自动显示
 	// （进程开着 QING_WEBVIEW_DEFER_SHOW，见 main.go 与 third_party 的补丁），
 	// 所以这里 MoveWindow 不会被用户看到，也就没有「先闪小窗再跳走」。
@@ -196,30 +196,6 @@ func placeSettingsWindow(hwnd, mainHwnd uintptr) {
 	r, _ := loadSettingsWinRect(mainHwnd)
 	procMoveWindow.Call(hwnd, uintptr(r.Left), uintptr(r.Top),
 		uintptr(r.Right-r.Left), uintptr(r.Bottom-r.Top), 1)
-}
-
-// centeredPos 计算「居中于主窗口所在显示器工作区」的左上角坐标。
-// 拿不到主窗口/显示器信息时退化为 (0,0)，由系统决定（不会更糟）。
-func centeredPos(mainHwnd uintptr, w, h int32) (int32, int32) {
-	mon, _, _ := procMonitorFromWindow.Call(mainHwnd, monitorDefaultToNearest)
-	if mon == 0 {
-		return 0, 0
-	}
-	mi := monitorInfo{cbSize: uint32(unsafe.Sizeof(monitorInfo{}))}
-	ret, _, _ := procGetMonitorInfoW.Call(mon, uintptr(unsafe.Pointer(&mi)))
-	if ret == 0 {
-		return 0, 0
-	}
-	work := mi.rcWork
-	x := work.Left + (work.Right-work.Left-w)/2
-	y := work.Top + (work.Bottom-work.Top-h)/2
-	if x < work.Left {
-		x = work.Left
-	}
-	if y < work.Top {
-		y = work.Top
-	}
-	return x, y
 }
 
 // settingsWinShownFlag 保证「显示窗口」只执行一次。

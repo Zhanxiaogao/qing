@@ -40,6 +40,8 @@ var windowsBindSet = []string{
 	"openReverseProxyWindow",
 	"openUpstreamWindow",
 	"openShortcutsWindow",
+	"openGrpcWindow",
+	"openProtobufWindow",
 }
 
 // windowsBridgeAliases 是 JS 桥在 18 个开窗函数之外还须注入的名字：
@@ -66,53 +68,42 @@ var excludedNames = []string{
 	"openInterceptWindow",
 }
 
-// windowsSpecBaseline 是从 Windows 壳各窗口 create/open 调用处逐字提取的字面量基准
-// （路径、几何 key、默认宽高、多实例、关闭即销毁），独立于 Specs 表本身。
-// 默认尺寸出处：
-//
-// settingswindow_windows.go:45-46 800×600
-// rewritewindow_windows.go:21-22 980×680
-// rewriteeditwindow_windows.go:29-30 820×760
-// bpeditwindow_windows.go:21-22 720×560
-// detailwindow_windows.go:25-26 1040×720
-// bpwindows_windows.go:30-35 断点列表 980×680，执行器 1020×700（请求/响应同尺寸）
-// bpwindows_windows.go:269-270 网关 980×680
-// bpwindows_windows.go:301-302 二维码 600×500
-// extwindows_windows.go:22-35 镜像 1040×700 / 脚本 1105×620 / 脚本编辑 1060×700 /
-// 模板 900×580 / MCP 820×640 / 限速 1020×620
-// sslwindow_windows.go:22-23 1144×740
-// aiwindow_windows.go:26-27 1080×760
+// windowsSpecBaseline 是独立于 Specs 表本身的契约基准
+// （路径、几何 key、双档统一默认逻辑宽高 DIP、多实例、关闭即销毁）：
+// 紧凑档 720×560 仅含 openQRWindow、openCurlOptWindow；其余 27 个子窗口均为常规档 1160×760。
 var windowsSpecBaseline = map[string]Spec{
-	"openSettingsWindow":       {Path: "/settings", GeomKey: "settings-window", DefaultW: 800, DefaultH: 600},
-	"openRewriteWindow":        {Path: "/rewrite", GeomKey: "rewrite-window", DefaultW: 980, DefaultH: 680},
-	"openRewriteEditWindow":    {Path: "/rewriteedit", GeomKey: "rewriteedit-<id>", DefaultW: 820, DefaultH: 760, MultiInstance: true, DestroyOnClose: true},
-	"openDynamicAssistWindow":  {Path: "/dynassist", GeomKey: "dynassist-window", DefaultW: 960, DefaultH: 680},
-	"openModifyAssistWindow":   {Path: "/modassist", GeomKey: "modassist-window", DefaultW: 1040, DefaultH: 700},
-	"openBreakpointEditWindow": {Path: "/bpedit", GeomKey: "bpedit-<id>", DefaultW: 720, DefaultH: 560, MultiInstance: true, DestroyOnClose: true},
-	"openDetailWindow":         {Path: "/detail", GeomKey: "detail-window", DefaultW: 1040, DefaultH: 720},
-	"openGatewayWindow":        {Path: "/gateway", GeomKey: "gateway-window", DefaultW: 980, DefaultH: 680},
-	"openBreakpointWindow":     {Path: "/breakpoint", GeomKey: "breakpoint-window", DefaultW: 980, DefaultH: 680},
-	"openBreakpointExecWindow": {Path: "/bpexec", GeomKey: "bpexec-window", DefaultW: 1020, DefaultH: 700},
-	"openBreakpointRespWindow": {Path: "/bpresp", GeomKey: "bpresp-window", DefaultW: 1020, DefaultH: 700},
-	"openMirrorWindow":         {Path: "/mirror", GeomKey: "mirror-window", DefaultW: 1040, DefaultH: 700},
-	"openScriptWindow":         {Path: "/script", GeomKey: "script-window", DefaultW: 1105, DefaultH: 620},
-	"openScriptEditWindow":     {Path: "/scriptedit", GeomKey: "script-edit-window", DefaultW: 1060, DefaultH: 700},
-	"openScriptTplWindow":      {Path: "/scripttpl", GeomKey: "script-tpl-window", DefaultW: 900, DefaultH: 580},
-	"openMcpWindow":            {Path: "/mcpwin", GeomKey: "mcp-window", DefaultW: 820, DefaultH: 640},
-	"openThrottleWindow":       {Path: "/throttlewin", GeomKey: "throttle-window", DefaultW: 1020, DefaultH: 620},
-	"openHostsWindow":          {Path: "/hostswin", GeomKey: "hosts-window", DefaultW: 1020, DefaultH: 620},
-	"openQRWindow":             {Path: "/qr", GeomKey: "qr-window", DefaultW: 600, DefaultH: 500},
-	"openSSLWindow":            {Path: "/ssl", GeomKey: "ssl-window", DefaultW: 1144, DefaultH: 740},
-	"openAIWindow":             {Path: "/ai", GeomKey: "ai-window", DefaultW: 1080, DefaultH: 760},
+	"openSettingsWindow":       {Path: "/settings", GeomKey: "settings-window", DefaultW: 1160, DefaultH: 760},
+	"openRewriteWindow":        {Path: "/rewrite", GeomKey: "rewrite-window", DefaultW: 1160, DefaultH: 760},
+	"openRewriteEditWindow":    {Path: "/rewriteedit", GeomKey: "rewriteedit-<id>", DefaultW: 1160, DefaultH: 760, MultiInstance: true, DestroyOnClose: true},
+	"openDynamicAssistWindow":  {Path: "/dynassist", GeomKey: "dynassist-window", DefaultW: 1160, DefaultH: 760},
+	"openModifyAssistWindow":   {Path: "/modassist", GeomKey: "modassist-window", DefaultW: 1160, DefaultH: 760},
+	"openBreakpointEditWindow": {Path: "/bpedit", GeomKey: "bpedit-<id>", DefaultW: 1160, DefaultH: 760, MultiInstance: true, DestroyOnClose: true},
+	"openDetailWindow":         {Path: "/detail", GeomKey: "detail-window", DefaultW: 1160, DefaultH: 760},
+	"openGatewayWindow":        {Path: "/gateway", GeomKey: "gateway-window", DefaultW: 1160, DefaultH: 760},
+	"openBreakpointWindow":     {Path: "/breakpoint", GeomKey: "breakpoint-window", DefaultW: 1160, DefaultH: 760},
+	"openBreakpointExecWindow": {Path: "/bpexec", GeomKey: "bpexec-window", DefaultW: 1160, DefaultH: 760},
+	"openBreakpointRespWindow": {Path: "/bpresp", GeomKey: "bpresp-window", DefaultW: 1160, DefaultH: 760},
+	"openMirrorWindow":         {Path: "/mirror", GeomKey: "mirror-window", DefaultW: 1160, DefaultH: 760},
+	"openScriptWindow":         {Path: "/script", GeomKey: "script-window", DefaultW: 1160, DefaultH: 760},
+	"openScriptEditWindow":     {Path: "/scriptedit", GeomKey: "script-edit-window", DefaultW: 1160, DefaultH: 760},
+	"openScriptTplWindow":      {Path: "/scripttpl", GeomKey: "script-tpl-window", DefaultW: 1160, DefaultH: 760},
+	"openMcpWindow":            {Path: "/mcpwin", GeomKey: "mcp-window", DefaultW: 1160, DefaultH: 760},
+	"openThrottleWindow":       {Path: "/throttlewin", GeomKey: "throttle-window", DefaultW: 1160, DefaultH: 760},
+	"openHostsWindow":          {Path: "/hostswin", GeomKey: "hosts-window", DefaultW: 1160, DefaultH: 760},
+	"openQRWindow":             {Path: "/qr", GeomKey: "qr-window", DefaultW: 720, DefaultH: 560},
+	"openSSLWindow":            {Path: "/ssl", GeomKey: "ssl-window", DefaultW: 1160, DefaultH: 760},
+	"openAIWindow":             {Path: "/ai", GeomKey: "ai-window", DefaultW: 1160, DefaultH: 760},
 	// 工具类窗口：与 cmd/desktop/toolwindows_windows.go 一一对应。
-	"openTerminalWindow":     {Path: "/terminal", GeomKey: "terminal-window", DefaultW: 900, DefaultH: 620},
-	"openCodecWindow":        {Path: "/codec", GeomKey: "codec-window", DefaultW: 980, DefaultH: 700},
-	"openDevToolsWindow":     {Path: "/devtools", GeomKey: "devtools-window", DefaultW: 820, DefaultH: 620},
-	"openIPQueryWindow":      {Path: "/ipquery", GeomKey: "ipquery-window", DefaultW: 720, DefaultH: 560},
-	"openCurlOptWindow":      {Path: "/curlopt", GeomKey: "curlopt-window", DefaultW: 560, DefaultH: 420},
-	"openReverseProxyWindow": {Path: "/reverseproxy", GeomKey: "reverseproxy-window", DefaultW: 1020, DefaultH: 640},
-	"openUpstreamWindow":     {Path: "/upstream", GeomKey: "upstream-window", DefaultW: 980, DefaultH: 640},
-	"openShortcutsWindow":    {Path: "/shortcuts", GeomKey: "shortcuts-window", DefaultW: 860, DefaultH: 600},
+	"openTerminalWindow":     {Path: "/terminal", GeomKey: "terminal-window", DefaultW: 1160, DefaultH: 760},
+	"openCodecWindow":        {Path: "/codec", GeomKey: "codec-window", DefaultW: 1160, DefaultH: 760},
+	"openDevToolsWindow":     {Path: "/devtools", GeomKey: "devtools-window", DefaultW: 1160, DefaultH: 760},
+	"openIPQueryWindow":      {Path: "/ipquery", GeomKey: "ipquery-window", DefaultW: 1160, DefaultH: 760},
+	"openCurlOptWindow":      {Path: "/curlopt", GeomKey: "curlopt-window", DefaultW: 720, DefaultH: 560},
+	"openReverseProxyWindow": {Path: "/reverseproxy", GeomKey: "reverseproxy-window", DefaultW: 1160, DefaultH: 760},
+	"openUpstreamWindow":     {Path: "/upstream", GeomKey: "upstream-window", DefaultW: 1160, DefaultH: 760},
+	"openShortcutsWindow":    {Path: "/shortcuts", GeomKey: "shortcuts-window", DefaultW: 1160, DefaultH: 760},
+	"openGrpcWindow":         {Path: "/grpc", GeomKey: "grpc-window", DefaultW: 1160, DefaultH: 760},
+	"openProtobufWindow":     {Path: "/protobuf", GeomKey: "protobuf-window", DefaultW: 1160, DefaultH: 760},
 }
 
 // TestSpecsMatchWindowsBindSet 锁定「表恰好覆盖 Windows 实际 Bind 集」：
@@ -167,12 +158,32 @@ func TestSpecFieldsMatchWindowsSource(t *testing.T) {
 		if s.DefaultW != want.DefaultW || s.DefaultH != want.DefaultH {
 			t.Errorf("%s 默认尺寸 = %d×%d，want %d×%d", name, s.DefaultW, s.DefaultH, want.DefaultW, want.DefaultH)
 		}
+		wantMinW, wantMinH := MinChildStandardW, MinChildStandardH
+		if want.DefaultW == DefaultChildCompactW && want.DefaultH == DefaultChildCompactH {
+			wantMinW, wantMinH = MinChildCompactW, MinChildCompactH
+		}
+		if s.MinW != wantMinW || s.MinH != wantMinH {
+			t.Errorf("%s MinW×MinH = %d×%d，want %d×%d", name, s.MinW, s.MinH, wantMinW, wantMinH)
+		}
+		if gotMinW, gotMinH := MinSize(name); gotMinW != wantMinW || gotMinH != wantMinH {
+			t.Errorf("MinSize(%q) = %d×%d，want %d×%d", name, gotMinW, gotMinH, wantMinW, wantMinH)
+		}
 		if s.MultiInstance != want.MultiInstance {
 			t.Errorf("%s MultiInstance = %v，want %v", name, s.MultiInstance, want.MultiInstance)
 		}
 		if s.DestroyOnClose != want.DestroyOnClose {
 			t.Errorf("%s DestroyOnClose = %v，want %v", name, s.DestroyOnClose, want.DestroyOnClose)
 		}
+	}
+	if MinMainW != 760 || MinMainH != 540 {
+		t.Errorf("主窗最小尺寸 = %d×%d，want 760×540", MinMainW, MinMainH)
+	}
+	if w, h := MinSize("unknownWindow"); w != MinChildStandardW || h != MinChildStandardH {
+		t.Errorf("未知窗口 MinSize = %d×%d，want 常规档 %d×%d", w, h, MinChildStandardW, MinChildStandardH)
+	}
+	// 部分构造 Spec（未填 MinW/MinH）按 Name 查表回退。
+	if w, h := (Spec{Name: "openQRWindow"}).MinSize(); w != MinChildCompactW || h != MinChildCompactH {
+		t.Errorf("部分构造 openQRWindow Spec.MinSize = %d×%d，want %d×%d", w, h, MinChildCompactW, MinChildCompactH)
 	}
 }
 
@@ -227,6 +238,8 @@ var windowsTitleBaseline = map[string]string{
 	"openReverseProxyWindow": "反向代理 — qing",
 	"openUpstreamWindow":     "二级代理 — qing",
 	"openShortcutsWindow":    "快捷键 — qing",
+	"openGrpcWindow":         "gRPC 客户端 — qing",
+	"openProtobufWindow":     "Protobuf 工具 — qing",
 }
 
 // TestSpecTitlesMatchWindowsSource 逐窗比对标题与 Windows 壳 SetTitle 字面量
@@ -290,6 +303,31 @@ func TestDefaultSizesPositive(t *testing.T) {
 		if s.DefaultW <= 0 || s.DefaultH <= 0 {
 			t.Errorf("%s 默认尺寸非法：%d×%d", s.Name, s.DefaultW, s.DefaultH)
 		}
+	}
+}
+
+// TestSpecsUnifiedDefaultSizeTiers 锁定双档统一默认尺寸：
+// 紧凑档（720×560）仅含 openQRWindow、openCurlOptWindow；其余全部为常规档（1160×760）。
+func TestSpecsUnifiedDefaultSizeTiers(t *testing.T) {
+	compact := map[string]bool{
+		"openQRWindow":      true,
+		"openCurlOptWindow": true,
+	}
+	for _, s := range Specs {
+		wantW, wantH := DefaultChildStandardW, DefaultChildStandardH
+		if compact[s.Name] {
+			wantW, wantH = DefaultChildCompactW, DefaultChildCompactH
+		}
+		if s.DefaultW != wantW || s.DefaultH != wantH {
+			t.Errorf("%s 默认尺寸 = %d×%d，want %d×%d", s.Name, s.DefaultW, s.DefaultH, wantW, wantH)
+		}
+		gotW, gotH := DefaultSize(s.Name)
+		if gotW != wantW || gotH != wantH {
+			t.Errorf("DefaultSize(%q) = %d×%d，want %d×%d", s.Name, gotW, gotH, wantW, wantH)
+		}
+	}
+	if w, h := DefaultSize("openUnknownWindow"); w != DefaultChildStandardW || h != DefaultChildStandardH {
+		t.Errorf("DefaultSize(unknown) = %d×%d，want 常规档回退 %d×%d", w, h, DefaultChildStandardW, DefaultChildStandardH)
 	}
 }
 

@@ -21,84 +21,71 @@ import (
 	"qing/core/internal/i18n"
 )
 
-const (
-	mirrorWinW     = 1040
-	mirrorWinH     = 700
-	scriptWinW     = 1105
-	scriptWinH     = 620
-	scriptEditWinW = 1060
-	scriptEditWinH = 700
-	scriptTplWinW  = 900
-	scriptTplWinH  = 580
-	// MCP 服务器窗口：内容是一页配置（Stdio/HTTP 两个页签），不需要很宽。
-	mcpWinW = 820
-	mcpWinH = 640
-	// 网速限制列表窗口：包含三列表格与底部操作区。
-	throttleWinW = 1020
-	throttleWinH = 620
-	// Hosts 管理窗口：分组表格 + 详情配置，与网速限制窗口同量级。
-	hostsWinW = 1020
-	hostsWinH = 620
-)
-
 var (
 	// mirrorWin 是「镜像」窗口。
-	mirrorWin = childWin{posName: "mirror-window"}
+	mirrorWin = childWin{posName: "mirror-window", specName: "openMirrorWindow"}
 	// scriptWin 是「脚本列表」窗口。
-	scriptWin = childWin{posName: "script-window"}
+	scriptWin = childWin{posName: "script-window", specName: "openScriptWindow"}
 	// scriptEditWin 是「脚本编辑器」窗口。
-	scriptEditWin = childWin{posName: "script-edit-window"}
+	scriptEditWin = childWin{posName: "script-edit-window", specName: "openScriptEditWindow"}
 	// scriptTplWin 是「脚本模板」窗口。
-	scriptTplWin = childWin{posName: "script-tpl-window"}
+	scriptTplWin = childWin{posName: "script-tpl-window", specName: "openScriptTplWindow"}
 	// mcpWin 是「MCP 服务器」配置窗口。
-	mcpWin = childWin{posName: "mcp-window"}
+	mcpWin = childWin{posName: "mcp-window", specName: "openMcpWindow"}
 	// throttleWin 是「网络限制列表」窗口。
-	throttleWin = childWin{posName: "throttle-window"}
+	throttleWin = childWin{posName: "throttle-window", specName: "openThrottleWindow"}
 	// hostsWin 是「Hosts 管理」窗口。
-	hostsWin = childWin{posName: "hosts-window"}
+	hostsWin = childWin{posName: "hosts-window", specName: "openHostsWindow"}
 )
 
 // openThrottleWindow 打开（或激活已存在的）网络限制列表窗口。
 func openThrottleWindow(mainWin webview.WebView, mainHwnd uintptr, uiURL string, dark bool) bool {
+	w, h := childDefaultSize("openThrottleWindow")
 	return throttleWin.open(mainWin, mainHwnd, uiURL, "/throttlewin",
-		shellT(i18n.KeyShellTitleThrottle), throttleWinW, throttleWinH, dark)
+		shellT(i18n.KeyShellTitleThrottle), w, h, dark)
 }
 
 // openHostsWindow 打开（或激活已存在的）Hosts 管理窗口。
 func openHostsWindow(mainWin webview.WebView, mainHwnd uintptr, uiURL string, dark bool) bool {
+	w, h := childDefaultSize("openHostsWindow")
 	return hostsWin.open(mainWin, mainHwnd, uiURL, "/hostswin",
-		shellT(i18n.KeyShellTitleHosts), hostsWinW, hostsWinH, dark)
+		shellT(i18n.KeyShellTitleHosts), w, h, dark)
 }
 
 // openMcpWindow 打开（或激活已存在的）MCP 配置窗口。
 func openMcpWindow(mainWin webview.WebView, mainHwnd uintptr, uiURL string, dark bool) bool {
+	w, h := childDefaultSize("openMcpWindow")
 	return mcpWin.open(mainWin, mainHwnd, uiURL, "/mcpwin",
-		shellT(i18n.KeyShellTitleMcp), mcpWinW, mcpWinH, dark)
+		shellT(i18n.KeyShellTitleMcp), w, h, dark)
 }
 
 // openMirrorWindow 打开（或激活已存在的）镜像窗口。
 // 返回 false 时表示当前环境不支持独立子窗口，由前端回退。
 func openMirrorWindow(mainWin webview.WebView, mainHwnd uintptr, uiURL string, dark bool) bool {
+	w, h := childDefaultSize("openMirrorWindow")
 	return mirrorWin.open(mainWin, mainHwnd, uiURL, "/mirror",
-		shellT(i18n.KeyShellTitleMirror), mirrorWinW, mirrorWinH, dark)
+		shellT(i18n.KeyShellTitleMirror), w, h, dark)
 }
 
 // openScriptWindow 打开（或激活已存在的）脚本窗口。
 func openScriptWindow(mainWin webview.WebView, mainHwnd uintptr, uiURL string, dark bool) bool {
+	w, h := childDefaultSize("openScriptWindow")
 	return scriptWin.open(mainWin, mainHwnd, uiURL, "/script",
-		shellT(i18n.KeyShellTitleScript), scriptWinW, scriptWinH, dark)
+		shellT(i18n.KeyShellTitleScript), w, h, dark)
 }
 
 // openScriptEditWindow 打开脚本编辑器窗口。
 func openScriptEditWindow(mainWin webview.WebView, mainHwnd uintptr, uiURL string, dark bool) bool {
+	w, h := childDefaultSize("openScriptEditWindow")
 	return scriptEditWin.open(mainWin, mainHwnd, uiURL, "/scriptedit",
-		shellT(i18n.KeyShellTitleScriptEdit), scriptEditWinW, scriptEditWinH, dark)
+		shellT(i18n.KeyShellTitleScriptEdit), w, h, dark)
 }
 
 // openScriptTplWindow 打开脚本模板窗口。
 func openScriptTplWindow(mainWin webview.WebView, mainHwnd uintptr, uiURL string, dark bool) bool {
+	w, h := childDefaultSize("openScriptTplWindow")
 	return scriptTplWin.open(mainWin, mainHwnd, uiURL, "/scripttpl",
-		shellT(i18n.KeyShellTitleScriptTpl), scriptTplWinW, scriptTplWinH, dark)
+		shellT(i18n.KeyShellTitleScriptTpl), w, h, dark)
 }
 
 // closeMirrorScriptWindowsNow 在主窗口关闭时带走这四个窗口。

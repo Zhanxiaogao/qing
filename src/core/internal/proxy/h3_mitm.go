@@ -157,15 +157,23 @@ func (s *Server) newH3UpstreamTransport() *http3.Transport {
 					att.dialFailed.Store(true)
 				}
 			}
-			lc := net.ListenConfig{Control: s.outboundDialControl()}
-			pc, err := lc.ListenPacket(ctx, "udp", ":0")
+			udpAddr, err := net.ResolveUDPAddr("udp", addr)
 			if err != nil {
 				markDialFail()
 				return nil, err
 			}
-			udpAddr, err := net.ResolveUDPAddr("udp", addr)
+			// 目标为本机回环时仅绑回环源地址，避免 Windows 测试/本地调试触发防火墙入站弹窗
+			bindAddr := ":0"
+			if udpAddr.IP != nil && udpAddr.IP.IsLoopback() {
+				if udpAddr.IP.To4() != nil {
+					bindAddr = "127.0.0.1:0"
+				} else {
+					bindAddr = "[::1]:0"
+				}
+			}
+			lc := net.ListenConfig{Control: s.outboundDialControl()}
+			pc, err := lc.ListenPacket(ctx, "udp", bindAddr)
 			if err != nil {
-				_ = pc.Close()
 				markDialFail()
 				return nil, err
 			}
@@ -540,23 +548,34 @@ func (s *Server) handleH3Request(w http.ResponseWriter, r *http.Request, connHos
 
 	if needRespBody {
 		raw, trunc := readBodyCapped(resp.Body, respLimit)
+		respCT := resp.Header.Get("Content-Type")
+		isBinProto := isBinaryProtoContentType(respCT)
 		enc := contentEncodingOf(resp.Header)
 		f.RespBody = decodeContent(raw, enc)
-		f.captureImageBody(resp.Header.Get("Content-Type"), enc, raw)
+		f.captureImageBody(respCT, enc, raw)
 		f.RespBodyKept = int64(len(raw))
 		f.RespTruncated = trunc || f.RespTruncated
 		bodyBytes := []byte(f.RespBody)
+		if isBinProto {
+			bodyBytes = raw
+		}
 		s.applyResponseRules(f, resp, &bodyBytes)
 		if !s.awaitResponseBreakpoint(f, resp, &bodyBytes) {
 			s.publish(f)
 			panic(http.ErrAbortHandler)
 		}
 		bodyBytes = s.ApplyScriptResponse(f, resp, bodyBytes)
-		resp.Header.Del("Content-Encoding")
+		unchangedBin := isBinProto && bytes.Equal(bodyBytes, raw)
+		if !unchangedBin {
+			resp.Header.Del("Content-Encoding")
+		}
 		resp.Header.Del("Transfer-Encoding")
 		resp.Header.Del("Content-Length")
 		s.stripAltSvcIfEnabled(resp.Header)
-		resp.Header.Set("Content-Length", strconv.Itoa(len(bodyBytes)))
+		hasTrailers := len(resp.Trailer) > 0 || resp.Header.Get("Trailer") != "" || IsGRPCContentType(respCT)
+		if !hasTrailers {
+			resp.Header.Set("Content-Length", strconv.Itoa(len(bodyBytes)))
+		}
 		s.throttleBeforeResponse(r.Context(), f, f.Host)
 		s.throttleBeforeResponseDeadline(r.Context(), f, f.Host, start)
 		for k, vs := range resp.Header {

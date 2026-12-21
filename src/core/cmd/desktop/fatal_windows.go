@@ -10,6 +10,7 @@ import (
 	"syscall"
 	"unsafe"
 
+	"qing/core/internal/i18n"
 	"qing/core/internal/uisrv"
 )
 
@@ -21,7 +22,7 @@ func showFatalError(msg string, err error) {
 	uisrv.StartupLog("boot-fatal", "msg", msg, "err", err.Error())
 	log.Print(text)
 	t, terr := syscall.UTF16PtrFromString(text)
-	c, cerr := syscall.UTF16PtrFromString("qing 启动失败")
+	c, cerr := syscall.UTF16PtrFromString(shellT(i18n.KeyShellErrFatalTitle))
 	if terr == nil && cerr == nil {
 		procMessageBoxW.Call(0, uintptr(unsafe.Pointer(t)), uintptr(unsafe.Pointer(c)),
 			mbIconError|mbSetForeground)

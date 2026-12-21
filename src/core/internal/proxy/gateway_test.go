@@ -2,6 +2,7 @@ package proxy
 
 import (
 	"encoding/json"
+	"net"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -744,5 +745,88 @@ func TestGateway_UDPAppBlockAndBypass(t *testing.T) {
 	}
 	if s.bypassForUDP("8.8.8.8", "chrome.exe") {
 		t.Fatal("chrome.exe 的 UDP 不应命中绕行")
+	}
+}
+
+func TestBlindTunnelSilent_DialFailDoesNotPublishFlow(t *testing.T) {
+	s := gwServer(t, &GatewayConfig{Enabled: true})
+	c1, c2 := net.Pipe()
+	defer c1.Close()
+	defer c2.Close()
+
+	// silent=true（网关绕行）拨号失败必须完全静默：不发布失败流、不记入列表。
+	s.blindTunnelSilent(c1, "127.0.0.1:1", "", tunnelOpt{localApp: "copilotapp.exe", proxyProto: "http"})
+	if flows := s.Flows(); len(flows) != 0 {
+		t.Fatalf("网关绕行拨号失败不应发布会话行，实际 %d 条: %+v", len(flows), flows)
+	}
+
+	// 对比：非 silent 的 blindTunnel 拨号失败仍需正常发布失败行。
+	c3, c4 := net.Pipe()
+	defer c3.Close()
+	defer c4.Close()
+	s.blindTunnel(c3, "127.0.0.1:1", "", tunnelOpt{localApp: "copilotapp.exe", proxyProto: "http"})
+	if flows := s.Flows(); len(flows) != 1 {
+		t.Fatalf("非静默绕行拨号失败应保留 1 条失败行，实际 %d 条", len(flows))
+	}
+}
+
+func TestGatewayL7Bypass_SkipsInterceptors(t *testing.T) {
+	s := gwServer(t, &GatewayConfig{
+		Enabled: true,
+		Entries: []GatewayEntry{
+			gwEntry("绕行App", GWLayerL7, GWBypass, GWRuleApp, "copilotapp.exe"),
+		},
+	})
+	s.SetRules([]*Rule{
+		{ID: "rw1", Enabled: true, Kind: "request", Target: "header", HeaderName: "X-Rw", Value: "1", Op: "set", URLPattern: "*"},
+		{ID: "rw2", Enabled: true, Kind: "response", Target: "header", HeaderName: "X-Rw-Resp", Value: "1", Op: "set", URLPattern: "*"},
+	})
+	s.SetBreakpoints(&BreakpointStore{
+		Enabled: true,
+		Items: []*Breakpoint{
+			{ID: "bp1", Enabled: true, OnRequest: true, OnResponse: true, URLPattern: "*"},
+		},
+	})
+	s.SetExtRules([]*ExtRule{
+		{ID: "m1", Kind: ExtKindMirror, Enabled: true, Filter: "*", Target: "http://127.0.0.1:1"},
+	})
+
+	req := httptest.NewRequest(http.MethodGet, "https://example.com/api", nil)
+	f := &Flow{
+		ID:      "f-bypass",
+		Method:  http.MethodGet,
+		Scheme:  "https",
+		Host:    "example.com",
+		Path:    "/api",
+		URL:     "https://example.com/api",
+		AppName: "copilotapp.exe",
+	}
+	if res := s.gatewayL7Gate(f, req, nil); res != gwGatePass || !f.Hidden {
+		t.Fatalf("应命中 L7 绕行并置位 Hidden，res=%v hidden=%v", res, f.Hidden)
+	}
+	if rules := s.rulesForFlow(f); len(rules) != 0 {
+		t.Fatalf("绕行流不应返回重写规则，实际 %d", len(rules))
+	}
+	reqBody := []byte("hello")
+	if blocked := s.applyRequestRules(f, req, &reqBody); blocked || req.Header.Get("X-Rw") != "" {
+		t.Fatalf("绕行流不应命中请求重写：blocked=%v hdr=%q", blocked, req.Header.Get("X-Rw"))
+	}
+	resp := &http.Response{StatusCode: http.StatusOK, Header: make(http.Header)}
+	respBody := []byte("world")
+	s.applyResponseRules(f, resp, &respBody)
+	if resp.Header.Get("X-Rw-Resp") != "" {
+		t.Fatalf("绕行流不应命中响应重写：hdr=%q", resp.Header.Get("X-Rw-Resp"))
+	}
+	if !s.awaitRequestBreakpoint(f, req, &reqBody, true) || !s.awaitResponseBreakpoint(f, resp, &respBody) {
+		t.Fatal("绕行流不应被断点挂起或中止")
+	}
+	if mt := s.ApplyMirror(f, reqBody); mt != nil {
+		t.Fatalf("绕行流不应命中镜像：%v", mt)
+	}
+	if got := s.ApplyScriptRequest(f, req, reqBody, true); string(got) != "hello" {
+		t.Fatalf("绕行流不应被请求脚本改动：%q", got)
+	}
+	if got := s.ApplyScriptResponse(f, resp, respBody); string(got) != "world" {
+		t.Fatalf("绕行流不应被响应脚本改动：%q", got)
 	}
 }

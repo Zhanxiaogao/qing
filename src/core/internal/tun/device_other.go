@@ -5,12 +5,14 @@ package tun
 import (
 	"errors"
 	"syscall"
+
+	"qing/core/internal/i18n"
 )
 
 func IsAdmin() bool { return false }
 
 func DiscoverDefaultOutbound() (string, uint32, string, error) {
-	return "", 0, "", errors.New("Windows Wintun TUN 仅在 Windows 平台可用")
+	return "", 0, "", errors.New(i18n.TActive(i18n.KeyCoreTunWindowsOnly))
 }
 
 func MakeOutboundControl(uint32) func(network, address string, c syscall.RawConn) error { return nil }
@@ -18,7 +20,7 @@ func MakeOutboundControl(uint32) func(network, address string, c syscall.RawConn
 type WintunDevice struct{}
 
 func OpenWintunDevice(string) (*WintunDevice, error) {
-	return nil, errors.New("Windows Wintun TUN 仅在 Windows 平台可用")
+	return nil, errors.New(i18n.TActive(i18n.KeyCoreTunWindowsOnly))
 }
 
 func (d *WintunDevice) Read([]byte) (int, error)  { return 0, errors.New("unsupported") }

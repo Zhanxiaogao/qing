@@ -13,8 +13,8 @@
 // - JS 桥源码（BridgeJS / RenderBridge）：注入每个窗口的固定脚本，把与
 // Windows Bind 同名的 window.* 函数实现为 /api/shell/window/* 的薄封装。
 //
-// Windows 壳**不** import 本包（零变化原则）；本包只约束 mac 侧与文档生成
-// （能力矩阵直接读 Specs）。
+// Windows 壳与 macOS 壳共同消费本包的 Specs 作为子窗口默认尺寸等契约的单一真源
+// （能力矩阵文档生成同样直接读 Specs）。
 //
 // 本包纯 Go、无平台后缀、无条件编译，三端均可编译；几何 key / 落盘目录约定
 // 直接沿用 internal/shellgeom。
@@ -37,10 +37,14 @@ type Spec struct {
 	// GeomKey 是几何记忆 key（shellgeom.FilePath 的入参）。多实例窗口含
 	// "<id>" 占位符，实际 key 用 GeomKeyFor(id) 构造。
 	GeomKey string
-	// DefaultW / DefaultH 是默认宽高（逐字取自 Windows 壳各 create/open 调用处的
-	// 常量；无几何记忆时按此尺寸居中于主窗开窗）。
+	// DefaultW / DefaultH 是默认逻辑宽高（DIP，100% 缩放基准；双端共享单一真源，
+	// Windows 壳建窗时按目标显示器 DPI 换算并以工作区 90% 封顶）。
 	DefaultW int32
 	DefaultH int32
+	// MinW / MinH 是最小逻辑宽高（DIP，100% 缩放基准；双端共享单一真源，可选覆写，
+	// 0 时经 Spec.MinSize 按档位回退：极简档 440×380，常规档 640×480）。
+	MinW int32
+	MinH int32
 	// Title 是窗口标题（系统标题栏 / 窗口菜单 / Mission Control 显示用），
 	// 取 Windows 壳 SetTitle 的字面量；空串 = 壳用默认标题 "qing"。
 	// Windows 壳的详情窗在规则/断点名非空时拼「编辑：<名>」动态标题，但该名走
@@ -67,42 +71,103 @@ const idPlaceholder = "<id>"
 // 的哨兵，不是任何窗口的 id）。
 const newIntentKey = "__new__"
 
-// Specs 是 18 类窗口的契约表，顺序与 Windows 壳 main.go:322-411 的 Bind 顺序一致。
-// Title 全表落库（工单 #11 批次④补缺收尾）：取 Windows 壳各 SetTitle 的字面量
-// （出处见 shellapi_test.go windowsTitleBaseline 注释）；多实例两类为 Windows
-// 空名回退标题，动态「编辑：<名>」段待桥转发 Bind 第二参数后再补。
+const (
+	// DefaultMainW / DefaultMainH 是主窗口的默认逻辑尺寸（DIP，100% 缩放基准）。
+	DefaultMainW int32 = 1440
+	DefaultMainH int32 = 900
+
+	// MinMainW / MinMainH 是主窗口的最小逻辑尺寸（DIP，100% 缩放基准；兼顾 1080p@125% 半屏 768 DIP 贴靠）。
+	MinMainW int32 = 760
+	MinMainH int32 = 540
+
+	// DefaultChildStandardW / DefaultChildStandardH 是常规子窗口的统一默认逻辑尺寸（DIP，100% 缩放基准）。
+	DefaultChildStandardW int32 = 1160
+	DefaultChildStandardH int32 = 760
+
+	// MinChildStandardW / MinChildStandardH 是常规子窗口的统一最小逻辑尺寸（DIP，100% 缩放基准）。
+	MinChildStandardW int32 = 640
+	MinChildStandardH int32 = 480
+
+	// DefaultChildCompactW / DefaultChildCompactH 是极简子窗口（二维码、cURL 选项）的统一默认逻辑尺寸（DIP）。
+	DefaultChildCompactW int32 = 720
+	DefaultChildCompactH int32 = 560
+
+	// MinChildCompactW / MinChildCompactH 是极简子窗口（二维码、cURL 选项）的统一最小逻辑尺寸（DIP）。
+	MinChildCompactW int32 = 440
+	MinChildCompactH int32 = 380
+)
+
+// Specs 是全部独立子窗口的契约表，顺序与 Windows 壳 Bind 顺序一致。
+// 默认逻辑尺寸与最小逻辑尺寸统一收敛为两档子窗（配合主窗共三档）：
+// 极简窗（二维码 / cURL 选项）默认 720×560、最小 440×380；
+// 其余 27 个常规窗默认 1160×760、最小 640×480。
 var Specs = []Spec{
-	{Name: "openSettingsWindow", Path: "/settings", GeomKey: "settings-window", DefaultW: 800, DefaultH: 600, Title: "设置 — qing", TitleKey: i18n.KeyShellTitleSettings},
-	{Name: "openRewriteWindow", Path: "/rewrite", GeomKey: "rewrite-window", DefaultW: 980, DefaultH: 680, Title: "重写规则 — qing", TitleKey: i18n.KeyShellTitleRewrite},
-	{Name: "openRewriteEditWindow", Path: "/rewriteedit", GeomKey: "rewriteedit-<id>", DefaultW: 820, DefaultH: 760, Title: "重写详情 — qing", TitleKey: i18n.KeyShellTitleRewriteEdit, MultiInstance: true, DestroyOnClose: true},
-	{Name: "openDynamicAssistWindow", Path: "/dynassist", GeomKey: "dynassist-window", DefaultW: 960, DefaultH: 680, Title: "变量助手 — qing", TitleKey: i18n.KeyShellTitleDynAssist},
-	{Name: "openModifyAssistWindow", Path: "/modassist", GeomKey: "modassist-window", DefaultW: 1040, DefaultH: 700, Title: "修改助手 — qing", TitleKey: i18n.KeyShellTitleModAssist},
-	{Name: "openBreakpointEditWindow", Path: "/bpedit", GeomKey: "bpedit-<id>", DefaultW: 720, DefaultH: 560, Title: "断点详情 — qing", TitleKey: i18n.KeyShellTitleBpEdit, MultiInstance: true, DestroyOnClose: true},
-	{Name: "openDetailWindow", Path: "/detail", GeomKey: "detail-window", DefaultW: 1040, DefaultH: 720, Title: "会话详情 — qing", TitleKey: i18n.KeyShellTitleDetail},
-	{Name: "openGatewayWindow", Path: "/gateway", GeomKey: "gateway-window", DefaultW: 980, DefaultH: 680, Title: "网关列表 — qing", TitleKey: i18n.KeyShellTitleGateway},
-	{Name: "openBreakpointWindow", Path: "/breakpoint", GeomKey: "breakpoint-window", DefaultW: 980, DefaultH: 680, Title: "断点列表 — qing", TitleKey: i18n.KeyShellTitleBreakpoint},
-	{Name: "openBreakpointExecWindow", Path: "/bpexec", GeomKey: "bpexec-window", DefaultW: 1020, DefaultH: 700, Title: "断点执行器 · 请求 — qing", TitleKey: i18n.KeyShellTitleBpExec},
-	{Name: "openBreakpointRespWindow", Path: "/bpresp", GeomKey: "bpresp-window", DefaultW: 1020, DefaultH: 700, Title: "断点执行器 · 响应 — qing", TitleKey: i18n.KeyShellTitleBpResp},
-	{Name: "openMirrorWindow", Path: "/mirror", GeomKey: "mirror-window", DefaultW: 1040, DefaultH: 700, Title: "镜像 — qing", TitleKey: i18n.KeyShellTitleMirror},
-	{Name: "openScriptWindow", Path: "/script", GeomKey: "script-window", DefaultW: 1105, DefaultH: 620, Title: "脚本列表 — qing", TitleKey: i18n.KeyShellTitleScript},
-	{Name: "openScriptEditWindow", Path: "/scriptedit", GeomKey: "script-edit-window", DefaultW: 1060, DefaultH: 700, Title: "脚本编辑器 — qing", TitleKey: i18n.KeyShellTitleScriptEdit},
-	{Name: "openScriptTplWindow", Path: "/scripttpl", GeomKey: "script-tpl-window", DefaultW: 900, DefaultH: 580, Title: "脚本模板 — qing", TitleKey: i18n.KeyShellTitleScriptTpl},
-	{Name: "openMcpWindow", Path: "/mcpwin", GeomKey: "mcp-window", DefaultW: 820, DefaultH: 640, Title: "MCP 服务器 — qing", TitleKey: i18n.KeyShellTitleMcp},
-	{Name: "openThrottleWindow", Path: "/throttlewin", GeomKey: "throttle-window", DefaultW: 1020, DefaultH: 620, Title: "网络限制列表 — qing", TitleKey: i18n.KeyShellTitleThrottle},
-	{Name: "openHostsWindow", Path: "/hostswin", GeomKey: "hosts-window", DefaultW: 1020, DefaultH: 620, Title: "Hosts 管理 — qing", TitleKey: i18n.KeyShellTitleHosts},
-	{Name: "openQRWindow", Path: "/qr", GeomKey: "qr-window", DefaultW: 600, DefaultH: 500, Title: "二维码 — qing", TitleKey: i18n.KeyShellTitleQr},
-	{Name: "openSSLWindow", Path: "/ssl", GeomKey: "ssl-window", DefaultW: 1144, DefaultH: 740, Title: "SSL代理 — qing", TitleKey: i18n.KeyShellTitleSsl},
-	{Name: "openAIWindow", Path: "/ai", GeomKey: "ai-window", DefaultW: 1080, DefaultH: 760, Title: "AI 助手 — qing", TitleKey: i18n.KeyShellTitleAi},
+	{Name: "openSettingsWindow", Path: "/settings", GeomKey: "settings-window", DefaultW: DefaultChildStandardW, DefaultH: DefaultChildStandardH, MinW: MinChildStandardW, MinH: MinChildStandardH, Title: "设置 — qing", TitleKey: i18n.KeyShellTitleSettings},
+	{Name: "openRewriteWindow", Path: "/rewrite", GeomKey: "rewrite-window", DefaultW: DefaultChildStandardW, DefaultH: DefaultChildStandardH, MinW: MinChildStandardW, MinH: MinChildStandardH, Title: "重写规则 — qing", TitleKey: i18n.KeyShellTitleRewrite},
+	{Name: "openRewriteEditWindow", Path: "/rewriteedit", GeomKey: "rewriteedit-<id>", DefaultW: DefaultChildStandardW, DefaultH: DefaultChildStandardH, MinW: MinChildStandardW, MinH: MinChildStandardH, Title: "重写详情 — qing", TitleKey: i18n.KeyShellTitleRewriteEdit, MultiInstance: true, DestroyOnClose: true},
+	{Name: "openDynamicAssistWindow", Path: "/dynassist", GeomKey: "dynassist-window", DefaultW: DefaultChildStandardW, DefaultH: DefaultChildStandardH, MinW: MinChildStandardW, MinH: MinChildStandardH, Title: "变量助手 — qing", TitleKey: i18n.KeyShellTitleDynAssist},
+	{Name: "openModifyAssistWindow", Path: "/modassist", GeomKey: "modassist-window", DefaultW: DefaultChildStandardW, DefaultH: DefaultChildStandardH, MinW: MinChildStandardW, MinH: MinChildStandardH, Title: "修改助手 — qing", TitleKey: i18n.KeyShellTitleModAssist},
+	{Name: "openBreakpointEditWindow", Path: "/bpedit", GeomKey: "bpedit-<id>", DefaultW: DefaultChildStandardW, DefaultH: DefaultChildStandardH, MinW: MinChildStandardW, MinH: MinChildStandardH, Title: "断点详情 — qing", TitleKey: i18n.KeyShellTitleBpEdit, MultiInstance: true, DestroyOnClose: true},
+	{Name: "openDetailWindow", Path: "/detail", GeomKey: "detail-window", DefaultW: DefaultChildStandardW, DefaultH: DefaultChildStandardH, MinW: MinChildStandardW, MinH: MinChildStandardH, Title: "会话详情 — qing", TitleKey: i18n.KeyShellTitleDetail},
+	{Name: "openGatewayWindow", Path: "/gateway", GeomKey: "gateway-window", DefaultW: DefaultChildStandardW, DefaultH: DefaultChildStandardH, MinW: MinChildStandardW, MinH: MinChildStandardH, Title: "网关列表 — qing", TitleKey: i18n.KeyShellTitleGateway},
+	{Name: "openBreakpointWindow", Path: "/breakpoint", GeomKey: "breakpoint-window", DefaultW: DefaultChildStandardW, DefaultH: DefaultChildStandardH, MinW: MinChildStandardW, MinH: MinChildStandardH, Title: "断点列表 — qing", TitleKey: i18n.KeyShellTitleBreakpoint},
+	{Name: "openBreakpointExecWindow", Path: "/bpexec", GeomKey: "bpexec-window", DefaultW: DefaultChildStandardW, DefaultH: DefaultChildStandardH, MinW: MinChildStandardW, MinH: MinChildStandardH, Title: "断点执行器 · 请求 — qing", TitleKey: i18n.KeyShellTitleBpExec},
+	{Name: "openBreakpointRespWindow", Path: "/bpresp", GeomKey: "bpresp-window", DefaultW: DefaultChildStandardW, DefaultH: DefaultChildStandardH, MinW: MinChildStandardW, MinH: MinChildStandardH, Title: "断点执行器 · 响应 — qing", TitleKey: i18n.KeyShellTitleBpResp},
+	{Name: "openMirrorWindow", Path: "/mirror", GeomKey: "mirror-window", DefaultW: DefaultChildStandardW, DefaultH: DefaultChildStandardH, MinW: MinChildStandardW, MinH: MinChildStandardH, Title: "镜像 — qing", TitleKey: i18n.KeyShellTitleMirror},
+	{Name: "openScriptWindow", Path: "/script", GeomKey: "script-window", DefaultW: DefaultChildStandardW, DefaultH: DefaultChildStandardH, MinW: MinChildStandardW, MinH: MinChildStandardH, Title: "脚本列表 — qing", TitleKey: i18n.KeyShellTitleScript},
+	{Name: "openScriptEditWindow", Path: "/scriptedit", GeomKey: "script-edit-window", DefaultW: DefaultChildStandardW, DefaultH: DefaultChildStandardH, MinW: MinChildStandardW, MinH: MinChildStandardH, Title: "脚本编辑器 — qing", TitleKey: i18n.KeyShellTitleScriptEdit},
+	{Name: "openScriptTplWindow", Path: "/scripttpl", GeomKey: "script-tpl-window", DefaultW: DefaultChildStandardW, DefaultH: DefaultChildStandardH, MinW: MinChildStandardW, MinH: MinChildStandardH, Title: "脚本模板 — qing", TitleKey: i18n.KeyShellTitleScriptTpl},
+	{Name: "openMcpWindow", Path: "/mcpwin", GeomKey: "mcp-window", DefaultW: DefaultChildStandardW, DefaultH: DefaultChildStandardH, MinW: MinChildStandardW, MinH: MinChildStandardH, Title: "MCP 服务器 — qing", TitleKey: i18n.KeyShellTitleMcp},
+	{Name: "openThrottleWindow", Path: "/throttlewin", GeomKey: "throttle-window", DefaultW: DefaultChildStandardW, DefaultH: DefaultChildStandardH, MinW: MinChildStandardW, MinH: MinChildStandardH, Title: "网络限制列表 — qing", TitleKey: i18n.KeyShellTitleThrottle},
+	{Name: "openHostsWindow", Path: "/hostswin", GeomKey: "hosts-window", DefaultW: DefaultChildStandardW, DefaultH: DefaultChildStandardH, MinW: MinChildStandardW, MinH: MinChildStandardH, Title: "Hosts 管理 — qing", TitleKey: i18n.KeyShellTitleHosts},
+	{Name: "openQRWindow", Path: "/qr", GeomKey: "qr-window", DefaultW: DefaultChildCompactW, DefaultH: DefaultChildCompactH, MinW: MinChildCompactW, MinH: MinChildCompactH, Title: "二维码 — qing", TitleKey: i18n.KeyShellTitleQr},
+	{Name: "openSSLWindow", Path: "/ssl", GeomKey: "ssl-window", DefaultW: DefaultChildStandardW, DefaultH: DefaultChildStandardH, MinW: MinChildStandardW, MinH: MinChildStandardH, Title: "SSL代理 — qing", TitleKey: i18n.KeyShellTitleSsl},
+	{Name: "openAIWindow", Path: "/ai", GeomKey: "ai-window", DefaultW: DefaultChildStandardW, DefaultH: DefaultChildStandardH, MinW: MinChildStandardW, MinH: MinChildStandardH, Title: "AI 助手 — qing", TitleKey: i18n.KeyShellTitleAi},
 	// 工具类窗口：与 cmd/desktop/toolwindows_windows.go 一一对应。
 	// 顺序也必须与 main.go 的 Bind 顺序一致（本表注释见文件头）。
-	{Name: "openTerminalWindow", Path: "/terminal", GeomKey: "terminal-window", DefaultW: 900, DefaultH: 620, Title: "代理终端 — qing", TitleKey: i18n.KeyShellTitleTerminal},
-	{Name: "openCodecWindow", Path: "/codec", GeomKey: "codec-window", DefaultW: 980, DefaultH: 700, Title: "工具箱", TitleKey: i18n.KeyShellTitleCodec},
-	{Name: "openDevToolsWindow", Path: "/devtools", GeomKey: "devtools-window", DefaultW: 820, DefaultH: 620, Title: "开发小工具 — qing", TitleKey: i18n.KeyShellTitleDevtools},
-	{Name: "openIPQueryWindow", Path: "/ipquery", GeomKey: "ipquery-window", DefaultW: 720, DefaultH: 560, Title: "IP 查询 — qing", TitleKey: i18n.KeyShellTitleIpquery},
-	{Name: "openCurlOptWindow", Path: "/curlopt", GeomKey: "curlopt-window", DefaultW: 560, DefaultH: 420, Title: "cURL 选项 — qing", TitleKey: i18n.KeyShellTitleCurlopt},
-	{Name: "openReverseProxyWindow", Path: "/reverseproxy", GeomKey: "reverseproxy-window", DefaultW: 1020, DefaultH: 640, Title: "反向代理 — qing", TitleKey: i18n.KeyShellTitleReverseproxy},
-	{Name: "openUpstreamWindow", Path: "/upstream", GeomKey: "upstream-window", DefaultW: 980, DefaultH: 640, Title: "二级代理 — qing", TitleKey: i18n.KeyShellTitleUpstream},
-	{Name: "openShortcutsWindow", Path: "/shortcuts", GeomKey: "shortcuts-window", DefaultW: 860, DefaultH: 600, Title: "快捷键 — qing", TitleKey: i18n.KeyShellTitleShortcuts},
+	{Name: "openTerminalWindow", Path: "/terminal", GeomKey: "terminal-window", DefaultW: DefaultChildStandardW, DefaultH: DefaultChildStandardH, MinW: MinChildStandardW, MinH: MinChildStandardH, Title: "代理终端 — qing", TitleKey: i18n.KeyShellTitleTerminal},
+	{Name: "openCodecWindow", Path: "/codec", GeomKey: "codec-window", DefaultW: DefaultChildStandardW, DefaultH: DefaultChildStandardH, MinW: MinChildStandardW, MinH: MinChildStandardH, Title: "工具箱", TitleKey: i18n.KeyShellTitleCodec},
+	{Name: "openDevToolsWindow", Path: "/devtools", GeomKey: "devtools-window", DefaultW: DefaultChildStandardW, DefaultH: DefaultChildStandardH, MinW: MinChildStandardW, MinH: MinChildStandardH, Title: "开发小工具 — qing", TitleKey: i18n.KeyShellTitleDevtools},
+	{Name: "openIPQueryWindow", Path: "/ipquery", GeomKey: "ipquery-window", DefaultW: DefaultChildStandardW, DefaultH: DefaultChildStandardH, MinW: MinChildStandardW, MinH: MinChildStandardH, Title: "IP 查询 — qing", TitleKey: i18n.KeyShellTitleIpquery},
+	{Name: "openCurlOptWindow", Path: "/curlopt", GeomKey: "curlopt-window", DefaultW: DefaultChildCompactW, DefaultH: DefaultChildCompactH, MinW: MinChildCompactW, MinH: MinChildCompactH, Title: "cURL 选项 — qing", TitleKey: i18n.KeyShellTitleCurlopt},
+	{Name: "openReverseProxyWindow", Path: "/reverseproxy", GeomKey: "reverseproxy-window", DefaultW: DefaultChildStandardW, DefaultH: DefaultChildStandardH, MinW: MinChildStandardW, MinH: MinChildStandardH, Title: "反向代理 — qing", TitleKey: i18n.KeyShellTitleReverseproxy},
+	{Name: "openUpstreamWindow", Path: "/upstream", GeomKey: "upstream-window", DefaultW: DefaultChildStandardW, DefaultH: DefaultChildStandardH, MinW: MinChildStandardW, MinH: MinChildStandardH, Title: "二级代理 — qing", TitleKey: i18n.KeyShellTitleUpstream},
+	{Name: "openShortcutsWindow", Path: "/shortcuts", GeomKey: "shortcuts-window", DefaultW: DefaultChildStandardW, DefaultH: DefaultChildStandardH, MinW: MinChildStandardW, MinH: MinChildStandardH, Title: "快捷键 — qing", TitleKey: i18n.KeyShellTitleShortcuts},
+	{Name: "openGrpcWindow", Path: "/grpc", GeomKey: "grpc-window", DefaultW: DefaultChildStandardW, DefaultH: DefaultChildStandardH, MinW: MinChildStandardW, MinH: MinChildStandardH, Title: "gRPC 客户端 — qing", TitleKey: i18n.KeyShellTitleGrpc},         // i18n-ignore: fallback title
+	{Name: "openProtobufWindow", Path: "/protobuf", GeomKey: "protobuf-window", DefaultW: DefaultChildStandardW, DefaultH: DefaultChildStandardH, MinW: MinChildStandardW, MinH: MinChildStandardH, Title: "Protobuf 工具 — qing", TitleKey: i18n.KeyShellTitleProtobuf}, // i18n-ignore: fallback title
+}
+
+// DefaultSize 返回指定子窗口的默认逻辑宽高（DIP）。未知窗口名回退到常规档默认尺寸。
+func DefaultSize(name string) (int32, int32) {
+	if s, ok := ByName(name); ok {
+		return s.DefaultW, s.DefaultH
+	}
+	return DefaultChildStandardW, DefaultChildStandardH
+}
+
+// MinSize 返回该 Spec 的最小逻辑宽高（DIP）。未显式填写 MinW/MinH 时按 Name 查表，
+// 查不到则按默认尺寸档位回退（极简档 440×380，其余常规档 640×480）。
+func (s Spec) MinSize() (int32, int32) {
+	if s.MinW > 0 && s.MinH > 0 {
+		return s.MinW, s.MinH
+	}
+	if s.Name != "" {
+		if found, ok := ByName(s.Name); ok && found.MinW > 0 && found.MinH > 0 {
+			return found.MinW, found.MinH
+		}
+	}
+	if s.DefaultW > 0 && s.DefaultH > 0 && s.DefaultW <= DefaultChildCompactW && s.DefaultH <= DefaultChildCompactH {
+		return MinChildCompactW, MinChildCompactH
+	}
+	return MinChildStandardW, MinChildStandardH
+}
+
+// MinSize 返回指定子窗口的最小逻辑宽高（DIP）。未知窗口名回退到常规档最小尺寸。
+func MinSize(name string) (int32, int32) {
+	if s, ok := ByName(name); ok {
+		return s.MinSize()
+	}
+	return MinChildStandardW, MinChildStandardH
 }
 
 // LocalizedTitle 返回指定语言下的窗口标题；无 TitleKey 时回退 Title，再空则回退 "qing"。

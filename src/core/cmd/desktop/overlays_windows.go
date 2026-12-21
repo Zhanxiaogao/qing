@@ -83,6 +83,8 @@ func forgetOverlays(top uintptr) {
 	delete(wndSubclassed, top)
 	delete(wndOrigWndProc, top)
 	wndSubclassLock.Unlock()
+
+	clearWindowMinSize(top)
 }
 
 // registerOverlayClasses 注册两个透明覆盖窗口类（各自窗口过程不同）。

@@ -18,6 +18,8 @@ import (
 
 	"golang.org/x/sys/windows"
 	"golang.zx2c4.com/wintun"
+
+	"qing/core/internal/i18n"
 )
 
 var (
@@ -144,23 +146,23 @@ type WintunDevice struct {
 // OpenWintunDevice 加载 wintun.dll 并创建名为 name 的虚拟网卡会话。
 func OpenWintunDevice(name string) (*WintunDevice, error) {
 	if !IsAdmin() {
-		return nil, errors.New("开启 Windows TUN 透明抓包需要管理员权限（请右键「以管理员身份运行」qing.exe）")
+		return nil, errors.New(i18n.TActive(i18n.KeyCoreTunAdminRequired))
 	}
 	dllPath, ok := FindWintunDLL()
 	if !ok {
-		return nil, errors.New("未找到 wintun.dll（请将官方签名的 amd64 wintun.dll 放置在 qing.exe 同级目录）")
+		return nil, errors.New(i18n.TActive(i18n.KeyCoreTunWintunMissing))
 	}
 	// 把 DLL 所在目录加入 DLL 搜索路径，确保 golang.zx2c4.com/wintun 精准加载它
 	_ = windows.SetDllDirectory(filepath.Dir(dllPath))
 
 	adapter, err := wintun.CreateAdapter(name, "QingTUN", nil)
 	if err != nil {
-		return nil, fmt.Errorf("创建 Wintun 适配器 %q 失败: %w", name, err)
+		return nil, fmt.Errorf("%s", i18n.TActive(i18n.KeyCoreTunAdapterCreateFail, "name", name, "err", err))
 	}
 	session, err := adapter.StartSession(wintunRingCap)
 	if err != nil {
 		_ = adapter.Close()
-		return nil, fmt.Errorf("启动 Wintun 会话失败: %w", err)
+		return nil, fmt.Errorf("%s", i18n.TActive(i18n.KeyCoreTunSessionStartFail, "err", err))
 	}
 	return &WintunDevice{
 		adapter: adapter,

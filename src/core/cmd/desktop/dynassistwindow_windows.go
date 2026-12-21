@@ -14,12 +14,7 @@ import (
 	webview "github.com/webview/webview_go"
 )
 
-const (
-	dynAssistWinW = 960
-	dynAssistWinH = 680
-)
-
-var dynAssistWin = childWin{posName: "dynassist-window"}
+var dynAssistWin = childWin{posName: "dynassist-window", specName: "openDynamicAssistWindow"}
 
 func openDynamicAssistWindow(mainWin webview.WebView, mainHwnd uintptr, uiURL, sid, title string, dark bool) bool {
 	path := "/dynassist"
@@ -29,7 +24,8 @@ func openDynamicAssistWindow(mainWin webview.WebView, mainHwnd uintptr, uiURL, s
 	if title == "" {
 		title = shellT(i18n.KeyShellTitleDynAssist)
 	}
-	return dynAssistWin.open(mainWin, mainHwnd, uiURL, path, title, dynAssistWinW, dynAssistWinH, dark)
+	w, h := childDefaultSize("openDynamicAssistWindow")
+	return dynAssistWin.open(mainWin, mainHwnd, uiURL, path, title, w, h, dark)
 }
 
 func closeDynamicAssistWindowNow() {

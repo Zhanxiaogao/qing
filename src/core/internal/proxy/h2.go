@@ -41,6 +41,7 @@ package proxy
 // 其它协议（webtransport 等）返回 501。
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"io"
@@ -475,8 +476,10 @@ func (s *Server) handleH2RequestWithScheme(w http.ResponseWriter, r *http.Reques
 	wantRespBody := hasResponseBodyRule(respRules, f) || s.hasBreakpointRule(f, phaseResponse) || s.HasScriptRule(f, phaseResponse)
 	// 门控从「长度必须已知」放宽为
 	// 「长度已知 → 直接整读；长度未知（分块传输）→ 先缓冲后决定」。详见 respbuf.go。
+	respCT := resp.Header.Get("Content-Type")
+	isBinProto := isBinaryProtoContentType(respCT)
 	unknownLen := wantRespBody && resp.ContentLength < 0 && respAllowsBody(resp) &&
-		!isStreamingContentType(resp.Header.Get("Content-Type"))
+		!isNoBufferRespContentType(respCT)
 	needRespBody := wantRespBody &&
 		resp.ContentLength >= 0 && resp.ContentLength <= respLimit
 	if wantRespBody && !needRespBody && !unknownLen {
@@ -486,24 +489,35 @@ func (s *Server) handleH2RequestWithScheme(w http.ResponseWriter, r *http.Reques
 	// 放弃缓冲时「已收到的字节」与「剩余流」
 	var respPre []byte
 	var respRest io.ReadCloser
-	// all 非 nil = 已拿到完整正文（解码后的文本），进入改写分支
+	// all 非 nil = 已拿到完整正文，进入改写分支（二进制 gRPC/Protobuf 保留原始字节，避免 escapeBinary 损坏帧）
 	var all []byte
+	var origRaw []byte
 
 	if needRespBody {
 		raw, trunc := readBodyCapped(resp.Body, respLimit)
 		enc := contentEncodingOf(resp.Header)
 		f.RespBody = decodeContent(raw, enc)
-		f.captureImageBody(resp.Header.Get("Content-Type"), enc, raw)
+		f.captureImageBody(respCT, enc, raw)
 		f.RespBodyKept = int64(len(raw))
-		all = []byte(f.RespBody)
+		origRaw = raw
+		if isBinProto {
+			all = raw
+		} else {
+			all = []byte(f.RespBody)
+		}
 		f.RespTruncated = trunc || f.RespTruncated
 	} else if unknownLen {
 		rr := s.bufferUnknownRespBody(resp)
 		if rr.Complete {
 			enc := contentEncodingOf(resp.Header)
 			f.RespBody = decodeContent(rr.Body, enc)
-			f.captureImageBody(resp.Header.Get("Content-Type"), enc, rr.Body)
-			all = []byte(f.RespBody)
+			f.captureImageBody(respCT, enc, rr.Body)
+			origRaw = rr.Body
+			if isBinProto {
+				all = rr.Body
+			} else {
+				all = []byte(f.RespBody)
+			}
 		} else {
 			respPre, respRest = rr.Pre, rr.Rest
 			defer respRest.Close()
@@ -527,11 +541,17 @@ func (s *Server) handleH2RequestWithScheme(w http.ResponseWriter, r *http.Reques
 		// 用户（以及后续的镜像/脚本）看到的应当是前序处理过的最终内容。
 		bodyBytes = s.ApplyScriptResponse(f, resp, bodyBytes)
 		all = bodyBytes
-		resp.Header.Del("Content-Encoding")
+		unchangedBin := isBinProto && bytes.Equal(all, origRaw)
+		if !unchangedBin {
+			resp.Header.Del("Content-Encoding")
+		}
 		resp.Header.Del("Transfer-Encoding")
 		resp.Header.Del("Content-Length")
 		s.stripAltSvcIfEnabled(resp.Header)
-		resp.Header.Set("Content-Length", strconv.Itoa(len(all)))
+		hasTrailers := len(resp.Trailer) > 0 || resp.Header.Get("Trailer") != "" || IsGRPCContentType(respCT)
+		if !hasTrailers {
+			resp.Header.Set("Content-Length", strconv.Itoa(len(all)))
+		}
 
 		// 网速限制·响应延迟：必须在写状态行之前等待。
 		s.throttleBeforeResponse(r.Context(), f, f.Host)

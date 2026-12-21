@@ -59,11 +59,31 @@ const geomSaveDebounce = 700 * time.Millisecond
 // 两端同 schema 同命名，未来配置迁移可直读）。
 const mainWindowGeomKey = "main-window"
 
-// defaultMainW / defaultMainH 是主窗默认尺寸（无几何记忆时居中开）。
+// defaultMainW / defaultMainH 是主窗默认尺寸（无几何记忆时居中开，与 shellapi 同源）。
 const (
-	defaultMainW = 1440
-	defaultMainH = 900
+	defaultMainW = int(shellapi.DefaultMainW)
+	defaultMainH = int(shellapi.DefaultMainH)
 )
+
+// screenToWorkArea 把 Wails Screen 的可见工作区转为 shellgeom.WorkArea（逻辑点）。
+func screenToWorkArea(s *application.Screen) (shellgeom.WorkArea, bool) {
+	if s == nil {
+		return shellgeom.WorkArea{}, false
+	}
+	r := s.WorkArea
+	if r.Width <= 0 || r.Height <= 0 {
+		r = s.Bounds
+	}
+	if r.Width <= 0 || r.Height <= 0 {
+		return shellgeom.WorkArea{}, false
+	}
+	return shellgeom.WorkArea{
+		Left:   int32(r.X),
+		Top:    int32(r.Y),
+		Right:  int32(r.X + r.Width),
+		Bottom: int32(r.Y + r.Height),
+	}, true
+}
 
 // ————— 可测纯函数 —————
 
@@ -151,15 +171,22 @@ func macShellBridgeScript(token, selfName, selfID string) string {
 	return base + "\n" + extra
 }
 
-// childWindowOptions 把 winmgr 的开窗决策产物映射为 Wails 子窗选项（纯函数）。
-// 采用 MacTitleBarHidden（透明一体标题栏 + 原生红绿灯，InvisibleTitleBarHeight 必须为 0
-// 以免 Wails 原生拖拽监视器吞掉菜单按钮点击）。
+// childWindowOptions 把 winmgr 的开窗决策产物映射为 Wails 子窗选项（无工作区约束版本，单测与回退共用）。
 func childWindowOptions(req winmgr.ShowRequest, spec shellapi.Spec, apiAddr, bridgeJS, effectiveTheme string, locale ...string) application.WebviewWindowOptions {
+	return childWindowOptionsWithWorkArea(req, spec, apiAddr, bridgeJS, effectiveTheme, shellgeom.WorkArea{}, locale...)
+}
+
+// childWindowOptionsWithWorkArea 把 winmgr 的开窗决策产物映射为 Wails 子窗选项（纯函数）。
+// 采用 MacTitleBarHidden（透明一体标题栏 + 原生红绿灯，InvisibleTitleBarHeight 必须为 0
+// 以免 Wails 原生拖拽监视器吞掉菜单按钮点击），最小尺寸按目标屏工作区动态计算。
+func childWindowOptionsWithWorkArea(req winmgr.ShowRequest, spec shellapi.Spec, apiAddr, bridgeJS, effectiveTheme string, work shellgeom.WorkArea, locale ...string) application.WebviewWindowOptions {
 	loc := ""
 	if len(locale) > 0 {
 		loc = locale[0]
 	}
 	title := spec.LocalizedTitle(loc)
+	minW, minH := spec.MinSize()
+	effMinW, effMinH := shellgeom.EffectiveMinSize(minW, minH, 96, work)
 	return application.WebviewWindowOptions{
 		Name:                       windowName(req.Name, req.ID),
 		Title:                      title,
@@ -167,8 +194,8 @@ func childWindowOptions(req winmgr.ShowRequest, spec shellapi.Spec, apiAddr, bri
 		Height:                     int(req.Geom.H),
 		X:                          int(req.Geom.X),
 		Y:                          int(req.Geom.Y),
-		MinWidth:                   shellgeom.MinWidth,
-		MinHeight:                  shellgeom.MinHeight,
+		MinWidth:                   int(effMinW),
+		MinHeight:                  int(effMinH),
 		InitialPosition:            application.WindowXY,
 		URL:                        "http://" + apiAddr + req.Path,
 		JS:                         bridgeJS,
@@ -184,15 +211,30 @@ func childWindowOptions(req winmgr.ShowRequest, spec shellapi.Spec, apiAddr, bri
 	}
 }
 
-// mainWindowOptions 构造主窗启动选项（纯函数）。
+// mainWindowOptions 构造主窗启动选项（无工作区约束版本，单测与启动前阶段共用）。
 func mainWindowOptions(apiAddr, bridgeJS string, geom shellgeom.Geom, hasGeom bool, effectiveTheme string) application.WebviewWindowOptions {
+	return mainWindowOptionsWithWorkArea(apiAddr, bridgeJS, geom, hasGeom, effectiveTheme, shellgeom.WorkArea{})
+}
+
+// mainWindowOptionsWithWorkArea 构造主窗启动选项（纯函数）：
+// 按目标屏工作区统一执行最小尺寸封顶、默认尺寸 90% 封顶与历史几何自愈。
+func mainWindowOptionsWithWorkArea(apiAddr, bridgeJS string, geom shellgeom.Geom, hasGeom bool, effectiveTheme string, work shellgeom.WorkArea) application.WebviewWindowOptions {
+	effMinW, effMinH := shellgeom.EffectiveMinSize(shellapi.MinMainW, shellapi.MinMainH, 96, work)
+	resolved, usedSaved, _ := shellgeom.ResolveWindowGeom(
+		geom, hasGeom,
+		shellapi.DefaultMainW, shellapi.DefaultMainH,
+		shellapi.MinMainW, shellapi.MinMainH,
+		96, work,
+	)
 	opts := application.WebviewWindowOptions{
 		Name:                       mainWindowGeomKey,
 		Title:                      "qing",
 		URL:                        "http://" + apiAddr + "/",
 		JS:                         bridgeJS,
-		MinWidth:                   shellgeom.MinWidth,
-		MinHeight:                  shellgeom.MinHeight,
+		Width:                      int(resolved.W),
+		Height:                     int(resolved.H),
+		MinWidth:                   int(effMinW),
+		MinHeight:                  int(effMinH),
 		BackgroundColour:           themeBackgroundColour(effectiveTheme),
 		DefaultContextMenuDisabled: true,
 		Mac: application.MacWindow{
@@ -203,19 +245,21 @@ func mainWindowOptions(apiAddr, bridgeJS string, geom shellgeom.Geom, hasGeom bo
 			},
 		},
 	}
-	if hasGeom {
-		opts.Width = int(geom.W)
-		opts.Height = int(geom.H)
-		opts.X = int(geom.X)
-		opts.Y = int(geom.Y)
+	if usedSaved {
+		opts.X = int(resolved.X)
+		opts.Y = int(resolved.Y)
 		opts.InitialPosition = application.WindowXY
-		if geom.Maximized {
+		if resolved.Maximized {
 			opts.StartState = application.WindowStateMaximised
 		}
 		return opts
 	}
-	opts.Width = defaultMainW
-	opts.Height = defaultMainH
+	if work.Valid() {
+		opts.X = int(resolved.X)
+		opts.Y = int(resolved.Y)
+		opts.InitialPosition = application.WindowXY
+		return opts
+	}
 	opts.InitialPosition = application.WindowCentered
 	return opts
 }
@@ -416,10 +460,11 @@ func (p *winPlatform) lookup(name, id string) (*platWindow, bool) {
 }
 
 // registerChild 把子窗登记进注册表并挂事件钩子（WindowClosing 关闭策略 +
-// WindowDidMove/DidResize 几何上报）。
+// WindowDidMove/DidResize 几何上报 + 切屏/屏幕参数变更最小尺寸动态同步）。
 func (p *winPlatform) registerChild(name, id string, w *application.WebviewWindow, destroyOnClose bool) {
 	entry := &platWindow{w: w}
 	key := windowName(name, id)
+	minW, minH := shellapi.MinSize(name)
 	var unhook []func()
 
 	unhook = append(unhook,
@@ -432,6 +477,12 @@ func (p *winPlatform) registerChild(name, id string, w *application.WebviewWindo
 		w.RegisterHook(events.Common.WindowDidResize, func(*application.WindowEvent) {
 			p.scheduleChildGeomSave(key, name, id)
 		}),
+		w.RegisterHook(events.Mac.WindowDidChangeScreen, func(*application.WindowEvent) {
+			go p.syncWindowConstraints(w, minW, minH, false)
+		}),
+		w.RegisterHook(events.Mac.WindowDidChangeScreenParameters, func(*application.WindowEvent) {
+			go p.syncWindowConstraints(w, minW, minH, false)
+		}),
 	)
 
 	p.mu.Lock()
@@ -440,16 +491,53 @@ func (p *winPlatform) registerChild(name, id string, w *application.WebviewWindo
 	p.mu.Unlock()
 }
 
+// workAreaForPoint 返回指定逻辑点所在显示器的可用工作区（供 winmgr 与建窗路径复用）。
+// pointValid=true 时优先匹配包含 (x,y) 的显示器，不命中则回退主屏（使出屏坐标被识别并自愈）；
+// pointValid=false 时优先取主窗所在屏，其次取主屏。ScreenManager 尚未初始化时返回 ok=false。
+func (p *winPlatform) workAreaForPoint(x, y int32, pointValid bool) (shellgeom.WorkArea, bool) {
+	if p.app == nil || p.app.Screen == nil {
+		return shellgeom.WorkArea{}, false
+	}
+	screens := p.app.Screen.GetAll()
+	if len(screens) == 0 {
+		return shellgeom.WorkArea{}, false
+	}
+	if pointValid {
+		pt := application.Point{X: int(x), Y: int(y)}
+		for _, sc := range screens {
+			if sc != nil && sc.Bounds.Contains(pt) {
+				return screenToWorkArea(sc)
+			}
+		}
+		return screenToWorkArea(p.app.Screen.GetPrimary())
+	}
+	p.mu.Lock()
+	mw := p.mainWin
+	p.mu.Unlock()
+	if mw != nil {
+		if _, alive := p.app.Window.GetByID(mw.ID()); alive {
+			if sc, err := mw.GetScreen(); err == nil && sc != nil {
+				return screenToWorkArea(sc)
+			}
+		}
+	}
+	return screenToWorkArea(p.app.Screen.GetPrimary())
+}
+
 // Show 实现 winmgr.Platform：按决策产物创建 Wails 子窗（URL=uisrv 路由、几何=
-// 决策几何、注入桥、底色=当前主题），登记注册表。失败（未知窗口名）返回 false，
-// winmgr 不登记。
+// 决策几何、注入桥、底色=当前主题、最小尺寸=按目标屏工作区动态计算），登记注册表。
+// 失败（未知窗口名）返回 false，winmgr 不登记。
 func (p *winPlatform) Show(req winmgr.ShowRequest) bool {
 	spec, ok := shellapi.ByName(req.Name)
 	if !ok {
 		return false
 	}
+	work, okWork := p.workAreaForPoint(req.Geom.X, req.Geom.Y, true)
+	if !okWork {
+		work, _ = p.workAreaForPoint(0, 0, false)
+	}
 	js := macShellBridgeScript(p.token, req.Name, req.ID)
-	w := p.app.Window.NewWithOptions(childWindowOptions(req, spec, p.apiAddr, js, p.currentTheme(), p.currentLocale()))
+	w := p.app.Window.NewWithOptions(childWindowOptionsWithWorkArea(req, spec, p.apiAddr, js, p.currentTheme(), work, p.currentLocale()))
 	if w == nil {
 		return false
 	}
@@ -499,19 +587,173 @@ func (p *winPlatform) Destroy(name, id string) {
 	entry.w.Close()
 }
 
-// Focus 实现 winmgr.Platform：已存在窗口置前聚焦；隐藏窗先恢复显示（Wails
-// impl.show = makeKeyAndOrderFront，显隐+聚焦一体）。平台层已无此窗返回 false，
-// winmgr 按 Windows IsWindow 失败语义拆除登记并重建。
+// Focus 实现 winmgr.Platform：已存在窗口置前聚焦；隐藏窗先复检目标屏有效最小尺寸
+// 与防出屏夹回，再恢复显示（Wails impl.show = makeKeyAndOrderFront，显隐+聚焦一体）。
+// 平台层已无此窗返回 false，winmgr 按 Windows IsWindow 失败语义拆除登记并重建。
 func (p *winPlatform) Focus(name, id string) bool {
 	entry, ok := p.lookup(name, id)
 	if !ok {
 		return false
 	}
 	if !entry.w.IsVisible() {
+		minW, minH := shellapi.MinSize(name)
+		p.syncWindowConstraints(entry.w, minW, minH, true)
 		entry.w.Show()
 	}
 	entry.w.Focus()
 	return true
+}
+
+// syncWindowConstraints 按窗口当前所在屏幕的工作区动态刷新系统最小尺寸约束，
+// 并在非最大化/非最小化态下执行温和抬升与防出屏夹回。
+// 死锁约束：内部调用 Wails InvokeSync API，禁止在 Wails 事件回调线程上同步调用。
+func (p *winPlatform) syncWindowConstraints(w *application.WebviewWindow, minW, minH int32, includeHidden bool) {
+	if p.app == nil || w == nil {
+		return
+	}
+	if _, alive := p.app.Window.GetByID(w.ID()); !alive {
+		return
+	}
+	if !includeHidden && !w.IsVisible() {
+		return
+	}
+	var sc *application.Screen
+	if s, err := w.GetScreen(); err == nil && s != nil {
+		sc = s
+	} else if p.app.Screen != nil {
+		sc = p.app.Screen.GetPrimary()
+	}
+	work, _ := screenToWorkArea(sc)
+	effMinW, effMinH := shellgeom.EffectiveMinSize(minW, minH, 96, work)
+	w.SetMinSize(int(effMinW), int(effMinH))
+
+	if w.IsMaximised() || w.IsMinimised() {
+		return
+	}
+	cur, ok := windowGeom(w)
+	if !ok {
+		return
+	}
+	adj, changed := shellgeom.ClampRuntimeGeom(cur, minW, minH, 96, work)
+	if !changed {
+		return
+	}
+	if adj.W != cur.W || adj.H != cur.H {
+		w.SetSize(int(adj.W), int(adj.H))
+	}
+	if adj.X != cur.X || adj.Y != cur.Y {
+		w.SetPosition(int(adj.X), int(adj.Y))
+	}
+}
+
+// syncAllWindowsConstraints 在系统显示器参数变化（热插拔/改缩放/旋转）后异步刷新
+// 主窗及所有存活可见子窗的最小尺寸约束与防出屏自愈。
+func (p *winPlatform) syncAllWindowsConstraints() {
+	if p.app == nil {
+		return
+	}
+	type target struct {
+		w    *application.WebviewWindow
+		minW int32
+		minH int32
+	}
+	p.mu.Lock()
+	targets := make([]target, 0, len(p.registry)+1)
+	if p.mainWin != nil {
+		targets = append(targets, target{w: p.mainWin, minW: shellapi.MinMainW, minH: shellapi.MinMainH})
+	}
+	for k, entry := range p.registry {
+		if entry == nil || entry.w == nil {
+			continue
+		}
+		name := k
+		if idx := strings.IndexByte(k, '#'); idx >= 0 {
+			name = k[:idx]
+		}
+		mw, mh := shellapi.MinSize(name)
+		targets = append(targets, target{w: entry.w, minW: mw, minH: mh})
+	}
+	p.mu.Unlock()
+
+	for _, t := range targets {
+		p.syncWindowConstraints(t.w, t.minW, t.minH, false)
+	}
+}
+
+// syncMainWindowOnLaunch 在 ApplicationDidFinishLaunching（Wails ScreenManager 已完成
+// 真实显示器枚举）后异步对主窗补做一次基于真实屏幕工作区的自愈与最小尺寸同步。
+func (p *winPlatform) syncMainWindowOnLaunch() {
+	if p.app == nil {
+		return
+	}
+	p.mu.Lock()
+	w := p.mainWin
+	saved := p.startupMainGeom
+	hasSaved := p.startupMainGeomOK
+	p.mu.Unlock()
+	if w == nil {
+		return
+	}
+	if _, alive := p.app.Window.GetByID(w.ID()); !alive {
+		return
+	}
+
+	primaryWork, hasPrimary := p.workAreaForPoint(0, 0, false)
+	if !hasPrimary {
+		p.syncWindowConstraints(w, shellapi.MinMainW, shellapi.MinMainH, false)
+		return
+	}
+
+	if hasSaved && saved.Valid() {
+		savedWork, okWork := p.workAreaForPoint(saved.X, saved.Y, true)
+		if !okWork {
+			savedWork = primaryWork
+		}
+		resolved, usedSaved, persist := shellgeom.ResolveWindowGeom(
+			saved, true,
+			shellapi.DefaultMainW, shellapi.DefaultMainH,
+			shellapi.MinMainW, shellapi.MinMainH,
+			96, savedWork,
+		)
+		targetWork := savedWork
+		if !usedSaved {
+			resolved, _, _ = shellgeom.ResolveWindowGeom(
+				shellgeom.Geom{}, false,
+				shellapi.DefaultMainW, shellapi.DefaultMainH,
+				shellapi.MinMainW, shellapi.MinMainH,
+				96, primaryWork,
+			)
+			targetWork = primaryWork
+			persist = true
+		}
+		effMinW, effMinH := shellgeom.EffectiveMinSize(shellapi.MinMainW, shellapi.MinMainH, 96, targetWork)
+		w.SetMinSize(int(effMinW), int(effMinH))
+		if persist {
+			shellgeom.Save(mainWindowGeomKey, resolved)
+			if !w.IsMaximised() && !w.IsMinimised() {
+				w.SetSize(int(resolved.W), int(resolved.H))
+				w.SetPosition(int(resolved.X), int(resolved.Y))
+			}
+		}
+		return
+	}
+
+	// 首次无记忆启动：按主屏工作区 90% 封顶并更新有效最小尺寸。
+	effMinW, effMinH := shellgeom.EffectiveMinSize(shellapi.MinMainW, shellapi.MinMainH, 96, primaryWork)
+	w.SetMinSize(int(effMinW), int(effMinH))
+	if w.IsMaximised() || w.IsMinimised() {
+		return
+	}
+	resolved, _, _ := shellgeom.ResolveWindowGeom(
+		shellgeom.Geom{}, false,
+		shellapi.DefaultMainW, shellapi.DefaultMainH,
+		shellapi.MinMainW, shellapi.MinMainH,
+		96, primaryWork,
+	)
+	if cur, ok := windowGeom(w); ok && (cur.W != resolved.W || cur.H != resolved.H) {
+		w.SetSize(int(resolved.W), int(resolved.H))
+		w.SetPosition(int(resolved.X), int(resolved.Y))
+	}
 }
 
 // onChildWindowClosing 是子窗的 WindowClosing 钩子：普通子窗否决默认关闭
@@ -648,6 +890,12 @@ func (p *winPlatform) createMainWindow() *application.WebviewWindow {
 		}),
 		w.RegisterHook(events.Common.WindowDidResize, func(*application.WindowEvent) {
 			p.scheduleMainGeomSave()
+		}),
+		w.RegisterHook(events.Mac.WindowDidChangeScreen, func(*application.WindowEvent) {
+			go p.syncWindowConstraints(w, shellapi.MinMainW, shellapi.MinMainH, false)
+		}),
+		w.RegisterHook(events.Mac.WindowDidChangeScreenParameters, func(*application.WindowEvent) {
+			go p.syncWindowConstraints(w, shellapi.MinMainW, shellapi.MinMainH, false)
 		}),
 	}
 

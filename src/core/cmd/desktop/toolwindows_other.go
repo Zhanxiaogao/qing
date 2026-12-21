@@ -40,4 +40,12 @@ func openShortcutsWindow(mainWin webview.WebView, mainHwnd uintptr, uiURL string
 	return false
 }
 
+func openGrpcWindow(mainWin webview.WebView, mainHwnd uintptr, uiURL string, dark bool) bool {
+	return false
+}
+
+func openProtobufWindow(mainWin webview.WebView, mainHwnd uintptr, uiURL string, dark bool) bool {
+	return false
+}
+
 func closeToolWindowsNow() {}

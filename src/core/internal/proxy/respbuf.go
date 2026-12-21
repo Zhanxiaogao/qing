@@ -83,6 +83,24 @@ func isStreamingContentType(ct string) bool {
 	return false
 }
 
+// isNoBufferRespContentType 判断未知长度响应是否应跳过「先缓冲再转发」。
+// 在 SSE/ndjson 之外额外排除 gRPC/gRPC-Web（保实时流首字节），同时不影响 bodyspool 落盘历史解码。
+func isNoBufferRespContentType(ct string) bool {
+	return isStreamingContentType(ct) || IsGRPCContentType(ct)
+}
+
+// isBinaryProtoContentType 判断是否为不应经 decodeContent(escapeBinary) 改写回包的二进制协议类型。
+func isBinaryProtoContentType(ct string) bool {
+	if IsGRPCContentType(ct) {
+		return true
+	}
+	c := strings.ToLower(strings.TrimSpace(ct))
+	if i := strings.IndexByte(c, ';'); i >= 0 {
+		c = strings.TrimSpace(c[:i])
+	}
+	return c == "application/x-protobuf" || c == "application/protobuf" || c == "application/grpc"
+}
+
 // respAllowsBody 判断该状态码是否**允许**带正文（RFC 9110）。
 //
 // 1xx / 204 / 304 不得带正文，对它们做「先缓冲后决定」会把 framing 头写错

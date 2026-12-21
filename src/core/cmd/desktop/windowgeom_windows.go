@@ -19,9 +19,11 @@ import (
 	"os"
 	"sync"
 	"sync/atomic"
+	"syscall"
 	"time"
 	"unsafe"
 
+	"qing/core/internal/shellapi"
 	"qing/core/internal/shellgeom"
 
 	webview "github.com/webview/webview_go"
@@ -162,19 +164,56 @@ func restoreMainWindowGeom(w webview.WebView, hwnd uintptr) {
 }
 
 // applyMainWindowGeom 只摆几何（不看 webview 实例），供启动画面在窗口显示前复用。
+// 同时登记主窗最小逻辑尺寸（760×540 DIP），首次无记忆按显示器 DPI 换算并以
+// 工作区 90% 封顶后居中；有历史记忆时按最小尺寸保底抬升并补齐出屏/超屏自愈。
 func applyMainWindowGeom(hwnd uintptr) {
-	const defW, defH = 1440, 900
-
-	g, ok := loadWinGeom(mainWinGeomName)
-	if !ok {
-		x, y := centeredPosOnPrimary(defW, defH)
-		procMoveWindow.Call(hwnd, uintptr(x), uintptr(y), defW, defH, 1)
+	if hwnd == 0 {
 		return
 	}
+	setWindowMinSize(hwnd, shellapi.MinMainW, shellapi.MinMainH)
+
+	mainMon, _, _ := procMonitorFromWindow.Call(hwnd, monitorDefaultToNearest)
+	mainWork, mainDPI := monitorWorkAreaAndDPI(mainMon, hwnd)
+	defaultGeom := func() winGeom {
+		g, _, _ := shellgeom.ResolveWindowGeom(
+			winGeom{}, false,
+			shellapi.DefaultMainW, shellapi.DefaultMainH,
+			shellapi.MinMainW, shellapi.MinMainH,
+			mainDPI, mainWork,
+		)
+		return g
+	}
+
+	saved, ok := loadWinGeom(mainWinGeomName)
+	if !ok || !saved.Valid() {
+		g := defaultGeom()
+		pendingMaximize = false
+		if isZoomed(hwnd) {
+			return
+		}
+		procMoveWindow.Call(hwnd, uintptr(g.X), uintptr(g.Y), uintptr(g.W), uintptr(g.H), 1)
+		return
+	}
+
+	pt := uintptr(uint32(saved.X)) | uintptr(uint32(saved.Y))<<32
+	savedMon, _, _ := procMonitorFromPoint.Call(pt, monitorDefaultToNearest)
+	savedWork, savedDPI := monitorWorkAreaAndDPI(savedMon, hwnd)
+	g, usedSaved, persist := shellgeom.ResolveWindowGeom(
+		saved, true,
+		shellapi.DefaultMainW, shellapi.DefaultMainH,
+		shellapi.MinMainW, shellapi.MinMainH,
+		savedDPI, savedWork,
+	)
+	if !usedSaved {
+		g = defaultGeom()
+		saveWinGeom(mainWinGeomName, g)
+	} else if persist {
+		saveWinGeom(mainWinGeomName, g)
+	}
+
 	pendingMaximize = g.Maximized
 	// 已最大化时**不能**再 MoveWindow：最大化状态下改几何会把窗口挪到「还原矩形」
-	// 的位置、而 IsZoomed 仍为真 ⇒ 窗口只占屏幕一角、页面按整屏布局被裁掉
-	// 。
+	// 的位置、而 IsZoomed 仍为真 ⇒ 窗口只占屏幕一角、页面按整屏布局被裁掉。
 	// 启动画面早已摆过一次几何，这里直接跳过即可。
 	if isZoomed(hwnd) {
 		return
@@ -207,7 +246,116 @@ func showMainWindow(hwnd uintptr) {
 
 // ---- 子窗口（设置 / 重写 / AI / 详情 / 断点 / 网关 / 执行器 / 二维码）：几何记忆 + 显示 ----
 
-var procMonitorFromPoint = user32.NewProc("MonitorFromPoint")
+var (
+	procMonitorFromPoint = user32.NewProc("MonitorFromPoint")
+	shcore               = syscall.NewLazyDLL("shcore.dll")
+	procGetDpiForMonitor = shcore.NewProc("GetDpiForMonitor")
+)
+
+const mdtEffectiveDPI = 0 // MDT_EFFECTIVE_DPI
+
+// childDefaultSize 从双端共享的 shellapi.Specs 读取子窗口默认逻辑宽高（DIP）。
+func childDefaultSize(specName string) (int32, int32) {
+	return shellapi.DefaultSize(specName)
+}
+
+// childMinSize 从双端共享的 shellapi.Specs 读取子窗口最小逻辑宽高（DIP）。
+func childMinSize(specName string) (int32, int32) {
+	return shellapi.MinSize(specName)
+}
+
+// effectiveWindowMinSize 按窗口当前所在显示器的 DPI 与工作区实时计算物理最小追踪尺寸。
+func effectiveWindowMinSize(hwnd uintptr) (int32, int32, bool) {
+	minW, minH, ok := winMinSizes.get(hwnd)
+	if !ok {
+		return 0, 0, false
+	}
+	mon, _, _ := procMonitorFromWindow.Call(hwnd, monitorDefaultToNearest)
+	work, dpi := monitorWorkAreaAndDPI(mon, hwnd)
+	effW, effH := shellgeom.EffectiveMinSize(minW, minH, dpi, work)
+	return effW, effH, true
+}
+
+// ensureWindowWithinMinAndWorkArea 对非最大化/非最小化窗口执行运行期温和自愈：
+// DPI 变化、显示器热插拔、跨屏拖拽松手、隐藏缓存子窗唤醒时，确保窗口不小于当前屏
+// 有效最小尺寸且不超出/丢失于工作区之外。最大化状态原样保留。
+func ensureWindowWithinMinAndWorkArea(hwnd uintptr) {
+	if hwnd == 0 {
+		return
+	}
+	if alive, _, _ := procIsWindow.Call(hwnd); alive == 0 {
+		return
+	}
+	minW, minH, ok := winMinSizes.get(hwnd)
+	if !ok {
+		return
+	}
+	if isZoomed(hwnd) {
+		return
+	}
+	if icon, _, _ := procIsIconic.Call(hwnd); icon != 0 {
+		return
+	}
+	var rc winRect
+	if ret, _, _ := procGetWindowRect.Call(hwnd, uintptr(unsafe.Pointer(&rc))); ret == 0 {
+		return
+	}
+	w, h := rc.Right-rc.Left, rc.Bottom-rc.Top
+	if w <= 0 || h <= 0 {
+		return
+	}
+	mon, _, _ := procMonitorFromWindow.Call(hwnd, monitorDefaultToNearest)
+	work, dpi := monitorWorkAreaAndDPI(mon, hwnd)
+	cur := winGeom{X: rc.Left, Y: rc.Top, W: w, H: h}
+	adj, changed := shellgeom.ClampRuntimeGeom(cur, minW, minH, dpi, work)
+	if !changed {
+		return
+	}
+	procSetWindowPos.Call(hwnd, 0, uintptr(adj.X), uintptr(adj.Y), uintptr(adj.W), uintptr(adj.H),
+		swpNoZOrder|swpNoActivate)
+}
+
+// monitorDPI 返回指定显示器的有效 DPI；查询失败时回退窗口 DPI 或标准 96 DPI。
+func monitorDPI(mon uintptr, fallbackHwnd uintptr) uint32 {
+	if mon != 0 && procGetDpiForMonitor.Find() == nil {
+		var dpiX, dpiY uint32
+		if hr, _, _ := procGetDpiForMonitor.Call(
+			mon, mdtEffectiveDPI,
+			uintptr(unsafe.Pointer(&dpiX)), uintptr(unsafe.Pointer(&dpiY)),
+		); hr == 0 && dpiX > 0 {
+			return dpiX
+		}
+	}
+	if fallbackHwnd != 0 {
+		if dpi, _, _ := procGetDpiForWindow.Call(fallbackHwnd); dpi > 0 {
+			return uint32(dpi)
+		}
+	}
+	return 96
+}
+
+// monitorWorkAreaAndDPI 返回指定显示器的工作区矩形与有效 DPI。
+func monitorWorkAreaAndDPI(mon uintptr, fallbackHwnd uintptr) (shellgeom.WorkArea, uint32) {
+	if mon == 0 {
+		mon, _, _ = procMonitorFromWindow.Call(fallbackHwnd, monitorDefaultToNearest)
+	}
+	if mon == 0 {
+		mon, _, _ = procMonitorFromWindow.Call(0, monitorDefaultToNearest)
+	}
+	var work shellgeom.WorkArea
+	if mon != 0 {
+		mi := monitorInfo{cbSize: uint32(unsafe.Sizeof(monitorInfo{}))}
+		if ret, _, _ := procGetMonitorInfoW.Call(mon, uintptr(unsafe.Pointer(&mi))); ret != 0 {
+			work = shellgeom.WorkArea{
+				Left:   mi.rcWork.Left,
+				Top:    mi.rcWork.Top,
+				Right:  mi.rcWork.Right,
+				Bottom: mi.rcWork.Bottom,
+			}
+		}
+	}
+	return work, monitorDPI(mon, fallbackHwnd)
+}
 
 // winWorkAreaFor 返回「点 (x,y) 所在显示器」的工作区。
 //
@@ -234,34 +382,35 @@ func winWorkAreaFor(x, y int32) (winRect, bool) {
 	return mi.rcWork, true
 }
 
-// loadChildGeom 读取子窗口几何；读不到（或数据不可用）时返回「默认尺寸、居中于主窗口
-// 所在显示器」的几何，并把第二个返回值置 false。
-//
-// 自愈：旧版本子窗口用 GetWindowRect 轮询保存位置，最大化时存下的是
-// 「工作区 + 四周 8px 不可见边框」的超屏矩形（本机实测 -8,-8,1936,1048）。
-// 这类几何如果再被 MoveWindow 回去，得到的是「看着铺满屏幕、但不是 WS_MAXIMIZE」
-// 的窗口 —— 标题栏按钮状态与观感不符（正是本次要修的缺陷）。
-// 因此凡「超出所在显示器工作区」或「整块落在屏幕外」的几何一律当坏数据：
-// 换成默认尺寸居中，并立刻重写文件（下次读到的就是干净的）。
-func loadChildGeom(name string, defW, defH int32, mainHwnd uintptr) (winGeom, bool) {
+// loadChildGeom 读取子窗口几何；defW/defH 与 minW/minH 均为 96 DPI 基准逻辑尺寸（DIP）。
+// - 无历史记忆或数据损坏时，按主窗口所在显示器的 DPI 换算并以工作区 90% 封顶后居中；
+// - 历史几何超屏或出屏时，自愈为主窗口所在显示器的默认居中几何并回写磁盘；
+// - 历史几何有效但宽高任一小于所在屏有效最小尺寸时，保底抬升、将坐标夹回工作区内并回写磁盘；
+// - 历史几何介于有效最小尺寸与工作区之间（含用户主动缩小到最小与默认之间）时原样保留。
+func loadChildGeom(name string, defW, defH, minW, minH int32, mainHwnd uintptr) (winGeom, bool) {
+	mainMon, _, _ := procMonitorFromWindow.Call(mainHwnd, monitorDefaultToNearest)
+	mainWork, mainDPI := monitorWorkAreaAndDPI(mainMon, mainHwnd)
 	defaultGeom := func() winGeom {
-		x, y := centeredPos(mainHwnd, defW, defH)
-		return winGeom{X: x, Y: y, W: defW, H: defH}
+		g, _, _ := shellgeom.ResolveWindowGeom(winGeom{}, false, defW, defH, minW, minH, mainDPI, mainWork)
+		return g
 	}
 
-	g, ok := loadWinGeom(name)
-	if !ok || g.W < 300 || g.H < 240 {
+	saved, ok := loadWinGeom(name)
+	if !ok || !saved.Valid() {
 		return defaultGeom(), false
 	}
-	if work, ok := winWorkAreaFor(g.X, g.Y); ok {
-		workW, workH := work.Right-work.Left, work.Bottom-work.Top
-		offScreen := g.X >= work.Right || g.Y >= work.Bottom ||
-			g.X+g.W <= work.Left || g.Y+g.H <= work.Top
-		if g.W > workW || g.H > workH || offScreen {
-			g = defaultGeom()
-			saveWinGeom(name, g)
-			return g, false
-		}
+
+	pt := uintptr(uint32(saved.X)) | uintptr(uint32(saved.Y))<<32
+	savedMon, _, _ := procMonitorFromPoint.Call(pt, monitorDefaultToNearest)
+	savedWork, savedDPI := monitorWorkAreaAndDPI(savedMon, mainHwnd)
+	g, usedSaved, persist := shellgeom.ResolveWindowGeom(saved, true, defW, defH, minW, minH, savedDPI, savedWork)
+	if !usedSaved {
+		g = defaultGeom()
+		saveWinGeom(name, g)
+		return g, false
+	}
+	if persist {
+		saveWinGeom(name, g)
 	}
 	return g, true
 }

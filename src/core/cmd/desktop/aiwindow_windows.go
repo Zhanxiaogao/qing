@@ -24,9 +24,6 @@ import (
 )
 
 const (
-	aiWinW = 1080
-	aiWinH = 760
-
 	aiPosSaveInterval = 1500 * time.Millisecond
 )
 
@@ -41,7 +38,9 @@ const aiWinName = "ai-window"
 
 // loadAIWinRect 读取上次记住的窗口位置；读不到时返回「默认尺寸居中」。
 func loadAIWinRect(mainHwnd uintptr) (winRect, bool) {
-	g, ok := loadChildGeom(aiWinName, aiWinW, aiWinH, mainHwnd)
+	w, h := childDefaultSize("openAIWindow")
+	minW, minH := childMinSize("openAIWindow")
+	g, ok := loadChildGeom(aiWinName, w, h, minW, minH, mainHwnd)
 	return winRect{Left: g.X, Top: g.Y, Right: g.X + g.W, Bottom: g.Y + g.H}, ok
 }
 
@@ -93,6 +92,9 @@ func createAIWindow(mainHwnd uintptr, uiURL string, dark bool) {
 		dw.Destroy()
 		return
 	}
+
+	minW, minH := childMinSize("openAIWindow")
+	setWindowMinSize(hwnd, minW, minH)
 
 	// 摆好位置（读不到记忆时 loadAIWinRect 已给出「默认尺寸居中」的几何）。
 	r, _ := loadAIWinRect(mainHwnd)

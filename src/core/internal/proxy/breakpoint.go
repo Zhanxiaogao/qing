@@ -22,6 +22,7 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"qing/core/internal/atomicfile"
 )
@@ -267,6 +268,9 @@ func (s *Server) persistBreakpointsE(st *BreakpointStore) error {
 // matchBreakpoint 返回第一条「在该阶段生效且命中该流」的断点。没有则返回 nil。
 // 阶段过滤：请求阶段只看 OnRequest，响应阶段只看 OnResponse。
 func (s *Server) matchBreakpoint(f *Flow, phase string) *Breakpoint {
+	if f != nil && f.Hidden {
+		return nil
+	}
 	st := s.Breakpoints()
 	if st == nil || !st.Enabled {
 		return nil
@@ -714,6 +718,15 @@ func (s *Server) applyRequestEdits(id string, f *Flow, req *http.Request, body *
 	if strings.Contains(strings.ToLower(req.Header.Get("Content-Type")), "multipart/") {
 		// 详情页的 multipart 预览读的就是这个字段，不更新会继续显示改动前的图。
 		f.ReqBodyBase64 = base64.StdEncoding.EncodeToString(next)
+		f.ReqBodyRawB64 = ""
+	} else if !utf8.Valid(next) || isBinaryProtoContentType(req.Header.Get("Content-Type")) {
+		b64 := base64.StdEncoding.EncodeToString(next)
+		f.ReqBodyRawB64 = b64
+		f.ReqBodyBase64 = b64
+	} else {
+		// 正文已改写，清空旧的原始 base64，避免后续解码读回修改前的数据。
+		f.ReqBodyRawB64 = ""
+		f.ReqBodyBase64 = ""
 	}
 	setHeaderPair(&f.ReqHeaders, "Content-Length", strconv.Itoa(len(next)))
 	req.Header.Set("Content-Length", strconv.Itoa(len(next)))
@@ -788,8 +801,12 @@ func (s *Server) applyResponseEdits(id string, f *Flow, resp *http.Response, bod
 	f.RespBodySize = len(next)
 	f.RespBodyKept = int64(len(next))
 	f.RespSize = len(next)
-	if strings.Contains(strings.ToLower(resp.Header.Get("Content-Type")), "multipart/") {
+	if strings.Contains(strings.ToLower(resp.Header.Get("Content-Type")), "multipart/") ||
+		!utf8.Valid(next) || isBinaryProtoContentType(resp.Header.Get("Content-Type")) {
 		f.RespBodyBase64 = base64.StdEncoding.EncodeToString(next)
+	} else {
+		// 正文已改写，清空旧的原始 base64，避免后续解码读回修改前的数据。
+		f.RespBodyBase64 = ""
 	}
 	// Content-Length 由调用方（写回客户端之前）按最终字节重算，这里不动头。
 }

@@ -437,8 +437,10 @@ func (s *Server) handleMITMRequest(conn net.Conn, req *http.Request, host string
 	// 「长度已知 → 直接整读；长度未知（分块传输）→ 先缓冲后决定」。
 	// 此前长度未知被直接判死，分块响应的改写/断点/脚本静默失效 ——
 	// 而现代动态接口大量是分块，用户反馈「部分重写不生效」。详见 respbuf.go。
+	respCT := resp.Header.Get("Content-Type")
+	isBinProto := isBinaryProtoContentType(respCT)
 	unknownLen := wantRespBody && resp.ContentLength < 0 && respAllowsBody(resp) &&
-		!isStreamingContentType(resp.Header.Get("Content-Type"))
+		!isNoBufferRespContentType(respCT)
 	needRespBody := wantRespBody &&
 		resp.ContentLength >= 0 && resp.ContentLength <= respLimit
 	if wantRespBody && !needRespBody && !unknownLen {
@@ -455,8 +457,9 @@ func (s *Server) handleMITMRequest(conn net.Conn, req *http.Request, host string
 	var respPre []byte
 	var respRest io.ReadCloser
 
-	// full 非 nil = 已拿到完整正文（解码后的文本），进入改写分支
+	// full 非 nil = 已拿到完整正文，进入改写分支（二进制 gRPC/Protobuf 保留原始字节，避免 escapeBinary 损坏帧）
 	var full []byte
+	var origRaw []byte
 
 	if needRespBody {
 		// 整读响应体（受 maxBodyCapture 限制，超出部分丢弃并标记截断）
@@ -465,9 +468,14 @@ func (s *Server) handleMITMRequest(conn net.Conn, req *http.Request, host string
 		// 解码为明文后交给规则引擎（规则在可读文本上匹配替换）
 		enc := contentEncodingOf(resp.Header)
 		f.RespBody = decodeContent(all, enc)
-		f.captureImageBody(resp.Header.Get("Content-Type"), enc, all)
+		f.captureImageBody(respCT, enc, all)
 		f.RespBodyKept = int64(len(all))
-		full = []byte(f.RespBody)
+		origRaw = all
+		if isBinProto {
+			full = all
+		} else {
+			full = []byte(f.RespBody)
+		}
 		f.RespTruncated = respTrunc || f.RespTruncated
 	} else if unknownLen {
 		// 先缓冲后决定：读得完就照常改写，读不完则退回流式（字节零改动）
@@ -475,8 +483,13 @@ func (s *Server) handleMITMRequest(conn net.Conn, req *http.Request, host string
 		if r.Complete {
 			enc := contentEncodingOf(resp.Header)
 			f.RespBody = decodeContent(r.Body, enc)
-			f.captureImageBody(resp.Header.Get("Content-Type"), enc, r.Body)
-			full = []byte(f.RespBody)
+			f.captureImageBody(respCT, enc, r.Body)
+			origRaw = r.Body
+			if isBinProto {
+				full = r.Body
+			} else {
+				full = []byte(f.RespBody)
+			}
 		} else {
 			respPre, respRest = r.Pre, r.Rest
 			defer respRest.Close()
@@ -506,7 +519,10 @@ func (s *Server) handleMITMRequest(conn net.Conn, req *http.Request, host string
 		// 经规则/断点修改后 body 已与原始编码不符：去掉编码头与长度头，按实际长度发送
 		stripResponseHopByHop(resp.Header)
 		s.stripAltSvcIfEnabled(resp.Header)
-		resp.Header.Del("Content-Encoding")
+		unchangedBin := isBinProto && bytes.Equal(respBodyBytes, origRaw)
+		if !unchangedBin {
+			resp.Header.Del("Content-Encoding")
+		}
 		resp.Header.Del("Content-Length")
 		// A5：有尾字段时不写 Content-Length，改用 chunked（h1 只有 chunked 装得下尾字段）
 		if len(trailerNames(resp.Trailer)) > 0 {

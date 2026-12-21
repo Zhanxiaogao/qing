@@ -13,8 +13,11 @@ import (
 )
 
 const (
+	wmDestroy       = 0x0002 // WM_DESTROY
 	wmClose         = 0x0010 // WM_CLOSE
 	wmEraseBkgnd    = 0x0014 // WM_ERASEBKGND
+	wmGetMinMaxInfo = 0x0024 // WM_GETMINMAXINFO
+	wmDisplayChange = 0x007E // WM_DISPLAYCHANGE
 	wmNCCalcSize    = 0x0083 // WM_NCCALCSIZE
 	wmNCHitTest     = 0x0084 // WM_NCHITTEST
 	wmSize          = 0x0005 // WM_SIZE
@@ -121,6 +124,15 @@ const (
 
 // winPoint 等价于 Win32 POINT。
 type winPoint struct{ X, Y int32 }
+
+// minMaxInfo 等价于 Win32 MINMAXINFO（5 个 POINT，40 字节无填充）。
+type minMaxInfo struct {
+	ptReserved     winPoint
+	ptMaxSize      winPoint
+	ptMaxPosition  winPoint
+	ptMinTrackSize winPoint
+	ptMaxTrackSize winPoint
+}
 
 var (
 	procSetWindowLongPtrW = user32.NewProc("SetWindowLongPtrW")
@@ -272,6 +284,22 @@ func titlebarWndProc(hwnd uintptr, msg uint32, wParam, lParam uintptr) uintptr {
 	}
 
 	switch msg {
+	case wmGetMinMaxInfo:
+		// 先透传让系统/原过程填充 ptMaxSize/ptMaxPosition，再按当前显示器 DPI 与工作区
+		// 动态覆盖 ptMinTrackSize，避免 webview.SetSize(HintMin) 不感知 DPI 的缺陷。
+		r := pass()
+		if lParam != 0 {
+			if effW, effH, ok := effectiveWindowMinSize(hwnd); ok {
+				var mmi minMaxInfo
+				procRtlMoveMemory.Call(uintptr(unsafe.Pointer(&mmi)), lParam, unsafe.Sizeof(mmi))
+				mmi.ptMinTrackSize.X = effW
+				mmi.ptMinTrackSize.Y = effH
+				procRtlMoveMemory.Call(lParam, uintptr(unsafe.Pointer(&mmi)), unsafe.Sizeof(mmi))
+				return 0
+			}
+		}
+		return r
+
 	case wmNCCalcSize:
 		if wParam != 1 {
 			break
@@ -455,6 +483,20 @@ func titlebarWndProc(hwnd uintptr, msg uint32, wParam, lParam uintptr) uintptr {
 		stopSnap(hwnd)
 		r := pass()
 		layoutOverlays(hwnd)
+		if inSizeMove(hwnd) {
+			winMinSizes.markPendingAdjust(hwnd)
+		} else {
+			ensureWindowWithinMinAndWorkArea(hwnd)
+		}
+		return r
+
+	case wmDisplayChange:
+		r := pass()
+		if inSizeMove(hwnd) {
+			winMinSizes.markPendingAdjust(hwnd)
+		} else {
+			ensureWindowWithinMinAndWorkArea(hwnd)
+		}
 		return r
 
 	case wmEnterSizeMove:
@@ -467,10 +509,21 @@ func titlebarWndProc(hwnd uintptr, msg uint32, wParam, lParam uintptr) uintptr {
 		return r
 
 	case wmExitSizeMove:
-		// 退出模态循环：恢复标记并按最终几何重新摆放、显示覆盖窗口。
+		// 退出模态循环：恢复标记；若拖拽期间触发过 DPI/屏幕变化，此时再温和抬升并夹回工作区，
+		// 最后按最终几何重新摆放覆盖窗口。
 		r := pass()
 		setInSizeMove(hwnd, false)
+		if winMinSizes.takePendingAdjust(hwnd) {
+			ensureWindowWithinMinAndWorkArea(hwnd)
+		}
 		layoutOverlays(hwnd)
+		return r
+
+	case wmDestroy:
+		// 先透传给原过程（确保 webview 的 on_window_destroyed 正常递减引用计数），
+		// 再清理最小尺寸登记避免 HWND 复用串味。
+		r := pass()
+		clearWindowMinSize(hwnd)
 		return r
 
 	case wmEraseBkgnd:

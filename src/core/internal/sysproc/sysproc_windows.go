@@ -50,6 +50,9 @@ var (
 const (
 	tcpTableOwnerPidAll            = 5
 	processQueryLimitedInformation = 0x1000
+	afInet                         = 2
+	afInet6                        = 23
+	tcpStateEstab                  = 5
 
 	shgfiIcon      = 0x00000100
 	shgfiLargeIcon = 0x00000000
@@ -64,6 +67,17 @@ type tcpRowOwnerPID struct {
 	remoteAddr uint32
 	remotePort [4]byte
 	pid        uint32
+}
+
+type tcp6RowOwnerPID struct {
+	localAddr     [16]byte
+	localScopeID  uint32
+	localPort     [4]byte
+	remoteAddr    [16]byte
+	remoteScopeID uint32
+	remotePort    [4]byte
+	state         uint32
+	pid           uint32
 }
 
 type shFileInfo struct {
@@ -219,36 +233,68 @@ func buildAndStoreSnapshot() *tcpSnapshot {
 }
 
 func buildTCPSnapshot() *tcpSnapshot {
-	var size uint32
-	r, _, _ := getExtendedTcpTable.Call(0, uintptr(unsafe.Pointer(&size)), 0, 2, tcpTableOwnerPidAll, 0)
-	if r != 122 || size == 0 { // ERROR_INSUFFICIENT_BUFFER
-		return nil
-	}
-	buf := make([]byte, size)
-	r, _, _ = getExtendedTcpTable.Call(uintptr(unsafe.Pointer(&buf[0])), uintptr(unsafe.Pointer(&size)), 0, 2, tcpTableOwnerPidAll, 0)
-	if r != 0 || len(buf) < 4 {
-		return nil
-	}
-	n := *(*uint32)(unsafe.Pointer(&buf[0]))
-	rowSize := int(unsafe.Sizeof(tcpRowOwnerPID{}))
 	s := &tcpSnapshot{
 		at:    time.Now(),
-		ports: make(map[int]uint32, n),
+		ports: make(map[int]uint32),
 		paths: make(map[uint32]string),
 	}
-	for i := 0; i < int(n); i++ {
-		off := 4 + i*rowSize
-		if off+rowSize > len(buf) {
-			break
+	estab := make(map[int]bool)
+	record := func(port int, state, pid uint32) {
+		if port <= 0 {
+			return
 		}
-		row := (*tcpRowOwnerPID)(unsafe.Pointer(&buf[off]))
-		// dwLocalPort 是网络序的 16 位端口，按小端存进 DWORD
-		p := int(row.localPort[0])<<8 | int(row.localPort[1])
-		if p > 0 {
-			s.ports[p] = row.pid
+		_, exists := s.ports[port]
+		if !exists || (state == tcpStateEstab && !estab[port]) {
+			s.ports[port] = pid
+			estab[port] = state == tcpStateEstab
 		}
 	}
+
+	ok4 := appendTCPTable(afInet, func(buf []byte, n uint32) {
+		rowSize := int(unsafe.Sizeof(tcpRowOwnerPID{}))
+		for i := 0; i < int(n); i++ {
+			off := 4 + i*rowSize
+			if off+rowSize > len(buf) {
+				break
+			}
+			row := (*tcpRowOwnerPID)(unsafe.Pointer(&buf[off]))
+			// dwLocalPort 是网络序的 16 位端口，按小端存进 DWORD
+			p := int(row.localPort[0])<<8 | int(row.localPort[1])
+			record(p, row.state, row.pid)
+		}
+	})
+	ok6 := appendTCPTable(afInet6, func(buf []byte, n uint32) {
+		rowSize := int(unsafe.Sizeof(tcp6RowOwnerPID{}))
+		for i := 0; i < int(n); i++ {
+			off := 4 + i*rowSize
+			if off+rowSize > len(buf) {
+				break
+			}
+			row := (*tcp6RowOwnerPID)(unsafe.Pointer(&buf[off]))
+			p := int(row.localPort[0])<<8 | int(row.localPort[1])
+			record(p, row.state, row.pid)
+		}
+	})
+	if !ok4 && !ok6 {
+		return nil
+	}
 	return s
+}
+
+func appendTCPTable(family uintptr, parse func(buf []byte, n uint32)) bool {
+	var size uint32
+	r, _, _ := getExtendedTcpTable.Call(0, uintptr(unsafe.Pointer(&size)), 0, family, tcpTableOwnerPidAll, 0)
+	if r != 122 || size == 0 { // ERROR_INSUFFICIENT_BUFFER
+		return false
+	}
+	buf := make([]byte, size)
+	r, _, _ = getExtendedTcpTable.Call(uintptr(unsafe.Pointer(&buf[0])), uintptr(unsafe.Pointer(&size)), 0, family, tcpTableOwnerPidAll, 0)
+	if r != 0 || len(buf) < 4 {
+		return false
+	}
+	n := *(*uint32)(unsafe.Pointer(&buf[0]))
+	parse(buf, n)
+	return true
 }
 
 func (s *tcpSnapshot) pathFor(pid uint32) string {

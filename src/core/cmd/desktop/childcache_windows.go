@@ -366,10 +366,14 @@ func focusChildWindow(hwnd uintptr) bool {
 		return false
 	}
 	if vis, _, _ := procIsWindowVisible.Call(hwnd); vis == 0 {
+		// 隐藏缓存唤醒前复检当前屏工作区与有效最小尺寸（防拔副屏后丢失或违例），
+		// 最大化窗口会被 ensureWindowWithinMinAndWorkArea 自动跳过。
+		ensureWindowWithinMinAndWorkArea(hwnd)
 		procShowWindow.Call(hwnd, swShow)
 	}
 	if icon, _, _ := procIsIconic.Call(hwnd); icon != 0 {
 		procShowWindow.Call(hwnd, swRestore)
+		ensureWindowWithinMinAndWorkArea(hwnd)
 	}
 	// 先置前再落位覆盖窗，避免刚抬起的覆盖窗立刻被 bringToTop 压回底层引发 z-order 互踩。
 	bringToTop(hwnd)

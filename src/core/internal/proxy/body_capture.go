@@ -512,11 +512,19 @@ func decodeSingleEncoding(raw []byte, tok string, limit int64) ([]byte, bool, er
 		b, err := read(r)
 		return b, true, err
 	case "deflate":
-		// deflate 有两种：zlib 包装 与 裸 deflate，依次尝试
-		if b, err := read(flate.NewReader(bytes.NewReader(raw))); err == nil {
+		// deflate 有两种：zlib 包装 与 裸 deflate；若第一次已命中上限 ErrBodyTooLarge，不再二次解压
+		b, err := read(flate.NewReader(bytes.NewReader(raw)))
+		if err == nil {
 			return b, true, nil
 		}
-		b, err := read(flate.NewReader(bytes.NewReader(stripZlibHeader(raw))))
+		if errors.Is(err, ErrBodyTooLarge) {
+			return nil, true, err
+		}
+		stripped := stripZlibHeader(raw)
+		if len(stripped) == len(raw) {
+			return nil, true, err
+		}
+		b, err = read(flate.NewReader(bytes.NewReader(stripped)))
 		return b, true, err
 	case "br", "brotli":
 		b, err := read(brotli.NewReader(bytes.NewReader(raw)))
@@ -543,9 +551,9 @@ func decodeSingleEncoding(raw []byte, tok string, limit int64) ([]byte, bool, er
 	}
 }
 
-// stripZlibHeader 去掉 zlib 2 字节头（部分服务端 deflate 实际是 zlib 流）。
+// stripZlibHeader 校验并去掉 zlib 2 字节头（RFC 1950：CM=8 且 (CMF<<8|FLG)%31==0）。
 func stripZlibHeader(b []byte) []byte {
-	if len(b) > 2 && b[0] == 0x78 {
+	if len(b) > 2 && b[0]&0x0f == 8 && ((int(b[0])<<8|int(b[1]))%31 == 0) {
 		return b[2:]
 	}
 	return b
@@ -563,7 +571,7 @@ func printable(b []byte) string {
 }
 
 func isValidUTF8(b []byte) bool {
-	return strings.ToValidUTF8(string(b), "") != "" || len(b) == 0
+	return utf8.Valid(b)
 }
 
 // escapeBinary 将二进制字节转义成可读形式（\xNN），避免渲染出乱码方块。

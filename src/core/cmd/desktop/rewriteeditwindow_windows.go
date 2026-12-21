@@ -30,8 +30,6 @@ import (
 )
 
 const (
-	rewriteEditWinW       = 820
-	rewriteEditWinH       = 760
 	rewriteNewKeyPrefix   = "__new__#"
 	rewriteNewCascadeStep = 28
 	rewriteNewCascadeMax  = 6
@@ -63,6 +61,7 @@ func allocRewriteNewChildWin() (string, *childWin) {
 	key := fmt.Sprintf("%s%d", rewriteNewKeyPrefix, rewriteNewSeq)
 	c := &childWin{
 		posName:        "rewriteedit-__new__",
+		specName:       "openRewriteEditWindow",
 		destroyOnClose: true,
 		cascadeOffset:  int32(activeNew%rewriteNewCascadeMax) * rewriteNewCascadeStep,
 		skipPosSave:    activeNew > 0,
@@ -74,10 +73,11 @@ func allocRewriteNewChildWin() (string, *childWin) {
 // openRewriteEditWindow 打开某条规则的重写详情窗；编辑已有规则时已存在则激活置前，
 // 空 ruleID（新建规则）每次分配独立新窗口。
 func openRewriteEditWindow(mainWin webview.WebView, mainHwnd uintptr, uiURL, ruleID, ruleName string, dark bool) bool {
+	w, h := childDefaultSize("openRewriteEditWindow")
 	if ruleID == "" {
 		_, c := allocRewriteNewChildWin()
 		return c.open(mainWin, mainHwnd, uiURL, "/rewriteedit",
-			shellT(i18n.KeyShellTitleRewriteNew), rewriteEditWinW, rewriteEditWinH, dark)
+			shellT(i18n.KeyShellTitleRewriteNew), w, h, dark)
 	}
 	path := "/rewriteedit?id=" + url.QueryEscape(ruleID)
 	title := shellT(i18n.KeyShellTitleRewriteEdit)
@@ -87,7 +87,7 @@ func openRewriteEditWindow(mainWin webview.WebView, mainHwnd uintptr, uiURL, rul
 	c := rewriteEditChildWin(ruleID)
 	c.destroyOnClose = true // 每次打开都重新加载页面，绝不复用旧 DOM/旧 state
 	return c.open(mainWin, mainHwnd, uiURL, path,
-		title, rewriteEditWinW, rewriteEditWinH, dark)
+		title, w, h, dark)
 }
 
 // rewriteEditChildWin 取（或创建）该 key 对应的子窗状态。
@@ -96,7 +96,7 @@ func rewriteEditChildWin(key string) *childWin {
 	defer rewriteEditMu.Unlock()
 	c := rewriteEditWins[key]
 	if c == nil {
-		c = &childWin{posName: "rewriteedit-" + key}
+		c = &childWin{posName: "rewriteedit-" + key, specName: "openRewriteEditWindow"}
 		rewriteEditWins[key] = c
 	}
 	return c

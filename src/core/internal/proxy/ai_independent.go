@@ -223,6 +223,9 @@ func (s *Server) aiRewriteRules(f *Flow) []*Rule {
 // rulesForFlow 返回「本请求实际参与重写匹配的规则」：用户规则在前，AI 独立规则在后。
 // 只在 AI 功能确实生效时才拼一份新切片（关闭时返回原快照，零额外分配）。
 func (s *Server) rulesForFlow(f *Flow) []*Rule {
+	if f != nil && f.Hidden {
+		return nil
+	}
 	// 来源必须在任何规则求值之前定下来（AI 独立规则只看 AI 来源）。
 	s.ensureOrigin(f)
 	base := s.snapshotRules()

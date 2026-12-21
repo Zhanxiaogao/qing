@@ -53,6 +53,8 @@ func syncAllChildTitles(effective string) {
 		{&reverseProxyWin, i18n.KeyShellTitleReverseproxy},
 		{&upstreamWin, i18n.KeyShellTitleUpstream},
 		{&shortcutsWin, i18n.KeyShellTitleShortcuts},
+		{&grpcWin, i18n.KeyShellTitleGrpc},
+		{&protobufWin, i18n.KeyShellTitleProtobuf},
 		{&dynAssistWin, i18n.KeyShellTitleDynAssist},
 		{&modAssistWin, i18n.KeyShellTitleModAssist},
 	}
@@ -81,4 +83,38 @@ func syncAllChildTitles(effective string) {
 	syncView(&rewriteWinMu, &rewriteWinView, i18n.KeyShellTitleRewrite)
 	syncView(&detailWinMu, &detailWinView, i18n.KeyShellTitleDetail)
 	syncView(&aiWinMu, &aiWinView, i18n.KeyShellTitleAi)
+
+	// 多实例编辑窗：仅刷新未关闭的实例标题（新建窗用新建标题，编辑窗交给页面动态标题或回退编辑标题）
+	syncMulti := func(mu *sync.Mutex, wins map[string]*childWin, newPrefix, newKey, editKey string) {
+		mu.Lock()
+		type pair struct {
+			v   webview.WebView
+			key string
+		}
+		var list []pair
+		for k, cw := range wins {
+			if cw == nil {
+				continue
+			}
+			cw.mu.Lock()
+			v := cw.view
+			cw.mu.Unlock()
+			if v == nil {
+				continue
+			}
+			if k == "__new__" || (newPrefix != "" && len(k) >= len(newPrefix) && k[:len(newPrefix)] == newPrefix) {
+				list = append(list, pair{v: v, key: newKey})
+			} else {
+				list = append(list, pair{v: v, key: editKey})
+			}
+		}
+		mu.Unlock()
+		for _, it := range list {
+			title := t(it.key)
+			v := it.v
+			v.Dispatch(func() { v.SetTitle(title) })
+		}
+	}
+	syncMulti(&rewriteEditMu, rewriteEditWins, rewriteNewKeyPrefix, i18n.KeyShellTitleRewriteNew, i18n.KeyShellTitleRewriteEdit)
+	syncMulti(&bpEditMu, bpEditWins, "", i18n.KeyShellTitleBpEdit, i18n.KeyShellTitleBpEdit)
 }

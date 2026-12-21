@@ -33,7 +33,7 @@ import (
 // gatewayL7Gate 调用），这里只剩重写。返回值保留是为了调用点少改一处，
 // 恒为 false。
 func (s *Server) applyRequestRules(f *Flow, req *http.Request, body *[]byte) bool {
-	if body == nil {
+	if (f != nil && f.Hidden) || body == nil {
 		return false
 	}
 	// ：来源必须在任何规则匹配前定下来（AI 独立规则只看 AI 来源的请求）。
@@ -330,6 +330,9 @@ func waitClientGone(br *bufio.Reader) {
 //
 // 调用后由调用方负责重新计算 Content-Length（body 可能变长/变短）。
 func (s *Server) applyResponseRules(f *Flow, resp *http.Response, body *[]byte) {
+	if f != nil && f.Hidden {
+		return
+	}
 	// ：来源先定下来（响应侧的 AI 独立规则同样只看 AI 来源）。
 	s.ensureOrigin(f)
 	// R3：修改响应独立成一步（它和替换响应是两种不同语义，且修改类不碰状态码）。

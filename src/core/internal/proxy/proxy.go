@@ -333,12 +333,21 @@ type Server struct {
 	protoReg *ProtoRegistry
 }
 
-// ProtoRegistry 返回内核持有的 .proto Schema 注册表（永不为 nil）。
+// ProtoRegistry 返回内核持有的 .proto Schema 注册表（永不为 nil，并发安全）。
 func (s *Server) ProtoRegistry() *ProtoRegistry {
+	s.mu.RLock()
+	reg := s.protoReg
+	s.mu.RUnlock()
+	if reg != nil {
+		return reg
+	}
+	s.mu.Lock()
 	if s.protoReg == nil {
 		s.protoReg = NewProtoRegistry()
 	}
-	return s.protoReg
+	reg = s.protoReg
+	s.mu.Unlock()
+	return reg
 }
 
 // HTTP 代理监听器的超时策略。
