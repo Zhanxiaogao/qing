@@ -578,3 +578,119 @@ func TestWSManager_DebugProxyCapturesFlow(t *testing.T) {
 		t.Fatalf("主抓包列表中未记录调试代理发出的 WebSocket 会话")
 	}
 }
+
+func TestWSManager_AutoReconnectStopsAtMaxAttempts(t *testing.T) {
+	dropConn := make(chan struct{})
+	srv := startMockWSServer(t, func(rw *bufio.ReadWriter, r *http.Request) {
+		<-dropConn
+	}, false)
+
+	mgr := NewWSManager(NewStore(t.TempDir()), nil)
+	defer mgr.CloseAll()
+
+	wsURL := "ws://" + strings.TrimPrefix(srv.URL, "http://") + "/rc-max"
+	cfg := WSConfig{
+		ID:       "ws-rc-max",
+		Type:     "ws",
+		Name:     "RCMax",
+		URL:      URLSpec{Base: wsURL},
+		Settings: DefaultWSSettings(DefaultRequestSettings()),
+	}
+	cfg.Settings.Proxy = ProxySetting{Type: "none"}
+	cfg.Settings.ReconnectEnabled = true
+	cfg.Settings.ReconnectMaxAttempts = 2
+	cfg.Settings.ReconnectBaseMs = 20
+	cfg.Settings.ReconnectMaxMs = 40
+	cfg.Settings.TimeoutMs = 500
+
+	tabKey := "ws:rc-max"
+	if _, err := mgr.Connect(tabKey, cfg); err != nil {
+		close(dropConn)
+		srv.Close()
+		t.Fatalf("Connect 失败: %v", err)
+	}
+	waitForStatus(t, mgr, tabKey, "connected")
+
+	// 关闭服务端监听并断开当前连接，迫使后续重连持续失败
+	_ = srv.Listener.Close()
+	close(dropConn)
+	defer srv.Close()
+
+	deadline := time.Now().Add(testutil.RelaxUpper(3 * time.Second))
+	for time.Now().Before(deadline) {
+		st := mgr.State(tabKey, false)
+		if st.Status == "disconnected" {
+			break
+		}
+		time.Sleep(20 * time.Millisecond)
+	}
+	st := mgr.State(tabKey, false)
+	if st.Status != "disconnected" {
+		t.Fatalf("达到最大重连次数后应停止并变为 disconnected，实际 status=%s attempt=%d", st.Status, st.ReconnectAttempt)
+	}
+	if st.ReconnectAttempt != 2 {
+		t.Fatalf("期望重连尝试次数为 2，实际 %d", st.ReconnectAttempt)
+	}
+	time.Sleep(120 * time.Millisecond)
+	after := mgr.State(tabKey, false)
+	if after.Status != "disconnected" || after.ReconnectAttempt != 2 {
+		t.Fatalf("达到上限后不应继续重连: status=%s attempt=%d", after.Status, after.ReconnectAttempt)
+	}
+}
+
+func TestWSManager_AutoReconnectResetsAttemptAfterSuccess(t *testing.T) {
+	var connCount atomic.Int32
+	srv := startMockWSServer(t, func(rw *bufio.ReadWriter, r *http.Request) {
+		n := connCount.Add(1)
+		if n <= 2 {
+			// 第 1 次（初连）和第 2 次（首次重连成功）建立后稍后断开，验证重连成功后计数归零
+			time.Sleep(30 * time.Millisecond)
+			return
+		}
+		for {
+			_, op, payload, err := readWSFrame(rw.Reader)
+			if err != nil {
+				return
+			}
+			if op == wsOpClose {
+				_ = writeServerWSFrame(rw, wsOpClose, payload)
+				return
+			}
+		}
+	}, false)
+	defer srv.Close()
+
+	mgr := NewWSManager(NewStore(t.TempDir()), nil)
+	defer mgr.CloseAll()
+
+	wsURL := "ws://" + strings.TrimPrefix(srv.URL, "http://") + "/rc-reset"
+	cfg := WSConfig{
+		ID:       "ws-rc-reset",
+		Type:     "ws",
+		Name:     "RCReset",
+		URL:      URLSpec{Base: wsURL},
+		Settings: DefaultWSSettings(DefaultRequestSettings()),
+	}
+	cfg.Settings.Proxy = ProxySetting{Type: "none"}
+	cfg.Settings.ReconnectEnabled = true
+	cfg.Settings.ReconnectMaxAttempts = 1
+	cfg.Settings.ReconnectBaseMs = 20
+	cfg.Settings.ReconnectMaxMs = 40
+
+	tabKey := "ws:rc-reset"
+	if _, err := mgr.Connect(tabKey, cfg); err != nil {
+		t.Fatalf("Connect 失败: %v", err)
+	}
+
+	deadline := time.Now().Add(testutil.RelaxUpper(3 * time.Second))
+	for time.Now().Before(deadline) {
+		if connCount.Load() >= 3 && mgr.State(tabKey, false).Status == "connected" {
+			break
+		}
+		time.Sleep(20 * time.Millisecond)
+	}
+	if connCount.Load() < 3 || mgr.State(tabKey, false).Status != "connected" {
+		t.Fatalf("重连成功后再次断线应重置计数并重新连上第 3 次，实际 connCount=%d status=%s",
+			connCount.Load(), mgr.State(tabKey, false).Status)
+	}
+}

@@ -492,6 +492,10 @@ func (s *wsSession) stopCurrent(manual bool, closeCode int, closeReason string) 
 }
 
 func (s *wsSession) runLifecycle(ctx context.Context, gen uint64, rawCfg WSConfig) {
+	maxAttempts := rawCfg.Settings.ReconnectMaxAttempts
+	if maxAttempts <= 0 {
+		maxAttempts = 5
+	}
 	attempt := 0
 	for {
 		isReconnect := attempt > 0
@@ -520,6 +524,13 @@ func (s *wsSession) runLifecycle(ctx context.Context, gen uint64, rawCfg WSConfi
 				s.mu.Unlock()
 				return
 			}
+			if attempt >= maxAttempts {
+				s.status = "disconnected"
+				s.appendSysLocked("disconnected", err.Error())
+				s.broadcastLocked(WSEvent{Type: "state", State: s.snapshotLocked(false)})
+				s.mu.Unlock()
+				return
+			}
 			s.mu.Unlock()
 		} else {
 			if !isReconnect && rawCfg.Settings.AutoSave && s.mgr.store != nil {
@@ -535,6 +546,7 @@ func (s *wsSession) runLifecycle(ctx context.Context, gen uint64, rawCfg WSConfi
 			s.lastErr = ""
 			s.everConnected = true
 			s.reconnectAttempt = 0
+			attempt = 0
 			s.appendSysLocked("connected", hs.URL)
 			s.broadcastLocked(WSEvent{Type: "state", State: s.snapshotLocked(false)})
 			s.mu.Unlock()
@@ -571,10 +583,6 @@ func (s *wsSession) runLifecycle(ctx context.Context, gen uint64, rawCfg WSConfi
 				s.lastErr = readErr.Error()
 			}
 			shouldReconnect := !manual && s.everConnected && rawCfg.Settings.ReconnectEnabled
-			maxAttempts := rawCfg.Settings.ReconnectMaxAttempts
-			if maxAttempts <= 0 {
-				maxAttempts = 5
-			}
 			if !shouldReconnect || attempt >= maxAttempts {
 				s.status = "disconnected"
 				detail := formatCloseSummary(closeCode, closeReason)
