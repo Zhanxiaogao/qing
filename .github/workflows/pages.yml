@@ -1,11 +1,8 @@
 name: Deploy Site to GitHub Pages
 
 on:
-  # 不监听 push main，避免修改 site/** 时自动触发部署；改为手动触发或在 release 成功后联动更新。
+  # 官网暂时下线：仅保留手动触发，已移除 release 联动自动触发，且在 GitHub Actions 中禁用本 workflow。
   workflow_dispatch:
-  workflow_run:
-    workflows: ["release"]
-    types: [completed]
 
 permissions:
   contents: read
@@ -18,7 +15,6 @@ concurrency:
 
 jobs:
   deploy:
-    if: ${{ github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success' }}
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
