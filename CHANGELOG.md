@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### 问题修复
+
+- **HTTP/1.0 普通响应截断修复**：修复 `dechunkReader` 遇到非 chunked 响应语法回退时误置 `done=true` 导致标准 HTTP/1.0 无 `Content-Length` 响应被静默截断为首行的问题。
+
 ## [1.2.0] - 2026-12-20
 
 ### 新增功能

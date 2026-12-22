@@ -29,12 +29,15 @@ import (
 //
 // 仅支持标准分块；遇到语法错误时把剩余字节按原样返回，避免丢数据。
 type dechunkReader struct {
-	src    io.ReadCloser
-	closer io.Closer
-	br     *bufio.Reader
-	rem    int64 // 当前块剩余未读字节
-	done   bool
-	err    error
+	src         io.ReadCloser
+	closer      io.Closer
+	br          *bufio.Reader
+	rem         int64 // 当前块剩余未读字节
+	done        bool
+	passthrough bool
+	sawChunk    bool
+	pending     []byte
+	err         error
 }
 
 func newDechunkReader(src io.ReadCloser) *dechunkReader {
@@ -49,45 +52,77 @@ func (d *dechunkReader) Close() error {
 	return nil
 }
 
+func (d *dechunkReader) readPassthrough(p []byte) (int, error) {
+	if len(d.pending) > 0 {
+		n := copy(p, d.pending)
+		d.pending = d.pending[n:]
+		return n, nil
+	}
+	if d.err != nil {
+		err := d.err
+		d.err = nil
+		if errors.Is(err, io.EOF) {
+			d.done = true
+		}
+		return 0, err
+	}
+	n, err := d.br.Read(p)
+	if errors.Is(err, io.EOF) {
+		d.done = true
+	}
+	return n, err
+}
+
 func (d *dechunkReader) Read(p []byte) (int, error) {
 	if d.done {
 		return 0, io.EOF
 	}
+	if d.passthrough {
+		return d.readPassthrough(p)
+	}
 	for d.rem == 0 {
 		if d.err != nil {
+			if !d.sawChunk && len(d.pending) > 0 {
+				d.passthrough = true
+				return d.readPassthrough(p)
+			}
 			return 0, d.err
 		}
 		// 读取块长度行
-		line, err := d.br.ReadString('\n')
+		rawLine, err := d.br.ReadString('\n')
 		if err != nil {
-			if len(line) == 0 {
+			if len(rawLine) == 0 {
+				if !d.sawChunk && len(d.pending) > 0 {
+					d.passthrough = true
+					d.err = err
+					return d.readPassthrough(p)
+				}
 				d.done = true
 				return 0, err
 			}
 			d.err = err
 		}
-		line = strings.TrimRight(line, "\r\n")
+		line := strings.TrimRight(rawLine, "\r\n")
 		// 去掉可能的 chunk 扩展（;xxx）
 		if i := strings.IndexByte(line, ';'); i >= 0 {
 			line = line[:i]
 		}
 		line = strings.TrimSpace(line)
 		if line == "" {
+			if !d.sawChunk {
+				d.pending = append(d.pending, rawLine...)
+			}
 			continue
 		}
 		n, perr := strconv.ParseInt(line, 16, 64)
 		if perr != nil || n < 0 {
-			// 语法异常：不再尝试解析，后续字节原样透传
-			d.done = true
-			if d.err == nil {
-				d.err = err
-			}
-			// 把刚读到的这行也算作数据返回，尽量不丢内容
-			if len(line) > 0 {
-				return copy(p, line), nil
-			}
-			return 0, d.err
+			// 语法异常：不再尝试解析，保留原始未截断字节并切换原样透传
+			d.passthrough = true
+			d.pending = append(d.pending, rawLine...)
+			return d.readPassthrough(p)
 		}
+		d.pending = nil
+		d.sawChunk = true
 		if n == 0 {
 			// 结束块：吃掉结尾 CRLF
 			_, _ = d.br.ReadString('\n')
