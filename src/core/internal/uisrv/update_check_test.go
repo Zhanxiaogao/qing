@@ -12,6 +12,7 @@ import (
 	"path/filepath"
 	"qing/core/internal/appver"
 	"qing/core/internal/i18n"
+	"qing/core/internal/testutil"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -503,5 +504,92 @@ func TestUpdateDownload_FailoverVerifyAndReuse(t *testing.T) {
 	}
 	if goodHits.Load() != 1 {
 		t.Fatalf("reuse should not trigger network request, goodHits=%d", goodHits.Load())
+	}
+}
+
+func TestUpdateDownload_HeaderTimeoutFailoverToNextSource(t *testing.T) {
+	origDirFn := updateDownloadsDirFunc
+	origAllowLocal := updateAllowInsecureLocalURLForTest
+	origSysProxy := systemProxySnapshotFunc
+	origHeaderTimeout := updateDownloadHeaderTimeout
+	t.Cleanup(func() {
+		updateDownloadsDirFunc = origDirFn
+		updateAllowInsecureLocalURLForTest = origAllowLocal
+		systemProxySnapshotFunc = origSysProxy
+		updateDownloadHeaderTimeout = origHeaderTimeout
+	})
+
+	systemProxySnapshotFunc = func() (bool, string) { return false, "" }
+	updateAllowInsecureLocalURLForTest = true
+	updateDownloadHeaderTimeout = 120 * time.Millisecond
+	dlDir := t.TempDir()
+	updateDownloadsDirFunc = func() (string, error) { return dlDir, nil }
+
+	goodBody := []byte("verified-qing-release-after-header-timeout")
+	sum := sha256.Sum256(goodBody)
+	goodSHA := hex.EncodeToString(sum[:])
+
+	var hangHits, goodHits atomic.Int32
+	unblockHang := make(chan struct{})
+	defer close(unblockHang)
+
+	hangSrv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		hangHits.Add(1)
+		select {
+		case <-r.Context().Done():
+		case <-unblockHang:
+		}
+	}))
+	defer hangSrv.Close()
+
+	goodSrv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		goodHits.Add(1)
+		w.Header().Set("Content-Type", "application/octet-stream")
+		_, _ = w.Write(goodBody)
+	}))
+	defer goodSrv.Close()
+
+	srv := &Server{}
+	srv.updState.storeSnapshot(updateCheckResponse{
+		OK:            true,
+		LatestVersion: "v1.3.0",
+		Assets: []updateAssetInfo{
+			{
+				Name:        "qing-v1.3.0-mac-arm64.zip",
+				Size:        int64(len(goodBody)),
+				SHA256:      goodSHA,
+				DownloadURL: goodSrv.URL + "/good.zip",
+				GitHubURL:   goodSrv.URL + "/good.zip",
+				CNURLs:      []string{hangSrv.URL + "/hang.zip"},
+				Kind:        "package",
+				Platform:    "macos",
+			},
+		},
+	})
+
+	reqStart := httptest.NewRequest(http.MethodPost, "/api/update/download/start", strings.NewReader(`{"name":"qing-v1.3.0-mac-arm64.zip","source":"cn"}`))
+	reqStart.Header.Set("Content-Type", "application/json")
+	recStart := httptest.NewRecorder()
+	srv.handleUpdateDownloadStart(recStart, reqStart)
+	if recStart.Code != http.StatusOK {
+		t.Fatalf("start status=%d body=%s", recStart.Code, recStart.Body.String())
+	}
+
+	deadline := time.Now().Add(testutil.RelaxUpper(4 * time.Second))
+	var finalSt updateDownloadStatus
+	for time.Now().Before(deadline) {
+		recSt := httptest.NewRecorder()
+		srv.handleUpdateDownloadStatus(recSt, httptest.NewRequest(http.MethodGet, "/api/update/download/status", nil))
+		_ = json.Unmarshal(recSt.Body.Bytes(), &finalSt)
+		if finalSt.State == "done" || finalSt.State == "error" || finalSt.State == "cancelled" {
+			break
+		}
+		time.Sleep(25 * time.Millisecond)
+	}
+	if finalSt.State != "done" || !finalSt.Verified {
+		t.Fatalf("expected failover to second source and done, got %+v", finalSt)
+	}
+	if hangHits.Load() != 1 || goodHits.Load() != 1 {
+		t.Fatalf("expected failover from hanging(%d) to good(%d)", hangHits.Load(), goodHits.Load())
 	}
 }

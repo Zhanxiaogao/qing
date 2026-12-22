@@ -20,10 +20,11 @@ import (
 )
 
 const (
-	updateDownloadHeaderTimeout = 12 * time.Second
-	updateDownloadMaxSize       = 512 << 20 // 512 MiB 硬上限，防止异常响应撑爆磁盘
-	updateChecksumFetchTimeout  = 8 * time.Second
+	updateDownloadMaxSize      = 512 << 20 // 512 MiB 硬上限，防止异常响应撑爆磁盘
+	updateChecksumFetchTimeout = 8 * time.Second
 )
+
+var updateDownloadHeaderTimeout = 12 * time.Second
 
 // updateDownloadsDirFunc 返回桌面端安装包默认保存目录，允许单测注入临时目录。
 var updateDownloadsDirFunc = defaultDownloadsDir
@@ -428,7 +429,7 @@ func (a *Server) runUpdateDownload(
 		gotSHA, totalBytes, err := a.downloadOneCandidate(ctx, seq, cli, cand.URL, partPath, expectedSize)
 		if err != nil {
 			_ = os.Remove(partPath)
-			if errors.Is(err, context.Canceled) || ctx.Err() != nil {
+			if ctx.Err() != nil {
 				a.setDownloadTerminal(seq, "cancelled", errCancelled, "")
 				return
 			}
@@ -500,10 +501,12 @@ func (a *Server) downloadOneCandidate(
 	hintSize int64,
 ) (shaHex string, written int64, err error) {
 	// 仅对响应头阶段加短超时，避免下载大包时整包触发固定总超时。
-	reqCtx, cancelReq := context.WithCancel(ctx)
-	defer cancelReq()
+	reqCtx, cancelReq := context.WithCancelCause(ctx)
+	defer cancelReq(nil)
 
-	headerTimer := time.AfterFunc(updateDownloadHeaderTimeout, cancelReq)
+	headerTimer := time.AfterFunc(updateDownloadHeaderTimeout, func() {
+		cancelReq(context.DeadlineExceeded)
+	})
 	req, err := http.NewRequestWithContext(reqCtx, http.MethodGet, rawURL, nil)
 	if err != nil {
 		headerTimer.Stop()
@@ -512,11 +515,17 @@ func (a *Server) downloadOneCandidate(
 	req.Header.Set("User-Agent", "qing/"+appver.Current())
 
 	resp, err := cli.Do(req)
-	headerTimer.Stop()
+	stopped := headerTimer.Stop()
 	if err != nil {
+		if ctx.Err() == nil && errors.Is(context.Cause(reqCtx), context.DeadlineExceeded) {
+			return "", 0, fmt.Errorf("response header timeout: %w", context.DeadlineExceeded)
+		}
 		return "", 0, err
 	}
 	defer func() { _ = resp.Body.Close() }()
+	if !stopped && ctx.Err() == nil {
+		return "", 0, fmt.Errorf("response header timeout: %w", context.DeadlineExceeded)
+	}
 
 	if resp.StatusCode != http.StatusOK {
 		return "", 0, fmt.Errorf("HTTP %d", resp.StatusCode)
