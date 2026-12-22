@@ -296,3 +296,30 @@ func TestIsLikelyBinaryAndTrailers(t *testing.T) {
 		t.Fatalf("未透传响应 Trailer，got=%+v", res.Trailers)
 	}
 }
+
+func TestExportCurl_UrlencodeLongFlags(t *testing.T) {
+	item := APIItem{
+		Method: "POST",
+		URL:    URLSpec{Base: "https://api.test.com/form"},
+		Body: BodySpec{
+			Mode: "urlencode",
+			Urlencodes: []KVItem{
+				{Key: "a", Value: "hello world"},
+				{Key: "b", Value: "1/2"},
+			},
+		},
+	}
+
+	longCmd := ExportCurl(item, CurlExportOptions{LongFlags: true, Shell: "bash"}, nil, 9000)
+	if strings.Contains(longCmd, "--data-urlencode") {
+		t.Fatalf("已编码表单不应使用 --data-urlencode 导致二次编码: %s", longCmd)
+	}
+	if !strings.Contains(longCmd, "--data 'a=hello+world&b=1%2F2'") {
+		t.Fatalf("期望输出 --data 'a=hello+world&b=1%%2F2'，实际: %s", longCmd)
+	}
+
+	shortCmd := ExportCurl(item, CurlExportOptions{LongFlags: false, Shell: "bash"}, nil, 9000)
+	if !strings.Contains(shortCmd, "-d 'a=hello+world&b=1%2F2'") {
+		t.Fatalf("期望短参数输出 -d 'a=hello+world&b=1%%2F2'，实际: %s", shortCmd)
+	}
+}

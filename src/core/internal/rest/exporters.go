@@ -83,7 +83,7 @@ func ExportCurl(item APIItem, opt CurlExportOptions, vars map[string]string, pro
 			}
 		}
 		if enc := vals.Encode(); enc != "" {
-			parts = append(parts, flag("-d", "--data-urlencode")+" "+q(enc))
+			parts = append(parts, flag("-d", "--data")+" "+q(enc))
 		}
 	case "multipart":
 		for _, p := range item.Body.Multiparts {

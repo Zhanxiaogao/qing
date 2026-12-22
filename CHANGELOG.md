@@ -11,6 +11,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - **HTTP/1.0 普通响应截断修复**：修复 `dechunkReader` 遇到非 chunked 响应语法回退时误置 `done=true` 导致标准 HTTP/1.0 无 `Content-Length` 响应被静默截断为首行的问题。
 - **更新下载响应头超时回退修复**：修复应用内更新下载单源响应头超时误触发 `context.Canceled` 被判定为用户取消、导致中断后续镜像源自动回退的问题。
 - **WebSocket 自动重连上限修复**：修复 REST WebSocket 客户端在重连持续失败时漏检 `ReconnectMaxAttempts` 导致无限重连、以及重连成功后未重置重连计数的问题。
+- **cURL 长参数导出表单修复**：修复 REST 客户端以长参数导出 `x-www-form-urlencoded` 表单时误用 `--data-urlencode` 导致双重编码与多字段损坏的问题。
 
 ## [1.2.0] - 2026-12-20
 
